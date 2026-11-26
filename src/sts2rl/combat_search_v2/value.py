@@ -351,7 +351,15 @@ def interim(state, reserve_price, *, boss_safe=False, power_leaf_v62=False, valu
     safety = state.hp - max(0, pressure - state.block) + 0.6 * setup
     development = progress + setup - pot_cost + 0.2 * min(state.block, pressure)
     if state.resilient_v72:
-        development += 2.5 * kills + 1.5 * focus_bonus
+        queen_alive = (
+            state.act == 3
+            and state.room == "Boss"
+            and any(e.name == "QUEEN" and e.hp > 0 for e in state.enemies)
+            and any(e.name == "TORCH_HEAD_AMALGAM" for e in state.enemies)
+        )
+        if not queen_alive:
+            development += 6.0 * kills + 3.5 * focus_bonus
+            safety += 2.5 * kills
     if power_leaf_v62 or state.silent_cards_v66:
         # Development uses damage units, whereas completed leaves price damage
         # at 0.35 HP. Keep the independent safety quota exactly as before.

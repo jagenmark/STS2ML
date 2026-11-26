@@ -563,5 +563,116 @@ def test_resilient_queen_minion_victory_and_focus_priority():
     assert res_f.choice == Move("play_card", 0, 1)
 
 
+def test_resilient_multitarget_symmetry_breaking_finds_deep_kill_line():
+    """Exact duplicate-card symmetry breaking + low-HP target ordering finds 3xShiv kill + 2xDefend."""
+    # Repro of human-micro-mirror 0ed2717d [1, 3, 2]: LEAF_SLIME_S (12) + LEAF_SLIME_M (27)
+    pub = _base_public(
+        act=1,
+        floor=3,
+        room_type="Monster",
+        hp=56,
+        energy=3,
+        hand=[
+            _card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(1, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+            _card(2, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+            _card(3, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(4, "CARD.BLADE_DANCE", "Skill", 1, "Self"),
+        ],
+        enemies=[
+            _enemy(0, "MONSTER.LEAF_SLIME_S", 12, 12, [{"type": "Attack", "damage": 4, "hits": 1}]),
+            _enemy(1, "MONSTER.LEAF_SLIME_M", 27, 27, [{"type": "Attack", "damage": 9, "hits": 1}]),
+        ],
+    )
+    proj = project(pub, silent_cards_v67=True, resilient_v72=True)
+    res = search(
+        proj,
+        legal(proj.state),
+        END_TURN,
+        Config(width=16, depth=10, children=512, silent_cards_v67=True, value_v68=True, resilient_search_v72=True),
+    )
+    assert res.fallback == ""
+    assert res.line is not None
+    # Kills LEAF_SLIME_S (12 HP) with Blade Dance + 3xShiv and plays 2xDefend -> full 56 HP preserved!
+    assert res.line.state.hp == 56
+    assert res.line.state.enemies[0].hp == 0
+
+
+def test_resilient_multitarget_focuses_slot2_kill_in_3_enemy_fight():
+    """Repro of 0664910f [1, 14, 4]: kills 14-HP enemy in slot 2 instead of splitting damage."""
+    pub = _base_public(
+        act=1,
+        floor=14,
+        room_type="Monster",
+        hp=35,
+        energy=3,
+        hand=[
+            _card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy", upgrades=1),
+            _card(1, "CARD.NEUTRALIZE", "Attack", 0, "AnyEnemy", upgrades=1),
+            _card(2, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(3, "CARD.SNAKEBITE", "Skill", 2, "AnyEnemy"),
+            _card(4, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+        ],
+        enemies=[
+            _enemy(0, "MONSTER.PHANTASMAL_GARDENER", 25, 25, [{"type": "Attack", "damage": 12, "hits": 1}]),
+            _enemy(1, "MONSTER.PHANTASMAL_GARDENER", 20, 20, [{"type": "Buff"}]),
+            _enemy(2, "MONSTER.PHANTASMAL_GARDENER", 14, 14, [{"type": "Attack", "damage": 7, "hits": 1}]),
+        ],
+    )
+    proj = project(pub, silent_cards_v67=True, resilient_v72=True)
+    res = search(
+        proj,
+        legal(proj.state),
+        END_TURN,
+        Config(width=16, depth=10, children=512, silent_cards_v67=True, value_v68=True, resilient_search_v72=True),
+    )
+    assert res.fallback == ""
+    assert res.line is not None
+    # Kills slot 2 (14 HP) via Strike+(9) + Strike(6), Neutralize+ on slot 0, Defend -> saves all 7 HP!
+    assert res.line.state.enemies[2].hp == 0
+    assert res.line.state.hp >= 31
+
+
+def test_resilient_skittish_phantasmal_gardener_chooses_true_kill_target():
+    """With SKITTISH=7 modeled, search knows 7+12+9 cannot kill 25-HP Gardener #0 and kills 14-HP #2 instead."""
+    pub = _base_public(
+        act=1,
+        floor=14,
+        room_type="Elite",
+        hp=27,
+        energy=3,
+        player_powers=[{"id": "POWER.STRENGTH_POWER", "amount": 3}, {"id": "POWER.DEXTERITY_POWER", "amount": 3}],
+        hand=[
+            _card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy", upgrades=1, stats={"damage": 12}),
+            _card(1, "CARD.NEUTRALIZE", "Attack", 0, "AnyEnemy", upgrades=1, stats={"damage": 7, "weakpower": 2}),
+            _card(2, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy", stats={"damage": 9}),
+            _card(3, "CARD.SNAKEBITE", "Skill", 2, "AnyEnemy", upgrades=1, stats={"poisonpower": 10}),
+            _card(4, "CARD.DEFEND_SILENT", "Skill", 1, "Self", stats={"block": 8}),
+        ],
+        enemies=[
+            _enemy(0, "MONSTER.PHANTASMAL_GARDENER", 25, 25, [{"type": "Attack", "damage": 10, "hits": 1}],
+                   powers=[{"id": "POWER.SKITTISH_POWER", "amount": 7}, {"id": "POWER.STRENGTH_POWER", "amount": 3}]),
+            _enemy(1, "MONSTER.PHANTASMAL_GARDENER", 20, 20, [{"type": "Buff"}],
+                   powers=[{"id": "POWER.SKITTISH_POWER", "amount": 7}]),
+            _enemy(2, "MONSTER.PHANTASMAL_GARDENER", 14, 14, [{"type": "Attack", "damage": 8, "hits": 1}],
+                   powers=[{"id": "POWER.SKITTISH_POWER", "amount": 7}, {"id": "POWER.STRENGTH_POWER", "amount": 3}]),
+        ],
+    )
+    proj = project(pub, silent_cards_v67=True, resilient_v72=True)
+    res = search(
+        proj,
+        legal(proj.state),
+        END_TURN,
+        Config(width=16, depth=10, children=512, silent_cards_v67=True, value_v68=True, resilient_search_v72=True),
+    )
+    assert res.fallback == ""
+    assert res.line is not None
+    # Kills slot 2 (14 + 7 Skittish = 21 == 12 + 9) and blocks slot 0 (Weak 7 <= Defend 8) -> full 27 HP!
+    assert res.line.state.enemies[2].hp == 0
+    assert res.line.state.hp == 27
+
+
+
+
 
 

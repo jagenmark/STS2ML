@@ -490,7 +490,7 @@ class CombatSearchV2:
             )
             _res_powers = frozenset({
                 "FLEX_POTION", "REGEN", "BUFFER", "RITUAL", "RADIANCE", "CLARITY",
-                "DEMISE", "PIERCING_WAIL",
+                "DEMISE", "PIERCING_WAIL", "SKITTISH",
             })
             if (self._skip_strict_oracle or (state.prompt and not state.queue)
                     or any(p.name in _res_potions for p in state.potions)

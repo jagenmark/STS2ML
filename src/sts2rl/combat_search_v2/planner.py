@@ -115,6 +115,7 @@ class _Search:
         self.room = "Monster"
         self.boss_safe = boss_safe
         self.curse_preferences = curse_preferences
+        self.child_limit = config.children
 
     def continuations(self, state):
         if self.boss_safe and state.curse_options:
@@ -123,7 +124,60 @@ class _Search:
             other = state.curse_options[1][0]
             index = int(other in self.curse_preferences)
             return (Move("select_cards", selection=(index,)),)
-        return legal(state)
+        moves = legal(state)
+        if not self.config.resilient_search_v72 or len(moves) <= 2:
+            return moves
+        # Exact symmetry breaking: skip duplicate identical card/potion/selection copies
+        # so multi-target & Shiv hands (Blade Dance, 3x Defend, 2x Strike) don't burn
+        # the child budget exploring identical states before beam() deduplicates them.
+        hand_by_slot = {c.slot: c.variant for c in state.hand}
+        pot_by_slot = {p.slot: (p.name, p.stats) for p in state.potions}
+        seen_keys = set()
+        deduped = []
+        for m in moves:
+            if m.kind == "play_card":
+                key = ("play_card", hand_by_slot.get(m.slot), m.target)
+            elif m.kind == "select_cards":
+                key = ("select_cards", tuple(sorted(hand_by_slot.get(s) for s in m.selection)))
+            elif m.kind == "use_potion":
+                key = ("use_potion", pot_by_slot.get(m.slot), m.target)
+            else:
+                key = m
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            deduped.append(m)
+        living = [e for e in state.enemies if e.hp > 0]
+        if len(living) >= 2:
+            enemy_by_slot = {e.slot: e for e in living}
+            queen_fight = (
+                state.act == 3
+                and state.room == "Boss"
+                and any(e.name == "QUEEN" for e in living)
+                and any(e.name == "TORCH_HEAD_AMALGAM" for e in living)
+            )
+
+            def _move_order(m):
+                if m == END_TURN:
+                    return (9, 0, 0, 0)
+                if m.kind == "play_card":
+                    v = hand_by_slot.get(m.slot)
+                    cost = v.cost if v is not None else 1
+                    if m.target >= 0 and m.target in enemy_by_slot:
+                        en = enemy_by_slot[m.target]
+                        if queen_fight:
+                            t_prio = (0 if en.name == "QUEEN" else 1, en.hp)
+                        else:
+                            atk = sum((i.damage or 0) * i.hits for i in en.intents)
+                            # Prioritize low-HP attacking enemies first so lethal focus lines
+                            # on slot 2/3 aren't cut off by child_cap in multi-enemy fights!
+                            t_prio = (0 if atk > 0 else 1, en.hp)
+                        return (1 if cost <= 0 else 2, t_prio[0], t_prio[1], m.slot)
+                    return (0 if cost <= 0 else 1, 0, 0, m.slot)
+                return (3, 0, 0, m.slot)
+
+            deduped.sort(key=_move_order)
+        return tuple(deduped)
 
     def key(self, line):
         return line.score, line.root == self.champion, -line.root, -len(line.path)
@@ -175,7 +229,7 @@ class _Search:
         if len(path) >= self.config.depth:
             self.depth_cap = True
             return None
-        if self.attempts >= self.config.children:
+        if self.attempts >= self.child_limit:
             self.child_cap = True
             return None
         self.attempts += 1
@@ -251,6 +305,8 @@ class _Search:
     def run(self, state):
         self.kaiser = state.kaiser_v63
         self.room = state.room
+        if self.config.resilient_search_v72 and sum(1 for e in state.enemies if e.hp > 0) >= 2:
+            self.child_limit = min(1024, max(self.config.children, 768))
         frontier = []
         order = sorted(range(len(self.root_moves)), key=lambda i: i != self.champion)
         # Give every root a first-step trial before extending an individual root.

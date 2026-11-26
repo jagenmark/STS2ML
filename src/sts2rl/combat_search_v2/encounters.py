@@ -208,6 +208,15 @@ def after_attack(state, before, enemy):
                 return replace(state, boundary=Boundary("curl up on zero damage"))
         else:
             state = _update(state, enemy.slot, block=enemy.block + curl, powers=set_power(powers, "CURL_UP", 0))
+    if state.resilient_v72 and (skittish := power(powers, "SKITTISH")):
+        # First hit each turn grants +SKITTISH Block (e.g. Act 1 Elite Phantasmal Gardener).
+        if enemy.hp < before.hp or enemy.block < before.block:
+            state = _update(
+                state,
+                enemy.slot,
+                block=state.enemies[enemy.slot].block + skittish,
+                powers=set_power(state.enemies[enemy.slot].powers, "SKITTISH", 0),
+            )
     if thorns := power(powers, "THORNS"):
         from .end_turn import _hurt
 
