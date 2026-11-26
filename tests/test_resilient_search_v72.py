@@ -341,9 +341,108 @@ def test_resilient_potion_pricing_by_room_and_tier():
     st_boss1 = project(_base_public(act=1, floor=17, room_type="Boss"), resilient_v72=True).state
     st_boss2 = project(_base_public(act=3, floor=16, room_type="Boss"), resilient_v72=True).state
 
-    assert _resilient_potion_cost(st_hall, "DEXTERITY_POTION") == 16.0
+    assert _resilient_potion_cost(st_hall, "DEXTERITY_POTION") == 15.0
     assert _resilient_potion_cost(st_elite, "DEXTERITY_POTION") < 6.0
     assert _resilient_potion_cost(st_boss1, "DEXTERITY_POTION") < 3.0
     assert _resilient_potion_cost(st_boss2, "DEXTERITY_POTION") == 0.0
-    assert _resilient_potion_cost(st_hall, "FIRE_POTION") == 7.0
+    assert _resilient_potion_cost(st_hall, "FIRE_POTION") == 6.0
+    assert _resilient_potion_cost(st_hall, "FRUIT_JUICE") == 0.0
+
+
+def test_resilient_fortifier_plays_block_before_tripling():
+    """With FORTIFIER modeled in resilient_v72, search plays Defend BEFORE Fortifier to triple block."""
+    pub = _base_public(
+        act=1,
+        floor=17,
+        room_type="Boss",
+        hp=20,
+        energy=2,
+        hand=[
+            _card(0, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+            _card(1, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+        ],
+        enemies=[_enemy(0, "MONSTER.VANTOM", 120, 120, [{"type": "Attack", "damage": 28, "hits": 1}])],
+        potions=[{"index": 0, "id": "POTION.FORTIFIER", "target_type": "AnyPlayer", "can_use": True, "vars": {}}],
+    )
+    proj = project(pub, silent_cards_v67=True, resilient_v72=True)
+    roots = legal(proj.state)
+    res = search(proj, roots, END_TURN, Config(silent_cards_v67=True, value_v68=True, resilient_search_v72=True))
+    assert res.fallback == ""
+    # Must play Defend first (not Fortifier at 0 block!) so 2x Defend (10) -> Fortifier (30) blocks all 28!
+    assert res.choice == Move("play_card", 0, -1)
+    assert res.line is not None and res.line.state.hp == 20
+
+
+def test_foul_potion_combat_cost_and_shop_potions_v73():
+    """Foul Potion has high combat cost, uses +100g if usable in shop, discards if unusable, and upgrades weak belt potions."""
+    from sts2rl.combat_search_v2.transitions import _resilient_potion_cost
+    from sts2rl.merchant import merchant_choice
+
+    st_hall = project(_base_public(act=1, floor=5, room_type="Monster"), resilient_v72=True).state
+    assert _resilient_potion_cost(st_hall, "FOUL_POTION") >= 24.0
+
+    def _shop(held_potions, shop_potions, gold=120):
+        return {
+            "decision": "shop",
+            "context": {"act": 1, "floor": 12, "room_type": "Shop"},
+            "player": {
+                "hp": 45,
+                "max_hp": 70,
+                "gold": gold,
+                "max_potions": 2,
+                "deck": [],
+                "potions": held_potions,
+                "relics": [],
+            },
+            "cards": [],
+            "relics": [],
+            "potions": shop_potions,
+            "card_removal_available": False,
+        }
+
+    # 1. Usable FOUL_POTION in shop -> throw at Merchant (use_potion) for +100g
+    s_usable = _shop(
+        [{"index": 0, "id": "POTION.FOUL_POTION", "name": "Foul Potion", "can_use": True}],
+        [],
+    )
+    a1 = merchant_choice(s_usable, lambda c: 0.0, reserve=1.0, permanent=1.0, shop_potions_v73=True)
+    assert a1.kind == "use_potion" and a1.args == {"potion_index": 0}
+
+    # 2. Unusable FOUL_POTION (headless host) -> discard to free belt slot
+    s_unusable = _shop(
+        [{"index": 1, "id": "POTION.FOUL_POTION", "name": "Foul Potion", "can_use": False}],
+        [],
+    )
+    a2 = merchant_choice(s_unusable, lambda c: 0.0, reserve=1.0, permanent=1.0, shop_potions_v73=True)
+    assert a2.kind == "discard_potion" and a2.args == {"potion_index": 1}
+
+    # 3. Never buy FOUL_POTION from shop
+    s_buy_foul = _shop(
+        [],
+        [{"index": 0, "id": "POTION.FOUL_POTION", "name": "Foul Potion", "cost": 50, "is_stocked": True, "can_procure": True}],
+    )
+    a3 = merchant_choice(s_buy_foul, lambda c: 0.0, reserve=1.0, permanent=1.0, shop_potions_v73=True)
+    assert a3.kind == "leave_room"
+
+    # 4. Full belt with weak Fire Potion + Ghost in a Jar in shop -> discard Fire Potion first!
+    s_upgrade = _shop(
+        [
+            {"index": 0, "id": "POTION.DEXTERITY_POTION", "name": "Dexterity Potion", "can_use": False},
+            {"index": 1, "id": "POTION.FIRE_POTION", "name": "Fire Potion", "can_use": False},
+        ],
+        [
+            {"index": 0, "id": "POTION.GHOST_IN_A_JAR", "name": "Ghost in a Jar", "cost": 75, "is_stocked": True, "can_procure": False},
+        ],
+        gold=150,
+    )
+    a4 = merchant_choice(
+        s_upgrade,
+        lambda c: 0.0,
+        reserve=1.0,
+        permanent=1.0,
+        potion_capacity=True,
+        shop_potions_v73=True,
+    )
+    assert a4.kind == "discard_potion" and a4.args == {"potion_index": 1}
+
 

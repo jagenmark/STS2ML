@@ -70,6 +70,29 @@ def selected_cards(state, indices) -> Action:
     return Action(digest([kind, args])[:20], kind, args, digest(state))
 
 
+def discard_potion(state, potion_index: int) -> Action:
+    """Bind a shop-safe discard_potion action without altering legacy legal_actions."""
+    if state.get("decision") != "shop":
+        raise NativeError("discard_potion helper is restricted to shop decisions")
+    potions = state.get("player", {}).get("potions") or ()
+    if type(potion_index) is not int or not any(p.get("index") == potion_index for p in potions):
+        raise NativeError(f"Invalid potion_index for discard: {potion_index}")
+    args = {"potion_index": potion_index}
+    return Action(digest(["discard_potion", args])[:20], "discard_potion", args, digest(state))
+
+
+def use_shop_potion(state, potion_index: int) -> Action:
+    """Bind a shop-usable potion (e.g. Foul Potion on Merchant or Fruit Juice when can_use=True)."""
+    if state.get("decision") != "shop":
+        raise NativeError("use_shop_potion helper is restricted to shop decisions")
+    potions = state.get("player", {}).get("potions") or ()
+    match = next((p for p in potions if p.get("index") == potion_index), None)
+    if type(potion_index) is not int or match is None or not match.get("can_use"):
+        raise NativeError(f"Potion at index {potion_index} is not usable in shop")
+    args = {"potion_index": potion_index}
+    return Action(digest(["use_potion", args])[:20], "use_potion", args, digest(state))
+
+
 def legal_actions(state: dict) -> list[Action]:
     """Finite public choice contract. Unknown phases/types fail explicitly.
 
@@ -270,6 +293,16 @@ class NativeSession:
                 expected = selected_cards(self.state, indices)
             except (KeyError, ValueError, TypeError, AttributeError) as exc:
                 raise NativeError("Malformed card selection") from exc
+        elif self.state.get("decision") == "shop" and action.kind == "discard_potion":
+            try:
+                expected = discard_potion(self.state, action.args["potion_index"])
+            except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                raise NativeError("Malformed potion discard") from exc
+        elif self.state.get("decision") == "shop" and action.kind == "use_potion":
+            try:
+                expected = use_shop_potion(self.state, action.args["potion_index"])
+            except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                raise NativeError("Malformed shop potion use") from exc
         else:
             expected = next((a for a in legal_actions(self.state) if a.id == action.id), None)
         if expected != action:

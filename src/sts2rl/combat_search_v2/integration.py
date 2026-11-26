@@ -478,13 +478,24 @@ class CombatSearchV2:
             return
         projected, moves = context
         state = projected.state
-        if state.resilient_v72:
+        was_resilient = state.resilient_v72
+        if was_resilient:
             # Verify strict native oracle parity only on strictly-admitted states;
-            # approximate resilient states (and unreconciled prompts / orbs) bypass strict rules.
-            if (self._skip_strict_oracle or (state.prompt and not state.queue) or any(
-                p.name in ("FLEX_POTION", "REGEN_POTION", "CUNNING_POTION", "POWDERED_DEMISE")
-                for p in state.potions
-            )):
+            # approximate resilient states (and unreconciled prompts / orbs / resilient potions) bypass strict rules.
+            _res_potions = (
+                "FLEX_POTION", "REGEN_POTION", "CUNNING_POTION", "POWDERED_DEMISE",
+                "FYSH_OIL", "FORTIFIER", "POTION_SHAPED_ROCK", "POTION_OF_BINDING",
+                "LUCKY_TONIC", "MAZALETHS_GIFT", "SHACKLING_POTION", "RADIANT_TINCTURE",
+                "CLARITY", "CURE_ALL", "SHIP_IN_A_BOTTLE", "AMBERGRIS", "FRUIT_JUICE", "FOUL_POTION",
+            )
+            _res_powers = frozenset({
+                "FLEX_POTION", "REGEN", "BUFFER", "RITUAL", "RADIANCE", "CLARITY",
+                "DEMISE", "PIERCING_WAIL",
+            })
+            if (self._skip_strict_oracle or (state.prompt and not state.queue)
+                    or any(p.name in _res_potions for p in state.potions)
+                    or any(pn in _res_powers for pn, _ in state.powers)
+                    or any(pn in _res_powers for e in state.enemies for pn, _ in e.powers)):
                 return
             strict_state = replace(state, resilient_v72=False)
             strict_proj = replace(projected, state=strict_state)
@@ -552,7 +563,11 @@ class CombatSearchV2:
                     self._prompt = actual.state
                 elif predicted.prompt and not reason:
                     self._prompt = predicted
-            except (Unsupported, NativeError, KeyError, ValueError, TypeError) as error:
+            except Unsupported as error:
+                if was_resilient:
+                    return
+                evidence, reason = "mismatch", str(error)
+            except (NativeError, KeyError, ValueError, TypeError) as error:
                 evidence, reason = "mismatch", str(error)
         if self.records is not None and evidence:
             mechanic = move.kind

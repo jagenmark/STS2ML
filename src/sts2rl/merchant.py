@@ -1,7 +1,64 @@
 """Choose an affordable basket while retaining gold for subsequent shops."""
 
-from .native import legal_actions
+from .native import discard_potion, legal_actions, use_shop_potion
 from .run_policy import _card_id
+
+
+_SHOP_S_TIER_POTIONS = frozenset({
+    "FAIRY_IN_A_BOTTLE",
+    "GHOST_IN_A_JAR",
+    "AMBERGRIS",
+    "HEART_OF_IRON",
+    "MAZALETHS_GIFT",
+    "POWDERED_DEMISE",
+    "FYSH_OIL",
+    "DEXTERITY_POTION",
+    "STRENGTH_POTION",
+    "LIQUID_BRONZE",
+    "LUCKY_TONIC",
+    "BLESSING_OF_THE_FORGE",
+    "CLARITY",
+    "POISON_POTION",
+    "DUPLICATOR",
+    "ENTROPIC_BREW",
+    "FRUIT_JUICE",
+})
+_SHOP_LOW_TIER_POTIONS = frozenset({
+    "FIRE_POTION",
+    "BLOCK_POTION",
+    "WEAK_POTION",
+    "VULNERABLE_POTION",
+    "SPEED_POTION",
+    "FLEX_POTION",
+    "POTION_SHAPED_ROCK",
+    "POTION_OF_BINDING",
+    "EXPLOSIVE_AMPOULE",
+    "COLORLESS_POTION",
+    "ATTACK_POTION",
+    "SKILL_POTION",
+    "ENERGY_POTION",
+    "SWIFT_POTION",
+    "FEAR_POTION",
+    "BLOOD_POTION",
+    "STEROID_POTION",
+    "ANCIENT_POTION",
+})
+
+
+def _potion_id(item) -> str:
+    raw = item.get("id") or item.get("name") or ""
+    return raw.removeprefix("POTION.").upper().replace(" ", "_").replace("'", "")
+
+
+def _potion_tier(item) -> int:
+    pid = _potion_id(item)
+    if pid == "FOUL_POTION":
+        return 0
+    if pid in _SHOP_S_TIER_POTIONS:
+        return 3
+    if pid in _SHOP_LOW_TIER_POTIONS:
+        return 1
+    return 2
 
 
 def _is_removable(card):
@@ -72,6 +129,7 @@ def merchant_choice(
     unified_card_values=False,
     positive_cards_only=False,
     card_adjust=None,
+    shop_potions_v73=False,
 ):
     player = state["player"]
     gold = player["gold"]
@@ -79,6 +137,61 @@ def merchant_choice(
     floor = state["context"]["floor"]
     hp = player["hp"] / player["max_hp"]
     cards = player["deck"]
+    if shop_potions_v73:
+        held = player.get("potions") or ()
+        # 1. Throw Foul Potion at Merchant for +100g if usable; otherwise discard it to free the belt slot.
+        for pot in held:
+            pid = _potion_id(pot)
+            if pid == "FOUL_POTION":
+                if pot.get("can_use"):
+                    return use_shop_potion(state, pot["index"])
+                return discard_potion(state, pot["index"])
+            if pid == "FRUIT_JUICE" and pot.get("can_use"):
+                return use_shop_potion(state, pot["index"])
+        # 2. If belt is full and holds a low-tier potion while shop stocks an affordable S-tier potion
+        #    that would actually be purchased once a slot opens, discard the weakest held potion first.
+        max_pots = int(player.get("max_potions", 2))
+        if len(held) >= max_pots:
+            low_held = [p for p in held if _potion_tier(p) <= 1]
+            s_shop = [
+                item
+                for item in state.get("potions", ())
+                if item.get("is_stocked")
+                and item.get("cost", gold + 1) <= gold
+                and _potion_tier(item) >= 3
+            ]
+            if low_held and s_shop:
+                worst = min(low_held, key=lambda p: (_potion_tier(p), p["index"]))
+                virt_player = {
+                    **player,
+                    "potions": [p for p in held if p["index"] != worst["index"]],
+                }
+                virt_state = {
+                    **state,
+                    "player": virt_player,
+                    "potions": [{**it, "can_procure": True} for it in state.get("potions", ())],
+                }
+                sim = merchant_choice(
+                    virt_state,
+                    grade,
+                    reserve=reserve,
+                    permanent=permanent,
+                    marginal_removal=marginal_removal,
+                    gold_curve=gold_curve,
+                    potion_capacity=potion_capacity,
+                    shop_fixes_v4=shop_fixes_v4,
+                    unified_card_values=unified_card_values,
+                    positive_cards_only=positive_cards_only,
+                    card_adjust=card_adjust,
+                    shop_potions_v73=False,
+                )
+                if sim.kind == "buy_potion":
+                    bought = next(
+                        (it for it in state.get("potions", ()) if it["index"] == sim.args["potion_index"]),
+                        None,
+                    )
+                    if bought is not None and _potion_tier(bought) >= 3:
+                        return discard_potion(state, worst["index"])
     actions = legal_actions(state)
     leave = next(a for a in actions if a.kind == "leave_room")
     budget = gold
@@ -142,7 +255,10 @@ def merchant_choice(
                     + (2 if floor >= 12 else 0)
                     + 2 * (1 - hp)
                 )
-                if name in (
+                pid = _potion_id(item)
+                if shop_potions_v73 and pid == "FOUL_POTION":
+                    value = -100.0
+                elif name in (
                     "Fairy in a Bottle",
                     "Ghost in a Jar",
                     "Ambergris",
@@ -151,6 +267,8 @@ def merchant_choice(
                     "Powdered Demise",
                 ):
                     value += 7
+                elif shop_potions_v73 and pid in _SHOP_S_TIER_POTIONS:
+                    value += 4.5
                 if "cannot" in desc:
                     value -= 2
             else:

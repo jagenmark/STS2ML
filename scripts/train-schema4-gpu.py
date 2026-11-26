@@ -72,6 +72,9 @@ def train_one(
     dropout: float = 0.10,
     weight_decay: float = 1.5e-3,
     seed: int = 42,
+    pair_tr: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    pair_va: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    pair_weight: float = 0.0,
 ):
     torch.manual_seed(seed)
     net = build_mlp(x_tr.shape[1], widths, dropout=dropout).to(device)
@@ -86,6 +89,14 @@ def train_one(
     ywv = torch.from_numpy(yw_va).to(device)
     yhv = torch.from_numpy(yh_va).to(device)
 
+    use_pairs = pair_tr is not None and len(pair_tr[0]) > 0 and pair_weight > 0.0
+    if use_pairs:
+        pb_t = torch.from_numpy(pair_tr[0]).to(device)
+        pw_t = torch.from_numpy(pair_tr[1]).to(device)
+        pm_t = torch.from_numpy(pair_tr[2]).to(device)
+        n_pairs = pb_t.shape[0]
+    _ = pair_va
+
     n = xt.shape[0]
     best_val = 1e9
     best_state = None
@@ -94,7 +105,11 @@ def train_one(
     for ep in range(1, epochs + 1):
         net.train()
         perm = torch.randperm(n, device=device)
-        for i in range(0, n, batch_size):
+        n_batches = max(1, (n + batch_size - 1) // batch_size)
+        if use_pairs:
+            p_perm = torch.randperm(n_pairs, device=device)
+            p_step = max(1, (n_pairs + n_batches - 1) // n_batches)
+        for bi, i in enumerate(range(0, n, batch_size)):
             idx = perm[i : i + batch_size]
             out = net(xt[idx])
             bw = swt[idx]
@@ -109,6 +124,18 @@ def train_one(
             else:
                 hp_loss = out.sum() * 0.0
             loss = win_loss + 2.5 * hp_loss
+            if use_pairs:
+                p_start = bi * p_step
+                if p_start < n_pairs:
+                    p_idx = p_perm[p_start : p_start + p_step]
+                    ob = net(pb_t[p_idx])
+                    ow = net(pw_t[p_idx])
+                    sb = torch.sigmoid(ob[:, 0]) * (torch.sigmoid(ob[:, 1]) + 0.22)
+                    sw = torch.sigmoid(ow[:, 0]) * (torch.sigmoid(ow[:, 1]) + 0.22)
+                    w_p = pm_t[p_idx]
+                    w_p = w_p / w_p.mean().clamp(min=1e-6)
+                    pair_loss = (F.softplus(-(sb - sw) * 6.0) * w_p).mean()
+                    loss = loss + pair_weight * pair_loss
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -190,6 +217,8 @@ def main() -> None:
     parser.add_argument("--late-weight", type=float, default=2.0)
     parser.add_argument("--kaiser-weight", type=float, default=1.0)
     parser.add_argument("--act3-weight", type=float, default=1.0)
+    parser.add_argument("--pairwise-data", type=Path, nargs="*", default=None)
+    parser.add_argument("--pairwise-weight", type=float, default=0.5)
     args = parser.parse_args()
 
     names = SCHEMA4_NAMES if args.schema == 4 else SCHEMA5_NAMES
@@ -257,6 +286,42 @@ def main() -> None:
     sw_tr = sw_all[m_tr]
     print(f"Samples: total={len(x_all):,} | train={len(x_tr):,} | val={len(x_va):,} | test={len(x_te):,}")
 
+    pair_tr = pair_va = pair_te_raw = None
+    if args.pairwise_data:
+        pbs, pws, pms, prids = [], [], [], []
+        p_off = 0
+        for pp in args.pairwise_data:
+            with np.load(pp) as pd:
+                if len(pd["X_better"]) == 0:
+                    continue
+                pbs.append(pd["X_better"].astype(np.float32))
+                pws.append(pd["X_worse"].astype(np.float32))
+                pms.append(pd["weight"].astype(np.float32))
+                prid = pd["run_id"].astype(np.int64) + p_off
+                prids.append(prid)
+                p_off = int(prid.max()) + 1
+        if pbs:
+            pb_all = np.concatenate(pbs, axis=0)
+            pw_all = np.concatenate(pws, axis=0)
+            pm_all = np.concatenate(pms, axis=0)
+            pr_all = np.concatenate(prids, axis=0)
+            pbuck = (pr_all * 2654435761) % 100
+            pm_tr = pbuck < 80
+            pm_va = (pbuck >= 80) & (pbuck < 90)
+            pm_te = pbuck >= 90
+            if not pm_va.any() or not pm_te.any():
+                np_n = len(pr_all)
+                pm_tr = np.arange(np_n) < max(1, int(0.7 * np_n))
+                pm_va = (np.arange(np_n) >= max(1, int(0.7 * np_n))) & (np.arange(np_n) < max(2, int(0.85 * np_n)))
+                pm_te = np.arange(np_n) >= max(2, int(0.85 * np_n))
+            pair_tr = (norm(pb_all[pm_tr]), norm(pw_all[pm_tr]), pm_all[pm_tr])
+            pair_va = (norm(pb_all[pm_va]), norm(pw_all[pm_va]), pm_all[pm_va])
+            pair_te_raw = (pb_all[pm_te], pw_all[pm_te])
+            print(
+                f"Pairwise forks: total={len(pb_all):,} | train={len(pair_tr[0]):,} | "
+                f"val={len(pair_va[0]):,} | test={len(pair_te_raw[0]):,} | weight={args.pairwise_weight}"
+            )
+
     if args.schema == 5:
         candidates = [(128, 64), (128, 64, 32), (256, 128, 64)]
         dropout, wd = 0.15, 2.5e-3
@@ -270,6 +335,7 @@ def main() -> None:
         net, cal, v_loss, best_ep = train_one(
             x_tr, yw_tr, yh_tr, sw_tr, x_va, yw_va, yh_va, widths, device,
             epochs=args.epochs, dropout=dropout, weight_decay=wd,
+            pair_tr=pair_tr, pair_va=pair_va, pair_weight=args.pairwise_weight,
         )
         layers = extract_linear_layers(net)
         tmp_model = CombatValueModel(mean, scale, tuple(layers), np.asarray(cal, dtype=np.float32), schema=args.schema)
@@ -307,6 +373,15 @@ def main() -> None:
         raise RuntimeError(f"Schema {args.schema} NumPy parity check failed: max_diff={max_diff:.6g}")
 
     test_slices = evaluate_slices(loaded, x_all[m_te], yw_te, yh_te, names)
+    if pair_te_raw is not None and len(pair_te_raw[0]) > 0:
+        pb_pred = loaded.predict(pair_te_raw[0])
+        pw_pred = loaded.predict(pair_te_raw[1])
+        sb_te = pb_pred[:, 0] * (pb_pred[:, 1] + 0.22)
+        sw_te = pw_pred[:, 0] * (pw_pred[:, 1] + 0.22)
+        test_slices["pairwise_acc"] = {
+            "n": int(len(sb_te)),
+            "acc": round(float(np.mean(sb_te > sw_te)), 4),
+        }
     print(f"  Test slices: {test_slices}")
 
     sha = hashlib.sha256(out.read_bytes()).hexdigest()

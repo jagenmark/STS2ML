@@ -1127,24 +1127,37 @@ def _drain(state):
 
 _S_TIER_POTIONS = frozenset({
     "GHOST_IN_A_JAR", "DEXTERITY_POTION", "STRENGTH_POTION", "DUPLICATOR",
-    "HEART_OF_IRON", "LIQUID_BRONZE", "STABLE_SERUM", "FAIRY_IN_A_BOTTLE", "CULTIST_POTION",
+    "HEART_OF_IRON", "LIQUID_BRONZE", "STABLE_SERUM", "FAIRY_IN_A_BOTTLE",
+    "FYSH_OIL", "FORTIFIER", "LUCKY_TONIC", "MAZALETHS_GIFT", "POISON_POTION",
+    "POWDERED_DEMISE", "CLARITY", "RADIANT_TINCTURE",
 })
-_B_TIER_POTIONS = frozenset({"FIRE_POTION", "EXPLOSIVE_AMPOULE"})
+_B_TIER_POTIONS = frozenset({
+    "FIRE_POTION", "EXPLOSIVE_AMPOULE", "POTION_SHAPED_ROCK", "POTION_OF_BINDING",
+    "WEAK_POTION", "BLOCK_POTION", "SPEED_POTION", "VULNERABLE_POTION",
+})
 
 
 def _resilient_potion_cost(state, potion_name: str) -> float:
+    if potion_name == "FRUIT_JUICE":
+        return 0.0
+    if potion_name == "AMBERGRIS":
+        missing_frac = (state.max_hp - state.hp) / max(1, state.max_hp)
+        return 1.0 if missing_frac >= 0.35 else 14.0
     if state.act == 3 and state.room == "Boss" and state.floor >= 16:
         return 0.0
+    if potion_name == "FOUL_POTION":
+        # Foul Potion damages the player for 12 HP (save for Merchant +100g or discard; only use in combat if lethal/life-saving).
+        return 24.0 if state.room != "Boss" else 14.0
     if potion_name == "REGEN_POTION" and (state.max_hp - state.hp) >= 15:
-        base = 6.0
+        base = 4.5
     elif potion_name in _S_TIER_POTIONS:
-        base = 16.0
+        base = 15.0
     elif potion_name in _B_TIER_POTIONS:
-        base = 7.0
+        base = 6.0
     else:
-        base = 10.0
+        base = 9.0
     if state.room == "Boss":
-        mult = 0.18
+        mult = 0.16
     elif state.room == "Elite":
         mult = 0.35
     else:
@@ -1164,21 +1177,89 @@ def _potion(state, move):
     state = replace(state, potions=tuple(p for p in state.potions if p.slot != move.slot),
                     spent=state.spent + 1, spent_cost=state.spent_cost + extra_cost)
     if (state.late or state.silent_cards_v66 or state.resilient_v72) and potion.name == "STABLE_SERUM":
-        return _add_player_power(state, "RETAIN_HAND", power(potion.stats, "repeat") or 1)
+        return _add_player_power(state, "RETAIN_HAND", power(potion.stats, "repeat") or 2)
     if state.resilient_v72:
         if potion.name == "FLEX_POTION":
-            amt = power(potion.stats, "strengthpower") or power(potion.stats, "power") or 5
+            amt = power(potion.stats, "strengthpower") or 5
             return _add_player_power(_add_player_power(state, "STRENGTH", amt), "FLEX_POTION", amt)
         if potion.name == "REGEN_POTION":
-            amt = power(potion.stats, "regenpower") or power(potion.stats, "power") or 5
+            amt = power(potion.stats, "regenpower") or 5
             return _add_player_power(state, "REGEN", amt)
         if potion.name == "CUNNING_POTION":
             amt = power(potion.stats, "cards") or 3
             return _shiv(state, amt, upgrade=1)
         if potion.name == "POWDERED_DEMISE":
-            amt = power(potion.stats, "demisepower") or power(potion.stats, "power") or 9
+            amt = power(potion.stats, "demise") or 9
             if move.target >= 0:
                 return _debuff(state, move.target, "DEMISE", amt)
+        if potion.name == "FYSH_OIL":
+            s_amt = power(potion.stats, "strengthpower") or 1
+            d_amt = power(potion.stats, "dexteritypower") or 1
+            return _add_player_power(_add_player_power(state, "STRENGTH", s_amt), "DEXTERITY", d_amt)
+        if potion.name == "FORTIFIER":
+            return replace(state, block=state.block * 3)
+        if potion.name == "POTION_SHAPED_ROCK":
+            amt = power(potion.stats, "damage") or 15
+            if move.target >= 0:
+                return _damage(state, move.target, amt)
+        if potion.name == "POTION_OF_BINDING":
+            v_amt = power(potion.stats, "vulnerablepower") or 1
+            w_amt = power(potion.stats, "weakpower") or 1
+            for e in state.enemies:
+                if e.hp > 0:
+                    state = _debuff(state, e.slot, "VULNERABLE", v_amt)
+                    if state.boundary:
+                        return state
+                    state = _debuff(state, e.slot, "WEAK", w_amt)
+                    if state.boundary:
+                        return state
+            return state
+        if potion.name == "LUCKY_TONIC":
+            return _add_player_power(state, "BUFFER", power(potion.stats, "bufferpower") or 1)
+        if potion.name == "MAZALETHS_GIFT":
+            return _add_player_power(state, "RITUAL", power(potion.stats, "ritualpower") or 1)
+        if potion.name == "SHACKLING_POTION":
+            amt = power(potion.stats, "strengthpower") or 7
+            for e in state.enemies:
+                if e.hp > 0:
+                    prev_art = power(e.powers, "ARTIFACT")
+                    state = _debuff(state, e.slot, "PIERCING_WAIL", amt)
+                    if state.boundary:
+                        return state
+                    if not prev_art:
+                        state = _enemy_change(state, e.slot, lambda en, a=amt: replace(en, powers=add_power(en.powers, "STRENGTH", -a)))
+            return state
+        if potion.name == "RADIANT_TINCTURE":
+            e_amt = power(potion.stats, "energy") or 1
+            r_amt = power(potion.stats, "radiancepower") or 3
+            return _add_player_power(replace(state, energy=state.energy + e_amt), "RADIANCE", r_amt)
+        if potion.name == "CLARITY":
+            c_amt = power(potion.stats, "claritypower") or 3
+            d_amt = power(potion.stats, "cards") or 1
+            return draw(_add_player_power(state, "CLARITY", c_amt), d_amt)
+        if potion.name == "CURE_ALL":
+            e_amt = power(potion.stats, "energy") or 1
+            d_amt = power(potion.stats, "cards") or 2
+            return draw(replace(state, energy=state.energy + e_amt), d_amt)
+        if potion.name == "SHIP_IN_A_BOTTLE":
+            amt = power(potion.stats, "block") or 10
+            return _add_player_power(replace(state, block=state.block + unpowered_block(state, amt)), "BLOCK_NEXT_TURN", amt)
+        if potion.name == "FRUIT_JUICE":
+            amt = power(potion.stats, "maxhp") or 5
+            return replace(state, max_hp=state.max_hp + amt, hp=state.hp + amt)
+        if potion.name == "AMBERGRIS":
+            pct = power(potion.stats, "healpercent") or 50
+            heal = (state.max_hp * pct) // 100
+            return replace(state, hp=min(state.max_hp, state.hp + heal))
+        if potion.name == "FOUL_POTION":
+            dmg = power(potion.stats, "damage") or 12
+            for e in state.enemies:
+                if e.hp > 0:
+                    state = _damage(state, e.slot, dmg)
+                    if state.outcome or state.boundary:
+                        return state
+            from .end_turn import _hurt
+            return _hurt(state, dmg)
     rule = POTIONS.get(potion.name)
     if rule is None:
         return boundary(state, f"potion/{potion.name}")

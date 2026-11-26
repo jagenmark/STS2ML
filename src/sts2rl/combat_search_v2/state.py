@@ -325,11 +325,17 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
             raise Unsupported(f"{key} pile count")
         piles.append(zone)
     potion_rows = player["potions"]
-    _res_potions = ("FLEX_POTION", "REGEN_POTION", "CUNNING_POTION", "POWDERED_DEMISE")
+    _res_potions = (
+        "FLEX_POTION", "REGEN_POTION", "CUNNING_POTION", "POWDERED_DEMISE",
+        "FYSH_OIL", "FORTIFIER", "POTION_SHAPED_ROCK", "POTION_OF_BINDING",
+        "LUCKY_TONIC", "MAZALETHS_GIFT", "SHACKLING_POTION", "RADIANT_TINCTURE",
+        "CLARITY", "CURE_ALL", "SHIP_IN_A_BOTTLE", "AMBERGRIS", "FRUIT_JUICE", "FOUL_POTION",
+    )
     potions = tuple(Potion(slot, entry(p["id"]), p["target_type"], p["can_use"],
                            _resilient_numbers(
                                p.get("vars"),
-                               (*POTION_STATS, "Repeat", "RegenPower", "Power", "Cards", "DemisePower"),
+                               (*POTION_STATS, "Repeat", "RegenPower", "Demise", "BufferPower",
+                                "RitualPower", "RadiancePower", "ClarityPower", "HealPercent", "MaxHp"),
                            )
                            if resilient_v72 and entry(p["id"]) in _res_potions
                            else numbers(p.get("vars"), (*POTION_STATS, "Repeat") if (late_prompts or silent_cards_v66 or resilient_v72) and
