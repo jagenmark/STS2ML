@@ -235,9 +235,13 @@ def _act3_boss_adjustment(state, *, neural_scale=True):
     # TEST_SUBJECT has 3 phases (111 -> 212 -> 313). Penalize remaining unstarted
     # ADAPTABLE phases so the value net actively finishes Phase 1 & Phase 2 instead
     # of stalling at low HP while never mistaking Phase 1/2 knockdown for victory.
+    # Also penalize ENRAGE-pumped Strength in Phase 1 so the search avoids feeding skills
+    # into ENRAGE +3 before Phase 1 is knocked down.
     ts = next((e for e in state.enemies if e.name == "TEST_SUBJECT" and e.hp > 0), None)
     if ts is not None and power(ts.powers, "ADAPTABLE"):
         value -= s * (22.0 if ts.max_hp <= 150 else 11.0)
+        if ts.max_hp <= 150 and power(ts.powers, "ENRAGE"):
+            value -= s * 1.4 * power(ts.powers, "STRENGTH")
     return value
 
 

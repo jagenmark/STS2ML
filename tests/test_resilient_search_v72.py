@@ -672,6 +672,61 @@ def test_resilient_skittish_phantasmal_gardener_chooses_true_kill_target():
     assert res.line.state.hp == 27
 
 
+def test_resilient_test_subject_phase1_potion_guard_and_enrage_penalty():
+    """In TEST_SUBJECT Phase 1 (111 HP ADAPTABLE), save debuff/Ghost potions for P2-P3, keep permanent buffs cheap, and penalize ENRAGE Strength."""
+    from sts2rl.combat_search_v2.transitions import _resilient_potion_cost
+    from sts2rl.combat_search_v2.value import _act3_boss_adjustment
+
+    pub_p1 = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=60,
+        energy=3,
+        enemies=[
+            _enemy(0, "MONSTER.TEST_SUBJECT", 90, 111, [{"type": "Attack", "damage": 22, "hits": 1}],
+                   powers=[{"id": "POWER.ADAPTABLE_POWER", "amount": 1}, {"id": "POWER.ENRAGE_POWER", "amount": 3}, {"id": "POWER.STRENGTH_POWER", "amount": 6}]),
+        ],
+    )
+    pub_p1_no_str = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=60,
+        energy=3,
+        enemies=[
+            _enemy(0, "MONSTER.TEST_SUBJECT", 90, 111, [{"type": "Attack", "damage": 16, "hits": 1}],
+                   powers=[{"id": "POWER.ADAPTABLE_POWER", "amount": 1}, {"id": "POWER.ENRAGE_POWER", "amount": 3}]),
+        ],
+    )
+    pub_p2 = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=60,
+        energy=3,
+        enemies=[
+            _enemy(0, "MONSTER.TEST_SUBJECT", 180, 212, [{"type": "Attack", "damage": 11, "hits": 5}],
+                   powers=[{"id": "POWER.ADAPTABLE_POWER", "amount": 1}, {"id": "POWER.PAINFUL_STABS_POWER", "amount": 1}]),
+        ],
+    )
+    s_p1 = project(pub_p1, late_prompts=True, silent_cards_v67=True, resilient_v72=True).state
+    s_p1_clean = project(pub_p1_no_str, late_prompts=True, silent_cards_v67=True, resilient_v72=True).state
+    s_p2 = project(pub_p2, late_prompts=True, silent_cards_v67=True, resilient_v72=True).state
+
+    # Permanent buff stays cheap in Phase 1; Ghost/Poison/Weak are expensive in P1 and cheap in P2!
+    assert _resilient_potion_cost(s_p1, "DEXTERITY_POTION") < 1.5
+    assert _resilient_potion_cost(s_p1, "GHOST_IN_A_JAR") > 6.0
+    assert _resilient_potion_cost(s_p1, "POISON_POTION") > 6.0
+    assert _resilient_potion_cost(s_p2, "GHOST_IN_A_JAR") < 1.5
+    assert _resilient_potion_cost(s_p2, "POISON_POTION") < 1.5
+    # ENRAGE-pumped Strength in Phase 1 is penalized cleanly.
+    assert _act3_boss_adjustment(s_p1, neural_scale=True) < _act3_boss_adjustment(s_p1_clean, neural_scale=True)
+
+
+
+
+
 
 
 

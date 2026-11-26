@@ -1137,17 +1137,41 @@ _B_TIER_POTIONS = frozenset({
 })
 
 
+_PERMANENT_COMBAT_POTIONS = frozenset({
+    "DEXTERITY_POTION", "STRENGTH_POTION", "HEART_OF_IRON", "LIQUID_BRONZE",
+    "STABLE_SERUM", "FYSH_OIL", "CLARITY", "RADIANT_TINCTURE", "REGEN_POTION",
+    "ENTROPIC_BREW", "POWER_POTION", "ESSENCE_OF_STEEL", "CULTIST_POTION",
+})
+_TS_PHASE1_SAVE_POTIONS = frozenset({
+    "GHOST_IN_A_JAR", "POISON_POTION", "WEAK_POTION", "VULNERABLE_POTION",
+    "POWDERED_DEMISE", "SHACKLING_POTION",
+})
+
+
 def _resilient_potion_cost(state, potion_name: str) -> float:
     if potion_name == "FRUIT_JUICE":
         return 0.0
     if potion_name == "AMBERGRIS":
         missing_frac = (state.max_hp - state.hp) / max(1, state.max_hp)
         return 1.0 if missing_frac >= 0.35 else 14.0
-    if state.act == 3 and state.room == "Boss" and state.floor >= 16:
-        return 0.0
     if potion_name == "FOUL_POTION":
         # Foul Potion damages the player for 12 HP (save for Merchant +100g or discard; only use in combat if lethal/life-saving).
         return 24.0 if state.room != "Boss" else 14.0
+    # TEST_SUBJECT Phase 1 (111 HP, ADAPTABLE) wipes all enemy debuffs on revive and precedes
+    # Phase 2's 11x5/11x6 PAINFUL_STABS and Phase 3's 313 HP NEMESIS/45-dmg hits.
+    # Allow permanent combat-long buff potions early, but preserve temporary/debuff/Ghost potions for P2-P3!
+    in_ts_phase1 = (
+        state.act == 3
+        and state.room == "Boss"
+        and any(
+            e.name == "TEST_SUBJECT" and e.hp > 0 and e.max_hp <= 150 and power(e.powers, "ADAPTABLE")
+            for e in state.enemies
+        )
+    )
+    if state.act == 3 and state.room == "Boss" and state.floor >= 16 and not (
+        in_ts_phase1 and potion_name not in _PERMANENT_COMBAT_POTIONS
+    ):
+        return 0.0
     if potion_name == "REGEN_POTION" and (state.max_hp - state.hp) >= 15:
         base = 4.5
     elif potion_name in _S_TIER_POTIONS:
@@ -1156,7 +1180,9 @@ def _resilient_potion_cost(state, potion_name: str) -> float:
         base = 6.0
     else:
         base = 9.0
-    if state.room == "Boss":
+    if in_ts_phase1 and potion_name not in _PERMANENT_COMBAT_POTIONS:
+        mult = 0.60 if potion_name in _TS_PHASE1_SAVE_POTIONS else 0.40
+    elif state.room == "Boss":
         # Act 3 Boss neural value scale is ~0.5/10 HP; price potions accordingly so
         # S-tier scaling potions aren't suppressed by a penalty larger than median leaf value.
         mult = 0.06 if state.act == 3 else 0.16
