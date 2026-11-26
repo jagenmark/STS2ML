@@ -92,11 +92,23 @@ class DeployedController:
         )
         if deck_model is not None and settings.get("human_ml_draft_model"):
             deck_model.human_ml_draft_model = Path(settings["human_ml_draft_model"])
+        router = RoomModel.load(settings["room_model"]) if settings.get("room_model") else None
+        late_router = (
+            RoomModel.load(settings["late_room_model"]) if settings.get("late_room_model") else None
+        )
+        if settings.get("human_ml_macro_model"):
+            macro_path = Path(settings["human_ml_macro_model"])
+            if deck_model is not None:
+                deck_model.human_ml_macro_model = macro_path
+            if router is not None and hasattr(router, "human_ml_macro_model"):
+                router.human_ml_macro_model = macro_path
+            if late_router is not None and hasattr(late_router, "human_ml_macro_model"):
+                late_router.human_ml_macro_model = macro_path
         return cls(
             policy,
             late_weights=RunWeights.load(settings["late_weights"]) if settings.get("late_weights") else None,
-            router=RoomModel.load(settings["room_model"]) if settings.get("room_model") else None,
-            late_router=RoomModel.load(settings["late_room_model"]) if settings.get("late_room_model") else None,
+            router=router,
+            late_router=late_router,
             offers=OfferModel.load(settings["offer_model"]) if settings.get("offer_model") else None,
             strategy=StrategyModel.load(settings["strategy_model"]) if settings.get("strategy_model") else None,
             deck_model=deck_model,

@@ -18,7 +18,7 @@ def _lethal(state):
 
 
 def _player_damage(state, hp, block, powers, amount, *, bypass=False):
-    rod = state.late and any(r.name == "TUNGSTEN_ROD" and not r.used for r in state.relics)
+    rod = (state.late or state.resilient_v72) and any(r.name == "TUNGSTEN_ROD" and not r.used for r in state.relics)
     return lose_hp(hp, block, powers, amount, bypass=bypass, reduction=int(rod))
 
 
@@ -27,7 +27,8 @@ def _hurt(state, amount, *, bypass=False):
     if state.remnant_floor is not None:
         hp = max(hp, state.remnant_floor)
     if hp < state.hp and _puzzle(state):
-        return boundary(state, "centennial puzzle draw")
+        if not state.resilient_v72:
+            return boundary(state, "centennial puzzle draw")
     state = replace(state, hp=hp, block=block, powers=powers)
     return state if hp else _lethal(state)
 
@@ -40,30 +41,30 @@ def _puzzle(state):
 
 def _hand_end(state):
     hand = state.hand
-    if (state.v61_rules and any(e.name == "AEONGLASS" for e in state.enemies)
+    if (not state.resilient_v72 and state.v61_rules and any(e.name == "AEONGLASS" for e in state.enemies)
             and any(c.variant.name == "WITHER" for c in hand)):
         # Increasing Intensity changes Wither's damage independently of its
         # ordinary upgrade level. The projected variant cannot distinguish it.
         return boundary(state, "aeonglass wither damage level")
     if state.late:
-        if any(r.name == "STONE_CALENDAR" and r.counter == 7 for r in state.relics):
+        if not state.resilient_v72 and any(r.name == "STONE_CALENDAR" and r.counter == 7 for r in state.relics):
             return boundary(state, "stone calendar damage")
         if any("Ethereal" in c.variant.keywords for c in hand):
-            if any(r.name == "FORGOTTEN_SOUL" for r in state.relics) and (
+            if not state.resilient_v72 and any(r.name == "FORGOTTEN_SOUL" for r in state.relics) and (
                     any(c.variant.name in _HAND_DAMAGE for c in hand) or power(state.powers, "CONSTRICT")):
                 return boundary(state, "forgotten soul end turn ordering")
             state = late_encounters.on_exhaust(state, sum("Ethereal" in c.variant.keywords for c in hand))
             if state.boundary or state.outcome:
                 return state
-    if not state.block and any(r.name == "ORICHALCUM" and not r.used for r in state.relics) and any(
+    if not state.resilient_v72 and not state.block and any(r.name == "ORICHALCUM" and not r.used for r in state.relics) and any(
         r.name in ("RIPPLE_BASIN", "CLOAK_CLASP") and not r.used
         and (r.status == "Active" if r.name == "RIPPLE_BASIN" else bool(hand)) for r in state.relics
     ):
         return boundary(state, "simultaneous end-turn relic block")
-    if power(state.powers, "PLATING") and (any(c.variant.name in _HAND_DAMAGE for c in hand)
+    if not state.resilient_v72 and power(state.powers, "PLATING") and (any(c.variant.name in _HAND_DAMAGE for c in hand)
                                            or any(r.name == "PARRYING_SHIELD" for r in state.relics)):
         return boundary(state, "plating and hand or shield ordering")
-    if any(r.name == "JOSS_PAPER" for r in state.relics) and any("Ethereal" in c.variant.keywords for c in hand):
+    if not state.resilient_v72 and any(r.name == "JOSS_PAPER" for r in state.relics) and any("Ethereal" in c.variant.keywords for c in hand):
         return boundary(state, "joss paper ethereal exhaust")
     for relic in state.relics:
         if relic.used:
@@ -81,28 +82,37 @@ def _hand_end(state):
         if (not state.late or len(living) != 1 or living[0].hp <= power(relic.stats, "damage")
                 or any(c.variant.name in _HAND_DAMAGE or c.variant.name == "DECAY" for c in hand)
                 or power(state.powers, "CONSTRICT") or power(state.powers, "DISINTEGRATION")):
-            return boundary(state, "parrying shield target")
+            if not state.resilient_v72:
+                return boundary(state, "parrying shield target")
+            if not living:
+                continue
+            target_e = min(living, key=lambda e: (e.hp, e.slot))
+            from .transitions import _damage
+            state = _damage(state, target_e.slot, power(relic.stats, "damage"))
+            if state.boundary or state.outcome:
+                return state
+            continue
         from .transitions import _damage
         state = _damage(state, living[0].slot, power(relic.stats, "damage"))
         if state.boundary or state.outcome:
             return state
     if amount := power(state.powers, "DISINTEGRATION"):
-        if power(state.powers, "PLATING") or power(state.powers, "REGEN") or any(c.variant.name in _HAND_DAMAGE for c in hand):
+        if not state.resilient_v72 and (power(state.powers, "PLATING") or power(state.powers, "REGEN") or any(c.variant.name in _HAND_DAMAGE for c in hand)):
             return boundary(state, "disintegration ordering")
         state = _hurt(state, amount)
         if state.outcome or state.boundary:
             return state
     if regen := power(state.powers, "REGEN"):
-        if state.remnant_floor is not None:
+        if not state.resilient_v72 and state.remnant_floor is not None:
             return boundary(state, "remnant heal ordering")
-        if any(c.variant.name in _HAND_DAMAGE for c in hand) or power(state.powers, "CONSTRICT"):
+        if not state.resilient_v72 and (any(c.variant.name in _HAND_DAMAGE for c in hand) or power(state.powers, "CONSTRICT")):
             return boundary(state, "regen and hand damage ordering")
         state = replace(state, hp=min(state.max_hp, state.hp + regen), powers=add_power(state.powers, "REGEN", -1))
-    if not state.silent_cards_v66 and power(state.powers, "PHANTOM_BLADES") and any(c.variant.name == "SHIV" for c in hand):
+    if not state.silent_cards_v66 and not state.resilient_v72 and power(state.powers, "PHANTOM_BLADES") and any(c.variant.name == "SHIV" for c in hand):
         return boundary(state, "phantom blades retained shiv")
     constrict = power(state.powers, "CONSTRICT")
     if constrict and any(e.name == STRANGLER and e.hp > 0 for e in state.enemies):
-        if power(state.powers, "PLATING"):
+        if not state.resilient_v72 and power(state.powers, "PLATING"):
             return boundary(state, "plating and constrict ordering")
         state = _hurt(state, constrict)
         if state.outcome or state.boundary:
@@ -111,11 +121,11 @@ def _hand_end(state):
     status_keep = []
     discard = list(state.discard)
     exhaust = list(state.exhaust)
-    retain = power(state.powers, "WELL_LAID_PLANS") or ((state.late or state.silent_cards_v66) and
+    retain = power(state.powers, "WELL_LAID_PLANS") or ((state.late or state.silent_cards_v66 or state.resilient_v72) and
              (power(state.powers, "RETAIN_HAND") or any(r.name == "RUNIC_PYRAMID" for r in state.relics)))
     for c in hand:
         v = c.variant
-        amount = 2 if state.late and v.name == "DECAY" else _HAND_DAMAGE.get(v.name, 0)
+        amount = 2 if (state.late or state.resilient_v72) and v.name == "DECAY" else _HAND_DAMAGE.get(v.name, 0)
         if amount:
             state = _hurt(state, amount, bypass=v.name == "BECKON")
             if state.outcome or state.boundary:
@@ -126,13 +136,13 @@ def _hand_end(state):
             (status_keep if amount else remaining).append(c)
         else:
             discard.append(outside_hand(v, keep_turn_flags=state.silent_cards_v67))
-    powers = _tick(state.powers, ("RETAIN_HAND",)) if state.late or state.silent_cards_v66 else state.powers
+    powers = _tick(state.powers, ("RETAIN_HAND",)) if (state.late or state.silent_cards_v66 or state.resilient_v72) else state.powers
     if state.silent_cards_v66:
         powers = set_power(set_power(set_power(powers, "SHADOWMELD", 0), "CORROSIVE_WAVE", 0), "NO_DRAW", 0)
         powers = _tick(powers, ("DOUBLE_DAMAGE",))
     if ritual := power(powers, "RITUAL"):
         powers = add_power(powers, "STRENGTH", ritual)
-    if state.late and (flex := power(powers, "FLEX_POTION")):
+    if (state.late or state.resilient_v72) and (flex := power(powers, "FLEX_POTION")):
         powers = add_power(set_power(powers, "FLEX_POTION", 0), "STRENGTH", -flex)
     for name in ("SPEED_POTION", "ANTICIPATE"):
         if temporary := power(powers, name):
@@ -221,18 +231,20 @@ def attack_amount(state, enemy, intent):
             return amounts.pop()
     if state.preview_intangible and shown == 1:
         minimum = (scale + before - 1) // before
-        return 1 if intangible and max(0, minimum + delta) * after // scale >= 1 else None
+        if intangible and max(0, minimum + delta) * after // scale >= 1:
+            return 1
+        return 1 if state.resilient_v72 and intangible else (max(1, shown + delta) if state.resilient_v72 else None)
     if delta == 0 and before == after and not intangible:
         return shown
     if shown == 0 and delta > 0:
-        return None
+        return max(0, delta) * after // scale if state.resilient_v72 else None
     minimum = (scale * shown + before - 1) // before
     maximum = (scale * (shown + 1) - 1) // before
     lo = max(0, minimum + delta) * after // scale
     hi = max(0, maximum + delta) * after // scale
     if intangible:
         lo, hi = min(lo, 1), min(hi, 1)
-    return lo if lo == hi else None
+    return lo if lo == hi else (hi if state.resilient_v72 else None)
 
 
 def _enemy_actions(state):
@@ -272,31 +284,36 @@ def _enemy_actions(state):
                 if state.late and hp < before and (stabs := power(enemy.powers, "PAINFUL_STABS")):
                     from .encounters import WOUND, add_cards
                     state = add_cards(state, "discard", WOUND, stabs)
-                if hp < before and _puzzle(state):
+                if hp < before and _puzzle(state) and not state.resilient_v72:
                     return boundary(state, "centennial puzzle draw")
                 if not hp:
                     return _lethal(replace(state, hp=0, block=block, powers=powers))
                 if thorns:
                     from .transitions import _damage
 
-                    if state.enemies[slot].hp <= thorns:
+                    if not state.resilient_v72 and state.enemies[slot].hp <= thorns:
                         return boundary(state, "lethal player thorns")
                     state = _damage(state, slot, thorns)
                     if state.boundary or state.outcome:
                         return state
                     updated = state.enemies[slot]
-                    if updated.intents != enemy.intents:
+                    if not state.resilient_v72 and updated.intents != enemy.intents:
                         return boundary(state, "player thorns changed enemy move")
+                    if updated.hp <= 0:
+                        break
         if (hp, block, powers) != (state.hp, state.block, state.powers):
             state = replace(state, hp=hp, block=block, powers=powers)
+        if state.enemies[slot].hp <= 0:
+            continue
         state = after_move(state, state.enemies[slot])
         if state.boundary or state.prompt:
             return state
         enemy = state.enemies[slot]
-        if state.late and (demise := power(enemy.powers, "DEMISE")):
-            if demise >= enemy.hp or power(enemy.powers, "INTANGIBLE"):
+        if (state.late or state.resilient_v72) and (demise := power(enemy.powers, "DEMISE")):
+            if not state.resilient_v72 and (demise >= enemy.hp or power(enemy.powers, "INTANGIBLE")):
                 return boundary(state, "demise lethal or intangible")
-            updated = replace(enemy, hp=enemy.hp - demise)
+            dmg_d = min(1, demise) if power(enemy.powers, "INTANGIBLE") else demise
+            updated = replace(enemy, hp=max(0, enemy.hp - dmg_d))
             state = replace(state, enemies=(*state.enemies[:slot], updated, *state.enemies[slot + 1:]))
             state = after_damage(state, enemy, updated)
             if state.boundary or state.outcome:
@@ -335,7 +352,7 @@ def _start_player(state, prior_powers):
     for name in ("BURST", "DUPLICATION", "NO_DRAW", "TAINTED", "DRAW_CARDS_NEXT_TURN"):
         powers = set_power(powers, name, 0)
     mittens = state.late and any(r.name == "TOASTY_MITTENS" for r in state.relics)
-    if mittens and state.v61_rules and (
+    if not state.resilient_v72 and mittens and state.v61_rules and (
         any(power(state.powers, name) for name in ("CLARITY", "DRAW_CARDS_NEXT_TURN", "BLUR"))
         or any(r.name == "HAPPY_FLOWER" or (r.name == "LETTER_OPENER" and r.counter) for r in state.relics)
     ):
@@ -344,7 +361,7 @@ def _start_player(state, prior_powers):
         powers = _tick(powers, ("PLATING",))
     max_energy = state.max_energy
     energy = max_energy + power(powers, "ENERGY_NEXT_TURN")
-    if state.late or state.silent_cards_v66:
+    if state.late or state.silent_cards_v66 or state.resilient_v72:
         bonus_draw -= power(powers, "MIND_ROT")
         if prep := power(powers, "PREP_TIME"):
             powers = add_power(powers, "VIGOR", prep)
@@ -354,7 +371,7 @@ def _start_player(state, prior_powers):
                                for z in ("draw", "discard", "exhaust")})
         if blades := power(powers, "INFINITE_BLADES"):
             from .transitions import _shiv
-            if not state.silent_cards_v66 and (power(powers, "PHANTOM_BLADES") or len(state.hand) + blades + 5 >= HAND_CAP):
+            if not state.silent_cards_v66 and not state.resilient_v72 and (power(powers, "PHANTOM_BLADES") or len(state.hand) + blades + 5 >= HAND_CAP):
                 return boundary(state, "infinite blades hand ordering")
             state = _shiv(state, blades)
     powers = set_power(powers, "ENERGY_NEXT_TURN", 0)
@@ -368,7 +385,7 @@ def _start_player(state, prior_powers):
         additional_public_energy += 1
     relics = []
     for relic in state.relics:
-        if state.late and not relic.used:
+        if (state.late or state.resilient_v72) and not relic.used:
             if relic.name == "BREAD" and state.round == 1:
                 max_energy += 1
                 energy += 1
@@ -381,8 +398,10 @@ def _start_player(state, prior_powers):
                 relic = replace(relic, counter=0, status="Normal")
             if relic.name == "STONE_CALENDAR":
                 if relic.counter is None or relic.counter >= 6:
-                    return boundary(state, "stone calendar activation")
-                relic = replace(relic, counter=relic.counter + 1)
+                    if not state.resilient_v72:
+                        return boundary(state, "stone calendar activation")
+                else:
+                    relic = replace(relic, counter=relic.counter + 1)
             if relic.name in ("MR_STRUGGLES", "MERCURY_HOURGLASS"):
                 from .transitions import _damage
 
@@ -390,7 +409,7 @@ def _start_player(state, prior_powers):
                 for enemy in state.enemies:
                     if enemy.hp <= 0:
                         continue
-                    if enemy.hp <= dmg or power(enemy.powers, "ASLEEP"):
+                    if not state.resilient_v72 and (enemy.hp <= dmg or power(enemy.powers, "ASLEEP")):
                         return boundary(state, "start turn damage death or wake")
                     state = _damage(state, enemy.slot, dmg)
                     if state.boundary or state.outcome:
@@ -398,7 +417,10 @@ def _start_player(state, prior_powers):
         if relic.name in ("HAPPY_FLOWER", "PENDULUM") and relic.counter is not None and not relic.used:
             threshold = power(relic.stats, "turns")
             if threshold <= 0:
-                return boundary(state, "happy flower counter")
+                if not state.resilient_v72:
+                    return boundary(state, "happy flower counter")
+                relics.append(relic)
+                continue
             counter = (relic.counter + 1) % threshold
             if not counter:
                 energy += power(relic.stats, "energy")
@@ -407,10 +429,12 @@ def _start_player(state, prior_powers):
         if not relic.used:
             if relic.name == "SEAL_OF_GOLD":
                 if state.seal_gold < 3:
-                    return boundary(state, "seal of gold insufficient funds")
-                state = replace(state, seal_gold=state.seal_gold - 3)
-                energy += power(relic.stats, "energy")
-                additional_public_energy += power(relic.stats, "energy")
+                    if not state.resilient_v72:
+                        return boundary(state, "seal of gold insufficient funds")
+                else:
+                    state = replace(state, seal_gold=state.seal_gold - 3)
+                    energy += power(relic.stats, "energy")
+                    additional_public_energy += power(relic.stats, "energy")
             if relic.name == "CHANDELIER" and state.round == 2:
                 energy += power(relic.stats, "energy")
                 additional_public_energy += power(relic.stats, "energy")
@@ -452,7 +476,7 @@ def _start_player(state, prior_powers):
         state = replace(state, enemies=tuple(replace(e, block=e.block + rampart) if e.name == "TURRET_OPERATOR"
                                             else e for e in state.enemies))
     block = state.block if power(state.powers, "BLUR") else 0
-    if state.late and not block:
+    if (state.late or state.resilient_v72) and not block:
         block = min(state.block, sum(power(r.stats, "block") for r in state.relics if r.name == "STURDY_CLAMP"))
     if state.round == 1:
         block += sum(power(r.stats, "block") for r in state.relics if r.name == "HORN_CLEAT" and not r.used)
@@ -465,10 +489,10 @@ def _start_player(state, prior_powers):
             powers = add_power(set_power(powers, "SHADOW_STEP", 0), "DOUBLE_DAMAGE", steps)
     hp = state.hp
     if poison := power(powers, "POISON"):
-        if state.remnant_floor is not None:
+        if not state.resilient_v72 and state.remnant_floor is not None:
             return boundary(state, "remnant start turn poison")
         hp, block, powers = _player_damage(state, hp, block, powers, poison, bypass=True)
-        if hp < state.hp and _puzzle(state):
+        if hp < state.hp and _puzzle(state) and not state.resilient_v72:
             return boundary(state, "centennial puzzle draw")
         powers = add_power(powers, "POISON", -1)
     if not hp:
@@ -477,27 +501,28 @@ def _start_player(state, prior_powers):
     outcome = "completed"
     if state.silent_cards_v66:
         bonus_draw += power(powers, "TOOLS_OF_THE_TRADE")
-        if power(powers, "TOOLS_OF_THE_TRADE") and (mittens or
+        if not state.resilient_v72 and power(powers, "TOOLS_OF_THE_TRADE") and (mittens or
                 (len(state.hand) + min(5 + bonus_draw, len(state.draw) + len(state.discard)) <=
                  power(powers, "TOOLS_OF_THE_TRADE") and any("Sly" in v.keywords for v in
                  (*state.draw, *state.discard, *(c.variant for c in state.hand))))):
             return boundary(state, "tools automatic discard ordering")
     if state.silent_cards_v67 and state.nightmare_card and (copies := power(powers, "NIGHTMARE")):
-        if len(state.hand) + copies > HAND_CAP or power(powers, "INFINITE_BLADES"):
+        if not state.resilient_v72 and (len(state.hand) + copies > HAND_CAP or power(powers, "INFINITE_BLADES")):
             return boundary(state, "nightmare generated hand ordering")
-        generated = tuple(Card(state.next_slot + i, state.nightmare_card) for i in range(copies))
-        state = replace(state, hand=(*state.hand, *generated), next_slot=state.next_slot + copies)
+        add_n = min(copies, max(0, HAND_CAP - len(state.hand)))
+        generated = tuple(Card(state.next_slot + i, state.nightmare_card) for i in range(add_n))
+        state = replace(state, hand=(*state.hand, *generated), next_slot=state.next_slot + add_n)
         powers = set_power(powers, "NIGHTMARE", 0)
     for name in (("NIGHTMARE",) if state.silent_cards_v66 else ("NIGHTMARE", "TOOLS_OF_THE_TRADE")):
-        if hp and power(powers, name):
+        if hp and power(powers, name) and not state.resilient_v72:
             reveal, outcome = Boundary(f"start/{name}"), ""
             break
     if outcome == "completed":
-        count = min(5 + bonus_draw, HAND_CAP - len(state.hand), len(state.draw) + len(state.discard))
-        if state.late and count and power(powers, "CONFUSED") and any(
+        count = max(0, min(5 + bonus_draw, HAND_CAP - len(state.hand), len(state.draw) + len(state.discard)))
+        if not state.resilient_v72 and state.late and count and power(powers, "CONFUSED") and any(
                 v.name == "FRANTIC_ESCAPE" for v in (*state.draw, *state.discard)):
             return boundary(state, "confused escape cost on reveal")
-        if state.late and any(r.name == "TOASTY_MITTENS" for r in state.relics) and (
+        if not state.resilient_v72 and state.late and any(r.name == "TOASTY_MITTENS" for r in state.relics) and (
                 len(state.hand) + count < 2 or power(powers, "INFINITE_BLADES") or power(powers, "NOXIOUS_FUMES")
                 or any(r.name in ("MERCURY_HOURGLASS", "MR_STRUGGLES") for r in state.relics)):
             return boundary(state, "toasty mittens start turn ordering")
@@ -512,9 +537,9 @@ def _start_player(state, prior_powers):
                 relics[i] = replace(relic, status=state.relics[i].status)
         if tools_prompt:
             delayed = ("PREP_TIME", "SHADOW_STEP", "POISON", "BLUR")
-            if any(power(state.powers, name) for name in delayed) or any(
+            if not state.resilient_v72 and (any(power(state.powers, name) for name in delayed) or any(
                     r.name in ("HAPPY_FLOWER", "CHANDELIER", "CANDELABRA", "PAELS_FLESH", "PENDULUM",
-                               "STONE_CALENDAR", "MR_STRUGGLES", "MERCURY_HOURGLASS") for r in state.relics):
+                               "STONE_CALENDAR", "MR_STRUGGLES", "MERCURY_HOURGLASS") for r in state.relics)):
                 return boundary(state, "tools start-turn hook ordering")
             for name in ("DRAW_CARDS_NEXT_TURN", "PLATING", "CLARITY"):
                 powers = set_power(powers, name, power(state.powers, name))

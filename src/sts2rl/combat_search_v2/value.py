@@ -221,7 +221,14 @@ def _carryover_debuffs(state):
     return min(8.0, bonus)
 
 
+def _potion_penalty(state, reserve_price):
+    if state.resilient_v72:
+        return state.spent_cost
+    return reserve_price * state.spent
+
+
 def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=False, power_leaf_v62=False, value_v68=False, kaiser_scaling_v69=False, kaiser_pure_neural_v69=False):
+    pot_cost = _potion_penalty(state, reserve_price)
     if model is not None and state.outcome == "completed":
         adjustment = (
             0
@@ -230,7 +237,7 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
         )
         win_probability, win_hp_fraction = model.leaf(state)
         value = win_probability * (state.max_hp * win_hp_fraction + win_weight)
-        return SURVIVED, round(value - reserve_price * state.spent + adjustment, 8)
+        return SURVIVED, round(value - pot_cost + adjustment, 8)
     adjustment = _boss_adjustment(state, kaiser_scaling_v69=kaiser_scaling_v69) if boss_safe and state.outcome == "completed" else 0
     progress, pressure, deadline = _progress(state, power_leaf_v62)
     persistent = sum(power(state.powers, name) * weight for name, weight in (
@@ -243,7 +250,7 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
         persistent += _power_value(state, value_v68=value_v68) - 3.5 * power(state.powers, "AFTERIMAGE") - 1.5 * power(state.powers, "DEXTERITY")
     category = {"victory": VICTORY, "completed": SURVIVED, "dead": DEAD}.get(
         state.outcome, UNRESOLVED)
-    utility = state.hp - reserve_price * state.spent
+    utility = state.hp - pot_cost
     if category != VICTORY:
         utility += 0.35 * progress - 0.035 * pressure - deadline + persistent
         if category == SURVIVED:
@@ -260,8 +267,11 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
 
 def interim(state, reserve_price, *, boss_safe=False, power_leaf_v62=False, value_v68=False, kaiser_scaling_v69=False):
     """Cheap beam sorting for stable states and compulsory prompts."""
+    pot_cost = _potion_penalty(state, reserve_price)
     progress = 0
     pressure = 0
+    focus_bonus = 0.0
+    kills = 0
     for enemy in state.enemies:
         progress += _damage_progress(enemy)
         if enemy.hp > 0:
@@ -271,9 +281,17 @@ def interim(state, reserve_price, *, boss_safe=False, power_leaf_v62=False, valu
                 pressure += sum((i.damage or 0) * i.hits for i in enemy.intents)
             if power(enemy.powers, "SANDPIT") == 1:
                 pressure += state.hp + state.block
+            if state.resilient_v72 and enemy.max_hp > 0 and enemy.max_hp < 999_999:
+                frac = (enemy.max_hp - enemy.hp) / enemy.max_hp
+                if frac > focus_bonus:
+                    focus_bonus = frac
+        else:
+            kills += 1
     setup = 2 * state.energy + 4 * power(state.powers, "BURST") + 3 * power(state.powers, "DUPLICATION")
     safety = state.hp - max(0, pressure - state.block) + 0.6 * setup
-    development = progress + setup - reserve_price * state.spent + 0.2 * min(state.block, pressure)
+    development = progress + setup - pot_cost + 0.2 * min(state.block, pressure)
+    if state.resilient_v72:
+        development += 2.5 * kills + 1.5 * focus_bonus
     if power_leaf_v62 or state.silent_cards_v66:
         # Development uses damage units, whereas completed leaves price damage
         # at 0.35 HP. Keep the independent safety quota exactly as before.
@@ -284,4 +302,4 @@ def interim(state, reserve_price, *, boss_safe=False, power_leaf_v62=False, valu
                 development += 0.8 * (_poison_damage(enemy, poison, power(state.powers, "ACCELERANT"))
                                       - min(enemy.hp, poison))
     adjustment = _boss_adjustment(state, kaiser_scaling_v69=kaiser_scaling_v69) if boss_safe else 0
-    return safety - reserve_price * state.spent + adjustment, development + adjustment
+    return safety - pot_cost + adjustment, development + adjustment

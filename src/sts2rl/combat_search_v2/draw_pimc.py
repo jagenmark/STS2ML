@@ -123,6 +123,7 @@ def _mini_moves(state):
                 kaiser=state.kaiser_v63,
                 silent_cards_v66=state.silent_cards_v66,
                 silent_cards_v67=state.silent_cards_v67,
+                resilient_v72=state.resilient_v72,
             ):
                 continue
         out.append(m)

@@ -190,6 +190,7 @@ class CombatSearchV2:
         self._toy_counter = None
         self._melted_fan = False
         self._melted_relics = frozenset()
+        self._skip_strict_oracle = False
 
     def clone(self):
         clone = copy(self)
@@ -220,7 +221,7 @@ class CombatSearchV2:
         for switch in ("v6_late_coverage", "v61_act2_hallways_act3", "v61_boss_safe",
                        "power_leaf_v62", "early_escape_v62", "kaiser_v63", "wax_fan_v64",
                        "silent_cards_v66", "silent_cards_v67", "draw_pimc_v68", "value_v68",
-                       "kaiser_scaling_v69", "kaiser_pure_neural_v69"):
+                       "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72"):
             if not config[switch]:
                 del config[switch]
         if not self.config.draw_pimc_v68 and "pimc_samples" in config:
@@ -241,6 +242,7 @@ class CombatSearchV2:
         previous_prompt, self._prompt = self._prompt, None
         free_hand, self._free_skill_hand = self._free_skill_hand, None
         self._decision = None
+        self._skip_strict_oracle = False
         result = None
         fallback = ""
         changed = False
@@ -250,8 +252,12 @@ class CombatSearchV2:
                 raise Unsupported("runtime")
             ctx = public.get("combat_state", public).get("context") or {}
             late_root = self.config.late_root(ctx.get("act"), ctx.get("room_type"))
+            view_check = public.get("combat_state", public)
+            if self.config.resilient_search_v72 and (view_check.get("orbs") or (view_check.get("osty") or {}).get("alive")):
+                self._skip_strict_oracle = True
             projected = project(public, late_prompts=late_root, silent_cards_v66=self.config.silent_cards_v66,
-                                silent_cards_v67=self.config.silent_cards_v67, melted_relics=self._melted_relics)
+                                silent_cards_v67=self.config.silent_cards_v67, melted_relics=self._melted_relics,
+                                resilient_v72=self.config.resilient_search_v72)
             state = projected.state
             if self.config.silent_cards_v67 and self._nightmare:
                 key, card = self._nightmare
@@ -300,10 +306,14 @@ class CombatSearchV2:
                 if previous_prompt is None or _difference(previous_prompt, projected.state):
                     if self.config.v61_boss_safe and state.act == 2 and state.room == "Boss" and state.curse_options:
                         raise Unsupported("champion knowledge curse")
-                    raise Unsupported("unreconciled prompt")
-                projected = replace(projected, state=replace(previous_prompt, spent=0, melted_fan=state.melted_fan,
-                                                             kaiser_v63=state.kaiser_v63,
-                                                             puzzle_triggered=state.puzzle_triggered))
+                    if not self.config.resilient_search_v72:
+                        raise Unsupported("unreconciled prompt")
+                else:
+                    projected = replace(projected, state=replace(previous_prompt, spent=0, spent_cost=0.0,
+                                                                 melted_fan=state.melted_fan,
+                                                                 kaiser_v63=state.kaiser_v63,
+                                                                 puzzle_triggered=state.puzzle_triggered,
+                                                                 resilient_v72=self.config.resilient_search_v72))
             actions = enumerate_actions(public)
             moves = _native_legal(projected, actions)
             primary = root_move(projected, champion.kind, champion.args)
@@ -385,6 +395,7 @@ class CombatSearchV2:
         self._wax_queue = ()
         self._melted_fan = False
         self._melted_relics = frozenset()
+        self._skip_strict_oracle = False
 
     def observe(self, action, after, enumerate_actions):
         if self.config.wax_fan_v64 or self.config.silent_cards_v67:
@@ -467,7 +478,21 @@ class CombatSearchV2:
             return
         projected, moves = context
         state = projected.state
-        if encounter_reason(state) or admission(projected):
+        if state.resilient_v72:
+            # Verify strict native oracle parity only on strictly-admitted states;
+            # approximate resilient states (and unreconciled prompts / orbs) bypass strict rules.
+            if (self._skip_strict_oracle or (state.prompt and not state.queue) or any(
+                p.name in ("FLEX_POTION", "REGEN_POTION", "CUNNING_POTION", "POWDERED_DEMISE")
+                for p in state.potions
+            )):
+                return
+            strict_state = replace(state, resilient_v72=False)
+            strict_proj = replace(projected, state=strict_state)
+            if encounter_reason(strict_state) or admission(strict_proj):
+                return
+            state = strict_state
+            projected = strict_proj
+        elif encounter_reason(state) or admission(projected):
             return
         try:
             move = root_move(projected, action.kind, action.args)

@@ -116,6 +116,11 @@ class DeckPolicy:
         self.human_ml_a1_offense_boost = float(data.get("human_ml_a1_offense_boost", 0.0))
         self.human_ml_a1_offense_cap = float(data.get("human_ml_a1_offense_cap", 4.0))
         self.human_ml_card_reward_min_act = int(data.get("human_ml_card_reward_min_act", 1))
+        self.human_ml_macro_model = data.get("human_ml_macro_model")
+        self.human_ml_camp_v71 = bool(data.get("human_ml_camp_v71", False))
+        self.human_ml_camp_smith_bias = float(data.get("human_ml_camp_smith_bias", 0.0))
+        self.human_ml_smith_v71 = bool(data.get("human_ml_smith_v71", False))
+        self.remove_strike_priority_v71 = bool(data.get("remove_strike_priority_v71", False))
         if self.unified_draft_v65:
             self.size_penalty = 0.0
         if self.trap_cleanup_v65:
@@ -411,6 +416,7 @@ class DeckPolicy:
             from .merchant import merchant_choice
             return merchant_choice(state, grade, card_adjust=adjust, **self.merchant)
         if d == "card_select" and (self.to_upgrade or self.prompt):
+            was_to_upgrade = self.to_upgrade
             self.to_upgrade = False
 
             def benefit(c):
@@ -423,6 +429,17 @@ class DeckPolicy:
             prompt = self.prompt
             self.prompt = None
             keep_quests = bool((self.merchant or {}).get("shop_fixes_v4", False))
+            if (
+                self.human_ml_smith_v71
+                and self.human_ml_macro_model
+                and (was_to_upgrade or prompt == "upgrade")
+                and prompt not in ("remove", "transform", "duplicate", "take", "enhance", "enchant")
+            ):
+                from .human_ml_macro import HumanMLMacroModel
+
+                return HumanMLMacroModel.load(self.human_ml_macro_model).choose_smith_cards(
+                    state, fallback_benefit=benefit
+                )
             if self.optional_selections:
                 from .merchant import marginal_removal_value
 
@@ -435,11 +452,19 @@ class DeckPolicy:
                             return -10.0
                         return max(0.5, grade(c) + self.threshold)
                 elif prompt in ("remove", "transform"):
+                    if self.remove_strike_priority_v71:
+                        from .human_ml_macro import remove_priority_v71
 
-                    def benefits(c):
-                        return marginal_removal_value(
-                            c, deck, grade, act=ctx.get("act", 1), keep_quests=keep_quests
-                        )
+                        def benefits(c):
+                            return remove_priority_v71(
+                                c, deck, grade, act=ctx.get("act", 1), keep_quests=keep_quests
+                            )
+                    else:
+
+                        def benefits(c):
+                            return marginal_removal_value(
+                                c, deck, grade, act=ctx.get("act", 1), keep_quests=keep_quests
+                            )
                 else:
                     benefits = benefit
                 ranks = sorted(
@@ -460,6 +485,13 @@ class DeckPolicy:
 
             if prompt in ("enhance", "take"):
                 benefits = grade
+            elif prompt in ("remove", "transform") and self.remove_strike_priority_v71:
+                from .human_ml_macro import remove_priority_v71
+
+                def benefits(c):
+                    return remove_priority_v71(
+                        c, deck, grade, act=ctx.get("act", 1), keep_quests=keep_quests
+                    )
             elif prompt == "remove":
 
                 def benefits(c):
@@ -499,12 +531,19 @@ class DeckPolicy:
                 ),
             )
         if d == "rest_site":
-            a = base(state)
-            if self.act2_final_rest_threshold is not None and ctx.get("act") == 2 and ctx.get("floor") == 15:
-                options = {o["index"]: o["option_id"] for o in state["options"]}
-                if options.get(a.args.get("option_index")) in ("HEAL", "SMITH"):
-                    target = "HEAL" if player["hp"] / player["max_hp"] < self.act2_final_rest_threshold else "SMITH"
-                    a = next((act for act in acts if options.get(act.args.get("option_index")) == target), a)
+            if self.human_ml_camp_v71 and self.human_ml_macro_model:
+                from .human_ml_macro import HumanMLMacroModel
+
+                a = HumanMLMacroModel.load(self.human_ml_macro_model).choose_campfire(
+                    state, smith_bias=self.human_ml_camp_smith_bias
+                )
+            else:
+                a = base(state)
+                if self.act2_final_rest_threshold is not None and ctx.get("act") == 2 and ctx.get("floor") == 15:
+                    options = {o["index"]: o["option_id"] for o in state["options"]}
+                    if options.get(a.args.get("option_index")) in ("HEAL", "SMITH"):
+                        target = "HEAL" if player["hp"] / player["max_hp"] < self.act2_final_rest_threshold else "SMITH"
+                        a = next((act for act in acts if options.get(act.args.get("option_index")) == target), a)
             self.to_upgrade = any(
                 o.get("option_id") == "SMITH" and o["index"] == a.args.get("option_index")
                 for o in state["options"]

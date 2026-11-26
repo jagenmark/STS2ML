@@ -44,12 +44,14 @@ ENCOUNTER_BOUNDARIES = {
 
 def encounter_reason(state):
     living = tuple(e.name for e in state.enemies if e.hp > 0)
+    if not living:
+        return "no living enemy"
+    if state.resilient_v72:
+        return None
     if state.late and (reason := late_encounters.reason(state)):
         return reason
     if not state.hallway and any(name.startswith("DECIMILLIPEDE_SEGMENT_") for name in living) and len(living) != 3:
         return "segment reattachment"
-    if not living:
-        return "no living enemy"
     for name in living:
         if name == "KNOWLEDGE_DEMON" and power(state.powers, "DISINTEGRATION"):
             continue
@@ -78,17 +80,21 @@ def encounter_reason(state):
 
 
 def after_death(state, enemy):
-    if any(r.name == "GREMLIN_HORN" and not r.used for r in state.relics):
+    if not state.resilient_v72 and any(r.name == "GREMLIN_HORN" and not r.used for r in state.relics):
         return replace(state, boundary=Boundary("gremlin horn death trigger"))
     if power(enemy.powers, "REATTACH"):
         if state.hallway and enemy.name.startswith("DECIMILLIPEDE_SEGMENT_"):
             if any(e.hp > 0 for e in state.enemies):
                 return state
             return replace(state, outcome="victory", queue=(), prompt=None)
+        if state.resilient_v72:
+            if any(e.hp > 0 for e in state.enemies):
+                return state
+            return replace(state, outcome="victory", queue=(), prompt=None)
         return replace(state, boundary=Boundary("segment reattachment"))
-    if power(enemy.powers, "INFESTED"):
+    if power(enemy.powers, "INFESTED") and not state.resilient_v72:
         return replace(state, boundary=Boundary("infested death phase"))
-    if state.late and enemy.name in ("CRUSHER", "ROCKET"):
+    if (state.late or state.resilient_v72) and enemy.name in ("CRUSHER", "ROCKET"):
         living = [e for e in state.enemies if e.hp > 0]
         if not living:
             return replace(state, outcome="victory", queue=(), prompt=None)
@@ -96,19 +102,38 @@ def after_death(state, enemy):
             ally = living[0]
             powers = add_power(set_power(ally.powers, "CRAB_RAGE", 0), "STRENGTH", 6)
             return replace(_update(state, ally.slot, powers=powers, block=ally.block + 99), facing=ally.slot)
-        return replace(state, boundary=Boundary("crab rage formation"))
+        if not state.resilient_v72:
+            return replace(state, boundary=Boundary("crab rage formation"))
     ordinary_death = {"SCROLL_OF_BITING", "TURRET_OPERATOR", "LIVING_SHIELD", "SLIMED_BERSERKER",
                       "OWL_MAGISTRATE", "FROG_KNIGHT", "KNOWLEDGE_DEMON", "GLOBE_HEAD"}
-    if enemy.name not in FORMATIONS and not (state.late and enemy.name in ordinary_death):
+    if not state.resilient_v72 and enemy.name not in FORMATIONS and not (state.late and enemy.name in ordinary_death):
         reason = ENCOUNTER_BOUNDARIES.get(enemy.name, f"death phase/{enemy.name}")
         return replace(state, boundary=Boundary(reason))
-    if power(enemy.powers, "STEAM_ERUPTION"):
-        return replace(state, boundary=Boundary("steam eruption on death"))
-    if power(enemy.powers, "THORNS"):
+    if eruption := power(enemy.powers, "STEAM_ERUPTION"):
+        if state.resilient_v72:
+            from .end_turn import _hurt
+            state = _hurt(state, eruption)
+            if state.outcome or state.boundary:
+                return state
+        else:
+            return replace(state, boundary=Boundary("steam eruption on death"))
+    if not state.resilient_v72 and power(enemy.powers, "THORNS"):
         return replace(state, boundary=Boundary("lethal thorns ordering"))
     if any(e.hp > 0 and power(e.powers, "RAVENOUS") for e in state.enemies):
-        return replace(state, boundary=Boundary("ravenous ally death"))
-    if enemy.name in ("PARAFRIGHT", "EYE_WITH_TEETH"):
+        if not state.resilient_v72:
+            return replace(state, boundary=Boundary("ravenous ally death"))
+        # Verified on Sts2Headless.dll: surviving Corpse Slug immediately eats the
+        # dead ally, becoming Stunned this turn and gaining +RAVENOUS Strength.
+        state = replace(
+            state,
+            enemies=tuple(
+                replace(e, intents=STUN, powers=add_power(e.powers, "STRENGTH", rav))
+                if e.hp > 0 and (rav := power(e.powers, "RAVENOUS"))
+                else e
+                for e in state.enemies
+            ),
+        )
+    if not state.resilient_v72 and enemy.name in ("PARAFRIGHT", "EYE_WITH_TEETH"):
         return replace(state, boundary=Boundary("illusion revival"))
     minions = {"KIN_PRIEST": "KIN_FOLLOWER", "THE_OBSCURA": "PARAFRIGHT",
                "FOGMOG": "EYE_WITH_TEETH", "OVICOPTER": "TOUGH_EGG"}
@@ -130,8 +155,10 @@ def after_damage(state, before, enemy):
         return _update(state, enemy.slot, powers=set_power(powers, "BURROWED", 0), intents=STUN)
     if enemy.hp < before.hp:
         if power(powers, "SLUMBER"):
-            if state.hallway and enemy.name == "SLUMBERING_BEETLE" and power(powers, "SLUMBER") > 1:
+            if (state.hallway or state.resilient_v72) and enemy.name == "SLUMBERING_BEETLE" and power(powers, "SLUMBER") > 1:
                 return _update(state, enemy.slot, powers=add_power(powers, "SLUMBER", -1))
+            if state.resilient_v72:
+                return _update(state, enemy.slot, powers=set_power(powers, "SLUMBER", 0), intents=STUN)
             return replace(state, boundary=Boundary("slumber wake on damage"))
         if (plow := power(powers, "PLOW")) and enemy.hp <= plow:
             powers = set_power(set_power(powers, "PLOW", 0), "STRENGTH", 0)
@@ -152,14 +179,20 @@ def after_attack(state, before, enemy):
     powers = enemy.powers
     if enemy.hp < before.hp and (flutter := power(powers, "FLUTTER")):
         if flutter == 1:
-            return replace(state, boundary=Boundary("flutter stun transition"))
-        state = _update(state, enemy.slot, powers=add_power(powers, "FLUTTER", -1))
+            if state.resilient_v72:
+                state = _update(state, enemy.slot, powers=set_power(powers, "FLUTTER", 0), intents=STUN)
+            else:
+                return replace(state, boundary=Boundary("flutter stun transition"))
+        else:
+            state = _update(state, enemy.slot, powers=add_power(powers, "FLUTTER", -1))
     if hive := power(powers, "PERSONAL_HIVE"):
         state = add_cards(state, "draw", DAZED, hive)
     if curl := power(powers, "CURL_UP"):
         if enemy.hp == before.hp and enemy.block == before.block:
-            return replace(state, boundary=Boundary("curl up on zero damage"))
-        state = _update(state, enemy.slot, block=enemy.block + curl, powers=set_power(powers, "CURL_UP", 0))
+            if not state.resilient_v72:
+                return replace(state, boundary=Boundary("curl up on zero damage"))
+        else:
+            state = _update(state, enemy.slot, block=enemy.block + curl, powers=set_power(powers, "CURL_UP", 0))
     if thorns := power(powers, "THORNS"):
         from .end_turn import _hurt
 
@@ -393,8 +426,28 @@ def after_move(state, enemy):
     if enemy.name == PRISM and kinds == {"Defend"}:
         return _update(state, enemy.slot, block=13)
     if enemy.name == PRISM and kinds == {"Buff", "Defend"}:
+        if state.resilient_v72:
+            return _update(state, enemy.slot, block=13)
         return replace(state, boundary=Boundary("vital spark reapplies skill afflictions"))
+    if state.resilient_v72:
+        return _resilient_non_attack_move(state, enemy, kinds)
     return replace(state, boundary=Boundary(f"enemy intent/{enemy.name}/{'+'.join(sorted(kinds))}"))
+
+
+def _resilient_non_attack_move(state, enemy, kinds):
+    if "Buff" in kinds:
+        state = _strength(state, enemy, 2)
+    if "Defend" in kinds:
+        cur = state.enemies[enemy.slot]
+        state = _update(state, enemy.slot, block=cur.block + 10)
+    if "Debuff" in kinds or "DebuffStrong" in kinds or "CardDebuff" in kinds:
+        state = player_debuff(state, "WEAK", 1)
+    if "StatusCard" in kinds:
+        state = add_cards(state, "discard", DAZED, 2)
+    if "Heal" in kinds:
+        cur = state.enemies[enemy.slot]
+        state = _update(state, enemy.slot, hp=min(cur.max_hp, cur.hp + 15))
+    return state
 
 
 def _update(state, slot, **changes):

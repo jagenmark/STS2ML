@@ -6,7 +6,7 @@ from time import perf_counter_ns
 from .encounters import encounter_reason
 from .state import END_TURN, Move, State
 from .transitions import admission, advance, legal
-from .value import SURVIVED, UNRESOLVED, interim, leaf_value
+from .value import DEAD, SURVIVED, UNRESOLVED, interim, leaf_value
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +31,7 @@ class Config:
     pimc_samples: int = 6
     kaiser_scaling_v69: bool = False
     kaiser_pure_neural_v69: bool = False
+    resilient_search_v72: bool = False
 
     def late_root(self, act, room):
         if act == 3:
@@ -45,7 +46,8 @@ class Config:
                                                       self.v61_boss_safe, self.power_leaf_v62, self.early_escape_v62,
                                                       self.kaiser_v63, self.wax_fan_v64, self.silent_cards_v66,
                                                       self.silent_cards_v67, self.draw_pimc_v68, self.value_v68,
-                                                      self.kaiser_scaling_v69, self.kaiser_pure_neural_v69))
+                                                      self.kaiser_scaling_v69, self.kaiser_pure_neural_v69,
+                                                      self.resilient_search_v72))
                 or self.version != 1 or not 2 <= self.width <= 32 or not 2 <= self.depth <= 10
                 or not self.width <= self.children <= 1024
                 or not 2 <= self.pimc_samples <= 16
@@ -110,6 +112,7 @@ class _Search:
         self.record_timing = record_timing
         self.leaf_ns = None
         self.kaiser = False
+        self.room = "Monster"
         self.boss_safe = boss_safe
         self.curse_preferences = curse_preferences
 
@@ -247,6 +250,7 @@ class _Search:
 
     def run(self, state):
         self.kaiser = state.kaiser_v63
+        self.room = state.room
         frontier = []
         order = sorted(range(len(self.root_moves)), key=lambda i: i != self.champion)
         # Give every root a first-step trial before extending an individual root.
@@ -298,7 +302,28 @@ class _Search:
         best = max(known, key=self.key, default=None)
         champion_known = self.certified[self.champion]
         fallback = ""
-        if best is None or best.score[0] < SURVIVED:
+        if self.config.resilient_search_v72:
+            if (champion.kind == "use_potion" and champion_known is None
+                    and self.room in ("Boss", "Elite")
+                    and not (best is not None and best.state.outcome == "victory")):
+                # Never suppress champion from drinking an unmodeled scaling/utility
+                # potion (e.g. Power Potion, Clarity, Fysh Oil, Fortifier) in Bosses
+                # or Elites unless we already have certified lethal victory.
+                fallback = "boss/elite unmodeled potion"
+            elif best is not None and best.score[0] >= SURVIVED:
+                if (best.state.spent > 0 and self.strata[0] is None
+                        and self.root_moves[self.champion].kind != "use_potion"
+                        and (champion_known is None or champion_known.score[0] != DEAD)):
+                    fallback = "no no-potion comparison"
+            elif champion_known is not None and champion_known.score[0] == DEAD:
+                unresolved = [line for line in self.scores if line is not None and line.score[0] == UNRESOLVED]
+                if unresolved:
+                    best = max(unresolved, key=self.key)
+                else:
+                    fallback = "no certified survival"
+            else:
+                fallback = "no certified survival"
+        elif best is None or best.score[0] < SURVIVED:
             fallback = "no certified survival"
         elif self.kaiser and best.state.outcome == "victory":
             pass
@@ -330,16 +355,19 @@ def search(projected, roots, champion, config=Config(), *, model=None, record_ti
     v61_rules = late and (config.v61_act2_hallways_act3 or config.v61_boss_safe)
     kaiser = config.kaiser_v63 and late and state.act == 2 and state.room == "Boss" and bool(state.enemies) and all(
         e.name in ("CRUSHER", "ROCKET") for e in state.enemies)
+    resilient = config.resilient_search_v72
     if (state.late != late or state.v61_rules != v61_rules or state.kaiser_v63 != kaiser
-            or state.silent_cards_v66 != config.silent_cards_v66 or state.silent_cards_v67 != config.silent_cards_v67):
+            or state.silent_cards_v66 != config.silent_cards_v66 or state.silent_cards_v67 != config.silent_cards_v67
+            or state.resilient_v72 != resilient):
         projected = replace(projected, state=replace(state, late=late, v61_rules=v61_rules, kaiser_v63=kaiser,
-                                                     silent_cards_v66=config.silent_cards_v66, silent_cards_v67=config.silent_cards_v67))
+                                                     silent_cards_v66=config.silent_cards_v66, silent_cards_v67=config.silent_cards_v67,
+                                                     resilient_v72=resilient))
     boss_safe = config.v61_boss_safe and state.act == 2 and state.room == "Boss"
     if boss_safe and state.curse_options:
         return Result(champion, root_count=len(roots), fallback="champion knowledge curse")
     if reason := encounter_reason(projected.state) or admission(projected):
         return Result(champion, root_count=len(roots), fallback=reason)
-    if champion not in roots or roots != legal(projected.state):
+    if champion not in roots or (not resilient and roots != legal(projected.state)):
         return Result(champion, root_count=len(roots), fallback="root legal mismatch")
     if len(roots) < 2:
         return Result(champion, root_count=len(roots), fallback="forced")

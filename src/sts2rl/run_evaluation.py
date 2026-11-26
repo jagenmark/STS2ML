@@ -210,6 +210,14 @@ def _play_episode(task, ascension, decision_hook):
         )
         if deck_model is not None and options.get("human_ml_draft_model"):
             deck_model.human_ml_draft_model = Path(options["human_ml_draft_model"])
+        if options.get("human_ml_macro_model"):
+            macro_path = Path(options["human_ml_macro_model"])
+            if deck_model is not None:
+                deck_model.human_ml_macro_model = macro_path
+            if router is not None and hasattr(router, "human_ml_macro_model"):
+                router.human_ml_macro_model = macro_path
+            if late_router is not None and hasattr(late_router, "human_ml_macro_model"):
+                late_router.human_ml_macro_model = macro_path
         encounter = (
             EncounterModel.from_data(_load_cached_json(options["encounter_model"]))
             if options.get("encounter_model")

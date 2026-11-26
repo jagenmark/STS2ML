@@ -77,6 +77,11 @@ class SurvivalRouter:
         self.act3_context = data.get("act3_context", {})
         self.survival_weighted = bool(data.get("survival_weighted", False))
         self.readiness_weights = data.get("readiness_weights") or {}
+        self.human_ml_route_v71 = bool(data.get("human_ml_route_v71", False))
+        self.human_ml_macro_model = data.get("human_ml_macro_model")
+        self.human_ml_elite_caution = float(data.get("human_ml_elite_caution", 0.0))
+        raw_a23 = data.get("human_ml_act23_elite_caution")
+        self.human_ml_act23_elite_caution = None if raw_a23 is None else float(raw_a23)
         if data.get("version") == 3 and not self.act1_context:
             raise ValueError("Missing Act 1 route context")
 
@@ -170,6 +175,15 @@ class SurvivalRouter:
         options = legal_actions(state)
         if len(options) == 1:
             return options[0]
+        if self.human_ml_route_v71 and self.human_ml_macro_model:
+            from .human_ml_macro import HumanMLMacroModel
+
+            return HumanMLMacroModel.load(self.human_ml_macro_model).choose_route(
+                state,
+                rows,
+                elite_caution=self.human_ml_elite_caution,
+                act23_elite_caution=self.human_ml_act23_elite_caution,
+            )
         nodes = {(node["row"], node["col"]): node for level in rows for node in level}
         player = state["player"]
         maximum = player["max_hp"]

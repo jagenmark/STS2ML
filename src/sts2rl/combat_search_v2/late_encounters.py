@@ -129,7 +129,7 @@ def move(state, enemy, kinds):
         if kinds == {"Buff", "Debuff"}:
             return player_debuff(_strength(state, enemy, 3), "WEAK", 3)
     if name == "TEST_SUBJECT" and kinds == {"Debuff"}:
-        if not power(enemy.powers, "ENRAGE"):
+        if not power(enemy.powers, "ENRAGE") and not state.resilient_v72:
             return replace(state, boundary=Boundary("test subject transformed debuff"))
         return player_debuff(state, "VULNERABLE", 1)
     if name == "FLAIL_KNIGHT" and kinds == {"Buff"}:
@@ -148,7 +148,7 @@ def move(state, enemy, kinds):
     if name == "QUEEN" and kinds == {"CardDebuff"}:
         return player_debuff(state, "CHAINS_OF_BINDING", 3)
     if name == "QUEEN" and kinds == {"Debuff"}:
-        if power(state.powers, "ARTIFACT"):
+        if power(state.powers, "ARTIFACT") and not state.resilient_v72:
             return replace(state, boundary=Boundary("queen artifact order"))
         for debuff in ("FRAIL", "WEAK", "VULNERABLE"):
             state = player_debuff(state, debuff, 99)
@@ -157,7 +157,7 @@ def move(state, enemy, kinds):
         if kinds == {"Defend"}:
             return _update(state, enemy.slot, block=33)
         if kinds == {"StatusCard", "Buff"}:
-            if state.v61_rules:
+            if state.v61_rules and not state.resilient_v72:
                 return replace(state, boundary=Boundary("aeonglass increasing intensity level"))
             return add_cards(_strength(state, enemy, 4), "discard", WITHER, 2)
     if name == "AXEBOT" and kinds == {"Debuff"}:
@@ -190,6 +190,9 @@ def move(state, enemy, kinds):
             return player_debuff(state, "FRAIL", 2)
     if not kinds:
         return state
+    if state.resilient_v72:
+        from .encounters import _resilient_non_attack_move
+        return _resilient_non_attack_move(state, enemy, kinds)
     return replace(state, boundary=Boundary(f"enemy intent/{name}/{'+'.join(sorted(kinds))}"))
 
 # The first group has completed its in-combat effect by the first public

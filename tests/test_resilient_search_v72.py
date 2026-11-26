@@ -1,0 +1,349 @@
+"""Unit tests for strictly opt-in resilient_search_v72 combat search mode."""
+
+from __future__ import annotations
+
+from sts2rl.combat_search_v2.planner import Config, search
+from sts2rl.combat_search_v2.state import END_TURN, Move, project
+from sts2rl.combat_search_v2.transitions import legal
+
+
+def _base_public(
+    *,
+    act: int = 1,
+    floor: int = 13,
+    room_type: str = "Elite",
+    hp: int = 45,
+    max_hp: int = 70,
+    energy: int = 3,
+    hand: list[dict] | None = None,
+    enemies: list[dict] | None = None,
+    relics: list[dict] | None = None,
+    potions: list[dict] | None = None,
+    player_powers: list[dict] | None = None,
+) -> dict:
+    return {
+        "decision": "combat_play",
+        "in_combat": True,
+        "observation_version": 2,
+        "pile_order": "unordered",
+        "round": 1,
+        "energy": energy,
+        "max_energy": 3,
+        "context": {"act": act, "floor": floor, "room_type": room_type},
+        "player": {
+            "hp": hp,
+            "max_hp": max_hp,
+            "block": 0,
+            "gold": 100,
+            "relics": relics if relics is not None else [],
+            "potions": potions if potions is not None else [],
+        },
+        "player_powers": player_powers if player_powers is not None else [],
+        "hand": hand if hand is not None else [],
+        "draw_pile": [],
+        "draw_pile_count": 0,
+        "discard_pile": [],
+        "discard_pile_count": 0,
+        "exhaust_pile": [],
+        "exhaust_pile_count": 0,
+        "play_pile": [],
+        "play_pile_count": 0,
+        "enemies": enemies if enemies is not None else [],
+    }
+
+
+def _card(
+    idx: int,
+    cid: str,
+    ctype: str,
+    cost: int,
+    target_type: str = "Self",
+    *,
+    upgrades: int = 0,
+    can_play: bool = True,
+    keywords: list[str] | None = None,
+    enchantment_state: dict | None = None,
+    stats: dict | None = None,
+) -> dict:
+    row = {
+        "index": idx,
+        "id": cid,
+        "type": ctype,
+        "cost": cost,
+        "target_type": target_type,
+        "upgrades": upgrades,
+        "can_play": can_play,
+        "keywords": keywords or [],
+        "stats": stats or {},
+    }
+    if enchantment_state is not None:
+        row["enchantment_state"] = enchantment_state
+    return row
+
+
+def _enemy(
+    idx: int,
+    eid: str,
+    hp: int,
+    max_hp: int,
+    intents: list[dict],
+    *,
+    block: int = 0,
+    powers: list[dict] | None = None,
+) -> dict:
+    return {
+        "index": idx,
+        "id": eid,
+        "hp": hp,
+        "max_hp": max_hp,
+        "block": block,
+        "powers": powers or [],
+        "intents": intents,
+    }
+
+
+def test_resilient_admits_unlisted_relic_and_unknown_elite_profile():
+    """PHANTASMAL_GARDENER + LEAFY_POULTICE aborts strict mode, but searches cleanly in resilient_v72."""
+    pub = _base_public(
+        hand=[
+            _card(0, "CARD.FOOTWORK", "Power", 1, "Self"),
+            _card(1, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+            _card(2, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+        ],
+        enemies=[
+            _enemy(0, "MONSTER.PHANTASMAL_GARDENER", 80, 80, [{"type": "Attack", "damage": 14, "hits": 1}]),
+        ],
+        relics=[{"id": "RELIC.LEAFY_POULTICE", "counter": None, "is_used_up": False, "vars": {}, "status": "Normal"}],
+    )
+
+    # Strict mode rejects as before
+    proj_strict = project(pub, silent_cards_v67=True)
+    roots_strict = legal(proj_strict.state)
+    res_strict = search(proj_strict, roots_strict, END_TURN, Config(silent_cards_v67=True))
+    assert res_strict.fallback != ""
+
+    # Resilient mode searches cleanly and beats END_TURN (plays Footwork/Defend!)
+    proj_res = project(pub, silent_cards_v67=True, resilient_v72=True)
+    roots_res = legal(proj_res.state)
+    cfg_res = Config(silent_cards_v67=True, value_v68=True, resilient_search_v72=True)
+    res = search(proj_res, roots_res, END_TURN, cfg_res)
+    assert res.fallback == ""
+    assert res.choice != END_TURN
+    assert res.line is not None
+    # Footwork (slot 0) before Defend (slot 1) gives +2 extra block and persistent Dexterity
+    assert res.choice == Move("play_card", 0, -1)
+
+
+def test_resilient_handles_enchanted_known_card_and_unknown_card():
+    """Enchanted Survivor + unlisted attack card are both simulated instead of aborting search."""
+    pub = _base_public(
+        act=3,
+        floor=7,
+        room_type="Elite",
+        energy=1,
+        hand=[
+            _card(
+                0,
+                "CARD.SURVIVOR",
+                "Skill",
+                1,
+                "Self",
+                enchantment_state={"id": "ENCHANTMENT.GLAM", "amount": 1},
+            ),
+            _card(
+                1,
+                "CARD.SALVO",
+                "Attack",
+                1,
+                "AnyEnemy",
+                stats={"damage": 18, "hits": 1},
+            ),
+            _card(2, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+        ],
+        enemies=[
+            _enemy(0, "MONSTER.SOUL_NEXUS", 15, 60, [{"type": "Attack", "damage": 25, "hits": 1}]),
+        ],
+        relics=[{"id": "RELIC.RAINBOW_RING", "counter": None, "is_used_up": False, "vars": {}, "status": "Normal"}],
+    )
+
+    proj_strict = project(pub, late_prompts=True, silent_cards_v67=True)
+    roots_strict = legal(proj_strict.state)
+    res_strict = search(
+        proj_strict, roots_strict, END_TURN, Config(v61_act2_hallways_act3=True, silent_cards_v67=True)
+    )
+    assert res_strict.fallback != ""
+
+    proj_res = project(pub, late_prompts=True, silent_cards_v67=True, resilient_v72=True)
+    roots_res = legal(proj_res.state)
+    cfg_res = Config(
+        v61_act2_hallways_act3=True,
+        silent_cards_v67=True,
+        value_v68=True,
+        resilient_search_v72=True,
+    )
+    res = search(proj_res, roots_res, END_TURN, cfg_res)
+    assert res.fallback == ""
+    # SALVO deals 18 damage to a 15-HP Soul Nexus -> immediate VICTORY!
+    assert res.choice == Move("play_card", 1, 0)
+    assert res.line is not None and res.line.state.outcome == "victory"
+
+
+def test_resilient_accepts_best_survival_when_champion_is_unresolved():
+    """If champion uses an unmodeled potion (UNRESOLVED), resilient mode still picks lethal/best survival."""
+    pub = _base_public(
+        hp=20,
+        hand=[
+            _card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(1, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+        ],
+        enemies=[
+            _enemy(0, "MONSTER.NIBBIT", 6, 40, [{"type": "Attack", "damage": 15, "hits": 1}]),
+        ],
+        potions=[{"index": 0, "id": "POTION.FOUL_POTION", "target_type": "AnyEnemy", "can_use": True, "vars": {}}],
+    )
+    proj_strict = project(pub, silent_cards_v67=True)
+    roots_strict = legal(proj_strict.state)
+    foul_move = next(m for m in roots_strict if m.kind == "use_potion")
+
+    # Strict mode falls back because champion (Foul Potion) is unresolved
+    res_strict = search(proj_strict, roots_strict, foul_move, Config(silent_cards_v67=True))
+    assert res_strict.fallback == "champion continuation unresolved"
+    assert res_strict.choice == foul_move
+
+    # Resilient mode accepts Strike lethal victory instead of wasting Foul Potion!
+    proj_res = project(pub, silent_cards_v67=True, resilient_v72=True)
+    roots_res = legal(proj_res.state)
+    res = search(proj_res, roots_res, foul_move, Config(silent_cards_v67=True, resilient_search_v72=True))
+    assert res.fallback == ""
+    assert res.choice == Move("play_card", 0, 0)
+    assert res.line is not None and res.line.state.outcome == "victory"
+
+
+def test_resilient_handles_act3_boss_non_attack_and_unlisted_power():
+    """Act 3 Boss TEST_SUBJECT transformed debuff + unlisted player power ENTROPY searches cleanly."""
+    pub = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=40,
+        hand=[
+            _card(0, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+            _card(1, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+        ],
+        enemies=[
+            _enemy(
+                0,
+                "MONSTER.TEST_SUBJECT",
+                120,
+                300,
+                [{"type": "Attack", "damage": 12, "hits": 1}, {"type": "Debuff"}],
+            )
+        ],
+        player_powers=[{"id": "POWER.ENTROPY_POWER", "amount": 1}],
+    )
+
+    proj_res = project(pub, late_prompts=True, silent_cards_v67=True, resilient_v72=True)
+    roots_res = legal(proj_res.state)
+    cfg = Config(v61_act2_hallways_act3=True, v61_boss_safe=True, silent_cards_v67=True, resilient_search_v72=True)
+    res = search(proj_res, roots_res, END_TURN, cfg)
+    assert res.fallback == ""
+    assert res.choice != END_TURN
+    assert res.line is not None and res.line.state.outcome == "completed"
+
+
+def test_resilient_ravenous_corpse_slug_stuns_survivor():
+    """Killing one Corpse Slug immediately Stuns the surviving RAVENOUS slug (0 dmg) and adds +RAVENOUS Strength."""
+    pub = _base_public(
+        act=1,
+        floor=2,
+        room_type="Monster",
+        hp=52,
+        energy=2,
+        hand=[
+            _card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(1, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(2, "CARD.DEFEND_SILENT", "Skill", 1, "Self"),
+        ],
+        enemies=[
+            _enemy(
+                0,
+                "MONSTER.CORPSE_SLUG",
+                11,
+                28,
+                [{"type": "Attack", "damage": 9, "hits": 1}],
+                powers=[{"id": "POWER.RAVENOUS_POWER", "amount": 5}],
+            ),
+            _enemy(
+                1,
+                "MONSTER.CORPSE_SLUG",
+                25,
+                28,
+                [{"type": "Attack", "damage": 9, "hits": 1}],
+                powers=[{"id": "POWER.RAVENOUS_POWER", "amount": 5}],
+            ),
+        ],
+    )
+    proj = project(pub, silent_cards_v67=True, resilient_v72=True)
+    roots = legal(proj.state)
+    res = search(proj, roots, END_TURN, Config(silent_cards_v67=True, value_v68=True, resilient_search_v72=True))
+    assert res.fallback == ""
+    assert res.choice == Move("play_card", 0, 0)
+    assert res.line is not None
+    # Killing slug 0 stuns slug 1 -> player keeps all 52 HP!
+    assert res.line.state.hp == 52
+    survivor = res.line.state.enemies[1]
+    assert dict(survivor.powers).get("STRENGTH") == 5
+
+
+def test_resilient_allows_unmodeled_boss_potion_unless_lethal():
+    """Unmodeled Boss/Elite potion is allowed for champion unless lethal exists; still blocked in Hallways."""
+    # Non-lethal Boss Turn 1 with POWER_POTION
+    pub_boss = _base_public(
+        act=1,
+        floor=17,
+        room_type="Boss",
+        hp=60,
+        hand=[_card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy")],
+        enemies=[_enemy(0, "MONSTER.VANTOM", 200, 200, [{"type": "Attack", "damage": 12, "hits": 1}])],
+        potions=[{"index": 0, "id": "POTION.POWER_POTION", "target_type": "Self", "can_use": True, "vars": {}}],
+    )
+    proj_b = project(pub_boss, silent_cards_v67=True, resilient_v72=True)
+    roots_b = legal(proj_b.state)
+    pot_b = next(m for m in roots_b if m.kind == "use_potion")
+    res_b = search(proj_b, roots_b, pot_b, Config(silent_cards_v67=True, resilient_search_v72=True))
+    assert res_b.choice == pot_b
+    assert res_b.fallback == "boss/elite unmodeled potion"
+
+    # Same POWER_POTION in a Hallway -> blocked (saves potion for Boss/Elite!)
+    pub_hall = _base_public(
+        act=1,
+        floor=4,
+        room_type="Monster",
+        hp=60,
+        hand=[_card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy")],
+        enemies=[_enemy(0, "MONSTER.NIBBIT", 40, 40, [{"type": "Attack", "damage": 10, "hits": 1}])],
+        potions=[{"index": 0, "id": "POTION.POWER_POTION", "target_type": "Self", "can_use": True, "vars": {}}],
+    )
+    proj_h = project(pub_hall, silent_cards_v67=True, resilient_v72=True)
+    roots_h = legal(proj_h.state)
+    pot_h = next(m for m in roots_h if m.kind == "use_potion")
+    res_h = search(proj_h, roots_h, pot_h, Config(silent_cards_v67=True, resilient_search_v72=True))
+    assert res_h.fallback == ""
+    assert res_h.choice == Move("play_card", 0, 0)
+
+
+def test_resilient_potion_pricing_by_room_and_tier():
+    """S-tier potions are expensive in hallways, cheap in Act 1/2 Boss, and 0.0 in Act 3 Boss 2 (Floor 16)."""
+    from sts2rl.combat_search_v2.transitions import _resilient_potion_cost
+
+    st_hall = project(_base_public(act=1, floor=5, room_type="Monster"), resilient_v72=True).state
+    st_elite = project(_base_public(act=1, floor=9, room_type="Elite"), resilient_v72=True).state
+    st_boss1 = project(_base_public(act=1, floor=17, room_type="Boss"), resilient_v72=True).state
+    st_boss2 = project(_base_public(act=3, floor=16, room_type="Boss"), resilient_v72=True).state
+
+    assert _resilient_potion_cost(st_hall, "DEXTERITY_POTION") == 16.0
+    assert _resilient_potion_cost(st_elite, "DEXTERITY_POTION") < 6.0
+    assert _resilient_potion_cost(st_boss1, "DEXTERITY_POTION") < 3.0
+    assert _resilient_potion_cost(st_boss2, "DEXTERITY_POTION") == 0.0
+    assert _resilient_potion_cost(st_hall, "FIRE_POTION") == 7.0
+

@@ -8,6 +8,11 @@ CARD_STATS = (
     "afterimagepower", "block", "blur", "bufferpower", "cards", "damage", "energy",
     "poisonpower", "repeat", "skills", "strengthloss", "vulnerablepower", "weakpower",
 )
+RESILIENT_CARD_STATS = (
+    *CARD_STATS,
+    "calculatedblock", "calculateddamage", "calculatedhits", "dexteritypower", "hits",
+    "strengthpower", "thornspower",
+)
 POTION_STATS = (
     "Block", "Cards", "Damage", "DexterityPower", "Energy", "IntangiblePower",
     "PlatingPower", "PoisonPower", "StrengthPower", "ThornsPower", "VulnerablePower", "WeakPower",
@@ -210,6 +215,8 @@ class State:
     shivs_this_turn: int = -1
     nightmare_card: Variant | None = None
     melted_slots: tuple[tuple[int, Relic], ...] = ()
+    resilient_v72: bool = False
+    spent_cost: float = 0.0
 
     @property
     def hallway(self):
@@ -228,7 +235,18 @@ class Projection:
     formation: tuple[str, ...]
 
 
-def _variant(card, *, pile=False):
+def _resilient_numbers(values, keys):
+    values = values or {}
+    out = []
+    for name in keys:
+        if name in values:
+            val = values[name]
+            if type(val) in (int, float) and int(val) == val:
+                out.append((name.lower(), int(val)))
+    return tuple(out)
+
+
+def _variant(card, *, pile=False, resilient=False):
     flags = tuple(key for key in ("costs_x", "stars_x", "exhaust_on_next_play",
                                   "retain_this_turn", "sly_this_turn") if card.get(key))
     star = integer(card.get("star_cost", -1))
@@ -241,9 +259,14 @@ def _variant(card, *, pile=False):
     for key in ("enchantment", "affliction"):
         if card.get(key) and not card.get(f"{key}_state"):
             modifiers.append((key, "unqualified", 0))
+    stats = (
+        numbers(card.get("stats"), CARD_STATS)
+        if pile
+        else (_resilient_numbers(card.get("stats"), RESILIENT_CARD_STATS) if resilient else ())
+    )
     return Variant(entry(card["id"]), card["type"], integer(card["cost"]), card["target_type"],
                    integer(card.get("upgrades", 0)), tuple(sorted(card.get("keywords") or ())),
-                   flags, tuple(modifiers), numbers(card.get("stats"), CARD_STATS) if pile else ())
+                   flags, tuple(modifiers), stats)
 
 
 def _powers(rows):
@@ -263,7 +286,8 @@ def _indices(rows):
     return indices
 
 
-def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_v67=False, melted_relics=()):
+def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_v67=False, melted_relics=(),
+            resilient_v72=False):
     """Read explicit fields only, with stable local slots and unordered piles."""
     silent_cards_v66 = silent_cards_v66 or silent_cards_v67
     decision = public["decision"]
@@ -276,9 +300,9 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
         raise Unsupported("decision")
     if view.get("observation_version") != 2 or view.get("pile_order") != "unordered":
         raise Unsupported("observation schema")
-    if view.get("orbs"):
+    if view.get("orbs") and not resilient_v72:
         raise Unsupported("active orb")
-    if (view.get("osty") or {}).get("alive"):
+    if (view.get("osty") or {}).get("alive") and not resilient_v72:
         raise Unsupported("living Osty")
     player, ctx = view["player"], view["context"]
     hand = view["hand"]
@@ -301,21 +325,30 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
             raise Unsupported(f"{key} pile count")
         piles.append(zone)
     potion_rows = player["potions"]
+    _res_potions = ("FLEX_POTION", "REGEN_POTION", "CUNNING_POTION", "POWDERED_DEMISE")
     potions = tuple(Potion(slot, entry(p["id"]), p["target_type"], p["can_use"],
-                           numbers(p.get("vars"), (*POTION_STATS, "Repeat") if (late_prompts or silent_cards_v66) and
-                                   entry(p["id"]) == "STABLE_SERUM" else POTION_STATS))
+                           _resilient_numbers(
+                               p.get("vars"),
+                               (*POTION_STATS, "Repeat", "RegenPower", "Power", "Cards", "DemisePower"),
+                           )
+                           if resilient_v72 and entry(p["id"]) in _res_potions
+                           else numbers(p.get("vars"), (*POTION_STATS, "Repeat") if (late_prompts or silent_cards_v66 or resilient_v72) and
+                                        entry(p["id"]) == "STABLE_SERUM" else POTION_STATS))
                     for slot, p in enumerate(potion_rows))
     relics = tuple(Relic(entry(r["id"]), integer(r["counter"]) if r.get("counter") is not None else None,
-                         bool(r.get("is_used_up")), numbers(r.get("vars"), RELIC_STATS), r.get("status", "Normal"),
+                         bool(r.get("is_used_up")),
+                         (_resilient_numbers(r.get("vars"), RELIC_STATS) if resilient_v72 else numbers(r.get("vars"), RELIC_STATS)),
+                         r.get("status", "Normal"),
                          integer(r.get("stack_count", 1))) for r in player.get("relics", ()))
     powers = _powers(view.get("player_powers"))
     state = State(integer(player["hp"]), integer(player["max_hp"]), integer(player.get("block", 0)),
                   integer(view["energy"]), integer(view["max_energy"]), integer(view["round"]),
                   integer(ctx["act"]), ctx["room_type"], powers, tuple(enemies),
-                  tuple(Card(i, _variant(card)) for i, card in enumerate(hand)),
+                  tuple(Card(i, _variant(card, resilient=resilient_v72)) for i, card in enumerate(hand)),
                   *piles, potions, relics, len(hand), power(powers, "VULNERABLE") > 0,
                   power(powers, "INTANGIBLE") > 0, floor=integer(ctx.get("floor", 0)),
-                  seal_gold=integer(player["gold"]) if any(r.name == "SEAL_OF_GOLD" for r in relics) else 0)
+                  seal_gold=integer(player["gold"]) if any(r.name == "SEAL_OF_GOLD" for r in relics) else 0,
+                  resilient_v72=resilient_v72)
     if silent_cards_v67 and melted_relics:
         # CombatState omits melted relics from hooks. Keep their exported counters
         # separately so the native oracle still checks every physical relic slot.
