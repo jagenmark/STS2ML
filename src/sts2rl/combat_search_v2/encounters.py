@@ -45,6 +45,11 @@ ENCOUNTER_BOUNDARIES = {
 def encounter_reason(state):
     living = tuple(e.name for e in state.enemies if e.hp > 0)
     if not living:
+        if state.resilient_v72 and (
+            (state.act == 3 and state.room == "Boss")
+            or any(e.name == "TEST_SUBJECT" and power(e.powers, "ADAPTABLE") for e in state.enemies)
+        ):
+            return None
         return "no living enemy"
     if state.resilient_v72:
         return None
@@ -133,15 +138,25 @@ def after_death(state, enemy):
                 for e in state.enemies
             ),
         )
+    if state.resilient_v72 and enemy.name == "TEST_SUBJECT" and power(enemy.powers, "ADAPTABLE"):
+        # TEST_SUBJECT has 3 phases (111 -> 212 -> 313). Hitting 0 HP with ADAPTABLE
+        # stuns it for this turn and revives it at next turn start (NOT victory!).
+        return _update(state, enemy.slot, hp=0, block=0, intents=STUN)
     if not state.resilient_v72 and enemy.name in ("PARAFRIGHT", "EYE_WITH_TEETH"):
         return replace(state, boundary=Boundary("illusion revival"))
     minions = {"KIN_PRIEST": "KIN_FOLLOWER", "THE_OBSCURA": "PARAFRIGHT",
                "FOGMOG": "EYE_WITH_TEETH", "OVICOPTER": "TOUGH_EGG"}
+    if state.resilient_v72:
+        minions = {**minions, "QUEEN": "TORCH_HEAD_AMALGAM"}
     if enemy.name in minions:
         minion = minions[enemy.name]
         state = replace(state, enemies=tuple(replace(e, hp=0) if e.name == minion else e
                                              for e in state.enemies))
     if not any(e.hp > 0 for e in state.enemies):
+        if state.resilient_v72 and any(
+            e.name == "TEST_SUBJECT" and power(e.powers, "ADAPTABLE") for e in state.enemies
+        ):
+            return state
         return replace(state, outcome="victory", queue=(), prompt=None)
     removed = {BEETLE: "SHRINK", STRANGLER: "CONSTRICT"}.get(enemy.name)
     return replace(state, powers=set_power(state.powers, removed, 0)) if removed else state

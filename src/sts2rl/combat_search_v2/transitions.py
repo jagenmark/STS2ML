@@ -1157,7 +1157,9 @@ def _resilient_potion_cost(state, potion_name: str) -> float:
     else:
         base = 9.0
     if state.room == "Boss":
-        mult = 0.16
+        # Act 3 Boss neural value scale is ~0.5/10 HP; price potions accordingly so
+        # S-tier scaling potions aren't suppressed by a penalty larger than median leaf value.
+        mult = 0.06 if state.act == 3 else 0.16
     elif state.room == "Elite":
         mult = 0.35
     else:
@@ -1384,6 +1386,10 @@ def _advance(state, move):
                     return boundary(state, "withering presence automatic play count")
                 if state.aeon_plays % 6 == 5:
                     return boundary(state, "withering presence creates wither")
+            elif state.aeon_plays >= 0 and state.aeon_plays % 6 == 5:
+                w_dmg = min(12, 3 + 3 * (state.round // 3))
+                w_card = replace(late_encounters.WITHER, stats=(("damage", w_dmg),))
+                state = _put(state, "discard", w_card)
             if state.aeon_plays >= 0:
                 state = replace(state, aeon_plays=state.aeon_plays + 1)
         if power(state.powers, "SLOTH"):

@@ -125,7 +125,10 @@ def _hand_end(state):
              (power(state.powers, "RETAIN_HAND") or any(r.name == "RUNIC_PYRAMID" for r in state.relics)))
     for c in hand:
         v = c.variant
-        amount = 2 if (state.late or state.resilient_v72) and v.name == "DECAY" else _HAND_DAMAGE.get(v.name, 0)
+        if state.resilient_v72 and v.name == "WITHER":
+            amount = power(v.stats, "damage") or _HAND_DAMAGE["WITHER"]
+        else:
+            amount = 2 if (state.late or state.resilient_v72) and v.name == "DECAY" else _HAND_DAMAGE.get(v.name, 0)
         if amount:
             state = _hurt(state, amount, bypass=v.name == "BECKON")
             if state.outcome or state.boundary:
@@ -383,6 +386,24 @@ def _start_player(state, prior_powers):
         powers = add_power(powers, "RADIANCE", -1)
         energy += 1
         additional_public_energy += 1
+    if state.resilient_v72 and any(
+        e.name == "TEST_SUBJECT" and e.hp == 0 and power(e.powers, "ADAPTABLE") for e in state.enemies
+    ):
+        # Revive TEST_SUBJECT into its verified next phase at next player-turn start
+        # (Phase 1 111 -> Phase 2 212 ADAPTABLE+PAINFUL_STABS; Phase 2 212 -> Phase 3 313 INTANGIBLE+NEMESIS).
+        revived = []
+        for e in state.enemies:
+            if e.name == "TEST_SUBJECT" and e.hp == 0 and power(e.powers, "ADAPTABLE"):
+                if e.max_hp <= 150:
+                    nxt_hp, nxt_powers = 212, (("ADAPTABLE", 1), ("PAINFUL_STABS", 1))
+                else:
+                    nxt_hp, nxt_powers = 313, (("INTANGIBLE", 1), ("NEMESIS", 1))
+                revived.append(
+                    replace(e, hp=nxt_hp, max_hp=nxt_hp, block=0, powers=nxt_powers, intents=(), preview_strength=0, preview_weak=False)
+                )
+            else:
+                revived.append(e)
+        state = replace(state, enemies=tuple(revived))
     relics = []
     for relic in state.relics:
         if (state.late or state.resilient_v72) and not relic.used:

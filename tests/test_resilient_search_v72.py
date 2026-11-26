@@ -446,3 +446,122 @@ def test_foul_potion_combat_cost_and_shop_potions_v73():
     assert a4.kind == "discard_potion" and a4.args == {"potion_index": 1}
 
 
+def test_resilient_test_subject_adaptable_revives_instead_of_fake_victory():
+    """Killing TEST_SUBJECT with ADAPTABLE stuns it for the turn and revives into Phase 2 (212 HP), NOT victory."""
+    from sts2rl.combat_search_v2.end_turn import resolve as resolve_eot
+    from sts2rl.combat_search_v2.transitions import advance
+
+    pub = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=40,
+        energy=2,
+        hand=[
+            _card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+            _card(1, "CARD.FOOTWORK", "Power", 1, "Self"),
+        ],
+        enemies=[
+            _enemy(
+                0,
+                "MONSTER.TEST_SUBJECT",
+                5,
+                111,
+                [{"type": "Attack", "damage": 34, "hits": 1}],
+                powers=[{"id": "POWER.ADAPTABLE_POWER", "amount": 1}, {"id": "POWER.ENRAGE_POWER", "amount": 3}],
+            )
+        ],
+    )
+    proj = project(pub, late_prompts=True, silent_cards_v67=True, resilient_v72=True)
+    after_strike = advance(proj.state, Move("play_card", 0, 0))
+    # Must NOT claim victory; TEST_SUBJECT is stunned at 0 HP so Footwork can still be played!
+    assert after_strike.outcome == ""
+    assert after_strike.enemies[0].hp == 0
+    after_fw = advance(after_strike, Move("play_card", 1, -1))
+    leaf = resolve_eot(after_fw)
+    assert leaf.outcome == "completed"
+    # Survived with full 40 HP (34 dmg prevented by phase stun) and revived into Phase 2 (212/212)!
+    assert leaf.hp == 40
+    assert leaf.enemies[0].hp == 212 and leaf.enemies[0].max_hp == 212
+    assert dict(leaf.enemies[0].powers).get("PAINFUL_STABS") == 1
+
+
+def test_resilient_aeonglass_uses_scaled_wither_damage():
+    """WITHER in hand uses its live stats['damage'] (e.g. 9) instead of hardcoded 3."""
+    from sts2rl.combat_search_v2.end_turn import resolve as resolve_eot
+
+    pub = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=30,
+        energy=1,
+        hand=[
+            _card(0, "CARD.WITHER", "Status", -1, "None", can_play=False, keywords=["Unplayable"], stats={"damage": 9}),
+            _card(1, "CARD.WITHER", "Status", -1, "None", can_play=False, keywords=["Unplayable"], stats={"damage": 9}),
+        ],
+        enemies=[
+            _enemy(
+                0,
+                "MONSTER.AEONGLASS",
+                200,
+                535,
+                [{"type": "StatusCard"}, {"type": "Buff"}],
+                powers=[{"id": "POWER.WITHERING_PRESENCE_POWER", "amount": 6}],
+            )
+        ],
+    )
+    proj = project(pub, late_prompts=True, silent_cards_v67=True, resilient_v72=True)
+    leaf = resolve_eot(proj.state)
+    # Two 9-damage Withers deal 18 total damage (30 -> 12 HP), not 6 (30 -> 24 HP)!
+    assert leaf.hp == 12
+
+
+def test_resilient_queen_minion_victory_and_focus_priority():
+    """Killing QUEEN kills MINION TORCH_HEAD_AMALGAM for immediate victory; damage focuses QUEEN."""
+    from sts2rl.combat_search_v2.transitions import advance
+
+    pub_lethal = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=40,
+        energy=1,
+        hand=[_card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy")],
+        enemies=[
+            _enemy(0, "MONSTER.TORCH_HEAD_AMALGAM", 180, 211, [{"type": "Attack", "damage": 20, "hits": 1}],
+                   powers=[{"id": "POWER.MINION_POWER", "amount": 1}]),
+            _enemy(1, "MONSTER.QUEEN", 5, 419, [{"type": "Defend"}, {"type": "Buff"}]),
+        ],
+    )
+    proj = project(pub_lethal, late_prompts=True, silent_cards_v67=True, resilient_v72=True)
+    after_kill = advance(proj.state, Move("play_card", 0, 1))
+    assert after_kill.outcome == "victory"
+
+    # Non-lethal turn: Deadly Poison targets QUEEN (slot 1), NOT TORCH_HEAD_AMALGAM (slot 0)!
+    pub_focus = _base_public(
+        act=3,
+        floor=15,
+        room_type="Boss",
+        hp=50,
+        energy=1,
+        hand=[_card(0, "CARD.DEADLY_POISON", "Skill", 1, "AnyEnemy")],
+        enemies=[
+            _enemy(0, "MONSTER.TORCH_HEAD_AMALGAM", 120, 211, [{"type": "Attack", "damage": 20, "hits": 1}],
+                   powers=[{"id": "POWER.MINION_POWER", "amount": 1}]),
+            _enemy(1, "MONSTER.QUEEN", 380, 419, [{"type": "Defend"}, {"type": "Buff"}]),
+        ],
+    )
+    proj_f = project(pub_focus, late_prompts=True, silent_cards_v67=True, resilient_v72=True)
+    res_f = search(
+        proj_f,
+        legal(proj_f.state),
+        END_TURN,
+        Config(v61_act2_hallways_act3=True, v61_boss_safe=True, silent_cards_v67=True, value_v68=True, resilient_search_v72=True),
+    )
+    assert res_f.fallback == ""
+    assert res_f.choice == Move("play_card", 0, 1)
+
+
+
+

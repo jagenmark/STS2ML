@@ -208,6 +208,62 @@ def _boss_adjustment(state, *, kaiser_scaling_v69=False):
     return value
 
 
+def _act3_boss_adjustment(state, *, neural_scale=True):
+    """Act 3 Boss tactical adjustments calibrated to leaf value scale (neural vs raw HP)."""
+    if not (state.resilient_v72 and state.act == 3 and state.room == "Boss"):
+        return 0.0
+    # In Act 3 Boss, v5e_bal median p_win is ~0.11 so +10 HP ~ 0.50 neural points.
+    # Scale adjustments to match neural_scale so damage never overrides blocking!
+    s = 0.08 if neural_scale else 1.0
+    value = 0.0
+    # QUEEN + TORCH_HEAD_AMALGAM: Queen does 0 attack damage while Torch lives,
+    # goes berserk (9x5 = 45, 65+ Vulnerable) the instant Torch dies, and killing
+    # Queen immediately ends the fight (Torch is a MINION). Burn Queen, Weak Torch!
+    queen = next((e for e in state.enemies if e.name == "QUEEN"), None)
+    torch = next((e for e in state.enemies if e.name == "TORCH_HEAD_AMALGAM"), None)
+    if queen is not None and queen.hp > 0 and torch is not None:
+        q_psn = power(queen.powers, "POISON")
+        q_acc = power(state.powers, "ACCELERANT")
+        q_ticks = min(q_psn, 3 * (1 + q_acc))
+        q_psn_3t = min(queen.hp, q_ticks * q_psn - q_ticks * (q_ticks - 1) // 2)
+        value += s * (0.28 * (queen.max_hp - queen.hp) + 0.50 * q_psn_3t)
+        if torch.hp <= 0 and queen.hp > 60:
+            value -= s * 28.0
+        elif torch.hp > 0:
+            value -= s * 0.10 * (torch.max_hp - torch.hp)
+            value += s * 4.5 * min(2, power(torch.powers, "WEAK"))
+    # TEST_SUBJECT has 3 phases (111 -> 212 -> 313). Penalize remaining unstarted
+    # ADAPTABLE phases so the value net actively finishes Phase 1 & Phase 2 instead
+    # of stalling at low HP while never mistaking Phase 1/2 knockdown for victory.
+    ts = next((e for e in state.enemies if e.name == "TEST_SUBJECT" and e.hp > 0), None)
+    if ts is not None and power(ts.powers, "ADAPTABLE"):
+        value -= s * (22.0 if ts.max_hp <= 150 else 11.0)
+    return value
+
+
+def _resilient_unseen_buff_credit(state):
+    """Price newly modeled resilient potion buffs absent from SCHEMA5_NAMES."""
+    living = [e for e in state.enemies if e.hp > 0]
+    if not living:
+        return 0.0
+    runway = min(5.0, sum(e.hp for e in living) / 55.0)
+    if runway <= 0.25:
+        return 0.0
+    scale = 0.25 if (state.act == 3 and state.room == "Boss") else 1.0
+    credit = 0.0
+    for e in living:
+        if e.hp > 25 and (demise := power(e.powers, "DEMISE")):
+            e_run = min(5.0, e.hp / 50.0)
+            credit += 0.22 * demise * e_run
+    if ritual := power(state.powers, "RITUAL"):
+        credit += 1.6 * ritual * runway
+    if clarity := power(state.powers, "CLARITY"):
+        credit += 1.5 * min(3, clarity) * min(1.0, runway / 2.0)
+    if radiance := power(state.powers, "RADIANCE"):
+        credit += 1.8 * min(3, radiance) * min(1.0, runway / 2.0)
+    return scale * credit
+
+
 def _carryover_debuffs(state):
     """Value Vulnerable and Weak still active on living enemies for upcoming turns."""
     bonus = 0.0
@@ -237,8 +293,12 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
         )
         win_probability, win_hp_fraction = model.leaf(state)
         value = win_probability * (state.max_hp * win_hp_fraction + win_weight)
+        if state.resilient_v72:
+            value += _resilient_unseen_buff_credit(state) + _act3_boss_adjustment(state, neural_scale=True)
         return SURVIVED, round(value - pot_cost + adjustment, 8)
     adjustment = _boss_adjustment(state, kaiser_scaling_v69=kaiser_scaling_v69) if boss_safe and state.outcome == "completed" else 0
+    if state.resilient_v72 and state.outcome == "completed":
+        adjustment += _act3_boss_adjustment(state, neural_scale=False)
     progress, pressure, deadline = _progress(state, power_leaf_v62)
     persistent = sum(power(state.powers, name) * weight for name, weight in (
         ("AFTERIMAGE", 3.5), ("WELL_LAID_PLANS", 4), ("STRENGTH", 1.5),
@@ -302,4 +362,6 @@ def interim(state, reserve_price, *, boss_safe=False, power_leaf_v62=False, valu
                 development += 0.8 * (_poison_damage(enemy, poison, power(state.powers, "ACCELERANT"))
                                       - min(enemy.hp, poison))
     adjustment = _boss_adjustment(state, kaiser_scaling_v69=kaiser_scaling_v69) if boss_safe else 0
+    if state.resilient_v72:
+        adjustment += _act3_boss_adjustment(state, neural_scale=False)
     return safety - pot_cost + adjustment, development + adjustment
