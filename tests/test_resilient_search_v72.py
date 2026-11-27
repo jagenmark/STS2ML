@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
+
+from sts2rl.combat_search_v2.integration import CombatSearchV2
 from sts2rl.combat_search_v2.planner import Config, search
-from sts2rl.combat_search_v2.state import END_TURN, Move, project
+from sts2rl.combat_search_v2.state import END_TURN, Move, project, root_move
 from sts2rl.combat_search_v2.transitions import legal
+from sts2rl.combat_search_v2.value import DEAD, SURVIVED, UNRESOLVED, VICTORY
+from sts2rl.native import legal_actions, runtime_identity
 
 
 def _base_public(
@@ -100,6 +105,99 @@ def _enemy(
         "powers": powers or [],
         "intents": intents,
     }
+
+
+@pytest.mark.parametrize("boundary", ["free skill underlying cost", "serpent form random target", "draw"])
+def test_uncertified_pass_opt_in_keeps_the_legal_legacy_card(boundary):
+    enemies = [_enemy(0, "MONSTER.NIBBIT", 40, 40, [{"type": "Attack", "damage": 10, "hits": 1}])]
+    powers = []
+    if boundary == "free skill underlying cost":
+        hand = [_card(0, "CARD.DEFEND_SILENT", "Skill", 0, upgrades=1),
+                _card(1, "CARD.DEFEND_SILENT", "Skill", 0)]
+        powers = [{"id": "POWER.FREE_SKILL", "amount": 1}]
+    elif boundary == "serpent form random target":
+        hand = [_card(0, "CARD.SHIV", "Attack", 0, "AnyEnemy")]
+        enemies.append(_enemy(1, "MONSTER.NIBBIT", 40, 40, [{"type": "Attack", "damage": 10, "hits": 1}]))
+        powers = [{"id": "POWER.SERPENT_FORM", "amount": 4}]
+    else:
+        hand = [_card(0, "CARD.ADRENALINE", "Skill", 0)]
+    public = _base_public(hand=hand, enemies=enemies, player_powers=powers, energy=0)
+    public.update(runtime_identity=runtime_identity(10), round=9)
+    if boundary == "draw":
+        public["draw_pile"] = [_card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"),
+                               _card(1, "CARD.DEFEND_SILENT", "Skill", 1)]
+        public["draw_pile_count"] = 2
+    config = Config(silent_cards_v67=True, resilient_search_v72=True)
+    actions = legal_actions(public)
+    legacy = next(a for a in actions if a.kind == "play_card" and a.args["card_index"] == 0)
+    end_turn = next(a for a in actions if a.kind == "end_turn")
+    proj = project(public, silent_cards_v67=True, resilient_v72=True)
+    roots = tuple(root_move(proj, a.kind, a.args) for a in actions)
+    result = search(proj, roots, root_move(proj, legacy.kind, legacy.args), config)
+    assert [score[0] for score in result.root_scores].count(SURVIVED) == 1
+    assert result.line.score[0] == SURVIVED
+    assert result.root_scores[actions.index(legacy)][0] == UNRESOLVED
+    assert CombatSearchV2(config).choose(public, legacy, legal_actions) == end_turn
+    enabled = CombatSearchV2(Config(silent_cards_v67=True, resilient_search_v72=True, uncertified_pass_v85=True))
+    assert enabled.choose(public, legacy, legal_actions) is legacy
+    assert enabled.last_uncertified_pass == boundary
+
+
+@pytest.mark.parametrize("other_root", ["poison victory", "play_card", "use_potion"])
+def test_uncertified_pass_preserves_victory_and_certified_alternatives(other_root):
+    victory = other_root == "poison victory"
+    hand = [_card(0, "CARD.DEFEND_SILENT", "Skill", 0, upgrades=1),
+            _card(1, "CARD.DEFEND_SILENT", "Skill", 0)]
+    if other_root == "play_card":
+        hand.append(_card(2, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy"))
+    potions = [{"index": 0, "id": "POTION.BLOCK_POTION", "target_type": "Self", "can_use": True,
+                "vars": {"Block": 12}}] if other_root == "use_potion" else []
+    enemies = [_enemy(0, "MONSTER.NIBBIT", 3 if victory else 40, 40,
+                      [{"type": "Attack", "damage": 2, "hits": 1}],
+                      powers=[{"id": "POWER.POISON", "amount": 3}] if victory else [])]
+    public = _base_public(hand=hand, enemies=enemies, potions=potions,
+                          player_powers=[{"id": "POWER.FREE_SKILL", "amount": 1}])
+    public["runtime_identity"] = runtime_identity(10)
+    actions = legal_actions(public)
+    legacy = next(a for a in actions if a.kind == "play_card" and a.args["card_index"] == 0)
+    config = Config(silent_cards_v67=True, resilient_search_v72=True, uncertified_pass_v85=True)
+    proj = project(public, silent_cards_v67=True, resilient_v72=True)
+    roots = tuple(root_move(proj, a.kind, a.args) for a in actions)
+    result = search(proj, roots, root_move(proj, legacy.kind, legacy.args), config)
+    assert result.root_scores[actions.index(legacy)][0] == UNRESOLVED
+    assert result.root_scores[roots.index(END_TURN)][0] == (VICTORY if victory else SURVIVED)
+    assert sum(score is not None and score[0] != UNRESOLVED for score in result.root_scores) == (1 if victory else 2)
+    if other_root != "play_card":
+        assert result.choice == END_TURN
+    assert result.uncertified_pass_reason is None
+    enabled = CombatSearchV2(config)
+    assert enabled.choose(public, legacy, legal_actions) == actions[roots.index(result.choice)]
+    assert enabled.last_uncertified_pass is None
+
+
+def test_uncertified_pass_rejects_a_certified_lethal_strike_into_thorns():
+    public = _base_public(
+        hp=1,
+        hand=[_card(0, "CARD.STRIKE_SILENT", "Attack", 1, "AnyEnemy")],
+        enemies=[_enemy(0, "MONSTER.NIBBIT", 40, 40, [{"type": "Defend"}],
+                        powers=[{"id": "POWER.THORNS", "amount": 3}])],
+    )
+    public["runtime_identity"] = runtime_identity(10)
+    actions = legal_actions(public)
+    legacy = next(action for action in actions if action.kind == "play_card")
+    end_turn = next(action for action in actions if action.kind == "end_turn")
+    config = Config(silent_cards_v67=True, resilient_search_v72=True, uncertified_pass_v85=True)
+    projected = project(public, silent_cards_v67=True, resilient_v72=True)
+    roots = tuple(root_move(projected, action.kind, action.args) for action in actions)
+    result = search(projected, roots, roots[actions.index(legacy)], config)
+
+    assert result.root_scores[actions.index(legacy)][0] == DEAD
+    assert result.root_scores[actions.index(end_turn)][0] == SURVIVED
+    assert result.choice == END_TURN
+    assert result.uncertified_pass_reason is None
+    controller = CombatSearchV2(config)
+    assert controller.choose(public, legacy, legal_actions) == end_turn
+    assert controller.last_uncertified_pass is None
 
 
 def test_resilient_admits_unlisted_relic_and_unknown_elite_profile():

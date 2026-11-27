@@ -32,6 +32,7 @@ class Config:
     kaiser_scaling_v69: bool = False
     kaiser_pure_neural_v69: bool = False
     resilient_search_v72: bool = False
+    uncertified_pass_v85: bool = False
 
     def late_root(self, act, room):
         if act == 3:
@@ -47,7 +48,7 @@ class Config:
                                                       self.kaiser_v63, self.wax_fan_v64, self.silent_cards_v66,
                                                       self.silent_cards_v67, self.draw_pimc_v68, self.value_v68,
                                                       self.kaiser_scaling_v69, self.kaiser_pure_neural_v69,
-                                                      self.resilient_search_v72))
+                                                      self.resilient_search_v72, self.uncertified_pass_v85))
                 or self.version != 1 or not 2 <= self.width <= 32 or not 2 <= self.depth <= 10
                 or not self.width <= self.children <= 1024
                 or not 2 <= self.pimc_samples <= 16
@@ -86,6 +87,7 @@ class Result:
     fallback: str = ""
     boundary_counts: tuple[tuple[str, int], ...] = ()
     leaf_ns: int | None = None
+    uncertified_pass_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -397,11 +399,19 @@ class _Search:
         if fallback:
             best = self.scores[self.champion]
         choice = self.root_moves[best.root] if best and not fallback else champion
+        pass_reason = None
+        if (self.config.uncertified_pass_v85 and not fallback and champion.kind == "play_card"
+                and champion_known is None and choice == END_TURN and len(known) == 1 and best.score[0] == SURVIVED):
+            legacy_line = self.scores[self.champion]
+            if legacy_line and legacy_line.state.boundary:
+                pass_reason = legacy_line.state.boundary.reason
+            else:
+                pass_reason = "uncertified continuation"
         return Result(choice, best, tuple(line.score if line else None for line in self.scores),
                       *self.strata, len(self.root_moves), sum(line is not None for line in self.scores),
                       self.attempts, self.duplicates, self.width_pruned, self.reached_depth,
                       self.child_cap, self.depth_cap, fallback, tuple(sorted(self.boundaries.items())),
-                      self.leaf_ns)
+                      self.leaf_ns, pass_reason)
 
 
 def search(projected, roots, champion, config=Config(), *, model=None, record_timing=False, curse_preferences=None):

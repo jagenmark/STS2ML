@@ -175,6 +175,7 @@ class CombatSearchV2:
         self.model = model
         self.model_sha256 = model_sha256
         self.last_fallback = None
+        self.last_uncertified_pass = None
         self._prompt = None
         self._nightmare = None
         self._decision = None
@@ -221,7 +222,8 @@ class CombatSearchV2:
         for switch in ("v6_late_coverage", "v61_act2_hallways_act3", "v61_boss_safe",
                        "power_leaf_v62", "early_escape_v62", "kaiser_v63", "wax_fan_v64",
                        "silent_cards_v66", "silent_cards_v67", "draw_pimc_v68", "value_v68",
-                       "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72"):
+                       "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72",
+                       "uncertified_pass_v85"):
             if not config[switch]:
                 del config[switch]
         if not self.config.draw_pimc_v68 and "pimc_samples" in config:
@@ -245,6 +247,7 @@ class CombatSearchV2:
         self._skip_strict_oracle = False
         result = None
         fallback = ""
+        pass_reason = None
         changed = False
         actual = champion
         try:
@@ -333,6 +336,10 @@ class CombatSearchV2:
             escape = _deadline_escape(public, enumerate_actions)
             if escape is not None and escape != actual:
                 actual, changed, fallback = escape, escape != champion, "sandpit deadline"
+        if (result and result.uncertified_pass_reason and not fallback and public.get("decision") == "combat_play"
+                and (self.shadow or actual.kind == "end_turn")):
+            actual, changed = champion, False
+            pass_reason = result.uncertified_pass_reason
         if self.records is not None:
             view = public.get("combat_state", public)
             formation = [entry(e["id"]) for e in view.get("enemies", ())]
@@ -350,8 +357,11 @@ class CombatSearchV2:
                            with_potion=result.with_potion.score if result.with_potion else None)
                 if result.leaf_ns is not None:
                     row["leaf_ns"] = result.leaf_ns
+            if pass_reason is not None:
+                row["uncertified_pass_reason"] = pass_reason
             self._record(row)
         self.last_fallback = fallback
+        self.last_uncertified_pass = pass_reason
         return actual
 
     def audit_right_hand(self, action, after, enumerate_actions):
