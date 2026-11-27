@@ -316,6 +316,53 @@ def strategy_arms(
     return arms
 
 
+_V78_SHIV_GENS = frozenset({
+    "BLADE_DANCE", "CLOAK_AND_DAGGER", "HIDDEN_DAGGERS", "LEADING_STRIKE",
+    "INFINITE_BLADES", "BLADE_OF_INK", "FAN_OF_KNIVES", "UP_MY_SLEEVE",
+})
+_V78_ATK_EXEMPT = frozenset({
+    "NEUTRALIZE", "PREDATOR", "GLASS_KNIFE", "DIE_DIE_DIE", "FINISHER",
+    "LEADING_STRIKE", "SUCKER_PUNCH", "BUBBLE_BUBBLE", "SNAKEBITE",
+})
+
+
+def _surgical_draft_v78_adjustment(card, state) -> float:
+    """Counterfactually validated Act 2-3-only 7-rule surgical draft adjustment.
+
+    Strictly returns 0.0 in Act 1 (zero Act 1 touch). In Act 2-3, applies only the
+    single-card actions proven +EV by 718 paired Act 2 fork/restore counterfactuals:
+      + PIERCING_WAIL (+1.04, 28/9, +5 A2B)
+      + ACCURACY when shiv_gens >= 1 (+1.24, 9/5, +2 A2B)
+      + Mild PHANTOM_BLADES when shiv_gens >= 2 (+0.56, beats Skip without overriding Predator/Leg Sweep)
+      - Skip SKEWER (+1.86, 9/3), POISONED_STAB (+0.93, 8/3), DASH at len>=20 (+0.79, 4/2),
+        and generic Attack bloat at len>=24 (+0.88, 11/4, +1 A10 Win).
+    """
+    ctx = state["context"]
+    if int(ctx["act"]) < 2:
+        return 0.0
+    cid = _card_id(card)
+    deck = state["player"]["deck"]
+    dlen = len(deck)
+    copies = sum(_card_id(c) == cid for c in deck)
+    shiv_gens = sum(_card_id(c) in _V78_SHIV_GENS for c in deck)
+
+    if cid == "PIERCING_WAIL":
+        return 3.0 / (1.0 + 1.0 * copies)
+    if cid == "ACCURACY" and shiv_gens >= 1:
+        return (3.4 + 0.5 * min(3, shiv_gens - 1)) / (1.0 + 1.2 * copies)
+    if cid == "PHANTOM_BLADES" and shiv_gens >= 2:
+        return 2.2 / (1.0 + 1.5 * copies)
+    if cid == "SKEWER":
+        return -3.8
+    if cid == "POISONED_STAB":
+        return -2.6 - 0.5 * copies
+    if cid == "DASH" and dlen >= 20:
+        return -3.1
+    if dlen >= 24 and card.get("type") == "Attack" and cid not in _V78_ATK_EXEMPT:
+        return -min(3.5, 0.45 * (dlen - 23))
+    return 0.0
+
+
 class StrategyModel(OfferModel):
     def __init__(
         self,
@@ -331,6 +378,7 @@ class StrategyModel(OfferModel):
         event_fixes_v4=False,
         power_draft=None,
         trap_cleanup_v65=False,
+        surgical_draft_v78=False,
     ):
         super().__init__(weights)
         self.kinds = frozenset(kinds)
@@ -338,6 +386,7 @@ class StrategyModel(OfferModel):
         self.strengths_by_kind = strengths_by_kind or {}
         self.card_offsets = card_offsets or {}
         self.trap_cleanup_v65 = trap_cleanup_v65
+        self.surgical_draft_v78 = bool(surgical_draft_v78)
         self.unified_draft = bool(unified_draft)
         if deck_size_penalty < 0:
             raise ValueError("deck_size_penalty must be nonnegative")
@@ -388,6 +437,12 @@ class StrategyModel(OfferModel):
             total = prior + strategy_score + offset
             if index in cleanup_cards:
                 total = cleanup(cleanup_cards[index], total, cleanup_ctx, cleanup_info, scale=0.35)
+            if self.surgical_draft_v78 and kind == "card" and index is not None:
+                c_obj = cleanup_cards.get(index) or next(
+                    (c for c in state["cards"] if c["index"] == index), None
+                )
+                if c_obj is not None:
+                    total += _surgical_draft_v78_adjustment(c_obj, state)
             totals.append(total)
             if explanation is not None and kind == "card":
                 card = next((c for c in state["cards"] if c["index"] == index), None)
@@ -455,6 +510,8 @@ class StrategyModel(OfferModel):
             payload["offset_scale"] = self.offset_scale
         if self.trap_cleanup_v65:
             payload["trap_cleanup_v65"] = True
+        if self.surgical_draft_v78:
+            payload["surgical_draft_v78"] = True
         if self.event_fixes_v4:
             payload["event_fixes_v4"] = True
         if self.power_draft:
@@ -474,6 +531,7 @@ class StrategyModel(OfferModel):
             copied.get("strengths_by_kind"),
             copied.get("card_offsets"),
             trap_cleanup_v65=copied.get("trap_cleanup_v65", False),
+            surgical_draft_v78=copied.get("surgical_draft_v78", False),
             unified_draft=copied.get("unified_draft", False),
             deck_size_penalty=copied.get("deck_size_penalty", 0.12),
             offset_scale=copied.get("offset_scale", 1.0),

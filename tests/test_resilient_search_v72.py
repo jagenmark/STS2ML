@@ -724,6 +724,57 @@ def test_resilient_test_subject_phase1_potion_guard_and_enrage_penalty():
     assert _act3_boss_adjustment(s_p1, neural_scale=True) < _act3_boss_adjustment(s_p1_clean, neural_scale=True)
 
 
+def test_surgical_draft_v78_zero_act1_and_act23_counterfactual_rules():
+    """surgical_draft_v78 leaves Act 1 strictly 0.0 and applies only proven Act 2-3 rules."""
+    from sts2rl.strategy import _surgical_draft_v78_adjustment
+
+    st_a1 = {
+        "context": {"act": 1, "floor": 10},
+        "player": {"deck": [{"id": "CARD.BLADE_DANCE", "type": "Skill"}, {"id": "CARD.CLOAK_AND_DAGGER", "type": "Skill"}]},
+    }
+    for cid, ctype in [("PIERCING_WAIL", "Skill"), ("ACCURACY", "Power"), ("PHANTOM_BLADES", "Power"), ("SKEWER", "Attack"), ("DASH", "Attack")]:
+        assert _surgical_draft_v78_adjustment({"id": f"CARD.{cid}", "type": ctype}, st_a1) == 0.0
+
+    st_a2 = {
+        "context": {"act": 2, "floor": 7},
+        "player": {
+            "deck": [
+                {"id": "CARD.BLADE_DANCE", "type": "Skill"},
+                {"id": "CARD.CLOAK_AND_DAGGER", "type": "Skill"},
+                *[{"id": "CARD.STRIKE_SILENT", "type": "Attack"} for _ in range(23)],
+            ]
+        },
+    }
+    assert _surgical_draft_v78_adjustment({"id": "CARD.PIERCING_WAIL", "type": "Skill"}, st_a2) == 3.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.ACCURACY", "type": "Power"}, st_a2) > 3.5
+    assert _surgical_draft_v78_adjustment({"id": "CARD.PHANTOM_BLADES", "type": "Power"}, st_a2) > 2.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.SKEWER", "type": "Attack"}, st_a2) < -3.5
+    assert _surgical_draft_v78_adjustment({"id": "CARD.POISONED_STAB", "type": "Attack"}, st_a2) < -2.5
+    assert _surgical_draft_v78_adjustment({"id": "CARD.DASH", "type": "Attack"}, st_a2) < -3.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.FLICK_FLACK", "type": "Attack"}, st_a2) < -0.5
+    # Proven strong cards untouched!
+    assert _surgical_draft_v78_adjustment({"id": "CARD.BUBBLE_BUBBLE", "type": "Skill"}, st_a2) == 0.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.SNAKEBITE", "type": "Skill"}, st_a2) == 0.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.DEADLY_POISON", "type": "Skill"}, st_a2) == 0.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.KNIFE_TRAP", "type": "Skill"}, st_a2) == 0.0
+    assert _surgical_draft_v78_adjustment({"id": "CARD.INFINITE_BLADES", "type": "Power"}, st_a2) == 0.0
+
+
+def test_act1_elite_v79_flag_roundtrips_on_survival_router():
+    """SurvivalRouter preserves opt-in act1_elite_v79 flag and defaults to False."""
+    from sts2rl.survival_route import SurvivalRouter
+
+    base_data = {
+        "version": 2,
+        "cells": {},
+        "boss_coefficients": {"1": [0.0] * 7, "2": [0.0] * 7, "3": [0.0] * 7},
+    }
+    assert SurvivalRouter.from_data(base_data).act1_elite_v79 is False
+    assert SurvivalRouter.from_data({**base_data, "act1_elite_v79": True}).act1_elite_v79 is True
+
+
+
+
 
 
 

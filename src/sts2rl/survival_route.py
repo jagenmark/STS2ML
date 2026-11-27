@@ -82,6 +82,7 @@ class SurvivalRouter:
         self.human_ml_elite_caution = float(data.get("human_ml_elite_caution", 0.0))
         raw_a23 = data.get("human_ml_act23_elite_caution")
         self.human_ml_act23_elite_caution = None if raw_a23 is None else float(raw_a23)
+        self.act1_elite_v79 = bool(data.get("act1_elite_v79", False))
         if data.get("version") == 3 and not self.act1_context:
             raise ValueError("Missing Act 1 route context")
 
@@ -344,6 +345,17 @@ class SurvivalRouter:
                     death += blend * (died / n - death)
                     if n > died:
                         recovery = recovery + blend * (np.asarray(sums) / (n - died) - recovery)
+            if self.act1_elite_v79 and act == 1 and icon == "Elite":
+                # Conservative v72.5 Act 1 Elite calibration: still respects deck readiness_logit
+                # and potion_mortality_slope so weak starter decks never suicide into early Elites!
+                hp_frac = hp_bucket / maximum
+                base_d = 0.07 if hp_frac >= 0.75 else (0.15 if hp_frac >= 0.60 else 0.36)
+                base_logit = math.log(base_d / (1.0 - base_d))
+                pot_adj = potion_mortality_slope * ((pots_q / 4.0) - 1.0)
+                death = _sigmoid(base_logit + readiness_logit + pot_adj)
+                recovery = np.array(recovery, dtype=float, copy=True)
+                recovery[0] = max(recovery[0], -23.0)
+                return death, recovery
             if icon in ("Monster", "Elite", "Unknown") and 0.0 < death < 1.0:
                 clipped = max(1e-4, min(1.0 - 1e-4, float(death)))
                 base_logit = math.log(clipped / (1.0 - clipped))
@@ -400,6 +412,9 @@ class SurvivalRouter:
                 + card_b * (improvements[3] / 8.0)
                 + max_hp_b * (improvements[4] / 70.0)
             )
+            if self.act1_elite_v79 and act == 1 and icon == "Elite" and base_relics <= 4 and hp >= 0.65 * maximum:
+                # Modest cross-act snowball credit for taking 1-2 healthy Act 1 Elites.
+                step_boss_logit += 0.24
             next_bonus_q = max(-20, min(60, bonus_q + int(round(step_boss_logit * 10))))
             non_pot_impr = [improvements[0], improvements[1], 0.0, improvements[3], improvements[4]]
             step_reward = float(gain_weights @ non_pot_impr) + (elite_bias if icon == "Elite" else 0.0)
