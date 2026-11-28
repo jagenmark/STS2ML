@@ -10,6 +10,7 @@ from zlib import crc32
 
 import numpy as np
 
+from ._kernels import draw_role_counts, pile_role_counts, retained_role_counts
 from .state import Unsupported, entry
 
 VERSION = 3
@@ -77,19 +78,6 @@ SCHEMA4_NAMES = (
     "enemy_next_poison_tick",
     "blur_carryover_block",
     "sandpit_timer",
-)
-
-_S4_BLOCK = frozenset(
-    "DEFEND_SILENT DEFLECT BACKFLIP BLUR DASH DODGE_AND_ROLL HAND_TRICK CLOAK_AND_DAGGER SURVIVOR LEG_SWEEP PIERCING_WAIL ESCAPE_PLAN".split()
-)
-_S4_DRAW = frozenset(
-    "ACROBATICS ADRENALINE BACKFLIP CALCULATED_GAMBLE DAGGER_THROW ESCAPE_PLAN PREPARED EXPERTISE".split()
-)
-_S4_POISON = frozenset(
-    "DEADLY_POISON POISONED_STAB SNAKEBITE BOUNCING_FLASK NOXIOUS_FUMES ENVENOM BUBBLE_BUBBLE CORROSIVE_WAVE".split()
-)
-_S4_SHIV = frozenset(
-    "BLADE_DANCE CLOAK_AND_DAGGER HIDDEN_DAGGERS LEADING_STRIKE INFINITE_BLADES BLADE_OF_INK UP_MY_SLEEVE SHIV".split()
 )
 
 SCHEMA5_EXTRA_POWERS = (
@@ -174,14 +162,6 @@ SCHEMA5_NAMES = (
     "s5.ret_escape",
     "s5.ret_avg_cost",
 )
-
-_S5_WEAK_WAIL = frozenset(
-    "NEUTRALIZE LEG_SWEEP SUCKER_PUNCH PIERCING_WAIL MALAISE HAZE".split()
-)
-_S5_DRAW_ENERGY = frozenset(
-    (*_S4_DRAW, "TACTICIAN", "CONCENTRATE", "OUTMANEUVER", "DOPPELGANGER", "FLYING_KNEE", "REFLEX")
-)
-
 
 @lru_cache(maxsize=4096)
 def _bin(name, width):
@@ -322,10 +302,9 @@ def _schema4_tail(state):
     tot_pile = max(1, len(state.draw) + len(state.discard))
     draw_frac = len(state.draw) / tot_pile
     d_den = max(1, len(state.draw))
-    d_blk = sum(v.name in _S4_BLOCK for v in state.draw) / d_den
-    d_drw = sum(v.name in _S4_DRAW for v in state.draw) / d_den
-    d_poi = sum(v.name in _S4_POISON for v in state.draw) / d_den
-    d_shv = sum(v.name in _S4_SHIV for v in state.draw) / d_den
+    d_blk, d_drw, d_poi, d_shv = (
+        count / d_den for count in draw_role_counts(state.draw)
+    )
 
     accel = p_map.get("ACCELERANT", 0)
     vuln = weak = strangle = next_poison = sandpit = 0
@@ -485,12 +464,16 @@ def _schema5_tail(state):
     max_e_log = log1p(max(non_doomed_hps)) if non_doomed_hps else 0.0
     poison_3t_ratio = min(1.5, tot_poison_3t / max(1, tot_living_hp))
 
-    all_live = (*(c.variant for c in state.hand), *state.draw, *state.discard)
-    frantic_live = sum(v.name == "FRANTIC_ESCAPE" for v in all_live)
-    junk_live = sum(v.kind in ("Status", "Curse") for v in all_live)
-    junk_ratio = junk_live / max(1, len(all_live))
+    draw_roles, draw_escapes = pile_role_counts(state.draw)
+    disc_roles, disc_escapes = pile_role_counts(state.discard)
+    ret_blk, ret_atk, ret_ww, ret_pwr, ret_de, ret_zero, ret_esc, ret_junk, ret_avg_cost = (
+        retained_role_counts(state.hand)
+    )
+    frantic_live = ret_esc + draw_escapes + disc_escapes
+    junk_live = ret_junk + draw_roles[-1] + disc_roles[-1]
+    junk_ratio = junk_live / max(1, tot_deck)
 
-    # 6. Analytical expected next-K draw composition (handles draw + reshuffle of discard!)
+    # Keep each expectation's original two multiply-add steps in draw/discard order.
     n_draw = len(state.draw)
     n_disc = len(state.discard)
     if next_draw <= 0:
@@ -502,34 +485,14 @@ def _schema5_tail(state):
         rem = next_draw - n_draw
         w_disc = min(1.0, rem / max(1, n_disc)) if n_disc > 0 else 0.0
 
-    def _exp_count(pred):
-        val = 0.0
+    expected = []
+    for draw_count, disc_count in zip(draw_roles, disc_roles, strict=True):
+        value = 0.0
         if w_draw > 0.0 and n_draw:
-            val += w_draw * sum(pred(v) for v in state.draw)
+            value += w_draw * draw_count
         if w_disc > 0.0 and n_disc:
-            val += w_disc * sum(pred(v) for v in state.discard)
-        return val
-
-    exp_blk = _exp_count(lambda v: v.name in _S4_BLOCK)
-    exp_atk = _exp_count(lambda v: v.kind == "Attack")
-    exp_drw = _exp_count(lambda v: v.name in _S4_DRAW)
-    exp_poi = _exp_count(lambda v: v.name in _S4_POISON)
-    exp_shv = _exp_count(lambda v: v.name in _S4_SHIV)
-    exp_pwr = _exp_count(lambda v: v.kind == "Power")
-    exp_ww = _exp_count(lambda v: v.name in _S5_WEAK_WAIL)
-    exp_jnk = _exp_count(lambda v: v.kind in ("Status", "Curse"))
-
-    # 7. Retained-hand functional composition
-    ret_vs = [c.variant for c in state.hand]
-    ret_blk = sum(v.name in _S4_BLOCK for v in ret_vs)
-    ret_atk = sum(v.kind == "Attack" for v in ret_vs)
-    ret_ww = sum(v.name in _S5_WEAK_WAIL for v in ret_vs)
-    ret_pwr = sum(v.kind == "Power" for v in ret_vs)
-    ret_de = sum(v.name in _S5_DRAW_ENERGY for v in ret_vs)
-    ret_zero = sum(v.cost == 0 and v.kind not in ("Status", "Curse") for v in ret_vs)
-    ret_esc = sum(v.name == "FRANTIC_ESCAPE" for v in ret_vs)
-    playable_costs = [v.cost for v in ret_vs if v.cost >= 0 and v.kind not in ("Status", "Curse")]
-    ret_avg_cost = (sum(playable_costs) / len(playable_costs)) if playable_costs else 0.0
+            value += w_disc * disc_count
+        expected.append(value)
 
     return np.asarray(
         (
@@ -567,14 +530,7 @@ def _schema5_tail(state):
             float(state.facing),
             float(frantic_live),
             junk_ratio,
-            exp_blk,
-            exp_atk,
-            exp_drw,
-            exp_poi,
-            exp_shv,
-            exp_pwr,
-            exp_ww,
-            exp_jnk,
+            *expected,
             float(ret_blk),
             float(ret_atk),
             float(ret_ww),

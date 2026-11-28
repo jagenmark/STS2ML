@@ -57,6 +57,10 @@ class Action:
 
 def selected_cards(state, indices) -> Action:
     """Bind one chosen subset without enumerating the power set."""
+    return _selected_cards(state, indices, None)
+
+
+def _selected_cards(state, indices, fingerprint) -> Action:
     if state.get("decision") != "card_select":
         raise NativeError("Expected a public card selection")
     available = [c["index"] for c in state["cards"]]
@@ -67,22 +71,30 @@ def selected_cards(state, indices) -> Action:
         raise NativeError("Invalid public card subset")
     ordered = [str(i) for i in available if i in selected]
     kind, args = ("select_cards", {"indices": ",".join(ordered)}) if ordered else ("skip_select", {})
-    return Action(digest([kind, args])[:20], kind, args, digest(state))
+    return Action(digest([kind, args])[:20], kind, args, fingerprint or digest(state))
 
 
 def discard_potion(state, potion_index: int) -> Action:
     """Bind a shop-safe discard_potion action without altering legacy legal_actions."""
+    return _discard_potion(state, potion_index, None)
+
+
+def _discard_potion(state, potion_index: int, fingerprint) -> Action:
     if state.get("decision") != "shop":
         raise NativeError("discard_potion helper is restricted to shop decisions")
     potions = state.get("player", {}).get("potions") or ()
     if type(potion_index) is not int or not any(p.get("index") == potion_index for p in potions):
         raise NativeError(f"Invalid potion_index for discard: {potion_index}")
     args = {"potion_index": potion_index}
-    return Action(digest(["discard_potion", args])[:20], "discard_potion", args, digest(state))
+    return Action(digest(["discard_potion", args])[:20], "discard_potion", args, fingerprint or digest(state))
 
 
 def use_shop_potion(state, potion_index: int) -> Action:
     """Bind a shop-usable potion (e.g. Foul Potion on Merchant or Fruit Juice when can_use=True)."""
+    return _use_shop_potion(state, potion_index, None)
+
+
+def _use_shop_potion(state, potion_index: int, fingerprint) -> Action:
     if state.get("decision") != "shop":
         raise NativeError("use_shop_potion helper is restricted to shop decisions")
     potions = state.get("player", {}).get("potions") or ()
@@ -90,7 +102,7 @@ def use_shop_potion(state, potion_index: int) -> Action:
     if type(potion_index) is not int or match is None or not match.get("can_use"):
         raise NativeError(f"Potion at index {potion_index} is not usable in shop")
     args = {"potion_index": potion_index}
-    return Action(digest(["use_potion", args])[:20], "use_potion", args, digest(state))
+    return Action(digest(["use_potion", args])[:20], "use_potion", args, fingerprint or digest(state))
 
 
 def legal_actions(state: dict) -> list[Action]:
@@ -99,7 +111,10 @@ def legal_actions(state: dict) -> list[Action]:
     can_play/can_use are native checks. Target/selection enumeration is a public
     adapter contract; unsupported target modes and oversized selections fail.
     """
-    fingerprint = digest(state)
+    return _legal_actions(state, digest(state))
+
+
+def _legal_actions(state: dict, fingerprint) -> list[Action]:
     actions = []
 
     def add(kind, **args):
@@ -256,9 +271,11 @@ class NativeSession:
             self.process.stdin.write(json.dumps(command) + "\n")
             self.process.stdin.flush()
             result = self._read()
-            self.trace.write(json.dumps({"command": command, "response_digest": digest(result),
-                                        "seconds": time.perf_counter() - started}) + "\n")
-            self.trace.flush()
+            self._response_digest = digest(result)
+            if self.trace is not None and getattr(self.trace, "name", None) != os.devnull:
+                self.trace.write(json.dumps({"command": command, "response_digest": self._response_digest,
+                                             "seconds": time.perf_counter() - started}) + "\n")
+                self.trace.flush()
             if result.get("type") in ("error", "save_error"):
                 self.errors.write("\n[RPC ERROR] " + json.dumps(result) + "\n")
                 self.errors.flush()
@@ -271,58 +288,84 @@ class NativeSession:
             self.close()
             raise
 
+    @property
+    def state(self):
+        # Legacy callers may mutate this object or keep a reference to a nested value.
+        self._state_exposed = True
+        return self._state
+
+    @state.setter
+    def state(self, value):
+        self._state, self._state_exposed, self._state_digest = value, True, None
+
+    def _observation_digest(self):
+        if self._state_exposed:
+            return digest(self._state)
+        if self._state_digest is None:
+            self._state_digest = digest(self._state)
+        return self._state_digest
+
+    def _request_observation(self, command):
+        self._response_digest = None
+        return self._request(command), self._response_digest
+
+    def _install_observation(self, state, fingerprint):
+        self._state, self._state_digest, self._state_exposed = state, fingerprint, False
+
     def reset(self, seed: str, *, encounter: str | None = None, hp: int = 70):
         spec = {"seed": seed, "ascension": self.identity["ascension"]}
         if self.act_list != "default":
             spec["act_list"] = self.act_list
         if encounter is not None:
             spec.update(encounter=encounter, hp=hp)
-        self.state = self._request({"cmd": "training_restore", **spec, "history": []})
-        if self.state.get("act_list", "default") != self.act_list:
+        state, fingerprint = self._request_observation({"cmd": "training_restore", **spec, "history": []})
+        self._install_observation(state, fingerprint)
+        if state.get("act_list", "default") != self.act_list:
             self.close()
             raise NativeError("Host did not confirm the requested act list")
         self.specification, self.history, self.sampled = spec, [], False
-        return deepcopy(self.state)
+        return deepcopy(self._state)
 
     def step(self, action: Action):
-        if action.snapshot != digest(self.state):
+        fingerprint = self._observation_digest()
+        if action.snapshot != fingerprint:
             raise NativeError("Stale action: observation changed")
-        if self.state.get("decision") == "card_select" and action.kind in ("select_cards", "skip_select"):
+        if self._state.get("decision") == "card_select" and action.kind in ("select_cards", "skip_select"):
             try:
                 indices = list(map(int, action.args["indices"].split(","))) if action.kind == "select_cards" else []
-                expected = selected_cards(self.state, indices)
+                expected = _selected_cards(self._state, indices, fingerprint)
             except (KeyError, ValueError, TypeError, AttributeError) as exc:
                 raise NativeError("Malformed card selection") from exc
-        elif self.state.get("decision") == "shop" and action.kind == "discard_potion":
+        elif self._state.get("decision") == "shop" and action.kind == "discard_potion":
             try:
-                expected = discard_potion(self.state, action.args["potion_index"])
+                expected = _discard_potion(self._state, action.args["potion_index"], fingerprint)
             except (KeyError, ValueError, TypeError, AttributeError) as exc:
                 raise NativeError("Malformed potion discard") from exc
-        elif self.state.get("decision") == "shop" and action.kind == "use_potion":
+        elif self._state.get("decision") == "shop" and action.kind == "use_potion":
             try:
-                expected = use_shop_potion(self.state, action.args["potion_index"])
+                expected = _use_shop_potion(self._state, action.args["potion_index"], fingerprint)
             except (KeyError, ValueError, TypeError, AttributeError) as exc:
                 raise NativeError("Malformed shop potion use") from exc
         else:
-            expected = next((a for a in legal_actions(self.state) if a.id == action.id), None)
+            expected = next((a for a in _legal_actions(self._state, fingerprint) if a.id == action.id), None)
         if expected != action:
             raise NativeError("Action is not in the current public action set")
         command = action.command()
-        self.state = self._request(command)
+        self._install_observation(*self._request_observation(command))
         self.history.append(command)
-        return deepcopy(self.state)
+        return deepcopy(self._state)
 
     def fork(self):
         if self.sampled:
             raise NativeError("Cannot replay-fork a sampled world without its chance history")
-        return ReplayFork(deepcopy(self.specification), tuple(deepcopy(self.history)), digest(self.state))
+        return ReplayFork(deepcopy(self.specification), tuple(deepcopy(self.history)), self._observation_digest())
 
     def public_map(self):
         """Read the visible room icons and connections at a map decision."""
-        if self.state.get("decision") != "map_select":
+        if self._state.get("decision") != "map_select":
             raise NativeError("The route planner needs a map decision")
         result = self._request({"cmd": "get_map"})
-        if result.get("type") != "map" or result.get("context") != self.state.get("context"):
+        if result.get("type") != "map" or result.get("context") != self._state.get("context"):
             raise NativeError("Map response does not match the current decision")
         return result["rows"]
 
@@ -331,12 +374,14 @@ class NativeSession:
             raise NativeError("Replay ascension does not match the native session")
         if fork.specification.get("act_list", "default") != self.act_list:
             raise NativeError("Replay act list does not match the native session")
-        state = self._request({"cmd": "training_restore", **fork.specification,
-                               "history": list(fork.history)})
-        if state.get("act_list", "default") != self.act_list or digest(state) != fork.expected_digest:
+        state, fingerprint = self._request_observation({
+            "cmd": "training_restore", **fork.specification, "history": list(fork.history),
+        })
+        if state.get("act_list", "default") != self.act_list or (fingerprint or digest(state)) != fork.expected_digest:
             self.close()
             raise NativeError("Replay diverged from expected public state")
-        self.state, self.specification = state, deepcopy(fork.specification)
+        self._install_observation(state, fork.expected_digest)
+        self.specification = deepcopy(fork.specification)
         self.history, self.sampled = list(deepcopy(fork.history)), False
         return deepcopy(state)
 
@@ -345,12 +390,15 @@ class NativeSession:
             raise NativeError("Unknown sampler profile")
         if profile != CURRICULUM_SAMPLER and self.identity["ascension"] != 10:
             raise NativeError("Legacy sampler requires ascension 10")
-        before = digest(self.state)
-        state = self._request({"cmd": "training_sample", "sample_seed": seed, "profile": profile})
-        if digest(state) != before:
+        before = self._observation_digest()
+        state, fingerprint = self._request_observation({
+            "cmd": "training_sample", "sample_seed": seed, "profile": profile,
+        })
+        if (fingerprint or digest(state)) != before:
             self.close()
             raise NativeError("Chance sampling changed the public root")
-        self.state, self.sampled = state, True
+        self._install_observation(state, before)
+        self.sampled = True
         return deepcopy(state)
 
     def close(self):
@@ -366,7 +414,8 @@ class NativeSession:
             self.process.stdin.close()
             self.process.stdout.close()
         self.errors.close()
-        self.trace.close()
+        if self.trace is not None:
+            self.trace.close()
 
     def __enter__(self):
         return self

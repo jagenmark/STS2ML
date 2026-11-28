@@ -5,7 +5,6 @@ from contextlib import nullcontext
 import gzip
 import hashlib
 import json
-import os
 from pathlib import Path
 from time import monotonic, perf_counter_ns
 
@@ -103,17 +102,19 @@ def act2_start(trace):
     return act_start(trace, 2)
 
 
-def play_episode(task, *, decision_hook=None):
+def play_episode(task, *, decision_hook=None, session_factory=None):
     """Run the deployed policy; an optional research hook can intervene at a public decision."""
     ascension = task[-1].get("ascension", 10)
     token = INFERENCE_IDENTITY.set(runtime_identity(ascension))
     try:
-        return _play_episode(task, ascension, decision_hook)
+        if session_factory is None:
+            return _play_episode(task, ascension, decision_hook)
+        return _play_episode(task, ascension, decision_hook, session_factory=session_factory)
     finally:
         INFERENCE_IDENTITY.reset(token)
 
 
-def _play_episode(task, ascension, decision_hook):
+def _play_episode(task, ascension, decision_hook, *, session_factory=None):
     root, host, folder, seed, index, role, weights, checkpoint, options = task
     if "act_list" in options:
         raise ValueError("Use boolean 'seeded_acts' in episode options instead of 'act_list'")
@@ -262,7 +263,7 @@ def _play_episode(task, ascension, decision_hook):
         repeated = Counter()
         room = None
         act3_normal_count = 0
-        with observing, lease_native_session(
+        with observing, (session_factory or lease_native_session)(
             Path(root),
             folder / "game",
             ascension=ascension,
@@ -273,7 +274,7 @@ def _play_episode(task, ascension, decision_hook):
         ) as game:
             if compact is not None:
                 game.trace.close()
-                game.trace = open(os.devnull, "w", encoding="utf-8")
+                game.trace = None
             if options.get("start_trace"):
                 fork = act_start(options["start_trace"], row["start_act"])
                 if fork.specification["seed"] != seed or fork.specification["ascension"] != ascension:
