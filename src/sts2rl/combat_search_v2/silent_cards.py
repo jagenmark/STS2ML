@@ -1,7 +1,7 @@
 """Opt-in Silent card rules from the pinned v0.111.0 models."""
 from dataclasses import replace
 
-from .state import Card, Effect, Play, add_power, power, set_power
+from .state import Boundary, Card, Effect, Play, add_power, power, set_power
 
 BATCH2 = {"EXPERTISE", "MASTER_PLANNER", "MIRAGE", "SUPPRESS", "UNTOUCHABLE", "WRAITH_FORM"}
 
@@ -89,8 +89,20 @@ def retain_shivs(state):
                    **{z: tuple(sorted(retain(v) for v in getattr(state, z))) for z in ("draw", "discard", "exhaust")})
 
 
-def draw_known(state, count, escape_plan, *, expertise=False):
+def draw_known(state, count, escape_plan, *, expertise=False, effect=None):
     from .transitions import _damage, _debuff, block_gain, boundary
+
+    if effect is not None:
+        for remaining in range(count, 0, -1):
+            if reason := draw_reveal_reason(state):
+                return boundary(state, reason)
+            pile = state.draw or state.discard
+            if any(card != pile[0] for card in pile[1:]):
+                return replace(state, boundary=Boundary("draw", remaining, remaining > len(state.draw), effect))
+            state = reveal_card(state, 0, effect)
+            if state.boundary or state.outcome:
+                break
+        return state
 
     initial = state
     shuffled = count > len(state.draw)
@@ -126,6 +138,85 @@ def draw_known(state, count, escape_plan, *, expertise=False):
                 return boundary(initial, "vambrace first card block")
             state = replace(state, block=state.block + block_gain(3 + 2 * escape_plan.upgrade + nimble(escape_plan), state.powers))
     return state
+
+
+_UNMODELED_DRAW_POWERS = frozenset({
+    "AUTOMATION", "CACOPHONY", "CHAINS_OF_BINDING", "CONFUSED", "HELLRAISER", "ITERATION", "PAGESTORM",
+})
+_UNMODELED_SHUFFLE_RELICS = frozenset({"THE_ABACUS", "BIIIG_HUG"})
+
+
+def draw_reveal_reason(state):
+    if power(state.powers, "CORROSIVE_WAVE") and power(state.powers, "SPEEDSTER"):
+        return "unwitnessed corrosive wave and speedster order"
+    if not state.draw and state.discard:
+        if power(state.powers, "STRATAGEM"):
+            return "unqualified shuffle/STRATAGEM"
+        for relic in state.relics:
+            if relic.name in _UNMODELED_SHUFFLE_RELICS and not relic.used:
+                return f"unqualified shuffle/{relic.name}"
+        if any(m[:2] == ("enchantment_state", "PERFECT_FIT") for v in state.discard for m in v.modifier):
+            return "unqualified shuffle/PERFECT_FIT"
+    return ""
+
+
+def reveal_card(state, index, effect):
+    """Commit a qualified physical reveal before running its draw hooks."""
+    from .transitions import _damage, _debuff, _draw_card_block, boundary
+
+    pile = state.draw or state.discard
+    card = pile[index]
+    if any(m[:2] == ("enchantment_state", "SLITHER") for m in card.modifier):
+        return boundary(state, "unqualified draw/SLITHER")
+    if (any(name in _UNMODELED_DRAW_POWERS for name, _ in state.powers)
+            or card.name in ("KINGLY_KICK", "KINGLY_PUNCH")
+            or any(m[1] == "unqualified" for m in card.modifier)
+            or any(f not in ("costs_x", "stars_x", "star_cost", "retain_this_turn", "sly_this_turn",
+                             "exhaust_on_next_play") for f in card.flags)):
+        return boundary(state, "unqualified card reveal")
+    drawn = card
+    if effect.retain and "retain_this_turn" not in drawn.flags:
+        drawn = replace(drawn, flags=tuple(sorted((*drawn.flags, "retain_this_turn"))))
+    if (drawn.kind == "Skill" and drawn.cost >= 0 and "costs_x" not in drawn.flags
+            and power(state.powers, "FREE_SKILL")):
+        drawn = replace(drawn, cost=0, free_skill_cost=drawn.cost if drawn.free_skill_cost < 0 else drawn.free_skill_cost)
+    state = replace(state, hand=(*state.hand, Card(state.next_slot, drawn)), next_slot=state.next_slot + 1,
+                    draw=(*pile[:index], *pile[index + 1:]), discard=state.discard if state.draw else (),
+                    draws_this_combat=state.draws_this_combat + 1 if state.draws_this_combat >= 0 else -1)
+    if drawn.name == "VOID":
+        state = replace(state, energy=max(0, state.energy - (power(drawn.stats, "energy") or 1)))
+    if wave := power(state.powers, "CORROSIVE_WAVE"):
+        for enemy in state.enemies:
+            if enemy.hp > 0:
+                state = _debuff(state, enemy.slot, "POISON", wave)
+                if state.boundary or state.outcome:
+                    return state
+    if speed := power(state.powers, "SPEEDSTER"):
+        for enemy in state.enemies:
+            if enemy.hp > 0:
+                state = _damage(state, enemy.slot, speed)
+                if state.boundary or state.outcome:
+                    return state
+    if effect.skill_block is not None and drawn.kind == "Skill":
+        source = effect.skill_block
+        state = _draw_card_block(state, 3 + 2 * source.upgrade + nimble(source))
+    return state
+
+
+def discount_pinpoint(state):
+    def discount(v):
+        if v.name == "PINPOINT" and v.cost:
+            return replace(v, cost=max(0, v.cost - 1))
+        return v
+
+    zones = {}
+    for zone in ("draw", "discard", "exhaust"):
+        pile = getattr(state, zone)
+        if any(v.name == "PINPOINT" and v.cost for v in pile):
+            zones[zone] = tuple(sorted(map(discount, pile)))
+    if any(c.variant.name == "PINPOINT" and c.variant.cost for c in state.hand):
+        zones["hand"] = tuple(replace(c, variant=discount(c.variant)) for c in state.hand)
+    return replace(state, **zones) if zones else state
 
 
 def player_debuff(powers, name, amount):
@@ -223,7 +314,7 @@ def card_effect(state, play, slots):
     if name == "ABRASIVE":
         return _add_player_power(_add_player_power(state, "DEXTERITY", 1), "THORNS", 4 + 2 * up)
     if name == "ESCAPE_PLAN":
-        return draw(state, 1, escape_plan=v)
+        return draw(state, 1, source=name, escape_plan=v)
     if name == "DODGE_AND_ROLL":
         if any(r.name == "VAMBRACE" and r.status == "Active" for r in state.relics):
             return boundary(state, "vambrace first card block")

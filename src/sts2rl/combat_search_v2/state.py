@@ -73,6 +73,10 @@ class Variant:
     # Native hand stats are resolved previews. Pile stats are unmodified base values.
     stats_are_preview: bool = field(default=False, repr=False)
     damage_by_target: tuple[tuple[int, int, int], ...] = field(default=(), repr=False)
+    pending_sly_slot: int = field(default=-1, repr=False)
+    block_preview: tuple[int, ...] = field(default=(), repr=False)
+    attack_preview: tuple[int, ...] = field(default=(), repr=False)
+    target_previews: tuple[tuple[int, ...], ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,10 +159,18 @@ class Prompt:
 
 
 @dataclass(frozen=True, slots=True)
+class DrawEffect:
+    source: str
+    skill_block: Variant | None = None
+    retain: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Boundary:
     reason: str
     count: int = 0
     shuffle: bool = False
+    draw_effect: DrawEffect | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +245,7 @@ class State:
     combat_bugs_v91b: bool = False
     combat_ascension: int = 10
     card_fidelity_v91b: bool = False
+    draw_select_v91b_v2: bool = False
 
     @property
     def hallway(self):
@@ -260,6 +273,36 @@ def _resilient_numbers(values, keys):
             if type(val) in (int, float) and int(val) == val:
                 out.append((name.lower(), int(val)))
     return tuple(out)
+
+
+def block_preview(powers, relics):
+    vambrace = any(r.name == "VAMBRACE" and r.status == "Active" and not r.used for r in relics)
+    return (power(powers, "DEXTERITY"), bool(power(powers, "FRAIL")), power(powers, "SHADOWMELD"), vambrace)
+
+
+def attack_preview(powers, relics):
+    return (
+        *(power(powers, name) for name in ("STRENGTH", "WEAK", "SHRINK", "TRACKING", "DOUBLE_DAMAGE",
+                                          "VIGOR", "GIGANTIFICATION")),
+        any(r.name == "PEN_NIB" and r.counter == 9 and not r.used for r in relics),
+        any(r.name == "AKABEKO" and r.status == "Active" and not r.used for r in relics),
+    )
+
+
+def target_preview(enemy):
+    return (enemy.slow_plays, *(power(enemy.powers, name) for name in (
+        "VULNERABLE", "WEAK", "SOAR", "FLUTTER", "INTANGIBLE",
+    )))
+
+
+def _with_preview_context(variant, block, attack, targets):
+    keys = {name for name, _ in variant.stats}
+    changes = {}
+    if keys & {"block", "calculatedblock"}:
+        changes["block_preview"] = block
+    if variant.damage_by_target or keys & {"damage", "calculateddamage"}:
+        changes.update(attack_preview=attack, target_previews=targets)
+    return replace(variant, **changes) if changes else variant
 
 
 def _variant(card, *, pile=False, resilient=False, card_fidelity=False, living_slots=()):
@@ -309,7 +352,8 @@ def _indices(rows):
 
 
 def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_v67=False, melted_relics=(),
-            resilient_v72=False, encounters_complete_v91=False, combat_bugs_v91b=False, card_fidelity_v91b=False):
+            resilient_v72=False, encounters_complete_v91=False, combat_bugs_v91b=False,
+            card_fidelity_v91b=False, draw_select_v91b_v2=False, reattach_phases=()):
     """Read explicit fields only, with stable local slots and unordered piles."""
     silent_cards_v66 = silent_cards_v66 or silent_cards_v67
     decision = public["decision"]
@@ -378,7 +422,8 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
                   *piles, potions, relics, len(hand), power(powers, "VULNERABLE") > 0,
                   power(powers, "INTANGIBLE") > 0, floor=integer(ctx.get("floor", 0)),
                   seal_gold=integer(player["gold"]) if any(r.name == "SEAL_OF_GOLD" for r in relics) else 0,
-                  resilient_v72=resilient_v72, card_fidelity_v91b=card_fidelity_v91b)
+                  resilient_v72=resilient_v72, card_fidelity_v91b=card_fidelity_v91b,
+                  draw_select_v91b_v2=draw_select_v91b_v2)
     if silent_cards_v67 and melted_relics:
         # CombatState omits melted relics from hooks. Keep their exported counters
         # separately so the native oracle still checks every physical relic slot.
@@ -397,7 +442,14 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
     if combat_bugs_v91b:
         from . import encounters_v91b
 
-        state = encounters_v91b.project(state, view)
+        witness_view = view
+        if draw_select_v91b_v2 and is_prompt and not view.get("public_combat_history"):
+            witness_view = {**view, "public_combat_history": public.get("public_combat_history")}
+        state = encounters_v91b.project(state, witness_view, reattach_phases)
+    if card_fidelity_v91b and draw_select_v91b_v2 and resilient_v72:
+        context = (block_preview(powers, state.relics), attack_preview(powers, state.relics),
+                   tuple(target_preview(e) for e in state.enemies))
+        state = replace(state, hand=tuple(Card(c.slot, _with_preview_context(c.variant, *context)) for c in state.hand))
     prompt_indices = ()
     if late_prompts and not combat_bugs_v91b and state.act == 2 and state.room == "Elite" and any(
             e.name.startswith("DECIMILLIPEDE_SEGMENT_") for e in enemies):

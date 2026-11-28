@@ -12,7 +12,7 @@ OVICOPTER = "OVICOPTER"
 NEXT_INTENT_ENEMIES = (*SEGMENTS, SUBJECT, BEETLE, OVICOPTER, EGG)
 
 
-def project(state, view):
+def project(state, view, reattach_phases=()):
     state = replace(state, combat_bugs_v91b=True, reattach_pending=False,
                     combat_ascension=view.get("runtime_identity", {}).get("ascension", 10))
     live = {e.name for e in state.enemies if e.hp > 0}
@@ -21,6 +21,8 @@ def project(state, view):
     history = view.get("public_combat_history") or ()
     opening = next((h["enemies"] for h in reversed(history) if h["round"] == state.round), None)
     opened = {entry(e["id"]): e for e in opening or ()}
+    phases = dict(reattach_phases)
+    phase_unknown = False
     witnessed = dict(opened)
     for turn in reversed(history):
         for row in turn["enemies"]:
@@ -35,16 +37,50 @@ def project(state, view):
         if not powers.get(retained):
             continue
         slot = next((e.slot for e in enemies if e.name == name), len(enemies))
+        due = name != SUBJECT and name not in opened
+        if name in SEGMENTS and state.draw_select_v91b_v2:
+            if name in phases:
+                due = phases[name]
+            else:
+                # The opening snapshot is taken after player-start damage.
+                # A missing segment may still be waiting to take its dead move.
+                due = False
+                phase_unknown |= name not in opened or opened[name]["hp"] <= 0
         dead = Enemy(slot, name, 0, last["max_hp"], 0, ((retained, powers[retained]),), (), 0, False,
-                     reattach_due=name != SUBJECT and name not in opened)
+                     reattach_due=due)
         if slot == len(enemies):
             enemies.append(dead)
         else:
             enemies[slot] = dead
     if names == SEGMENTS and len(live.intersection(SEGMENTS)) < len(SEGMENTS):
         known = {enemy.name for enemy in enemies}
-        state = replace(state, reattach_pending=opening is None or not known.issuperset(SEGMENTS))
+        state = replace(state, reattach_pending=phase_unknown or opening is None or not known.issuperset(SEGMENTS))
     return replace(state, enemies=tuple(enemies))
+
+
+def segment_phases(state):
+    if state.reattach_pending:
+        return ()
+    return tuple((e.name, e.reattach_due) for e in state.enemies if e.name in SEGMENTS and e.hp <= 0)
+
+
+def observe_reattach(before, predicted, public):
+    view = public.get("combat_state", public)
+    ctx = view["context"]
+    key = (ctx["act"], ctx["floor"], view["round"])
+    if key[:2] != (before.act, before.floor):
+        return None
+    live = {entry(e["id"]): e["hp"] for e in view["enemies"] if e["hp"] > 0 and entry(e["id"]) in SEGMENTS}
+    if key[-1] == before.round:
+        phases = dict(segment_phases(before))
+        for enemy in before.enemies:
+            if enemy.name in SEGMENTS and enemy.hp > 0 and enemy.name not in live:
+                phases[enemy.name] = False
+        return key, tuple(phases.items())
+    if (predicted.outcome == "completed" and key[-1] == predicted.round
+            and live == {e.name: e.hp for e in predicted.enemies if e.name in SEGMENTS and e.hp > 0}):
+        return key, segment_phases(predicted)
+    return None
 
 
 def knockout(state, enemy):

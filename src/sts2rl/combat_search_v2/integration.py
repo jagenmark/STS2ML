@@ -109,7 +109,10 @@ def _after_draw_prompt(suspended, public):
                       silent_cards_v67=suspended.silent_cards_v67, melted_relics={r.name for _, r in suspended.melted_slots},
                       encounters_complete_v91=suspended.encounters_complete_v91,
                       combat_bugs_v91b=suspended.combat_bugs_v91b,
-                      card_fidelity_v91b=suspended.card_fidelity_v91b).state
+                      card_fidelity_v91b=suspended.card_fidelity_v91b,
+                      draw_select_v91b_v2=suspended.draw_select_v91b_v2,
+                      reattach_phases=encounters_v91b.segment_phases(suspended)
+                      if suspended.draw_select_v91b_v2 else ()).state
     if suspended.encounters_complete_v91:
         current = encounters_v91.carry_counters(current, suspended)
     event, *tail = suspended.queue
@@ -207,6 +210,14 @@ class CombatSearchV2:
         self._melted_relics = frozenset()
         self._skip_strict_oracle = False
         self._v91_previous = None
+        self._reattach_witness = None
+
+    def _reattach_phases(self, view):
+        if self._reattach_witness is None:
+            return ()
+        key, phases = self._reattach_witness
+        ctx = view.get("context") or {}
+        return phases if key == (ctx.get("act"), ctx.get("floor"), view.get("round")) else ()
 
     def clone(self):
         clone = copy(self)
@@ -239,11 +250,14 @@ class CombatSearchV2:
                        "silent_cards_v66", "silent_cards_v67", "draw_pimc_v68", "value_v68",
                        "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72",
                        "uncertified_pass_v85", "encounters_complete_v91", "combat_bugs_v91b",
-                       "card_fidelity_v91b"):
+                       "card_fidelity_v91b",
+                       "draw_select_v91b_v2", "draw_select_reach_v91b_v2", "draw_nested_adrenaline_v91b_v2"):
             if not config[switch]:
                 del config[switch]
-        if not self.config.draw_pimc_v68 and "pimc_samples" in config:
+        if not (self.config.draw_pimc_v68 or self.config.draw_select_v91b_v2) and "pimc_samples" in config:
             del config["pimc_samples"]
+        if not self.config.draw_select_v91b_v2:
+            del config["draw_trial_advances_v91b_v2"]
         canonical = json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
         metadata = {"schema": SCHEMA, "config": config, "config_sha256": hashlib.sha256(canonical).hexdigest(),
                     "mode": "shadow" if self.shadow else "act"}
@@ -279,7 +293,9 @@ class CombatSearchV2:
                                 resilient_v72=self.config.resilient_search_v72,
                                 encounters_complete_v91=self.config.encounters_complete_v91,
                                 combat_bugs_v91b=self.config.combat_bugs_v91b,
-                                card_fidelity_v91b=self.config.card_fidelity_v91b)
+                                card_fidelity_v91b=self.config.card_fidelity_v91b,
+                                draw_select_v91b_v2=self.config.draw_select_v91b_v2,
+                                reattach_phases=self._reattach_phases(view_check))
             state = projected.state
             if state.encounters_complete_v91:
                 state = encounters_v91.carry_counters(state, self._v91_previous)
@@ -350,7 +366,8 @@ class CombatSearchV2:
             changed = result.choice != primary
             if changed and not self.shadow and not fallback:
                 actual = actions[moves.index(result.choice)]
-            if (state.encounters_complete_v91 or result.attempts
+            if (state.encounters_complete_v91 or (state.draw_select_v91b_v2 and state.combat_bugs_v91b
+                    and any(e.name in encounters_v91b.SEGMENTS for e in state.enemies)) or result.attempts
                     or result.fallback in ("forced", "champion knowledge curse")) and primary in moves:
                 self._decision = projected, moves
         except (Unsupported, NativeError, KeyError, TypeError, ValueError) as error:
@@ -382,6 +399,8 @@ class CombatSearchV2:
                            with_potion=result.with_potion.score if result.with_potion else None)
                 if result.leaf_ns is not None:
                     row["leaf_ns"] = result.leaf_ns
+                if result.draw_work:
+                    row["draw_work"] = dict(result.draw_work)
             if pass_reason is not None:
                 row["uncertified_pass_reason"] = pass_reason
             self._record(row)
@@ -512,17 +531,24 @@ class CombatSearchV2:
         self._prompt = None
         if self.config.encounters_complete_v91 and not after.get("in_combat"):
             self._v91_previous = None
+        if not after.get("in_combat"):
+            self._reattach_witness = None
         if context is None:
             return
         projected, moves = context
         state = projected.state
         was_resilient = state.resilient_v72
-        if state.encounters_complete_v91 and after.get("in_combat"):
+        segments = (state.draw_select_v91b_v2 and state.combat_bugs_v91b
+                    and any(e.name in encounters_v91b.SEGMENTS for e in state.enemies))
+        if (state.encounters_complete_v91 or segments) and after.get("in_combat"):
             try:
                 move = root_move(projected, action.kind, action.args)
                 if move in moves:
                     predicted = advance(state, move)
-                    self._v91_previous = encounters_v91.observe_counters(state, predicted, move, after)
+                    if state.encounters_complete_v91:
+                        self._v91_previous = encounters_v91.observe_counters(state, predicted, move, after)
+                    if segments:
+                        self._reattach_witness = encounters_v91b.observe_reattach(state, predicted, after)
             except (Unsupported, ValueError, KeyError):
                 pass
         if was_resilient:
@@ -592,7 +618,9 @@ class CombatSearchV2:
                                 silent_cards_v67=predicted.silent_cards_v67, melted_relics=self._melted_relics,
                                 encounters_complete_v91=predicted.encounters_complete_v91,
                                 combat_bugs_v91b=predicted.combat_bugs_v91b,
-                                card_fidelity_v91b=predicted.card_fidelity_v91b)
+                                card_fidelity_v91b=predicted.card_fidelity_v91b,
+                                draw_select_v91b_v2=predicted.draw_select_v91b_v2,
+                                reattach_phases=self._reattach_phases(after.get("combat_state", after)))
                 if predicted.late:
                     actual = replace(actual, state=replace(actual.state, late=True, facing=predicted.facing,
                                      preview_facing=predicted.facing, sloth_plays=self._plays,

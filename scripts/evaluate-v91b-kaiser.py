@@ -33,9 +33,13 @@ ARMS = {
 def load_mirror(probe):
     # The archived v83 probe contains the native fixture and matching logic.
     # Keep its helper imports on this checkout's policy package.
-    sys.path.extend((str(probe), str(ROOT / "docs/combat-search-v2/probes")))
+    paths = (*sys.path, str(probe.resolve()), str(ROOT / "docs/combat-search-v2/probes"))
+    sys.path[:] = paths
     import v83_kaiser_human_mirror
 
+    # Its helper imports add the archived checkout to sys.path. Spawned replay
+    # workers inherit sys.path, so restore the active policy's import priority.
+    sys.path[:] = paths
     v83_kaiser_human_mirror.ROOT = ROOT
     return v83_kaiser_human_mirror
 
@@ -63,7 +67,7 @@ class TimedController:
         self.deployed.observe(before, action, after)
 
 
-def replay(probe, raw, run, receipt, witness_assembly, arms_config=ARMS):
+def replay(probe, raw, run, receipt, witness_assembly, arms_config=ARMS, *, controller_factory=None):
     mirror = load_mirror(probe)
     events = mirror.json_lines(raw / f"{run}.jsonl.gz")
     config = mirror.fixture_config(events, receipt["start"])
@@ -104,11 +108,14 @@ def replay(probe, raw, run, receipt, witness_assembly, arms_config=ARMS):
                 state = game.restore(fork)
                 mirror.expect(mirror.setup_witness(witness, config, state, events, receipt["start"], opening),
                               root, "fork_native_witness")
-                controller = TimedController(arms_config[arm])
+                controller = (controller_factory(run, arm, arms_config) if controller_factory is not None
+                              else TimedController(arms_config[arm]))
                 fight = mirror.fight(game, witness, state, controller=controller)
                 arms[arm] = {"won": fight["won"], "exit_hp": fight["exit_hp"],
                              "commands_sha256": controller.commands.hexdigest(),
                              "wall_ns": controller.wall_ns, "cpu_ns": controller.cpu_ns}
+                if controller_factory is not None:
+                    arms[arm].update(controller.details())
         return {"run": run, "source": receipt["source"], "opening_digest": fork.expected_digest,
                 "opening_hidden_digest": receipt["opening_hidden_digest"], "arms": arms,
                 "human": {k: human[k] for k in ("won", "exit_hp", "gross_hp_lost")}}

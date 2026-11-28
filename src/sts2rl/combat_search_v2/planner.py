@@ -36,6 +36,10 @@ class Config:
     encounters_complete_v91: bool = False
     combat_bugs_v91b: bool = False
     card_fidelity_v91b: bool = False
+    draw_select_v91b_v2: bool = False
+    draw_select_reach_v91b_v2: bool = False
+    draw_nested_adrenaline_v91b_v2: bool = False
+    draw_trial_advances_v91b_v2: int = 40
 
     def late_root(self, act, room):
         if act == 3:
@@ -45,7 +49,8 @@ class Config:
         return act == 2 and room in ("Monster", "Elite") and (self.v61_act2_hallways_act3 or self.v61_boss_safe)
 
     def __post_init__(self):
-        if (any(type(v) is not int for v in (self.version, self.width, self.depth, self.children, self.pimc_samples))
+        if (any(type(v) is not int for v in (self.version, self.width, self.depth, self.children, self.pimc_samples,
+                                            self.draw_trial_advances_v91b_v2))
                 or any(type(v) is not bool for v in (self.v6_late_coverage, self.v61_act2_hallways_act3,
                                                       self.v61_boss_safe, self.power_leaf_v62, self.early_escape_v62,
                                                       self.kaiser_v63, self.wax_fan_v64, self.silent_cards_v66,
@@ -53,10 +58,13 @@ class Config:
                                                       self.kaiser_scaling_v69, self.kaiser_pure_neural_v69,
                                                       self.resilient_search_v72, self.uncertified_pass_v85,
                                                       self.encounters_complete_v91, self.combat_bugs_v91b,
-                                                      self.card_fidelity_v91b))
+                                                      self.card_fidelity_v91b,
+                                                      self.draw_select_v91b_v2, self.draw_select_reach_v91b_v2,
+                                                      self.draw_nested_adrenaline_v91b_v2))
                 or self.version != 1 or not 2 <= self.width <= 32 or not 2 <= self.depth <= 10
                 or not self.width <= self.children <= 1024
                 or not 2 <= self.pimc_samples <= 16
+                or not 1 <= self.draw_trial_advances_v91b_v2 <= 240
                 or type(self.potion_reserve) not in (int, float)
                 or not math.isfinite(self.potion_reserve) or self.potion_reserve < 0
                 or type(self.value_win_weight) not in (int, float)
@@ -93,6 +101,8 @@ class Result:
     boundary_counts: tuple[tuple[str, int], ...] = ()
     leaf_ns: int | None = None
     uncertified_pass_reason: str | None = None
+    draw_work: tuple[tuple[str, int], ...] = ()
+    draw_estimates: tuple[tuple[int, str, tuple[int, float], int, int, bool], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +133,9 @@ class _Search:
         self.boss_safe = boss_safe
         self.curse_preferences = curse_preferences
         self.child_limit = config.children
+        self.draw_requests = []
+        self.draw_work = ()
+        self.draw_estimates = ()
 
     def continuations(self, state):
         if self.boss_safe and state.curse_options:
@@ -139,13 +152,25 @@ class _Search:
         # the child budget exploring identical states before beam() deduplicates them.
         hand_by_slot = {c.slot: c.variant for c in state.hand}
         pot_by_slot = {p.slot: (p.name, p.stats) for p in state.potions}
+        if state.draw_select_v91b_v2:
+            from .draw_pimc_v2 import DISCARD_PROMPTS, adjacent_copies, selection_key
+
+            copies = adjacent_copies(state.hand)
         seen_keys = set()
         deduped = []
         for m in moves:
             if m.kind == "play_card":
-                key = ("play_card", hand_by_slot.get(m.slot), m.target)
+                if state.draw_select_v91b_v2:
+                    if m.slot in copies:
+                        continue
+                    key = m
+                else:
+                    key = ("play_card", hand_by_slot.get(m.slot), m.target)
             elif m.kind == "select_cards":
-                key = ("select_cards", tuple(sorted(hand_by_slot.get(s) for s in m.selection)))
+                if state.draw_select_v91b_v2:
+                    key = ("select_cards", selection_key(state, m)) if state.prompt.operation in DISCARD_PROMPTS else m
+                else:
+                    key = ("select_cards", tuple(sorted(hand_by_slot.get(s) for s in m.selection)))
             elif m.kind == "use_potion":
                 key = ("use_potion", pot_by_slot.get(m.slot), m.target)
             else:
@@ -193,7 +218,12 @@ class _Search:
         if state.boundary and not state.outcome:
             reason = state.boundary.reason
             self.boundaries[reason] = self.boundaries.get(reason, 0) + 1
-            if self.config.draw_pimc_v68 and reason == "draw" and len(path) == 1:
+            if self.config.draw_select_v91b_v2:
+                selection_reach = (self.config.draw_select_reach_v91b_v2
+                                   and len(path) == 2 and path[0].kind == "select_cards")
+                if reason == "draw" and state.boundary.draw_effect and (len(path) == 1 or selection_reach):
+                    self.draw_requests.append((state, path, root))
+            elif self.config.draw_pimc_v68 and reason == "draw" and len(path) == 1:
                 from .draw_pimc import evaluate_draw_pimc
 
                 pimc_score = evaluate_draw_pimc(state, root, self.config, self.model, self.boss_safe)
@@ -357,9 +387,31 @@ class _Search:
                         break
                 active = remaining
 
-        return self.result()
+        return self.result(state)
 
-    def result(self):
+    def _sampled(self, state):
+        if not self.draw_requests:
+            return ()
+        from .draw_pimc_v2 import DrawDecision
+
+        solver = DrawDecision(state, self.config, self.model, self.boss_safe)
+        genuine = [request for request in self.draw_requests if len(request[1]) == 1]
+        reach = [request for request in self.draw_requests if len(request[1]) > 1]
+        requests = [*genuine, *reach]
+        estimates = solver.evaluate([board for board, _, _ in genuine])
+        if reach:
+            estimates += solver.evaluate([board for board, _, _ in reach])
+        self.draw_work = tuple((name, getattr(solver, name)) for name in
+                               ("advances", "leaf_evals", "model_calls", "cache_hits"))
+        if self.record_timing:
+            self.draw_estimates = tuple((root, board.boundary.draw_effect.source, e.score, e.unresolved,
+                                         e.mass, e.exact_next_card)
+                                        for (board, _, root), e in zip(requests, estimates, strict=True))
+        return tuple(Line(board, path, e.score, root)
+                     for (board, path, root), e in zip(requests, estimates, strict=True)
+                     if e.unresolved == 0)
+
+    def result(self, state):
         champion = self.root_moves[self.champion]
         known = [line for line in self.certified if line is not None]
         best = max(known, key=self.key, default=None)
@@ -412,11 +464,24 @@ class _Search:
                 pass_reason = legacy_line.state.boundary.reason
             else:
                 pass_reason = "uncertified continuation"
+        sampled = self._sampled(state)
+        for line in sampled:
+            previous = self.scores[line.root]
+            if previous is None or self.key(line) > self.key(previous):
+                self.scores[line.root] = line
+        if sampled and fallback in ("", "no certified survival"):
+            eligible = (line for line in sampled if line.score[0] >= SURVIVED and (
+                not line.state.spent or self.strata[0] is not None or champion.kind == "use_potion"
+                or (champion_known is not None and champion_known.score[0] == DEAD)
+            ))
+            contender = max(eligible, key=self.key, default=None)
+            if contender is not None and (fallback or best is None or self.key(contender) > self.key(best)):
+                best, choice, fallback, pass_reason = contender, self.root_moves[contender.root], "", None
         return Result(choice, best, tuple(line.score if line else None for line in self.scores),
                       *self.strata, len(self.root_moves), sum(line is not None for line in self.scores),
                       self.attempts, self.duplicates, self.width_pruned, self.reached_depth,
                       self.child_cap, self.depth_cap, fallback, tuple(sorted(self.boundaries.items())),
-                      self.leaf_ns, pass_reason)
+                      self.leaf_ns, pass_reason, self.draw_work, self.draw_estimates)
 
 
 def search(projected, roots, champion, config=Config(), *, model=None, record_timing=False, curse_preferences=None):
@@ -429,10 +494,10 @@ def search(projected, roots, champion, config=Config(), *, model=None, record_ti
     resilient = config.resilient_search_v72
     if (state.late != late or state.v61_rules != v61_rules or state.kaiser_v63 != kaiser
             or state.silent_cards_v66 != config.silent_cards_v66 or state.silent_cards_v67 != config.silent_cards_v67
-            or state.resilient_v72 != resilient):
+            or state.resilient_v72 != resilient or state.draw_select_v91b_v2 != config.draw_select_v91b_v2):
         projected = replace(projected, state=replace(state, late=late, v61_rules=v61_rules, kaiser_v63=kaiser,
                                                      silent_cards_v66=config.silent_cards_v66, silent_cards_v67=config.silent_cards_v67,
-                                                     resilient_v72=resilient))
+                                                     resilient_v72=resilient, draw_select_v91b_v2=config.draw_select_v91b_v2))
     boss_safe = config.v61_boss_safe and state.act == 2 and state.room == "Boss"
     if boss_safe and state.curse_options:
         return Result(champion, root_count=len(roots), fallback="champion knowledge curse")
