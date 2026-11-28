@@ -251,7 +251,8 @@ class CombatSearchV2:
                        "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72",
                        "uncertified_pass_v85", "encounters_complete_v91", "combat_bugs_v91b",
                        "card_fidelity_v91b",
-                       "draw_select_v91b_v2", "draw_select_reach_v91b_v2", "draw_nested_adrenaline_v91b_v2"):
+                       "draw_select_v91b_v2", "draw_select_reach_v91b_v2", "draw_nested_adrenaline_v91b_v2",
+                       "potion_early_v92"):
             if not config[switch]:
                 del config[switch]
         if not (self.config.draw_pimc_v68 or self.config.draw_select_v91b_v2) and "pimc_samples" in config:

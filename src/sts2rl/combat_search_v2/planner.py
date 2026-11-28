@@ -40,6 +40,7 @@ class Config:
     draw_select_reach_v91b_v2: bool = False
     draw_nested_adrenaline_v91b_v2: bool = False
     draw_trial_advances_v91b_v2: int = 40
+    potion_early_v92: bool = False
 
     def late_root(self, act, room):
         if act == 3:
@@ -60,7 +61,7 @@ class Config:
                                                       self.encounters_complete_v91, self.combat_bugs_v91b,
                                                       self.card_fidelity_v91b,
                                                       self.draw_select_v91b_v2, self.draw_select_reach_v91b_v2,
-                                                      self.draw_nested_adrenaline_v91b_v2))
+                                                      self.draw_nested_adrenaline_v91b_v2, self.potion_early_v92))
                 or self.version != 1 or not 2 <= self.width <= 32 or not 2 <= self.depth <= 10
                 or not self.width <= self.children <= 1024
                 or not 2 <= self.pimc_samples <= 16
@@ -272,7 +273,8 @@ class _Search:
         self.attempts += 1
         path = (*path, move)
         self.reached_depth = max(self.reached_depth, len(path))
-        successor = advance(state, move)
+        successor = (advance(state, move, potion_early_v92=True)
+                     if self.config.potion_early_v92 and move.kind == "use_potion" else advance(state, move))
         if successor.boundary or successor.outcome:
             self.leaf(successor, path, root)
             return None

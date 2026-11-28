@@ -1359,6 +1359,9 @@ _B_TIER_POTIONS = frozenset({
     "FIRE_POTION", "EXPLOSIVE_AMPOULE", "POTION_SHAPED_ROCK", "POTION_OF_BINDING",
     "WEAK_POTION", "BLOCK_POTION", "SPEED_POTION", "VULNERABLE_POTION",
 })
+_EARLY_PERSISTENT_POTIONS = frozenset({
+    "FYSH_OIL", "DEXTERITY_POTION", "STRENGTH_POTION", "HEART_OF_IRON", "LIQUID_BRONZE",
+})
 
 
 _PERMANENT_COMBAT_POTIONS = frozenset({
@@ -1372,7 +1375,7 @@ _TS_PHASE1_SAVE_POTIONS = frozenset({
 })
 
 
-def _resilient_potion_cost(state, potion_name: str) -> float:
+def _resilient_potion_cost(state, potion_name: str, *, potion_early_v92=False) -> float:
     if potion_name == "FRUIT_JUICE":
         return 0.0
     if potion_name == "AMBERGRIS":
@@ -1416,16 +1419,22 @@ def _resilient_potion_cost(state, potion_name: str) -> float:
         mult = 1.0
     if state.room != "Boss" and len(state.potions) >= 3:
         mult *= 0.75
+    if potion_early_v92 and state.round <= 2 and potion_name in _EARLY_PERSISTENT_POTIONS:
+        if state.room == "Boss":
+            mult *= 0.5
+        elif state.room == "Elite" and sum(e.hp for e in state.enemies if e.hp > 0) >= 90:
+            mult *= 0.62
     return round(base * mult, 4)
 
 
-def _potion(state, move):
+def _potion(state, move, *, potion_early_v92=False):
     if not state.resilient_v72 and state.late and len(state.potions) == 1 and any(r.name == "BELT_BUCKLE" for r in state.relics):
         return boundary(state, "belt buckle last potion")
     if not state.resilient_v72 and any(r.name == "REPTILE_TRINKET" and not r.used for r in state.relics):
         return boundary(state, "reptile trinket temporary strength")
     potion = next(p for p in state.potions if p.slot == move.slot)
-    extra_cost = _resilient_potion_cost(state, potion.name) if state.resilient_v72 else 0.0
+    extra_cost = (_resilient_potion_cost(state, potion.name, potion_early_v92=potion_early_v92)
+                  if state.resilient_v72 else 0.0)
     state = replace(state, potions=tuple(p for p in state.potions if p.slot != move.slot),
                     spent=state.spent + 1, spent_cost=state.spent_cost + extra_cost)
     if (state.late or state.silent_cards_v66 or state.resilient_v72) and potion.name == "STABLE_SERUM":
@@ -1540,10 +1549,10 @@ def _potion(state, move):
     return state
 
 
-def advance(state, move):
+def advance(state, move, *, potion_early_v92=False):
     if (state.late or state.resilient_v72) and move.target >= 0 and power(state.powers, "SURROUNDED"):
         state = replace(state, facing=move.target)
-    result = _advance(state, move)
+    result = _advance(state, move, potion_early_v92=potion_early_v92)
     if (not state.resilient_v72 and state.hallway and any(r.name == "BURNING_STICKS" and r.status == "Active" for r in state.relics)
             and len(result.exhaust) > len(state.exhaust)
             and sum(v.kind == "Skill" for v in result.exhaust) > sum(v.kind == "Skill" for v in state.exhaust)):
@@ -1572,7 +1581,7 @@ def advance(state, move):
     return result
 
 
-def _advance(state, move):
+def _advance(state, move, *, potion_early_v92=False):
     """Apply a previously enumerated local move."""
     if move.kind == "end_turn":
         from .end_turn import resolve
@@ -1622,7 +1631,7 @@ def _advance(state, move):
                            Effect("finish", play=Play(Card(-1, v))))
         return _drain(_queue(with_state(state, prompt=None), Effect("discard", slots=move.selection)))
     if move.kind == "use_potion":
-        return _potion(state, move)
+        return _potion(state, move, potion_early_v92=potion_early_v92)
     card = next(c for c in state.hand if c.slot == move.slot)
     v = card.variant
     if not state.resilient_v72 and state.hallway and power(state.powers, "TENDER") and late_encounters.untracked_plays(state, v):
