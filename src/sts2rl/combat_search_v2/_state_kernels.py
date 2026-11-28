@@ -25,6 +25,7 @@ def with_queue(state, *, queue):
         state.draws_this_combat, state.shivs_this_turn, state.nightmare_card,
         state.melted_slots, state.resilient_v72, state.spent_cost, state.encounters_complete_v91,
         state.combat_bugs_v91b, state.combat_ascension,
+        state.card_fidelity_v91b,
     )
 
 
@@ -90,4 +91,5 @@ def with_state(
         state.discards_this_turn, state.draws_this_combat, state.shivs_this_turn,
         state.nightmare_card, state.melted_slots, state.resilient_v72, state.spent_cost,
         state.encounters_complete_v91, state.combat_bugs_v91b, state.combat_ascension,
+        state.card_fidelity_v91b,
     )

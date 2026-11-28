@@ -38,6 +38,7 @@ CARD_BOUNDARIES = {"NIGHTMARE", "TOOLS_OF_THE_TRADE", "ECHOING_SLASH", "POUNCE",
                    "OUTBREAK"}
 POWER_CARDS = {"AFTERIMAGE", "WELL_LAID_PLANS", "BUFFER", "FOOTWORK", "NOXIOUS_FUMES", "FAN_OF_KNIVES", "ACCELERANT"}
 CARDS = ATTACKS.keys() | BLOCKS.keys() | STATUS | SKILLS | POWER_CARDS | CARD_BOUNDARIES
+CARD_FIDELITY_V91B = frozenset({"CAPTURE_SPIRIT", "FINESSE", "SOUL"})
 POTIONS = {
     "ENERGY_POTION": ("energy", "energy"), "BLOCK_POTION": ("block", "block"),
     "FIRE_POTION": ("damage", "damage"), "EXPLOSIVE_AMPOULE": ("damage", "damage"),
@@ -115,7 +116,8 @@ DEBUFFS = {
 }
 
 
-def card_supported(v, late=False, *, kaiser=False, silent_cards_v66=False, silent_cards_v67=False, resilient_v72=False):
+def card_supported(v, late=False, *, kaiser=False, silent_cards_v66=False, silent_cards_v67=False,
+                   resilient_v72=False, card_fidelity_v91b=False):
     if resilient_v72:
         return True
     silent_cards_v66 = silent_cards_v66 or silent_cards_v67
@@ -127,7 +129,8 @@ def card_supported(v, late=False, *, kaiser=False, silent_cards_v66=False, silen
     enchanted = late and len(v.modifier) == 1 and v.modifier[0][:2] in (
         ("enchantment_state", "NIMBLE"), ("enchantment_state", "PERFECT_FIT"))
     return ((v.name in CARDS or (silent_cards_v67 and v.name in silent_cards.BATCH2) or (silent_cards_v66 and (v.name in silent_cards.PROMOTED or v.name in silent_cards.WAVE or v.name == "I_AM_INVINCIBLE")) or (late and v.name in late_encounters.CARDS)
-             or (kaiser and v.name in ("ENVENOM", "EXTERMINATE")))
+             or (kaiser and v.name in ("ENVENOM", "EXTERMINATE"))
+             or (card_fidelity_v91b and v.name in CARD_FIDELITY_V91B))
             and v.upgrade in (0, 1) and (not v.modifier or (silent_cards_v66 and v.name == "SHIV" and v.modifier == silent_cards.INK)
                                          or tainted or ember or hexed or enchanted or
                                          (late and len(v.modifier) == 1 and late_encounters.bound(v)))
@@ -199,7 +202,7 @@ def admission_reasons(projected):
         plain = replace(v, modifier=tuple(m for m in v.modifier if m != encounters_v91.SMOG)) \
             if state.encounters_complete_v91 and encounters_v91.SMOG in v.modifier else v
         if not card_supported(plain, state.late, kaiser=state.kaiser_v63, silent_cards_v66=state.silent_cards_v66,
-                              silent_cards_v67=state.silent_cards_v67):
+                              silent_cards_v67=state.silent_cards_v67, card_fidelity_v91b=state.card_fidelity_v91b):
             yield f"card/{v.name}"
         elif v.modifier and v.modifier[0][:2] == ("affliction_state", "TAINTED") and not any(
             e.name == "INFESTED_PRISM" and power(e.powers, "VITAL_SPARK") == v.modifier[0][2]
@@ -273,9 +276,9 @@ def _put(state, zone, variant):
     return replace(state, **{zone: tuple(sorted((*getattr(state, zone), variant)))})
 
 
-def block_gain(base, powers, modified=True):
+def block_gain(base, powers, modified=True, *, multiplier=1):
     if modified:
-        base = max(0, base + power(powers, "DEXTERITY"))
+        base = max(0, base + power(powers, "DEXTERITY")) * multiplier
         if power(powers, "FRAIL"):
             return max(0, ((base * 3) << power(powers, "SHADOWMELD")) // 4)
     base <<= power(powers, "SHADOWMELD")
@@ -325,16 +328,16 @@ def _enemy_change(state, slot, fn):
     return state
 
 
-def _damage(state, slot, base, *, attacker_powers=None, gigantification=False):
-    if state.encounters_complete_v91 and attacker_powers is not None and state.enemies[slot].slow_plays < 0:
+def _damage(state, slot, base, *, attacker_powers=None, gigantification=False, resolved=False):
+    if not resolved and state.encounters_complete_v91 and attacker_powers is not None and state.enemies[slot].slow_plays < 0:
         return boundary(state, "unwitnessed slow count")
-    if state.late and attacker_powers is not None and power(state.enemies[slot].powers, "SOAR"):
+    if not resolved and state.late and attacker_powers is not None and power(state.enemies[slot].powers, "SOAR"):
         if not state.resilient_v72:
             return boundary(state, "soaring owl damage")
         base = base // 2
     def resolve(enemy):
         value = base
-        if attacker_powers is not None:
+        if attacker_powers is not None and not resolved:
             value = max(0, value + power(attacker_powers, "STRENGTH"))
             # Multiply before truncating because previews and attacks round once.
             weak = 3 if power(attacker_powers, "WEAK") else 4
@@ -430,18 +433,28 @@ def _resilient_unknown_card(state, play, slots):
     if v.target == "RandomEnemy":
         living = [e for e in state.enemies if e.hp > 0]
         slots = (min(living, key=lambda e: (e.hp, e.slot)).slot,) if living else ()
+    cards = power(v.stats, "cards")
+    if (state.card_fidelity_v91b and cards > 0 and len(state.hand) < HAND_CAP
+            and (state.draw or state.discard) and not power(state.powers, "NO_DRAW")
+            and not (state.late and any(r.name == "FIDDLE" and not r.used for r in state.relics))):
+        return boundary(state, f"unqualified draw/{v.name}")
+    preview = state.card_fidelity_v91b and v.stats_are_preview
     blk = power(v.stats, "block") or power(v.stats, "calculatedblock")
     if blk > 0 and v.kind != "Power":
-        state = with_state(state, block=state.block + block_gain(blk, state.powers))
+        state = with_state(state, block=state.block + (blk if preview else block_gain(blk, state.powers)))
     raw_dmg = power(v.stats, "damage")
     dmg = raw_dmg or power(v.stats, "calculateddamage")
-    if v.kind != "Power" and dmg > 0 and slots:
+    if v.kind != "Power" and (dmg > 0 or preview and v.damage_by_target) and slots:
         hits = power(v.stats, "calculatedhits") or power(v.stats, "hits") or power(v.stats, "repeat") or 1
         hits = max(1, min(10, hits))
-        use_powers = state.powers if raw_dmg > 0 else None
-        for _ in range(hits):
+        use_powers = state.powers if raw_dmg > 0 or preview and v.kind == "Attack" else None
+        target_previews = {slot: (amount, count) for slot, amount, count in v.damage_by_target} if preview else {}
+        for hit in range(max((hits, *(min(10, count) for _, count in target_previews.values())))):
             for slot in slots:
-                state = _damage(state, slot, dmg, attacker_powers=use_powers)
+                amount, count = target_previews.get(slot, (dmg, hits))
+                if hit >= count:
+                    continue
+                state = _damage(state, slot, amount, attacker_powers=use_powers, resolved=preview)
                 if state.outcome or state.boundary:
                     return state
     if v.kind != "Power":
@@ -469,7 +482,7 @@ def _resilient_unknown_card(state, play, slots):
     if v.kind == "Power" and not added_power:
         amt = max(1, raw_dmg or blk or power(v.stats, "poisonpower") or 1)
         state = _add_player_power(state, v.name, amt)
-    if v.kind != "Power" and (cards := power(v.stats, "cards")) > 0:
+    if not state.card_fidelity_v91b and v.kind != "Power" and cards > 0:
         state = _queue(state, Effect("draw", min(5, cards)))
     return state
 
@@ -482,6 +495,30 @@ def _consume_vambrace(state):
             for r in state.relics
         ),
     )
+
+
+def _card_fidelity_effect(state, play, up):
+    v = play.card.variant
+    if v.name == "CAPTURE_SPIRIT":
+        def capture(enemy):
+            hp, block, powers = lose_hp(enemy.hp, enemy.block, enemy.powers, 3 + up, bypass=True)
+            return replace(enemy, hp=hp, block=block, powers=powers)
+
+        state = _enemy_change(state, play.target, capture)
+        if state.outcome or state.boundary:
+            return state
+        if power(state.powers, "HEX"):
+            return boundary(state, "hexed generated soul")
+        soul = Variant("SOUL", "Skill", 0, "Self", keywords=("Exhaust",), stats=(("cards", 2),))
+        return with_state(state, draw=tuple(sorted((*state.draw, *((soul,) * (3 + up))))))
+    if v.name == "FINESSE":
+        vambrace = any(r.name == "VAMBRACE" and r.status == "Active" and not r.used for r in state.relics)
+        amount = block_gain(4 + 3 * up + silent_cards.nimble(v), state.powers, multiplier=1 + vambrace)
+        if vambrace and amount:
+            state = _consume_vambrace(state)
+        state = with_state(state, block=state.block + amount)
+        return draw(state, 1)
+    return draw(state, 2 + up)
 
 
 def _card_effect(state, play):
@@ -511,6 +548,8 @@ def _card_effect(state, play):
         return boundary(state, "power-triggered relic")
     if not state.resilient_v72 and v.modifier and v.modifier[0][0] == "enchantment_state" and not state.late and not (state.silent_cards_v66 and v.modifier == silent_cards.INK):
         return boundary(state, "enchanted attack")
+    if state.card_fidelity_v91b and name in CARD_FIDELITY_V91B:
+        return _card_fidelity_effect(state, play, up)
     known_card = (
         name in CARDS
         or (state.silent_cards_v67 and name in silent_cards.BATCH2)
@@ -660,7 +699,7 @@ def _card_effect(state, play):
             damage += vigor
             state = _add_player_power(state, "VIGOR", -vigor)
         if any(r.name == "PEN_NIB" and r.counter == 9 for r in state.relics):
-            if not state.resilient_v72:
+            if not state.resilient_v72 or (state.card_fidelity_v91b and name == "DAGGER_THROW"):
                 return boundary(state, "pen nib damage ordering")
             damage *= 2
             state = with_state(state, relics=tuple(
@@ -807,6 +846,8 @@ def _card_effect(state, play):
         bonus = v.modifier[0][2] if (state.late or state.resilient_v72) and v.modifier and v.modifier[0][1] == "NIMBLE" else 0
         state = with_state(state, block=state.block + block_gain(BLOCKS[name][up] + bonus, state.powers))
     if name in ("SURVIVOR", "ACROBATICS", "PREPARED", "DAGGER_THROW"):
+        if state.card_fidelity_v91b and name == "DAGGER_THROW":
+            state = with_state(state, relics=tuple(_advance_pen_nib(r) for r in state.relics))
         events = [Effect("prompt", 1 + up if name == "PREPARED" else 1, play)]
         count = {"ACROBATICS": 3 + up, "PREPARED": 1 + up, "DAGGER_THROW": 1}.get(name)
         if count:
@@ -972,11 +1013,18 @@ def _after_play(state, play, afterimage):
                 state = with_state(state, attacks_this_turn=state.attacks_this_turn + 1)
             if play.card.variant.name == "SHIV":
                 state = replace(state, shivs_this_turn=max(1, state.shivs_this_turn + 1))
-        state = _attack_relics(state)
+        state = _attack_relics(state, pen_nib_counted=state.card_fidelity_v91b and play.card.variant.name == "DAGGER_THROW")
     return state
 
 
-def _attack_relics(state):
+def _advance_pen_nib(relic):
+    if relic.used or relic.name != "PEN_NIB":
+        return relic
+    counter = (relic.counter or 0) + 1
+    return replace(relic, counter=counter, status="Active" if counter == 9 else "Normal")
+
+
+def _attack_relics(state, *, pen_nib_counted=False):
     target = None
     extra_damage = 0
     relics = []
@@ -989,9 +1037,8 @@ def _attack_relics(state):
                     name = "STRENGTH" if relic.name == "SHURIKEN" else "DEXTERITY"
                     state = _add_player_power(state, name, power(relic.stats, name.lower() + "power") or 1)
                 relic = replace(relic, counter=count, status="Active" if count == threshold - 1 else "Normal")
-        if not relic.used and relic.name == "PEN_NIB":
-            counter = (relic.counter or 0) + 1
-            relic = replace(relic, counter=counter, status="Active" if counter == 9 else "Normal")
+        if not pen_nib_counted:
+            relic = _advance_pen_nib(relic)
         if not relic.used and relic.name in ("RIPPLE_BASIN", "ART_OF_WAR"):
             relic = replace(relic, status="Normal")
         if not relic.used and relic.name == "DAUGHTER_OF_THE_WIND":
@@ -1139,7 +1186,7 @@ def _drain(state):
                 if count and count == len(slots):
                     state = _discard_cards(state, slots)
                 elif count:
-                    if (state.encounters_complete_v91 and not state.resilient_v72
+                    if (not state.card_fidelity_v91b and state.encounters_complete_v91 and not state.resilient_v72
                             and event.play.card.variant.name == "DAGGER_THROW"
                             and any(r.name == "PEN_NIB" and not r.used for r in state.relics)):
                         # Native Pen Nib counts the attack before play, while the
@@ -1479,7 +1526,8 @@ def _advance(state, move):
             if state.sloth_plays >= 0:
                 state = with_state(state, sloth_plays=state.sloth_plays + 1)
     if not card_supported(v, state.late, kaiser=state.kaiser_v63, silent_cards_v66=state.silent_cards_v66,
-                          silent_cards_v67=state.silent_cards_v67, resilient_v72=state.resilient_v72):
+                          silent_cards_v67=state.silent_cards_v67, resilient_v72=state.resilient_v72,
+                          card_fidelity_v91b=state.card_fidelity_v91b):
         return boundary(state, f"card/{v.name}")
     x = state.energy if "costs_x" in v.flags else 0
     state = with_state(state, energy=state.energy - (x if "costs_x" in v.flags else v.cost),

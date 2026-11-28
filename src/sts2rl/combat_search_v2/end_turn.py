@@ -47,6 +47,11 @@ def _hand_end(state):
         # Increasing Intensity changes Wither's damage independently of its
         # ordinary upgrade level. The projected variant cannot distinguish it.
         return boundary(state, "aeonglass wither damage level")
+    if state.card_fidelity_v91b and any(
+        r.name == "STONE_CALENDAR" and not r.used and (r.status == "Active" or r.counter == 7)
+        for r in state.relics
+    ):
+        return boundary(state, "stone calendar damage")
     if state.late:
         if not state.resilient_v72 and any(r.name == "STONE_CALENDAR" and r.counter == 7 for r in state.relics):
             return boundary(state, "stone calendar damage")

@@ -1,5 +1,5 @@
 """Versioned public combat projection. Only this module reads the observation."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 SCHEMA = 1
 HAND_CAP = 10
@@ -70,6 +70,9 @@ class Variant:
     stats: Powers = ()
     free_skill_cost: int = -1
     bullet_time_free: bool = False
+    # Native hand stats are resolved previews. Pile stats are unmodified base values.
+    stats_are_preview: bool = field(default=False, repr=False)
+    damage_by_target: tuple[tuple[int, int, int], ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,6 +232,7 @@ class State:
     encounters_complete_v91: bool = False
     combat_bugs_v91b: bool = False
     combat_ascension: int = 10
+    card_fidelity_v91b: bool = False
 
     @property
     def hallway(self):
@@ -258,7 +262,7 @@ def _resilient_numbers(values, keys):
     return tuple(out)
 
 
-def _variant(card, *, pile=False, resilient=False):
+def _variant(card, *, pile=False, resilient=False, card_fidelity=False, living_slots=()):
     flags = tuple(key for key in ("costs_x", "stars_x", "exhaust_on_next_play",
                                   "retain_this_turn", "sly_this_turn") if card.get(key))
     star = integer(card.get("star_cost", -1))
@@ -276,9 +280,15 @@ def _variant(card, *, pile=False, resilient=False):
         if pile
         else (_resilient_numbers(card.get("stats"), RESILIENT_CARD_STATS) if resilient else ())
     )
+    preview = card_fidelity and not pile and resilient
+    damage_by_target = tuple(
+        (living_slots[index], integer(row["damage"]), integer(row.get("repeat", 1)))
+        for row in card.get("damage_by_target") or ()
+        if "damage" in row and 0 <= (index := integer(row["target_index"])) < len(living_slots)
+    ) if preview else ()
     return Variant(entry(card["id"]), card["type"], integer(card["cost"]), card["target_type"],
                    integer(card.get("upgrades", 0)), tuple(sorted(card.get("keywords") or ())),
-                   flags, tuple(modifiers), stats)
+                   flags, tuple(modifiers), stats, stats_are_preview=preview, damage_by_target=damage_by_target)
 
 
 def _powers(rows):
@@ -299,7 +309,7 @@ def _indices(rows):
 
 
 def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_v67=False, melted_relics=(),
-            resilient_v72=False, encounters_complete_v91=False, combat_bugs_v91b=False):
+            resilient_v72=False, encounters_complete_v91=False, combat_bugs_v91b=False, card_fidelity_v91b=False):
     """Read explicit fields only, with stable local slots and unordered piles."""
     silent_cards_v66 = silent_cards_v66 or silent_cards_v67
     decision = public["decision"]
@@ -359,14 +369,16 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
                          r.get("status", "Normal"),
                          integer(r.get("stack_count", 1))) for r in player.get("relics", ()))
     powers = _powers(view.get("player_powers"))
+    living_slots = tuple(e.slot for e in enemies if e.hp > 0) if card_fidelity_v91b else ()
     state = State(integer(player["hp"]), integer(player["max_hp"]), integer(player.get("block", 0)),
                   integer(view["energy"]), integer(view["max_energy"]), integer(view["round"]),
                   integer(ctx["act"]), ctx["room_type"], powers, tuple(enemies),
-                  tuple(Card(i, _variant(card, resilient=resilient_v72)) for i, card in enumerate(hand)),
+                  tuple(Card(i, _variant(card, resilient=resilient_v72, card_fidelity=card_fidelity_v91b,
+                                         living_slots=living_slots)) for i, card in enumerate(hand)),
                   *piles, potions, relics, len(hand), power(powers, "VULNERABLE") > 0,
                   power(powers, "INTANGIBLE") > 0, floor=integer(ctx.get("floor", 0)),
                   seal_gold=integer(player["gold"]) if any(r.name == "SEAL_OF_GOLD" for r in relics) else 0,
-                  resilient_v72=resilient_v72)
+                  resilient_v72=resilient_v72, card_fidelity_v91b=card_fidelity_v91b)
     if silent_cards_v67 and melted_relics:
         # CombatState omits melted relics from hooks. Keep their exported counters
         # separately so the native oracle still checks every physical relic slot.

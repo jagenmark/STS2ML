@@ -124,6 +124,7 @@ def _mini_moves(state):
                 silent_cards_v66=state.silent_cards_v66,
                 silent_cards_v67=state.silent_cards_v67,
                 resilient_v72=state.resilient_v72,
+                card_fidelity_v91b=state.card_fidelity_v91b,
             ):
                 continue
         out.append(m)

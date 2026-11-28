@@ -108,7 +108,8 @@ def _after_draw_prompt(suspended, public):
     current = project(public, late_prompts=suspended.late, silent_cards_v66=suspended.silent_cards_v66,
                       silent_cards_v67=suspended.silent_cards_v67, melted_relics={r.name for _, r in suspended.melted_slots},
                       encounters_complete_v91=suspended.encounters_complete_v91,
-                      combat_bugs_v91b=suspended.combat_bugs_v91b).state
+                      combat_bugs_v91b=suspended.combat_bugs_v91b,
+                      card_fidelity_v91b=suspended.card_fidelity_v91b).state
     if suspended.encounters_complete_v91:
         current = encounters_v91.carry_counters(current, suspended)
     event, *tail = suspended.queue
@@ -237,7 +238,8 @@ class CombatSearchV2:
                        "power_leaf_v62", "early_escape_v62", "kaiser_v63", "wax_fan_v64",
                        "silent_cards_v66", "silent_cards_v67", "draw_pimc_v68", "value_v68",
                        "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72",
-                       "uncertified_pass_v85", "encounters_complete_v91", "combat_bugs_v91b"):
+                       "uncertified_pass_v85", "encounters_complete_v91", "combat_bugs_v91b",
+                       "card_fidelity_v91b"):
             if not config[switch]:
                 del config[switch]
         if not self.config.draw_pimc_v68 and "pimc_samples" in config:
@@ -276,7 +278,8 @@ class CombatSearchV2:
                                 silent_cards_v67=self.config.silent_cards_v67, melted_relics=self._melted_relics,
                                 resilient_v72=self.config.resilient_search_v72,
                                 encounters_complete_v91=self.config.encounters_complete_v91,
-                                combat_bugs_v91b=self.config.combat_bugs_v91b)
+                                combat_bugs_v91b=self.config.combat_bugs_v91b,
+                                card_fidelity_v91b=self.config.card_fidelity_v91b)
             state = projected.state
             if state.encounters_complete_v91:
                 state = encounters_v91.carry_counters(state, self._v91_previous)
@@ -588,7 +591,8 @@ class CombatSearchV2:
                 actual = project(after, late_prompts=predicted.late, silent_cards_v66=predicted.silent_cards_v66,
                                 silent_cards_v67=predicted.silent_cards_v67, melted_relics=self._melted_relics,
                                 encounters_complete_v91=predicted.encounters_complete_v91,
-                                combat_bugs_v91b=predicted.combat_bugs_v91b)
+                                combat_bugs_v91b=predicted.combat_bugs_v91b,
+                                card_fidelity_v91b=predicted.card_fidelity_v91b)
                 if predicted.late:
                     actual = replace(actual, state=replace(actual.state, late=True, facing=predicted.facing,
                                      preview_facing=predicted.facing, sloth_plays=self._plays,
