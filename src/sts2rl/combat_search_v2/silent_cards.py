@@ -200,7 +200,8 @@ def consume_free_skill(state):
         if v.kind == "Skill" and "costs_x" not in v.flags:
             if v.free_skill_cost < 0:
                 return boundary(state, "free skill underlying cost")
-            v = replace(v, cost=v.free_skill_cost, free_skill_cost=-1)
+            if not v.bullet_time_free:
+                v = replace(v, cost=v.free_skill_cost, free_skill_cost=-1)
         hand.append(replace(c, variant=v))
     return replace(state, hand=tuple(hand))
 
@@ -243,8 +244,14 @@ def card_effect(state, play, slots):
     if name in ("UP_MY_SLEEVE", "BLADE_OF_INK"):
         return _shiv(state, (3 if name == "UP_MY_SLEEVE" else 2) + up, modifier=INK if name == "BLADE_OF_INK" else ())
     if name == "BULLET_TIME":
-        hand = tuple(replace(c, variant=replace(c.variant, cost=0, free_skill_cost=0))
-                     if "costs_x" not in c.variant.flags else c for c in state.hand)
+        def discount(card):
+            if "costs_x" in card.flags:
+                return card
+            base = card.free_skill_cost if card.free_skill_cost >= 0 else card.cost
+            return replace(card, cost=0, free_skill_cost=base if state.combat_bugs_v91b else 0,
+                           bullet_time_free=state.combat_bugs_v91b)
+
+        hand = tuple(replace(c, variant=discount(c.variant)) for c in state.hand)
         powers = (add_power(state.powers, "ARTIFACT", -1) if power(state.powers, "ARTIFACT")
                   else set_power(state.powers, "NO_DRAW", 1))
         return replace(state, hand=hand, powers=powers)

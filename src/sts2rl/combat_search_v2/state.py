@@ -69,6 +69,7 @@ class Variant:
     modifier: tuple[tuple[str, str, int], ...] = ()
     stats: Powers = ()
     free_skill_cost: int = -1
+    bullet_time_free: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +124,7 @@ class Enemy:
     skittish_used: bool = False
     stolen_gold: int = 0
     spawn_hp_min: int = 0
+    reattach_due: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +227,8 @@ class State:
     resilient_v72: bool = False
     spent_cost: float = 0.0
     encounters_complete_v91: bool = False
+    combat_bugs_v91b: bool = False
+    combat_ascension: int = 10
 
     @property
     def hallway(self):
@@ -295,7 +299,7 @@ def _indices(rows):
 
 
 def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_v67=False, melted_relics=(),
-            resilient_v72=False, encounters_complete_v91=False):
+            resilient_v72=False, encounters_complete_v91=False, combat_bugs_v91b=False):
     """Read explicit fields only, with stable local slots and unordered piles."""
     silent_cards_v66 = silent_cards_v66 or silent_cards_v67
     decision = public["decision"]
@@ -378,8 +382,12 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
 
         if any(e.name in encounters_v91.PROFILES for e in state.enemies):
             state = encounters_v91.project(state, public, view)
+    if combat_bugs_v91b:
+        from . import encounters_v91b
+
+        state = encounters_v91b.project(state, view)
     prompt_indices = ()
-    if late_prompts and state.act == 2 and state.room == "Elite" and any(
+    if late_prompts and not combat_bugs_v91b and state.act == 2 and state.room == "Elite" and any(
             e.name.startswith("DECIMILLIPEDE_SEGMENT_") for e in enemies):
         history = view.get("public_combat_history") or ()
         # A segment which was alive at this turn's public opening can miss

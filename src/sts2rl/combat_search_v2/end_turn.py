@@ -1,6 +1,6 @@
 """Current round resolution up to the next public reveal."""
 from dataclasses import replace
-from . import encounters_v91, late_encounters
+from . import encounters_v91, encounters_v91b, late_encounters
 
 from .encounters import STRANGLER, STUN, after_damage, after_move, before_move, encounter_reason
 from ._kernels import with_state
@@ -137,6 +137,9 @@ def _hand_end(state):
         if "Ethereal" in v.keywords:
             exhaust.append(outside_hand(v, keep_turn_flags=state.silent_cards_v67))
         elif retain or "Retain" in v.keywords or "retain_this_turn" in v.flags:
+            if state.combat_bugs_v91b and v.bullet_time_free:
+                c = replace(c, variant=replace(v, cost=v.free_skill_cost, free_skill_cost=-1,
+                                               bullet_time_free=False))
             (status_keep if amount else remaining).append(c)
         else:
             discard.append(outside_hand(v, keep_turn_flags=state.silent_cards_v67))
@@ -256,9 +259,15 @@ def attack_amount(state, enemy, intent):
 
 
 def _enemy_actions(state, acting_slots):
-    for slot in range(acting_slots):
+    slots = range(acting_slots)
+    if state.combat_bugs_v91b and any(e.name in encounters_v91b.SEGMENTS for e in state.enemies):
+        slots = sorted(slots, key=lambda slot: encounters_v91b.SEGMENTS.index(state.enemies[slot].name)
+                       if state.enemies[slot].name in encounters_v91b.SEGMENTS else len(encounters_v91b.SEGMENTS))
+    for slot in slots:
         enemy = state.enemies[slot]
         if enemy.hp <= 0:
+            if state.combat_bugs_v91b:
+                state = encounters_v91b.resolve_knockout(state, enemy)
             continue
         state = before_move(state, enemy)
         if state.outcome:
@@ -293,7 +302,7 @@ def _enemy_actions(state, acting_slots):
                         return boundary(state, "paper cuts lethal max HP")
                     state = replace(state, max_hp=state.max_hp - cut)
                     hp = min(hp, state.max_hp)
-                if state.late and hp < before and (stabs := power(enemy.powers, "PAINFUL_STABS")):
+                if (state.late or state.combat_bugs_v91b) and hp < before and (stabs := power(enemy.powers, "PAINFUL_STABS")):
                     from .encounters import WOUND, add_cards
                     state = add_cards(state, "discard", WOUND, stabs)
                 if hp < before and _puzzle(state) and not state.resilient_v72:
@@ -340,6 +349,8 @@ def _enemy_actions(state, acting_slots):
             enemy = state.enemies[slot]
         powers = _tick(enemy.powers, (name for name in ("WEAK", "VULNERABLE", "INTANGIBLE")
                                       if power(prior_powers, name)))
+        if state.combat_bugs_v91b and enemy.name == encounters_v91b.SUBJECT and power(powers, "NEMESIS"):
+            powers = set_power(powers, "INTANGIBLE", 0 if power(prior_powers, "INTANGIBLE") else 1)
         if state.silent_cards_v66:
             powers = end_enemy_card_powers(powers)
         intents = STUN if fully_blocked and power(powers, "IMBALANCED") else enemy.intents
@@ -402,7 +413,7 @@ def _start_player(state, prior_powers):
         powers = add_power(powers, "RADIANCE", -1)
         energy += 1
         additional_public_energy += 1
-    if state.resilient_v72 and any(
+    if state.resilient_v72 and not state.combat_bugs_v91b and any(
         e.name == "TEST_SUBJECT" and e.hp == 0 and power(e.powers, "ADAPTABLE") for e in state.enemies
     ):
         # Revive TEST_SUBJECT into its verified next phase at next player-turn start
@@ -620,7 +631,8 @@ def resolve(state):
             return state
     if reason := encounter_reason(state):
         return boundary(state, reason)
-    if state.hallway and state.reattach_pending and any(e.name.startswith("DECIMILLIPEDE_SEGMENT_") for e in state.enemies):
+    if (state.hallway and not state.combat_bugs_v91b and state.reattach_pending
+            and any(e.name.startswith("DECIMILLIPEDE_SEGMENT_") for e in state.enemies)):
         return boundary(state, "segment due to reattach")
     state = _hand_end(state)
     if state.outcome or state.boundary:
@@ -631,15 +643,18 @@ def resolve(state):
         powers = add_power(add_power(state.powers, "STRENGTH", state.tender_plays), "DEXTERITY", state.tender_plays)
         state = replace(state, powers=powers, tender_plays=0)
     # Summons created by enemy-side start hooks sit out this enemy turn.
-    acting_slots = len(state.enemies) if state.encounters_complete_v91 else None
+    acting_slots = len(state.enemies) if state.encounters_complete_v91 or state.combat_bugs_v91b else None
     state = _enemy_start(state)
     if state.outcome or state.boundary:
         return state
     prior_powers = state.powers
+    prior_enemies = state.enemies
     state = _enemy_actions(state, len(state.enemies) if acting_slots is None else acting_slots)
     if state.outcome or state.boundary or state.prompt:
         return state
     if state.encounters_complete_v91:
         state = encounters_v91.player_start(encounters_v91.reset_enemy_counters(state))
     state = _start_player(state, prior_powers)
+    if state.combat_bugs_v91b and any(e.name in encounters_v91b.NEXT_INTENT_ENEMIES for e in state.enemies):
+        state = encounters_v91b.refresh_intents(state, prior_enemies)
     return encounters_v91.refresh_intents(state) if state.encounters_complete_v91 else state

@@ -1,7 +1,7 @@
 """Deterministic player actions and visible operation continuations."""
 from dataclasses import replace
 from itertools import combinations
-from . import encounters_v91, late_encounters, silent_cards
+from . import encounters_v91, encounters_v91b, late_encounters, silent_cards
 
 from ._kernels import with_queue, with_state
 from .state import (END_TURN, HAND_CAP, Boundary, Card, Effect, Move, Play, Prompt, Variant,
@@ -259,7 +259,7 @@ def draw(state, count, *, escape_plan=None, expertise=False):
 
 def outside_hand(variant, *, keep_turn_flags=False):
     if variant.free_skill_cost >= 0:
-        variant = replace(variant, cost=variant.free_skill_cost, free_skill_cost=-1)
+        variant = replace(variant, cost=variant.free_skill_cost, free_skill_cost=-1, bullet_time_free=False)
     if keep_turn_flags:
         return variant
     # Historical projection discards temporary hand metadata at the pile boundary.
@@ -311,6 +311,8 @@ def _enemy_change(state, slot, fn):
     if prior.hp <= 0:
         return state
     enemy = fn(prior)
+    if state.combat_bugs_v91b and (unknown := encounters_v91b.unknown_egg_hit(state, prior, enemy.hp)):
+        return unknown
     if state.encounters_complete_v91 and enemy.hp < prior.hp:
         if prior.spawn_hp_min:
             return boundary(state, "unrevealed gremlin summon HP")
@@ -353,7 +355,19 @@ def _damage(state, slot, base, *, attacker_powers=None, gigantification=False):
         hp, block, powers = lose_hp(enemy.hp, enemy.block, enemy.powers, value)
         return replace(enemy, hp=hp, block=block, powers=powers)
     previous = state.enemies[slot]
+    player_dead = False
+    if (state.combat_bugs_v91b and attacker_powers is not None and previous.hp > 0
+            and (thorns := power(previous.powers, "THORNS"))):
+        from .end_turn import _hurt
+
+        state = _hurt(state, thorns)
+        if state.boundary:
+            return state
+        # CreatureCmd continues resolving this hit after the before-damage hook.
+        player_dead = state.outcome == "dead"
     state = _enemy_change(state, slot, resolve)
+    if player_dead:
+        return with_state(state, outcome="dead", boundary=None)
     if attacker_powers is not None and previous.hp > 0 and not state.outcome and not state.boundary:
         from .encounters import after_attack
         if (state.late or state.silent_cards_v66) and state.enemies[slot].hp < previous.hp and (venom := power(state.powers, "ENVENOM")):
@@ -946,7 +960,9 @@ def _after_play(state, play, afterimage):
                             if state.boundary or state.outcome:
                                 return state
         for enemy in state.enemies:
-            if enemy.hp > 0 and (spark := power(enemy.powers, "VITAL_SPARK")):
+            if (enemy.hp > 0 and (spark := power(enemy.powers, "VITAL_SPARK"))
+                    and (not state.combat_bugs_v91b or any(m[:2] == ("affliction_state", "TAINTED")
+                                                         for m in play.card.variant.modifier))):
                 state = _enemy_change(state, enemy.slot,
                                       lambda e: replace(e, attack_delta=e.attack_delta + spark))
                 state = _add_player_power(state, "TAINTED", spark)
@@ -1078,7 +1094,7 @@ def _finish_card(state, play, plays=1):
                             hand=(*state.hand, Card(state.next_slot, returns[0])), next_slot=state.next_slot + 1)
     if v.kind != "Power":
         if state.silent_cards_v66 and v.free_skill_cost >= 0:
-            v = replace(v, cost=v.free_skill_cost, free_skill_cost=-1)
+            v = replace(v, cost=v.free_skill_cost, free_skill_cost=-1, bullet_time_free=False)
         exhausted = "Exhaust" in v.keywords or "exhaust_on_next_play" in v.flags
         if state.silent_cards_v67 and "exhaust_on_next_play" in v.flags:
             v = replace(v, flags=tuple(f for f in v.flags if f != "exhaust_on_next_play"))

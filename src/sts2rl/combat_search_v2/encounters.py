@@ -1,6 +1,6 @@
 """Encounter-specific hooks with visible preconditions."""
 from dataclasses import replace
-from . import encounters_v91, late_encounters
+from . import encounters_v91, encounters_v91b, late_encounters
 
 from .state import Boundary, Intent, Variant, add_power, power, set_power
 
@@ -44,8 +44,10 @@ ENCOUNTER_BOUNDARIES = {
 
 def encounter_reason(state):
     living = tuple(e.name for e in state.enemies if e.hp > 0)
+    if state.combat_bugs_v91b and state.reattach_pending and any(name in encounters_v91b.SEGMENTS for name in living):
+        return "unwitnessed segment knockout"
     if not living:
-        if state.resilient_v72 and (
+        if (state.resilient_v72 or state.combat_bugs_v91b) and (
             (state.act == 3 and state.room == "Boss")
             or any(e.name == "TEST_SUBJECT" and power(e.powers, "ADAPTABLE") for e in state.enemies)
         ):
@@ -55,7 +57,8 @@ def encounter_reason(state):
         return None
     if state.late and (reason := late_encounters.reason(state)):
         return reason
-    if not state.hallway and any(name.startswith("DECIMILLIPEDE_SEGMENT_") for name in living) and len(living) != 3:
+    if (not state.hallway and not state.combat_bugs_v91b
+            and any(name.startswith("DECIMILLIPEDE_SEGMENT_") for name in living) and len(living) != 3):
         return "segment reattachment"
     for name in living:
         if name == "KNOWLEDGE_DEMON" and power(state.powers, "DISINTEGRATION"):
@@ -91,6 +94,8 @@ def after_death(state, enemy):
     if not state.resilient_v72 and any(r.name == "GREMLIN_HORN" and not r.used for r in state.relics):
         return replace(state, boundary=Boundary("gremlin horn death trigger"))
     if power(enemy.powers, "REATTACH"):
+        if state.combat_bugs_v91b and enemy.name in encounters_v91b.SEGMENTS:
+            return encounters_v91b.knockout(state, enemy)
         if state.hallway and enemy.name.startswith("DECIMILLIPEDE_SEGMENT_"):
             if any(e.hp > 0 for e in state.enemies):
                 return state
@@ -102,6 +107,8 @@ def after_death(state, enemy):
         return replace(state, boundary=Boundary("segment reattachment"))
     if power(enemy.powers, "INFESTED") and not state.resilient_v72:
         return replace(state, boundary=Boundary("infested death phase"))
+    if state.combat_bugs_v91b and enemy.name == encounters_v91b.SUBJECT and power(enemy.powers, "ADAPTABLE"):
+        return encounters_v91b.knockout(state, enemy)
     if (state.late or state.resilient_v72) and enemy.name in ("CRUSHER", "ROCKET"):
         living = [e for e in state.enemies if e.hp > 0]
         if not living:
@@ -128,7 +135,7 @@ def after_death(state, enemy):
                 return state
         else:
             return replace(state, boundary=Boundary("steam eruption on death"))
-    if not state.resilient_v72 and power(enemy.powers, "THORNS"):
+    if not state.resilient_v72 and not state.combat_bugs_v91b and power(enemy.powers, "THORNS"):
         return replace(state, boundary=Boundary("lethal thorns ordering"))
     if any(e.hp > 0 and power(e.powers, "RAVENOUS") for e in state.enemies):
         if not state.resilient_v72:
@@ -179,6 +186,10 @@ def after_damage(state, before, enemy):
         return _update(state, enemy.slot, powers=set_power(powers, "BURROWED", 0), intents=STUN)
     if enemy.hp < before.hp:
         if power(powers, "SLUMBER"):
+            if state.combat_bugs_v91b and enemy.name == encounters_v91b.BEETLE:
+                powers = add_power(powers, "SLUMBER", -1)
+                return _update(state, enemy.slot, powers=powers,
+                               intents=enemy.intents if power(powers, "SLUMBER") else STUN)
             if (state.hallway or state.resilient_v72) and enemy.name == "SLUMBERING_BEETLE" and power(powers, "SLUMBER") > 1:
                 return _update(state, enemy.slot, powers=add_power(powers, "SLUMBER", -1))
             if state.resilient_v72:
@@ -226,7 +237,7 @@ def after_attack(state, before, enemy):
                 block=state.enemies[enemy.slot].block + skittish,
                 powers=set_power(state.enemies[enemy.slot].powers, "SKITTISH", 0),
             )
-    if thorns := power(powers, "THORNS"):
+    if not state.combat_bugs_v91b and (thorns := power(powers, "THORNS")):
         from .end_turn import _hurt
 
         return _hurt(state, thorns)
@@ -253,6 +264,8 @@ def escape(state):
 
 
 def before_move(state, enemy):
+    if state.combat_bugs_v91b and enemy.name == encounters_v91b.BEETLE:
+        return encounters_v91b.beetle_start(state, enemy)
     if state.encounters_complete_v91 and enemy.name in encounters_v91.PROFILES:
         return encounters_v91.before_move(state, enemy)
     countdown = power(enemy.powers, "SANDPIT")
@@ -269,6 +282,15 @@ def after_move(state, enemy):
     """Resolve the pinned non-attack portion of a known current move."""
     kinds = {intent.kind for intent in enemy.intents if intent.damage is None}
     profile = enemy.name
+    if state.combat_bugs_v91b:
+        if profile == encounters_v91b.SUBJECT:
+            return encounters_v91b.subject_move(state, enemy, kinds)
+        if profile == encounters_v91b.BEETLE:
+            return encounters_v91b.beetle_move(state, enemy, kinds)
+        if profile == encounters_v91b.EGG:
+            return encounters_v91b.egg_move(state, enemy, kinds)
+        if profile == encounters_v91b.OVICOPTER:
+            return encounters_v91b.ovicopter_move(state, enemy, kinds)
     if state.encounters_complete_v91 and profile in encounters_v91.PROFILES:
         return encounters_v91.after_move(state, enemy)
     if state.late and profile in late_encounters.PROFILES:
@@ -380,6 +402,8 @@ def after_move(state, enemy):
     if profile == "BOWLBUG_NECTAR" and kinds == {"Buff"}:
         return _strength(state, enemy, 16)
     if profile == "ENTOMANCER" and kinds == {"Buff"}:
+        if state.combat_bugs_v91b and power(enemy.powers, "PERSONAL_HIVE") not in (1, 2):
+            return _strength(state, enemy, 2)
         if power(enemy.powers, "PERSONAL_HIVE") >= 3:
             return replace(state, boundary=Boundary("entomancer late buff"))
         return _update(state, enemy.slot, powers=add_power(add_power(enemy.powers, "STRENGTH", 1),
@@ -463,6 +487,8 @@ def after_move(state, enemy):
     if enemy.name == PRISM and kinds == {"Defend"}:
         return _update(state, enemy.slot, block=13)
     if enemy.name == PRISM and kinds == {"Buff", "Defend"}:
+        if state.combat_bugs_v91b:
+            return encounters_v91b.pulsate(state, enemy)
         if state.resilient_v72:
             return _update(state, enemy.slot, block=13)
         return replace(state, boundary=Boundary("vital spark reapplies skill afflictions"))

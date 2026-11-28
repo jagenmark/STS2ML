@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from .state import power
-from . import encounters_v91
+from . import encounters_v91, encounters_v91b
 
 VICTORY = 3
 SURVIVED = 2
@@ -318,6 +318,19 @@ def _surprise_continuation(state):
     return spawned, damage_left
 
 
+def _segment_knockout_continuations(state):
+    living = [e for e in state.enemies if e.hp > 0]
+    if len(living) <= 1:
+        return
+    for enemy in living:
+        if enemy.name not in encounters_v91b.SEGMENTS or enemy.hp >= (heal := power(enemy.powers, "REATTACH")):
+            continue
+        following = replace(enemy, hp=0, block=0, intents=(), reattach_due=True, powers=(("REATTACH", heal),))
+        damage_left = enemy.hp - _poison_damage(enemy, power(enemy.powers, "POISON"), power(state.powers, "ACCELERANT"))
+        enemies = (*state.enemies[:enemy.slot], following, *state.enemies[enemy.slot + 1:])
+        yield replace(state, enemies=enemies), damage_left
+
+
 def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=False, power_leaf_v62=False, value_v68=False, kaiser_scaling_v69=False, kaiser_pure_neural_v69=False):
     pot_cost = _potion_penalty(state, reserve_price)
     ceiling = None
@@ -333,6 +346,16 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
             # The evaluator can price the extra bodies immediately. Charge only
             # the excess optimism and value damage still needed at the ordinary rate.
             ceiling = spawned_score - HP_PER_DAMAGE * damage_left
+    if state.combat_bugs_v91b and state.outcome == "completed":
+        # Account for the later segment heal on both sides of the knockout comparison.
+        for continuation, damage_left in _segment_knockout_continuations(state):
+            _, continuation_score = leaf_value(
+                continuation, reserve_price, model, win_weight, boss_safe=boss_safe, power_leaf_v62=power_leaf_v62,
+                value_v68=value_v68, kaiser_scaling_v69=kaiser_scaling_v69,
+                kaiser_pure_neural_v69=kaiser_pure_neural_v69,
+            )
+            cap = continuation_score - HP_PER_DAMAGE * damage_left
+            ceiling = cap if ceiling is None else min(ceiling, cap)
     if model is not None and state.outcome == "completed":
         adjustment = (
             0

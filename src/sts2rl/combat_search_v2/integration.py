@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 from ..native import NativeError, runtime_identity
 from .encounters import encounter_reason
-from . import encounters_v91, late_encounters
+from . import encounters_v91, encounters_v91b, late_encounters
 from .end_turn import attack_amount
 from .planner import Config, search
 from .state import SCHEMA, Unsupported, entry, project, root_move
@@ -107,7 +107,8 @@ def _after_draw_prompt(suspended, public):
         return None
     current = project(public, late_prompts=suspended.late, silent_cards_v66=suspended.silent_cards_v66,
                       silent_cards_v67=suspended.silent_cards_v67, melted_relics={r.name for _, r in suspended.melted_slots},
-                      encounters_complete_v91=suspended.encounters_complete_v91).state
+                      encounters_complete_v91=suspended.encounters_complete_v91,
+                      combat_bugs_v91b=suspended.combat_bugs_v91b).state
     if suspended.encounters_complete_v91:
         current = encounters_v91.carry_counters(current, suspended)
     event, *tail = suspended.queue
@@ -136,6 +137,8 @@ def _difference(predicted, actual):
             continue
         if name == "enemies" and predicted.encounters_complete_v91:
             expected = encounters_v91.expected_board(predicted, actual, expected)
+        if name == "enemies" and predicted.combat_bugs_v91b and encounters_v91b.same_board(predicted, expected, observed):
+            continue
         if expected != observed:
             return f"board/{name}"
     if predicted.outcome == "completed":
@@ -155,6 +158,8 @@ def _difference(predicted, actual):
         if _completed_zones(predicted) != _completed_zones(actual):
             return "completed zones"
         if predicted.encounters_complete_v91 and not encounters_v91.same_moves(predicted, actual):
+            return "next intent"
+        if predicted.combat_bugs_v91b and not encounters_v91b.same_moves(predicted, actual):
             return "next intent"
         return ""
     if predicted.silent_cards_v66 and [c.variant.flags for c in predicted.hand] != [c.variant.flags for c in actual.hand]:
@@ -232,7 +237,7 @@ class CombatSearchV2:
                        "power_leaf_v62", "early_escape_v62", "kaiser_v63", "wax_fan_v64",
                        "silent_cards_v66", "silent_cards_v67", "draw_pimc_v68", "value_v68",
                        "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72",
-                       "uncertified_pass_v85", "encounters_complete_v91"):
+                       "uncertified_pass_v85", "encounters_complete_v91", "combat_bugs_v91b"):
             if not config[switch]:
                 del config[switch]
         if not self.config.draw_pimc_v68 and "pimc_samples" in config:
@@ -270,7 +275,8 @@ class CombatSearchV2:
             projected = project(public, late_prompts=late_root, silent_cards_v66=self.config.silent_cards_v66,
                                 silent_cards_v67=self.config.silent_cards_v67, melted_relics=self._melted_relics,
                                 resilient_v72=self.config.resilient_search_v72,
-                                encounters_complete_v91=self.config.encounters_complete_v91)
+                                encounters_complete_v91=self.config.encounters_complete_v91,
+                                combat_bugs_v91b=self.config.combat_bugs_v91b)
             state = projected.state
             if state.encounters_complete_v91:
                 state = encounters_v91.carry_counters(state, self._v91_previous)
@@ -289,7 +295,8 @@ class CombatSearchV2:
                     tuple(_variant_key(c.variant) for c in state.hand) == tuple(_variant_key(c.variant) for c in hand)
                 ):
                     state = replace(state, hand=tuple(replace(c, variant=replace(c.variant,
-                                    free_skill_cost=old.variant.free_skill_cost)) for c, old in zip(state.hand, hand)))
+                                    free_skill_cost=old.variant.free_skill_cost,
+                                    bullet_time_free=old.variant.bullet_time_free)) for c, old in zip(state.hand, hand)))
                     projected = replace(projected, state=state)
             if self.config.wax_fan_v64 and self._melted_fan:
                 state = replace(state, melted_fan=True)
@@ -420,7 +427,8 @@ class CombatSearchV2:
         self._wax_queue = ()
         self._melted_fan = False
         self._melted_relics = frozenset()
-        self._skip_strict_oracle = False
+        if not self.config.combat_bugs_v91b:
+            self._skip_strict_oracle = False
 
     def observe(self, action, after, enumerate_actions):
         if self.config.wax_fan_v64 or self.config.silent_cards_v67:
@@ -571,13 +579,16 @@ class CombatSearchV2:
                        if predicted.outcome == "dead" else not after.get("in_combat"))
             evidence = "match" if matches else "mismatch"
             reason = "" if matches else "outcome"
-        elif (self.records is not None or predicted.prompt or predicted.nightmare_card or (predicted.silent_cards_v66 and
+        elif (self.records is not None or predicted.prompt or predicted.nightmare_card
+              or (predicted.combat_bugs_v91b and any(c.variant.bullet_time_free for c in predicted.hand))
+              or (predicted.silent_cards_v66 and
               dict(predicted.powers).get("FREE_SKILL")) or ((predicted.late or predicted.silent_cards_v66) and predicted.outcome == "completed"
                 and after.get("decision") == "card_select")):
             try:
                 actual = project(after, late_prompts=predicted.late, silent_cards_v66=predicted.silent_cards_v66,
                                 silent_cards_v67=predicted.silent_cards_v67, melted_relics=self._melted_relics,
-                                encounters_complete_v91=predicted.encounters_complete_v91)
+                                encounters_complete_v91=predicted.encounters_complete_v91,
+                                combat_bugs_v91b=predicted.combat_bugs_v91b)
                 if predicted.late:
                     actual = replace(actual, state=replace(actual.state, late=True, facing=predicted.facing,
                                      preview_facing=predicted.facing, sloth_plays=self._plays,
