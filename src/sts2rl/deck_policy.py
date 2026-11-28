@@ -6,6 +6,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
+from .draft_v92 import bubble_reward_scores, cap_bubble_value
 from .native import legal_actions, selected_cards
 from .selections import selection_goal
 from .run_policy import IDENTITY, _card_id, _cost, _hits, _shiv_count
@@ -85,7 +86,7 @@ def deck_context(deck, *, unified_draft_v64=False):
 
 
 class DeckPolicy:
-    def __init__(self, data):
+    def __init__(self, data, *, macro_bubble_only_v92=False, macro_smith_oov_v92=False):
         if data.get("version") != 1 or data.get("runtime_identity") != IDENTITY:
             raise ValueError("Incompatible deck evaluation model")
         self.scaling = data.get("scaling", 1.0)
@@ -121,6 +122,8 @@ class DeckPolicy:
         self.human_ml_camp_smith_bias = float(data.get("human_ml_camp_smith_bias", 0.0))
         self.human_ml_smith_v71 = bool(data.get("human_ml_smith_v71", False))
         self.remove_strike_priority_v71 = bool(data.get("remove_strike_priority_v71", False))
+        self.macro_bubble_only_v92 = macro_bubble_only_v92
+        self.macro_smith_oov_v92 = macro_smith_oov_v92
         if self.unified_draft_v65:
             self.size_penalty = 0.0
         if self.trap_cleanup_v65:
@@ -135,12 +138,34 @@ class DeckPolicy:
             raise ValueError("Final Act 2 campfire threshold must be a fraction")
 
     @classmethod
-    def from_data(cls, data):
-        return cls(deepcopy(data))
+    def from_data(cls, data, **flags):
+        return cls(deepcopy(data), **flags)
 
     @classmethod
-    def load(cls, path):
-        return cls.from_data(json.loads(Path(path).read_text(encoding="utf-8")))
+    def load(cls, path, **flags):
+        return cls.from_data(json.loads(Path(path).read_text(encoding="utf-8")), **flags)
+
+    def _merchant_choice(self, state, grade, *, card_adjust=None, **settings):
+        from .merchant import merchant_choice
+
+        if self.macro_bubble_only_v92:
+            def adjust(card, score):
+                if card_adjust is not None:
+                    score = card_adjust(card, score)
+                return cap_bubble_value(card, score, state["player"])
+        else:
+            adjust = card_adjust
+        return merchant_choice(state, grade, card_adjust=adjust, **settings)
+
+    def _reward_choice(self, state, actions, rank):
+        if not self.macro_bubble_only_v92:
+            return max(actions, key=rank)
+        ranks = [rank(action) for action in actions]
+        scores = bubble_reward_scores(
+            state, actions, [score for score, _ in ranks], prefer_skip=any(tie for _, tie in ranks)
+        )
+        winner = max(range(len(actions)), key=lambda i: (scores[i], ranks[i][1]))
+        return actions[winner]
 
     @staticmethod
     def terms(card, ctx, deck_info):
@@ -284,7 +309,6 @@ class DeckPolicy:
 
     def _unified_choice(self, state):
         from .unified_draft import public_context
-        from .merchant import merchant_choice
 
         deck = state["player"]["deck"]
         ctx = public_context(state, v65=self.unified_draft_v65)
@@ -305,18 +329,22 @@ class DeckPolicy:
                 if action.kind == "skip_card_reward":
                     return (0.0, True)
                 return (grade(cards[action.args["card_index"]]), False)
-            return max(actions, key=rank)
+            return self._reward_choice(state, actions, rank)
         if state["decision"] == "bundle_select":
             def marginal(action):
                 current = list(deck)
                 total = 0.0
                 for card in state["bundles"][action.args["bundle_index"]]["cards"]:
-                    total += self.raw_card_value(card, ctx, context_for(current))
+                    score = self.raw_card_value(card, ctx, context_for(current))
+                    if self.macro_bubble_only_v92:
+                        score = cap_bubble_value(card, score, state["player"], deck=current)
+                    total += score
                     current.append(card)
                 return total
             return max(actions, key=marginal)
         settings = self.merchant or {"reserve": 1.0, "permanent": 1.0}
-        return merchant_choice(state, grade, unified_card_values=True, positive_cards_only=self.unified_draft_v65, **settings)
+        return self._merchant_choice(state, grade, unified_card_values=True,
+                                     positive_cards_only=self.unified_draft_v65, **settings)
 
     def observe(self, state, action):
         if self.prompt_aware and not state.get("in_combat") and state["decision"] != "card_select":
@@ -324,7 +352,6 @@ class DeckPolicy:
 
     def _human_ml_choice(self, state):
         from .human_ml_draft import HumanMLDraftModel, context_from_state
-        from .merchant import merchant_choice
 
         model = HumanMLDraftModel.load(self.human_ml_draft_model)
         deck = state["player"]["deck"]
@@ -352,7 +379,7 @@ class DeckPolicy:
                 )
                 return (margin, False)
 
-            return max(actions, key=rank)
+            return self._reward_choice(state, actions, rank)
         if state["decision"] == "bundle_select":
 
             def marginal(action):
@@ -360,7 +387,10 @@ class DeckPolicy:
                 total = 0.0
                 for card in state["bundles"][action.args["bundle_index"]]["cards"]:
                     cz, cctx = context_from_state(state, current)
-                    total += model.score_card(card, cz, cctx, **score_kw)
+                    score = model.score_card(card, cz, cctx, **score_kw)
+                    if self.macro_bubble_only_v92:
+                        score = cap_bubble_value(card, score, state["player"], deck=current)
+                    total += score
                     current.append(card)
                 return total
 
@@ -373,7 +403,7 @@ class DeckPolicy:
             return self.human_ml_shop_scale * margin
 
         settings = self.merchant or {"reserve": 1.0, "permanent": 1.0}
-        return merchant_choice(
+        return self._merchant_choice(
             state, shop_grade, unified_card_values=True, positive_cards_only=True, **settings
         )
 
@@ -412,9 +442,11 @@ class DeckPolicy:
             self.to_upgrade = False
             if d == "bundle_select":
                 base.selection = None
-                return base.macro(state, legal_actions(state), bundle_adjust=adjust)
-            from .merchant import merchant_choice
-            return merchant_choice(state, grade, card_adjust=adjust, **self.merchant)
+                def bundle_adjust(card, score):
+                    score = adjust(card, score)
+                    return cap_bubble_value(card, score, player) if self.macro_bubble_only_v92 else score
+                return base.macro(state, legal_actions(state), bundle_adjust=bundle_adjust)
+            return self._merchant_choice(state, grade, card_adjust=adjust, **self.merchant)
         if d == "card_select" and (self.to_upgrade or self.prompt):
             was_to_upgrade = self.to_upgrade
             self.to_upgrade = False
@@ -438,7 +470,7 @@ class DeckPolicy:
                 from .human_ml_macro import HumanMLMacroModel
 
                 return HumanMLMacroModel.load(self.human_ml_macro_model).choose_smith_cards(
-                    state, fallback_benefit=benefit
+                    state, fallback_benefit=benefit, macro_smith_oov_v92=self.macro_smith_oov_v92,
                 )
             if self.optional_selections:
                 from .merchant import marginal_removal_value
@@ -517,17 +549,18 @@ class DeckPolicy:
         acts = legal_actions(state)
         if d == "card_reward":
             cards = {c["index"]: c for c in state["cards"]}
-            return max(
-                acts,
-                key=lambda a: (
-                    grade(cards[a.args["card_index"]]) if a.kind == "select_card_reward" else 0.0
-                ),
+            return self._reward_choice(
+                state, acts,
+                lambda a: (grade(cards[a.args["card_index"]]) if a.kind == "select_card_reward" else 0.0, False),
             )
         if d == "bundle_select":
+            def bundle_grade(card):
+                score = grade(card)
+                return cap_bubble_value(card, score, player) if self.macro_bubble_only_v92 else score
             return max(
                 acts,
                 key=lambda a: sum(
-                    grade(c) for c in state["bundles"][a.args["bundle_index"]]["cards"]
+                    bundle_grade(c) for c in state["bundles"][a.args["bundle_index"]]["cards"]
                 ),
             )
         if d == "rest_site":
@@ -550,15 +583,14 @@ class DeckPolicy:
             )
             return a
         if d == "shop" and self.merchant:
-            from .merchant import merchant_choice
-
-            return merchant_choice(state, grade, **self.merchant)
+            return self._merchant_choice(state, grade, **self.merchant)
         if d == "shop":
 
             def value(a):
                 if a.kind == "buy_card":
                     c = next(c for c in state["cards"] if c["index"] == a.args["card_index"])
-                    return grade(c) - 0.03 * c["cost"]
+                    score = grade(c) - 0.03 * c["cost"]
+                    return cap_bubble_value(c, score, player) if self.macro_bubble_only_v92 else score
                 if a.kind == "buy_relic":
                     r = next(r for r in state["relics"] if r["index"] == a.args["relic_index"])
                     desc = r.get("description") or ""

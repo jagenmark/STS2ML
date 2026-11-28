@@ -9,6 +9,7 @@ import re
 
 from .native import legal_actions
 from .deck_policy import DeckPolicy, deck_context
+from .draft_v92 import bubble_reward_scores
 from .encounter_draft import matchup_features
 from .offer_policy import OfferModel, draft_prior, draft_prior_parts, offer_features, offer_type
 from .run_policy import IDENTITY, INFERENCE_IDENTITY, _card_id, _cost, _hits, _shiv_count
@@ -379,6 +380,7 @@ class StrategyModel(OfferModel):
         power_draft=None,
         trap_cleanup_v65=False,
         surgical_draft_v78=False,
+        macro_bubble_only_v92=False,
     ):
         super().__init__(weights)
         self.kinds = frozenset(kinds)
@@ -387,6 +389,7 @@ class StrategyModel(OfferModel):
         self.card_offsets = card_offsets or {}
         self.trap_cleanup_v65 = trap_cleanup_v65
         self.surgical_draft_v78 = bool(surgical_draft_v78)
+        self.macro_bubble_only_v92 = macro_bubble_only_v92
         self.unified_draft = bool(unified_draft)
         if deck_size_penalty < 0:
             raise ValueError("deck_size_penalty must be nonnegative")
@@ -478,6 +481,10 @@ class StrategyModel(OfferModel):
                     "strategy_terms": self.contributions(features, strength),
                     "strategy": strategy_score, "card_offset": offset, "total": total,
                 })
+        if self.macro_bubble_only_v92 and kind == "card":
+            totals = bubble_reward_scores(state, [a for a, _, _ in arms], totals)
+            for option, score in zip(options, totals):
+                option["total"] = score
         winner = max(range(len(arms)), key=totals.__getitem__)
         if explanation is not None and kind == "card":
             prior_source = (
@@ -520,7 +527,7 @@ class StrategyModel(OfferModel):
             json.dump(payload, stream, indent=2)
 
     @classmethod
-    def from_data(cls, data):
+    def from_data(cls, data, *, macro_bubble_only_v92=False):
         if data.get("version") != 1 or data.get("runtime_identity") != IDENTITY:
             raise ValueError("Incompatible strategy model")
         copied = deepcopy(data)
@@ -537,8 +544,10 @@ class StrategyModel(OfferModel):
             offset_scale=copied.get("offset_scale", 1.0),
             event_fixes_v4=copied.get("event_fixes_v4", False),
             power_draft=copied.get("power_draft"),
+            macro_bubble_only_v92=macro_bubble_only_v92,
         )
 
     @classmethod
-    def load(cls, path):
-        return cls.from_data(json.loads(Path(path).read_text(encoding="utf-8")))
+    def load(cls, path, *, macro_bubble_only_v92=False):
+        return cls.from_data(json.loads(Path(path).read_text(encoding="utf-8")),
+                             macro_bubble_only_v92=macro_bubble_only_v92)

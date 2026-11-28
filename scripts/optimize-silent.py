@@ -15,7 +15,7 @@ import sys
 from sts2rl.act1 import save_json
 from sts2rl.native import digest
 from sts2rl.opening_split import select_openings
-from sts2rl.run_bundle import load_bundle
+from sts2rl.run_bundle import MACRO_SWITCHES, load_bundle
 from sts2rl.run_evaluation import run_batch
 from sts2rl.run_policy import RunWeights
 
@@ -59,6 +59,10 @@ def main():
     parser.add_argument("--encounter-model", type=Path, help="Select a trained combat style from the public fight opening")
     parser.add_argument("--return-model", type=Path, help="Consult a tactical model trained on counterfactual fight outcomes")
     parser.add_argument("--deck-model", type=Path, help="Evaluate attack, defense and persistent effects against the current deck")
+    parser.add_argument("--macro-bubble-only-v92", action="store_true", default=argparse.SUPPRESS,
+                        help="Cap the acquisition score for Bubble Bubble without a poison source")
+    parser.add_argument("--macro-smith-oov-v92", action="store_true", default=argparse.SUPPRESS,
+                        help="Use the act median card prior for smith targets outside the model vocabulary")
     parser.add_argument("--turn-search", action="store_true", help="Plan affordable card sequences in the visible hand")
     parser.add_argument("--combat-search", action="store_true", help="Add bounded Act 1 sampled fight search to the candidate")
     v2 = parser.add_mutually_exclusive_group()
@@ -178,7 +182,7 @@ def main():
                "tactical_student": str(args.tactical_student.resolve()) if args.tactical_student else None}
     options["opening_partition"] = partition
     for key in ("combat_search_v2", "combat_search_v2_shadow", "combat_search_v2_config",
-                "combat_value_v2", "record_combat_v2", "combat_v2_observer"):
+                "combat_value_v2", "record_combat_v2", "combat_v2_observer", *MACRO_SWITCHES):
         if value := getattr(args, key, None):
             options[key] = value
     options["explain_drafts"] = args.explain_drafts

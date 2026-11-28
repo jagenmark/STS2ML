@@ -18,6 +18,7 @@ from .host_pool import lease_native_session
 from .merchant import PendingRelicPurchase
 from .native import ReplayFork, digest, legal_actions, runtime_identity
 from .offer_policy import OfferModel, offer_type
+from .run_bundle import MACRO_SWITCHES
 from .run_policy import INFERENCE_IDENTITY, RunPolicy, RunWeights
 from .routing import RoomModel
 from .teacher import heuristic
@@ -198,13 +199,19 @@ def _play_episode(task, ascension, decision_hook, *, session_factory=None):
             else None
         )
         strategy = (
-            StrategyModel.from_data(_load_cached_json(options["strategy_model"]))
+            StrategyModel.from_data(
+                _load_cached_json(options["strategy_model"]),
+                macro_bubble_only_v92=options.get("macro_bubble_only_v92", False),
+            )
             if options.get("strategy_model")
             and role not in ("baseline", "prior", "original-macro")
             else None
         )
         deck_model = (
-            DeckPolicy.from_data(_load_cached_json(options["deck_model"]))
+            DeckPolicy.from_data(
+                _load_cached_json(options["deck_model"]),
+                **{flag: options.get(flag, False) for flag in MACRO_SWITCHES},
+            )
             if options.get("deck_model")
             and role not in ("baseline", "prior", "original-macro")
             else None

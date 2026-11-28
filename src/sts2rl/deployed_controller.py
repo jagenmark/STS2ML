@@ -13,7 +13,7 @@ from .merchant import PendingRelicPurchase
 from .native import legal_actions
 from .offer_policy import OfferModel, offer_type
 from .routing import RoomModel
-from .run_bundle import load_bundle
+from .run_bundle import MACRO_SWITCHES, load_bundle
 from .run_policy import RunPolicy, RunWeights
 from .strategy import StrategyModel, strategy_kind
 from .turn_planning import choose_turn
@@ -88,7 +88,12 @@ class DeployedController:
 
             combat_v2 = CombatSearchV2.from_options(settings)
         deck_model = (
-            DeckPolicy.load(settings["deck_model"]) if settings.get("deck_model") else None
+            DeckPolicy.load(settings["deck_model"], **{flag: settings.get(flag, False) for flag in MACRO_SWITCHES})
+            if settings.get("deck_model") else None
+        )
+        strategy = (
+            StrategyModel.load(settings["strategy_model"], macro_bubble_only_v92=settings.get("macro_bubble_only_v92", False))
+            if settings.get("strategy_model") else None
         )
         if deck_model is not None and settings.get("human_ml_draft_model"):
             deck_model.human_ml_draft_model = Path(settings["human_ml_draft_model"])
@@ -110,7 +115,7 @@ class DeployedController:
             router=router,
             late_router=late_router,
             offers=OfferModel.load(settings["offer_model"]) if settings.get("offer_model") else None,
-            strategy=StrategyModel.load(settings["strategy_model"]) if settings.get("strategy_model") else None,
+            strategy=strategy,
             deck_model=deck_model,
             encounter=EncounterModel.load(settings["encounter_model"]) if settings.get("encounter_model") else None,
             turn_search=bool(settings.get("turn_search", False)),

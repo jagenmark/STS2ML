@@ -475,6 +475,8 @@ class HumanMLMacroModel:
         self.smith_id_to_idx = {cid: i for i, cid in enumerate(self.smith_vocab)}
         self.smith_card_bias = arrays["smith_card_bias"].astype(np.float32)
         self.smith_card_act = arrays["smith_card_act"].astype(np.float32)  # (V, 3)
+        priors = self.smith_card_bias[:, None] + self.smith_card_act
+        self.smith_median_prior = np.median(priors, axis=0) if priors.size else np.zeros(3)
         self.smith_w1 = arrays["smith_w1"].astype(np.float32)
         self.smith_b1 = arrays["smith_b1"].astype(np.float32)
         self.smith_w2 = arrays["smith_w2"].astype(np.float32)
@@ -609,6 +611,7 @@ class HumanMLMacroModel:
         deck: list[dict[str, Any]],
         deck_stats: dict[str, float],
         fallback_gain: float = 0.0,
+        macro_smith_oov_v92: bool = False,
     ) -> float:
         cid = _entity_id(card.get("id"))
         copies = sum(_entity_id(c.get("id")) == cid for c in deck)
@@ -634,9 +637,12 @@ class HumanMLMacroModel:
             # Mild tie-break from live DeckPolicy upgrade gain for unseen edge cases
             return card_prior + ctx_logit + 0.06 * float(fallback_gain)
         # Unseen card: rely on context MLP + live upgrade gain
+        if macro_smith_oov_v92:
+            ctx_logit += float(self.smith_median_prior[act_slot])
         return ctx_logit + 0.25 * float(fallback_gain)
 
-    def choose_smith_cards(self, state: dict[str, Any], *, fallback_benefit=None):
+    def choose_smith_cards(self, state: dict[str, Any], *, fallback_benefit=None,
+                           macro_smith_oov_v92=False):
         """Select card(s) to upgrade at a non-combat upgrade card_select prompt."""
         cards = state.get("cards") or ()
         player = state.get("player") or {}
@@ -652,7 +658,8 @@ class HumanMLMacroModel:
                 return -100.0
             fb = float(fallback_benefit(c)) if fallback_benefit is not None else 0.0
             return self.score_smith_card(
-                c, act=act, floor=floor, deck=deck, deck_stats=dstats, fallback_gain=fb
+                c, act=act, floor=floor, deck=deck, deck_stats=dstats, fallback_gain=fb,
+                macro_smith_oov_v92=macro_smith_oov_v92,
             )
 
         ranks = sorted(cards, key=score, reverse=True)
