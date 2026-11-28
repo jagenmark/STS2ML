@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 from ..native import NativeError, runtime_identity
 from .encounters import encounter_reason
-from . import late_encounters
+from . import encounters_v91, late_encounters
 from .end_turn import attack_amount
 from .planner import Config, search
 from .state import SCHEMA, Unsupported, entry, project, root_move
@@ -48,8 +48,9 @@ def _positions(state):
             _zone(state.discard), _zone(state.exhaust), _zone(state.play))
 
 
-def _intents(state):
-    return tuple(tuple((i.kind, i.hits, attack_amount(state, e, i) if i.damage is not None else None)
+def _intents(state, *, native=False):
+    return tuple(tuple((i.kind, i.hits, i.damage if native and e.name in encounters_v91.PROFILES
+                        else attack_amount(state, e, i) if i.damage is not None else None)
                        for i in e.intents) for e in state.enemies if e.hp > 0)
 
 
@@ -105,7 +106,10 @@ def _after_draw_prompt(suspended, public):
             or not suspended.queue or suspended.queue[0].kind != "prompt"):
         return None
     current = project(public, late_prompts=suspended.late, silent_cards_v66=suspended.silent_cards_v66,
-                      silent_cards_v67=suspended.silent_cards_v67, melted_relics={r.name for _, r in suspended.melted_slots}).state
+                      silent_cards_v67=suspended.silent_cards_v67, melted_relics={r.name for _, r in suspended.melted_slots},
+                      encounters_complete_v91=suspended.encounters_complete_v91).state
+    if suspended.encounters_complete_v91:
+        current = encounters_v91.carry_counters(current, suspended)
     event, *tail = suspended.queue
     if (current.prompt.operation != event.play.card.variant.name or not tail
             or any(op.kind not in ("after_play", "finish") for op in tail)
@@ -130,6 +134,8 @@ def _difference(predicted, actual):
     ):
         if name == "energy" and predicted.outcome == "completed":
             continue
+        if name == "enemies" and predicted.encounters_complete_v91:
+            expected = encounters_v91.expected_board(predicted, actual, expected)
         if expected != observed:
             return f"board/{name}"
     if predicted.outcome == "completed":
@@ -148,12 +154,14 @@ def _difference(predicted, actual):
                                                 for c in actual.hand))
         if _completed_zones(predicted) != _completed_zones(actual):
             return "completed zones"
+        if predicted.encounters_complete_v91 and not encounters_v91.same_moves(predicted, actual):
+            return "next intent"
         return ""
     if predicted.silent_cards_v66 and [c.variant.flags for c in predicted.hand] != [c.variant.flags for c in actual.hand]:
         return "hand flags"
     if _positions(predicted) != _positions(actual):
         return "zones"
-    if _intents(predicted) != _intents(actual):
+    if _intents(predicted) != _intents(actual, native=predicted.encounters_complete_v91):
         return "intent"
     if _prompt_signature(predicted) != _prompt_signature(actual):
         return "prompt"
@@ -192,6 +200,7 @@ class CombatSearchV2:
         self._melted_fan = False
         self._melted_relics = frozenset()
         self._skip_strict_oracle = False
+        self._v91_previous = None
 
     def clone(self):
         clone = copy(self)
@@ -223,7 +232,7 @@ class CombatSearchV2:
                        "power_leaf_v62", "early_escape_v62", "kaiser_v63", "wax_fan_v64",
                        "silent_cards_v66", "silent_cards_v67", "draw_pimc_v68", "value_v68",
                        "kaiser_scaling_v69", "kaiser_pure_neural_v69", "resilient_search_v72",
-                       "uncertified_pass_v85"):
+                       "uncertified_pass_v85", "encounters_complete_v91"):
             if not config[switch]:
                 del config[switch]
         if not self.config.draw_pimc_v68 and "pimc_samples" in config:
@@ -260,8 +269,13 @@ class CombatSearchV2:
                 self._skip_strict_oracle = True
             projected = project(public, late_prompts=late_root, silent_cards_v66=self.config.silent_cards_v66,
                                 silent_cards_v67=self.config.silent_cards_v67, melted_relics=self._melted_relics,
-                                resilient_v72=self.config.resilient_search_v72)
+                                resilient_v72=self.config.resilient_search_v72,
+                                encounters_complete_v91=self.config.encounters_complete_v91)
             state = projected.state
+            if state.encounters_complete_v91:
+                state = encounters_v91.carry_counters(state, self._v91_previous)
+                projected = replace(projected, state=state)
+                self._v91_previous = state
             if self.config.silent_cards_v67 and self._nightmare:
                 key, card = self._nightmare
                 if key == (state.act, state.floor, state.round) and dict(state.powers).get("NIGHTMARE") == 3:
@@ -326,7 +340,8 @@ class CombatSearchV2:
             changed = result.choice != primary
             if changed and not self.shadow and not fallback:
                 actual = actions[moves.index(result.choice)]
-            if (result.attempts or result.fallback in ("forced", "champion knowledge curse")) and primary in moves:
+            if (state.encounters_complete_v91 or result.attempts
+                    or result.fallback in ("forced", "champion knowledge curse")) and primary in moves:
                 self._decision = projected, moves
         except (Unsupported, NativeError, KeyError, TypeError, ValueError) as error:
             fallback = str(error) if isinstance(error, Unsupported) else f"projection/{type(error).__name__}"
@@ -484,11 +499,21 @@ class CombatSearchV2:
             self._round_key = key
         context, self._decision = self._decision, None
         self._prompt = None
+        if self.config.encounters_complete_v91 and not after.get("in_combat"):
+            self._v91_previous = None
         if context is None:
             return
         projected, moves = context
         state = projected.state
         was_resilient = state.resilient_v72
+        if state.encounters_complete_v91 and after.get("in_combat"):
+            try:
+                move = root_move(projected, action.kind, action.args)
+                if move in moves:
+                    predicted = advance(state, move)
+                    self._v91_previous = encounters_v91.observe_counters(state, predicted, move, after)
+            except (Unsupported, ValueError, KeyError):
+                pass
         if was_resilient:
             # Verify strict native oracle parity only on strictly-admitted states;
             # approximate resilient states (and unreconciled prompts / orbs / resilient potions) bypass strict rules.
@@ -505,7 +530,8 @@ class CombatSearchV2:
             if (self._skip_strict_oracle or (state.prompt and not state.queue)
                     or any(p.name in _res_potions for p in state.potions)
                     or any(pn in _res_powers for pn, _ in state.powers)
-                    or any(pn in _res_powers for e in state.enemies for pn, _ in e.powers)):
+                    or any(pn in _res_powers and not (state.encounters_complete_v91 and pn == "SKITTISH")
+                           for e in state.enemies for pn, _ in e.powers)):
                 return
             strict_state = replace(state, resilient_v72=False)
             strict_proj = replace(projected, state=strict_state)
@@ -540,7 +566,7 @@ class CombatSearchV2:
                                                right_hand_return=predicted.right_hand_return)
                 except (Unsupported, ValueError, KeyError, TypeError):
                     self._prompt = None
-        elif predicted.outcome in ("victory", "dead"):
+        elif predicted.outcome in ("victory", "dead", "escaped"):
             matches = (after.get("decision") == "game_over" and after["player"]["hp"] == 0
                        if predicted.outcome == "dead" else not after.get("in_combat"))
             evidence = "match" if matches else "mismatch"
@@ -550,7 +576,8 @@ class CombatSearchV2:
                 and after.get("decision") == "card_select")):
             try:
                 actual = project(after, late_prompts=predicted.late, silent_cards_v66=predicted.silent_cards_v66,
-                                silent_cards_v67=predicted.silent_cards_v67, melted_relics=self._melted_relics)
+                                silent_cards_v67=predicted.silent_cards_v67, melted_relics=self._melted_relics,
+                                encounters_complete_v91=predicted.encounters_complete_v91)
                 if predicted.late:
                     actual = replace(actual, state=replace(actual.state, late=True, facing=predicted.facing,
                                      preview_facing=predicted.facing, sloth_plays=self._plays,

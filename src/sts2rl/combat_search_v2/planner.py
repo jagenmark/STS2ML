@@ -33,6 +33,7 @@ class Config:
     kaiser_pure_neural_v69: bool = False
     resilient_search_v72: bool = False
     uncertified_pass_v85: bool = False
+    encounters_complete_v91: bool = False
 
     def late_root(self, act, room):
         if act == 3:
@@ -48,7 +49,8 @@ class Config:
                                                       self.kaiser_v63, self.wax_fan_v64, self.silent_cards_v66,
                                                       self.silent_cards_v67, self.draw_pimc_v68, self.value_v68,
                                                       self.kaiser_scaling_v69, self.kaiser_pure_neural_v69,
-                                                      self.resilient_search_v72, self.uncertified_pass_v85))
+                                                      self.resilient_search_v72, self.uncertified_pass_v85,
+                                                      self.encounters_complete_v91))
                 or self.version != 1 or not 2 <= self.width <= 32 or not 2 <= self.depth <= 10
                 or not self.width <= self.children <= 1024
                 or not 2 <= self.pimc_samples <= 16

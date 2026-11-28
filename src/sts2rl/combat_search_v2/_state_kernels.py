@@ -23,7 +23,7 @@ def with_queue(state, *, queue):
         state.puzzle_triggered, state.melted_fan, state.silent_cards_v66,
         state.silent_cards_v67, state.attacks_this_turn, state.discards_this_turn,
         state.draws_this_combat, state.shivs_this_turn, state.nightmare_card,
-        state.melted_slots, state.resilient_v72, state.spent_cost,
+        state.melted_slots, state.resilient_v72, state.spent_cost, state.encounters_complete_v91,
     )
 
 
@@ -88,4 +88,5 @@ def with_state(
         state.attacks_this_turn if attacks_this_turn is _UNCHANGED else attacks_this_turn,
         state.discards_this_turn, state.draws_this_combat, state.shivs_this_turn,
         state.nightmare_card, state.melted_slots, state.resilient_v72, state.spent_cost,
+        state.encounters_complete_v91,
     )

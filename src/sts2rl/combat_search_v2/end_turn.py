@@ -1,6 +1,6 @@
 """Current round resolution up to the next public reveal."""
 from dataclasses import replace
-from . import late_encounters
+from . import encounters_v91, late_encounters
 
 from .encounters import STRANGLER, STUN, after_damage, after_move, before_move, encounter_reason
 from ._kernels import with_state
@@ -189,6 +189,8 @@ def _enemy_start(state):
             enemy = state.enemies[slot]
             poison = power(enemy.powers, "POISON")
             hp, block, powers = lose_hp(enemy.hp, carried, enemy.powers, poison, bypass=True)
+            if state.encounters_complete_v91:
+                hp = encounters_v91.limit_hp_loss(enemy, hp)
             if poison:
                 powers = add_power(powers, "POISON", -1)
             updated = replace(enemy, hp=hp, block=block, powers=powers)
@@ -201,6 +203,8 @@ def _enemy_start(state):
 
 
 def attack_amount(state, enemy, intent):
+    if state.encounters_complete_v91 and enemy.name in encounters_v91.PROFILES and state.outcome != "completed":
+        return encounters_v91.current_damage(state, enemy, intent)
     # An unchanged rounded preview is exact. When the modifier changes,
     # require every base value compatible with the rounded preview to agree.
     after_weak = power(enemy.powers, "WEAK") > 0
@@ -251,8 +255,8 @@ def attack_amount(state, enemy, intent):
     return lo if lo == hi else (hi if state.resilient_v72 else None)
 
 
-def _enemy_actions(state):
-    for slot in range(len(state.enemies)):
+def _enemy_actions(state, acting_slots):
+    for slot in range(acting_slots):
         enemy = state.enemies[slot]
         if enemy.hp <= 0:
             continue
@@ -260,12 +264,14 @@ def _enemy_actions(state):
         if state.outcome:
             return _lethal(state) if state.outcome == "dead" else state
         enemy = state.enemies[slot]
-        if not enemy.intents:
+        modeled_v91 = state.encounters_complete_v91 and enemy.name in encounters_v91.PROFILES
+        if not enemy.intents and not (modeled_v91 and enemy.name in encounters_v91.DUMMIES):
             return boundary(state, "missing enemy intent")
         hp, block, powers = state.hp, state.block, state.powers
         prior_powers = enemy.powers
         fully_blocked = False
         thorns = power(powers, "THORNS")
+        unblocked_hits = 0
         for intent in enemy.intents:
             if intent.damage is None:
                 if "Attack" in intent.kind or intent.kind == "DeathBlow":
@@ -280,6 +286,8 @@ def _enemy_actions(state):
                 hp, block, powers = _player_damage(state, hp, block, powers, amount)
                 if state.remnant_floor is not None:
                     hp = max(hp, state.remnant_floor)
+                if modeled_v91 and hp < before:
+                    unblocked_hits += 1
                 if state.late and hp < before and (cut := power(enemy.powers, "PAPER_CUTS")):
                     if state.max_hp <= cut:
                         return boundary(state, "paper cuts lethal max HP")
@@ -297,20 +305,25 @@ def _enemy_actions(state):
 
                     if not state.resilient_v72 and state.enemies[slot].hp <= thorns:
                         return boundary(state, "lethal player thorns")
+                    if modeled_v91:
+                        state = with_state(state, hp=hp, block=block, powers=powers)
                     state = _damage(state, slot, thorns)
                     if state.boundary or state.outcome:
                         return state
                     updated = state.enemies[slot]
                     if not state.resilient_v72 and updated.intents != enemy.intents:
-                        return boundary(state, "player thorns changed enemy move")
+                        if not (modeled_v91 and enemy.name == "TERROR_EEL" and updated.intents == STUN):
+                            return boundary(state, "player thorns changed enemy move")
                     if updated.hp <= 0:
                         break
+            if modeled_v91 and state.enemies[slot].hp > 0:
+                state = encounters_v91.after_enemy_attack(state, enemy, unblocked_hits)
         if (hp, block, powers) != (state.hp, state.block, state.powers):
             state = with_state(state, hp=hp, block=block, powers=powers)
         if state.enemies[slot].hp <= 0:
             continue
-        state = after_move(state, state.enemies[slot])
-        if state.boundary or state.prompt:
+        state = after_move(state, enemy if modeled_v91 else state.enemies[slot])
+        if state.boundary or state.prompt or (modeled_v91 and state.outcome):
             return state
         enemy = state.enemies[slot]
         if (state.late or state.resilient_v72) and (demise := power(enemy.powers, "DEMISE")):
@@ -318,6 +331,8 @@ def _enemy_actions(state):
                 return boundary(state, "demise lethal or intangible")
             dmg_d = min(1, demise) if power(enemy.powers, "INTANGIBLE") else demise
             updated = replace(enemy, hp=max(0, enemy.hp - dmg_d))
+            if modeled_v91:
+                updated = replace(updated, hp=encounters_v91.limit_hp_loss(enemy, updated.hp))
             state = with_state(state, enemies=(*state.enemies[:slot], updated, *state.enemies[slot + 1:]))
             state = after_damage(state, enemy, updated)
             if state.boundary or state.outcome:
@@ -610,14 +625,21 @@ def resolve(state):
     state = _hand_end(state)
     if state.outcome or state.boundary:
         return state
+    if state.encounters_complete_v91:
+        state = encounters_v91.player_end(state)
     if state.hallway and power(state.powers, "TENDER"):
         powers = add_power(add_power(state.powers, "STRENGTH", state.tender_plays), "DEXTERITY", state.tender_plays)
         state = replace(state, powers=powers, tender_plays=0)
+    # Summons created by enemy-side start hooks sit out this enemy turn.
+    acting_slots = len(state.enemies) if state.encounters_complete_v91 else None
     state = _enemy_start(state)
     if state.outcome or state.boundary:
         return state
     prior_powers = state.powers
-    state = _enemy_actions(state)
+    state = _enemy_actions(state, len(state.enemies) if acting_slots is None else acting_slots)
     if state.outcome or state.boundary or state.prompt:
         return state
-    return _start_player(state, prior_powers)
+    if state.encounters_complete_v91:
+        state = encounters_v91.player_start(encounters_v91.reset_enemy_counters(state))
+    state = _start_player(state, prior_powers)
+    return encounters_v91.refresh_intents(state) if state.encounters_complete_v91 else state

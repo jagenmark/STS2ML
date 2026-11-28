@@ -1,7 +1,7 @@
 """Deterministic player actions and visible operation continuations."""
 from dataclasses import replace
 from itertools import combinations
-from . import late_encounters, silent_cards
+from . import encounters_v91, late_encounters, silent_cards
 
 from ._kernels import with_queue, with_state
 from .state import (END_TURN, HAND_CAP, Boundary, Card, Effect, Move, Play, Prompt, Variant,
@@ -138,6 +138,8 @@ def card_supported(v, late=False, *, kaiser=False, silent_cards_v66=False, silen
 
 
 def can_play(state, v):
+    if state.encounters_complete_v91 and encounters_v91.SMOG in v.modifier:
+        return False
     if state.late and state.bound_used and late_encounters.bound(v):
         return False
     if state.late and (limit := power(state.powers, "SLOTH")) and state.sloth_plays >= limit:
@@ -162,6 +164,8 @@ def admission_reasons(projected):
                 yield f"active play pile/{v.name}"
         return
     for name, _ in state.powers:
+        if state.encounters_complete_v91 and name in encounters_v91.PLAYER_POWERS:
+            continue
         if (state.v61_rules or state.silent_cards_v66) and name == "THE_HUNT":
             continue  # The extra reward is resolved after combat.
         if state.hallway and name == "TENDER":
@@ -192,7 +196,9 @@ def admission_reasons(projected):
             yield f"relic/{relic.name}"
     for card, playable in zip(state.hand, projected.playable):
         v = card.variant
-        if not card_supported(v, state.late, kaiser=state.kaiser_v63, silent_cards_v66=state.silent_cards_v66,
+        plain = replace(v, modifier=tuple(m for m in v.modifier if m != encounters_v91.SMOG)) \
+            if state.encounters_complete_v91 and encounters_v91.SMOG in v.modifier else v
+        if not card_supported(plain, state.late, kaiser=state.kaiser_v63, silent_cards_v66=state.silent_cards_v66,
                               silent_cards_v67=state.silent_cards_v67):
             yield f"card/{v.name}"
         elif v.modifier and v.modifier[0][:2] == ("affliction_state", "TAINTED") and not any(
@@ -205,6 +211,8 @@ def admission_reasons(projected):
             yield f"legality/{v.name}"
     for enemy in state.enemies:
         for name, _ in enemy.powers:
+            if state.encounters_complete_v91 and enemy.name in encounters_v91.PROFILES and name in encounters_v91.ENEMY_POWERS:
+                continue
             if name not in ENEMY_POWERS and not (state.silent_cards_v66 and name in silent_cards.ENEMY) and not (state.late and name in late_encounters.ENEMY):
                 yield f"enemy power/{name}"
     for v in state.play:
@@ -303,6 +311,10 @@ def _enemy_change(state, slot, fn):
     if prior.hp <= 0:
         return state
     enemy = fn(prior)
+    if state.encounters_complete_v91 and enemy.hp < prior.hp:
+        if prior.spawn_hp_min:
+            return boundary(state, "unrevealed gremlin summon HP")
+        enemy = replace(enemy, hp=encounters_v91.limit_hp_loss(prior, enemy.hp))
     enemies = (*state.enemies[:slot], enemy, *state.enemies[slot + 1:])
     state = with_state(state, enemies=enemies)
     if enemy.hp < prior.hp or enemy.block < prior.block:
@@ -312,6 +324,8 @@ def _enemy_change(state, slot, fn):
 
 
 def _damage(state, slot, base, *, attacker_powers=None, gigantification=False):
+    if state.encounters_complete_v91 and attacker_powers is not None and state.enemies[slot].slow_plays < 0:
+        return boundary(state, "unwitnessed slow count")
     if state.late and attacker_powers is not None and power(state.enemies[slot].powers, "SOAR"):
         if not state.resilient_v72:
             return boundary(state, "soaring owl damage")
@@ -331,7 +345,11 @@ def _damage(state, slot, base, *, attacker_powers=None, gigantification=False):
                     scale += power(attacker_powers, "TRACKING")
                 if power(attacker_powers, "DOUBLE_DAMAGE"):
                     scale *= 2
-            value = value * weak * vulnerable * shrink * (3 if gigantification else 1) * scale // (flutter * 100)
+            value = value * weak * vulnerable * shrink * (3 if gigantification else 1) * scale
+            if state.encounters_complete_v91 and enemy.slow_plays:
+                value = value * (10 + enemy.slow_plays) // (flutter * 1000)
+            else:
+                value //= flutter * 100
         hp, block, powers = lose_hp(enemy.hp, enemy.block, enemy.powers, value)
         return replace(enemy, hp=hp, block=block, powers=powers)
     previous = state.enemies[slot]
@@ -651,6 +669,9 @@ def _card_effect(state, play):
         gigantic = power(state.powers, "GIGANTIFICATION") > 0
         if gigantic:
             state = _add_player_power(state, "GIGANTIFICATION", -1)
+        # The frozen headless host executes Neutralize via CreatureCmd.Damage,
+        # so it has no AttackCommand for Skittish's AfterAttack listener.
+        skittish_hits = {} if state.encounters_complete_v91 and name != "NEUTRALIZE" else None
         remaining_hits = hits
         while remaining_hits > 0:
             remaining_hits -= 1
@@ -660,6 +681,8 @@ def _card_effect(state, play):
             for slot in slots:
                 before = state
                 state = _damage(state, slot, damage, attacker_powers=attacker_powers, gigantification=gigantic)
+                if skittish_hits is not None:
+                    skittish_hits.setdefault(slot, state.enemies[slot].hp < before.enemies[slot].hp)
                 if (state.late and len(slots) > 1 and slot != slots[-1] and not state.enemies[slot].hp
                         and power(state.enemies[slot].powers, "CRAB_RAGE")):
                     return boundary(before, "crab rage area hit ordering")
@@ -672,7 +695,14 @@ def _card_effect(state, play):
                 if (state.late or promoted) and name == "ECHOING_SLASH" and before.enemies[slot].hp and not state.enemies[slot].hp:
                     if not state.silent_cards_v66:
                         return boundary(state, "echoing slash repeats after kill")
+                    if (state.encounters_complete_v91 and before.enemies[slot].name == "GREMLIN_MERC"
+                            and len(state.enemies) > len(before.enemies)):
+                        # Echoing Slash resolves the hittable formation again for the
+                        # repeat. The new Gremlins' HP rolls are still private.
+                        return boundary(state, "unrevealed gremlin summon HP")
                     remaining_hits += 1
+        if skittish_hits:
+            state = encounters_v91.after_card_attack(state, skittish_hits)
     if suppress:
         return _debuff(state, play.target, "WEAK", 3 + 2 * up)
     if state.silent_cards_v66:
@@ -859,6 +889,8 @@ def _after_play(state, play, afterimage):
             replace(e, play=replace(e.play, card=replace(play.card, variant=sly)))
             if e.play and e.play.card == play.card else e for e in state.queue))
 
+    if state.encounters_complete_v91:
+        state = encounters_v91.after_play(state, play)
     if state.hallway and power(state.powers, "TENDER"):
         powers = add_power(add_power(state.powers, "STRENGTH", -1), "DEXTERITY", -1)
         state = replace(state, powers=powers, tender_plays=state.tender_plays + 1)
@@ -1091,6 +1123,12 @@ def _drain(state):
                 if count and count == len(slots):
                     state = _discard_cards(state, slots)
                 elif count:
+                    if (state.encounters_complete_v91 and not state.resilient_v72
+                            and event.play.card.variant.name == "DAGGER_THROW"
+                            and any(r.name == "PEN_NIB" and not r.used for r in state.relics)):
+                        # Native Pen Nib counts the attack before play, while the
+                        # shared card queue updates its counter after the choice.
+                        return boundary(state, "pen nib before dagger throw discard")
                     state = with_state(state, prompt=Prompt(event.play.card.variant.name, slots, count, count))
             case "discard":
                 state = _discard_cards(state, event.slots)
@@ -1433,7 +1471,8 @@ def _advance(state, move):
     play = Play(card, move.target, x)
     if not state.resilient_v72 and state.late and v.name == "SHIV" and any(r.name == "HELICAL_DART" for r in state.relics):
         return boundary(state, "helical dart temporary dexterity")
-    if (not state.silent_cards_v66 and v.name in SIMPLE_CARDS and not (state.late and (power(state.powers, "DANSE_MACABRE") or
+    if (not state.encounters_complete_v91 and not state.silent_cards_v66 and v.name in SIMPLE_CARDS
+            and not (state.late and (power(state.powers, "DANSE_MACABRE") or
             (state.hallway and power(state.powers, "TENDER")) or
             any(c.variant.name == "PINPOINT" for c in state.hand) or
             any(power(e.powers, "ENRAGE") for e in state.enemies) or

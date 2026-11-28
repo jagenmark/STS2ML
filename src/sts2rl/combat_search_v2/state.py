@@ -116,6 +116,13 @@ class Enemy:
     preview_strength: int
     preview_weak: bool
     attack_delta: int = 0
+    v91_moves: tuple[str, ...] = ()
+    v91_previous: tuple[str, ...] = ()
+    slow_plays: int = 0
+    shell_damage: int = 0
+    skittish_used: bool = False
+    stolen_gold: int = 0
+    spawn_hp_min: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,7 +192,7 @@ class State:
     prompt: Prompt | None = None
     queue: tuple[Effect, ...] = ()
     boundary: Boundary | None = None
-    outcome: str = ""  # victory, dead, or completed
+    outcome: str = ""  # victory, dead, completed, or escaped
     spent: int = 0
     schema: int = SCHEMA
     floor: int = 0
@@ -217,6 +224,7 @@ class State:
     melted_slots: tuple[tuple[int, Relic], ...] = ()
     resilient_v72: bool = False
     spent_cost: float = 0.0
+    encounters_complete_v91: bool = False
 
     @property
     def hallway(self):
@@ -287,7 +295,7 @@ def _indices(rows):
 
 
 def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_v67=False, melted_relics=(),
-            resilient_v72=False):
+            resilient_v72=False, encounters_complete_v91=False):
     """Read explicit fields only, with stable local slots and unordered piles."""
     silent_cards_v66 = silent_cards_v66 or silent_cards_v67
     decision = public["decision"]
@@ -365,6 +373,11 @@ def project(public, *, late_prompts=False, silent_cards_v66=False, silent_cards_
     if silent_cards_v66:
         from .silent_cards import history_counts
         state = replace(state, silent_cards_v66=True, silent_cards_v67=silent_cards_v67, **history_counts(hand, state))
+    if encounters_complete_v91:
+        from . import encounters_v91
+
+        if any(e.name in encounters_v91.PROFILES for e in state.enemies):
+            state = encounters_v91.project(state, public, view)
     prompt_indices = ()
     if late_prompts and state.act == 2 and state.room == "Elite" and any(
             e.name.startswith("DECIMILLIPEDE_SEGMENT_") for e in enemies):

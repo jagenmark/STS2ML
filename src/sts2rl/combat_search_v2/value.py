@@ -1,5 +1,8 @@
 """Frozen Phase 1 utilities in HP-equivalent units."""
+from dataclasses import replace
+
 from .state import power
+from . import encounters_v91
 
 VICTORY = 3
 SURVIVED = 2
@@ -7,6 +10,7 @@ UNRESOLVED = 1
 DEAD = 0
 SLOTH_RETAIN_VALUE = {"DASH": 4, "PREDATOR": 4, "LEG_SWEEP": 4, "SNAKEBITE": 3, "NOXIOUS_FUMES": 5,
                       "AFTERIMAGE": 5, "MALAISE": 4, "GRAND_FINALE": 5}
+HP_PER_DAMAGE = 0.35
 
 
 def _damage_progress(enemy):
@@ -113,7 +117,13 @@ def _progress(state, power_leaf_v62=False):
             # Leaving a foe already doomed by the next poison tick is valuable.
             progress += min(enemy.hp, poison) * 0.8
             if poison < enemy.hp:
-                pressure += sum((i.damage or 0) * i.hits for i in enemy.intents)
+                if state.encounters_complete_v91 and state.outcome == "completed" and len(enemy.v91_moves) > 1:
+                    branches = tuple(encounters_v91.next_intents(state, enemy))
+                    pressure += sum(w * sum((i.damage or 0) * i.hits for i in intents) for w, intents in branches) / sum(
+                        w for w, _ in branches
+                    )
+                else:
+                    pressure += sum((i.damage or 0) * i.hits for i in enemy.intents)
             if sandpit := power(enemy.powers, "SANDPIT"):
                 deadline += 9 / sandpit
             if state.silent_cards_v66 and (strangle := power(enemy.powers, "STRANGLE")):
@@ -287,8 +297,42 @@ def _potion_penalty(state, reserve_price):
     return reserve_price * state.spent
 
 
+def _surprise_continuation(state):
+    """Price the mandatory summons with the same player and pile state."""
+    merc = next((e for e in state.enemies
+                 if e.name == "GREMLIN_MERC" and e.hp > 0 and power(e.powers, "SURPRISE")), None)
+    if merc is None:
+        return None
+    damage_left = merc.hp - _poison_damage(
+        merc, power(merc.powers, "POISON"), power(state.powers, "ACCELERANT")
+    )
+    dead = replace(merc, hp=0, block=0)
+    enemies = (*state.enemies[:merc.slot], dead, *state.enemies[merc.slot + 1:])
+    spawned = encounters_v91.death(replace(state, enemies=enemies), dead)
+    if damage_left:
+        # A player-turn knockout lets the summons spend this enemy turn stunned.
+        # A guaranteed poison knockout at enemy-side start leaves them still stunned.
+        for enemy in spawned.enemies[len(enemies):]:
+            spawned = encounters_v91.after_move(spawned, enemy)
+        spawned = encounters_v91.refresh_intents(spawned)
+    return spawned, damage_left
+
+
 def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=False, power_leaf_v62=False, value_v68=False, kaiser_scaling_v69=False, kaiser_pure_neural_v69=False):
     pot_cost = _potion_penalty(state, reserve_price)
+    ceiling = None
+    if state.encounters_complete_v91 and state.outcome == "completed":
+        continuation = _surprise_continuation(state)
+        if continuation is not None:
+            spawned, damage_left = continuation
+            _, spawned_score = leaf_value(
+                spawned, reserve_price, model, win_weight, boss_safe=boss_safe, power_leaf_v62=power_leaf_v62,
+                value_v68=value_v68, kaiser_scaling_v69=kaiser_scaling_v69,
+                kaiser_pure_neural_v69=kaiser_pure_neural_v69,
+            )
+            # The evaluator can price the extra bodies immediately. Charge only
+            # the excess optimism and value damage still needed at the ordinary rate.
+            ceiling = spawned_score - HP_PER_DAMAGE * damage_left
     if model is not None and state.outcome == "completed":
         adjustment = (
             0
@@ -299,7 +343,8 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
         value = win_probability * (state.max_hp * win_hp_fraction + win_weight)
         if state.resilient_v72:
             value += _resilient_unseen_buff_credit(state) + _act3_boss_adjustment(state, neural_scale=True)
-        return SURVIVED, round(value - pot_cost + adjustment, 8)
+        score = value - pot_cost + adjustment
+        return SURVIVED, round(min(score, ceiling) if ceiling is not None else score, 8)
     adjustment = _boss_adjustment(state, kaiser_scaling_v69=kaiser_scaling_v69) if boss_safe and state.outcome == "completed" else 0
     if state.resilient_v72 and state.outcome == "completed":
         adjustment += _act3_boss_adjustment(state, neural_scale=False)
@@ -315,8 +360,10 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
     category = {"victory": VICTORY, "completed": SURVIVED, "dead": DEAD}.get(
         state.outcome, UNRESOLVED)
     utility = state.hp - pot_cost
+    if state.outcome == "escaped":
+        return SURVIVED, utility - float(state.max_hp)
     if category != VICTORY:
-        utility += 0.35 * progress - 0.035 * pressure - deadline + persistent
+        utility += HP_PER_DAMAGE * progress - 0.035 * pressure - deadline + persistent
         if category == SURVIVED:
             if value_v68:
                 retain_bonus = sum(
@@ -326,7 +373,8 @@ def leaf_value(state, reserve_price, model=None, win_weight=0.0, *, boss_safe=Fa
                 utility += 0.35 * state.block + retain_bonus + _carryover_debuffs(state)
             else:
                 utility += 0.35 * state.block + 0.22 * len(state.hand)
-    return category, round(utility + adjustment, 8)
+    score = utility + adjustment
+    return category, round(min(score, ceiling) if ceiling is not None else score, 8)
 
 
 def interim(state, reserve_price, *, boss_safe=False, power_leaf_v62=False, value_v68=False, kaiser_scaling_v69=False):
