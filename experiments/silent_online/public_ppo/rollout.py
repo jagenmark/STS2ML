@@ -13,13 +13,20 @@ from numeric import candidate
 from history import PublicHistory
 from pathlib import Path
 import numeric
-from settings import OUTPUT as here
+from settings import OUTPUT as here, PATCH_RUNTIME
 
 manifest = json.loads((here.parent / "csv44dev-v92-certification/frozen-manifest.json").read_text())
 certified_host = Path(manifest["native_host"])
 
-host = build()
 root = next(p.parent for p in certified_host.parents if p.name == "artifacts")
+PATCH_ASSEMBLY = "0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4"
+if PATCH_RUNTIME:
+    if numeric.SCHEMA != 10:
+        raise ValueError("The v0.114.0 runtime requires schema 10")
+    host = PATCH_RUNTIME / "src/Sts2Headless/bin/Curriculum/net9.0/Sts2Headless.dll"
+    patch_root = PATCH_RUNTIME / "client"
+else:
+    host = build()
 
 sys.path.insert(0, str(source()))
 
@@ -52,10 +59,14 @@ class PrivateSession(native.NativeSession):
 
 class Rollout:
     def __init__(self, path, reference=False, host_path=host):
-        asset_root = here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root
+        patched = PATCH_RUNTIME is not None and Path(host_path).resolve() == host
+        asset_root = (patch_root if patched else
+                      here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root)
         self._game = (native.NativeSession if reference else PrivateSession)(
             asset_root, path, host_path=host_path
         )
+        if patched:
+            self._game.identity["assembly_version"] = PATCH_ASSEMBLY
         self._game.trace.close()
         self._game.trace = None
         self._pending = None

@@ -4,7 +4,9 @@ import os
 
 import numpy as np
 
-from schema10_features import FIELDS, ID_VERSION, MODEL_IDS, ROLE_IDS, collate
+from schema10_features import (
+    BASE_ROLE_NAMES, BASE_VOCAB, FIELDS, ID_VERSION, MODEL_IDS, ROLE_IDS, collate,
+)
 
 DEFAULT_LAYERS = 3
 
@@ -45,6 +47,36 @@ def shapes(width, layers=DEFAULT_LAYERS):
         })
     result.update(final_scale=(width,), final_bias=(width,))
     return result
+
+
+def ema_warm_start(checkpoint, width, heads, layers, *, seed):
+    """Load EMA parameters for a fresh run, retaining the original embedding prefix."""
+    if (int(checkpoint["schema"]) != 10 or int(checkpoint["ema_steps"]) <= 0
+            or tuple(int(checkpoint[k]) for k in ("width", "heads", "layers")) != (width, heads, layers)):
+        raise ValueError("EMA warm start requires a compatible trained schema 10 checkpoint")
+    expected = shapes(width, layers)
+    version = int(checkpoint["id_version"])
+    source_shapes = expected.copy()
+    if version != ID_VERSION:
+        if version != BASE_VOCAB["version"] or ID_VERSION <= version:
+            raise ValueError("Unsupported schema 10 warm-start ID version")
+        for key, prefix, registry in (("role", BASE_ROLE_NAMES, ROLE_IDS),
+                                      ("identity", BASE_VOCAB["models"], MODEL_IDS)):
+            if any(registry.get(name) != i for i, name in enumerate(prefix, 1)):
+                raise ValueError(f"Schema 10 {key} rows are not append-only")
+            source_shapes[key] = (len(prefix) + 1, width)
+
+    weights = dict(schema=np.array(10), **metadata(width, heads, layers))
+    rng = np.random.default_rng(seed)
+    for key, shape in expected.items():
+        value = checkpoint[f"ema__{key}"]
+        if value.shape != source_shapes[key] or value.dtype != np.float32 or not np.isfinite(value).all():
+            raise ValueError(f"Invalid EMA warm-start tensor {key}")
+        if value.shape != shape:
+            appended = rng.normal(0.0, 0.02, (shape[0] - value.shape[0], width)).astype(np.float32)
+            value = np.concatenate((value, appended), axis=0)
+        weights[key] = value
+    return weights
 
 
 def norm(x, scale, bias):

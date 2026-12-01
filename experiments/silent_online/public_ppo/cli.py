@@ -21,6 +21,9 @@ def main():
     parser.add_argument("--eval-workers", type=int, default=1)
     parser.add_argument("--train-seed", type=int)
     parser.add_argument("--checkpoint-every", type=int, default=128)
+    parser.add_argument("--warm-start-ema", type=Path)
+    parser.add_argument("--patch-runtime", type=Path)
+    parser.add_argument("--recycle-every", type=int, default=0)
     parser.add_argument("--legacy-schema", choices=("base", "visible", "control"))
     args = parser.parse_args()
     if args.eval_seeds < int(bool(args.evaluate)) or args.generations < 1 or args.resume < 0:
@@ -45,6 +48,12 @@ def main():
         os.environ["PUBLIC_TRAIN_SEED"] = str(args.train_seed)
     if args.checkpoint_every < 1:
         parser.error("--checkpoint-every must be positive")
+    if args.recycle_every < 0 or (args.recycle_every and args.evaluate):
+        parser.error("--recycle-every requires training and a nonnegative interval")
+    if args.warm_start_ema and (args.resume or args.evaluate):
+        parser.error("--warm-start-ema starts a new training run")
+    if args.patch_runtime:
+        os.environ["PUBLIC_PATCH_RUNTIME"] = str(args.patch_runtime.resolve())
     os.environ["PUBLIC_GENERATIONS"] = str(args.generations)
     os.environ["PUBLIC_EVAL_SEEDS"] = str(args.eval_seeds)
     if args.schema is not None:
@@ -52,9 +61,9 @@ def main():
     for key in ("width", "heads"):
         if (value := getattr(args, key)) is not None:
             os.environ[f"PUBLIC_MODEL_{key.upper()}"] = str(value)
-    if (args.evaluate and not args.legacy_schema) or args.resume:
+    if (args.evaluate and not args.legacy_schema) or args.resume or args.warm_start_ema:
         import numpy as np
-        with np.load(args.evaluate or args.output / f"v{args.resume:03d}.npz") as w:
+        with np.load(args.warm_start_ema or args.evaluate or args.output / f"v{args.resume:03d}.npz") as w:
             version = int(w.get("schema", 0))
             if version == 10:
                 for key in ("width", "heads"):
@@ -64,6 +73,8 @@ def main():
                     os.environ[f"PUBLIC_MODEL_{key.upper()}"] = str(written)
         if version not in (7, 8, 9, 10):
             parser.error("Unknown checkpoint schema")
+        if args.warm_start_ema and version != 10:
+            parser.error("--warm-start-ema requires a schema 10 checkpoint")
         if args.schema not in (None, version):
             parser.error("--schema does not match the checkpoint")
         os.environ["PUBLIC_MODEL_SCHEMA"] = str(version)
@@ -74,7 +85,8 @@ def main():
     else:
         from ppo_timed import run
 
-        run(args.output.resolve(), resume=args.resume, checkpoint_every=args.checkpoint_every)
+        run(args.output.resolve(), resume=args.resume, checkpoint_every=args.checkpoint_every,
+            warm_start_ema=args.warm_start_ema, recycle_every=args.recycle_every)
 
 
 def evaluate(args):

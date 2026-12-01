@@ -98,7 +98,11 @@ class CreditTests(unittest.TestCase):
 
 class FormatTests(unittest.TestCase):
     def test_exact_vocabulary(self):
-        audit_path = REPO / "artifacts/public-ppo-schema10-verify/model-catalog.json"
+        from settings import PATCH_RUNTIME
+        from schema10_features import BASE_ROLE_NAMES, BASE_VOCAB, model_id
+
+        audit_path = (PATCH_RUNTIME.parent / "catalog-v0114.json" if PATCH_RUNTIME else
+                      REPO / "artifacts/public-ppo-schema10-verify/model-catalog.json")
         audit = json.loads(audit_path.read_bytes())
         from public_odds import WIKI
 
@@ -107,9 +111,16 @@ class FormatTests(unittest.TestCase):
             ("encounters", "ENCOUNTER"), ("events", "EVENT"), ("monsters", "MONSTER")
         ) for i in WIKI[key]}
         expected = {"MONSTER.UNKNOWN"} | wiki | {model for family in audit["catalog"].values() for model in family}
-        self.assertEqual(set(MODEL_IDS), expected)
+        if PATCH_RUNTIME:
+            self.assertEqual(set(MODEL_IDS), expected | set(BASE_VOCAB["models"]))
+            self.assertEqual(list(MODEL_IDS)[:len(BASE_VOCAB["models"])], BASE_VOCAB["models"])
+            self.assertEqual(tuple(ROLE_IDS)[:len(BASE_ROLE_NAMES)], BASE_ROLE_NAMES)
+        else:
+            self.assertEqual(set(MODEL_IDS), expected)
         self.assertEqual(len(MODEL_IDS), len(set(MODEL_IDS.values())))
         self.assertEqual(len(ROLE_IDS), len(set(ROLE_IDS.values())))
+        for family in audit["catalog"].values():
+            self.assertTrue(all(model_id({"id": name}) == MODEL_IDS[name] > 0 for name in family))
         for left, right in (
             ("combat_state/enemies/intents", "combat_state/player/name"),
             ("combat_state/draw_pile", "max_select"), ("bound/relic", "prompt"),
@@ -244,7 +255,7 @@ class FormatTests(unittest.TestCase):
 
 
 class LearnerTests(unittest.TestCase):
-    def test_numpy_rocm_logp_and_values_both_widths(self):
+    def test_numpy_rocm_logp_and_values(self):
         import torch
         from service import Net, weights
 
@@ -257,7 +268,7 @@ class LearnerTests(unittest.TestCase):
         choices = [action("select_card_reward", card_index=0), action("skip_card_reward")]
         rows = [encode_fields(state, actions), encode_fields(macro, choices),
                 encode_fields(state, actions[-1:])]
-        for width in (64, 96):
+        for width in (64, 96, 128):
             with self.subTest(width=width), torch.no_grad():
                 net = Net(width, 4).cuda()
                 inputs = tuple(torch.as_tensor(item, device="cuda") for item in collate(rows))
@@ -269,6 +280,30 @@ class LearnerTests(unittest.TestCase):
                 err = max(np.abs(lp - np_lp).max(), np.abs(value.cpu().numpy() - np_value).max(),
                           np.abs(continuation.cpu().numpy() - np_continuation).max())
                 self.assertLess(err, 1e-4)
+
+    def test_warm_start_ema_preserves_prefix_and_rejects_bad_shapes(self):
+        from schema10_features import BASE_ROLE_NAMES, BASE_VOCAB, ID_VERSION
+        from schema10_model import ema_warm_start, shapes
+
+        expected = shapes(128)
+        original = {**expected, "role": (len(BASE_ROLE_NAMES) + 1, 128),
+                    "identity": (len(BASE_VOCAB["models"]) + 1, 128)}
+        checkpoint = dict(schema=10, id_version=BASE_VOCAB["version"], width=128, heads=4, layers=3,
+                          ema_steps=24, **{f"ema__{k}": np.full(shape, 0.125, dtype=np.float32)
+                                         for k, shape in original.items()})
+        checkpoint["identity"] = np.zeros(original["identity"], dtype=np.float32)
+        warm = ema_warm_start(checkpoint, 128, 4, 3, seed=31129)
+        self.assertEqual(int(warm["id_version"]), ID_VERSION)
+        for key, shape in expected.items():
+            self.assertEqual(warm[key].shape, shape)
+            np.testing.assert_array_equal(warm[key][:original[key][0]], checkpoint[f"ema__{key}"])
+            if shape != original[key]:
+                appended = warm[key][original[key][0]:]
+                self.assertGreater(float(np.max(np.abs(appended))), 0)
+                self.assertLess(float(np.max(np.abs(appended))), 0.12)
+        checkpoint["ema__role"] = checkpoint["ema__role"][1:]
+        with self.assertRaisesRegex(ValueError, "Invalid EMA warm-start tensor role"):
+            ema_warm_start(checkpoint, 128, 4, 3, seed=31129)
 
     def test_ema_does_not_change_raw_and_resumes(self):
         import torch
@@ -420,6 +455,13 @@ class ArchivedEffectTests(unittest.TestCase):
 def live_evidence():
     from ppo_timed import original_fields
     from rollout import Rollout
+    from settings import PATCH_RUNTIME
+
+    if PATCH_RUNTIME:
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work)
+            return {**live_sly_and_potion(path / "sly"), **live_gamble_and_outmaneuver(path),
+                    **live_patch_rooms(path)}
 
     trials = {
         "CSV41DEV_DEFAULT_0206": {
@@ -490,6 +532,47 @@ def live_evidence():
                 game.close()
         results.update(live_sly_and_potion(Path(work) / "sly"))
         results.update(live_gamble_and_outmaneuver(Path(work)))
+    return results
+
+
+def live_patch_rooms(work):
+    from rollout import Rollout
+    from macro import MacroMemory
+
+    results = {}
+    for kind, requested in (("shop", ("buy_card", "buy_relic", "buy_potion", "remove_card")),
+                            ("event", ("choose_option",))):
+        game = Rollout(work / kind)
+        try:
+            game.reset("PATCH114_CONTRACT")
+            game._game._request(dict(cmd="set_player", gold=1000))
+            room = dict(cmd="enter_room", type=kind)
+            if kind == "event":
+                room["event"] = "CRYSTAL_SPHERE"
+            game._state, fingerprint = game._game._request_observation(room)
+            game._game._install_observation(game._state, fingerprint)
+            game.macro = MacroMemory(game._state)
+            if kind == "event":
+                assert game._state["event_id"] == "EVENT.CRYSTAL_SPHERE"
+            else:
+                for category, family in (("cards", "CARD"), ("potions", "POTION"), ("relics", "RELIC")):
+                    assert all(item["id"].startswith(family + ".") and item["id"] in MODEL_IDS
+                               for item in game._state[category] if item["is_stocked"])
+            for expected in requested:
+                ticket, _ = game.features()
+                index = next(i for i, a in enumerate(game._pending[1]) if a.kind == expected)
+                gold = game._state["player"]["gold"]
+                command, _ = game.step(ticket, index)
+                if expected == "remove_card":
+                    assert game.phase == "card_select"
+                    ticket, _ = game.features()
+                    selection = next(i for i, a in enumerate(game._pending[1]) if a.kind == "select_cards")
+                    game.step(ticket, selection)
+                assert game._state["player"]["gold"] < gold
+                results[expected] = dict(command=json.loads(command), phase=game.phase,
+                                         gold_spent=gold - game._state["player"]["gold"])
+        finally:
+            game.close()
     return results
 
 

@@ -1,0 +1,404 @@
+diff --git a/src/GodotStubs/Math.cs b/src/GodotStubs/Math.cs
+index e1be94d..9d2452a 100644
+--- a/src/GodotStubs/Math.cs
++++ b/src/GodotStubs/Math.cs
+@@ -49,6 +49,7 @@ public struct Vector2I
+     public int Y;
+     public Vector2I(int x, int y) { X = x; Y = y; }
+     public static Vector2I Zero { get; } = new(0, 0);
++    public static Vector2I One { get; } = new(1, 1);
+     public static implicit operator Vector2(Vector2I v) => new(v.X, v.Y);
+ }
+ 
+diff --git a/src/Sts2Headless/PresentationFix.cs b/src/Sts2Headless/PresentationFix.cs
+index aefaf45..76d7b06 100644
+--- a/src/Sts2Headless/PresentationFix.cs
++++ b/src/Sts2Headless/PresentationFix.cs
+@@ -3,6 +3,7 @@ using System.Reflection;
+ using System.Reflection.Emit;
+ using HarmonyLib;
+ using MegaCrit.Sts2.Core.Audio.Debug;
++using MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent;
+ using MegaCrit.Sts2.Core.Models.Events;
+ using MegaCrit.Sts2.Core.Nodes;
+ using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+@@ -22,9 +23,32 @@ public static class PresentationFix
+             var moveNext = stateMachine.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic)!;
+             harmony.Patch(moveNext, transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(RemovePresentation)));
+         }
++        harmony.Patch(AccessTools.Method(typeof(CrystalSphereMinigame), nameof(CrystalSphereMinigame.PlayMinigame)),
++            prefix: new HarmonyMethod(typeof(PresentationFix), nameof(PlayCrystalSphereWithoutScreen)));
+         _installed = true;
+     }
+ 
++    private static bool PlayCrystalSphereWithoutScreen(CrystalSphereMinigame __instance, ref Task __result)
++    {
++        __result = PlayCrystalSphere(__instance);
++        return false;
++    }
++
++    private static async Task PlayCrystalSphere(CrystalSphereMinigame game)
++    {
++        // Fixed public choice for the unmodelled board. Native clicks spend divinations,
++        // reveal cells and award items without exposing hidden contents to the policy.
++        game.SetTool(CrystalSphereMinigame.CrystalSphereToolType.Small);
++        foreach (var cell in game.cells)
++        {
++            if (game.IsFinished) break;
++            if (cell.IsHidden) await game.CellClicked(cell);
++        }
++        var complete = AccessTools.MethodDelegate<Func<CrystalSphereMinigame, Task>>(
++            AccessTools.Method(typeof(CrystalSphereMinigame), "CompleteMinigame"));
++        await complete(game);
++    }
++
+     private static int SkipDebugAudio(NDebugAudioManager? manager, string path, float volume, PitchVariance pitch) => 0;
+     private static void SkipStopAudio(NDebugAudioManager? manager, int handle, float fade) { }
+     private static void SkipRumble(NGame? game, ShakeStrength strength, ShakeDuration duration, RumbleStyle style) { }
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index b53443d..2112fe1 100644
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -231,7 +231,9 @@ public partial class RunSimulator
+     private IReadOnlyList<IReadOnlyList<CardModel>>? _pendingBundles;
+     private TaskCompletionSource<IEnumerable<CardModel>>? _pendingBundleTcs;
+ 
+-    public Dictionary<string, object?> StartRun(string character, int ascension = 0, string? seed = null, string lang = "en")
++    private string _actList = "default";
++
++    public Dictionary<string, object?> StartRun(string character, int ascension = 0, string? seed = null, string lang = "en", string actList = "default")
+     {
+         try
+         {
+@@ -243,11 +245,16 @@ public partial class RunSimulator
+                 return Error($"Unknown character: {character}");
+ 
+             var seedStr = seed ?? "headless_" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
++            _actList = actList;
++            var acts = actList == "seeded"
++                ? ActModel.GetRandomList(new RunRngSet(seedStr).UpFront, UnlockState.all, false).ToList()
++                : null;
+             Log($"Creating RunState with seed={seedStr}");
+ 
+             // Use CreateForTest which properly handles mutable copies internally
+             _runState = RunState.CreateForTest(
+                 players: new[] { player },
++                acts: acts,
+                 ascensionLevel: ascension,
+                 seed: seedStr
+             );
+@@ -282,7 +289,7 @@ public partial class RunSimulator
+             Log("Entered Act 0");
+ 
+             // Register card selector for cards that need player choice
+-            _headlessSelectorScope = CardSelectCmd.UseSelector(_cardSelector);
++            _headlessSelectorScope = CardSelectorStack.SetTestSelector(_cardSelector);
+             LocPatches._bundleSimRef = this;
+ 
+             // Now we should be at the map — detect decision point
+@@ -535,7 +542,7 @@ public partial class RunSimulator
+ 
+             CombatManager.Instance.TurnStarted += OnHeadlessTurn;
+             CombatManager.Instance.CombatEnded += OnHeadlessCombatEnd;
+-            _headlessSelectorScope = CardSelectCmd.UseSelector(_cardSelector);
++            _headlessSelectorScope = CardSelectorStack.SetTestSelector(_cardSelector);
+             LocPatches._bundleSimRef = this;
+ 
+             var savedRoom = _runState.CurrentRoom;
+@@ -1205,8 +1212,8 @@ public partial class RunSimulator
+             return Error("buy_card requires 'card_index'");
+ 
+         var idx = Convert.ToInt32(args["card_index"]);
+-        var allEntries = merchantRoom.GetLocalInventory().CharacterCardEntries
+-            .Concat(merchantRoom.GetLocalInventory().ColorlessCardEntries).ToList();
++        var inv = RunManager.Instance.MerchantSynchronizer.GetLocalInventory();
++        var allEntries = inv.CharacterCardEntries.Concat(inv.ColorlessCardEntries).ToList();
+         if (idx < 0 || idx >= allEntries.Count)
+             return Error($"Invalid card index {idx}");
+ 
+@@ -1216,7 +1223,8 @@ public partial class RunSimulator
+ 
+         try
+         {
+-            entry.OnTryPurchaseWrapper(merchantRoom.GetLocalInventory()).GetAwaiter().GetResult();
++            if (!RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry).GetAwaiter().GetResult())
++                return Error("Card purchase failed");
+             _syncCtx.Pump();
+             Log($"Bought card: {entry.CreationResult?.Card?.GetType().Name ?? "?"} for {entry.Cost}g");
+         }
+@@ -1233,13 +1241,14 @@ public partial class RunSimulator
+             return Error("buy_relic requires 'relic_index'");
+ 
+         var idx = Convert.ToInt32(args["relic_index"]);
+-        var entries = merchantRoom.GetLocalInventory().RelicEntries;
++        var inv = RunManager.Instance.MerchantSynchronizer.GetLocalInventory();
++        var entries = inv.RelicEntries;
+         if (idx < 0 || idx >= entries.Count) return Error($"Invalid relic index {idx}");
+ 
+         var entry = entries[idx];
+         if (!entry.IsStocked) return Error("Relic already purchased");
+         if (player.Gold < entry.Cost) return Error("Not enough gold");
+-        var purchasedRelic = entry.Model.GetType().Name;
++        var purchasedRelic = entry.Model!.Id.Entry;
+         var purchaseCost = entry.Cost;
+ 
+         try
+@@ -1248,8 +1257,7 @@ public partial class RunSimulator
+             // Adroit, #80). Run the purchase on a background task and yield as soon as a
+             // pending selection appears so the caller can resolve it; the background task
+             // continues once the selector's TCS is fed by select_cards.
+-            var inv = merchantRoom.GetLocalInventory();
+-            var task = Task.Run(() => entry.OnTryPurchaseWrapper(inv));
++            var task = Task.Run(() => RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry));
+             for (int i = 0; i < 100; i++)
+             {
+                 _syncCtx.Pump();
+@@ -1264,7 +1272,7 @@ public partial class RunSimulator
+                 return DetectDecisionPoint();
+             }
+             if (!task.IsCompleted && !task.Wait(2000)) return Error("Relic purchase timed out");
+-            task.GetAwaiter().GetResult();
++            if (!task.GetAwaiter().GetResult()) return Error("Relic purchase failed");
+             _syncCtx.Pump();
+             // Successful purchase clears entry.Model; retain the pre-purchase label.
+             Log($"Bought relic: {purchasedRelic} for {purchaseCost}g");
+@@ -1282,18 +1290,20 @@ public partial class RunSimulator
+             return Error("buy_potion requires 'potion_index'");
+ 
+         var idx = Convert.ToInt32(args["potion_index"]);
+-        var entries = merchantRoom.GetLocalInventory().PotionEntries;
++        var inv = RunManager.Instance.MerchantSynchronizer.GetLocalInventory();
++        var entries = inv.PotionEntries;
+         if (idx < 0 || idx >= entries.Count) return Error($"Invalid potion index {idx}");
+ 
+         var entry = entries[idx];
+         if (!entry.IsStocked) return Error("Potion already purchased");
+         if (player.Gold < entry.Cost) return Error("Not enough gold");
+-        var purchasedPotion = entry.Model.GetType().Name;
++        var purchasedPotion = entry.Model!.Id.Entry;
+         var potionCost = entry.Cost;
+ 
+         try
+         {
+-            entry.OnTryPurchaseWrapper(merchantRoom.GetLocalInventory()).GetAwaiter().GetResult();
++            if (!RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry).GetAwaiter().GetResult())
++                return Error("Potion purchase failed");
+             _syncCtx.Pump();
+             Log($"Bought potion: {purchasedPotion} for {potionCost}g");
+         }
+@@ -1310,14 +1320,15 @@ public partial class RunSimulator
+         if (_runState?.CurrentRoom is not MerchantRoom merchantRoom)
+             return Error("Not in a shop");
+ 
+-        var removal = merchantRoom.GetLocalInventory().CardRemovalEntry;
++        var inv = RunManager.Instance.MerchantSynchronizer.GetLocalInventory();
++        var removal = inv.CardRemovalEntry;
+         if (removal == null) return Error("No card removal available");
+         if (player.Gold < removal.Cost) return Error("Not enough gold");
+ 
+         try
+         {
+             // Run on background thread so card selection can pause (same pattern as event options)
+-            var task = Task.Run(() => removal.OnTryPurchaseWrapper(merchantRoom.GetLocalInventory()));
++            var task = Task.Run(() => RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(removal));
+             for (int i = 0; i < 100; i++)
+             {
+                 _syncCtx.Pump();
+@@ -1596,7 +1607,7 @@ public partial class RunSimulator
+     private Dictionary<string, object?> DoLeaveRoom(Player player)
+     {
+         Log("Leaving room");
+-        try { RunManager.Instance.ProceedFromTerminalRewardsScreen().GetAwaiter().GetResult(); }
++        try { RunManager.Instance.ProceedFromTerminalRewardsScreen(); }
+         catch { }
+         _syncCtx.Pump();
+         WaitForActionExecutor();
+@@ -1670,7 +1681,7 @@ public partial class RunSimulator
+             }
+         }
+ 
+-        RunManager.Instance.ProceedFromTerminalRewardsScreen().GetAwaiter().GetResult();
++        RunManager.Instance.ProceedFromTerminalRewardsScreen();
+         WaitForActionExecutor();
+         return DetectDecisionPoint();
+     }
+@@ -2174,18 +2185,20 @@ public partial class RunSimulator
+                 catch { }
+ 
+                 // Enemy powers
+-                var ePowers = e.Powers?.Select(pw => new Dictionary<string, object?>
++                var ePowers = e.Powers?.Where(pw => pw.IsVisible).Select(pw => new Dictionary<string, object?>
+                 {
+                     ["id"] = pw.Id.ToString(),
+                     ["name"] = _loc.Power(pw.Id.Entry),
+                     ["description"] = _loc.Bilingual("powers", pw.Id.Entry + ".description"),
+                     ["amount"] = pw.Amount,
++                    ["visible"] = true,
++                    ["display_amount"] = pw.DisplayAmount,
+                 }).ToList();
+ 
+                 return new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
+-                    ["id"] = e.Monster?.Id.ToString() ?? "MONSTER.UNKNOWN",
++                    ["id"] = e.Monster?.Id.ToString() ?? throw new InvalidOperationException("Enemy has no ModelDb ID"),
+                     ["name"] = _loc.Monster(e.Monster?.Id.Entry ?? "UNKNOWN"),
+                     ["hp"] = e.CurrentHp,
+                     ["max_hp"] = e.MaxHp,
+@@ -2197,12 +2210,14 @@ public partial class RunSimulator
+             }).ToList() ?? new();
+ 
+         // Player powers/buffs
+-        var playerPowers = player.Creature?.Powers?.Select(pw => new Dictionary<string, object?>
++        var playerPowers = player.Creature?.Powers?.Where(pw => pw.IsVisible).Select(pw => new Dictionary<string, object?>
+         {
+             ["id"] = pw.Id.ToString(),
+             ["name"] = _loc.Power(pw.Id.Entry),
+             ["description"] = _loc.Bilingual("powers", pw.Id.Entry + ".description"),
+             ["amount"] = pw.Amount,
++            ["visible"] = true,
++            ["display_amount"] = pw.DisplayAmount,
+         }).ToList();
+ 
+         var result = new Dictionary<string, object?>
+@@ -2398,7 +2413,7 @@ public partial class RunSimulator
+     {
+         try
+         {
+-            RunManager.Instance.ProceedFromTerminalRewardsScreen().GetAwaiter().GetResult();
++            RunManager.Instance.ProceedFromTerminalRewardsScreen();
+             _syncCtx.Pump();
+         }
+         catch { }
+@@ -2421,7 +2436,7 @@ public partial class RunSimulator
+             Log($"Event {localEvent?.GetType().Name ?? "null"} finished, proceeding");
+             try
+             {
+-                RunManager.Instance.ProceedFromTerminalRewardsScreen().GetAwaiter().GetResult();
++                RunManager.Instance.ProceedFromTerminalRewardsScreen();
+                 _syncCtx.Pump();
+             }
+             catch { }
+@@ -2573,6 +2588,7 @@ public partial class RunSimulator
+             ["type"] = "decision",
+             ["decision"] = "event_choice",
+             ["context"] = RunContext(),
++            ["event_id"] = localEvent.Id?.ToString() ?? throw new InvalidOperationException("Event has no ModelDb ID"),
+             ["event_name"] = eventName,
+             ["description"] = eventDesc,
+             ["options"] = options,
+@@ -2613,7 +2629,7 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> ShopState(MerchantRoom merchantRoom, Player player)
+     {
+-        var inv = merchantRoom.GetLocalInventory();
++        var inv = RunManager.Instance.MerchantSynchronizer.GetLocalInventory();
+         if (inv == null) { ForceToMap(); return MapSelectState(); }
+ 
+         var cards = inv.CharacterCardEntries.Concat(inv.ColorlessCardEntries)
+@@ -2646,6 +2662,7 @@ public partial class RunSimulator
+                 return new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
++                    ["id"] = card?.Id.ToString(),
+                     ["name"] = _loc.Card(entry),
+                     ["type"] = card?.Type.ToString() ?? "?",
+                     ["rarity"] = card?.Rarity.ToString() ?? "?",
+@@ -2663,6 +2680,7 @@ public partial class RunSimulator
+         var relics = inv.RelicEntries.Select((e, i) => new Dictionary<string, object?>
+         {
+             ["index"] = i,
++            ["id"] = e.Model?.Id.ToString(),
+             ["name"] = _loc.Relic(e.Model?.Id.Entry ?? "?"),
+             ["description"] = _loc.Bilingual("relics", (e.Model?.Id.Entry ?? "?") + ".description"),
+             ["cost"] = e.Cost,
+@@ -2672,13 +2690,15 @@ public partial class RunSimulator
+         var potions = inv.PotionEntries.Select((e, i) => new Dictionary<string, object?>
+         {
+             ["index"] = i,
++            ["id"] = e.Model?.Id.ToString(),
+             ["name"] = _loc.Potion(e.Model?.Id.Entry ?? "?"),
+             ["description"] = _loc.Bilingual("potions", (e.Model?.Id.Entry ?? "?") + ".description"),
+             ["cost"] = e.Cost,
+             ["is_stocked"] = e.IsStocked,
++            ["can_procure"] = player.HasOpenPotionSlots,
+         }).ToList();
+ 
+-        var removal = merchantRoom.GetLocalInventory().CardRemovalEntry;
++        var removal = inv.CardRemovalEntry;
+ 
+         return new Dictionary<string, object?>
+         {
+@@ -2689,6 +2709,7 @@ public partial class RunSimulator
+             ["relics"] = relics,
+             ["potions"] = potions,
+             ["card_removal_cost"] = removal?.Cost,
++            ["card_removal_available"] = removal?.IsStocked ?? false,
+             ["player"] = PlayerSummary(player),
+         };
+     }
+@@ -2717,7 +2738,7 @@ public partial class RunSimulator
+                 // results, then grant them ourselves after the pick resolves (granting inside the
+                 // event — mid action-execution — risks re-entrancy).
+                 List<MegaCrit.Sts2.Core.Entities.TreasureRelicPicking.RelicPickingResult>? awarded = null;
+-                Action<List<MegaCrit.Sts2.Core.Entities.TreasureRelicPicking.RelicPickingResult>> capture = r => awarded = r;
++                Action<List<MegaCrit.Sts2.Core.Entities.TreasureRelicPicking.RelicPickingResult>, bool> capture = (r, _) => awarded = r;
+                 relicSync.RelicsAwarded += capture;
+                 try
+                 {
+@@ -2934,6 +2955,7 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> PlayerSummary(Player player)
+     {
++        var potionIndex = 0;
+         return new Dictionary<string, object?>
+         {
+             ["name"] = _loc.Bilingual("characters", (player.Character?.Id.Entry ?? "IRONCLAD") + ".title"),
+@@ -2942,6 +2964,7 @@ public partial class RunSimulator
+             ["block"] = player.Creature?.Block ?? 0,
+             ["gold"] = player.Gold,
+             ["relics"] = player.Relics?.Select(PublicRelic).ToList(),
++            ["potion_slots"] = player.PotionSlots.Select(p => p == null ? -1 : potionIndex++).ToArray(),
+             ["potions"] = player.Potions?.Select((p, i) =>
+             {
+                 if (p == null) return null;
+diff --git a/src/Sts2Headless/TrainingSupport.cs b/src/Sts2Headless/TrainingSupport.cs
+index 8bdeb95..28ae266 100644
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -3,6 +3,7 @@ using System.Text.Json;
+ using System.Reflection;
+ using MegaCrit.Sts2.Core.Combat;
+ using MegaCrit.Sts2.Core.Entities.Rngs;
++using MegaCrit.Sts2.Core.Extensions;
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Random;
+ using MegaCrit.Sts2.Core.Rooms;
+@@ -31,6 +32,7 @@ public partial class RunSimulator
+     {
+         if (_runState == null || result.GetValueOrDefault("type") as string == "error") return;
+         result["in_combat"] = CombatManager.Instance.IsInProgress;
++        if (_actList == "seeded") result["act_list"] = _actList;
+         if (result.GetValueOrDefault("decision") as string is "card_select" or "card_reward" or "bundle_select")
+         {
+             result["prompt"] = _cardSelector.PendingPrompt;
+@@ -94,7 +96,9 @@ public partial class RunSimulator
+             return Error("Qualified training ascensions are 7, 8 and 10");
+         if (request.TryGetProperty("encounter", out _) && ascension != 10)
+             return Error("Starter fixture requires ascension 10");
+-        var result = StartRun("Silent", ascension, request.GetProperty("seed").GetString(), "en");
++        var actList = request.TryGetProperty("act_list", out var requestedList) ? requestedList.GetString() : "default";
++        if (actList is not ("default" or "seeded")) return Error("Unknown act list");
++        var result = StartRun("Silent", ascension, request.GetProperty("seed").GetString(), "en", actList);
+         if (result.GetValueOrDefault("type") as string == "error") return result;
+         if (request.TryGetProperty("encounter", out var encounter))
+         {
+@@ -158,7 +162,7 @@ public partial class RunSimulator
+         var pile = GetBackingList<CardModel>(pcs.DrawPile, "_cards")!;
+         var ordered = pile.OrderBy(c => JsonSerializer.Serialize(PublicPile(new[] { c })),
+             StringComparer.Ordinal).ToList();
+-        master.Shuffle(ordered);
++        ordered.UnstableShuffle(master);
+         pile.Clear();
+         pile.AddRange(ordered);
+         // Reset existing objects, rather than replacing them: cached references

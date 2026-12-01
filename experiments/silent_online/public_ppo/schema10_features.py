@@ -12,10 +12,18 @@ import numpy as np
 from entity import code
 from numeric import wire
 from schema10_effects import Effects, entry, sly, upgrades
+from settings import PATCH_RUNTIME
 
 
 VOCAB_FILE = Path(__file__).with_name("schema10_ids.json")
-VOCAB = json.loads(VOCAB_FILE.read_bytes())
+BASE_VOCAB = json.loads(VOCAB_FILE.read_bytes())
+PATCH_VOCAB = json.loads(VOCAB_FILE.with_name("schema10_ids_v0114.json").read_bytes()) if PATCH_RUNTIME else None
+if PATCH_VOCAB and PATCH_VOCAB["base_version"] != BASE_VOCAB["version"]:
+    raise ValueError("Schema 10 patch vocabulary requires its original base version")
+VOCAB = BASE_VOCAB if PATCH_VOCAB is None else {
+    **BASE_VOCAB, "version": PATCH_VOCAB["version"], "game_sha256": PATCH_VOCAB["game_sha256"],
+    "models": [*BASE_VOCAB["models"], *PATCH_VOCAB["append_models"]],
+}
 ID_VERSION = VOCAB["version"]
 HISTORY_LIMIT = 16
 PHASES = ("combat_play", "card_select", "card_reward", "map_select", "shop",
@@ -39,11 +47,12 @@ def registry(labels):
 
 
 # The row order is frozen. A different ordering requires a new ID version.
-ROLE_IDS = registry(tuple(dict.fromkeys((*VOCAB["audit_roles"], *ROLES))) + tuple(
+BASE_ROLE_NAMES = tuple(dict.fromkeys((*BASE_VOCAB["audit_roles"], *ROLES))) + tuple(
     f"{use}/{name}" for use, names in (
         ("phase", PHASES), ("action", VOCAB["actions"]), ("history", VOCAB["actions"]),
     ) for name in names
-))
+)
+ROLE_IDS = registry(BASE_ROLE_NAMES + tuple(PATCH_VOCAB["append_roles"] if PATCH_VOCAB else ()))
 MODEL_IDS = registry(VOCAB["models"])
 
 TYPED = tuple(dict.fromkeys("""
@@ -293,6 +302,8 @@ def board_groups(state, routes):
     options = [opt for key in ("options", "choices", "bundles") for opt in state.get(key) or ()]
     source = state.get("selection_source") or {}
     group = [record("macro", dict(summary, count=len(options)))]
+    if event_id := state.get("event_id"):
+        group.append(record("event", {"id": event_id}))
     if source:
         group.append(record("selection_source", source))
     group.extend(record("macro_choice", option_payload(opt)) for opt in options)

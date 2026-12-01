@@ -13,7 +13,7 @@ WIDTH = 64
 # Only fields emitted by the public decision host are admitted. Unknown root
 # fields require review before a host upgrade can enter a training dataset.
 PUBLIC = set(
-    """type decision context event_name description options player in_combat runtime_identity
+    """type decision context event_id event_name description options player in_combat runtime_identity
 round energy max_energy hand enemies player_powers draw_pile_count discard_pile_count observation_version
 draw_pile discard_pile exhaust_pile play_pile pile_order exhaust_pile_count public_combat_history
 act1_search_support cards min_select max_select prompt selection_source combat_state can_skip gold_earned

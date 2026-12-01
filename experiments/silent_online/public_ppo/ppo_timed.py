@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from settings import REPO
+from settings import PATCH_RUNTIME, REPO
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from history import PublicHistory
 from numeric import SCHEMA
@@ -148,6 +148,13 @@ class TimedActor(Actor):
                 ep.bosses = set(map(tuple, ep.bosses))
                 self.episodes[j] = ep
 
+    def recycle(self):
+        state = self.snapshot()
+        for j in range(len(self.games)):
+            self.replace(j)
+        self.recover(state)
+        return [game._game.process.pid for game in self.games]
+
 
 def worker(i, folder, pipe, panel, resumed):
     try:
@@ -161,6 +168,8 @@ def worker(i, folder, pipe, panel, resumed):
                     mode, v, h = msg
                     if mode == "snapshot":
                         result = actor.snapshot()
+                    elif mode == "recycle":
+                        result = actor.recycle()
                     else:
                         path = folder / f"v{v:03d}.npz"
                         assert sha(path) == h
@@ -189,7 +198,7 @@ class EpisodeSteps:
         self.last[seed] = step
 
 
-def learner(folder, resume):
+def learner(folder, resume, warm_start_ema=None):
     import torch
     from ppo_learner import save, update
     from service import Net, load
@@ -207,6 +216,12 @@ def learner(folder, resume):
     if SCHEMA == 10:
         from schema10_torch import EMA
 
+        if warm_start_ema:
+            from schema10_model import ema_warm_start
+
+            with np.load(warm_start_ema, allow_pickle=False) as archive:
+                load(net, ema_warm_start(archive, net.width, net.heads, net.layers,
+                                        seed=1129 if TRAIN_SEED is None else TRAIN_SEED))
         ema = EMA(net, checkpoint)
         if ema.steps != resume * 24:
             raise ValueError("EMA step count does not match the checkpoint generation")
@@ -227,10 +242,9 @@ def learner(folder, resume):
         torch.set_rng_state(s["cpu"])
         torch.cuda.set_rng_state(s["gpu"])
         assert s["generation"] == gen and s["decisions"] == gen * 3072
-    print(
-        json.dumps(dict(sha=sha(folder / f"v{gen:03d}.npz") if resume else save(net, folder, 0, ema=ema))),
-        flush=True,
-    )
+    start_sha = sha(folder / f"v{gen:03d}.npz") if resume else save(net, folder, 0, ema=ema)
+    print(json.dumps(dict(sha=start_sha, adam_states=len(opt.state),
+                          ema_steps=ema.steps if ema else None)), flush=True)
     from concurrent.futures import ThreadPoolExecutor
 
     pool = ThreadPoolExecutor(4)
@@ -314,18 +328,32 @@ def learner(folder, resume):
         print(json.dumps(result, allow_nan=False), flush=True)
 
 
-def run(folder, panel_file=None, resume=0, checkpoint_every=128):
+def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_ema=None, recycle_every=0):
     import multiprocessing as mp
     import subprocess
     from contextlib import ExitStack
 
-    for d, k in [
-        (certified_host.parent, "host_files_sha256"),
-        (root / "artifacts/upstreams/sts2-cli/lib", "game_files_sha256"),
-    ]:
-        assert {
-            p.relative_to(d).as_posix(): sha(p) for p in d.rglob("*") if p.is_file()
-        } == manifest[k]
+    if warm_start_ema and (resume or SCHEMA != 10):
+        raise ValueError("An EMA warm start requires a new schema 10 run")
+    if PATCH_RUNTIME:
+        from schema10_features import PATCH_VOCAB
+
+        runtime = json.loads((PATCH_RUNTIME / "runtime.json").read_text(encoding="utf-8-sig"))
+        if sha(PATCH_RUNTIME / "lib/sts2.dll") != PATCH_VOCAB["game_sha256"]:
+            raise ValueError("The runtime game assembly does not match the model catalog")
+        if not (PATCH_RUNTIME / "client/artifacts/upstreams/sts2-cli/lib").samefile(PATCH_RUNTIME / "lib"):
+            raise ValueError("Runtime assets point to a different game library")
+        for file, digest in runtime["files"].items():
+            if sha(PATCH_RUNTIME / file) != digest:
+                raise ValueError(f"Runtime file changed: {file}")
+    else:
+        for d, k in [
+            (certified_host.parent, "host_files_sha256"),
+            (root / "artifacts/upstreams/sts2-cli/lib", "game_files_sha256"),
+        ]:
+            assert {
+                p.relative_to(d).as_posix(): sha(p) for p in d.rglob("*") if p.is_file()
+            } == manifest[k]
     assert not any(
         os.getenv(k) == "1" for k in ("STS2_EXPERIMENT_MAP", "STS2_EXPERIMENT_RESET_PROBE")
     )
@@ -343,6 +371,8 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128):
     )
     if TRAIN_SEED is not None:
         expected_protocol["train_seed"] = TRAIN_SEED
+    if PATCH_RUNTIME:
+        expected_protocol["runtime_sha256"] = sha(PATCH_RUNTIME / "runtime.json")
     if SCHEMA == 10:
         from schema10_features import ID_VERSION
         from schema10_model import configuration
@@ -351,6 +381,8 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128):
         expected_protocol.update(width=width, heads=heads, id_version=ID_VERSION)
     if not resume:
         write(folder / "protocol.json", expected_protocol)
+        if warm_start_ema:
+            write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
     protocol = json.loads((folder / "protocol.json").read_text())
     if protocol != expected_protocol:
         raise ValueError("Incompatible checkpoint protocol")
@@ -364,6 +396,7 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128):
                 "learner",
                 str(folder),
                 str(resume),
+                *([str(warm_start_ema.resolve())] if warm_start_ema else []),
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -381,7 +414,12 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128):
                 raise RuntimeError((folder / "learner.stderr").read_text()[-3000:])
             return json.loads(line)
 
-        h = gpu()["sha"]
+        initialization = gpu()
+        h = initialization["sha"]
+        if not resume and warm_start_ema:
+            if initialization["adam_states"] != 0 or initialization["ema_steps"] != 0:
+                raise RuntimeError("EMA warm start inherited optimizer state")
+            write(folder / "initialization.json", initialization)
         pipes = []
         for i in range(12):
             parent, child = mp.Pipe()
@@ -453,6 +491,10 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128):
                 if v not in marks:
                     (folder / f"v{v:03d}.npz").unlink()
                 v += 1
+                if recycle_every and v < target and v % recycle_every == 0:
+                    recycle_start = time.perf_counter()
+                    pids = request("recycle", v, h)
+                    write(folder / f"recycle-{v}.json", dict(pids=pids, seconds=time.perf_counter()-recycle_start))
                 sec = time.monotonic() - start
                 metrics.write(json.dumps(dict(seconds=sec, **r)) + "\n")
                 metrics.flush()
@@ -487,7 +529,7 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128):
 
 if __name__ == "__main__":
     if sys.argv[1] == "learner":
-        learner(Path(sys.argv[2]), int(sys.argv[3]))
+        learner(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]) if len(sys.argv) > 4 else None)
     else:
         run(
             Path(sys.argv[1]).resolve(),

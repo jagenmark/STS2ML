@@ -282,11 +282,13 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
         return (*result, macro_value) if SCHEMA == 10 else result
 
     def inspect():
+        outputs = (0, 1, 3) if SCHEMA == 10 else (0, 1)
         with torch.no_grad():
-            out = [probe(ix)[:2] for ix in np.array_split(np.arange(len(rows)), 24)]
+            probes = [probe(ix) for ix in np.array_split(np.arange(len(rows)), 24)]
+            out = [tuple(probe_result[k] for k in outputs) for probe_result in probes]
             return [torch.cat(seq).cpu().numpy() for seq in zip(*out)]
 
-    before_lp, before_v = inspect()
+    before_lp, before_v, *before_macro = inspect()
     logp_error = float(np.max(np.abs(before_lp - a["logp"])))
     value_error = float(np.max(np.abs(before_v - a["value"])))
     verified_cpu = 0
@@ -316,8 +318,10 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
             if abs(logp - a["logp"][i]) > 1e-5 or abs(float(value[0]) - a["value"][i]) > 1e-5:
                 raise ValueError(("CPU behavior mismatch", i, logp, value[0]))
         verified_cpu = int(flagged.sum())
-    if (logp_error >= 1e-4 or value_error >= 1e-4) and SCHEMA == 10:
-        raise ValueError((logp_error, value_error))
+    if SCHEMA == 10:
+        macro_error = float(np.max(np.abs(before_macro[0] - a["macro_v"])))
+        if max(logp_error, value_error, macro_error) >= 1e-4:
+            raise ValueError((logp_error, value_error, macro_error))
     if (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:
         raise ValueError((logp_error, value_error))
     # Compare policy-head gradients before updating, holding states/actions/old values fixed.
@@ -373,7 +377,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
             updates += 1
     if SCHEMA >= 9:
         entropy = torch.stack(entropy).cpu().numpy().astype(np.float64)
-    after_lp, after_v = inspect()
+    after_lp, after_v, *_ = inspect()
     delta = after_lp - before_lp
     multi = np.asarray([len(r[1]) > 1 for r in rows])
     result = dict(
@@ -407,6 +411,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
         summary = np.asarray([(len(r[1]), len(r[2])) for r in batch.rows])
         result.update(
             combat_decisions=combat_count, macro_decisions=macro_count,
+            behavior_macro_value_max_error=macro_error,
             combat_entropy=float(measured[:, 3].sum() / (2 * combat_count)) if combat_count else None,
             macro_entropy=float(measured[:, 4].sum() / (2 * macro_count)) if macro_count else None,
             loss_mean=float(measured[:, 0].mean()), gradient_norm_max=float(measured[:, 1].max()),
