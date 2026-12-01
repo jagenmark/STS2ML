@@ -1,0 +1,198 @@
+"""Private rollout adapter. Only owned feature arrays and single-use tickets leave the actor."""
+
+import hashlib
+import json
+import os
+import sys
+import types
+from dataclasses import dataclass
+from math import comb
+from bridge import build
+from certified import source
+from numeric import candidate
+from history import PublicHistory
+from pathlib import Path
+import numeric
+from settings import OUTPUT as here
+
+manifest = json.loads((here.parent / "csv44dev-v92-certification/frozen-manifest.json").read_text())
+certified_host = Path(manifest["native_host"])
+
+host = build()
+root = next(p.parent for p in certified_host.parents if p.name == "artifacts")
+
+sys.path.insert(0, str(source()))
+
+from macro import MacroMemory  # noqa: E402 -- uses the pinned package
+import sts2rl.native as native  # noqa: E402 -- the certified source root is selected above
+
+if (
+    hashlib.sha256(Path(native.__file__).read_bytes()).hexdigest()
+    != "5a8543e3fae4dd4b96f9775504ebf71a2402adbe5bd7994d160b8128619ad3ce"
+):
+    raise RuntimeError("This adapter requires the digest-pinned November native bridge")
+
+
+def borrowed(fn):
+    # The pinned step/reset each call deepcopy only on the returned public observation.
+    clone = types.FunctionType(
+        fn.__code__,
+        {**fn.__globals__, "deepcopy": lambda value: value},
+        fn.__name__,
+        fn.__defaults__,
+    )
+    clone.__kwdefaults__ = fn.__kwdefaults__
+    return clone
+
+
+class PrivateSession(native.NativeSession):
+    reset = borrowed(native.NativeSession.reset)
+    step = borrowed(native.NativeSession.step)
+
+
+class Rollout:
+    def __init__(self, path, reference=False, host_path=host):
+        asset_root = here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root
+        self._game = (native.NativeSession if reference else PrivateSession)(
+            asset_root, path, host_path=host_path
+        )
+        self._game.trace.close()
+        self._game.trace = None
+        self._pending = None
+        self._state = None
+        self._encode = (
+            numeric.encode_fields if reference and host_path == certified_host else numeric.encode
+        )
+        self.selected = []
+        self.cursor = 0
+        self.previous_choice = None
+        self.observed_history = PublicHistory()
+
+    def reset(self, seed):
+        self._pending = None
+        self.selected = []
+        self.cursor = 0
+        self.previous_choice = None
+        self.observed_history = PublicHistory()
+        self._state = self._game.reset(seed)
+        self.macro = MacroMemory(self._state)
+
+    def features(self, *, include_teacher=True, share_history=False):
+        g = self._game
+        if self._state is None or g.closed:
+            raise ValueError("A live reset observation is required")
+        legal = legal_view(g, self._state, self.selected, self.cursor)
+        if self.phase == "shop":
+            legal = [
+                a for a in legal if self.macro.purchases.corrected_view(self._state, a) is None
+            ]
+        view = dict(self._state)
+        if self.phase == "map_select":
+            if numeric.SCHEMA == 10:
+                layout = self.public_map_layout()
+                view["map_rows"], view["map_boss"] = layout["rows"], layout["boss"]
+            else:
+                view["map_rows"] = g.public_map()
+        self._public_input = numeric.public_board(view)
+        view["macro_context"] = self.macro.inputs()
+        if numeric.SCHEMA >= 8:
+            view["macro_context"]["public_odds"] = self.macro.odds.inputs(view)
+        view["observed_history"] = (self.observed_history if numeric.SCHEMA >= 8 else self.observed_history.export())
+        from root_signals import root_signals
+
+        view["root_signals"] = root_signals(self._public_input)
+        if self.phase == "card_select":
+            view["previous_choice"] = self.previous_choice
+            if isinstance(legal[0], SubsetStep):
+                view["subset_progress"] = dict(selected=self.selected, cursor=self.cursor)
+        token = object()
+        self._pending = (token, legal)
+        return token, self._encode(
+            view, legal, include_teacher=include_teacher, share_history=share_history
+        )
+
+    def public_map_layout(self):
+        layout = self._game._request({"cmd": "get_map"})
+        if layout.get("type") != "map" or layout.get("context") != self._state.get("context"):
+            raise native.NativeError("Map response does not match the current decision")
+        return layout
+
+    def step(self, ticket, index):
+        if self._pending is None or ticket is not self._pending[0]:
+            raise ValueError("Expired observation")
+        if not 0 <= index < len(self._pending[1]):
+            raise ValueError("Invalid candidate")
+        action = self._pending[1][index]
+        self._pending = None
+        if isinstance(action, SubsetStep):
+            if action.kind == "include_card":
+                self.selected.append(action.args["card_index"])
+            self.cursor += 1
+            if self.cursor < len(self._state["cards"]):
+                return native.canonical_json(
+                    [action.kind, action.args]
+                ), self._game._observation_digest()
+            action = native._selected_cards(
+                self._state, self.selected, self._game._observation_digest()
+            )
+        return self.dispatch(action)
+
+    def dispatch(self, action):
+        self._pending = None
+        self.cursor = 0
+        self.selected = []
+        self.previous_choice = json.loads(candidate(self._public_input, action))
+        self._state = self._game.step(action)
+        self.observed_history.observe(self._public_input, action.command())
+        self.macro.observe(self._public_input, action, self._state)
+        return native.canonical_json(action.command()), self._game._observation_digest()
+
+    def progress(self):
+        state = self._state
+        ctx = state.get("context") or {}
+        return (
+            ctx.get("act"),
+            ctx.get("floor"),
+            ctx.get("room_type"),
+            state.get("victory"),
+            state.get("abandoned", False),
+        )
+
+    @property
+    def phase(self):
+        return self._state["decision"]
+
+    def close(self):
+        self._pending = None
+        self._state = None
+        self._game.close()
+
+
+@dataclass(frozen=True)
+class SubsetStep:
+    kind: str
+    args: dict
+
+
+def legal_view(session, state, selected, cursor):
+    fingerprint = session._observation_digest()
+    if state["decision"] == "card_select":
+        cards = state["cards"]
+        lo, hi = state["min_select"], min(len(cards), state["max_select"])
+        if sum(comb(len(cards), k) for k in range(lo, hi + 1)) > 1024:
+            card = cards[cursor]["index"]
+            left = len(cards) - cursor - 1
+            choices = []
+            if len(selected) + left >= lo:
+                choices.append(SubsetStep("omit_card", dict(card_index=card)))
+            if len(selected) < hi:
+                choices.append(SubsetStep("include_card", dict(card_index=card)))
+            return choices
+    actions = native._legal_actions(state, fingerprint)
+    if state["decision"] == "shop":
+        for potion in state["player"]["potions"]:
+            idx = potion["index"]
+            actions.append(native._discard_potion(state, idx, fingerprint))
+            if potion["can_use"]:
+                actions.append(native._use_shop_potion(state, idx, fingerprint))
+    return actions

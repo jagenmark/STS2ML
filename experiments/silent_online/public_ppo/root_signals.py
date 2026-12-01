@@ -1,0 +1,68 @@
+"""Certified root projection and native feature reductions. No simulated transition."""
+
+import hashlib
+import json
+from pathlib import Path
+from settings import REPO
+from sts2rl.combat_search_v2 import _kernels
+from sts2rl.combat_search_v2.planner import Config
+from sts2rl.combat_search_v2.state import Unsupported, project
+
+CERT = REPO / "artifacts/csv44dev-v92-certification"
+cfg_path = CERT / "bundles/candidate/combat_search_v2_config.json"
+arm = json.loads((CERT / "frozen-manifest.json").read_text())["arms"]["candidate"]
+for module in (_kernels._state, _kernels._features):
+    path = Path(module.__file__)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != arm["compiled_kernels_sha256"][path.name]:
+        raise RuntimeError("Unexpected v92 kernel")
+if hashlib.sha256(cfg_path.read_bytes()).hexdigest() != arm["bundle_sha256"][cfg_path.name]:
+    raise RuntimeError("Unexpected v92 config")
+config = Config(**json.loads(cfg_path.read_text()))
+
+
+def root_signals(state):
+    view = state.get("combat_state") or state
+    if view["decision"] != "combat_play":
+        return None
+    ctx = view["context"]
+    try:
+        board = project(
+            state,
+            late_prompts=config.late_root(ctx["act"], ctx["room_type"]),
+            silent_cards_v67=config.silent_cards_v67,
+            resilient_v72=config.resilient_search_v72,
+            encounters_complete_v91=config.encounters_complete_v91,
+            combat_bugs_v91b=config.combat_bugs_v91b,
+            card_fidelity_v91b=config.card_fidelity_v91b,
+            draw_select_v91b_v2=config.draw_select_v91b_v2,
+        ).state
+    except Unsupported as exc:
+        return {"unsupported": str(exc)}
+    return dict(
+        draw_roles=_kernels.draw_role_counts(board.draw),
+        pile_roles={
+            name: _kernels.pile_role_counts(getattr(board, name))
+            for name in ("draw", "discard", "exhaust", "play")
+        },
+        hand_roles=_kernels.retained_role_counts(board.hand),
+        enemies=[
+            dict(
+                slot=e.slot,
+                moves=e.v91_moves,
+                previous=e.v91_previous,
+                slow_plays=e.slow_plays,
+                stolen_gold=e.stolen_gold,
+                shell_damage=e.shell_damage,
+            )
+            for e in board.enemies
+        ],
+        counts={
+            name: getattr(board, name)
+            for name in (
+                "attacks_this_turn",
+                "discards_this_turn",
+                "draws_this_combat",
+                "shivs_this_turn",
+            )
+        },
+    )

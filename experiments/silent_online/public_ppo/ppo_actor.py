@@ -1,0 +1,313 @@
+"""CPU actors for the Silent PPO pilot. No teacher labels enter the rollout."""
+
+import os
+from numeric import SCHEMA, pack
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from settings import OUTPUT  # configure single-threaded BLAS before importing numpy
+import numpy as np
+from numeric import infer_np
+from rollout import Rollout, native
+
+LANES = 2
+HORIZON = 128
+GENERATIONS = 32
+EVAL_SEEDS = int(os.getenv("PUBLIC_EVAL_SEEDS", "192"))
+MAX_EPISODE = 3000
+INITIAL = OUTPUT / "weights.npz"
+
+
+def evaluation_weights(path, mode):
+    with np.load(path) as checkpoint:
+        if mode == "raw":
+            return {key: checkpoint[key] for key in checkpoint.files if not key.startswith("ema__")}
+        if mode != "ema" or int(checkpoint.get("schema", 0)) != 10 or "ema_steps" not in checkpoint:
+            raise ValueError("EMA evaluation requires a schema 10 checkpoint with EMA weights")
+        from schema10_model import DEFAULT_LAYERS, shapes
+
+        parameters = shapes(int(checkpoint["width"]), int(checkpoint.get("layers", DEFAULT_LAYERS)))
+        result = {key: checkpoint[key] for key in checkpoint.files
+                  if key not in parameters and not key.startswith("ema__")}
+        for name, shape in parameters.items():
+            key = f"ema__{name}"
+            if key not in checkpoint or checkpoint[key].shape != shape:
+                raise ValueError(f"Missing or incompatible EMA tensor {name}")
+            result[name] = checkpoint[key]
+        return result
+
+
+def distribution(logits):
+    x = np.asarray(logits, dtype=np.float64)
+    x = x - x.max()
+    p = np.exp(x)
+    return p / p.sum()
+
+
+class Episode:
+    def __init__(self, seed, rng):
+        self.seed = seed
+        self.rng = rng
+        self.floors = [0, 0, 0]
+        self.act = 1
+        self.bosses = set()
+        self.steps = 0
+        self.won = False
+
+    def observe(self, game):
+        act, floor, room, victory, abandoned = game.progress()
+        act = self.act if act is None else act
+        if act not in (1, 2, 3) or act < self.act or act > self.act + 1:
+            raise ValueError("Unexpected act sequence")
+        if act > self.act and not any(a == self.act for a, f in self.bosses):
+            raise ValueError("Act advance without observed boss")
+        old = self.floors[act - 1]
+        self.floors[act - 1] = max(old, floor or 0)
+        advance = int(act > self.act)
+        self.act = act
+        if room == "Boss" and game.phase == "combat_play":
+            self.bosses.add((act, self.floors[act - 1]))
+        terminal = game.phase == "game_over"
+        if terminal and (abandoned or type(victory) is not bool):
+            raise ValueError("Unverified terminal")
+        self.won = terminal and victory
+        if self.won and len({f for a, f in self.bosses if a == 3}) < 2:
+            raise ValueError("Missing A10 double boss proof")
+        return (self.floors[act - 1] - old, advance, int(self.won), int(terminal and not victory))
+
+    def receipt(self, status):
+        return dict(
+            seed=self.seed,
+            status=status,
+            steps=self.steps,
+            act=self.act,
+            act_floor=self.floors[self.act - 1],
+            floor=sum(self.floors),
+            floors=self.floors,
+            reached_a1_boss=any(act == 1 for act, floor in self.bosses),
+            a1=self.act >= 2,
+            a2=self.act >= 3,
+            win=bool(self.won),
+        )
+
+
+class Actor:
+    def __init__(self, actor, work, folder):
+        self.i = actor
+        self.work = Path(work)
+        self.folder = folder
+        self.generations = [0] * 2
+        self.games = [None] * 2
+        self.episodes = [None] * 2
+        self.ordinal = [0] * 2
+        self.pool = ThreadPoolExecutor(2)
+        self.receipts = []
+        self.faults = 0
+        for j in range(2):
+            self.replace(j)
+
+    def replace(self, j):
+        if self.games[j] is not None:
+            self.games[j].close()
+        self.generations[j] += 1
+        self.games[j] = Rollout(self.work / f"game-{j}-{self.generations[j]}")
+        self.episodes[j] = None
+
+    def reset(self, j, split, index):
+        seed = f"PPO1129_{split}_{index:07d}"
+        rng = np.random.default_rng(
+            np.random.SeedSequence([1129, 1 if split == "TRAIN" else 2, index])
+        )
+        self.games[j].reset(seed)
+        ep = Episode(seed, rng)
+        ep.observe(self.games[j])
+        self.episodes[j] = ep
+
+    def finish(self, j, status):
+        receipt = self.episodes[j].receipt(status)
+        self.receipts.append(receipt)
+        self.episodes[j] = None
+        return receipt
+
+    def collect(self, version, w):
+        records = [[] for _ in range(2)]
+        self.receipts = []
+
+        def collect_lane(j):
+            ids = [j]
+            while len(records[j]) < HORIZON:
+                for j in ids:
+                    if self.episodes[j] is None:
+                        self.reset(j, "TRAIN", self.ordinal[j] * 24 + 2 * self.i + j)
+                        self.ordinal[j] += 1
+                pairs = [
+                    self.games[j].features(include_teacher=False, share_history=SCHEMA == 9)
+                    for j in ids
+                ]
+                rows = [row for _, row in pairs]
+                result = infer_np(w, rows, with_value=True, paired_value=True, all_values=SCHEMA == 10)
+                logits, values = result[:2]
+                requests = []
+                for k, j in enumerate(ids):
+                    row = rows[k]
+                    ep = self.episodes[j]
+                    p = distribution(logits[k, : len(row[1])])
+                    action = int(ep.rng.choice(len(p), p=p))
+                    ticket = pairs[k][0]
+                    extra = dict(combat=bool(row[0][0]), macro_v=float(result[2][k])) if SCHEMA == 10 else {}
+                    requests.append((j, row, action, p[action], float(values[k]), ticket, extra))
+                for j, row, action, prob, value, ticket, extra in requests:
+                    ep = self.episodes[j]
+                    rs = records[j]
+                    bootstrap = {"next_v": value}
+                    if SCHEMA == 10:
+                        bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
+                    try:
+                        cmd, digest = self.games[j].step(ticket, action)
+                        if self.games[j].phase == "card_select":
+                            self.games[j].features(
+                                include_teacher=False, share_history=SCHEMA == 9
+                            )
+                    except (native.NativeError, TimeoutError) as error:
+                        # The failed action produced no verified transition. Cut at its input state.
+                        if rs and not rs[-1]["cut"] and rs[-1]["seed"] == ep.seed:
+                            rs[-1].update(cut=True, **bootstrap)
+                        self.finish(j, "host_error")["error"] = str(error)
+                        if not (
+                            getattr(self, "continue_selection_cuts", False)
+                            and str(error)
+                            == "Selection requires a sequential decoder; no truncation"
+                        ):
+                            self.faults += 1
+                            if self.faults > 12:
+                                raise
+                        self.replace(j)
+                        continue
+                    ep.steps += 1
+                    components = ep.observe(self.games[j])
+                    terminal = self.games[j].phase == "game_over"
+                    if rs and not rs[-1]["cut"]:
+                        rs[-1].update(bootstrap)
+                    reward = float(np.dot(components, [0.1, 1.0, 5.0, -1.0]))
+                    rec = dict(
+                        row=row,
+                        action=action,
+                        logp=float(np.log(prob)),
+                        value=value,
+                        reward=reward,
+                        parts=components,
+                        done=terminal,
+                        cut=terminal,
+                        next_v=0.0 if terminal else None,
+                        seed=ep.seed,
+                        episode_step=ep.steps,
+                        command=cmd.decode(),
+                        digest=digest,
+                        **extra,
+                    )
+                    rs.append(rec)
+                    if terminal:
+                        if SCHEMA == 10:
+                            rec.update(next_combat=False, next_macro_v=0.0)
+                        self.finish(j, "terminal")
+                    elif len(rs) == HORIZON or ep.steps == MAX_EPISODE:
+                        _, last = self.games[j].features(
+                            include_teacher=False, share_history=SCHEMA == 9
+                        )
+                        result = infer_np(w, [last], with_value=True, all_values=SCHEMA == 10)
+                        rec.update(cut=True, next_v=float(result[1][0]))
+                        if SCHEMA == 10:
+                            rec.update(next_combat=bool(last[0][0]), next_macro_v=float(result[2][0]))
+                        if ep.steps == MAX_EPISODE:
+                            self.finish(j, "step_limit")
+
+        tasks = [self.pool.submit(collect_lane, j) for j in range(2)]
+        for task in tasks:
+            task.result()
+        recs = sum(records, [])
+        assert all(r["next_v"] is not None for r in recs)
+        dest = self.folder / f"g{version:03d}-actor{self.i:02d}.npz"
+        from entity import pack_board_states, pack_states
+
+        pack_state = pack_board_states if SCHEMA == 9 else pack_states if SCHEMA == 8 else pack
+        x, xo = pack_state([r["row"][0] for r in recs])
+        a, ao = pack([doc for r in recs for doc in r["row"][1]])
+        np.savez(
+            dest.with_suffix(".tmp.npz"),
+            x=x,
+            xo=xo,
+            schema=SCHEMA,
+            a=a,
+            ao=ao,
+            p=np.concatenate([r["row"][2] for r in recs]),
+            offsets=np.cumsum([0] + [len(r["row"][1]) for r in recs]),
+            lane=np.repeat(range(2 * self.i, 2 * (self.i + 1)), HORIZON),
+            version=version,
+            **{
+                k: np.asarray([r[k] for r in recs])
+                for k in (
+                    "action",
+                    "logp",
+                    "value",
+                    "reward",
+                    "parts",
+                    "done",
+                    "cut",
+                    "next_v",
+                    "seed",
+                    "episode_step",
+                    "command",
+                    "digest",
+                    *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA == 10 else ()),
+                )
+            },
+        )
+        dest.with_suffix(".tmp.npz").replace(dest)
+        return self.receipts
+
+    def evaluate(self, w):
+        # The same independent game seeds and sampling uniforms are reused by every checkpoint.
+        self.receipts = []
+        queues = [iter(range(2 * self.i + j, EVAL_SEEDS, 24)) for j in range(2)]
+        self.episodes = [None] * 2
+        exhausted = set()
+        while len(exhausted) < 2:
+            for j in range(2):
+                if j not in exhausted and self.episodes[j] is None:
+                    i = next(queues[j], None)
+                    if i is None:
+                        exhausted.add(j)
+                    else:
+                        self.reset(j, "EVAL", i)
+            ids = [j for j in range(2) if j not in exhausted]
+            if not ids:
+                break
+            pairs = [self.games[j].features(include_teacher=False) for j in ids]
+            logits = infer_np(w, [row for _, row in pairs])
+            futures = []
+            for i, j in enumerate(ids):
+                p = distribution(logits[i, : len(pairs[i][1][1])])
+                a = int(self.episodes[j].rng.choice(len(p), p=p))
+                futures.append(self.pool.submit(self.games[j].step, pairs[i][0], a))
+            for j, f in zip(ids, futures):
+                try:
+                    f.result()
+                    if self.games[j].phase == "card_select":
+                        self.games[j].features(include_teacher=False)
+                except (native.NativeError, TimeoutError) as e:
+                    self.finish(j, "host_error")["error"] = str(e)
+                    self.replace(j)
+                    continue
+                ep = self.episodes[j]
+                ep.steps += 1
+                ep.observe(self.games[j])
+                if self.games[j].phase == "game_over":
+                    self.finish(j, "terminal")
+                elif ep.steps == MAX_EPISODE:
+                    self.finish(j, "step_limit")
+        return self.receipts
+
+    def close(self):
+        self.pool.shutdown()
+        for g in self.games:
+            g.close()
