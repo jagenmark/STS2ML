@@ -38,6 +38,8 @@ git -C $runtime apply (Join-Path $PSScriptRoot 'headless-a10.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 A10 headless changes' }
 git -C $runtime apply (Join-Path $PSScriptRoot 'headless-lifetime.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless lifetime changes' }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-upgrade-preview.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 upgrade preview cache' }
 
 $lib = Join-Path $runtime 'lib'
 New-Item -ItemType Directory -Path $lib | Out-Null

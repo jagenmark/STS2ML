@@ -18,6 +18,15 @@ from rollout import native, manifest, host, root, certified_host
 import numpy as np
 
 TRAIN_SEED = int(seed) if (seed := os.getenv("PUBLIC_TRAIN_SEED")) is not None else None
+DIAGNOSTICS_INTERVAL = 16
+
+
+def full_diagnostics(version, resume, target, checkpoint_every, stopping):
+    completed = version + 1
+    return (
+        SCHEMA != 10 or version == resume or stopping or completed == target
+        or completed % checkpoint_every == 0 or completed % DIAGNOSTICS_INTERVAL == 0
+    )
 
 
 def write(path, value):
@@ -312,17 +321,21 @@ def learner(folder, resume, warm_start_ema=None):
             destination.with_suffix(".tmp").replace(destination)
             result = dict(generation=gen)
         else:
-            assert int(cmd) == gen
+            version, *options = cmd.split()
+            assert int(version) == gen and options in ([], ["sparse"])
+            diagnostics = not options
             if SCHEMA == 10:
                 torch.cuda.reset_peak_memory_stats()
             started = time.perf_counter()
             if os.environ.get("PUBLIC_PROFILE") and gen == int(os.environ["PUBLIC_PROFILE"]):
                 import cProfile
                 profiler = cProfile.Profile()
-                result = profiler.runcall(update, prefetched, gen, net, opt, seen, rng, ema=ema)
+                result = profiler.runcall(
+                    update, prefetched, gen, net, opt, seen, rng, ema=ema, diagnostics=diagnostics,
+                )
                 profiler.dump_stats(str(folder / f"learner-{gen}.prof"))
             else:
-                result = update(prefetched, gen, net, opt, seen, rng, ema=ema)
+                result = update(prefetched, gen, net, opt, seen, rng, ema=ema, diagnostics=diagnostics)
             gen += 1
             checkpoint_started = time.perf_counter()
             result["sha"] = save(net, folder, gen, ema=ema)
@@ -491,8 +504,10 @@ def run(
                 for group in groups:
                     for ep in group:
                         episodes.write(json.dumps(dict(version=v, **ep)) + "\n")
+                stopping = boundary_stop is not None and boundary_stop()
+                diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping)
                 learner_start = time.perf_counter()
-                r = gpu(v)
+                r = gpu(v if diagnostics else f"{v} sparse")
                 r.update(
                     dispatch=dispatch,
                     barrier=barrier,
@@ -513,7 +528,11 @@ def run(
                 metrics.write(json.dumps(dict(seconds=sec, **r)) + "\n")
                 metrics.flush()
                 episodes.flush()
-                stopping = boundary_stop is not None and boundary_stop()
+                # A stop requested during a sparse update takes the next fully
+                # inspected boundary. Scheduled and final saves are always full.
+                stopping = stopping or (
+                    diagnostics and boundary_stop is not None and boundary_stop()
+                )
                 if stopping or v == target or v % checkpoint_every == 0:
                     checkpoint_start = time.perf_counter()
                     gpu("save")

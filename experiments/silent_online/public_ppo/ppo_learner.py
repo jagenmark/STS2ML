@@ -21,7 +21,7 @@ def advantages(rewards, values, next_values, terminal, cuts):
     return result
 
 
-def prepare(prefetched, gen, seen):
+def prepare(prefetched, gen, seen, *, diagnostics=True):
     rows = []
     arrays = []
     advs = []
@@ -75,18 +75,20 @@ def prepare(prefetched, gen, seen):
 
                 params.extend(arr[k][sl] for k in ("combat", "next_combat", "macro_v", "next_macro_v"))
                 advantage, macro_target = split_advantages(arr["reward"][sl], *params, gamma=GAMMA, lam=LAMBDA)
-                no_reward, _ = split_advantages(np.zeros(128), *params, gamma=GAMMA, lam=LAMBDA)
                 advs.extend(advantage)
-                ablated.extend(no_reward)
+                if diagnostics:
+                    no_reward, _ = split_advantages(np.zeros(128), *params, gamma=GAMMA, lam=LAMBDA)
+                    ablated.extend(no_reward)
                 macro_targets.extend(macro_target)
             else:
                 advs.extend(advantages(arr["reward"][sl], *params))
-                ablated.extend(advantages(np.zeros(128), *params))
+                if diagnostics:
+                    ablated.extend(advantages(np.zeros(128), *params))
         arrays.append(arr)
     arr = {k: np.concatenate([s[k] for s in arrays]) for k in arrays[0]}
     if SCHEMA == 10:
         arr["macro_target"] = np.asarray(macro_targets)
-    return rows, arr, np.asarray(advs), np.asarray(ablated)
+    return rows, arr, np.asarray(advs), np.asarray(ablated) if diagnostics else None
 
 
 class DeviceCollator:
@@ -228,21 +230,43 @@ class GenerationBatch:
 class GenerationBatch10:
     """Decode each shard once and collate only the records selected for a minibatch."""
 
-    def __init__(self, rows):
+    def __init__(self, rows, device="cuda"):
         from schema10_features import decoded_rows
 
         self.rows = list(decoded_rows(rows))
+        self.device = device
 
     def select(self, ix):
         from schema10_features import collate
 
-        return tuple(torch.as_tensor(a, device="cuda")
+        return tuple(torch.as_tensor(a, device=self.device)
                      for a in collate([self.rows[i] for i in ix], decoded=True))
 
 
-def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
-    rows, a, adv, no_reward = prepare(prefetched, gen, seen)
+def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
+    # Compare policy-head gradients at fixed states, actions and old values.
+    ix = np.arange(0, len(adv), 12)
+    lp = probe(ix)[0]
+
+    def gradient(ad):
+        return torch.autograd.grad(
+            -(lp * tensor(norm(ad)[ix])).mean(),
+            net.policy_in if SCHEMA == 10 else net.action, retain_graph=True,
+        )[0]
+
+    g = gradient(adv)
+    g0 = gradient(no_reward)
+    return dict(
+        reward_ablation_gradient_l2=float((g - g0).norm().item()),
+        policy_grad_norm=float(g.norm().item()),
+        advantage_return_rms_difference=float(np.mean((adv - no_reward) ** 2) ** 0.5),
+    )
+
+
+def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True):
+    rows, a, adv, no_reward = prepare(prefetched, gen, seen, diagnostics=diagnostics)
     target = adv + a["value"]
+    device = next(net.parameters()).device
 
     def norm(x):
         if SCHEMA == 10:
@@ -250,7 +274,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
         return (x - x.mean()) / (x.std() + 1e-8)
 
     def tensor(x):
-        return torch.as_tensor(x, device="cuda")
+        return torch.as_tensor(x, device=device)
 
     if SCHEMA == 10:
         from schema10_credit import entropy_weights, standardize
@@ -265,7 +289,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
     returns = tensor(target).float()
 
     collate = DeviceCollator()
-    batch = GenerationBatch10(rows) if SCHEMA == 10 else GenerationBatch(rows) if SCHEMA >= 8 else None
+    batch = GenerationBatch10(rows, device) if SCHEMA == 10 else GenerationBatch(rows) if SCHEMA >= 8 else None
 
     def probe(ix, ix_gpu=None):
         if ix_gpu is None:
@@ -322,21 +346,9 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
             raise ValueError((logp_error, value_error, macro_error))
     if (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:
         raise ValueError((logp_error, value_error))
-    # Compare policy-head gradients before updating, holding states/actions/old values fixed.
-    ix = np.arange(0, len(rows), 12)
-    lp = probe(ix)[0]
-
-    def gradient(ad):
-        return torch.autograd.grad(
-            -(lp * tensor(norm(ad)[ix])).mean(),
-            net.policy_in if SCHEMA == 10 else net.action, retain_graph=True,
-        )[0]
-
-    g = gradient(adv)
-    g0 = gradient(no_reward)
-    outcome_gradient = float((g - g0).norm().item())
+    extra = reward_diagnostics(net, probe, norm, tensor, adv, no_reward) if diagnostics else {}
     entropy = []
-    diagnostics = []
+    minibatch_metrics = []
     updates = 0
     for epoch in range(2):
         order = rng.permutation(len(rows))
@@ -366,7 +378,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
             opt.step()
             if SCHEMA == 10:
                 ema.update()
-                diagnostics.append(torch.stack((
+                minibatch_metrics.append(torch.stack((
                     loss.detach(), grad.detach(), auxiliary.detach(), (ent.detach() * is_combat).sum(),
                     (ent.detach() * ~is_combat).sum(),
                 )))
@@ -375,9 +387,17 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
             updates += 1
     if SCHEMA >= 9:
         entropy = torch.stack(entropy).cpu().numpy().astype(np.float64)
-    after_lp, after_v, *_ = inspect()
-    delta = after_lp - before_lp
-    multi = np.asarray([len(r[1]) > 1 for r in rows])
+    if diagnostics:
+        after_lp, after_v, *_ = inspect()
+        delta = after_lp - before_lp
+        multi = np.asarray([len(r[1]) > 1 for r in rows])
+        extra.update(
+            value_mse_after=float(np.mean((after_v - target) ** 2)),
+            clip_fraction=float(np.mean(abs(np.exp(delta) - 1) > 0.2)),
+            approximate_kl=float(np.mean(np.expm1(delta) - delta)),
+            policy_logp_change_rms=float(np.mean(delta**2) ** 0.5),
+            advantage_logp_covariance=float(np.mean((adv[multi] - adv[multi].mean()) * delta[multi])),
+        )
     result = dict(
         version=gen,
         unique=len(rows),
@@ -392,20 +412,13 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None):
         behavior_cpu_rechecked=verified_cpu,
         behavior_value_max_error=value_error,
         value_mse_before=float(np.mean((before_v - target) ** 2)),
-        value_mse_after=float(np.mean((after_v - target) ** 2)),
-        reward_ablation_gradient_l2=outcome_gradient,
-        policy_grad_norm=float(g.norm().item()),
-        advantage_return_rms_difference=float(np.mean((adv - no_reward) ** 2) ** 0.5),
         entropy=float(np.mean(entropy)),
-        clip_fraction=float(np.mean(abs(np.exp(delta) - 1) > 0.2)),
-        approximate_kl=float(np.mean(np.expm1(delta) - delta)),
-        policy_logp_change_rms=float(np.mean(delta**2) ** 0.5),
-        advantage_logp_covariance=float(np.mean((adv[multi] - adv[multi].mean()) * delta[multi])),
+        **extra,
     )
     if SCHEMA == 10:
         combat_count = int(a["combat"].sum())
         macro_count = len(rows) - combat_count
-        measured = torch.stack(diagnostics).cpu().numpy()
+        measured = torch.stack(minibatch_metrics).cpu().numpy()
         summary = np.asarray([(len(r[1]), len(r[2])) for r in batch.rows])
         result.update(
             combat_decisions=combat_count, macro_decisions=macro_count,

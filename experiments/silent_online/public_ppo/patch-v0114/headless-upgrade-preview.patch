@@ -1,0 +1,110 @@
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -2936,40 +2936,85 @@
+         }
+     }
+ 
++    private sealed record UpgradePreview(
++        int Cost, IReadOnlyDictionary<string, object?>? Stats, string Description, IReadOnlyList<string> Keywords);
++
++    private readonly Dictionary<(string Card, int Level, bool Chinese), UpgradePreview> _upgradePreviews = new();
++
++    // Audited against a7b9a9c0: these detached clones have constant canonical
++    // cost/keywords/BaseValue and upgrades that only edit those constants.
++    // Calculated vars and unaudited models still run the original preview path.
++    private static bool HasStaticUpgradePreview(string id) => id is
++        "ABRASIVE" or "ACCELERANT" or "ACCURACY" or "ACROBATICS" or "ADRENALINE" or "AFTERIMAGE" or
++        "ANTICIPATE" or "ASSASSINATE" or "BACKFLIP" or "BACKSTAB" or "BLADE_OF_INK" or "BLADE_DANCE" or
++        "BLADE_SYMPHONY" or "BLUR" or "BOUNCING_FLASK" or "BUBBLE_BUBBLE" or "BULLET_TIME" or "BURST" or
++        "CALCULATED_GAMBLE" or "CLOAK_AND_DAGGER" or "CORROSIVE_WAVE" or "CONCOCT" or "DAGGER_SPRAY" or
++        "DAGGER_THROW" or "DASH" or "DEADLY_POISON" or "DEFEND_SILENT" or "DEFLECT" or "DODGE_AND_ROLL" or
++        "ECHOING_SLASH" or "ENVENOM" or "ESCAPE_PLAN" or "EXPERTISE" or "EXPOSE" or "FADE" or "FAN_OF_KNIVES" or
++        "FLANKING" or "FLICK_FLACK" or "SIDESTEP" or "FOOTWORK" or "GRAND_FINALE" or "HAND_TRICK" or "HAZE" or
++        "INFINITE_BLADES" or "LEADING_STRIKE" or "LEG_SWEEP" or "MASTER_PLANNER" or "MEMENTO_MORI" or "NEUTRALIZE" or
++        "NIGHTMARE" or "NOXIOUS_FUMES" or "OUTBREAK" or "PHANTOM_BLADES" or "PIERCING_WAIL" or "PINPOINT" or
++        "POISONED_STAB" or "POUNCE" or "PREDATOR" or "PREPARED" or "REFLEX" or "RICOCHET" or "SERPENT_FORM" or
++        "SHADOW_STEP" or "SHADOWMELD" or "SLICE" or "SNAKEBITE" or "SNEAKY" or "SPEEDSTER" or "STRANGLE" or
++        "STRIKE_SILENT" or "SUCKER_PUNCH" or "SUPPRESS" or "SURVIVOR" or "TACTICIAN" or "THE_HUNT" or
++        "TOOLS_OF_THE_TRADE" or "TRACKING" or "UNTOUCHABLE" or "UP_MY_SLEEVE" or "WELL_LAID_PLANS" or "WRAITH_FORM";
++
++    private static HashSet<string> PreviewKeywords(CardModel card) =>
++        card.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToHashSet() ?? new();
++
++    private static Dictionary<string, object?> UpgradeInfo(
++        int cost, IReadOnlyDictionary<string, object?>? stats, string description,
++        IEnumerable<string> upgradedKeywords, HashSet<string> liveKeywords)
++    {
++        var added = upgradedKeywords.Except(liveKeywords).ToList();
++        var removed = liveKeywords.Except(upgradedKeywords).ToList();
++        return new Dictionary<string, object?>
++        {
++            ["cost"] = cost,
++            ["stats"] = stats,
++            ["description"] = description,
++            ["added_keywords"] = added.Count > 0 ? added : null,
++            ["removed_keywords"] = removed.Count > 0 ? removed : null,
++        };
++    }
++
+     /// <summary>Compute what a card would look like after upgrading (stats + cost + description).</summary>
+     private Dictionary<string, object?>? GetUpgradedInfo(CardModel card)
+     {
+         if (!card.IsUpgradable) return null;
+         try
+         {
++            var key = (card.Id.Entry, card.CurrentUpgradeLevel, _loc.Lang == "zh");
++            var cacheable = HasStaticUpgradePreview(key.Entry);
++            if (cacheable && _upgradePreviews.TryGetValue(key, out var cached))
++            {
++                return UpgradeInfo(cached.Cost, cached.Stats, cached.Description, cached.Keywords, PreviewKeywords(card));
++            }
++
+             var clone = ModelDb.GetById<CardModel>(card.Id).ToMutable();
+-            // Apply existing upgrades first
+-            for (int i = 0; i < card.CurrentUpgradeLevel; i++)
++            for (int i = 0; i <= card.CurrentUpgradeLevel; i++)
+             {
+                 clone.UpgradeInternal();
+                 clone.FinalizeUpgradeInternal();
+             }
+-            // Apply one more upgrade
+-            clone.UpgradeInternal();
+-            clone.FinalizeUpgradeInternal();
+ 
+             var stats = new Dictionary<string, object?>();
+-            try { foreach (var dv in clone.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+-
+-            // Compare keywords before/after upgrade
+-            var oldKws = card.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToHashSet() ?? new();
+-            var newKws = clone.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToHashSet() ?? new();
+-            var addedKws = newKws.Except(oldKws).ToList();
+-            var removedKws = oldKws.Except(newKws).ToList();
+-
+-            return new Dictionary<string, object?>
+-            {
+-                ["cost"] = clone.EnergyCost?.GetResolved() ?? 0,
+-                ["stats"] = stats.Count > 0 ? stats : null,
+-                ["description"] = _loc.Bilingual("cards", card.Id.Entry + ".description"),
+-                ["added_keywords"] = addedKws.Count > 0 ? addedKws : null,
+-                ["removed_keywords"] = removedKws.Count > 0 ? removedKws : null,
+-            };
++            try { foreach (var dv in clone.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; }
++            catch { cacheable = false; }
++
++            var oldKws = PreviewKeywords(card);
++            var newKws = PreviewKeywords(clone);
++            var cost = clone.EnergyCost?.GetResolved() ?? 0;
++            var description = _loc.Bilingual("cards", card.Id.Entry + ".description");
++            IReadOnlyDictionary<string, object?>? previewStats = stats.Count > 0 ? stats : null;
++            if (cacheable)
++            {
++                if (previewStats != null)
++                    previewStats = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(stats);
++                _upgradePreviews.Add(key, new UpgradePreview(
++                    cost, previewStats, description, Array.AsReadOnly(newKws.ToArray())));
++            }
++            return UpgradeInfo(cost, previewStats, description, newKws, oldKws);
+         }
+         catch { return null; }
+     }

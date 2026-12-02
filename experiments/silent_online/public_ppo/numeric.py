@@ -126,7 +126,7 @@ def public_board(state):
     return state
 
 
-def encode(state, actions, *, include_teacher=False, share_history=False):
+def encode(state, actions, *, include_teacher=False, share_history=False, canonical=False):
     """Online and offline production entry. Reconstruct old snapshots by replay."""
     required = {"observed_history", "macro_context", "root_signals"}
     if state["decision"] == "map_select":
@@ -158,15 +158,16 @@ def encode(state, actions, *, include_teacher=False, share_history=False):
                         "Power visibility or icon amount missing; replay the archived prefix"
                     )
     return encode_fields(
-        state, actions, include_teacher=include_teacher, share_history=share_history
+        state, actions, include_teacher=include_teacher, share_history=share_history, canonical=canonical
     )
 
 
-def encode_fields(state, actions, *, include_teacher=False, share_history=False):
+def encode_fields(state, actions, *, include_teacher=False, share_history=False, canonical=False):
     unknown = state.keys() - PUBLIC - ({"map_boss"} if SCHEMA == 10 else set())
     if unknown:
         raise ValueError(f"Unreviewed observation fields: {sorted(unknown)}")
-    state = public_board(state)
+    if not canonical:
+        state = public_board(state)
     if SCHEMA == 10:
         bounds = [candidate_fields(state, a) for a in actions]
         unique = {wire([a.kind, a.args]) for a in actions}
@@ -192,6 +193,8 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False)
         return board, docs, prior, None
     if SCHEMA >= 8:
         from entity import document, action_document, EntityHistory, PackedBoard
+        if canonical:
+            state = dict(state)
         history = state.pop("observed_history", None)
         if isinstance(history, EntityHistory):
             past = history.prefix() if SCHEMA == 9 and share_history else bytes(history.log)

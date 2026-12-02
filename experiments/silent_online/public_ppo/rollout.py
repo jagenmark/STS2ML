@@ -105,6 +105,7 @@ class Rollout:
             else:
                 view["map_rows"] = g.public_map()
         self._public_input = numeric.public_board(view)
+        view = dict(self._public_input)
         view["macro_context"] = self.macro.inputs()
         if numeric.SCHEMA >= 8:
             view["macro_context"]["public_odds"] = self.macro.odds.inputs(view)
@@ -119,7 +120,7 @@ class Rollout:
         token = object()
         self._pending = (token, legal)
         return token, self._encode(
-            view, legal, include_teacher=include_teacher, share_history=share_history
+            view, legal, include_teacher=include_teacher, share_history=share_history, canonical=True
         )
 
     def public_map_layout(self):

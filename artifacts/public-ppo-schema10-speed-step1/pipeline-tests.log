@@ -1,0 +1,13 @@
+test_collection_recovers_from_one_reset_timeout (__main__.BookkeepingTests.test_collection_recovers_from_one_reset_timeout) ... ok
+test_collection_stops_on_thirteenth_fault_across_reset_and_step (__main__.BookkeepingTests.test_collection_stops_on_thirteenth_fault_across_reset_and_step) ... ok
+test_fault_limit_is_shared_by_lanes_and_starts_fresh_each_generation (__main__.BookkeepingTests.test_fault_limit_is_shared_by_lanes_and_starts_fresh_each_generation) ... ok
+test_legacy_and_current_learner_checkpoints_reject_stale_decisions (__main__.BookkeepingTests.test_legacy_and_current_learner_checkpoints_reject_stale_decisions) ... ok
+test_old_actor_checkpoint_does_not_restore_lifetime_faults (__main__.BookkeepingTests.test_old_actor_checkpoint_does_not_restore_lifetime_faults) ... ok
+test_control_priority (__main__.SupervisorTests.test_control_priority) ... ok
+test_copy_and_resume_from_published_boundary (__main__.SupervisorTests.test_copy_and_resume_from_published_boundary) ... ok
+test_job_cleanup_terminates_descendants (__main__.SupervisorTests.test_job_cleanup_terminates_descendants) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.332s
+
+OK

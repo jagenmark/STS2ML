@@ -10,7 +10,6 @@ from pathlib import Path
 import numpy as np
 
 from entity import code
-from numeric import wire
 from schema10_effects import Effects, entry, sly, upgrades
 from settings import PATCH_RUNTIME
 
@@ -130,10 +129,32 @@ def fields(payload):
     return features
 
 
+def freeze(value):
+    if isinstance(value, dict):
+        return frozenset((key, freeze(child)) for key, child in value.items())
+    if isinstance(value, (list, tuple)):
+        return tuple(map(freeze, value))
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("Nonfinite schema 10 feature")
+    return value
+
+
+def unfreeze(value):
+    if isinstance(value, frozenset):
+        # Match the old JSON round trip's lexical accumulation order.
+        return {key: unfreeze(child) for key, child in sorted(value)}
+    if isinstance(value, tuple):
+        return [unfreeze(child) for child in value]
+    return value
+
+
 @lru_cache(maxsize=16384)
-def cached_record(role, raw):
-    payload = json.loads(raw)
-    return RECORD.pack(ROLE_IDS[role], model_id(payload), *fields(payload))
+def record_from_key(role, key):
+    return record(role, unfreeze(key))
+
+
+def cached_record(role, payload):
+    return record_from_key(role, freeze(payload))
 
 
 def record(role, payload):
@@ -159,7 +180,7 @@ def model_payload(item):
 
 
 def model_record(role, item):
-    return cached_record(role, wire(model_payload(item)))
+    return cached_record(role, model_payload(item))
 
 
 def intent_record(intent):
@@ -210,7 +231,7 @@ class CommandHistory:
 
     def packed(self):
         return b"".join(
-            cached_record(f"history/{kind}", wire(dict(item, age=len(self.commands) - i)))
+            cached_record(f"history/{kind}", dict(item, age=len(self.commands) - i))
             for i, (kind, item) in enumerate(self.commands)
         )
 
@@ -283,7 +304,7 @@ def board_groups(state, routes):
             summary.update(role_values(PILE_ROLES, roles), role_escapes=escapes)
         groups.append([record(pile, summary), *(model_record("pile_card", card) for card in items)])
     deck = player.get("deck") or ()
-    groups.append([cached_record("deck", wire(deck_summary(deck))),
+    groups.append([cached_record("deck", deck_summary(deck)),
                    *(model_record("deck_card", card) for card in deck)])
     relics, potions = player.get("relics") or (), player.get("potions") or ()
     slots = {idx: slot for slot, idx in enumerate(player.get("potion_slots", ())) if idx != -1}
