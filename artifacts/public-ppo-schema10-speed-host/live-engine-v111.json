@@ -1,0 +1,222 @@
+{
+  "block": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 5,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 0
+      }
+    },
+    "fields": {
+      "block_gain": 8,
+      "player_block_after": 8,
+      "energy_after": 2
+    }
+  },
+  "discard": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 6,
+    "command": {
+      "cmd": "action",
+      "action": "select_cards",
+      "args": {
+        "indices": "0"
+      }
+    },
+    "fields": {
+      "discard": 1,
+      "sly": 0,
+      "energy_after": 2
+    }
+  },
+  "lethal": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 26,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 2,
+        "target_index": 0
+      }
+    },
+    "fields": {
+      "net_damage": 2,
+      "enemy_hp_after": 0,
+      "lethal": 1
+    }
+  },
+  "poison": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 41,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 2,
+        "target_index": 0
+      }
+    },
+    "fields": {
+      "poison_applied": 5,
+      "poison_before_attack": 5
+    }
+  },
+  "poison tick": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 62,
+    "command": {
+      "cmd": "action",
+      "action": "end_turn",
+      "args": {}
+    },
+    "fields": {
+      "poison_before_attack": 5,
+      "enemy_hp_after": 30,
+      "energy_after": 3
+    }
+  },
+  "shiv": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 64,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 2
+      }
+    },
+    "fields": {
+      "shivs_into_hand": 1,
+      "player_block_after": 6
+    }
+  },
+  "enemy attack": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 112,
+    "command": {
+      "cmd": "action",
+      "action": "end_turn",
+      "args": {}
+    },
+    "fields": {
+      "player_hp_after": 62,
+      "player_hp_loss": 4,
+      "player_block_after": 0,
+      "incoming_damage": 9,
+      "lethal": 1
+    }
+  },
+  "Accelerant": {
+    "seed": "CSV41DEV_DEFAULT_0206",
+    "step": 250,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 2
+      }
+    },
+    "fields": {
+      "accelerant_gain": 1
+    }
+  },
+  "damage through block": {
+    "seed": "TRAIN_V92_DEFAULT_0007",
+    "step": 431,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 2,
+        "target_index": 0
+      }
+    },
+    "fields": {
+      "net_damage": 13,
+      "enemy_hp_after": 62,
+      "enemy_block_after": 0
+    }
+  },
+  "energy and unknown draw": {
+    "seed": "TRAIN_V92_SEEDED_1021",
+    "step": 269,
+    "command": {
+      "cmd": "action",
+      "action": "play_card",
+      "args": {
+        "card_index": 1
+      }
+    },
+    "fields": {
+      "energy_gain": 1,
+      "energy_after": 6,
+      "draw": 2,
+      "draw_unknown": true
+    }
+  },
+  "energy potion": {
+    "seed": "SCHEMA10_SLY_0000",
+    "fixture": true,
+    "command": {
+      "action": "use_potion",
+      "args": {
+        "potion_index": 0
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "energy_gain": 2,
+      "energy_after": 5
+    }
+  },
+  "Sly Tactician": {
+    "seed": "SCHEMA10_SLY_0000",
+    "fixture": true,
+    "command": {
+      "action": "select_cards",
+      "args": {
+        "indices": "1"
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "discard": 1,
+      "sly": 1,
+      "energy_gain": 1,
+      "energy_after": 5
+    }
+  },
+  "Calculated Gamble + Reflex": {
+    "seed": "SCHEMA10_GAMBLE_0004",
+    "fixture": true,
+    "command": {
+      "action": "play_card",
+      "args": {
+        "card_index": 5
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "draw": 8,
+      "discard": 6
+    }
+  },
+  "Outmaneuver": {
+    "seed": "SCHEMA10_OUTMANEUVER_0000",
+    "fixture": true,
+    "command": {
+      "action": "play_card",
+      "args": {
+        "card_index": 4
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "next_turn_energy_gain": 2,
+      "energy_after_next_turn": 5
+    }
+  }
+}

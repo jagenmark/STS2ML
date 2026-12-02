@@ -40,6 +40,10 @@ git -C $runtime apply (Join-Path $PSScriptRoot 'headless-lifetime.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless lifetime changes' }
 git -C $runtime apply (Join-Path $PSScriptRoot 'headless-upgrade-preview.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 upgrade preview cache' }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-amalgamator.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 Amalgamator fix' }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-speed.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless speed changes' }
 
 $lib = Join-Path $runtime 'lib'
 New-Item -ItemType Directory -Path $lib | Out-Null

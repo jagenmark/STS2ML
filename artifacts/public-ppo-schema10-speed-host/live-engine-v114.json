@@ -1,0 +1,125 @@
+{
+  "energy potion": {
+    "seed": "SCHEMA10_SLY_0000",
+    "fixture": true,
+    "command": {
+      "action": "use_potion",
+      "args": {
+        "potion_index": 0
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "energy_gain": 2,
+      "energy_after": 5
+    }
+  },
+  "Sly Tactician": {
+    "seed": "SCHEMA10_SLY_0000",
+    "fixture": true,
+    "command": {
+      "action": "select_cards",
+      "args": {
+        "indices": "4"
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "discard": 1,
+      "sly": 1,
+      "energy_gain": 1,
+      "energy_after": 5
+    }
+  },
+  "Calculated Gamble + Reflex": {
+    "seed": "SCHEMA10_GAMBLE_0007",
+    "fixture": true,
+    "command": {
+      "action": "play_card",
+      "args": {
+        "card_index": 4
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "draw": 8,
+      "discard": 6
+    }
+  },
+  "Outmaneuver": {
+    "seed": "SCHEMA10_OUTMANEUVER_0000",
+    "fixture": true,
+    "command": {
+      "action": "play_card",
+      "args": {
+        "card_index": 4
+      },
+      "cmd": "action"
+    },
+    "fields": {
+      "next_turn_energy_gain": 2,
+      "energy_after_next_turn": 5
+    }
+  },
+  "buy_card": {
+    "command": {
+      "action": "buy_card",
+      "args": {
+        "card_index": 0
+      },
+      "cmd": "action"
+    },
+    "phase": "shop",
+    "gold_spent": 52
+  },
+  "buy_relic": {
+    "command": {
+      "action": "buy_relic",
+      "args": {
+        "relic_index": 0
+      },
+      "cmd": "action"
+    },
+    "phase": "shop",
+    "gold_spent": 259
+  },
+  "buy_potion": {
+    "command": {
+      "action": "buy_potion",
+      "args": {
+        "potion_index": 0
+      },
+      "cmd": "action"
+    },
+    "phase": "shop",
+    "gold_spent": 75
+  },
+  "remove_card": {
+    "command": {
+      "action": "remove_card",
+      "args": {},
+      "cmd": "action"
+    },
+    "phase": "shop",
+    "gold_spent": 100
+  },
+  "choose_option": {
+    "command": {
+      "action": "choose_option",
+      "args": {
+        "option_index": 0
+      },
+      "cmd": "action"
+    },
+    "phase": "map_select",
+    "gold_spent": 55
+  },
+  "Kaiser Crab": {
+    "seed": "PPO10_31129_TRAIN_0000328",
+    "decision": "combat_play",
+    "enemies": {
+      "MONSTER.CRUSHER": 219,
+      "MONSTER.ROCKET": 209
+    }
+  }
+}

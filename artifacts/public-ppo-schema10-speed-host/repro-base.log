@@ -1,0 +1,120 @@
+FF                                                                       [100%]
+================================== FAILURES ===================================
+_ test_amalgamator_select_cards[COMBINE_STRIKES-CARD.STRIKE_SILENT-CARD.ULTIMATE_STRIKE] _
+
+tmp_path = WindowsPath('C:/Users/gosee/Documents/codex/2026-10-26/new-chat/STS2ML/artifacts/public-ppo-schema10-speed-host/repro-base/test_amalgamator_select_cards_0')
+option = 'COMBINE_STRIKES', ingredient = 'CARD.STRIKE_SILENT'
+result = 'CARD.ULTIMATE_STRIKE'
+
+    @pytest.mark.parametrize(("option", "ingredient", "result"), [
+        ("COMBINE_STRIKES", "CARD.STRIKE_SILENT", "CARD.ULTIMATE_STRIKE"),
+        ("COMBINE_DEFENDS", "CARD.DEFEND_SILENT", "CARD.ULTIMATE_DEFEND"),
+    ])
+    def test_amalgamator_select_cards(tmp_path, option, ingredient, result):
+        if not os.getenv("PUBLIC_PATCH_RUNTIME"):
+            pytest.skip("Set PUBLIC_PATCH_RUNTIME to the built v0.114.0 runtime")
+        from rollout import Rollout
+
+        game = Rollout(tmp_path / "host", reference=True)
+        try:
+            game.reset("PPO10_31129_TRAIN_0025662")
+            request = game._game._request
+            entered = request(dict(cmd="enter_room", type="event", event="AMALGAMATOR"))
+            assert entered["decision"] == "event_choice"
+            (choice,) = [row["index"] for row in entered["options"] if option in row["text_key"]]
+            selected = request(dict(cmd="action", action="choose_option", args={"option_index": choice}))
+            assert selected["decision"] == "card_select"
+            assert selected["min_select"] == selected["max_select"] == 2
+            assert len(selected["cards"]) > 2
+            assert all(card["id"] == ingredient for card in selected["cards"])
+            before = [card["id"] for card in selected["player"]["deck"]]
+>           after = request(dict(cmd="action", action="select_cards", args={"indices": "0,1"}))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+experiments\silent_online\public_ppo\patch-v0114\test_amalgamator.py:34:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sts2rl.native.NativeSession object at 0x000001C306752900>
+command = {'action': 'select_cards', 'args': {'indices': '0,1'}, 'cmd': 'action'}
+
+    def _request(self, command):
+        if self.closed:
+            raise NativeError("Closed native session")
+        started = time.perf_counter()
+        try:
+            self.process.stdin.write(json.dumps(command) + "\n")
+            self.process.stdin.flush()
+            result = self._read()
+            self._response_digest = digest(result)
+            if self.trace is not None and getattr(self.trace, "name", None) != os.devnull:
+                self.trace.write(json.dumps({"command": command, "response_digest": self._response_digest,
+                                             "seconds": time.perf_counter() - started}) + "\n")
+                self.trace.flush()
+            if result.get("type") in ("error", "save_error"):
+                self.errors.write("\n[RPC ERROR] " + json.dumps(result) + "\n")
+                self.errors.flush()
+>               raise NativeError(result.get("message", str(result)))
+E               sts2rl.native.NativeError: Action 'select_cards' failed: NullReferenceException: Object reference not set to an instance of an object.
+
+C:\Users\gosee\AppData\Local\Temp\sts2-csv44dev-v92-certification\candidate\src\sts2rl\native.py:282: NativeError
+_ test_amalgamator_select_cards[COMBINE_DEFENDS-CARD.DEFEND_SILENT-CARD.ULTIMATE_DEFEND] _
+
+tmp_path = WindowsPath('C:/Users/gosee/Documents/codex/2026-10-26/new-chat/STS2ML/artifacts/public-ppo-schema10-speed-host/repro-base/test_amalgamator_select_cards_1')
+option = 'COMBINE_DEFENDS', ingredient = 'CARD.DEFEND_SILENT'
+result = 'CARD.ULTIMATE_DEFEND'
+
+    @pytest.mark.parametrize(("option", "ingredient", "result"), [
+        ("COMBINE_STRIKES", "CARD.STRIKE_SILENT", "CARD.ULTIMATE_STRIKE"),
+        ("COMBINE_DEFENDS", "CARD.DEFEND_SILENT", "CARD.ULTIMATE_DEFEND"),
+    ])
+    def test_amalgamator_select_cards(tmp_path, option, ingredient, result):
+        if not os.getenv("PUBLIC_PATCH_RUNTIME"):
+            pytest.skip("Set PUBLIC_PATCH_RUNTIME to the built v0.114.0 runtime")
+        from rollout import Rollout
+
+        game = Rollout(tmp_path / "host", reference=True)
+        try:
+            game.reset("PPO10_31129_TRAIN_0025662")
+            request = game._game._request
+            entered = request(dict(cmd="enter_room", type="event", event="AMALGAMATOR"))
+            assert entered["decision"] == "event_choice"
+            (choice,) = [row["index"] for row in entered["options"] if option in row["text_key"]]
+            selected = request(dict(cmd="action", action="choose_option", args={"option_index": choice}))
+            assert selected["decision"] == "card_select"
+            assert selected["min_select"] == selected["max_select"] == 2
+            assert len(selected["cards"]) > 2
+            assert all(card["id"] == ingredient for card in selected["cards"])
+            before = [card["id"] for card in selected["player"]["deck"]]
+>           after = request(dict(cmd="action", action="select_cards", args={"indices": "0,1"}))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+experiments\silent_online\public_ppo\patch-v0114\test_amalgamator.py:34:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sts2rl.native.NativeSession object at 0x000001C306786E90>
+command = {'action': 'select_cards', 'args': {'indices': '0,1'}, 'cmd': 'action'}
+
+    def _request(self, command):
+        if self.closed:
+            raise NativeError("Closed native session")
+        started = time.perf_counter()
+        try:
+            self.process.stdin.write(json.dumps(command) + "\n")
+            self.process.stdin.flush()
+            result = self._read()
+            self._response_digest = digest(result)
+            if self.trace is not None and getattr(self.trace, "name", None) != os.devnull:
+                self.trace.write(json.dumps({"command": command, "response_digest": self._response_digest,
+                                             "seconds": time.perf_counter() - started}) + "\n")
+                self.trace.flush()
+            if result.get("type") in ("error", "save_error"):
+                self.errors.write("\n[RPC ERROR] " + json.dumps(result) + "\n")
+                self.errors.flush()
+>               raise NativeError(result.get("message", str(result)))
+E               sts2rl.native.NativeError: Action 'select_cards' failed: NullReferenceException: Object reference not set to an instance of an object.
+
+C:\Users\gosee\AppData\Local\Temp\sts2-csv44dev-v92-certification\candidate\src\sts2rl\native.py:282: NativeError
+=========================== short test summary info ===========================
+FAILED experiments/silent_online/public_ppo/patch-v0114/test_amalgamator.py::test_amalgamator_select_cards[COMBINE_STRIKES-CARD.STRIKE_SILENT-CARD.ULTIMATE_STRIKE]
+FAILED experiments/silent_online/public_ppo/patch-v0114/test_amalgamator.py::test_amalgamator_select_cards[COMBINE_DEFENDS-CARD.DEFEND_SILENT-CARD.ULTIMATE_DEFEND]
+2 failed in 1.71s

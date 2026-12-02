@@ -1,0 +1,66 @@
+--- a/src/Sts2Headless/PresentationFix.cs
++++ b/src/Sts2Headless/PresentationFix.cs
+@@ -17,7 +17,13 @@
+     {
+         if (_installed) return;
+         var harmony = new Harmony("sts2ml.headless.event-presentation");
+-        foreach (var (model, method) in new[] { (typeof(JungleMazeAdventure), "SafetyInNumbers"), (typeof(DenseVegetation), "Rest") })
++        foreach (var (model, method) in new[]
++        {
++            (typeof(JungleMazeAdventure), "SafetyInNumbers"),
++            (typeof(DenseVegetation), "Rest"),
++            (typeof(Amalgamator), "CombineStrikes"),
++            (typeof(Amalgamator), "CombineDefends"),
++        })
+         {
+             var stateMachine = model.GetNestedTypes(BindingFlags.NonPublic).Single(t => t.Name.StartsWith("<" + method + ">"));
+             var moveNext = stateMachine.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic)!;
+@@ -51,10 +57,17 @@
+ 
+     private static int SkipDebugAudio(NDebugAudioManager? manager, string path, float volume, PitchVariance pitch) => 0;
+     private static void SkipStopAudio(NDebugAudioManager? manager, int handle, float fade) { }
++    private static void SkipTrauma(NGame? game, ShakeStrength strength) { }
++    private static Task SkipAnimationDelay(int milliseconds) => Task.CompletedTask;
+     private static void SkipRumble(NGame? game, ShakeStrength strength, ShakeDuration duration, RumbleStyle style) { }
+ 
+     private static IEnumerable<CodeInstruction> RemovePresentation(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
+     {
++        var eventType = __originalMethod.DeclaringType?.DeclaringType;
++        var dense = eventType == typeof(DenseVegetation);
++        var amalgamator = eventType == typeof(Amalgamator);
++        var shakes = 0;
++        var delays = 0;
+         var plays = 0;
+         var stops = 0;
+         var rumbles = 0;
+@@ -70,6 +83,19 @@
+                 else if (method.DeclaringType == typeof(NGame) && method.Name == "ScreenRumble")
+                 { replacement = nameof(SkipRumble); rumbles++; }
+             }
++            // These pinned Amalgamator methods play two shakes with a pause between them.
++            // Keep the native removal, replacement card and event completion.
++            if (amalgamator && instruction.operand is MethodInfo presentation)
++            {
++                if (instruction.opcode == OpCodes.Call && presentation.DeclaringType == typeof(NDebugAudioManager) && presentation.Name == "Play")
++                { replacement = nameof(SkipDebugAudio); plays++; }
++                else if (instruction.opcode == OpCodes.Callvirt && presentation.DeclaringType == typeof(NGame)
++                    && presentation.Name == "ScreenShakeTrauma")
++                { replacement = nameof(SkipTrauma); shakes++; }
++                else if (instruction.opcode == OpCodes.Call
++                    && presentation == AccessTools.Method(typeof(Task), nameof(Task.Delay), new[] { typeof(int) }))
++                { replacement = nameof(SkipAnimationDelay); delays++; }
++            }
+             if (replacement != null)
+             {
+                 instruction.opcode = OpCodes.Call;
+@@ -77,8 +103,8 @@
+             }
+             yield return instruction;
+         }
+-        var dense = __originalMethod.DeclaringType?.DeclaringType == typeof(DenseVegetation);
+-        if (plays != (dense ? 2 : 1) || stops != (dense ? 1 : 0) || rumbles != (dense ? 1 : 0))
++        if (plays != (dense || amalgamator ? 2 : 1) || stops != (dense ? 1 : 0)
++            || rumbles != (dense ? 1 : 0) || shakes != (amalgamator ? 2 : 0) || delays != (amalgamator ? 1 : 0))
+             throw new InvalidOperationException("Unexpected pinned event presentation calls; refusing partial patch");
+     }
+ }

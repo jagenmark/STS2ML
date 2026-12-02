@@ -1,0 +1,3 @@
+{"event": "supervisor", "generation": 1755, "target": 1767, "seconds": 120, "checkpoint_every": 128, "restart_seconds": 0, "available_gib": 3.0, "private_gib": 12, "runtime": "C:\\Users\\gosee\\Documents\\codex\\2026-10-26\\new-chat\\STS2ML\\artifacts\\public-ppo-schema10-speed-step1\\runtime"}
+{"event": "start", "segment": "15cca142e0434199ae580dc5329888db", "generation": 1755, "pid": 24804}
+{"event": "end", "segment": "15cca142e0434199ae580dc5329888db", "reason": null, "emergency": false, "start_generation": 1755, "end_generation": 1767, "returncode": 0, "seconds": 40.785302199888974}

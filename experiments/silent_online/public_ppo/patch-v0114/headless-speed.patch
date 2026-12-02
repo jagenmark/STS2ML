@@ -1,0 +1,269 @@
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -1,5 +1,7 @@
++using System.Buffers;
+ using System.Reflection;
+ using System.Runtime.Loader;
++using System.Text.Encodings.Web;
+ using System.Text.Json;
+ using System.Text.Json.Serialization;
+ 
+@@ -13,6 +15,17 @@
+         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+         WriteIndented = false,
+     };
++
++    private static readonly bool FastJson = Environment.GetEnvironmentVariable("STS2_TRAINING") == "1"
++        && Environment.GetEnvironmentVariable("STS2_FULL_JSON") != "1";
++    private static readonly JsonSerializerOptions FastJsonOpts = new(JsonOpts)
++    {
++        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
++    };
++    private static readonly ArrayBufferWriter<byte> OutputBuffer = new();
++    private static readonly Utf8JsonWriter OutputWriter = new(OutputBuffer,
++        new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
++    private static readonly Stream Output = Console.OpenStandardOutput();
+ 
+     /// <summary>
+     /// Locate the directory containing sts2.dll: STS2_LIB env, walk up from BaseDirectory, then BaseDirectory/lib.
+@@ -246,6 +259,18 @@
+ 
+     static void WriteLine(Dictionary<string, object?> data)
+     {
++        if (FastJson)
++        {
++            OutputBuffer.ResetWrittenCount();
++            OutputWriter.Reset(OutputBuffer);
++            JsonSerializer.Serialize(OutputWriter, data, FastJsonOpts);
++            OutputWriter.Flush();
++            OutputBuffer.GetSpan(1)[0] = (byte)'\n';
++            OutputBuffer.Advance(1);
++            Output.Write(OutputBuffer.WrittenSpan);
++            Output.Flush();
++            return;
++        }
+         Console.Out.WriteLine(JsonSerializer.Serialize(data, JsonOpts));
+         Console.Out.Flush();
+     }
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -218,6 +218,7 @@
+     // Event choices run outside ActionExecutor and may pause for external selections.
+     // Keep their task until the whole continuation finishes, not just the first prompt.
+     private Task? _pendingEventOptionTask;
++    private Task? _pendingRoomAction;
+     private bool _combatTurnTimedOut;
+ 
+     // Pending rewards for card selection (populated after combat, before proceeding)
+@@ -1251,35 +1252,16 @@
+         var purchasedRelic = entry.Model!.Id.Entry;
+         var purchaseCost = entry.Cost;
+ 
+-        try
+-        {
+-            // The pickup effect can open a card_select (e.g. KIFUDA → enchant up to 3 with
+-            // Adroit, #80). Run the purchase on a background task and yield as soon as a
+-            // pending selection appears so the caller can resolve it; the background task
+-            // continues once the selector's TCS is fed by select_cards.
+-            var task = Task.Run(() => RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry));
+-            for (int i = 0; i < 100; i++)
+-            {
+-                _syncCtx.Pump();
+-                if (_cardSelector.HasPending || _cardSelector.HasPendingReward) break;
+-                if (_pendingBundles != null) break;
+-                if (task.IsCompleted) break;
+-                Thread.Sleep(10);
+-            }
+-            if (_cardSelector.HasPending || _cardSelector.HasPendingReward || _pendingBundles != null)
+-            {
+-                Log($"Buy relic {purchasedRelic}: yielded for pending selection");
+-                return DetectDecisionPoint();
+-            }
+-            if (!task.IsCompleted && !task.Wait(2000)) return Error("Relic purchase timed out");
+-            if (!task.GetAwaiter().GetResult()) return Error("Relic purchase failed");
+-            _syncCtx.Pump();
+-            // Successful purchase clears entry.Model; retain the pre-purchase label.
+-            Log($"Bought relic: {purchasedRelic} for {purchaseCost}g");
+-        }
+-        catch (Exception ex) { return Error($"Buy relic failed: {ex.Message}"); }
+-
++        // A pickup can open a selection, so keep its task until the selection resolves.
++        _pendingRoomAction = PurchaseWithSelection(entry, $"relic {purchasedRelic}", purchaseCost);
+         return DetectDecisionPoint();
++    }
++
++    private async Task PurchaseWithSelection(MerchantEntry entry, string item, int cost)
++    {
++        if (!await Task.Run(() => RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry)))
++            throw new InvalidOperationException($"Purchase failed: {item}");
++        Log($"Purchased {item} for {cost}g");
+     }
+ 
+     private Dictionary<string, object?> DoBuyPotion(Player player, Dictionary<string, object?>? args)
+@@ -1325,28 +1307,7 @@
+         if (removal == null) return Error("No card removal available");
+         if (player.Gold < removal.Cost) return Error("Not enough gold");
+ 
+-        try
+-        {
+-            // Run on background thread so card selection can pause (same pattern as event options)
+-            var task = Task.Run(() => RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(removal));
+-            for (int i = 0; i < 100; i++)
+-            {
+-                _syncCtx.Pump();
+-                if (_cardSelector.HasPending) break;
+-                if (task.IsCompleted) break;
+-                Thread.Sleep(10);
+-            }
+-            if (_cardSelector.HasPending)
+-            {
+-                WaitForActionExecutor();
+-                return DetectDecisionPoint();
+-            }
+-            if (!task.IsCompleted) task.Wait(2000);
+-            _syncCtx.Pump();
+-            Log($"Removed card for {removal.Cost}g");
+-        }
+-        catch (Exception ex) { return Error($"Remove card failed: {ex.Message}"); }
+-
++        _pendingRoomAction = PurchaseWithSelection(removal, "card removal", removal.Cost);
+         return DetectDecisionPoint();
+     }
+ 
+@@ -1390,28 +1351,6 @@
+         _cardSelector.ResolvePendingByIndices(indices);
+         _syncCtx.Pump();
+         WaitForActionExecutor();
+-
+-        // Extra wait for rest-site SMITH: the background ChooseLocalOption task
+-        // needs time to complete the upgrade after card selection resolves.
+-        if (_runState?.CurrentRoom is RestSiteRoom)
+-        {
+-            Thread.Sleep(200);
+-            _syncCtx.Pump();
+-            WaitForActionExecutor();
+-            // Force to map after SMITH completes (same pattern as HEAL)
+-            Log("Card selection in rest site (SMITH), forcing to map");
+-            ForceToMap();
+-            return MapSelectState();
+-        }
+-
+-        // Extra wait for shop card removal: the purchase task needs to finish
+-        if (_runState?.CurrentRoom is MerchantRoom)
+-        {
+-            Thread.Sleep(200);
+-            _syncCtx.Pump();
+-            WaitForActionExecutor();
+-            Log("Card selection in shop (card removal), refreshing shop state");
+-        }
+ 
+         return DetectDecisionPoint();
+     }
+@@ -1530,47 +1469,11 @@
+         Log($"Choosing option {optionIndex}");
+ 
+         // Dispatch based on ROOM TYPE (not event state) to avoid cross-contamination
+-        if (_runState?.CurrentRoom is RestSiteRoom restSiteRoom)
+-        {
+-            Log($"Rest site: choosing option {optionIndex}");
+-            try
+-            {
+-                // Run on background thread so Smith card selection can pause
+-                var task = Task.Run(() => RunManager.Instance.RestSiteSynchronizer.ChooseLocalOption(optionIndex));
+-                for (int i = 0; i < 100; i++)
+-                {
+-                    _syncCtx.Pump();
+-                    if (_cardSelector.HasPending) break;
+-                    if (task.IsCompleted) break;
+-                    Thread.Sleep(10);
+-                }
+-                if (_cardSelector.HasPending)
+-                {
+-                    WaitForActionExecutor();
+-                    return DetectDecisionPoint();
+-                }
+-                if (!task.IsCompleted) task.Wait(2000);
+-                _syncCtx.Pump();
+-            }
+-            catch (Exception ex)
+-            {
+-                Log($"Rest site ChooseLocalOption failed: {ex.Message}");
+-            }
+-
+-            // After non-Smith rest site options (HEAL, etc.), the options may not clear.
+-            // Wait for the action to complete (heal/dig), then force transition to map.
+-            if (!_cardSelector.HasPending)
+-            {
+-                Log("Rest site: option chosen (non-Smith), waiting for action then forcing to map");
+-                // Give the action time to complete (heal HP, dig for relic, etc.)
+-                WaitForActionExecutor();
+-                _syncCtx.Pump();
+-                Thread.Sleep(200);
+-                _syncCtx.Pump();
+-                WaitForActionExecutor();
+-                ForceToMap();
+-                return MapSelectState();
+-            }
++        if (_runState?.CurrentRoom is RestSiteRoom)
++        {
++            if (_pendingRoomAction == null)
++                _pendingRoomAction = Task.Run(() => RunManager.Instance.RestSiteSynchronizer.ChooseLocalOption(optionIndex));
++            return DetectDecisionPoint();
+         }
+         // For events — use EventSynchronizer
+         // Run Chosen() on a background thread so card selections can pause
+@@ -1697,6 +1600,11 @@
+             return Error("No run in progress");
+ 
+         WaitForEventOption();
++        if (FinishPromptTask(ref _pendingRoomAction) && _runState.CurrentRoom is RestSiteRoom)
++        {
++            ForceToMap();
++            return MapSelectState();
++        }
+ 
+         var player = _runState.Players[0];
+ 
+@@ -2864,28 +2772,29 @@
+         return response;
+     }
+ 
+-    private void WaitForEventOption()
+-    {
+-        var task = _pendingEventOptionTask;
+-        if (task == null) return;
++    private void WaitForEventOption() => FinishPromptTask(ref _pendingEventOptionTask);
++
++    private bool FinishPromptTask(ref Task? pending)
++    {
++        var task = pending;
++        if (task == null) return false;
+ 
+         var deadline = Environment.TickCount64 + 3000;
+         while (!task.IsCompleted)
+         {
+             _syncCtx.Pump();
+             if (task.IsCompleted) break;
+-            if (_cardSelector.HasPending || _cardSelector.HasPendingReward ||
+-                (_pendingBundles != null && _pendingBundleTcs != null && !_pendingBundleTcs.Task.IsCompleted))
+-                return;
++            if (HasPendingSelection) return false;
+             if (Environment.TickCount64 >= deadline)
+-                throw new TimeoutException("Event option did not finish or reach a selection within 3 seconds");
+-            Thread.Sleep(1);
+-        }
+-
+-        _pendingEventOptionTask = null;
+-        // Surface failed continuations instead of silently re-exporting old options.
++                throw new TimeoutException("Room action did not finish or reach a selection within 3 seconds");
++            // Wake when the action finishes. Poll only while it can still open a prompt.
++            ((IAsyncResult)task).AsyncWaitHandle.WaitOne(1);
++        }
++
++        pending = null;
+         task.GetAwaiter().GetResult();
+         _syncCtx.Pump();
++        return true;
+     }
+ 
+     private void WaitForActionExecutor()
