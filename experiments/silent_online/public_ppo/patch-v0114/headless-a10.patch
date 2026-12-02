@@ -1,0 +1,82 @@
+--- a/src/GodotStubs/UI.cs
++++ b/src/GodotStubs/UI.cs
+@@ -6,6 +6,8 @@
+     public Color Modulate { get; set; } = Color.White;
+     public Color SelfModulate { get; set; } = Color.White;
+     public bool Visible { get; set; } = true;
++    public void SetVisible(bool visible) => Visible = visible;
++    public void SetSelfModulate(Color color) { }
+     public virtual void Show() => Visible = true;
+     public virtual void Hide() => Visible = false;
+     public bool IsVisibleInTree() => Visible;
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1666,19 +1666,20 @@
+         var room = _runState?.CurrentRoom;
+         if (room is CombatRoom combatRoom && combatRoom.RoomType == RoomType.Boss)
+         {
+-            if (combatRoom.IsPreFinished || !CombatManager.Instance.IsInProgress)
++            if (combatRoom.IsPreFinished)
+             {
+                 // Final act boss → victory (same rule as DetectPostCombatState, #81).
+                 if (_runState != null && _runState.CurrentActIndex >= 2)
+                 {
+-                    Log($"Final boss defeated via Proceed (Act {_runState.CurrentActIndex + 1}), reporting victory");
+-                    return GameOverState(true);
++                    return FinalBossResult();
+                 }
+                 RunManager.Instance.EnterNextAct().GetAwaiter().GetResult();
+                 WaitForActionExecutor();
+                 HealBetweenActs();
+                 return DetectDecisionPoint();
+             }
++            if (!CombatManager.Instance.IsInProgress)
++                return Error("Boss combat ended without a completed room");
+         }
+ 
+         RunManager.Instance.ProceedFromTerminalRewardsScreen();
+@@ -2297,6 +2298,8 @@
+     {
+         Log($"Post-combat: RoomType={combatRoom.RoomType}, IsPreFinished={combatRoom.IsPreFinished}");
+         _syncCtx.Pump();
++        if (!combatRoom.IsPreFinished)
++            return Error($"Combat ended without a completed room: {combatRoom.RoomType}");
+ 
+         // Generate rewards manually instead of using TestMode auto-accept
+         if (_pendingRewards == null && !_rewardsProcessed)
+@@ -2352,8 +2355,7 @@
+         {
+             if (_runState != null && _runState.CurrentActIndex >= 2)
+             {
+-                Log($"Final boss defeated (Act {_runState.CurrentActIndex + 1}), reporting victory");
+-                return GameOverState(true);
++                return FinalBossResult();
+             }
+             Log("Boss defeated, entering next act");
+             try
+@@ -2407,6 +2409,25 @@
+             ["gold_earned"] = _runState!.Players[0].Gold - _goldBeforeCombat,
+             ["player"] = PlayerSummary(_runState!.Players[0]),
+         };
++    }
++
++    private Dictionary<string, object?> FinalBossResult()
++    {
++        var state = _runState!;
++        var map = state.Map;
++        if (map?.SecondBossMapPoint is { } second)
++        {
++            if (state.CurrentMapCoord == map.BossMapPoint.coord)
++            {
++                ForceToMap();
++                return MapSelectState();
++            }
++            if (state.CurrentMapCoord != second.coord)
++                return Error("Final boss room does not match either native boss coordinate");
++        }
++        else if (state.AscensionLevel == 10)
++            return Error("A10 final act has no second boss point");
++        return GameOverState(true);
+     }
+ 
+     private void ForceToMap()

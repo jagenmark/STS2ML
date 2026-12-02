@@ -13,6 +13,7 @@ from settings import PATCH_RUNTIME, REPO
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from history import PublicHistory
 from numeric import SCHEMA
+from pipeline_state import EpisodeSteps
 from rollout import native, manifest, host, root, certified_host
 import numpy as np
 
@@ -26,7 +27,26 @@ def write(path, value):
 
 
 def sha(p):
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+    with p.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def verify_runtime(root):
+    from schema10_features import PATCH_VOCAB
+
+    record = root / "runtime.json"
+    runtime = json.loads(record.read_text(encoding="utf-8-sig"))
+    if runtime["patch"] != "v0.114.0" or sha(root / "lib/sts2.dll") != PATCH_VOCAB["game_sha256"]:
+        raise ValueError("The runtime game assembly does not match the model catalog")
+    if not (root / "client/artifacts/upstreams/sts2-cli/lib").samefile(root / "lib"):
+        raise ValueError("Runtime assets point to a different game library")
+    for file, digest in runtime["files"].items():
+        if sha(root / file) != digest:
+            raise ValueError(f"Runtime file changed: {file}")
+    return {
+        "host": sha(root / host.relative_to(PATCH_RUNTIME)),
+        "runtime_sha256": sha(record),
+    }
 
 
 def restore(game, fork):
@@ -125,10 +145,10 @@ class TimedActor(Actor):
                     ep={**vars(ep), "bosses": list(ep.bosses), "rng": ep.rng.bit_generator.state},
                 )
             )
-        return dict(lanes=lanes, ordinal=self.ordinal, faults=self.faults)
+        return dict(lanes=lanes, ordinal=self.ordinal)
 
     def recover(self, data):
-        self.ordinal, self.faults = data["ordinal"], data["faults"]
+        self.ordinal = data["ordinal"]
         for j, lane in enumerate(data["lanes"]):
             if lane:
                 restore(self.games[j], lane["fork"])
@@ -160,10 +180,10 @@ def worker(i, folder, pipe, panel, resumed):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder)
-            actor.panel = panel
-            if resumed:
-                actor.recover(resumed)
             try:
+                actor.panel = panel
+                if resumed:
+                    actor.recover(resumed)
                 while msg := pipe.recv():
                     mode, v, h = msg
                     if mode == "snapshot":
@@ -181,21 +201,6 @@ def worker(i, folder, pipe, panel, resumed):
                 actor.close()
     except BaseException:
         pipe.send((False, traceback.format_exc()))
-
-
-class EpisodeSteps:
-    """A seed's decisions arrive in strictly increasing order on its only lane."""
-
-    def __init__(self):
-        self.last = {}
-
-    def __contains__(self, key):
-        seed, step = key
-        return step <= self.last.get(seed, 0)
-
-    def add(self, key):
-        seed, step = key
-        self.last[seed] = step
 
 
 def learner(folder, resume, warm_start_ema=None):
@@ -237,11 +242,12 @@ def learner(folder, resume, warm_start_ema=None):
     if resume:
         s = torch.load(folder / f"opt-{gen}.pt", weights_only=False)
         opt.load_state_dict(s["adam"])
-        seen.last.update(s.get("seen", {}))
+        seen = EpisodeSteps.restore(s)
         rng.bit_generator.state = s["numpy"]
         torch.set_rng_state(s["cpu"])
         torch.cuda.set_rng_state(s["gpu"])
         assert s["generation"] == gen and s["decisions"] == gen * 3072
+        del s, checkpoint
     start_sha = sha(folder / f"v{gen:03d}.npz") if resume else save(net, folder, 0, ema=ema)
     print(json.dumps(dict(sha=start_sha, adam_states=len(opt.state),
                           ema_steps=ema.steps if ema else None)), flush=True)
@@ -290,6 +296,7 @@ def learner(folder, resume, warm_start_ema=None):
             prefetched[index] = pool.submit(read_one, folder / f"g{gen:03d}-actor{index:02d}.npz")
             result = {}
         elif cmd == "save":
+            destination = folder / f"opt-{gen}.pt"
             torch.save(
                 dict(
                     adam=opt.state_dict(),
@@ -298,10 +305,11 @@ def learner(folder, resume, warm_start_ema=None):
                     gpu=torch.cuda.get_rng_state(),
                     generation=gen,
                     decisions=gen * 3072,
-                    seen=seen.last,
+                    episode_steps=seen.last,
                 ),
-                folder / f"opt-{gen}.pt",
+                destination.with_suffix(".tmp"),
             )
+            destination.with_suffix(".tmp").replace(destination)
             result = dict(generation=gen)
         else:
             assert int(cmd) == gen
@@ -328,24 +336,21 @@ def learner(folder, resume, warm_start_ema=None):
         print(json.dumps(result, allow_nan=False), flush=True)
 
 
-def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_ema=None, recycle_every=0):
+def run(
+    folder, panel_file=None, resume=0, checkpoint_every=128, *,
+    warm_start_ema=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
+    previous_runtime=None,
+):
     import multiprocessing as mp
     import subprocess
     from contextlib import ExitStack
 
     if warm_start_ema and (resume or SCHEMA != 10):
         raise ValueError("An EMA warm start requires a new schema 10 run")
+    if previous_runtime and not (resume and PATCH_RUNTIME):
+        raise ValueError("Changing runtimes requires a v0.114.0 checkpoint")
     if PATCH_RUNTIME:
-        from schema10_features import PATCH_VOCAB
-
-        runtime = json.loads((PATCH_RUNTIME / "runtime.json").read_text(encoding="utf-8-sig"))
-        if sha(PATCH_RUNTIME / "lib/sts2.dll") != PATCH_VOCAB["game_sha256"]:
-            raise ValueError("The runtime game assembly does not match the model catalog")
-        if not (PATCH_RUNTIME / "client/artifacts/upstreams/sts2-cli/lib").samefile(PATCH_RUNTIME / "lib"):
-            raise ValueError("Runtime assets point to a different game library")
-        for file, digest in runtime["files"].items():
-            if sha(PATCH_RUNTIME / file) != digest:
-                raise ValueError(f"Runtime file changed: {file}")
+        runtime_identity = verify_runtime(PATCH_RUNTIME)
     else:
         for d, k in [
             (certified_host.parent, "host_files_sha256"),
@@ -372,7 +377,7 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_e
     if TRAIN_SEED is not None:
         expected_protocol["train_seed"] = TRAIN_SEED
     if PATCH_RUNTIME:
-        expected_protocol["runtime_sha256"] = sha(PATCH_RUNTIME / "runtime.json")
+        expected_protocol.update(runtime_identity)
     if SCHEMA == 10:
         from schema10_features import ID_VERSION
         from schema10_model import configuration
@@ -384,7 +389,11 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_e
         if warm_start_ema:
             write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
     protocol = json.loads((folder / "protocol.json").read_text())
-    if protocol != expected_protocol:
+    migrate = protocol != expected_protocol
+    if migrate and not (
+        previous_runtime
+        and protocol == {**expected_protocol, **verify_runtime(previous_runtime)}
+    ):
         raise ValueError("Incompatible checkpoint protocol")
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
     with ExitStack() as stack:
@@ -429,6 +438,7 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_e
             w.start()
             child.close()
             pipes.append(parent)
+            stack.callback(parent.close)
             stack.callback(lambda w=w: w.terminate() if w.is_alive() else None)
 
         def request(mode, v, h):
@@ -463,12 +473,16 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_e
 
         marks = saved["marks"] if saved else [0]
         initial = saved["seconds"] if saved else 0
-        start = time.monotonic() - initial
+        if migrate:
+            # Recover checks every lane's public observation digest before rebinding the copy.
+            request("snapshot", resume, h)
+            write(folder / "protocol.json", expected_protocol)
+        start = time.monotonic() - initial if wall_started is None else wall_started
         v = resume
         # Log separate segments on recovery, retaining abandoned evidence.
         with (
-            (folder / f"metrics-{resume}.jsonl").open("x") as metrics,
-            (folder / f"episodes-{resume}.jsonl").open("x") as episodes,
+            (folder / f"metrics-{resume}{log_suffix}.jsonl").open("x") as metrics,
+            (folder / f"episodes-{resume}{log_suffix}.jsonl").open("x") as episodes,
         ):
             while v < target:
                 dispatch = time.perf_counter()
@@ -499,7 +513,8 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_e
                 metrics.write(json.dumps(dict(seconds=sec, **r)) + "\n")
                 metrics.flush()
                 episodes.flush()
-                if v == target or v % checkpoint_every == 0:
+                stopping = boundary_stop is not None and boundary_stop()
+                if stopping or v == target or v % checkpoint_every == 0:
                     checkpoint_start = time.perf_counter()
                     gpu("save")
                     actors = request("snapshot", v, h)
@@ -510,6 +525,9 @@ def run(folder, panel_file=None, resume=0, checkpoint_every=128, *, warm_start_e
                     )
                     write(folder / f"checkpoint-time-{v}.json", dict(seconds=time.perf_counter()-checkpoint_start))
                     print(v, sec, flush=True)
+                    if stopping or boundary_stop is not None and boundary_stop():
+                        target = v
+                        break
         elapsed = time.monotonic() - start
         proc.stdin.write("done\n")
         proc.stdin.flush()

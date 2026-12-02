@@ -34,6 +34,10 @@ foreach ($file in Get-ChildItem (Join-Path $scripts 'headless') -Filter '*.cs') 
 }
 git -C $runtime apply (Join-Path $PSScriptRoot 'headless.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless changes' }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-a10.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 A10 headless changes' }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-lifetime.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless lifetime changes' }
 
 $lib = Join-Path $runtime 'lib'
 New-Item -ItemType Directory -Path $lib | Out-Null

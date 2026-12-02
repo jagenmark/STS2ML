@@ -1,11 +1,13 @@
 """Schema 10 unit, ROCm parity and fixed live-engine checks."""
 
+import gc
 import gzip
 import json
 import math
 import sys
 import tempfile
 import unittest
+import weakref
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -253,6 +255,22 @@ class FormatTests(unittest.TestCase):
         next_boss = node(5, 0, "Boss")
         self.assertEqual(map_routes(dict(state, choices=[next_boss]))[5, 0]["paths_to_boss"], 1)
 
+    def test_map_route_cache_releases_the_observation(self):
+        class Node(dict):
+            pass
+
+        node = Node(row=1, col=0, type="Boss")
+        observed = weakref.ref(node)
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            self.assertEqual(map_routes({"map_rows": [[node]], "choices": [node]})[1, 0]["paths_to_boss"], 1)
+            del node
+            self.assertIsNone(observed())
+        finally:
+            if enabled:
+                gc.enable()
+
 
 class LearnerTests(unittest.TestCase):
     def test_numpy_rocm_logp_and_values(self):
@@ -461,7 +479,7 @@ def live_evidence():
         with tempfile.TemporaryDirectory() as work:
             path = Path(work)
             return {**live_sly_and_potion(path / "sly"), **live_gamble_and_outmaneuver(path),
-                    **live_patch_rooms(path)}
+                    **live_patch_rooms(path), "Kaiser Crab": live_kaiser_crab(path / "kaiser")}
 
     trials = {
         "CSV41DEV_DEFAULT_0206": {
@@ -574,6 +592,24 @@ def live_patch_rooms(work):
         finally:
             game.close()
     return results
+
+
+def live_kaiser_crab(work):
+    """Boss entry previously hit missing Godot setters and skipped the fight."""
+    from rollout import Rollout
+
+    seed = "PPO10_31129_TRAIN_0000328"
+    game = Rollout(work)
+    try:
+        game.reset(seed)
+        state = game._game._request(dict(cmd="enter_room", type="combat", encounter="KAISER_CRAB_BOSS"))
+        assert state["decision"] == "combat_play", state
+        assert state["context"]["room_type"] == "Boss", state["context"]
+        enemies = {enemy["id"]: enemy["hp"] for enemy in state["enemies"]}
+        assert enemies.keys() == {"MONSTER.CRUSHER", "MONSTER.ROCKET"} and min(enemies.values()) > 0
+        return dict(seed=seed, decision=state["decision"], enemies=enemies)
+    finally:
+        game.close()
 
 
 def live_sly_and_potion(work):

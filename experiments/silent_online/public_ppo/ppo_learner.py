@@ -57,9 +57,7 @@ def prepare(prefetched, gen, seen):
         assert np.all(arr["next_v"][arr["done"]] == 0) and np.all(arr["cut"][arr["done"]])
         assert np.allclose(arr["reward"], arr["parts"] @ np.array([0.1, 1.0, 5.0, -1.0]))
         for j in range(256):
-            key = (str(arr["seed"][j]), int(arr["episode_step"][j]))
-            assert key not in seen
-            seen.add(key)
+            seen.record(int(arr["lane"][j]), str(arr["seed"][j]), int(arr["episode_step"][j]))
             assert 0 <= arr["action"][j] < off[j + 1] - off[j]
             rows.append((x[j], a[off[j] : off[j + 1]], p[off[j] : off[j + 1]]))
             if not arr["cut"][j]:

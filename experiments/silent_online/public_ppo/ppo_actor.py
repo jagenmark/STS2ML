@@ -3,6 +3,7 @@
 import os
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
+from pipeline_state import GenerationFaults
 from pathlib import Path
 
 from settings import OUTPUT  # configure single-threaded BLAS before importing numpy
@@ -102,7 +103,6 @@ class Actor:
         self.ordinal = [0] * 2
         self.pool = ThreadPoolExecutor(2)
         self.receipts = []
-        self.faults = 0
         for j in range(2):
             self.replace(j)
 
@@ -132,6 +132,7 @@ class Actor:
     def collect(self, version, w):
         records = [[] for _ in range(2)]
         self.receipts = []
+        generation_faults = GenerationFaults()
 
         def collect_lane(j):
             ids = [j]
@@ -178,8 +179,7 @@ class Actor:
                             and str(error)
                             == "Selection requires a sequential decoder; no truncation"
                         ):
-                            self.faults += 1
-                            if self.faults > 12:
+                            if generation_faults.exceeded():
                                 raise
                         self.replace(j)
                         continue

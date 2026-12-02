@@ -1,0 +1,375 @@
+"""Run schema 10 PPO in supervised Windows segments with checkpoint recovery."""
+
+import argparse
+import ctypes
+from ctypes import wintypes
+import json
+import msvcrt
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from contextlib import contextmanager, closing
+from uuid import uuid4
+
+import psutil
+
+
+GIB = 1024**3
+SAMPLE_SECONDS = 2
+START_COMMAND = b"start\n"
+
+
+class JobLimits(ctypes.Structure):
+    _fields_ = [
+        ("process_time", ctypes.c_longlong), ("job_time", ctypes.c_longlong),
+        ("flags", wintypes.DWORD),
+        ("min_working_set", ctypes.c_size_t), ("max_working_set", ctypes.c_size_t),
+        ("active_process_limit", wintypes.DWORD), ("affinity", ctypes.c_size_t),
+        ("priority", wintypes.DWORD), ("scheduling", wintypes.DWORD),
+    ]
+
+
+class ExtendedJobLimits(ctypes.Structure):
+    _fields_ = [
+        ("basic", JobLimits), ("io", ctypes.c_ulonglong * 6),
+        ("memory", ctypes.c_size_t * 4),
+    ]
+
+
+class PerformanceInformation(ctypes.Structure):
+    _fields_ = [
+        ("size", wintypes.DWORD),
+        *((name, ctypes.c_size_t) for name in (
+            "commit_total", "commit_limit", "commit_peak", "physical_total",
+            "physical_available", "system_cache", "kernel_total", "kernel_paged",
+            "kernel_nonpaged", "page_size",
+        )),
+        ("handles", wintypes.DWORD), ("processes", wintypes.DWORD), ("threads", wintypes.DWORD),
+    ]
+
+
+@contextmanager
+def process_job(pid):
+    """Keep the entire subprocess tree in a kill-on-close Windows job."""
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    api.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    api.CreateJobObjectW.restype = wintypes.HANDLE
+    api.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    api.OpenProcess.restype = wintypes.HANDLE
+    api.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+    ]
+    api.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    api.CloseHandle.argtypes = [wintypes.HANDLE]
+    job = api.CreateJobObjectW(None, None)
+    if not job:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        limits = ExtendedJobLimits()
+        limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if not api.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        process = api.OpenProcess(0x101, False, pid)  # PROCESS_TERMINATE | PROCESS_SET_QUOTA
+        if not process:
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            if not api.AssignProcessToJobObject(job, process):
+                raise ctypes.WinError(ctypes.get_last_error())
+        finally:
+            api.CloseHandle(process)
+        yield
+    finally:
+        api.CloseHandle(job)
+
+
+def system_memory():
+    info = PerformanceInformation()
+    api = ctypes.WinDLL("psapi", use_last_error=True)
+    if not api.GetPerformanceInfo(ctypes.byref(info), ctypes.sizeof(info)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return dict(available=info.physical_available * info.page_size,
+                commit_free=(info.commit_limit - info.commit_total) * info.page_size)
+
+
+def tree_memory(root):
+    groups = {}
+    try:
+        children = root.children(recursive=True)
+    except psutil.NoSuchProcess:
+        children = []
+    for process in [root, *children]:
+        try:
+            with process.oneshot():
+                memory = process.memory_info()
+                name = process.name().lower()
+                if name in {"dotnet.exe", "sts2headless.exe"}:
+                    kind = "dotnet"
+                elif name.startswith("python"):
+                    cmd = process.cmdline()
+                    if "learner" in cmd:
+                        kind = "learner"
+                    elif any("multiprocessing.spawn" in part for part in cmd):
+                        kind = "actor"
+                    else:
+                        kind = "other"
+                else:
+                    kind = "other"
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+        group = groups.setdefault(kind, dict(count=0, rss=0, private=0))
+        group["count"] += 1
+        group["rss"] += memory.rss
+        group["private"] += memory.private
+    return dict(groups=groups, private=sum(group["private"] for group in groups.values()), **system_memory())
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def boundary_files(folder, generation):
+    return (
+        folder / f"boundary-{generation}.json",
+        folder / f"v{generation:03d}.npz",
+        folder / f"opt-{generation}.pt",
+    )
+
+
+def check_boundary(folder, generation):
+    marker, weights, optimizer = boundary_files(folder, generation)
+    data = read(marker)
+    if (data["version"] != generation or data["marks"][-1] != generation
+            or len(data["actors"]) != 12 or not all(p.is_file() and p.stat().st_size for p in (weights, optimizer))):
+        raise ValueError(f"Incomplete checkpoint at generation {generation} in {folder}")
+    return data
+
+
+def latest_boundary(folder):
+    generation = max((int(p.stem.removeprefix("boundary-")) for p in folder.glob("boundary-*.json")), default=0)
+    if generation:
+        check_boundary(folder, generation)
+    return generation
+
+
+def copy_boundary(source, destination, generation):
+    check_boundary(source, generation)
+    marker, weights, optimizer = boundary_files(source, generation)
+    destination.mkdir()
+    for file in (source / "protocol.json", weights, optimizer, marker):
+        shutil.copyfile(file, destination / file.name)
+
+
+def record(stream, **data):
+    print(json.dumps(data, allow_nan=False), file=stream, flush=True)
+
+
+def stop_reason(user_stop, elapsed, seconds, segment_elapsed, restart_seconds, memory_pressure):
+    if user_stop:
+        return "user"
+    if elapsed >= seconds:
+        return "duration"
+    if memory_pressure:
+        return "memory"
+    if restart_seconds and segment_elapsed >= restart_seconds:
+        return "scheduled"
+    return None
+
+
+def segment(args, folder, generation, env, origin, stopped, journal, ram):
+    ident = uuid4().hex
+    stop_file = args.output / f"segment-{ident}.stop"
+    command = [
+        sys.executable, "-u", "-B", __file__, "_segment", str(folder), str(generation),
+        str(args.checkpoint_every), str(stop_file), ident,
+        str(args.previous_runtime or "-"), str(args.warm_start_ema or "-"),
+    ]
+    started = time.monotonic()
+    reason = None
+    emergency = False
+    pressure_samples = 0
+    private_limit = args.private_gib * GIB
+    with (args.output / f"segment-{ident}.log").open("x", encoding="utf-8") as log:
+        proc = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=log,
+                                stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        try:
+            with closing(proc.stdin), process_job(proc.pid):
+                proc.stdin.write(START_COMMAND)
+                proc.stdin.close()
+                root = psutil.Process(proc.pid)
+                record(journal, event="start", segment=ident, generation=generation, pid=proc.pid)
+                while proc.poll() is None:
+                    now = time.monotonic()
+                    memory = tree_memory(root)
+                    record(ram, segment=ident, seconds=now - origin, **memory)
+                    under_pressure = (memory["private"] >= private_limit
+                                      or memory["available"] < args.available_gib * GIB
+                                      or memory["commit_free"] < 5 * GIB)
+                    pressure_samples = pressure_samples + 1 if under_pressure else 0
+                    critical = (memory["available"] < 2 * GIB or memory["commit_free"] < GIB
+                                or memory["private"] >= max(private_limit * 1.25, 15 * GIB))
+                    if reason is None:
+                        reason = stop_reason(stopped(), now - origin, args.seconds,
+                                             now - started, args.restart_seconds,
+                                             critical or pressure_samples >= 2)
+                        if reason:
+                            requested = now
+                            stop_file.touch()
+                            record(journal, event="boundary_requested", segment=ident, reason=reason,
+                                   seconds=now - origin, **memory)
+                    if reason and (now - requested >= args.grace_seconds or critical):
+                        emergency = True
+                        break
+                    try:
+                        proc.wait(timeout=SAMPLE_SECONDS)
+                    except subprocess.TimeoutExpired:
+                        pass
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait(timeout=10)
+    generation_after = latest_boundary(folder)
+    record(journal, event="end", segment=ident, reason=reason, emergency=emergency,
+           start_generation=generation, end_generation=generation_after, returncode=proc.returncode,
+           seconds=time.monotonic() - origin)
+    if not emergency and proc.returncode:
+        raise RuntimeError(f"Training exited with {proc.returncode}. See {log.name}")
+    if not emergency and generation_after <= generation:
+        raise RuntimeError("Training exited without publishing a new checkpoint")
+    return generation_after, reason
+
+
+def child_segment(folder, generation, checkpoint_every, stop_file, ident, previous_runtime, warm_start):
+    if sys.stdin.buffer.readline() != START_COMMAND:
+        raise SystemExit("Training segment requires a supervisor")
+    from ppo_timed import run
+
+    run(Path(folder), resume=int(generation), checkpoint_every=int(checkpoint_every),
+        boundary_stop=Path(stop_file).exists, log_suffix=f"-{ident}",
+        previous_runtime=Path(previous_runtime) if previous_runtime != "-" else None,
+        warm_start_ema=Path(warm_start) if warm_start != "-" and generation == "0" else None)
+
+
+def supervise(args):
+    if sys.version_info[:2] != (3, 14) or os.name != "nt":
+        raise ValueError("This pipeline requires the Windows Python 3.14 actor environment")
+    if not args.continue_run:
+        args.output.mkdir(parents=True)
+    with (args.output / ".train.lock").open("a+b") as lock:
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as exc:
+            raise RuntimeError(f"Another supervisor owns {args.output}") from exc
+        supervise_training(args)
+
+
+def supervise_training(args):
+    folder = args.output / "train"
+    if args.continue_run:
+        generation = latest_boundary(folder)
+        if not generation:
+            raise ValueError("No published checkpoint to continue")
+    else:
+        generation = args.resume_generation or 0
+        if args.resume_from:
+            copy_boundary(args.resume_from, folder, generation)
+    protocol = read(folder / "protocol.json") if generation else {}
+    if generation and protocol["schema"] != 10:
+        raise ValueError("This pipeline requires a schema 10 checkpoint")
+    if generation >= args.generations:
+        raise ValueError("Generation target must exceed the checkpoint generation")
+    env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA="10",
+               PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
+               PUBLIC_MODEL_WIDTH=str(protocol.get("width", args.width)),
+               PUBLIC_MODEL_HEADS=str(protocol.get("heads", args.heads)))
+    train_seed = protocol.get("train_seed") if generation else args.train_seed
+    env.pop("PUBLIC_TRAIN_SEED", None)
+    if train_seed is not None:
+        env["PUBLIC_TRAIN_SEED"] = str(train_seed)
+    user_stop = False
+
+    def interrupt(*_):
+        nonlocal user_stop
+        user_stop = True
+
+    def stopped():
+        return user_stop or (args.output / "STOP").exists()
+
+    previous_handler = signal.signal(signal.SIGINT, interrupt)
+    try:
+        origin = time.monotonic()
+        with ((args.output / "segments.jsonl").open("a", encoding="utf-8") as journal,
+              (args.output / "ram.jsonl").open("a", encoding="utf-8") as ram):
+            record(journal, event="supervisor", generation=generation, target=args.generations,
+                   seconds=args.seconds, checkpoint_every=args.checkpoint_every,
+                   restart_seconds=args.restart_seconds, available_gib=args.available_gib,
+                   private_gib=args.private_gib, runtime=str(args.runtime))
+            for attempt in range(args.max_restarts + 1):
+                if stopped() or time.monotonic() - origin >= args.seconds:
+                    return
+                memory = system_memory()
+                if memory["available"] < args.available_gib * GIB or memory["commit_free"] < 5 * GIB:
+                    raise RuntimeError(f"Insufficient system memory to start safely: {memory}")
+                if shutil.disk_usage(args.output).free < 2 * GIB:
+                    raise RuntimeError("Less than 2 GiB free for training checkpoints")
+                generation, reason = segment(args, folder, generation, env, origin, stopped, journal, ram)
+                if generation >= args.generations or reason in {"user", "duration"}:
+                    return
+                if not generation:
+                    raise RuntimeError("Training stopped before a recoverable checkpoint")
+            raise RuntimeError(f"Reached restart limit at generation {generation}")
+    finally:
+        signal.signal(signal.SIGINT, previous_handler)
+
+
+def main():
+    if sys.argv[1:2] == ["_segment"]:
+        child_segment(*sys.argv[2:])
+        return
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Press Ctrl+C or create OUTPUT/STOP to save at the next generation boundary and stop.",
+    )
+    parser.add_argument("output", type=lambda p: Path(p).resolve())
+    parser.add_argument("--runtime", required=True, type=lambda p: Path(p).resolve())
+    parser.add_argument("--seconds", type=int, default=36_000)
+    parser.add_argument("--generations", type=int, default=100_000)
+    parser.add_argument("--checkpoint-every", type=int, default=128)
+    parser.add_argument("--restart-seconds", type=int, default=2700)
+    parser.add_argument("--private-gib", type=float, default=12)
+    parser.add_argument("--available-gib", type=float, default=5)
+    parser.add_argument("--grace-seconds", type=int, default=120)
+    parser.add_argument("--max-restarts", type=int, default=24)
+    parser.add_argument("--width", type=int, choices=(64, 96, 128), default=128)
+    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--train-seed", type=int)
+    parser.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
+    recovery = parser.add_mutually_exclusive_group()
+    recovery.add_argument("--resume-from", type=lambda p: Path(p).resolve())
+    recovery.add_argument("--continue", dest="continue_run", action="store_true")
+    parser.add_argument("--resume-generation", type=int)
+    parser.add_argument("--previous-runtime", type=lambda p: Path(p).resolve())
+    args = parser.parse_args()
+    if min(args.seconds, args.generations, args.checkpoint_every, args.grace_seconds, args.heads) < 1:
+        parser.error("Expected positive budgets, checkpoint interval and head count")
+    if not 0 < args.private_gib < float("inf") or min(args.restart_seconds, args.max_restarts) < 0:
+        parser.error("Invalid memory limit or restart parameters")
+    if not 2 <= args.available_gib < float("inf"):
+        parser.error("--available-gib must be at least 2")
+    if ((args.resume_from is None) != (args.resume_generation is None)
+            or args.resume_from and args.resume_generation <= 0):
+        parser.error("--resume-from requires a positive --resume-generation")
+    if args.previous_runtime and not (args.resume_from or args.continue_run):
+        parser.error("--previous-runtime requires recovery")
+    if args.warm_start_ema and (args.resume_from or args.continue_run):
+        parser.error("--warm-start-ema requires a new run")
+    if args.train_seed is not None and not 0 <= args.train_seed < 2**32:
+        parser.error("Training seed must be a 32-bit unsigned integer")
+    supervise(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -337,6 +337,34 @@ def option_payload(option):
     return payload
 
 
+def route_descendants(coords, nodes, memo):
+    if coords in memo:
+        return memo[coords]
+    node = nodes[coords]
+    reached = {coords}
+    room = node["type"]
+    if room == "Boss":
+        result = reached, 1, 0, 0, 0, False
+    else:
+        continuations = []
+        for child in node.get("children") or ():
+            point = (child["row"], child["col"])
+            if point in nodes and point[0] > coords[0]:
+                places, count, minimum, maximum, rests, early_rest = route_descendants(point, nodes, memo)
+                reached.update(places)
+                if count:
+                    continuations.append((count, minimum, maximum, rests, early_rest))
+        if continuations:
+            counts, minimums, maximums, rests, early_rests = zip(*continuations, strict=True)
+            elite, rest = room == "Elite", room == "RestSite"
+            result = (reached, sum(counts), min(minimums) + elite, max(maximums) + elite,
+                      max(rests) + rest, rest or (not elite and any(early_rests)))
+        else:
+            result = reached, 0, 0, 0, 0, False
+    memo[coords] = result
+    return result
+
+
 def map_routes(state):
     """Aggregate visible forward paths. A rest-only path also permits an early rest."""
     nodes = {(n["row"], n["col"]): n for row in state.get("map_rows", ()) for n in row}
@@ -359,34 +387,13 @@ def map_routes(state):
                 children = [dict(row=row, col=col) for row, col in nodes if row == 1]
             nodes[coords] = dict(choice, children=children)
 
-    @lru_cache(None)
-    def descendants(coords):
-        node = nodes[coords]
-        reached = {coords}
-        room = node["type"]
-        if room == "Boss":
-            return reached, 1, 0, 0, 0, False
-        continuations = []
-        for child in node.get("children") or ():
-            point = (child["row"], child["col"])
-            if point in nodes and point[0] > coords[0]:
-                places, count, minimum, maximum, rests, early_rest = descendants(point)
-                reached.update(places)
-                if count:
-                    continuations.append((count, minimum, maximum, rests, early_rest))
-        if not continuations:
-            return reached, 0, 0, 0, 0, False
-        counts, minimums, maximums, rests, early_rests = zip(*continuations, strict=True)
-        elite, rest = room == "Elite", room == "RestSite"
-        return (reached, sum(counts), min(minimums) + elite, max(maximums) + elite,
-                max(rests) + rest, rest or (not elite and any(early_rests)))
-
+    memo = {}
     routes = {}
     for choice in choices:
         coords = (choice["row"], choice["col"])
         if coords not in nodes:
             continue
-        reached, paths, min_elites, max_elites, max_rests, early_rest = descendants(coords)
+        reached, paths, min_elites, max_elites, max_rests, early_rest = route_descendants(coords, nodes, memo)
         rooms = Counter(nodes[key]["type"] for key in reached)
         result = {f"room_{room}": rooms[room] for room in ROOMS}
         result.update(

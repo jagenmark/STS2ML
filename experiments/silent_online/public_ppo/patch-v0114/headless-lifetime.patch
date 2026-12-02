@@ -1,0 +1,30 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -3915,6 +3915,10 @@
+         };
+     }
+ 
++    private static readonly Action<NetCombatCardDb, CombatRoom> DetachCombatCardPiles =
++        typeof(NetCombatCardDb).GetMethod("OnCombatEnded", NonPublic)!
++            .CreateDelegate<Action<NetCombatCardDb, CombatRoom>>();
++
+     public void CleanUp()
+     {
+         _headlessSelectorScope?.Dispose();
+@@ -3932,6 +3936,16 @@
+         {
+             Log($"CleanUp exception: {ex.Message}");
+         }
++        finally
++        {
++            // Reset can cancel an active fight without raising CombatEnded.
++            // The singleton otherwise keeps the previous run's piles and cards.
++            var cards = NetCombatCardDb.Instance;
++            DetachCombatCardPiles(cards, null!); // The v0.114 handler ignores its room argument.
++            cards.ClearCardsForTesting();
++            if (LocPatches._bundleSimRef == this)
++                LocPatches._bundleSimRef = null;
++        }
+     }
+ 
+     #endregion
