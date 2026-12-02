@@ -4,6 +4,7 @@ import json
 import math
 import struct
 from collections import Counter, deque
+from copy import deepcopy
 from functools import lru_cache, partial
 from pathlib import Path
 
@@ -213,7 +214,7 @@ class CommandHistory:
         self._commands = deque(maxlen=HISTORY_LIMIT)
         self._packed = None
         for kind, item in saved or ():
-            self._append(kind, item)
+            self._append(kind, deepcopy(item))
 
     def _append(self, kind, item):
         key = freeze({k: v for k, v in item.items() if k != "age"})
@@ -244,7 +245,7 @@ class CommandHistory:
         self._append(kind, item)
 
     def export(self):
-        return [[kind, item] for kind, item, _ in self._commands]
+        return [[kind, deepcopy(item)] for kind, item, _ in self._commands]
 
     def packed(self):
         if self._packed is None:

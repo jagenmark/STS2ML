@@ -164,27 +164,41 @@ class Actor:
                             raise
                         self.replace(j)
                         continue
-                ticket, row = prepared or self.games[j].features(
-                    include_teacher=False, share_history=SCHEMA == 9
-                )
-                prepared = None
-                action, prob, value, macro_value = request(j, row)
-                extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA == 10 else {}
                 ep = self.episodes[j]
                 rs = records[j]
-                bootstrap = {"next_v": value}
-                if SCHEMA == 10:
-                    bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
+                bootstrap = None
                 try:
+                    ticket, row = prepared or self.games[j].features(
+                        include_teacher=False, share_history=SCHEMA == 9
+                    )
+                    prepared = None
+                    action, prob, value, macro_value = request(j, row)
+                    extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA == 10 else {}
+                    bootstrap = {"next_v": value}
+                    if SCHEMA == 10:
+                        bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
                     cmd, digest = self.games[j].step(ticket, action)
                     if self.games[j].phase == "card_select":
                         prepared = self.games[j].features(
                             include_teacher=False, share_history=SCHEMA == 9
                         )
+                    terminal = self.games[j].phase == "game_over"
+                    last = None
+                    if not terminal and (len(rs) + 1 == HORIZON or ep.steps + 1 == MAX_EPISODE):
+                        _, last = prepared or self.games[j].features(
+                            include_teacher=False, share_history=SCHEMA == 9
+                        )
                 except (native.NativeError, TimeoutError) as error:
-                    # The failed action produced no verified transition. Cut at its input state.
+                    # Cut at the latest state for which inference succeeded.
                     if rs and not rs[-1]["cut"] and rs[-1]["seed"] == ep.seed:
-                        rs[-1].update(cut=True, **bootstrap)
+                        previous = rs[-1]
+                        if bootstrap is None:
+                            bootstrap = {"next_v": previous["value"]}
+                            if SCHEMA == 10:
+                                bootstrap.update(next_combat=previous["combat"],
+                                                 next_macro_v=previous["macro_v"])
+                        previous.update(cut=True, **bootstrap)
+                    prepared = None
                     self.finish(j, "host_error")["error"] = str(error)
                     if not (
                         getattr(self, "continue_selection_cuts", False)
@@ -197,7 +211,6 @@ class Actor:
                     continue
                 ep.steps += 1
                 components = ep.observe(self.games[j])
-                terminal = self.games[j].phase == "game_over"
                 if rs and not rs[-1]["cut"]:
                     rs[-1].update(bootstrap)
                 reward = float(np.dot(components, [0.1, 1.0, 5.0, -1.0]))
@@ -222,10 +235,7 @@ class Actor:
                     if SCHEMA == 10:
                         rec.update(next_combat=False, next_macro_v=0.0)
                     self.finish(j, "terminal")
-                elif len(rs) == HORIZON or ep.steps == MAX_EPISODE:
-                    _, last = prepared or self.games[j].features(
-                        include_teacher=False, share_history=SCHEMA == 9
-                    )
+                elif last is not None:
                     next_v, next_macro_v = request(j, last, bootstrap=True)
                     rec.update(cut=True, next_v=next_v)
                     if SCHEMA == 10:
@@ -327,10 +337,20 @@ class Actor:
                         exhausted.add(j)
                     else:
                         self.reset(j, "EVAL", i)
-            ids = [j for j in range(2) if j not in exhausted]
-            if not ids:
-                break
-            pairs = [self.games[j].features(include_teacher=False) for j in ids]
+            ids, pairs = [], []
+            for j in range(2):
+                if j in exhausted:
+                    continue
+                try:
+                    pair = self.games[j].features(include_teacher=False)
+                except (native.NativeError, TimeoutError) as error:
+                    self.finish(j, "host_error")["error"] = str(error)
+                    self.replace(j)
+                    continue
+                ids.append(j)
+                pairs.append(pair)
+            if not pairs:
+                continue
             logits = infer_np(w, [row for _, row in pairs])
             futures = []
             for i, j in enumerate(ids):

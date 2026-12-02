@@ -219,20 +219,22 @@
          }
          // For events — use EventSynchronizer
          // Run Chosen() on a background thread so card selections can pause
-@@ -1697,6 +1607,12 @@
+@@ -1697,6 +1607,14 @@
              return Error("No run in progress");
  
          WaitForEventOption();
 +        if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
-+            && _runState.CurrentRoom is RestSiteRoom)
++            && _runState.CurrentRoom is RestSiteRoom restSite)
 +        {
++            if (restSite.Options.Any(option => option.IsEnabled))
++                return RestSiteState(restSite);
 +            ForceToMap();
 +            return MapSelectState();
 +        }
  
          var player = _runState.Players[0];
  
-@@ -2864,28 +2780,29 @@
+@@ -2864,28 +2782,29 @@
          return response;
      }
  
@@ -275,7 +277,7 @@
      }
  
      private void WaitForActionExecutor()
-@@ -3382,6 +3299,6 @@
+@@ -3382,6 +3301,6 @@
          private TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
  
 -        public bool HasPending => _pendingTcs != null && !_pendingTcs.Task.IsCompleted;
@@ -283,7 +285,7 @@
  
          public Task<IEnumerable<CardModel>> GetSelectedCards(
              IEnumerable<CardModel> options, int minSelect, int maxSelect)
-@@ -3398,10 +3315,11 @@
+@@ -3398,10 +3317,11 @@
              PendingOptions = optList;
              PendingMinSelect = minSelect;
              PendingMaxSelect = maxSelect;
@@ -297,3 +299,16 @@
 -            return _pendingTcs.Task;
 +            return pending.Task;
          }
+@@ -3843,9 +3763,10 @@
+             if (sim != null)
+             {
+                 sim._pendingBundles = bundles;
+-                sim._pendingBundleTcs = new TaskCompletionSource<IEnumerable<CardModel>>();
++                var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
++                sim._pendingBundleTcs = pending;
+                 Console.Error.WriteLine($"[SIM] Bundle selection pending: {bundles.Count} packs");
+ 
+-                __result = sim._pendingBundleTcs.Task;
++                __result = pending.Task;
+                 return false;
+             }

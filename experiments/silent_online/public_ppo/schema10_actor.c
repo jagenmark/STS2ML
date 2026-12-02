@@ -174,14 +174,14 @@ static int embed_uncached(const Actor *actor, const float *const *weights,
     int role_id = u16(record), model_id = u16(record + 2), width = actor->width;
     if (role_id >= actor->roles || model_id >= actor->ids)
         return 0;
-    const float *role = weights[ROLE] + role_id * width;
-    const float *identity = weights[IDENTITY] + model_id * width;
+    const float *role = weights[ROLE] + (size_t)role_id * width;
+    const float *identity = weights[IDENTITY] + (size_t)model_id * width;
     memset(out, 0, width * sizeof(float));
     for (int i = 0; i < actor->fields; ++i) {
         float value;
         memcpy(&value, record + 4 + i * sizeof(float), sizeof(value));
         if (value != 0.0f) {
-            const float *field = weights[FIELDS] + i * width;
+            const float *field = weights[FIELDS] + (size_t)i * width;
             for (int j = 0; j < width; ++j)
                 out[j] += value * field[j];
         }
@@ -229,7 +229,7 @@ static int embed(Actor *actor, const float *const *weights, const unsigned char 
         return embed_uncached(actor, weights, record, out);
     int slot = embedding_slot(record, actor->record_bytes);
     unsigned char *key = actor->embedding_keys + slot * actor->record_bytes;
-    float *value = actor->embedding_values + slot * actor->width;
+    float *value = actor->embedding_values + (size_t)slot * actor->width;
     size_t width_bytes = actor->width * sizeof(float);
     if (actor->cached[slot] && memcmp(key, record, actor->record_bytes) == 0) {
         memcpy(out, value, width_bytes);
@@ -307,7 +307,7 @@ static void attention(const Actor *actor, int length, const float *qkv, float *o
         cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, length, length, size,
                     scale, q, stride, k, stride, 0.0f, scores, length);
         for (int row = 0; row < length; ++row) {
-            float *score = scores + row * length;
+            float *score = scores + (size_t)row * length;
             __m256 maxima = _mm256_set1_ps(score[0]);
             int j = 0;
             for (; j + 8 <= length; j += 8)
@@ -385,10 +385,11 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     }
 
     size_t token_floats = (size_t)total_tokens * width;
+    size_t batch_floats = (size_t)batch * width;
     size_t attention_floats = (size_t)max_tokens * max_tokens;
     size_t choices = (size_t)policy_counts[0] + policy_counts[1];
-    size_t needed = 7 * token_floats + attention_floats +
-                    (3 * batch + 2) * width + choices * (4 * width + policy);
+    size_t needed = 7 * token_floats + attention_floats + 3 * batch_floats +
+                    2 * (size_t)width + choices * (4 * (size_t)width + policy);
     if (needed > actor->capacity) {
         float *arena = realloc(actor->arena, 2 * needed * sizeof(float));
         if (!arena)
@@ -402,9 +403,9 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     float *hidden = qkv + 3 * token_floats;
     float *scores = hidden + 2 * token_floats;
     float *board_sum = scores + attention_floats;
-    float *history_sum = board_sum + batch * width;
-    float *context = history_sum + batch * width;
-    float *child = context + batch * width;
+    float *history_sum = board_sum + batch_floats;
+    float *context = history_sum + batch_floats;
+    float *child = context + batch_floats;
     float *sum = child + width;
     float *features = sum + width;
     float *policy_hidden = features + choices * 4 * width;
@@ -415,11 +416,11 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
         for (int j = 0; j < board->length; ++j) {
             int count = u16(board->groups + 2 * j);
             if (!pooled(actor, weights, record, count,
-                        tokens + (board->first_token + j) * width, child, sum))
+                        tokens + ((size_t)board->first_token + j) * width, child, sum))
                 return 1;
             record += count * actor->record_bytes;
         }
-        float *history = history_sum + i * width;
+        float *history = history_sum + (size_t)i * width;
         memset(history, 0, width * sizeof(float));
         for (int j = 0; j < board->history_length; ++j) {
             if (!embed(actor, weights, board->history + j * actor->record_bytes, child))
@@ -437,7 +438,7 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
         layer_norm(tokens, total_tokens, width, layer[ATTENTION_SCALE], layer[ATTENTION_BIAS], norm);
         matmul(total_tokens, 3 * width, width, norm, layer[QKV], 0.0f, qkv);
         for (int b = 0; b < batch; ++b) {
-            int start = boards[b].first_token * width;
+            size_t start = (size_t)boards[b].first_token * width;
             attention(actor, boards[b].length, qkv + 3 * start, norm + start, scores);
         }
         matmul(total_tokens, width, width, norm, layer[OUT], 1.0f, tokens);
@@ -450,11 +451,11 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     }
     layer_norm(tokens, total_tokens, width, weights[FINAL_SCALE], weights[FINAL_BIAS], norm);
     for (int b = 0; b < batch; ++b)
-        board_pool(norm + boards[b].first_token * width, boards[b].length, width,
-                   weights[QUERY], board_sum + b * width);
+        board_pool(norm + (size_t)boards[b].first_token * width, boards[b].length, width,
+                   weights[QUERY], board_sum + (size_t)b * width);
     matmul(batch, width, width, board_sum, weights[STATE], 0.0f, context);
     matmul(batch, width, width, history_sum, weights[PAST], 1.0f, context);
-    for (int i = 0; i < batch * width; ++i)
+    for (size_t i = 0; i < batch_floats; ++i)
         context[i] = tanhf(context[i]);
 
     int first[2] = {0, policy_counts[0]};
@@ -462,7 +463,7 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     for (int b = 0; b < batch; ++b) {
         const Row *row = rows + b;
         const Board *board = boards + b;
-        const float *ctx = context + b * width;
+        const float *ctx = context + (size_t)b * width;
         macro[b] = dot(ctx, weights[VALUE], width) + weights[VALUE_BIAS][0];
         values[b] = board->domain ?
             dot(ctx, weights[VALUE] + width, width) + weights[VALUE_BIAS][1] : macro[b];
@@ -483,7 +484,7 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
                 if (link >= board->length || link < -1)
                     return 1;
                 if (link >= 0)
-                    memcpy(dst, norm + (board->first_token + link) * width, width * sizeof(float));
+                    memcpy(dst, norm + ((size_t)board->first_token + link) * width, width * sizeof(float));
                 else
                     memset(dst, 0, width * sizeof(float));
             }
@@ -497,16 +498,16 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
             continue;
         matmul(count, policy, 4 * width, features + (size_t)offset * 4 * width,
                weights[POLICY_IN] + (size_t)domain * 4 * width * policy, 0.0f,
-               policy_hidden + offset * policy);
+               policy_hidden + (size_t)offset * policy);
     }
     for (int b = 0; b < batch; ++b) {
         const Row *row = rows + b;
         int domain = boards[b].domain;
-        const float *bias = weights[POLICY_BIAS] + domain * policy;
-        const float *out = weights[POLICY_OUT] + domain * policy;
-        float *dst = logits + b * stride;
+        const float *bias = weights[POLICY_BIAS] + (size_t)domain * policy;
+        const float *out = weights[POLICY_OUT] + (size_t)domain * policy;
+        float *dst = logits + (size_t)b * stride;
         for (int j = 0; j < row->choice_count; ++j) {
-            const float *in = policy_hidden + (row_start[b] + j) * policy;
+            const float *in = policy_hidden + ((size_t)row_start[b] + j) * policy;
             float score = 0.0f;
             for (int k = 0; k < policy; ++k) {
                 float x = in[k] + bias[k];
