@@ -55,7 +55,7 @@
      private bool _combatTurnTimedOut;
  
      // Pending rewards for card selection (populated after combat, before proceeding)
-@@ -1251,35 +1252,16 @@
+@@ -1251,35 +1252,23 @@
          var purchasedRelic = entry.Model!.Id.Entry;
          var purchaseCost = entry.Cost;
  
@@ -92,15 +92,22 @@
          return DetectDecisionPoint();
 +    }
 +
-+    private async Task PurchaseWithSelection(MerchantEntry entry, string item, int cost)
++    private async Task PurchaseWithSelection(MerchantEntry entry, string item, int cost, bool canCancel = false)
 +    {
 +        if (!await Task.Run(() => RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry)))
++        {
++            if (canCancel)
++            {
++                Log($"Cancelled {item}");
++                return;
++            }
 +            throw new InvalidOperationException($"Purchase failed: {item}");
++        }
 +        Log($"Purchased {item} for {cost}g");
      }
  
      private Dictionary<string, object?> DoBuyPotion(Player player, Dictionary<string, object?>? args)
-@@ -1325,28 +1307,7 @@
+@@ -1325,28 +1314,7 @@
          if (removal == null) return Error("No card removal available");
          if (player.Gold < removal.Cost) return Error("Not enough gold");
  
@@ -126,11 +133,11 @@
 -        }
 -        catch (Exception ex) { return Error($"Remove card failed: {ex.Message}"); }
 -
-+        _pendingRoomAction = PurchaseWithSelection(removal, "card removal", removal.Cost);
++        _pendingRoomAction = PurchaseWithSelection(removal, "card removal", removal.Cost, canCancel: true);
          return DetectDecisionPoint();
      }
  
-@@ -1390,28 +1351,6 @@
+@@ -1390,28 +1358,6 @@
          _cardSelector.ResolvePendingByIndices(indices);
          _syncCtx.Pump();
          WaitForActionExecutor();
@@ -159,7 +166,7 @@
  
          return DetectDecisionPoint();
      }
-@@ -1530,47 +1469,11 @@
+@@ -1530,47 +1476,11 @@
          Log($"Choosing option {optionIndex}");
  
          // Dispatch based on ROOM TYPE (not event state) to avoid cross-contamination
@@ -212,11 +219,12 @@
          }
          // For events — use EventSynchronizer
          // Run Chosen() on a background thread so card selections can pause
-@@ -1697,6 +1600,11 @@
+@@ -1697,6 +1607,12 @@
              return Error("No run in progress");
  
          WaitForEventOption();
-+        if (FinishPromptTask(ref _pendingRoomAction) && _runState.CurrentRoom is RestSiteRoom)
++        if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
++            && _runState.CurrentRoom is RestSiteRoom)
 +        {
 +            ForceToMap();
 +            return MapSelectState();
@@ -224,7 +232,7 @@
  
          var player = _runState.Players[0];
  
-@@ -2864,28 +2772,29 @@
+@@ -2864,28 +2780,29 @@
          return response;
      }
  
@@ -234,10 +242,10 @@
 -        if (task == null) return;
 +    private void WaitForEventOption() => FinishPromptTask(ref _pendingEventOptionTask);
 +
-+    private bool FinishPromptTask(ref Task? pending)
++    private Task? FinishPromptTask(ref Task? pending)
 +    {
 +        var task = pending;
-+        if (task == null) return false;
++        if (task == null) return null;
  
          var deadline = Environment.TickCount64 + 3000;
          while (!task.IsCompleted)
@@ -247,7 +255,7 @@
 -            if (_cardSelector.HasPending || _cardSelector.HasPendingReward ||
 -                (_pendingBundles != null && _pendingBundleTcs != null && !_pendingBundleTcs.Task.IsCompleted))
 -                return;
-+            if (HasPendingSelection) return false;
++            if (HasPendingSelection) return null;
              if (Environment.TickCount64 >= deadline)
 -                throw new TimeoutException("Event option did not finish or reach a selection within 3 seconds");
 -            Thread.Sleep(1);
@@ -263,7 +271,29 @@
 +        pending = null;
          task.GetAwaiter().GetResult();
          _syncCtx.Pump();
-+        return true;
++        return task;
      }
  
      private void WaitForActionExecutor()
+@@ -3382,6 +3299,6 @@
+         private TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
+ 
+-        public bool HasPending => _pendingTcs != null && !_pendingTcs.Task.IsCompleted;
++        public bool HasPending => _pendingTcs is { Task.IsCompleted: false };
+ 
+         public Task<IEnumerable<CardModel>> GetSelectedCards(
+             IEnumerable<CardModel> options, int minSelect, int maxSelect)
+@@ -3398,10 +3315,11 @@
+             PendingOptions = optList;
+             PendingMinSelect = minSelect;
+             PendingMaxSelect = maxSelect;
+-            _pendingTcs = new TaskCompletionSource<IEnumerable<CardModel>>();
++            var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
++            _pendingTcs = pending;
+ 
+             Console.Error.WriteLine($"[SIM] Card selection pending: {optList.Count} options, select {minSelect}-{maxSelect}");
+ 
+             // Return the task — the main loop will complete it
+-            return _pendingTcs.Task;
++            return pending.Task;
+         }

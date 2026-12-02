@@ -5,6 +5,7 @@ from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
 from pipeline_state import GenerationFaults
 from pathlib import Path
+from queue import Empty, SimpleQueue
 
 from settings import OUTPUT  # configure single-threaded BLAS before importing numpy
 import numpy as np
@@ -134,8 +135,19 @@ class Actor:
         self.receipts = []
         generation_faults = GenerationFaults()
 
+        ready = SimpleQueue()
+        responses = [SimpleQueue() for _ in records]
+        cancelled = object()
+
+        def request(j, row, bootstrap=False):
+            ready.put((j, row, bootstrap))
+            result = responses[j].get()
+            if result is cancelled:
+                raise RuntimeError("Actor inference stopped")
+            return result
+
         def collect_lane(j):
-            ids = [j]
+            prepared = None
             while len(records[j]) < HORIZON:
                 if self.episodes[j] is None:
                     lane = 2 * self.i + j
@@ -152,87 +164,111 @@ class Actor:
                             raise
                         self.replace(j)
                         continue
-                pairs = [
-                    self.games[j].features(include_teacher=False, share_history=SCHEMA == 9)
-                    for j in ids
-                ]
-                rows = [row for _, row in pairs]
-                result = infer_np(w, rows, with_value=True, paired_value=True, all_values=SCHEMA == 10)
-                logits, values = result[:2]
-                requests = []
-                for k, j in enumerate(ids):
-                    row = rows[k]
-                    ep = self.episodes[j]
-                    p = distribution(logits[k, : len(row[1])])
-                    action = int(ep.rng.choice(len(p), p=p))
-                    ticket = pairs[k][0]
-                    extra = dict(combat=bool(row[0][0]), macro_v=float(result[2][k])) if SCHEMA == 10 else {}
-                    requests.append((j, row, action, p[action], float(values[k]), ticket, extra))
-                for j, row, action, prob, value, ticket, extra in requests:
-                    ep = self.episodes[j]
-                    rs = records[j]
-                    bootstrap = {"next_v": value}
-                    if SCHEMA == 10:
-                        bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
-                    try:
-                        cmd, digest = self.games[j].step(ticket, action)
-                        if self.games[j].phase == "card_select":
-                            self.games[j].features(
-                                include_teacher=False, share_history=SCHEMA == 9
-                            )
-                    except (native.NativeError, TimeoutError) as error:
-                        # The failed action produced no verified transition. Cut at its input state.
-                        if rs and not rs[-1]["cut"] and rs[-1]["seed"] == ep.seed:
-                            rs[-1].update(cut=True, **bootstrap)
-                        self.finish(j, "host_error")["error"] = str(error)
-                        if not (
-                            getattr(self, "continue_selection_cuts", False)
-                            and str(error)
-                            == "Selection requires a sequential decoder; no truncation"
-                        ):
-                            if generation_faults.exceeded():
-                                raise
-                        self.replace(j)
-                        continue
-                    ep.steps += 1
-                    components = ep.observe(self.games[j])
-                    terminal = self.games[j].phase == "game_over"
-                    if rs and not rs[-1]["cut"]:
-                        rs[-1].update(bootstrap)
-                    reward = float(np.dot(components, [0.1, 1.0, 5.0, -1.0]))
-                    rec = dict(
-                        row=row,
-                        action=action,
-                        logp=float(np.log(prob)),
-                        value=value,
-                        reward=reward,
-                        parts=components,
-                        done=terminal,
-                        cut=terminal,
-                        next_v=0.0 if terminal else None,
-                        seed=ep.seed,
-                        episode_step=ep.steps,
-                        command=cmd.decode(),
-                        digest=digest,
-                        **extra,
-                    )
-                    rs.append(rec)
-                    if terminal:
-                        if SCHEMA == 10:
-                            rec.update(next_combat=False, next_macro_v=0.0)
-                        self.finish(j, "terminal")
-                    elif len(rs) == HORIZON or ep.steps == MAX_EPISODE:
-                        _, last = self.games[j].features(
+                ticket, row = prepared or self.games[j].features(
+                    include_teacher=False, share_history=SCHEMA == 9
+                )
+                prepared = None
+                action, prob, value, macro_value = request(j, row)
+                extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA == 10 else {}
+                ep = self.episodes[j]
+                rs = records[j]
+                bootstrap = {"next_v": value}
+                if SCHEMA == 10:
+                    bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
+                try:
+                    cmd, digest = self.games[j].step(ticket, action)
+                    if self.games[j].phase == "card_select":
+                        prepared = self.games[j].features(
                             include_teacher=False, share_history=SCHEMA == 9
                         )
-                        result = infer_np(w, [last], with_value=True, all_values=SCHEMA == 10)
-                        rec.update(cut=True, next_v=float(result[1][0]))
-                        if SCHEMA == 10:
-                            rec.update(next_combat=bool(last[0][0]), next_macro_v=float(result[2][0]))
-                        if ep.steps == MAX_EPISODE:
-                            self.finish(j, "step_limit")
+                except (native.NativeError, TimeoutError) as error:
+                    # The failed action produced no verified transition. Cut at its input state.
+                    if rs and not rs[-1]["cut"] and rs[-1]["seed"] == ep.seed:
+                        rs[-1].update(cut=True, **bootstrap)
+                    self.finish(j, "host_error")["error"] = str(error)
+                    if not (
+                        getattr(self, "continue_selection_cuts", False)
+                        and str(error)
+                        == "Selection requires a sequential decoder; no truncation"
+                    ):
+                        if generation_faults.exceeded():
+                            raise
+                    self.replace(j)
+                    continue
+                ep.steps += 1
+                components = ep.observe(self.games[j])
+                terminal = self.games[j].phase == "game_over"
+                if rs and not rs[-1]["cut"]:
+                    rs[-1].update(bootstrap)
+                reward = float(np.dot(components, [0.1, 1.0, 5.0, -1.0]))
+                rec = dict(
+                    row=row,
+                    action=action,
+                    logp=float(np.log(prob)),
+                    value=value,
+                    reward=reward,
+                    parts=components,
+                    done=terminal,
+                    cut=terminal,
+                    next_v=0.0 if terminal else None,
+                    seed=ep.seed,
+                    episode_step=ep.steps,
+                    command=cmd.decode(),
+                    digest=digest,
+                    **extra,
+                )
+                rs.append(rec)
+                if terminal:
+                    if SCHEMA == 10:
+                        rec.update(next_combat=False, next_macro_v=0.0)
+                    self.finish(j, "terminal")
+                elif len(rs) == HORIZON or ep.steps == MAX_EPISODE:
+                    _, last = prepared or self.games[j].features(
+                        include_teacher=False, share_history=SCHEMA == 9
+                    )
+                    next_v, next_macro_v = request(j, last, bootstrap=True)
+                    rec.update(cut=True, next_v=next_v)
+                    if SCHEMA == 10:
+                        rec.update(next_combat=bool(last[0][0]), next_macro_v=next_macro_v)
+                    if ep.steps == MAX_EPISODE:
+                        prepared = None
+                        self.finish(j, "step_limit")
 
-        tasks = [self.pool.submit(collect_lane, j) for j in range(2)]
+        def run_lane(j):
+            try:
+                collect_lane(j)
+            finally:
+                ready.put((j, None, False))
+
+        tasks = [self.pool.submit(run_lane, j) for j in range(2)]
+        self.inference_batches = [0, 0]
+        remaining = len(tasks)
+        try:
+            while remaining:
+                requests = [ready.get()]
+                if SCHEMA == 10:
+                    try:
+                        requests.append(ready.get_nowait())
+                    except Empty:
+                        pass
+                pending = sorted((entry for entry in requests if entry[1] is not None))
+                remaining -= len(requests) - len(pending)
+                if pending:
+                    self.inference_batches[len(pending) - 1] += 1
+                    result = infer_np(w, [row for _, row, _ in pending], with_value=True,
+                                      paired_value=not pending[0][2], all_values=SCHEMA == 10, borrow=True)
+                    for k, (j, row, bootstrap) in enumerate(pending):
+                        value = float(result[1][k])
+                        macro_value = float(result[2][k]) if SCHEMA == 10 else None
+                        if bootstrap:
+                            responses[j].put((value, macro_value))
+                        else:
+                            p = distribution(result[0][k, :len(row[1])])
+                            action = int(self.episodes[j].rng.choice(len(p), p=p))
+                            responses[j].put((action, p[action], value, macro_value))
+        finally:
+            for response in responses:
+                response.put(cancelled)
         for task in tasks:
             task.result()
         recs = sum(records, [])

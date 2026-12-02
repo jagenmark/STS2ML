@@ -1,0 +1,37 @@
+{
+  "decisions": 3072,
+  "cuts": 38,
+  "terminals": 14,
+  "paired_calls": 17,
+  "max_absolute_error": {
+    "logp": 7.909092135216511e-06,
+    "value": 1.2665987014770508e-06,
+    "macro_v": 2.473592758178711e-06,
+    "next_v": 1.2665987014770508e-06,
+    "next_macro_v": 2.473592758178711e-06
+  },
+  "exact_fields": [
+    "action",
+    "command",
+    "digest",
+    "cut",
+    "next_combat",
+    "done",
+    "seed",
+    "episode_step",
+    "combat",
+    "reward",
+    "parts",
+    "lane",
+    "x",
+    "xo",
+    "a",
+    "ao",
+    "p",
+    "offsets"
+  ],
+  "host_errors": 0,
+  "exact_final_rng_and_forks": true,
+  "saved_encoder_rows": 22,
+  "all_encoder_hashes_equal": true
+}

@@ -195,7 +195,8 @@ def worker(i, folder, pipe, panel, resumed):
                         rollout.validate(header, i)
                         w = read_weights(folder, rollout.behavior_version, rollout.behavior_sha)
                         episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
-                        result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter())
+                        result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter(),
+                                      inference_batches=actor.inference_batches)
                     elif mode == "snapshot":
                         result = actor.snapshot()
                     elif mode == "recycle":
@@ -598,6 +599,8 @@ def run(
                     barrier=barrier,
                     learner_start=learner_start,
                     learner_end=time.perf_counter(),
+                    inference_batches=[sum(receipt["inference_batches"][i] for receipt in receipts)
+                                       for i in range(2)],
                 )
                 for i in range(ACTORS):
                     (folder / f"g{v:03d}-actor{i:02d}.npz").unlink()

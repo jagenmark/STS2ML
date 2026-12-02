@@ -66,7 +66,8 @@ class BookkeepingTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as work,
             patch.multiple(ppo_actor, Rollout=FakeRollout, SCHEMA=10, HORIZON=1,
-                           infer_np=lambda *args, **kwargs: (np.zeros((1, 1)), [0.0], [0.0])),
+                           infer_np=lambda w, rows, **kw: (np.zeros((len(rows), 1)),
+                                                           np.zeros(len(rows)), np.zeros(len(rows)))),
         ):
             actor = TimedActor(0, work, Path(work))
             self.addCleanup(actor.close)

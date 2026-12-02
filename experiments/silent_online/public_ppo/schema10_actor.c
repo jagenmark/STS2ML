@@ -1,0 +1,522 @@
+/* Packed schema 10 actor forward pass. NumPy and the learner use the same wire format. */
+#include <openblas/cblas.h>
+#include <immintrin.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define API __declspec(dllexport)
+#define MAX_BATCH 2
+#define HEADER_BYTES 5
+#define ADDRESS_BYTES 4
+#define PADDING -1000000.0f
+#define EMBEDDING_SLOTS 2048
+
+typedef struct {
+    const unsigned char *board;
+    size_t board_bytes;
+    const unsigned char *const *choices;
+    const size_t *choice_bytes;
+    const float *prior;
+    int choice_count;
+} Row;
+
+typedef struct {
+    const unsigned char *groups, *records, *history;
+    int length, history_length, domain, first_token;
+} Board;
+
+/* The order of these matrices is shared with schema10_native.py. */
+enum {
+    ROLE, IDENTITY, FIELDS, QUERY, STATE, PAST, POLICY_IN, POLICY_BIAS,
+    POLICY_OUT, POLICY_OFFSET, VALUE, VALUE_BIAS, FINAL_SCALE, FINAL_BIAS, FIRST_LAYER
+};
+enum { QKV, OUT, UP, DOWN, ATTENTION_SCALE, ATTENTION_BIAS, MLP_SCALE, MLP_BIAS, LAYER_WEIGHTS };
+
+typedef struct {
+    int width, heads, layers, fields, roles, ids;
+    size_t record_bytes, capacity;
+    float *arena;
+    unsigned char *embedding_keys;
+    float *embedding_values;
+    unsigned char cached[EMBEDDING_SLOTS];
+    int cache_embeddings;
+} Actor;
+
+API void schema10_init(void)
+{
+    openblas_set_num_threads(1);
+}
+
+API const char *schema10_blas_config(void)
+{
+    return openblas_get_config();
+}
+
+API Actor *schema10_create(int width, int heads, int layers, int fields, int roles, int ids)
+{
+    Actor *actor = malloc(sizeof(*actor));
+    if (!actor)
+        return NULL;
+    *actor = (Actor){.width = width, .heads = heads, .layers = layers, .fields = fields,
+                     .roles = roles, .ids = ids, .record_bytes = 4 + fields * sizeof(float),
+                     .capacity = 131072};
+    actor->arena = malloc(actor->capacity * sizeof(float));
+    actor->embedding_keys = malloc(EMBEDDING_SLOTS * actor->record_bytes);
+    actor->embedding_values = malloc(EMBEDDING_SLOTS * width * sizeof(float));
+    if (!actor->arena || !actor->embedding_keys || !actor->embedding_values) {
+        free(actor->embedding_values);
+        free(actor->embedding_keys);
+        free(actor->arena);
+        free(actor);
+        return NULL;
+    }
+    return actor;
+}
+
+API void schema10_destroy(Actor *actor)
+{
+    free(actor->embedding_values);
+    free(actor->embedding_keys);
+    free(actor->arena);
+    free(actor);
+}
+
+API void schema10_reset_embeddings(Actor *actor)
+{
+    memset(actor->cached, 0, sizeof(actor->cached));
+}
+
+static int u16(const unsigned char *src)
+{
+    return src[0] | (src[1] << 8);
+}
+
+static int address(const unsigned char *src)
+{
+    int value = u16(src);
+    return value < 32768 ? value : value - 65536;
+}
+
+static int parse_board(const Actor *actor, const Row *row, Board *out, int start)
+{
+    if (row->board_bytes < HEADER_BYTES || row->board[0] > 1 || row->choice_count <= 0)
+        return 0;
+    int domain = row->board[0], length = u16(row->board + 1), history = u16(row->board + 3);
+    size_t header = HEADER_BYTES + 2 * length;
+    if (length == 0 || header > row->board_bytes)
+        return 0;
+    const unsigned char *groups = row->board + HEADER_BYTES;
+    size_t count = history;
+    for (int i = 0; i < length; ++i) {
+        int group = u16(groups + 2 * i);
+        if (group == 0)
+            return 0;
+        count += group;
+    }
+    if (count * actor->record_bytes != row->board_bytes - header)
+        return 0;
+    const unsigned char *past = row->board + header;
+    *out = (Board){groups, past + history * actor->record_bytes, past,
+                   length, history, domain, start};
+    return 1;
+}
+
+static void matmul(int rows, int cols, int inner, const float *a, const float *b,
+                   float beta, float *out)
+{
+    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, rows, cols, inner,
+                1.0f, a, inner, b, cols, beta, out, cols);
+}
+
+static float horizontal_sum(__m256 values)
+{
+    __m128 all = _mm_add_ps(_mm256_castps256_ps128(values), _mm256_extractf128_ps(values, 1));
+    all = _mm_add_ps(all, _mm_movehl_ps(all, all));
+    return _mm_cvtss_f32(_mm_add_ss(all, _mm_shuffle_ps(all, all, _MM_SHUFFLE(1, 1, 1, 1))));
+}
+
+/* exp(x) for x <= 0. Reduce by ln(2), then evaluate a degree-seven Taylor
+ * polynomial for |r| <= ln(2)/2. Subnormal exponents are below softmax precision.
+ */
+static __m256 exp_nonpositive(__m256 input)
+{
+    const __m256 one = _mm256_set1_ps(1.0f);
+    __m256 x = _mm256_max_ps(input, _mm256_set1_ps(-87.0f));
+    __m256 n = _mm256_round_ps(_mm256_mul_ps(x, _mm256_set1_ps(1.4426950408889634f)),
+                               _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
+    __m256 r = _mm256_fnmadd_ps(n, _mm256_set1_ps(0.693359375f), x);
+    r = _mm256_fnmadd_ps(n, _mm256_set1_ps(-0.00021219444005469f), r);
+    __m256 p = _mm256_fmadd_ps(r, _mm256_set1_ps(1.0f / 5040), _mm256_set1_ps(1.0f / 720));
+    p = _mm256_fmadd_ps(r, p, _mm256_set1_ps(1.0f / 120));
+    p = _mm256_fmadd_ps(r, p, _mm256_set1_ps(1.0f / 24));
+    p = _mm256_fmadd_ps(r, p, _mm256_set1_ps(1.0f / 6));
+    p = _mm256_fmadd_ps(r, p, _mm256_set1_ps(0.5f));
+    p = _mm256_fmadd_ps(r, p, one);
+    p = _mm256_fmadd_ps(r, p, one);
+    __m256i exponent = _mm256_add_epi32(_mm256_cvttps_epi32(n), _mm256_set1_epi32(127));
+    return _mm256_mul_ps(p, _mm256_castsi256_ps(_mm256_slli_epi32(exponent, 23)));
+}
+
+static __m256 tanh8(__m256 x)
+{
+    const __m256 sign_bit = _mm256_set1_ps(-0.0f), one = _mm256_set1_ps(1.0f);
+    __m256 magnitude = _mm256_andnot_ps(sign_bit, x);
+    __m256 z = exp_nonpositive(_mm256_mul_ps(_mm256_set1_ps(-2.0f), magnitude));
+    __m256 result = _mm256_div_ps(_mm256_sub_ps(one, z), _mm256_add_ps(one, z));
+    return _mm256_or_ps(result, _mm256_and_ps(sign_bit, x));
+}
+
+static int embed_uncached(const Actor *actor, const float *const *weights,
+                 const unsigned char *record, float *restrict out)
+{
+    int role_id = u16(record), model_id = u16(record + 2), width = actor->width;
+    if (role_id >= actor->roles || model_id >= actor->ids)
+        return 0;
+    const float *role = weights[ROLE] + role_id * width;
+    const float *identity = weights[IDENTITY] + model_id * width;
+    memset(out, 0, width * sizeof(float));
+    for (int i = 0; i < actor->fields; ++i) {
+        float value;
+        memcpy(&value, record + 4 + i * sizeof(float), sizeof(value));
+        if (value != 0.0f) {
+            const float *field = weights[FIELDS] + i * width;
+            for (int j = 0; j < width; ++j)
+                out[j] += value * field[j];
+        }
+    }
+    int j = 0;
+    for (; j + 8 <= width; j += 8) {
+        __m256 emb = _mm256_add_ps(_mm256_loadu_ps(role + j), _mm256_loadu_ps(identity + j));
+        _mm256_storeu_ps(out + j, tanh8(_mm256_add_ps(emb, _mm256_loadu_ps(out + j))));
+    }
+    for (; j < width; ++j)
+        out[j] = tanhf((role[j] + identity[j]) + out[j]);
+    return 1;
+}
+
+static uint64_t word(const unsigned char *record)
+{
+    uint64_t value;
+    memcpy(&value, record, sizeof(value));
+    return value;
+}
+
+static int embedding_slot(const unsigned char *record, size_t length)
+{
+    uint64_t a = 0, b = 0, c = 0;
+    size_t i = 0;
+    for (; i + 24 <= length; i += 24) {
+        a = _mm_crc32_u64(a, word(record + i));
+        b = _mm_crc32_u64(b, word(record + i + 8));
+        c = _mm_crc32_u64(c, word(record + i + 16));
+    }
+    for (; i + 8 <= length; i += 8)
+        a = _mm_crc32_u64(a, word(record + i));
+    if (i < length) {
+        uint32_t tail;
+        memcpy(&tail, record + i, sizeof(tail));
+        a = _mm_crc32_u32((uint32_t)a, tail);
+    }
+    uint64_t hash = _mm_crc32_u64(a, (b << 32) | c);
+    return hash & (EMBEDDING_SLOTS - 1);
+}
+
+static int embed(Actor *actor, const float *const *weights, const unsigned char *record, float *out)
+{
+    if (!actor->cache_embeddings)
+        return embed_uncached(actor, weights, record, out);
+    int slot = embedding_slot(record, actor->record_bytes);
+    unsigned char *key = actor->embedding_keys + slot * actor->record_bytes;
+    float *value = actor->embedding_values + slot * actor->width;
+    size_t width_bytes = actor->width * sizeof(float);
+    if (actor->cached[slot] && memcmp(key, record, actor->record_bytes) == 0) {
+        memcpy(out, value, width_bytes);
+        return 1;
+    }
+    if (!embed_uncached(actor, weights, record, out))
+        return 0;
+    memcpy(key, record, actor->record_bytes);
+    memcpy(value, out, width_bytes);
+    actor->cached[slot] = 1;
+    return 1;
+}
+
+static int pooled(Actor *actor, const float *const *weights, const unsigned char *record,
+                  int count, float *out, float *child, float *sum)
+{
+    if (!embed(actor, weights, record, out))
+        return 0;
+    if (count == 1)
+        return 1;
+    int width = actor->width;
+    memset(sum, 0, width * sizeof(float));
+    for (int i = 1; i < count; ++i) {
+        if (!embed(actor, weights, record + i * actor->record_bytes, child))
+            return 0;
+        for (int j = 0; j < width; ++j)
+            sum[j] += child[j];
+    }
+    float scale = 1.0f / (count - 1);
+    for (int j = 0; j < width; ++j)
+        out[j] += sum[j] * scale;
+    return 1;
+}
+
+static void layer_norm(const float *input, int rows, int width, const float *scale,
+                       const float *bias, float *out)
+{
+    for (int i = 0; i < rows; ++i) {
+        __m256 accumulator = _mm256_setzero_ps();
+        int j = 0;
+        for (; j + 8 <= width; j += 8)
+            accumulator = _mm256_add_ps(accumulator, _mm256_loadu_ps(input + j));
+        float mean = horizontal_sum(accumulator);
+        for (; j < width; ++j)
+            mean += input[j];
+        mean /= width;
+        const __m256 center = _mm256_set1_ps(mean);
+        accumulator = _mm256_setzero_ps();
+        for (j = 0; j + 8 <= width; j += 8) {
+            __m256 centered = _mm256_sub_ps(_mm256_loadu_ps(input + j), center);
+            _mm256_storeu_ps(out + j, centered);
+            accumulator = _mm256_fmadd_ps(centered, centered, accumulator);
+        }
+        float variance = horizontal_sum(accumulator);
+        for (; j < width; ++j) {
+            float centered = input[j] - mean;
+            out[j] = centered;
+            variance += centered * centered;
+        }
+        float inv = 1.0f / sqrtf(variance / width + 1e-5f);
+        for (j = 0; j < width; ++j)
+            out[j] = (out[j] * inv) * scale[j] + bias[j];
+        input += width;
+        out += width;
+    }
+}
+
+static void attention(const Actor *actor, int length, const float *qkv, float *out,
+                      float *scores)
+{
+    int width = actor->width, size = width / actor->heads, stride = 3 * width;
+    float scale = 1.0f / sqrtf((float)size);
+    for (int h = 0; h < width; h += size) {
+        const float *q = qkv + h, *k = q + width, *v = k + width;
+        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, length, length, size,
+                    scale, q, stride, k, stride, 0.0f, scores, length);
+        for (int row = 0; row < length; ++row) {
+            float *score = scores + row * length;
+            __m256 maxima = _mm256_set1_ps(score[0]);
+            int j = 0;
+            for (; j + 8 <= length; j += 8)
+                maxima = _mm256_max_ps(maxima, _mm256_loadu_ps(score + j));
+            __m128 all = _mm_max_ps(_mm256_castps256_ps128(maxima), _mm256_extractf128_ps(maxima, 1));
+            all = _mm_max_ps(all, _mm_movehl_ps(all, all));
+            float maximum = _mm_cvtss_f32(_mm_max_ss(all, _mm_shuffle_ps(all, all, _MM_SHUFFLE(1, 1, 1, 1))));
+            for (; j < length; ++j)
+                if (score[j] > maximum)
+                    maximum = score[j];
+            __m256 accumulator = _mm256_setzero_ps(), center = _mm256_set1_ps(maximum);
+            for (j = 0; j + 8 <= length; j += 8) {
+                __m256 values = exp_nonpositive(_mm256_sub_ps(_mm256_loadu_ps(score + j), center));
+                _mm256_storeu_ps(score + j, values);
+                accumulator = _mm256_add_ps(accumulator, values);
+            }
+            float total = horizontal_sum(accumulator);
+            for (; j < length; ++j) {
+                score[j] = expf(score[j] - maximum);
+                total += score[j];
+            }
+            float inv = 1.0f / total;
+            for (j = 0; j < length; ++j)
+                score[j] *= inv;
+        }
+        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, length, size, length,
+                    1.0f, scores, length, v, stride, 0.0f, out + h, width);
+    }
+}
+
+static float dot(const float *a, const float *b, int length)
+{
+    __m256 accumulator = _mm256_setzero_ps();
+    int i = 0;
+    for (; i + 8 <= length; i += 8)
+        accumulator = _mm256_fmadd_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i), accumulator);
+    float sum = horizontal_sum(accumulator);
+    for (; i < length; ++i)
+        sum += a[i] * b[i];
+    return sum;
+}
+
+static void board_pool(const float *tokens, int length, int width,
+                       const float *query, float *out)
+{
+    float total = 0.0f;
+    memset(out, 0, width * sizeof(float));
+    for (int i = 0; i < length; ++i) {
+        float gate = expf(tanhf(dot(tokens, query, width)));
+        total += gate;
+        for (int j = 0; j < width; ++j)
+            out[j] += gate * tokens[j];
+        tokens += width;
+    }
+    for (int j = 0; j < width; ++j)
+        out[j] /= total;
+}
+
+API int schema10_forward(Actor *actor, const float *const *weights, const Row *rows, int batch,
+                         float *logits, int stride, float *values, float *macro, int cache_embeddings)
+{
+    actor->cache_embeddings = cache_embeddings;
+    Board boards[MAX_BATCH];
+    int total_tokens = 0, max_tokens = 0, max_choices = 0, policy_counts[2] = {0, 0};
+    int width = actor->width, policy = width / 2;
+    for (int i = 0; i < batch; ++i) {
+        if (!parse_board(actor, rows + i, boards + i, total_tokens))
+            return 1;
+        total_tokens += boards[i].length;
+        if (boards[i].length > max_tokens)
+            max_tokens = boards[i].length;
+        if (rows[i].choice_count > max_choices)
+            max_choices = rows[i].choice_count;
+        policy_counts[boards[i].domain] += rows[i].choice_count;
+    }
+
+    size_t token_floats = (size_t)total_tokens * width;
+    size_t attention_floats = (size_t)max_tokens * max_tokens;
+    size_t choices = (size_t)policy_counts[0] + policy_counts[1];
+    size_t needed = 7 * token_floats + attention_floats +
+                    (3 * batch + 2) * width + choices * (4 * width + policy);
+    if (needed > actor->capacity) {
+        float *arena = realloc(actor->arena, 2 * needed * sizeof(float));
+        if (!arena)
+            return 2;
+        actor->arena = arena;
+        actor->capacity = 2 * needed;
+    }
+    float *tokens = actor->arena;
+    float *norm = tokens + token_floats;
+    float *qkv = norm + token_floats;
+    float *hidden = qkv + 3 * token_floats;
+    float *scores = hidden + 2 * token_floats;
+    float *board_sum = scores + attention_floats;
+    float *history_sum = board_sum + batch * width;
+    float *context = history_sum + batch * width;
+    float *child = context + batch * width;
+    float *sum = child + width;
+    float *features = sum + width;
+    float *policy_hidden = features + choices * 4 * width;
+
+    for (int i = 0; i < batch; ++i) {
+        const Board *board = boards + i;
+        const unsigned char *record = board->records;
+        for (int j = 0; j < board->length; ++j) {
+            int count = u16(board->groups + 2 * j);
+            if (!pooled(actor, weights, record, count,
+                        tokens + (board->first_token + j) * width, child, sum))
+                return 1;
+            record += count * actor->record_bytes;
+        }
+        float *history = history_sum + i * width;
+        memset(history, 0, width * sizeof(float));
+        for (int j = 0; j < board->history_length; ++j) {
+            if (!embed(actor, weights, board->history + j * actor->record_bytes, child))
+                return 1;
+            for (int k = 0; k < width; ++k)
+                history[k] += child[k];
+        }
+        if (board->history_length)
+            for (int k = 0; k < width; ++k)
+                history[k] /= board->history_length;
+    }
+
+    const float *const *layer = weights + FIRST_LAYER;
+    for (int i = 0; i < actor->layers; ++i, layer += LAYER_WEIGHTS) {
+        layer_norm(tokens, total_tokens, width, layer[ATTENTION_SCALE], layer[ATTENTION_BIAS], norm);
+        matmul(total_tokens, 3 * width, width, norm, layer[QKV], 0.0f, qkv);
+        for (int b = 0; b < batch; ++b) {
+            int start = boards[b].first_token * width;
+            attention(actor, boards[b].length, qkv + 3 * start, norm + start, scores);
+        }
+        matmul(total_tokens, width, width, norm, layer[OUT], 1.0f, tokens);
+        layer_norm(tokens, total_tokens, width, layer[MLP_SCALE], layer[MLP_BIAS], norm);
+        matmul(total_tokens, 2 * width, width, norm, layer[UP], 0.0f, hidden);
+        for (size_t j = 0; j < 2 * token_floats; ++j)
+            if (hidden[j] < 0.0f)
+                hidden[j] = 0.0f;
+        matmul(total_tokens, width, 2 * width, hidden, layer[DOWN], 1.0f, tokens);
+    }
+    layer_norm(tokens, total_tokens, width, weights[FINAL_SCALE], weights[FINAL_BIAS], norm);
+    for (int b = 0; b < batch; ++b)
+        board_pool(norm + boards[b].first_token * width, boards[b].length, width,
+                   weights[QUERY], board_sum + b * width);
+    matmul(batch, width, width, board_sum, weights[STATE], 0.0f, context);
+    matmul(batch, width, width, history_sum, weights[PAST], 1.0f, context);
+    for (int i = 0; i < batch * width; ++i)
+        context[i] = tanhf(context[i]);
+
+    int first[2] = {0, policy_counts[0]};
+    int row_start[MAX_BATCH];
+    for (int b = 0; b < batch; ++b) {
+        const Row *row = rows + b;
+        const Board *board = boards + b;
+        const float *ctx = context + b * width;
+        macro[b] = dot(ctx, weights[VALUE], width) + weights[VALUE_BIAS][0];
+        values[b] = board->domain ?
+            dot(ctx, weights[VALUE] + width, width) + weights[VALUE_BIAS][1] : macro[b];
+        row_start[b] = first[board->domain];
+        for (int j = 0; j < row->choice_count; ++j) {
+            const unsigned char *doc = row->choices[j];
+            size_t bytes = row->choice_bytes[j];
+            if (bytes < ADDRESS_BYTES + actor->record_bytes ||
+                (bytes - ADDRESS_BYTES) % actor->record_bytes != 0)
+                return 1;
+            float *dst = features + (size_t)first[board->domain]++ * 4 * width;
+            int count = (int)((bytes - ADDRESS_BYTES) / actor->record_bytes);
+            if (!pooled(actor, weights, doc + ADDRESS_BYTES, count, dst, child, sum))
+                return 1;
+            for (int ref = 0; ref < 2; ++ref) {
+                int link = address(doc + 2 * ref);
+                dst += width;
+                if (link >= board->length || link < -1)
+                    return 1;
+                if (link >= 0)
+                    memcpy(dst, norm + (board->first_token + link) * width, width * sizeof(float));
+                else
+                    memset(dst, 0, width * sizeof(float));
+            }
+            memcpy(dst + width, ctx, width * sizeof(float));
+        }
+    }
+
+    for (int domain = 0, offset = 0; domain < 2; offset += policy_counts[domain], ++domain) {
+        int count = policy_counts[domain];
+        if (count == 0)
+            continue;
+        matmul(count, policy, 4 * width, features + (size_t)offset * 4 * width,
+               weights[POLICY_IN] + (size_t)domain * 4 * width * policy, 0.0f,
+               policy_hidden + offset * policy);
+    }
+    for (int b = 0; b < batch; ++b) {
+        const Row *row = rows + b;
+        int domain = boards[b].domain;
+        const float *bias = weights[POLICY_BIAS] + domain * policy;
+        const float *out = weights[POLICY_OUT] + domain * policy;
+        float *dst = logits + b * stride;
+        for (int j = 0; j < row->choice_count; ++j) {
+            const float *in = policy_hidden + (row_start[b] + j) * policy;
+            float score = 0.0f;
+            for (int k = 0; k < policy; ++k) {
+                float x = in[k] + bias[k];
+                score += (x > 0.0f ? x : 0.0f) * out[k];
+            }
+            dst[j] = row->prior[j] > PADDING ? row->prior[j] + (score + weights[POLICY_OFFSET][domain])
+                                             : row->prior[j];
+        }
+        for (int j = row->choice_count; j < max_choices; ++j)
+            dst[j] = PADDING;
+    }
+    return 0;
+}

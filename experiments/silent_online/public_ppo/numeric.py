@@ -267,13 +267,13 @@ def collate(rows):
     return features, owners, sizes.astype(np.float32), indexes, prior
 
 
-def infer_np(w, rows, *, with_value=False, paired_value=False, all_values=False):
+def infer_np(w, rows, *, with_value=False, paired_value=False, all_values=False, borrow=False):
     if int(w.get("schema", 0)) != SCHEMA:
         raise ValueError("Legacy checkpoint requires the frozen v1 actor")
     if SCHEMA == 10:
         from schema10_model import infer
 
-        return infer(w, rows, with_value=with_value, all_values=all_values)
+        return infer(w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
     if SCHEMA >= 8:
         from entity import infer
         return infer(w, rows, with_value=with_value)

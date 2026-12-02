@@ -84,7 +84,16 @@ def norm(x, scale, bias):
     return (centered / np.sqrt((centered * centered).mean(-1, keepdims=True) + 1e-5)) * scale + bias
 
 
-def infer(w, rows, *, with_value=False, all_values=False):
+def infer(w, rows, *, with_value=False, all_values=False, borrow=False):
+    if isinstance(rows, (list, tuple)) and 1 <= len(rows) <= 2:
+        from schema10_native import infer_native, library
+
+        if dll := library():
+            return infer_native(dll, w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
+    return infer_numpy(w, rows, with_value=with_value, all_values=all_values)
+
+
+def infer_numpy(w, rows, *, with_value=False, all_values=False):
     width, heads = checkpoint_configuration(w)
     (bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
      valid, combat, prior) = collate(rows)

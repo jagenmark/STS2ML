@@ -4,7 +4,7 @@ import json
 import math
 import struct
 from collections import Counter, deque
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -203,9 +203,26 @@ def shop_item(item, family):
     return dict(item, price=item.get("price", item.get("cost")))
 
 
+@lru_cache(maxsize=16384)
+def history_record(kind, key, age):
+    return record_from_key(f"history/{kind}", key | {("age", age)})
+
+
 class CommandHistory:
     def __init__(self, saved=None):
-        self.commands = deque(saved or (), maxlen=HISTORY_LIMIT)
+        self._commands = deque(maxlen=HISTORY_LIMIT)
+        self._packed = None
+        for kind, item in saved or ():
+            self._append(kind, item)
+
+    def _append(self, kind, item):
+        key = freeze({k: v for k, v in item.items() if k != "age"})
+        self._commands.append((kind, item, key))
+        self._packed = None
+
+    @property
+    def commands(self):
+        return self.export()
 
     def observe(self, state, command):
         kind, args = command["action"], command["args"]
@@ -224,20 +241,22 @@ class CommandHistory:
             relic = next(r for r in state["relics"] if r["index"] == args["relic_index"])
             item["id"] = shop_item(relic, "RELIC").get("id")
         item["round"] = view.get("round")
-        self.commands.append([kind, item])
+        self._append(kind, item)
 
     def export(self):
-        return list(self.commands)
+        return [[kind, item] for kind, item, _ in self._commands]
 
     def packed(self):
-        return b"".join(
-            cached_record(f"history/{kind}", dict(item, age=len(self.commands) - i))
-            for i, (kind, item) in enumerate(self.commands)
-        )
+        if self._packed is None:
+            length = len(self._commands)
+            self._packed = b"".join(history_record(kind, key, length - i)
+                                    for i, (kind, _, key) in enumerate(self._commands))
+        return self._packed
 
 
 PILE_ROLES = ("block", "attack", "draw", "poison", "shiv", "power", "weak", "junk")
 HAND_ROLES = ("block", "attack", "weak", "power", "draw", "zero", "escapes", "junk", "mean_cost")
+card_group_key = partial(json.dumps, separators=(",", ":"))
 
 
 def role_values(names, values):
@@ -302,10 +321,9 @@ def board_groups(state, routes):
         if (role_counts := signals.get("pile_roles", {}).get(pile.removesuffix("_pile"))) is not None:
             roles, escapes = role_counts
             summary.update(role_values(PILE_ROLES, roles), role_escapes=escapes)
-        groups.append([record(pile, summary), *(model_record("pile_card", card) for card in items)])
+        groups.append(record(pile, summary) + pile_cards(card_group_key(items)))
     deck = player.get("deck") or ()
-    groups.append([cached_record("deck", deck_summary(deck)),
-                   *(model_record("deck_card", card) for card in deck)])
+    groups.append(deck_group(card_group_key(deck)))
     relics, potions = player.get("relics") or (), player.get("potions") or ()
     slots = {idx: slot for slot, idx in enumerate(player.get("potion_slots", ())) if idx != -1}
     groups.append([record("equipment", {"count": len(relics) + len(potions), "slots": len(player.get("potion_slots", ())) }),
@@ -347,6 +365,26 @@ def deck_summary_cached(signature):
 
 def deck_summary(deck):
     return deck_summary_cached(tuple((c["id"], c.get("type"), c.get("upgrades", 0)) for c in deck))
+
+
+@lru_cache(maxsize=512)
+def deck_group(key):
+    # Keep the raw JSON key cheap on hits. On misses, use the actual packed fields
+    # so changes to names or descriptions reuse the same bytes.
+    deck = json.loads(key)
+    return packed_deck(freeze(deck_summary(deck)), tuple(freeze(model_payload(card)) for card in deck))
+
+
+@lru_cache(maxsize=512)
+def packed_deck(summary, cards):
+    return record_from_key("deck", summary) + b"".join(
+        record_from_key("deck_card", card) for card in cards
+    )
+
+
+@lru_cache(maxsize=1024)
+def pile_cards(key):
+    return b"".join(model_record("pile_card", card) for card in json.loads(key))
 
 
 def option_payload(option):
@@ -438,9 +476,10 @@ def encode_board(state, actions, bounds):
     effects = Effects(state) if combat_domain(state) or any(a.kind == "use_potion" for a in actions) else None
     history = state.get("observed_history")
     prefix = history.packed() if history else b""
+    packed = [group if isinstance(group, bytes) else b"".join(group) for group in groups]
     raw = (HEADER.pack(combat_domain(state), len(groups), len(prefix) // RECORD.size)
-           + struct.pack(f"<{len(groups)}H", *map(len, groups))
-           + prefix + b"".join(item for group in groups for item in group))
+           + struct.pack(f"<{len(groups)}H", *(len(group) // RECORD.size for group in packed))
+           + prefix + b"".join(packed))
     docs = []
     for action, bound in zip(actions, bounds, strict=True):
         kind, args = action.kind, action.args

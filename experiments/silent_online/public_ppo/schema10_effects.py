@@ -119,7 +119,9 @@ class Effects:
             e["index"]: (e, powers(e.get("powers"))) for e in self.board.get("enemies", ())
         }
         self.relics = {entry(r): r for r in self.player.get("relics", ()) if not r.get("is_used_up")}
-        self.inventory = Counter(entry(c) for c in self.board.get("hand", ()))
+        hand = self.board.get("hand", ())
+        self.inventory = Counter(entry(c) for c in hand)
+        self.sly_available = sum(sly(c) for c in hand)
         self.unknown_action_powers = self.has_unhandled_powers(PLAYER_ACTION_POWERS, ENEMY_ACTION_POWERS)
 
     def has_unhandled_powers(self, player_powers, enemy_powers):
@@ -188,7 +190,7 @@ class Effects:
                 stats.get("cards", DISCARD_CARDS[name]) if name == "HIDDEN_DAGGERS"
                 else DISCARD_CARDS[name] + (up if name == "PREPARED" else -up if name == "CONCENTRATE" else 0)
             )
-            out["sly_available"] = sum(sly(c) for c in self.board["hand"]) - sly(card)
+            out["sly_available"] = self.sly_available - sly(card)
             out["uncertain"] = True
         if name in ("CALCULATED_GAMBLE", "STORM_OF_STEEL"):
             selected_discard(out, [c for c in self.board["hand"] if c["index"] != card["index"]])

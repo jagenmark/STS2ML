@@ -16,6 +16,17 @@ from settings import REPO
 
 
 class ObservationTests(unittest.TestCase):
+    def test_deck_cache_reuses_bytes_for_unchanged_features(self):
+        from rollout import native  # noqa: F401 - load the pinned feature kernels.
+        from schema10_features import card_group_key, deck_group
+
+        one = dict(id="CARD.STRIKE_SILENT", type="Attack", cost=1, description="First")
+        two = dict(id="CARD.DEFEND_SILENT", type="Skill", cost=1)
+        original = deck_group(card_group_key([one, two]))
+        self.assertIs(original, deck_group(card_group_key([dict(one, description="Changed"), two])))
+        self.assertNotEqual(original, deck_group(card_group_key([two, one])))
+        self.assertNotEqual(original, deck_group(card_group_key([dict(one, cost=2), two])))
+
     def test_saved_host_observations_match_original_encoder(self):
         import numeric
         from rollout import Rollout, native
