@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from pipeline_state import EpisodeSteps, GenerationFaults, LANES
 from ppo_long import boundary_files, copy_boundary, latest_boundary, process_job, stop_reason
@@ -20,6 +21,72 @@ class BookkeepingTests(unittest.TestCase):
                 exceeded = list(pool.map(lambda _: generation.exceeded(), range(16)))
                 self.assertEqual(exceeded.count(False), 12)
                 self.assertEqual(exceeded.count(True), 4)
+
+    def test_collection_recovers_from_one_reset_timeout(self):
+        self.check_reset_faults(reset_failures=1, step_failures=0)
+
+    def test_collection_stops_on_thirteenth_fault_across_reset_and_step(self):
+        self.check_reset_faults(reset_failures=7, step_failures=6)
+
+    def check_reset_faults(self, *, reset_failures, step_failures):
+        import ppo_actor
+        import numpy as np
+        from ppo_timed import TimedActor
+
+        class FakeRollout:
+            phase = "event_choice"
+
+            def __init__(self, path):
+                self.faulty_lane = path.name.startswith("game-0-")
+
+            def reset(self, seed):
+                nonlocal reset_failures
+                if self.faulty_lane and reset_failures:
+                    reset_failures -= 1
+                    raise TimeoutError("reset timed out")
+
+            def progress(self):
+                return 1, 1, "Event", False, False
+
+            def features(self, **kwargs):
+                doc = np.zeros(1, dtype=np.int16)
+                return None, (doc, [doc], np.zeros(1))
+
+            def step(self, ticket, action):
+                nonlocal step_failures
+                if self.faulty_lane and step_failures:
+                    step_failures -= 1
+                    raise ppo_actor.native.NativeError("step RPC failed")
+                self.phase = "game_over"
+                return b"action", "digest"
+
+            def close(self):
+                pass
+
+        with (
+            tempfile.TemporaryDirectory() as work,
+            patch.multiple(ppo_actor, Rollout=FakeRollout, SCHEMA=10, HORIZON=1,
+                           infer_np=lambda *args, **kwargs: (np.zeros((1, 1)), [0.0], [0.0])),
+        ):
+            actor = TimedActor(0, work, Path(work))
+            self.addCleanup(actor.close)
+            actor.panel = []
+            if step_failures:
+                with self.assertRaisesRegex(ppo_actor.native.NativeError, "step RPC failed"):
+                    actor.collect(1, {})
+                errors = [r for r in actor.receipts if r["status"] == "host_error"]
+                self.assertEqual(len(errors), 13)
+                self.assertEqual(sum(r.get("phase") == "reset" for r in errors), 7)
+                self.assertEqual(actor.generations, [13, 1])
+                self.assertFalse((Path(work) / "g001-actor00.npz").exists())
+            else:
+                receipts = actor.collect(1, {})
+                errors = [r for r in receipts if r["status"] == "host_error"]
+                self.assertEqual([(r["phase"], r["seed_index"]) for r in errors], [("reset", 0)])
+                self.assertEqual(sum(r["status"] == "terminal" for r in receipts), 2)
+                self.assertEqual(actor.generations, [2, 1])
+                with np.load(Path(work) / "g001-actor00.npz") as shard:
+                    self.assertEqual(shard["lane"].tolist(), [0, 1])
 
     def test_old_actor_checkpoint_does_not_restore_lifetime_faults(self):
         from ppo_timed import TimedActor

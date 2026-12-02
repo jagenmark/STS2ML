@@ -137,10 +137,21 @@ class Actor:
         def collect_lane(j):
             ids = [j]
             while len(records[j]) < HORIZON:
-                for j in ids:
-                    if self.episodes[j] is None:
-                        self.reset(j, "TRAIN", self.ordinal[j] * 24 + 2 * self.i + j)
-                        self.ordinal[j] += 1
+                if self.episodes[j] is None:
+                    lane = 2 * self.i + j
+                    index = self.ordinal[j] * 24 + lane
+                    self.ordinal[j] += 1
+                    try:
+                        self.reset(j, "TRAIN", index)
+                    except (native.NativeError, TimeoutError) as error:
+                        self.receipts.append(dict(
+                            status="host_error", phase="reset", lane=lane,
+                            seed_index=index, steps=0, error=str(error),
+                        ))
+                        if generation_faults.exceeded():
+                            raise
+                        self.replace(j)
+                        continue
                 pairs = [
                     self.games[j].features(include_teacher=False, share_history=SCHEMA == 9)
                     for j in ids
