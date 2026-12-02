@@ -129,7 +129,7 @@ class Actor:
         self.episodes[j] = None
         return receipt
 
-    def collect(self, version, w):
+    def collect(self, version, w, *, rollout=None):
         records = [[] for _ in range(2)]
         self.receipts = []
         generation_faults = GenerationFaults()
@@ -254,6 +254,7 @@ class Actor:
             offsets=np.cumsum([0] + [len(r["row"][1]) for r in recs]),
             lane=np.repeat(range(2 * self.i, 2 * (self.i + 1)), HORIZON),
             version=version,
+            **(rollout.header(self.i) if rollout else {}),
             **{
                 k: np.asarray([r[k] for r in recs])
                 for k in (

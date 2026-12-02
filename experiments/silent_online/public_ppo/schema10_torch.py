@@ -1,9 +1,17 @@
 """ROCm learner architecture and checkpointable EMA for schema 10."""
 
+from operator import matmul
+
 import torch
 import torch.nn.functional as F
 
 from schema10_model import DEFAULT_LAYERS, configuration, shapes
+
+
+def bf16_matmul(left, right):
+    with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+        product = left @ right
+    return product.float()
 
 
 class Net10(torch.nn.Module):
@@ -20,13 +28,14 @@ class Net10(torch.nn.Module):
                 weights = torch.randn(shape) * 0.08
             self.register_parameter(key, torch.nn.Parameter(weights))
 
-    def forward(self, *inputs, all_values=False):
+    def forward(self, *inputs, all_values=False, bf16=False):
         (bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
          valid, combat, prior) = inputs
+        dense = bf16_matmul if bf16 else matmul
 
         def embed(ids, x):
             return (F.embedding(ids[..., 0], self.role) + F.embedding(ids[..., 1], self.identity)
-                    + x @ self.fields).tanh()
+                    + dense(x, self.fields)).tanh()
 
         def pool(h, segments):
             root = h[segments[:-1]]
@@ -39,23 +48,25 @@ class Net10(torch.nn.Module):
         for i in range(self.layers):
             x = F.layer_norm(tokens, (width,), getattr(self, f"attention_scale{i}"),
                              getattr(self, f"attention_bias{i}"))
-            qkv = (x @ getattr(self, f"qkv{i}")).view(batch, length, 3, heads, width // heads)
+            qkv = dense(x, getattr(self, f"qkv{i}")).view(batch, length, 3, heads, width // heads)
             q, k, v = qkv.permute(2, 0, 3, 1, 4).unbind(0)
-            attn = F.scaled_dot_product_attention(q, k, v, attn_mask=b_mask[:, None, None, :])
-            tokens = tokens + attn.transpose(1, 2).reshape(tokens.shape) @ getattr(self, f"out{i}")
+            with torch.amp.autocast("cuda", enabled=False):
+                attn = F.scaled_dot_product_attention(q.float(), k.float(), v.float(),
+                                                      attn_mask=b_mask[:, None, None, :])
+            tokens = tokens + dense(attn.transpose(1, 2).reshape(tokens.shape), getattr(self, f"out{i}"))
             x = F.layer_norm(tokens, (width,), getattr(self, f"mlp_scale{i}"),
                              getattr(self, f"mlp_bias{i}"))
-            tokens = tokens + (x @ getattr(self, f"up{i}")).relu() @ getattr(self, f"down{i}")
+            tokens = tokens + dense(dense(x, getattr(self, f"up{i}")).relu(), getattr(self, f"down{i}"))
         tokens = F.layer_norm(tokens, (width,), self.final_scale, self.final_bias)
         gate = (tokens @ self.query).tanh().exp() * b_mask
         board = (tokens * gate[..., None]).sum(1) / gate.sum(1, keepdim=True)
         history = (embed(hi, hf) * h_mask[..., None]).sum(1) / h_mask.sum(1, keepdim=True).clamp_min(1)
-        ctx = (board @ self.state + history @ self.past).tanh()
+        ctx = (dense(board, self.state) + dense(history, self.past)).tanh()
         owner, card, target = refs.unbind(1)
         candidate = pool(embed(ci, cf), cg)
         x = torch.cat((candidate, tokens[owner, card.clamp_min(0)] * (card >= 0)[:, None],
                        tokens[owner, target.clamp_min(0)] * (target >= 0)[:, None], ctx[owner]), 1)
-        hidden = (x @ self.policy_in + self.policy_bias[:, None]).relu()
+        hidden = (dense(x, self.policy_in) + self.policy_bias[:, None]).relu()
         scores = (hidden * self.policy_out[:, None]).sum(-1) + self.policy_offset[:, None]
         scores = torch.where(combat[owner], scores[1], scores[0])
         logits = torch.where(valid, scores[c_index] + prior, prior)

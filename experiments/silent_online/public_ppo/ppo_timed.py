@@ -1,6 +1,5 @@
 """Bounded, paired continuations. Resume is supported at published generation boundaries."""
 
-import hashlib
 import json
 import os
 import sys
@@ -13,7 +12,7 @@ from settings import PATCH_RUNTIME, REPO
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from history import PublicHistory
 from numeric import SCHEMA
-from pipeline_state import EpisodeSteps
+from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, boundary_weights, sha
 from rollout import native, manifest, host, root, certified_host
 import numpy as np
 
@@ -33,11 +32,6 @@ def write(path, value):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(value, allow_nan=False))
     tmp.replace(path)
-
-
-def sha(p):
-    with p.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def verify_runtime(root):
@@ -194,17 +188,20 @@ def worker(i, folder, pipe, panel, resumed):
                 if resumed:
                     actor.recover(resumed)
                 while msg := pipe.recv():
-                    mode, v, h = msg
-                    if mode == "snapshot":
+                    mode, *args = msg
+                    if mode == "train":
+                        header, = args
+                        rollout = Rollout(header["rollout_id"], header["behavior_version"], header["behavior_sha"])
+                        rollout.validate(header, i)
+                        w = read_weights(folder, rollout.behavior_version, rollout.behavior_sha)
+                        episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
+                        result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter())
+                    elif mode == "snapshot":
                         result = actor.snapshot()
                     elif mode == "recycle":
                         result = actor.recycle()
                     else:
-                        path = folder / f"v{v:03d}.npz"
-                        assert sha(path) == h
-                        with np.load(path) as f:
-                            w = dict(f)
-                        result = actor.collect(v, w) if mode == "train" else actor.evaluate(w)
+                        result = actor.evaluate(read_weights(folder, *args))
                     pipe.send((True, result))
             finally:
                 actor.close()
@@ -212,7 +209,15 @@ def worker(i, folder, pipe, panel, resumed):
         pipe.send((False, traceback.format_exc()))
 
 
-def learner(folder, resume, warm_start_ema=None):
+def read_weights(folder, version, expected_sha):
+    path = folder / f"v{version:03d}.npz"
+    if sha(path) != expected_sha:
+        raise ValueError(f"Invalid behavior weight SHA for version {version}")
+    with np.load(path, allow_pickle=False) as archive:
+        return dict(archive)
+
+
+def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, device="cuda"):
     import torch
     from ppo_learner import save, update
     from service import Net, load
@@ -220,8 +225,16 @@ def learner(folder, resume, warm_start_ema=None):
     torch.manual_seed(1129 if TRAIN_SEED is None else TRAIN_SEED)
     torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32 = False
-    assert torch.version.hip and "9070 XT" in torch.cuda.get_device_name(0)
-    net = Net().cuda()
+    if device == "cuda":
+        if not (torch.version.hip and "9070 XT" in torch.cuda.get_device_name(0)):
+            raise ValueError("The ROCm learner requires an RX 9070 XT")
+        if bf16 and not torch.cuda.is_bf16_supported():
+            raise ValueError("This device does not support BF16")
+    elif device == "cpu" and not bf16:
+        torch.use_deterministic_algorithms(True)
+    else:
+        raise ValueError("Unsupported learner device or precision")
+    net = Net().to(device)
     checkpoint = None
     if resume:
         with np.load(folder / f"v{resume:03d}.npz") as f:
@@ -249,15 +262,19 @@ def learner(folder, resume, warm_start_ema=None):
     gen = resume
     seen = EpisodeSteps()
     if resume:
-        s = torch.load(folder / f"opt-{gen}.pt", weights_only=False)
+        s = torch.load(folder / f"opt-{gen}.pt", map_location="cpu", weights_only=False)
         opt.load_state_dict(s["adam"])
         seen = EpisodeSteps.restore(s)
         rng.bit_generator.state = s["numpy"]
         torch.set_rng_state(s["cpu"])
-        torch.cuda.set_rng_state(s["gpu"])
-        assert s["generation"] == gen and s["decisions"] == gen * 3072
+        if device == "cuda":
+            torch.cuda.set_rng_state(s["gpu"])
+        assert s["generation"] == gen and s["decisions"] == gen * LANES * HORIZON
         del s, checkpoint
     start_sha = sha(folder / f"v{gen:03d}.npz") if resume else save(net, folder, 0, ema=ema)
+    pins = boundary_weights(folder, json.loads((folder / f"boundary-{resume}.json").read_text()), resume) if resume else None
+    expected = Rollout(gen, gen - 1, pins["previous"]["sha256"]) if pins else Rollout(gen, gen, start_sha)
+    current_sha = start_sha
     print(json.dumps(dict(sha=start_sha, adam_states=len(opt.state),
                           ema_steps=ema.steps if ema else None)), flush=True)
     from concurrent.futures import ThreadPoolExecutor
@@ -265,13 +282,16 @@ def learner(folder, resume, warm_start_ema=None):
     pool = ThreadPoolExecutor(4)
     prefetched = {}
     for line in sys.stdin:
-        cmd = line.strip()
+        command = json.loads(line)
+        cmd = command["mode"]
         if cmd == "done":
             pool.shutdown()
             break
-        if cmd.startswith("prefetch "):
-            version, index = map(int, cmd.split()[1:])
-            assert version == gen
+        if cmd == "prefetch":
+            index = command["actor_id"]
+            if not 0 <= index < ACTORS or index in prefetched:
+                raise ValueError(f"Unexpected or duplicate shard for rollout {gen}, actor {index}")
+            expected.validate(command, index)
 
             def read_one(path):
                 with np.load(path) as f:
@@ -297,11 +317,14 @@ def learner(folder, resume, warm_start_ema=None):
                             "schema",
                             "p",
                             "version",
+                            "rollout_id",
+                            "behavior_version",
+                            "behavior_sha",
+                            "actor_id",
                             *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA == 10 else ()),
                         )
                     }
 
-            assert index not in prefetched
             prefetched[index] = pool.submit(read_one, folder / f"g{gen:03d}-actor{index:02d}.npz")
             result = {}
         elif cmd == "save":
@@ -311,52 +334,75 @@ def learner(folder, resume, warm_start_ema=None):
                     adam=opt.state_dict(),
                     numpy=rng.bit_generator.state,
                     cpu=torch.get_rng_state(),
-                    gpu=torch.cuda.get_rng_state(),
+                    gpu=torch.cuda.get_rng_state() if device == "cuda" else None,
                     generation=gen,
-                    decisions=gen * 3072,
+                    decisions=gen * LANES * HORIZON,
                     episode_steps=seen.last,
                 ),
                 destination.with_suffix(".tmp"),
             )
             destination.with_suffix(".tmp").replace(destination)
             result = dict(generation=gen)
-        else:
-            version, *options = cmd.split()
-            assert int(version) == gen and options in ([], ["sparse"])
-            diagnostics = not options
-            if SCHEMA == 10:
+        elif cmd == "update":
+            if command["rollout_id"] != gen:
+                raise ValueError(f"Unexpected learner update for rollout {command['rollout_id']}, expecting {gen}")
+            diagnostics = command["diagnostics"]
+            if device == "cuda":
                 torch.cuda.reset_peak_memory_stats()
             started = time.perf_counter()
+            behavior_net = None
+            if diagnostics and expected.behavior_version != gen:
+                from copy import deepcopy
+
+                behavior_net = deepcopy(net).requires_grad_(False)
+                load(behavior_net, read_weights(folder, expected.behavior_version, expected.behavior_sha))
+            args = dict(ema=ema, diagnostics=diagnostics, rollout=expected, behavior_net=behavior_net, bf16=bf16)
             if os.environ.get("PUBLIC_PROFILE") and gen == int(os.environ["PUBLIC_PROFILE"]):
                 import cProfile
                 profiler = cProfile.Profile()
                 result = profiler.runcall(
-                    update, prefetched, gen, net, opt, seen, rng, ema=ema, diagnostics=diagnostics,
+                    update, prefetched, gen, net, opt, seen, rng, **args,
                 )
                 profiler.dump_stats(str(folder / f"learner-{gen}.prof"))
             else:
-                result = update(prefetched, gen, net, opt, seen, rng, ema=ema, diagnostics=diagnostics)
+                result = update(prefetched, gen, net, opt, seen, rng, **args)
             gen += 1
             checkpoint_started = time.perf_counter()
             result["sha"] = save(net, folder, gen, ema=ema)
+            expected = Rollout(gen, gen - 1, current_sha) if lagged else Rollout(gen, gen, result["sha"])
+            current_sha = result["sha"]
             if SCHEMA == 10:
                 result.update(
                     update_seconds=checkpoint_started - started,
                     weights_checkpoint_seconds=time.perf_counter() - checkpoint_started,
+                )
+            if device == "cuda":
+                result.update(
                     vram_peak_allocated=torch.cuda.max_memory_allocated(),
                     vram_peak_reserved=torch.cuda.max_memory_reserved(),
                 )
+        else:
+            raise ValueError(f"Unexpected learner command {cmd!r}")
         print(json.dumps(result, allow_nan=False), flush=True)
 
 
 def run(
     folder, panel_file=None, resume=0, checkpoint_every=128, *,
     warm_start_ema=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
-    previous_runtime=None,
+    previous_runtime=None, rollout_mode=None, bf16=None, learner_device="cuda",
 ):
     import multiprocessing as mp
     import subprocess
     from contextlib import ExitStack
+    from multiprocessing.connection import wait
+
+    if rollout_mode is None:
+        rollout_mode = os.getenv("PUBLIC_ROLLOUT_MODE", "overlap" if SCHEMA == 10 else "sync")
+    if bf16 is None:
+        bf16 = os.getenv("PUBLIC_LEARNER_BF16", "0") == "1"
+    if rollout_mode not in ("sync", "serial-lag", "overlap") or (SCHEMA != 10 and (rollout_mode != "sync" or bf16)):
+        raise ValueError("Lagged rollouts and BF16 require schema 10")
+    lagged = rollout_mode != "sync"
 
     if warm_start_ema and (resume or SCHEMA != 10):
         raise ValueError("An EMA warm start requires a new schema 10 run")
@@ -383,8 +429,8 @@ def run(
     expected_protocol = dict(
         schema=SCHEMA,
         host=sha(host),
-        topology=[12, 2],
-        horizon=128,
+        topology=[ACTORS, 2],
+        horizon=HORIZON,
         panel_sha=sha(panel_file) if panel_file else None,
     )
     if TRAIN_SEED is not None:
@@ -409,6 +455,10 @@ def run(
     ):
         raise ValueError("Incompatible checkpoint protocol")
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
+    pins = boundary_weights(folder, saved, resume) if saved else None
+    if pins and not lagged:
+        raise ValueError("Resume a lagged boundary in overlap or serial-lag mode")
+    previous = (resume - 1, pins["previous"]["sha256"]) if pins else None
     with ExitStack() as stack:
         log = stack.enter_context((folder / "learner.stderr").open("a"))
         proc = subprocess.Popen(
@@ -418,7 +468,10 @@ def run(
                 "learner",
                 str(folder),
                 str(resume),
-                *([str(warm_start_ema.resolve())] if warm_start_ema else []),
+                str(warm_start_ema.resolve()) if warm_start_ema else "-",
+                str(int(lagged)),
+                str(int(bf16)),
+                learner_device,
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -427,10 +480,13 @@ def run(
         )
         stack.callback(lambda: proc.kill() if proc.poll() is None else None)
 
-        def gpu(cmd=None):
-            if cmd is not None:
-                proc.stdin.write(str(cmd) + "\n")
-                proc.stdin.flush()
+        def gpu_send(mode, **fields):
+            proc.stdin.write(json.dumps(dict(mode=mode, **fields)) + "\n")
+            proc.stdin.flush()
+
+        def gpu(mode=None, **fields):
+            if mode is not None:
+                gpu_send(mode, **fields)
             line = proc.stdout.readline()
             if not line:
                 raise RuntimeError((folder / "learner.stderr").read_text()[-3000:])
@@ -443,7 +499,7 @@ def run(
                 raise RuntimeError("EMA warm start inherited optimizer state")
             write(folder / "initialization.json", initialization)
         pipes = []
-        for i in range(12):
+        for i in range(ACTORS):
             parent, child = mp.Pipe()
             w = mp.Process(
                 target=worker, args=(i, folder, child, panel, saved["actors"][i] if saved else None)
@@ -454,26 +510,9 @@ def run(
             stack.callback(parent.close)
             stack.callback(lambda w=w: w.terminate() if w.is_alive() else None)
 
-        def request(mode, v, h):
+        def request(mode, *args):
             for p in pipes:
-                p.send((mode, v, h))
-            if mode == "train":
-                from multiprocessing.connection import wait
-
-                active = {p: i for i, p in enumerate(pipes)}
-                receipts = [None] * len(pipes)
-                while active:
-                    ready = wait(active, 240)
-                    if not ready:
-                        raise TimeoutError(mode)
-                    for p in ready:
-                        i = active.pop(p)
-                        ok, r = p.recv()
-                        if not ok:
-                            raise RuntimeError(r)
-                        gpu(f"prefetch {v} {i}")
-                        receipts[i] = r
-                return receipts
+                p.send((mode, *args))
             recs = []
             for p in pipes:
                 if not p.poll(240):
@@ -484,72 +523,118 @@ def run(
                 recs.append(r)
             return recs
 
+        def dispatch_rollout(version, behavior):
+            rollout = Rollout(version, *behavior)
+            started = time.perf_counter()
+            for actor, pipe in enumerate(pipes):
+                pipe.send(("train", rollout.header(actor)))
+            return rollout, started
+
+        def finish_rollout(rollout):
+            active = {pipe: actor for actor, pipe in enumerate(pipes)}
+            receipts = [None] * ACTORS
+            while active:
+                ready = wait(active, 240)
+                if not ready:
+                    raise TimeoutError(f"Rollout {rollout.rollout_id}")
+                for pipe in ready:
+                    actor = active.pop(pipe)
+                    ok, receipt = pipe.recv()
+                    if not ok:
+                        raise RuntimeError(receipt)
+                    rollout.validate(receipt, actor)
+                    gpu("prefetch", **rollout.header(actor))
+                    receipts[actor] = receipt
+            return receipts
+
         marks = saved["marks"] if saved else [0]
+        protected = set(marks)
+        if lagged:
+            protected.update(mark - 1 for mark in marks if mark > 0)
         initial = saved["seconds"] if saved else 0
         if migrate:
             # Recover checks every lane's public observation digest before rebinding the copy.
-            request("snapshot", resume, h)
+            request("snapshot")
             write(folder / "protocol.json", expected_protocol)
         start = time.monotonic() - initial if wall_started is None else wall_started
         v = resume
+        pending = None
         # Log separate segments on recovery, retaining abandoned evidence.
         with (
             (folder / f"metrics-{resume}{log_suffix}.jsonl").open("x") as metrics,
             (folder / f"episodes-{resume}{log_suffix}.jsonl").open("x") as episodes,
         ):
             while v < target:
-                dispatch = time.perf_counter()
-                groups = request("train", v, h)
-                barrier = time.perf_counter()
-                for group in groups:
-                    for ep in group:
+                rollout, dispatch = pending or dispatch_rollout(v, previous if lagged and previous else (v, h))
+                receipts = finish_rollout(rollout)
+                barrier = max(receipt["completed"] for receipt in receipts)
+                for receipt in receipts:
+                    for ep in receipt["episodes"]:
                         episodes.write(json.dumps(dict(version=v, **ep)) + "\n")
                 stopping = boundary_stop is not None and boundary_stop()
                 diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping)
+                completed = v + 1
+                scheduled = completed == target or completed % checkpoint_every == 0
+                recycle = recycle_every and completed < target and completed % recycle_every == 0
+                pending = None
+                actors = None
+                snapshot_seconds = 0.0
+                if rollout_mode == "overlap" and not stopping and completed < target and not recycle:
+                    if scheduled:
+                        snapshot_started = time.perf_counter()
+                        actors = request("snapshot")
+                        snapshot_seconds = time.perf_counter() - snapshot_started
+                    pending = dispatch_rollout(completed, (v, h))
                 learner_start = time.perf_counter()
-                r = gpu(v if diagnostics else f"{v} sparse")
+                r = gpu("update", rollout_id=v, diagnostics=diagnostics)
                 r.update(
                     dispatch=dispatch,
                     barrier=barrier,
                     learner_start=learner_start,
                     learner_end=time.perf_counter(),
                 )
-                h = r["sha"]
-                for i in range(12):
+                for i in range(ACTORS):
                     (folder / f"g{v:03d}-actor{i:02d}.npz").unlink()
-                if v not in marks:
-                    (folder / f"v{v:03d}.npz").unlink()
-                v += 1
-                if recycle_every and v < target and v % recycle_every == 0:
+                obsolete = v - 1 if lagged else v
+                if obsolete >= 0 and obsolete not in protected:
+                    (folder / f"v{obsolete:03d}.npz").unlink(missing_ok=True)
+                previous = (v, h)
+                v, h = completed, r["sha"]
+                if recycle and not stopping:
                     recycle_start = time.perf_counter()
-                    pids = request("recycle", v, h)
+                    pids = request("recycle")
                     write(folder / f"recycle-{v}.json", dict(pids=pids, seconds=time.perf_counter()-recycle_start))
                 sec = time.monotonic() - start
                 metrics.write(json.dumps(dict(seconds=sec, **r)) + "\n")
                 metrics.flush()
                 episodes.flush()
-                # A stop requested during a sparse update takes the next fully
-                # inspected boundary. Scheduled and final saves are always full.
+                # If actors already started the next rollout, finish it before stopping.
                 stopping = stopping or (
-                    diagnostics and boundary_stop is not None and boundary_stop()
+                    pending is None and diagnostics and boundary_stop is not None and boundary_stop()
                 )
-                if stopping or v == target or v % checkpoint_every == 0:
+                if stopping or scheduled:
                     checkpoint_start = time.perf_counter()
                     gpu("save")
-                    actors = request("snapshot", v, h)
+                    if actors is None:
+                        actors = request("snapshot")
                     marks.append(v)
-                    write(
-                        folder / f"boundary-{v}.json",
-                        dict(version=v, seconds=sec, marks=marks, actors=actors),
-                    )
-                    write(folder / f"checkpoint-time-{v}.json", dict(seconds=time.perf_counter()-checkpoint_start))
+                    protected.add(v)
+                    boundary = dict(version=v, seconds=time.monotonic() - start, marks=marks, actors=actors)
+                    if lagged:
+                        protected.add(previous[0])
+                        boundary["weights"] = dict(
+                            current=dict(version=v, sha256=h),
+                            previous=dict(version=previous[0], sha256=previous[1]),
+                        )
+                    write(folder / f"checkpoint-time-{v}.json",
+                          dict(seconds=snapshot_seconds + time.perf_counter() - checkpoint_start))
+                    write(folder / f"boundary-{v}.json", boundary)
                     print(v, sec, flush=True)
-                    if stopping or boundary_stop is not None and boundary_stop():
+                    if stopping or pending is None and boundary_stop is not None and boundary_stop():
                         target = v
                         break
         elapsed = time.monotonic() - start
-        proc.stdin.write("done\n")
-        proc.stdin.flush()
+        gpu_send("done")
         assert proc.wait(60) == 0
         rs = sum(request("evaluate", target, sha(folder / f"v{target:03d}.npz")), [])
         assert len(rs) == len({r["seed"] for r in rs}) == EVAL_SEEDS
@@ -566,7 +651,9 @@ def run(
 
 if __name__ == "__main__":
     if sys.argv[1] == "learner":
-        learner(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]) if len(sys.argv) > 4 else None)
+        folder, resume, warm_start, lagged, bf16, device = sys.argv[2:]
+        learner(Path(folder), int(resume), Path(warm_start) if warm_start != "-" else None,
+                lagged=lagged == "1", bf16=bf16 == "1", device=device)
     else:
         run(
             Path(sys.argv[1]).resolve(),

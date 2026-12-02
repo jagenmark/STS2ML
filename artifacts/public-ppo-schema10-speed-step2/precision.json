@@ -1,0 +1,85 @@
+{
+  "gpu": "AMD Radeon RX 9070 XT",
+  "torch": "2.14.0+rocm10.1.0",
+  "hip": "7.16.26385",
+  "decisions": 3072,
+  "steps": 24,
+  "timings": {
+    "fp32": [
+      {
+        "seconds": 1.1798927001655102,
+        "loss_mean": 0.034262631088495255,
+        "grad_max": 5.817856311798096,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      },
+      {
+        "seconds": 1.2620930999983102,
+        "loss_mean": 0.034262631088495255,
+        "grad_max": 5.817856311798096,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      },
+      {
+        "seconds": 1.260416700039059,
+        "loss_mean": 0.034262631088495255,
+        "grad_max": 5.817856311798096,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      },
+      {
+        "seconds": 1.1761159000452608,
+        "loss_mean": 0.034262631088495255,
+        "grad_max": 5.817856311798096,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      }
+    ],
+    "bf16": [
+      {
+        "seconds": 0.9840625999495387,
+        "loss_mean": 0.033981069922447205,
+        "grad_max": 3.418236017227173,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      },
+      {
+        "seconds": 0.9788959000725299,
+        "loss_mean": 0.033981069922447205,
+        "grad_max": 3.418236017227173,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      },
+      {
+        "seconds": 0.919551600003615,
+        "loss_mean": 0.033981069922447205,
+        "grad_max": 3.418236017227173,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      },
+      {
+        "seconds": 0.8860414000228047,
+        "loss_mean": 0.033981069922447205,
+        "grad_max": 3.418236017227173,
+        "order": "c90b317be90eb80e63b6f9c471a54c4be34f25efc72589f8e0a090b3b1acc60d"
+      }
+    ]
+  },
+  "fp32_loss": 0.034262631088495255,
+  "bf16_loss": 0.033981069922447205,
+  "max_grad_norm_fp32": 5.817856311798096,
+  "max_grad_norm_bf16": 3.418236017227173,
+  "first_gradient": {
+    "max_abs": 0.014573749154806137,
+    "relative_l2": 0.06885294561944809,
+    "cosine": 0.9976679178169596
+  },
+  "all_gradients": {
+    "max_abs": 0.7812597155570984,
+    "relative_l2": 0.5774805006284327,
+    "cosine": 0.8166467971035888
+  },
+  "raw_weights": {
+    "max_abs": 0.0012081298045814037,
+    "relative_l2": 0.0007192779606883391,
+    "cosine": 0.9999997413250299
+  },
+  "weight_update": {
+    "max_abs": 0.0012081298045814037,
+    "relative_l2": 0.17684405983838486,
+    "cosine": 0.9842501601305206
+  }
+}

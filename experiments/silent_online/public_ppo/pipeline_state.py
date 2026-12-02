@@ -1,10 +1,51 @@
 """Bookkeeping shared by the Windows PPO actor and learner."""
 
+from dataclasses import asdict, dataclass
+import hashlib
 from threading import Lock
 
 
 LANES = 24
+ACTORS = LANES // 2
+HORIZON = 128
 GENERATION_FAULT_LIMIT = 12
+
+
+@dataclass(frozen=True)
+class Rollout:
+    rollout_id: int
+    behavior_version: int
+    behavior_sha: str
+
+    def header(self, actor_id):
+        return dict(**asdict(self), actor_id=actor_id)
+
+    def validate(self, header, actor_id):
+        for key, value in self.header(actor_id).items():
+            if header.get(key) != value:
+                raise ValueError(f"Rollout {self.rollout_id}, actor {actor_id}: invalid {key}")
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def boundary_weights(folder, boundary, generation):
+    """Validate published pins before loading either policy on restart."""
+    pins = boundary.get("weights")
+    if pins is None:
+        return None  # Synchronous legacy checkpoint. Warm up with W[generation].
+    if set(pins) != {"current", "previous"}:
+        raise ValueError("Invalid checkpoint weight pins")
+    for role, version in (("current", generation), ("previous", generation - 1)):
+        pin = pins[role]
+        if pin["version"] != version:
+            raise ValueError(f"Invalid checkpoint {role} weight version")
+        path = folder / f"v{version:03d}.npz"
+        if not path.is_file() or sha(path) != pin["sha256"]:
+            raise ValueError(f"Invalid checkpoint {role} weight SHA")
+    return pins
 
 
 class GenerationFaults:
@@ -37,8 +78,13 @@ class EpisodeSteps:
         if not 0 <= lane < LANES or index % LANES != lane or step < 1:
             raise ValueError(f"Invalid training decision {lane=}, {seed=}, {step=}")
         previous = self.last[lane]
-        if previous is not None and (index, step) <= previous:
-            raise ValueError(f"Replayed or out-of-order training decision {lane=}, {seed=}, {step=}")
+        if previous is not None:
+            if (index, step) <= previous:
+                raise ValueError(f"Replayed or out-of-order training decision {lane=}, {seed=}, {step=}")
+            if index == previous[0] and step != previous[1] + 1:
+                raise ValueError(f"Missing training decision {lane=}, {seed=}, {step=}")
+        if (previous is None or index != previous[0]) and step != 1:
+            raise ValueError(f"Training episode must start at step 1: {lane=}, {seed=}, {step=}")
         self.last[lane] = (index, step)
 
     @classmethod

@@ -16,6 +16,7 @@ from contextlib import contextmanager, closing
 from uuid import uuid4
 
 import psutil
+from pipeline_state import ACTORS, boundary_weights
 
 
 GIB = 1024**3
@@ -143,8 +144,9 @@ def check_boundary(folder, generation):
     marker, weights, optimizer = boundary_files(folder, generation)
     data = read(marker)
     if (data["version"] != generation or data["marks"][-1] != generation
-            or len(data["actors"]) != 12 or not all(p.is_file() and p.stat().st_size for p in (weights, optimizer))):
+            or len(data["actors"]) != ACTORS or not all(p.is_file() and p.stat().st_size for p in (weights, optimizer))):
         raise ValueError(f"Incomplete checkpoint at generation {generation} in {folder}")
+    boundary_weights(folder, data, generation)
     return data
 
 
@@ -156,10 +158,11 @@ def latest_boundary(folder):
 
 
 def copy_boundary(source, destination, generation):
-    check_boundary(source, generation)
+    boundary = check_boundary(source, generation)
     marker, weights, optimizer = boundary_files(source, generation)
     destination.mkdir()
-    for file in (source / "protocol.json", weights, optimizer, marker):
+    previous = (source / f"v{generation - 1:03d}.npz",) if "weights" in boundary else ()
+    for file in (source / "protocol.json", weights, optimizer, *previous, marker):
         shutil.copyfile(file, destination / file.name)
 
 

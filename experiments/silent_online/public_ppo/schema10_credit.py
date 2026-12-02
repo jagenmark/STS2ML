@@ -13,18 +13,25 @@ def split_advantages(rewards, values, next_values, terminal, cuts, combat, next_
     the discounted value of its next macro state. The final combat action
     bootstraps from the next macro value without carrying over macro GAE.
     """
+    rewards, values, next_values, macro_values, next_macro_values = (
+        np.asarray(data, dtype=np.float32)
+        for data in (rewards, values, next_values, macro_values, next_macro_values)
+    )
+    gamma, lam = np.float32(gamma), np.float32(lam)
+    zero = np.float32(0)
     advantage = np.zeros(len(rewards), np.float32)
     macro_target = np.zeros(len(rewards), np.float32)
-    combat_gae = macro_gae = intermediate = macro_bootstrap = 0.0
+    combat_gae = macro_gae = intermediate = macro_bootstrap = zero
     for t in reversed(range(len(rewards))):
         if cuts[t]:
-            combat_gae = macro_gae = intermediate = 0.0
-            weight = 1.0 if next_combat[t] else gamma
-            macro_bootstrap = 0.0 if terminal[t] else weight * next_macro_values[t]
+            combat_gae = macro_gae = intermediate = zero
+            macro_bootstrap = zero if terminal[t] else next_macro_values[t]
+            if not next_combat[t]:
+                macro_bootstrap *= gamma
         if combat[t]:
-            bootstrap = 0.0 if terminal[t] else (next_values[t] if next_combat[t] else next_macro_values[t])
+            bootstrap = zero if terminal[t] else (next_values[t] if next_combat[t] else next_macro_values[t])
             combat_gae = (rewards[t] + gamma * bootstrap - values[t]
-                          + (gamma * lam * combat_gae if next_combat[t] else 0.0))
+                          + (gamma * lam * combat_gae if next_combat[t] else zero))
             advantage[t] = combat_gae
             intermediate += rewards[t]
             macro_target[t] = intermediate + macro_bootstrap
@@ -33,7 +40,7 @@ def split_advantages(rewards, values, next_values, terminal, cuts, combat, next_
                          + gamma * lam * macro_gae)
             advantage[t] = macro_gae
             macro_bootstrap = gamma * macro_values[t]
-            intermediate = combat_gae = 0.0
+            intermediate = combat_gae = zero
     return advantage, macro_target
 
 
