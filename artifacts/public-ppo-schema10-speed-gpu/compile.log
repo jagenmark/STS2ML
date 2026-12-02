@@ -1,0 +1,27 @@
+W1202 13:41:34.714000 18940 Lib\site-packages\torch\utils\flop_counter.py:113] triton not found; flop counting will not work for triton kernels
+Traceback (most recent call last):
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\artifacts\public-ppo-schema10-speed-gpu\replay.py", line 311, in <module>
+    run(args.code, args)
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\artifacts\public-ppo-schema10-speed-gpu\replay.py", line 178, in run
+    metrics = module.update(futures, gen, net, opt, seen, rng, ema=ema,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\experiments\silent_online\public_ppo\ppo_learner.py", line 442, in update
+    result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\experiments\silent_online\public_ppo\ppo_learner.py", line 393, in probe
+    logits, value, macro_value = model(*inputs, all_values=True, bf16=mixed)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\.venv\rocm\Lib\site-packages\torch\nn\modules\module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\.venv\rocm\Lib\site-packages\torch\nn\modules\module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\.venv\rocm\Lib\site-packages\torch\_dynamo\eval_frame.py", line 1278, in compile_wrapper
+    raise e.remove_dynamo_frames() from None  # see TORCHDYNAMO_VERBOSE=1
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gosee\Documents\codex\2026-10-26\new-chat\STS2ML\.venv\rocm\Lib\site-packages\torch\_inductor\scheduler.py", line 9312, in create_backend
+    raise TritonMissing(inspect.currentframe())
+torch._inductor.exc.TritonMissing: Cannot find a working triton installation. Either the package is not installed or it is too old. More information on installing Triton can be found at: https://github.com/triton-lang/triton
+
+Set TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS="+dynamo"

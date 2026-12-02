@@ -461,6 +461,11 @@ def run(
     previous = (resume - 1, pins["previous"]["sha256"]) if pins else None
     with ExitStack() as stack:
         log = stack.enter_context((folder / "learner.stderr").open("a"))
+        # Keep the GPU fed while the 24 actor lanes contend for CPU time.
+        learner_flags = (
+            subprocess.ABOVE_NORMAL_PRIORITY_CLASS
+            if os.name == "nt" and SCHEMA == 10 and learner_device == "cuda" and not bf16 else 0
+        )
         proc = subprocess.Popen(
             [
                 str(REPO / ".venv/rocm/Scripts/python.exe"),
@@ -477,6 +482,7 @@ def run(
             stdout=subprocess.PIPE,
             stderr=log,
             text=True,
+            creationflags=learner_flags,
         )
         stack.callback(lambda: proc.kill() if proc.poll() is None else None)
 

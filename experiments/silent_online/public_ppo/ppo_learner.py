@@ -2,6 +2,12 @@
 
 import hashlib
 import os
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
+from functools import cache
+from itertools import islice
+
 import numpy as np
 import torch
 from service import weights
@@ -68,17 +74,21 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
             raise ValueError(f"Invalid shard offsets for rollout {gen}, actor {actor}")
         assert np.all(arr["next_v"][arr["done"]] == 0) and np.all(arr["cut"][arr["done"]])
         assert np.allclose(arr["reward"], arr["parts"] @ np.array([0.1, 1.0, 5.0, -1.0]))
-        for j in range(count):
-            seen.record(int(arr["lane"][j]), str(arr["seed"][j]), int(arr["episode_step"][j]))
-            assert 0 <= arr["action"][j] < off[j + 1] - off[j]
-            rows.append((x[j], a[off[j] : off[j + 1]], p[off[j] : off[j + 1]]))
-            if not arr["cut"][j]:
-                assert arr["lane"][j] == arr["lane"][j + 1] and arr["seed"][j] == arr["seed"][j + 1]
-                assert arr["episode_step"][j + 1] == arr["episode_step"][j] + 1
-                assert abs(arr["next_v"][j] - arr["value"][j + 1]) < 1e-6
-                if SCHEMA == 10:
-                    assert arr["next_combat"][j] == arr["combat"][j + 1]
-                    assert abs(arr["next_macro_v"][j] - arr["macro_v"][j + 1]) < 1e-6
+        for lane, seed, step in zip(arr["lane"].tolist(), arr["seed"].tolist(),
+                                    arr["episode_step"].tolist(), strict=True):
+            seen.record(lane, seed, step)
+        assert np.all((arr["action"] >= 0) & (arr["action"] < np.diff(off)))
+        linked = np.flatnonzero(~arr["cut"])
+        following = linked + 1
+        assert np.array_equal(arr["lane"][linked], arr["lane"][following])
+        assert np.array_equal(arr["seed"][linked], arr["seed"][following])
+        assert np.array_equal(arr["episode_step"][linked] + 1, arr["episode_step"][following])
+        assert np.all(abs(arr["next_v"][linked] - arr["value"][following]) < 1e-6)
+        if SCHEMA == 10:
+            assert np.array_equal(arr["next_combat"][linked], arr["combat"][following])
+            assert np.all(abs(arr["next_macro_v"][linked] - arr["macro_v"][following]) < 1e-6)
+        rows.extend((state, a[start:end], p[start:end])
+                    for state, start, end in zip(x, off[:-1], off[1:], strict=True))
         for i in range(0, count, HORIZON):
             sl = slice(i, i + HORIZON)
             params = [arr[k][sl] for k in ("value", "next_v", "done", "cut")]
@@ -239,20 +249,77 @@ class GenerationBatch:
         )
 
 
+@cache
+def transfer_stream(device):
+    # Reuse the stream so the caching allocator can reuse its buffers across generations.
+    return torch.cuda.Stream(device=device)
+
+
 class GenerationBatch10:
     """Decode each shard once and collate only the records selected for a minibatch."""
 
-    def __init__(self, rows, device="cuda"):
+    def __init__(self, rows, device="cuda", *, packed_attention=False):
         from schema10_features import decoded_rows
 
         self.rows = list(decoded_rows(rows))
-        self.device = device
+        self.device = torch.device(device)
+        self.packed_attention = packed_attention
 
-    def select(self, ix):
+    def collate(self, ix):
         from schema10_features import collate
 
-        return tuple(torch.as_tensor(a, device=self.device)
-                     for a in collate([self.rows[i] for i in ix], decoded=True))
+        arrays = collate([self.rows[i] for i in ix], decoded=True)
+        if self.packed_attention:
+            board_mask = arrays[4]
+            offsets = np.empty(len(board_mask) + 1, dtype=np.int32)
+            offsets[0] = 0
+            board_mask.sum(1).cumsum(out=offsets[1:])
+            return (*arrays, offsets)
+        return arrays
+
+    def select(self, ix):
+        return tuple(torch.as_tensor(a, device=self.device) for a in self.collate(ix))
+
+    @contextmanager
+    def prefetch(self, batches):
+        """Collate upcoming batches and upload them on a separate CUDA stream."""
+        consumer = torch.cuda.current_stream(self.device)
+        transfer = transfer_stream(consumer.device)
+
+        def stage(ix):
+            arrays = self.collate(ix)
+            # Keep each view aligned for the GEMM and attention kernels.
+            starts = [0]
+            for a in arrays:
+                starts.append(starts[-1] + (a.nbytes + 255) // 256 * 256)
+            cpu = torch.empty(starts[-1], dtype=torch.uint8, pin_memory=True)
+            packed = cpu.numpy()
+            for a, start in zip(arrays, starts):
+                packed[start : start + a.nbytes] = a.ravel().view(np.uint8)
+            with torch.cuda.stream(transfer):
+                gpu = cpu.to(self.device, non_blocking=True)
+                ready = transfer.record_event()
+            inputs = tuple(gpu[start : start + a.nbytes].view(torch.from_numpy(a).dtype).view(a.shape)
+                           for a, start in zip(arrays, starts))
+            return ready, gpu, inputs
+
+        def consume():
+            pending = deque(pool.submit(stage, ix) for ix in islice(batches, 3))
+            for ixs in batches:
+                pending.append(pool.submit(stage, ixs))
+                yield receive(pending.popleft())
+            while pending:
+                yield receive(pending.popleft())
+
+        def receive(job):
+            ready, storage, inputs = job.result()
+            consumer.wait_event(ready)
+            storage.record_stream(consumer)
+            return inputs
+
+        batches = iter(batches)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            yield consume()
 
 
 def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
@@ -284,6 +351,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     rows, a, adv, no_reward = prepare(prefetched, gen, next_seen, diagnostics=diagnostics, rollout=rollout)
     target = adv + a["value"].astype(np.float32, copy=False) if SCHEMA == 10 else adv + a["value"]
     device = next(net.parameters()).device
+    gpu_batch = SCHEMA == 10 and device.type == "cuda"
 
     def norm(x):
         if SCHEMA == 10:
@@ -306,12 +374,21 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     returns = tensor(target).float()
 
     collate = DeviceCollator()
-    batch = GenerationBatch10(rows, device) if SCHEMA == 10 else GenerationBatch(rows) if SCHEMA >= 8 else None
+    if SCHEMA == 10:
+        packed_attention = (
+            gpu_batch and torch.version.hip is not None and torch.backends.cuda.mem_efficient_sdp_enabled()
+            and not bf16 and net.width // net.heads == 32
+            and torch.cuda.get_device_properties(device).gcnArchName.split(":")[0] == "gfx1201"
+        )
+        batch = GenerationBatch10(rows, device, packed_attention=packed_attention)
+    else:
+        batch = GenerationBatch(rows) if SCHEMA >= 8 else None
 
-    def probe(ix, ix_gpu=None, *, model=net, mixed=False):
+    def probe(ix, ix_gpu=None, *, model=net, mixed=False, inputs=None):
         if ix_gpu is None:
             ix_gpu = tensor(ix) if SCHEMA >= 9 else ix
-        inputs = batch.select(ix) if batch else collate([rows[i] for i in ix])
+        if inputs is None:
+            inputs = batch.select(ix) if batch else collate([rows[i] for i in ix])
         if SCHEMA == 10:
             logits, value, macro_value = model(*inputs, all_values=True, bf16=mixed)
         else:
@@ -320,10 +397,21 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         result = lp.gather(1, actions[ix_gpu, None]).squeeze(1), value, -(lp.exp() * lp).sum(-1)
         return (*result, macro_value) if SCHEMA == 10 else result
 
+    inspection_batches = []
+
     def inspect(model=net):
         outputs = (0, 1, 3) if SCHEMA == 10 else (0, 1)
         with torch.no_grad():
-            probes = [probe(ix, model=model) for ix in np.array_split(np.arange(len(rows)), 24)]
+            partitions = np.array_split(np.arange(len(rows)), len(rows) // 256 if gpu_batch else 24)
+            if gpu_batch and not inspection_batches:
+                probes = []
+                with batch.prefetch(partitions) as staged:
+                    for ix, inputs in zip(partitions, staged, strict=True):
+                        inspection_batches.append(inputs)
+                        probes.append(probe(ix, model=model, inputs=inputs))
+            else:
+                inputs = inspection_batches if gpu_batch else [None] * len(partitions)
+                probes = [probe(ix, model=model, inputs=x) for ix, x in zip(partitions, inputs, strict=True)]
             out = [tuple(probe_result[k] for k in outputs) for probe_result in probes]
             return [torch.cat(seq).cpu().numpy() for seq in zip(*out)]
 
@@ -342,42 +430,52 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     minibatch_metrics = []
     order_hash = hashlib.sha256()
     updates = 0
+    parameters = tuple(net.parameters())
     for epoch in range(2):
         order = rng.permutation(len(rows))
         assert np.array_equal(np.sort(order), np.arange(len(rows)))
         order_hash.update(order.astype("<i4", copy=False).tobytes())
         minibatches = order.reshape(-1, 256)
         device_batches = tensor(order).view(-1, 256) if SCHEMA >= 9 else minibatches
-        for ix, ix_gpu in zip(minibatches, device_batches):
-            result = probe(ix, ix_gpu, mixed=bf16)
-            logp, value, ent = result[:3]
-            ratio = (logp - old[ix_gpu]).exp()
-            ad = advantage[ix_gpu]
-            obj = torch.minimum(ratio * ad, ratio.clamp(0.8, 1.2) * ad)
-            if SCHEMA == 10:
-                is_combat = combat[ix_gpu]
-                auxiliary = ((result[3] - macro_target[ix_gpu]).square() * is_combat).mean()
-                loss = (
-                    -obj.mean() + 0.5 * ((value - returns[ix_gpu]).square().mean() + auxiliary)
-                    - (entropy_weight[ix_gpu] * ent).mean()
-                )
-            else:
-                loss = -obj.mean() + 0.5 * (value - returns[ix_gpu]).square().mean() - 0.01 * ent.mean()
-            if not torch.isfinite(loss):
-                raise ValueError("nonfinite loss")
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
-            grad = torch.nn.utils.clip_grad_norm_(net.parameters(), 0.5, error_if_nonfinite=True)
-            opt.step()
-            if SCHEMA == 10:
-                ema.update()
-                minibatch_metrics.append(torch.stack((
-                    loss.detach(), grad.detach(), auxiliary.detach(), (ent.detach() * is_combat).sum(),
-                    (ent.detach() * ~is_combat).sum(),
-                )))
-            mean_entropy = ent.detach().mean()
-            entropy.append(mean_entropy if SCHEMA >= 9 else mean_entropy.item())
-            updates += 1
+        with batch.prefetch(minibatches) if gpu_batch else nullcontext([None] * len(minibatches)) as staged:
+            for ix, ix_gpu, inputs in zip(minibatches, device_batches, staged, strict=True):
+                result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs)
+                logp, value, ent = result[:3]
+                ratio = (logp - old[ix_gpu]).exp()
+                ad = advantage[ix_gpu]
+                obj = torch.minimum(ratio * ad, ratio.clamp(0.8, 1.2) * ad)
+                if SCHEMA == 10:
+                    is_combat = combat[ix_gpu]
+                    auxiliary = ((result[3] - macro_target[ix_gpu]).square() * is_combat).mean()
+                    loss = (
+                        -obj.mean() + 0.5 * ((value - returns[ix_gpu]).square().mean() + auxiliary)
+                        - (entropy_weight[ix_gpu] * ent).mean()
+                    )
+                else:
+                    loss = -obj.mean() + 0.5 * (value - returns[ix_gpu]).square().mean() - 0.01 * ent.mean()
+                if not gpu_batch and not torch.isfinite(loss):
+                    raise ValueError("nonfinite loss")
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                grad = torch.nn.utils.clip_grad_norm_(parameters, 0.5, error_if_nonfinite=not gpu_batch,
+                                                      foreach=True if gpu_batch else None)
+                if gpu_batch:
+                    # Check both scalars at once before mutating optimizer or EMA state.
+                    loss_value, grad_value = torch.stack((loss.detach(), grad)).cpu().numpy()
+                    if not np.isfinite(loss_value):
+                        raise ValueError("nonfinite loss")
+                    if not np.isfinite(grad_value):
+                        raise RuntimeError("nonfinite gradient norm")
+                opt.step()
+                if SCHEMA == 10:
+                    ema.update()
+                    minibatch_metrics.append(torch.stack((
+                        loss.detach(), grad.detach(), auxiliary.detach(), (ent.detach() * is_combat).sum(),
+                        (ent.detach() * ~is_combat).sum(),
+                    )))
+                mean_entropy = ent.detach().mean()
+                entropy.append(mean_entropy if SCHEMA >= 9 else mean_entropy.item())
+                updates += 1
     if SCHEMA >= 9:
         entropy = torch.stack(entropy).cpu().numpy().astype(np.float64)
     if diagnostics:
@@ -486,7 +584,13 @@ def save(net, folder, gen, *, ema=None):
         np.savez(path, **weights(net))
     else:
         temp = path.with_suffix(".tmp.npz")
-        np.savez(temp, **weights(net), **ema.export())
+        if SCHEMA == 10 and next(net.parameters()).is_cuda:
+            from schema10_model import metadata
+
+            raw, shadow = ema.export_pair(net)
+            np.savez(temp, schema=np.array(SCHEMA), **raw, **metadata(net.width, net.heads, net.layers), **shadow)
+        else:
+            np.savez(temp, **weights(net), **ema.export())
         temp.replace(path)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
