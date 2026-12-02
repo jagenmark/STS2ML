@@ -1,0 +1,175 @@
+diff --git a/src/GodotStubs/Core.cs b/src/GodotStubs/Core.cs
+index 03ca39f..11b189e 100644
+--- a/src/GodotStubs/Core.cs
++++ b/src/GodotStubs/Core.cs
+@@ -57,6 +57,7 @@ public class Node : GodotObject
+     public virtual StringName Name { get; set; } = "";
+ 
+     public Node? GetParent() => _parent;
++    public int GetIndex(bool includeInternal = false) => _parent?._children.IndexOf(this) ?? -1;
+ 
+     public Godot.Collections.Array<Node> GetChildren(bool includeInternal = false)
+     {
+diff --git a/src/Sts2Headless/PresentationFix.cs b/src/Sts2Headless/PresentationFix.cs
+index 3a52e4b..758c206 100644
+--- a/src/Sts2Headless/PresentationFix.cs
++++ b/src/Sts2Headless/PresentationFix.cs
+@@ -1,12 +1,24 @@
+ // Keep native event gameplay; remove inspected audio/screen-shake calls only.
+ using System.Reflection;
+ using System.Reflection.Emit;
++using System.Runtime.CompilerServices;
+ using HarmonyLib;
+ using MegaCrit.Sts2.Core.Audio.Debug;
++using MegaCrit.Sts2.Core.Context;
++using MegaCrit.Sts2.Core.Entities.Creatures;
++using MegaCrit.Sts2.Core.Entities.Players;
+ using MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent;
+ using MegaCrit.Sts2.Core.Models.Events;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Models.Monsters;
+ using MegaCrit.Sts2.Core.Nodes;
++using MegaCrit.Sts2.Core.Nodes.Audio;
++using MegaCrit.Sts2.Core.Nodes.Combat;
++using MegaCrit.Sts2.Core.Nodes.Rooms;
++using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
++using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+ using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
++using MegaCrit.Sts2.Core.Runs;
+ 
+ namespace Sts2Headless;
+ 
+@@ -31,9 +43,85 @@ public static class PresentationFix
+         }
+         harmony.Patch(AccessTools.Method(typeof(CrystalSphereMinigame), nameof(CrystalSphereMinigame.PlayMinigame)),
+             prefix: new HarmonyMethod(typeof(PresentationFix), nameof(PlayCrystalSphereWithoutScreen)));
++        harmony.Patch(AccessTools.Method(typeof(Trial), "Accept"),
++            transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(GuardTrialPortrait)));
++        harmony.Patch(AccessTools.Method(typeof(Trial), "AddVfxAnchoredToPortrait"),
++            transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(GuardTrialPortrait)));
++        harmony.Patch(AccessTools.Method(typeof(Trial), "DoubleDown"),
++            prefix: new HarmonyMethod(typeof(PresentationFix), nameof(ConfirmTrialAbandonment)));
++        var abandon = AccessTools.Method(typeof(RunManager), "AbandonInternal");
++        var abandonStateMachine = abandon.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType;
++        harmony.Patch(AccessTools.Method(abandonStateMachine, "MoveNext"),
++            transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(GuardAbandonScreens)));
++        foreach (var arm in new[] { typeof(Crusher), typeof(Rocket) })
++            harmony.Patch(AccessTools.Method(arm, nameof(MonsterModel.BeforeDeath)),
++                transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(GuardCrabDeathAudio)));
++        harmony.Patch(AccessTools.Method(typeof(SoulNexus), "AfterDeath", new[] { typeof(Creature) }),
++            transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(GuardSoulNexusAnimation)));
+         _installed = true;
+     }
+ 
++    private static bool HasLocalEventRoom(Player player) => NEventRoom.Instance != null && LocalContext.IsMe(player);
++
++    private static void PlayDeathAudio(NAudioManager? manager, string path, float volume) =>
++        manager?.PlayOneShot(path, volume);
++
++    private static NCreature? GetCombatCreatureNode(NCombatRoom? room, Creature creature) =>
++        room?.GetCreatureNode(creature);
++
++    private static IEnumerable<CodeInstruction> GuardTrialPortrait(IEnumerable<CodeInstruction> instructions,
++        MethodBase __originalMethod) => ReplacePresentationCall(instructions,
++        AccessTools.Method(typeof(LocalContext), nameof(LocalContext.IsMe), new[] { typeof(Player) }),
++        nameof(HasLocalEventRoom), __originalMethod.Name == "Accept" ? 2 : 1);
++
++    private static IEnumerable<CodeInstruction> GuardCrabDeathAudio(IEnumerable<CodeInstruction> instructions) =>
++        ReplacePresentationCall(instructions,
++            AccessTools.Method(typeof(NAudioManager), nameof(NAudioManager.PlayOneShot), new[] { typeof(string), typeof(float) }),
++            nameof(PlayDeathAudio), 1);
++
++    private static IEnumerable<CodeInstruction> GuardSoulNexusAnimation(IEnumerable<CodeInstruction> instructions) =>
++        ReplacePresentationCall(instructions,
++            AccessTools.Method(typeof(NCombatRoom), nameof(NCombatRoom.GetCreatureNode), new[] { typeof(Creature) }),
++            nameof(GetCombatCreatureNode), 1);
++
++    private static IEnumerable<CodeInstruction> ReplacePresentationCall(IEnumerable<CodeInstruction> instructions,
++        MethodInfo original, string replacement, int expected)
++    {
++        var count = 0;
++        foreach (var instruction in instructions)
++        {
++            if (instruction.Calls(original))
++            {
++                instruction.opcode = OpCodes.Call;
++                instruction.operand = AccessTools.Method(typeof(PresentationFix), replacement);
++                count++;
++            }
++            yield return instruction;
++        }
++        if (count != expected)
++            throw new InvalidOperationException($"Unexpected pinned {original.Name} calls for {replacement}");
++    }
++
++    private static void CloseCapstone(NCapstoneContainer? container) => container?.Close();
++    private static void CloseMap(NMapScreen? map, bool animateOut) => map?.Close(animateOut);
++
++    private static IEnumerable<CodeInstruction> GuardAbandonScreens(IEnumerable<CodeInstruction> instructions)
++    {
++        var withCapstone = ReplacePresentationCall(instructions,
++            AccessTools.Method(typeof(NCapstoneContainer), nameof(NCapstoneContainer.Close)), nameof(CloseCapstone), 1);
++        return ReplacePresentationCall(withCapstone,
++            AccessTools.Method(typeof(NMapScreen), nameof(NMapScreen.Close)), nameof(CloseMap), 1);
++    }
++
++    private static bool ConfirmTrialAbandonment(ref Task __result)
++    {
++        // The headless choice is final. Execute the same run transition as the popup's Yes button.
++        var abandon = AccessTools.MethodDelegate<Func<RunManager, Task>>(
++            AccessTools.Method(typeof(RunManager), "AbandonInternal"));
++        __result = abandon(RunManager.Instance);
++        return false;
++    }
++
+     private static bool PlayCrystalSphereWithoutScreen(CrystalSphereMinigame __instance, ref Task __result)
+     {
+         __result = PlayCrystalSphere(__instance);
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index c2f78ea..c093723 100644
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
+ using MegaCrit.Sts2.Core.Entities.Players;
+ using MegaCrit.Sts2.Core.GameActions;
+ using MegaCrit.Sts2.Core.Helpers;
++using MegaCrit.Sts2.Core.Hooks;
+ using MegaCrit.Sts2.Core.Map;
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Models.Characters;
+@@ -1756,10 +1757,24 @@ public partial class RunSimulator
+         // Combat room
+         if (room is CombatRoom combatRoom)
+         {
+-            // With Task.Yield() patched, combat init should be synchronous
+             _syncCtx.Pump();
+             WaitForActionExecutor();
+ 
++            // A new turn loop can await the previous fight's cancellation, particularly
++            // after event combat started on a worker. That is still combat setup.
++            if (CombatManager.Instance.IsStarting)
++            {
++                var deadline = Environment.TickCount64 + 5000;
++                while (CombatManager.Instance.IsStarting && Environment.TickCount64 < deadline)
++                {
++                    _syncCtx.Pump();
++                    Thread.Sleep(1);
++                }
++                if (CombatManager.Instance.IsStarting)
++                    return Error("Combat startup timed out before reaching the first decision");
++                WaitForActionExecutor();
++            }
++
+             // Re-check for pending card selections AFTER pump (BUG-024: start-of-turn effects
+             // like Tools of Trade create card selections during Pump, AFTER the initial HasPending check)
+             if (_cardSelector.HasPending && _cardSelector.PendingOptions != null)
+@@ -2634,7 +2649,8 @@ public partial class RunSimulator
+             ["description"] = _loc.Bilingual("potions", (e.Model?.Id.Entry ?? "?") + ".description"),
+             ["cost"] = e.Cost,
+             ["is_stocked"] = e.IsStocked,
+-            ["can_procure"] = player.HasOpenPotionSlots,
++            ["can_procure"] = player.HasOpenPotionSlots && (e.Model is not { } potion
++                || Hook.ShouldProcurePotion(player.RunState, player.Creature.CombatState, potion, player)),
+         }).ToList();
+ 
+         var removal = inv.CardRemovalEntry;

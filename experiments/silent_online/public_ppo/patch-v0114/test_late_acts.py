@@ -1,0 +1,172 @@
+"""Verify late-act transitions on the v0.114.0 headless host."""
+
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+pytestmark = pytest.mark.skipif(
+    not os.getenv("PUBLIC_PATCH_RUNTIME"), reason="Set PUBLIC_PATCH_RUNTIME to built v0.114.0"
+)
+
+
+@contextmanager
+def host(path):
+    from rollout import Rollout
+
+    game = Rollout(path, reference=True)
+    try:
+        yield game
+    finally:
+        game.close()
+
+
+@contextmanager
+def at_act(tmp_path, act, seed, *, relic=None):
+    checkpoint = tmp_path / "fixture.save.json"
+    with host(tmp_path / "setup") as game:
+        game.reset(seed)
+        game._game._request(dict(cmd="write_continue_save", path=str(checkpoint)))
+    save = json.loads(checkpoint.read_text(encoding="utf-8"))
+    save["current_act_index"] = act - 1
+    if relic:
+        save["players"][0]["relics"].append({"id": f"RELIC.{relic}"})
+    with host(tmp_path / "run") as game:
+        request = game._game._request
+        loaded = request(dict(cmd="load_save", json=json.dumps(save)))
+        assert loaded["context"]["act"] == act
+        yield request
+
+
+def action(request, kind, **args):
+    return request(dict(cmd="action", action=kind, args=args))
+
+
+def play(request, state, card_id):
+    card = next(c for c in state["hand"] if c["id"] == f"CARD.{card_id}")
+    return action(request, "play_card", card_index=card["index"])
+
+
+def choose(request, state, key):
+    option = next(row for row in state["options"]
+                  if row.get("option_id", row.get("text_key", "").rsplit(".", 1)[-1]) == key)
+    return action(request, "choose_option", option_index=option["index"])
+
+
+@pytest.mark.parametrize(("encounter", "act", "seed", "finales"), [
+    ("KAISER_CRAB_BOSS", 2, "PPO10_31129_TRAIN_0148484", 3),
+    ("DECIMILLIPEDE_ELITE", 2, "PPO10_31129_TRAIN_0147728", 0),
+    ("SOUL_NEXUS_ELITE", 3, "PPO10_31129_TRAIN_0148858", 3),
+])
+def test_poison_kill_advances_combat(encounter, act, seed, finales, tmp_path):
+    with at_act(tmp_path, act, seed) as request:
+        request(dict(cmd="set_player", hp=5000, max_hp=5000,
+                     deck=["NOXIOUS_FUMES"] * 2 + ["GRAND_FINALE"] * 3))
+        state = request(dict(cmd="enter_room", type="monster", encounter=encounter))
+        assert state["context"]["act"] == act
+        for _ in range(2):
+            state = play(request, state, "NOXIOUS_FUMES")
+        for _ in range(finales):
+            state = play(request, state, "GRAND_FINALE")
+
+        # Poison triggers on the enemy side of end_turn. A failing death hook
+        # used to fault the turn loop before the normal victory transition.
+        for _ in range(12):
+            assert state["decision"] == "combat_play"
+            state = action(request, "end_turn")
+            if state["decision"] == "card_reward":
+                break
+        assert state["decision"] == "card_reward"
+        after = action(request, "skip_card_reward")
+        if encounter == "KAISER_CRAB_BOSS":
+            assert after["context"]["act"] == 3
+        else:
+            assert after["decision"] == "map_select"
+
+
+@pytest.mark.parametrize("reject_first", [False, True])
+def test_trial_accept_resolves_native_verdict(tmp_path, reject_first):
+    with at_act(tmp_path, 3, "PPO10_31129_TRAIN_0148858") as request:
+        state = request(dict(cmd="enter_room", type="event", event="TRIAL"))
+        if reject_first:
+            state = choose(request, state, "REJECT")
+        state = choose(request, state, "ACCEPT")
+        assert [o["text_key"] for o in state["options"]] == [
+            "TRIAL.pages.NONDESCRIPT.options.GUILTY",
+            "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+        ]
+        state = choose(request, state, "GUILTY")
+        assert [card["id"] for card in state["player"]["deck"]].count("CARD.DOUBT") == 1
+        for _ in range(2):
+            assert state["decision"] == "card_reward"
+            state = action(request, "skip_card_reward")
+        assert state["decision"] == "map_select"
+
+
+def test_trial_double_down_abandons_run(tmp_path):
+    with at_act(tmp_path, 3, "PPO10_31129_TRAIN_0148858") as request:
+        state = request(dict(cmd="enter_room", type="event", event="TRIAL"))
+        state = choose(request, state, "REJECT")
+        state = choose(request, state, "DOUBLE_DOWN")
+        assert state["decision"] == "game_over"
+        assert state["victory"] is False
+        assert state["player"]["hp"] == 0
+
+
+@pytest.mark.parametrize("relic", [None, "SOZU"])
+def test_shop_potion_legality(tmp_path, relic):
+    from rollout import native
+
+    with at_act(tmp_path, 2, "SPRINT-LATE-SOZU", relic=relic) as request:
+        request(dict(cmd="set_player", gold=1000))
+        state = request(dict(cmd="enter_room", type="shop"))
+        assert len(state["potions"]) > 0
+        offers = [a for a in native.legal_actions(state) if a.kind == "buy_potion"]
+        if relic:
+            assert not offers
+            assert all(p["is_stocked"] for p in state["potions"])
+        else:
+            assert offers
+            after = request(offers[0].command())
+            assert len(after["player"]["potions"]) == 1
+            assert after["player"]["gold"] < 1000
+
+
+def test_dense_vegetation_followed_by_next_combat(tmp_path):
+    with host(tmp_path / "run") as game:
+        game.reset("PPO10_31129_TRAIN_0149818")
+        request = game._game._request
+        request(dict(cmd="set_player", deck=["HYPERBEAM"] * 5))
+        state = request(dict(cmd="enter_room", type="event", event="DENSE_VEGETATION"))
+        state = choose(request, state, "REST")
+        state = choose(request, state, "FIGHT")
+        state = action(request, "end_turn")
+        state = play(request, state, "HYPERBEAM")
+        assert state["decision"] == "card_reward"
+        state = action(request, "skip_card_reward")
+        node = next(n for n in state["choices"] if n["type"] == "Monster")
+        state = action(request, "select_map_node", col=node["col"], row=node["row"])
+        assert state["decision"] == "combat_play"
+        assert state["round"] == 1
+
+
+@pytest.mark.parametrize("first,second", [("HEAL", "SMITH"), ("SMITH", "HEAL")])
+def test_miniature_tent_preserves_the_other_rest_site_option(tmp_path, first, second):
+    with at_act(tmp_path, 2, "SPRINT-LATE-TENT", relic="MINIATURE_TENT") as request:
+        request(dict(cmd="set_player", hp=20))
+        state = request(dict(cmd="enter_room", type="rest_site"))
+        for option in (first, second):
+            state = choose(request, state, option)
+            if option == "SMITH":
+                assert state["decision"] == "card_select"
+                state = action(request, "select_cards", indices="0")
+            if option == first:
+                assert state["decision"] == "rest_site"
+                assert [o["option_id"] for o in state["options"] if o["is_enabled"]] == [second]
+        assert state["decision"] == "map_select"
+        assert state["player"]["hp"] > 20
+        assert sum(card["upgraded"] for card in state["player"]["deck"]) == 1

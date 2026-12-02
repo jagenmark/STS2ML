@@ -44,6 +44,8 @@ git -C $runtime apply (Join-Path $PSScriptRoot 'headless-amalgamator.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 Amalgamator fix' }
 git -C $runtime apply (Join-Path $PSScriptRoot 'headless-speed.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless speed changes' }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-late-acts.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 late-act fixes' }
 
 $lib = Join-Path $runtime 'lib'
 New-Item -ItemType Directory -Path $lib | Out-Null
