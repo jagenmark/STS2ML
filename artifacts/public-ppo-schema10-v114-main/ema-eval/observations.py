@@ -82,30 +82,25 @@ class EpisodeTrace:
             ident = card.get("id")
             if not ident or not ident.startswith("CARD."):
                 continue
-            altered = any(card.get(key) for key in ("enchantment", "enchantment_state", "affliction_state"))
-            rank = (altered, upgrade_level(card), priority)
-            previous = self.cards.get(ident)
+            altered = any(card.get(key) for key in ("enchantment", "enchantment_state", "affliction", "affliction_state"))
+            rank = altered, priority
+            # Shop and reward exports can omit the level, including on upgraded offers.
+            has_level = "upgrades" in card or "upgraded" in card
+            level = upgrade_level(card) if has_level else 0 if card.get("after_upgrade") else None
+            key = ident, level
+            previous = self.cards.get(key)
             if previous is not None and previous[0] <= rank:
                 continue
             omitted = {"index", "is_stocked", "on_sale", "price", "card_cost", "damage_by_target"}
             payload = {key: value for key, value in card.items() if key not in omitted}
             if source == "shop":
                 payload["cost"] = card["card_cost"]
-            self.cards[ident] = rank, source, payload
+            self.cards[key] = rank, source, payload
 
-    def observe(self, state):
-        board = state.get("combat_state") or state
-        self.observe_encounter(state, board)
-        player = board["player"]
-        self.observe_cards(player["deck"], "deck")
-        for relic in player.get("relics") or ():
-            ident = relic["id"]
-            if ident not in self.relics or self.relics[ident][0] != "equipped":
-                self.relics[ident] = "equipped", relic
+    def observe_card_state(self, state, board):
+        self.observe_cards(board["player"]["deck"], "deck")
         phase = state["decision"]
-        if phase == "shop":
-            self.observe_shop(state)
-        elif phase == "card_reward":
+        if phase == "card_reward":
             self.observe_cards(state["cards"], "reward")
         elif phase == "card_select":
             self.observe_cards(state["cards"], "selection")
@@ -116,6 +111,19 @@ class EpisodeTrace:
             for pile in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
                 self.observe_cards(board.get(pile), "pile")
             self.observe_cards(board.get("hand"), "hand")
+
+    def observe(self, state):
+        board = state.get("combat_state") or state
+        self.observe_encounter(state, board)
+        player = board["player"]
+        self.observe_card_state(state, board)
+        for relic in player.get("relics") or ():
+            ident = relic["id"]
+            if ident not in self.relics or self.relics[ident][0] != "equipped":
+                self.relics[ident] = "equipped", relic
+        phase = state["decision"]
+        if phase == "shop":
+            self.observe_shop(state)
 
     def observe_encounter(self, state, board):
         context = state["context"]
@@ -287,21 +295,77 @@ def sample_states(traces):
     return samples
 
 
-def valuation_items(traces):
+def observed_cards(traces):
+    cards = {}
+    for trace in traces:
+        for key, entry in trace.cards.items():
+            if key not in cards or entry[0] < cards[key][0]:
+                cards[key] = entry
+    return cards
+
+
+def upgraded_card(base):
+    item = dict(base, upgrades=1, upgraded=True)
+    preview = base.get("after_upgrade")
+    if preview is None:
+        return "base_copy", item
+    for field in ("cost", "stats", "description"):
+        if field in preview:
+            item[field] = preview[field]
+    keywords = set(base.get("keywords") or ())
+    keywords.update(preview.get("added_keywords") or ())
+    keywords.difference_update(preview.get("removed_keywords") or ())
+    item["keywords"] = sorted(keywords) or None
+    # A level-one preview would describe a different upgrade on multi-upgrade cards.
+    item["after_upgrade"] = None
+    return "upgrade_preview", item
+
+
+def card_level_from_catalog(card, base):
+    if base["max_upgrades"] == 0:
+        return 0
+    preview = base.get("after_upgrade")
+    if preview is None:
+        return None
+
+    def signature(item):
+        return item.get("cost"), item.get("stats") or {}, set(item.get("keywords") or ())
+
+    _, upgraded = upgraded_card(base)
+    matches_base = signature(card) == signature(base)
+    matches_upgraded = signature(card) == signature(upgraded)
+    if matches_base != matches_upgraded:
+        return int(matches_upgraded)
+    return None
+
+
+def card_valuation_items(cards):
+    for (ident, level), (_, source, base) in cards.items():
+        if level != 0:
+            continue
+        yield "card", source, dict(base, upgrades=0)
+        upgraded = cards.get((ident, 1))
+        if upgraded is not None:
+            _, upgraded_source, item = upgraded
+        elif base.get("max_upgrades", int((base.get("type") or "").lower() not in ("curse", "status"))) > 0:
+            upgraded_source, item = upgraded_card(base)
+        else:
+            continue
+        yield "card", upgraded_source, dict(item, upgrades=1)
+
+
+def valuation_items(traces, cards):
     from schema10_features import VOCAB
 
-    cards, relics = {}, {}
+    relics = {}
     for trace in traces:
-        for ident, entry in trace.cards.items():
-            if ident not in cards or entry[0] < cards[ident][0]:
-                cards[ident] = entry
         for ident, entry in trace.relics.items():
             if ident not in relics or (entry[0] == "equipped" and relics[ident][0] != "equipped"):
                 relics[ident] = entry
     for ident in VOCAB["models"]:
         if ident.startswith("RELIC."):
             relics.setdefault(ident, ("vocabulary", {"id": ident}))
-    return ([("card", source, item) for _, source, item in cards.values()]
+    return (list(card_valuation_items(cards))
             + [("relic", source, item) for source, item in relics.values()])
 
 
@@ -360,7 +424,9 @@ def value_item(entry):
     row = dict(id=ident, name=item_name(item), payload_source=source, **stats(deltas),
                by_act={str(act): stats(values) for act, values in sorted(by_act.items())})
     if kind == "card":
-        row["upgrades"] = upgrade_level(item)
+        row["upgrades"] = item["upgrades"]
+        name = row["name"].rstrip("+")
+        row["name"] = f"{name}+" if row["upgrades"] else name
     return kind, row
 
 
@@ -371,17 +437,18 @@ def verify_baselines():
         raise ValueError(f"Reconstructed EMA macro value differs from rollout by {max(mismatches)}")
 
 
-def value_items(checkpoint, samples, traces, workers):
+def value_items(checkpoint, samples, items, workers):
     print(f"Scoring counterfactuals on {len(samples)} real macro states", flush=True)
     prepare_values(checkpoint, samples)
     verify_baselines()
-    values = {"card": [], "relic": []}
+    values = defaultdict(list)
     with ProcessPoolExecutor(max_workers=workers, initializer=prepare_values,
                              initargs=(checkpoint, samples)) as pool:
-        for kind, row in pool.map(value_item, valuation_items(traces), chunksize=4):
+        for kind, row in pool.map(value_item, items, chunksize=4):
             values[kind].append(row)
     return dict(macro_sample=dict(count=len(samples), runs=len({sample["seed"] for sample in samples}),
                                   by_act={str(act): dict(Counter(sample["phase"] for sample in samples
                                                                if sample["act"] == act)) for act in (1, 2, 3)}),
                 **{f"{kind}_values": sorted(rows, key=lambda row: (
-                    row["delta_v"] is None, -(row["delta_v"] or 0), row["id"])) for kind, rows in values.items()})
+                    row["delta_v"] is None, -(row["delta_v"] or 0), row["id"], row.get("upgrades", 0)))
+                   for kind, rows in values.items()})

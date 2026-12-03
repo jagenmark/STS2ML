@@ -22,7 +22,10 @@ SEEDS = [f"TIME1129_EVAL_{i:07d}" for i in range(N)]
 CARD_MIN_OFFERS = 15
 sys.path.insert(0, str(CODE))
 
-from observations import EpisodeTrace, item_name, sample_states, summarize_encounters, summarize_shop, value_items
+from observations import (
+    EpisodeTrace, card_level_from_catalog, card_valuation_items, item_name, observed_cards, sample_states,
+    summarize_encounters, summarize_shop, valuation_items, value_items,
+)
 
 
 def write(path, data):
@@ -252,11 +255,73 @@ def summarize(results):
     )
 
 
+def complete_card_bases(cards, ids):
+    lookup = sorted(ident for ident in ids if (ident, 0) not in cards or (ident, None) in cards)
+    if not lookup:
+        return
+    from rollout import Rollout
+
+    # Query the frozen card definitions in an isolated host, without playing a panel.
+    with TemporaryDirectory() as work:
+        game = Rollout(Path(work) / "card-catalog")
+        try:
+            game.reset("EMA_CARD_CATALOG")
+            response = game._game._request(dict(cmd="set_player", deck=[ident.split(".", 1)[1] for ident in lookup]))
+        finally:
+            game.close()
+    if response["type"] != "ok":
+        raise ValueError(f"Could not recover base card payloads: {response}")
+    trace = EpisodeTrace()
+    trace.observe_cards(response["player"]["deck"], "deck")
+    for ident in lookup:
+        rank, _, base = trace.cards[ident, 0]
+        unlabelled = cards.pop((ident, None), None)
+        if unlabelled is not None:
+            observed_rank, source, payload = unlabelled
+            level = card_level_from_catalog(payload, base)
+            if level is not None:
+                key = ident, level
+                known = cards.get(key)
+                if known is None or observed_rank < known[0]:
+                    cards[key] = observed_rank, source, dict(payload, max_upgrades=base["max_upgrades"])
+        cards.setdefault((ident, 0), (rank, "catalog", base))
+
+
+def revalue_cards(checkpoint, output, workers):
+    report_path = HERE.parent / f"ema-eval-{checkpoint.stem}.json"
+    latest_path = HERE.parent / "ema-eval-latest.json"
+    report = json.loads(report_path.read_bytes())
+    samples = json.loads((output / "macro-states.json").read_bytes())
+    if report["checkpoint"] != checkpoint.stem or report["macro_sample"]["count"] != len(samples):
+        raise ValueError("The archived EMA report and samples do not match")
+    archive = output / "valuation-items.json"
+    if archive.is_file():
+        items = [entry for entry in json.loads(archive.read_bytes()) if entry[0] == "card"]
+    else:
+        trace = EpisodeTrace()
+        for sample in samples:
+            state = sample["state"]
+            trace.observe_card_state(state, state.get("combat_state") or state)
+            if state["decision"] == "shop":
+                trace.observe_shop(state)
+        cards = observed_cards([trace])
+        complete_card_bases(cards, {row["id"] for row in report["card_values"]})
+        items = list(card_valuation_items(cards))
+    report["card_values"] = value_items(checkpoint, samples, items, workers)["card_values"]
+    if not archive.is_file():
+        write(archive, items)
+    write(report_path, report)
+    if json.loads(latest_path.read_bytes())["checkpoint"] == checkpoint.stem:
+        write(latest_path, report)
+    print(f"Updated {checkpoint.stem}: {len(report['card_values'])} card values", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("runtime", type=Path)
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13))
+    parser.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
     args = parser.parse_args()
     checkpoint = args.checkpoint.resolve(strict=True)
     runtime = args.runtime.resolve(strict=True)
@@ -272,18 +337,25 @@ def main():
         assert int(weights["schema"]) == 10
         os.environ.update(PUBLIC_MODEL_WIDTH=str(int(weights["width"])),
                           PUBLIC_MODEL_HEADS=str(int(weights["heads"])))
+    output = HERE / checkpoint.stem
+    if args.revalue_cards:
+        revalue_cards(checkpoint, output, args.workers)
+        return
     started = monotonic()
     results = run_panel(checkpoint, args.workers)
     traces = [trace for _, trace in results]
     samples = sample_states(traces)
-    output = HERE / checkpoint.stem
     output.mkdir(exist_ok=True)
     write(output / "receipts.json", [row for row, _ in results])
     write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith,
                                                     rest_site=trace.rest_site, encounters=trace.encounters)
                                     for row, trace in results})
     write(output / "macro-states.json", samples)
-    valuation = value_items(checkpoint, samples, traces, args.workers)
+    cards = observed_cards(traces)
+    complete_card_bases(cards, {ident for ident, _ in cards})
+    items = valuation_items(traces, cards)
+    write(output / "valuation-items.json", items)
+    valuation = value_items(checkpoint, samples, items, args.workers)
     summary = dict(checkpoint=checkpoint.stem, weights="ema", seeds=N, panel="TIME1129_EVAL",
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    seconds=round(monotonic() - started, 2), runtime=runtime.name,
