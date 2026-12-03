@@ -227,6 +227,7 @@ def summarize(results):
         act2_boss=sum(row["reached_a2_boss"] for row in terminal),
         act2_clear=sum(row["a2"] for row in terminal),
         act3_boss=sum(row["reached_a3_boss"] for row in terminal),
+        act3_clear=sum(row["win"] for row in terminal),
         wins=sum(row["win"] for row in terminal),
     )
     offered = Counter(card["id"] for reward in rewards for card in reward["cards"])
@@ -329,26 +330,25 @@ def revalue_cards(checkpoint, output, workers):
 
 
 def main():
-    from settings import ACT_LISTS, act_list_mode
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("runtime", type=Path)
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13))
     parser.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
-    parser.add_argument("--act-list", choices=ACT_LISTS)
+    parser.add_argument("--act-list", choices=("default", "seeded"))
     parser.add_argument("--output-dir", type=Path, default=HERE.parent)
     args = parser.parse_args()
     checkpoint = args.checkpoint.resolve(strict=True)
     runtime = args.runtime.resolve(strict=True)
-    act_list = act_list_mode(args.act_list)
-    os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_ACT_LIST=act_list, PUBLIC_EVAL_SEEDS=str(N),
+    os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_EVAL_SEEDS=str(N),
                       PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     for key in ("SILENT_REPLICA", "SILENT_NIGHT_TARGET"):
         os.environ.pop(key, None)
-    from settings import CODE as configured_code
+    from settings import CODE as configured_code, act_list_mode
     import numpy as np
 
+    act_list = act_list_mode(args.act_list)
+    os.environ["PUBLIC_ACT_LIST"] = act_list
     assert configured_code == CODE
     with np.load(checkpoint) as weights:
         schema = int(weights["schema"])
@@ -373,7 +373,7 @@ def main():
         revalue_cards(checkpoint, output, args.workers)
         return
     started = monotonic()
-    results = run_panel(checkpoint, args.workers, valuation=schema == 10)
+    results = run_panel(checkpoint, args.workers, valuation=True)
     traces = [trace for _, trace in results]
     samples = sample_states(traces)
     output.mkdir(parents=True, exist_ok=True)
@@ -381,14 +381,12 @@ def main():
     write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith,
                                                     rest_site=trace.rest_site, encounters=trace.encounters)
                                     for row, trace in results})
-    valuation = {}
-    if schema == 10:
-        write(output / "macro-states.json", samples)
-        cards = observed_cards(traces)
-        complete_card_bases(cards, {ident for ident, _ in cards})
-        items = valuation_items(traces, cards)
-        write(output / "valuation-items.json", items)
-        valuation = value_items(checkpoint, samples, items, args.workers)
+    write(output / "macro-states.json", samples)
+    cards = observed_cards(traces)
+    complete_card_bases(cards, {ident for ident, _ in cards})
+    items = valuation_items(traces, cards)
+    write(output / "valuation-items.json", items)
+    valuation = value_items(checkpoint, samples, items, args.workers)
     summary = dict(checkpoint=checkpoint.stem, schema=schema, act_list=act_list,
                    weights="ema", seeds=N, panel="TIME1129_EVAL",
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),

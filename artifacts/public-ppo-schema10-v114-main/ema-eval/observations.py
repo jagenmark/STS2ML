@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from hashlib import blake2b
+from importlib import import_module
 from itertools import batched
 from statistics import mean, stdev
 
@@ -372,25 +373,26 @@ def valuation_items(traces, cards):
 def prepare_values(checkpoint, samples):
     import numpy as np
     from ppo_actor import evaluation_weights
-    from schema10_features import ADDRESS, CommandHistory, record
-    from schema10_native import infer_native, library
+    from schema10_features import ADDRESS
 
-    global _weights, _states, _choice, _prior, _native
+    global _weights, _states, _choice, _prior, _native, _encode_board
     _weights = evaluation_weights(checkpoint, "ema")
+    schema = int(_weights["schema"])
+    features = import_module(f"schema{schema}_features")
+    native = import_module(f"schema{schema}_native")
+    _encode_board = features.encode_board
     _states = [dict(sample, state=dict(sample["state"],
-                   observed_history=CommandHistory(sample["state"]["observed_history"]))) for sample in samples]
+                   observed_history=features.CommandHistory(sample["state"]["observed_history"]))) for sample in samples]
     # Only the board and history enter the value head. The native policy path still needs one candidate.
-    _choice = [ADDRESS.pack(-1, -1) + record("action/leave_room", {})]
+    _choice = [ADDRESS.pack(-1, -1) + features.record("action/leave_room", {})]
     _prior = np.zeros(1, dtype=np.float32)
-    _native = infer_native, library()
+    _native = native.infer_native, native.library()
 
 
 def infer_values(states):
-    from schema10_features import encode_board
-
     infer, dll = _native
     for batch in batched(states, 2):
-        rows = [(encode_board(state, (), ())[0], _choice, _prior) for state in batch]
+        rows = [(_encode_board(state, (), ())[0], _choice, _prior) for state in batch]
         yield from map(float, infer(dll, _weights, rows, with_value=True, all_values=True, borrow=True)[2])
 
 
