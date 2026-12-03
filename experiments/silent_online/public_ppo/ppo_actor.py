@@ -4,7 +4,7 @@ import os
 from importlib import import_module
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
-from pipeline_state import GenerationFaults
+from pipeline_state import GenerationFaults, LANES as TOTAL_LANES
 from pathlib import Path
 from queue import Empty, SimpleQueue
 
@@ -101,17 +101,19 @@ class Episode:
 
 
 class Actor:
+    lanes = LANES
+
     def __init__(self, actor, work, folder):
         self.i = actor
         self.work = Path(work)
         self.folder = folder
-        self.generations = [0] * 2
-        self.games = [None] * 2
-        self.episodes = [None] * 2
-        self.ordinal = [0] * 2
-        self.pool = ThreadPoolExecutor(2)
+        self.generations = [0] * self.lanes
+        self.games = [None] * self.lanes
+        self.episodes = [None] * self.lanes
+        self.ordinal = [0] * self.lanes
+        self.pool = ThreadPoolExecutor(self.lanes)
         self.receipts = []
-        for j in range(2):
+        for j in range(self.lanes):
             self.replace(j)
 
     def replace(self, j):
@@ -138,7 +140,7 @@ class Actor:
         return receipt
 
     def collect(self, version, w, *, rollout=None):
-        records = [[] for _ in range(2)]
+        records = [[] for _ in range(self.lanes)]
         self.receipts = []
         generation_faults = GenerationFaults()
 
@@ -157,8 +159,8 @@ class Actor:
             prepared = None
             while len(records[j]) < HORIZON:
                 if self.episodes[j] is None:
-                    lane = 2 * self.i + j
-                    index = self.ordinal[j] * 24 + lane
+                    lane = self.lanes * self.i + j
+                    index = self.ordinal[j] * TOTAL_LANES + lane
                     self.ordinal[j] += 1
                     try:
                         self.reset(j, "TRAIN", index)
@@ -257,17 +259,17 @@ class Actor:
             finally:
                 ready.put((j, None, False))
 
-        tasks = [self.pool.submit(run_lane, j) for j in range(2)]
-        self.inference_batches = [0, 0]
+        tasks = [self.pool.submit(run_lane, j) for j in range(self.lanes)]
+        self.inference_batches = [0] * self.lanes
         remaining = len(tasks)
         try:
             while remaining:
                 requests = [ready.get()]
-                if SCHEMA >= 10:
+                for _ in range(self.lanes - 1 if SCHEMA >= 10 else 0):
                     try:
                         requests.append(ready.get_nowait())
                     except Empty:
-                        pass
+                        break
                 pending = sorted((entry for entry in requests if entry[1] is not None))
                 remaining -= len(requests) - len(pending)
                 if pending:
@@ -305,7 +307,7 @@ class Actor:
             ao=ao,
             p=np.concatenate([r["row"][2] for r in recs]),
             offsets=np.cumsum([0] + [len(r["row"][1]) for r in recs]),
-            lane=np.repeat(range(2 * self.i, 2 * (self.i + 1)), HORIZON),
+            lane=np.repeat(range(self.lanes * self.i, self.lanes * (self.i + 1)), HORIZON),
             version=version,
             **(rollout.header(self.i) if rollout else {}),
             **{
@@ -333,11 +335,11 @@ class Actor:
     def evaluate(self, w):
         # The same independent game seeds and sampling uniforms are reused by every checkpoint.
         self.receipts = []
-        queues = [iter(range(2 * self.i + j, EVAL_SEEDS, 24)) for j in range(2)]
-        self.episodes = [None] * 2
+        queues = [iter(range(self.lanes * self.i + j, EVAL_SEEDS, TOTAL_LANES)) for j in range(self.lanes)]
+        self.episodes = [None] * self.lanes
         exhausted = set()
-        while len(exhausted) < 2:
-            for j in range(2):
+        while len(exhausted) < self.lanes:
+            for j in range(self.lanes):
                 if j not in exhausted and self.episodes[j] is None:
                     i = next(queues[j], None)
                     if i is None:
@@ -345,7 +347,7 @@ class Actor:
                     else:
                         self.reset(j, "EVAL", i)
             ids, pairs = [], []
-            for j in range(2):
+            for j in range(self.lanes):
                 if j in exhausted:
                     continue
                 try:

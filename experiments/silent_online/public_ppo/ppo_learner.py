@@ -13,7 +13,7 @@ import numpy as np
 import torch
 from service import weights
 from numeric import chunk_layout, positions, unpack, SCHEMA
-from pipeline_state import ACTORS, HORIZON
+from pipeline_state import HORIZON, LANES, actor_lanes
 
 GAMMA = 0.995
 LAMBDA = 0.95
@@ -35,9 +35,11 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
     advs = []
     ablated = []
     macro_targets = []
-    if set(prefetched) != set(range(ACTORS)):
+    lanes = actor_lanes(SCHEMA)
+    actors = range(LANES // lanes)
+    if set(prefetched) != set(actors):
         raise ValueError(f"Incomplete or unexpected actor set for rollout {gen}")
-    for actor in range(ACTORS):
+    for actor in actors:
         data = prefetched.pop(actor).result()
         keys = (
             "action",
@@ -56,14 +58,14 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
             keys += ("combat", "macro_v", "next_combat", "next_macro_v")
         arr = {k: data[k] for k in keys}
         off = data["offsets"]
-        count = 2 * HORIZON
+        count = lanes * HORIZON
         if rollout:
             rollout.validate(data, actor)
         if (int(data["schema"]) != SCHEMA or data["version"] != gen
                 or any(len(values) != count for values in arr.values())
                 or len(off) != count + 1
-                or not np.array_equal(arr["lane"], np.repeat([2 * actor, 2 * actor + 1], HORIZON))
-                or not arr["cut"][HORIZON - 1] or not arr["cut"][-1]):
+                or not np.array_equal(arr["lane"], np.repeat(range(lanes * actor, lanes * (actor + 1)), HORIZON))
+                or not arr["cut"][HORIZON - 1::HORIZON].all()):
             raise ValueError(f"Invalid shard schema, lane or horizon for rollout {gen}, actor {actor}")
         from entity import unpack_board_blocks, unpack_states
 

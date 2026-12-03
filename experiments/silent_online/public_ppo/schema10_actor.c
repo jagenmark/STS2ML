@@ -7,7 +7,9 @@
 #include <string.h>
 
 #define API __declspec(dllexport)
+#ifndef MAX_BATCH
 #define MAX_BATCH 2
+#endif
 #define HEADER_BYTES 5
 #define ADDRESS_BYTES 4
 #define PADDING -1000000.0f

@@ -35,6 +35,10 @@ def library(runtime=None):
                 continue
             dll.schema11_pool_roles.argtypes = [C.c_void_p, C.POINTER(C.c_int)]
             dll.schema11_pool_roles.restype = None
+            capacity = getattr(dll, "schema11_max_batch", None)
+            if capacity is not None:
+                capacity.argtypes, capacity.restype = [], C.c_int
+            dll.max_batch = capacity() if capacity is not None else 2
             return dll
         except (OSError, AttributeError) as exc:
             errors.append(f"{path}: {exc}")
@@ -49,6 +53,7 @@ class NativeForward(NativeForward10):
     base = (*BASE, "pool_query")
 
     def __init__(self, dll, configuration, expected):
+        self.max_batch = dll.max_batch
         super().__init__(dll, configuration, expected)
         names = (*ATTENTION_ROLES, "pile_attention", "enemy", "equipment", "macro",
                  "intent", "relic", "hallway_odds", "elite_odds", "event_odds")

@@ -63,6 +63,14 @@ SPLIT_POOLS = {
     ROLE_IDS["equipment"]: (ROLE_IDS["relic"],),
     ROLE_IDS["macro"]: tuple(ROLE_IDS[name] for name in ("hallway_odds", "elite_odds", "event_odds")),
 }
+POOL_QUERIES = np.zeros(max(ROLE_IDS.values()) + 1, dtype=np.int64)
+POOL_QUERIES[ROLE_IDS["player"]] = len(ATTENTION_ROLES)
+for role, query in PILE_ATTENTION.items():
+    POOL_QUERIES[role] = query
+SECOND_POOL = np.zeros((len(POOL_QUERIES), len(POOL_QUERIES)), dtype=bool)
+for role, first in SPLIT_POOLS.items():
+    SECOND_POOL[role] = True
+    SECOND_POOL[role, list(first)] = False
 decode = partial(base.decode, dtype=DTYPE)
 decoded_rows = partial(base.decoded_rows, dtype=DTYPE)
 sizes = base.sizes
@@ -284,34 +292,32 @@ def encode_board(state, actions, bounds):
 def pooling_plan(roles, groups):
     """Map embedded records to child pools, then child pools to board tokens."""
     roots = groups[:-1]
-    root_mask = roles[roots] != SUMMARY
+    root_roles = roles[roots]
+    root_mask = root_roles != SUMMARY
+    tokens = np.repeat(np.arange(len(roots)), np.diff(groups))
+    rows = np.arange(len(roles))
+    child = rows != roots[tokens]
+    tokens, rows = tokens[child], rows[child]
+    columns = SECOND_POOL[root_roles[tokens], roles[rows]]
+    summary = np.r_[~root_mask[1:], False][tokens] if len(roots) else np.empty(0, bool)
+    keys = np.concatenate((2 * tokens + columns, 2 * (tokens[summary] + 1)))
+    rows = np.concatenate((rows, rows[summary]))
+    # Preserve the original child order inside each pool and the pool order inside each token.
+    order = np.argsort(keys, kind="stable")
+    sizes = np.bincount(keys, minlength=2 * len(roots))
+    active = sizes != 0
+    pools = np.zeros_like(sizes)
+    pools[active] = np.arange(1, active.sum() + 1)
+
+    queries = np.zeros_like(roots)
+    queries[root_roles == ROLE_IDS["player"]] = len(ATTENTION_ROLES)
+    summaries = np.flatnonzero(~root_mask)
+    queries[summaries] = POOL_QUERIES[root_roles[summaries - 1]]
     # Pool zero is a dummy with a zeroed result, so missing pools always use index zero.
-    children, counts, queries = [np.zeros(1, np.int64)], [1], [0]
-    pools = np.zeros((len(roots), 2), dtype=np.int64)
-    for token, (start, end) in enumerate(zip(roots, groups[1:], strict=True)):
-        role = roles[start]
-        query = int(role == ROLE_IDS["player"]) * len(ATTENTION_ROLES)
-        if role == SUMMARY:
-            start = roots[token - 1]
-            end = roots[token]
-            query = PILE_ATTENTION[roles[start]]
-        if end - start <= 1:
-            continue
-        rows = np.arange(start + 1, end)
-        split = SPLIT_POOLS.get(role)
-        if split:
-            first = np.isin(roles[rows], split)
-            partitions = (rows[first], rows[~first])
-        else:
-            partitions = (rows,)
-        for column, selected in enumerate(partitions):
-            if selected.size:
-                pools[token, column] = len(counts)
-                children.append(selected)
-                counts.append(selected.size)
-                queries.append(query)
-    return (roots.copy(), root_mask, np.concatenate(children), base.offsets(counts),
-            np.repeat(np.arange(len(counts)), counts), np.repeat(queries, counts), pools)
+    counts = np.r_[1, sizes[active]]
+    pool_queries = np.r_[0, np.repeat(queries, 2)[active]]
+    return (roots.copy(), root_mask, np.r_[0, rows[order]], base.offsets(counts),
+            np.repeat(np.arange(len(counts)), counts), np.repeat(pool_queries, counts), pools.reshape(-1, 2))
 
 
 def collate(rows, *, decoded=False):

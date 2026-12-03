@@ -111,7 +111,6 @@ def infer(w, rows, *, with_value=False, all_values=False, borrow=False):
     from schema11_native import infer_native, library
 
     dll = library()
-    if isinstance(rows, (list, tuple)) and 1 <= len(rows) <= 2:
-        if dll is not None:
-            return infer_native(dll, w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
+    if dll is not None and isinstance(rows, (list, tuple)) and 1 <= len(rows) <= dll.max_batch:
+        return infer_native(dll, w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
     return infer_numpy(w, rows, with_value=with_value, all_values=all_values)

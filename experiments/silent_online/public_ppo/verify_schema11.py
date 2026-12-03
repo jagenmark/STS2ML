@@ -200,7 +200,7 @@ def parity(rows):
         model = Net(width, width // 32, layers=4)
         checkpoint = weights(model)
         scores = {}
-        for length in (1, 2):
+        for length in range(1, dll.max_batch + 1):
             errors = np.zeros(3)
             for i in range(len(rows)):
                 ix = [(i + j) % len(rows) for j in range(length)]

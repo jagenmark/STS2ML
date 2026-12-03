@@ -98,6 +98,19 @@ class BookkeepingTests(unittest.TestCase):
         self.assertEqual(actor.snapshot(), {"ordinal": [11, 12], "lanes": [None, None]})
         self.assertFalse(GenerationFaults().exceeded())
 
+    def test_actor_layout_changes_keep_saved_games_and_ordinals(self):
+        from ppo_timed import regroup_actors
+
+        saved = [
+            {"lanes": [lane, lane + 1], "ordinal": [lane + 7, lane + 8]}
+            for lane in range(0, LANES, 2)
+        ]
+        for lanes in (3, 4):
+            wider = regroup_actors(saved, lanes)
+            self.assertEqual(len(wider), LANES // lanes)
+            self.assertEqual(wider[0], {"lanes": list(range(lanes)), "ordinal": list(range(7, 7 + lanes))})
+            self.assertEqual(regroup_actors(wider, 2), saved)
+
     def test_legacy_and_current_learner_checkpoints_reject_stale_decisions(self):
         old_history = {f"PPO10_31129_TRAIN_{i:07d}": 18 for i in range(2400)}
         steps = EpisodeSteps.restore({"seen": old_history})

@@ -13,7 +13,7 @@ from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from history import PublicHistory
 from numeric import SCHEMA
-from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, boundary_weights, sha
+from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, actor_lanes, boundary_weights, sha
 from rollout import native, manifest, host, root, certified_host
 import numpy as np
 
@@ -92,9 +92,10 @@ def replay_public(game, fork):
 
 class TimedActor(Actor):
     continue_selection_cuts = True
+    lanes = actor_lanes(SCHEMA)
 
     def reset(self, j, split, index):
-        lane = self.i * 2 + j
+        lane = self.i * self.lanes + j
         practice = split == "TRAIN" and self.panel and lane % 4 == 0
         kind = "PRACTICE" if practice else split
         replica_train = os.getenv("SILENT_REPLICA") and split == "TRAIN"
@@ -166,7 +167,7 @@ class TimedActor(Actor):
                     ep = lane["ep"]
                     act = ep["act"]
                     seed = lane["fork"]["specification"]["seed"]
-                    detail = f"lane {2 * self.i + j}, seed {seed}, act {act}, floor {ep['floors'][act - 1]}"
+                    detail = f"lane {self.lanes * self.i + j}, seed {seed}, act {act}, floor {ep['floors'][act - 1]}"
                     if not restore_budget.acquire(block=False):
                         raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
                     print(f"Segment restore failed at {detail}: {error}. Starting a new episode.",
@@ -236,6 +237,16 @@ def read_weights(folder, version, expected_sha):
         return dict(archive)
 
 
+def regroup_actors(actors, lanes):
+    """Keep the saved games and seed ordinals in global lane order across actor layouts."""
+    games = [game for actor in actors for game in actor["lanes"]]
+    ordinals = [ordinal for actor in actors for ordinal in actor["ordinal"]]
+    if len(games) != LANES or len(ordinals) != LANES:
+        raise ValueError("Invalid checkpoint lane count")
+    return [dict(lanes=games[i:i + lanes], ordinal=ordinals[i:i + lanes])
+            for i in range(0, LANES, lanes)]
+
+
 def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, device="cuda"):
     import torch
     from ppo_learner import save, update
@@ -244,6 +255,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     torch.manual_seed(1129 if TRAIN_SEED is None else TRAIN_SEED)
     torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32 = False
+    actors = LANES // actor_lanes(SCHEMA)
     if device == "cuda":
         if not (torch.version.hip and "9070 XT" in torch.cuda.get_device_name(0)):
             raise ValueError("The ROCm learner requires an RX 9070 XT")
@@ -318,7 +330,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
             break
         if cmd == "prefetch":
             index = command["actor_id"]
-            if not 0 <= index < ACTORS or index in prefetched:
+            if not 0 <= index < actors or index in prefetched:
                 raise ValueError(f"Unexpected or duplicate shard for rollout {gen}, actor {index}")
             expected.validate(command, index)
 
@@ -458,11 +470,20 @@ def run(
         raise ValueError("Archived practice starts require the default act list")
     folder.mkdir(exist_ok=bool(resume), parents=True)
     target = int(os.getenv("PUBLIC_GENERATIONS", "32"))
+    lanes = TimedActor.lanes
+    actor_count = LANES // lanes
+    if lanes > 2:
+        from schema11_native import library
+
+        dll = library()
+        if dll is None or dll.max_batch < lanes:
+            raise ValueError(f"{lanes} lanes require a Schema 11 DLL with batch size {lanes} or larger")
     if target <= resume:
         raise ValueError("Generation target must exceed resume boundary")
     expected_protocol = dict(
         schema=SCHEMA,
         host=sha(host),
+        # Boundary files always group the global lanes in pairs, even with wider actors.
         topology=[ACTORS, 2],
         horizon=HORIZON,
         panel_sha=sha(panel_file) if panel_file else None,
@@ -493,6 +514,7 @@ def run(
     ):
         raise ValueError("Incompatible checkpoint protocol")
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
+    saved_actors = regroup_actors(saved["actors"], lanes) if saved else None
     pins = boundary_weights(folder, saved, resume) if saved else None
     if pins and not lagged:
         raise ValueError("Resume a lagged boundary in overlap or serial-lag mode")
@@ -545,11 +567,11 @@ def run(
         pipes = []
         # A runtime migration still requires every saved lane to pass the digest check.
         restore_budget = mp.BoundedSemaphore(MAX_SEGMENT_RESTORE_FAILURES) if saved and not migrate else None
-        for i in range(ACTORS):
+        for i in range(actor_count):
             parent, child = mp.Pipe()
             w = mp.Process(
                 target=worker,
-                args=(i, folder, child, panel, saved["actors"][i] if saved else None, restore_budget),
+                args=(i, folder, child, panel, saved_actors[i] if saved_actors else None, restore_budget),
             )
             w.start()
             child.close()
@@ -579,7 +601,7 @@ def run(
 
         def finish_rollout(rollout):
             active = {pipe: actor for actor, pipe in enumerate(pipes)}
-            receipts = [None] * ACTORS
+            receipts = [None] * actor_count
             while active:
                 ready = wait(active, 240)
                 if not ready:
@@ -640,9 +662,9 @@ def run(
                     learner_start=learner_start,
                     learner_end=time.perf_counter(),
                     inference_batches=[sum(receipt["inference_batches"][i] for receipt in receipts)
-                                       for i in range(2)],
+                                       for i in range(lanes)],
                 )
-                for i in range(ACTORS):
+                for i in range(actor_count):
                     (folder / f"g{v:03d}-actor{i:02d}.npz").unlink()
                 obsolete = v - 1 if lagged else v
                 if obsolete >= 0 and obsolete not in protected:
@@ -668,7 +690,8 @@ def run(
                         actors = request("snapshot")
                     marks.append(v)
                     protected.add(v)
-                    boundary = dict(version=v, seconds=time.monotonic() - start, marks=marks, actors=actors)
+                    boundary = dict(version=v, seconds=time.monotonic() - start, marks=marks,
+                                    actors=regroup_actors(actors, 2))
                     if lagged:
                         protected.add(previous[0])
                         boundary["weights"] = dict(

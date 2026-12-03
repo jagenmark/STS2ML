@@ -1,5 +1,6 @@
 /* Share the transformer and packed inference ABI with the Schema 10 actor. */
 #define SCHEMA11
+#define MAX_BATCH 4
 #define schema10_init schema11_init
 #define schema10_blas_config schema11_blas_config
 #define schema10_create schema11_create
@@ -12,6 +13,11 @@ enum {
     DECK, DRAW, DISCARD, PLAYER, SUMMARY, ENEMY, EQUIPMENT, MACRO,
     INTENT, RELIC, HALLWAY_ODDS, ELITE_ODDS, EVENT_ODDS
 };
+
+API int schema11_max_batch(void)
+{
+    return MAX_BATCH;
+}
 
 API void schema11_pool_roles(Actor *actor, const int *roles)
 {

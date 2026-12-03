@@ -59,6 +59,7 @@ def open_library(schema, path=None):
 
 class NativeForward:
     schema = 10
+    max_batch = 2
     fields = FIELDS
     base = BASE
 
@@ -76,17 +77,17 @@ class NativeForward:
         self.weights = None
         self.names = self.base + tuple(f"{name}{i}" for i in range(layers) for name in LAYER)
         self.pointers = (C.c_void_p * len(self.names))()
-        self.rows = (Row * 2)()
+        self.rows = (Row * self.max_batch)()
         self.row_views = tuple(self.rows)
-        self.value = np.empty(2, np.float32)
-        self.macro = np.empty(2, np.float32)
+        self.value = np.empty(self.max_batch, np.float32)
+        self.macro = np.empty(self.max_batch, np.float32)
         self.value_address = self.value.ctypes.data
         self.macro_address = self.macro.ctypes.data
         self.reserve(64)
 
     def reserve(self, capacity):
         self.capacity = capacity
-        self.logits = np.empty((2, capacity), np.float32)
+        self.logits = np.empty((self.max_batch, capacity), np.float32)
         self.logits_address = self.logits.ctypes.data
         self.docs = [(C.c_char_p * capacity)() for _ in self.row_views]
         self.lengths = [(C.c_size_t * capacity)() for _ in self.row_views]

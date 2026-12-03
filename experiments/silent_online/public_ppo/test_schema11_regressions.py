@@ -11,6 +11,27 @@ from numeric import SCHEMA
 from settings import PATCH_RUNTIME
 
 
+def test_pooling_plan_preserves_pile_children_and_split_order():
+    roles = s11.ROLE_IDS
+    records = np.array([roles[name] for name in (
+        "deck", "deck_card", "deck_card", "pile_attention", "enemy", "enemy_power", "intent",
+        "enemy_power", "player", "player_power", "equipment", "potion",
+    )])
+    groups = np.array([0, 3, 4, 8, 10, 12])
+    plan = s11.pooling_plan(records, groups)
+    expected = (
+        [0, 3, 4, 8, 10],
+        [True, False, True, True, True],
+        [0, 1, 2, 1, 2, 6, 5, 7, 9, 11],
+        [0, 1, 3, 5, 6, 8, 9, 10],
+        [0, 1, 1, 2, 2, 3, 4, 4, 5, 6],
+        [0, 0, 0, 1, 1, 0, 0, 0, 4, 0],
+        [[1, 0], [2, 0], [3, 4], [5, 0], [0, 6]],
+    )
+    for array, expected_array in zip(plan, expected, strict=True):
+        np.testing.assert_array_equal(array, expected_array)
+
+
 @pytest.fixture
 def game(tmp_path):
     if SCHEMA != 11 or PATCH_RUNTIME is None:
