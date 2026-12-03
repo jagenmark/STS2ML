@@ -13,7 +13,7 @@ from numeric import candidate
 from history import PublicHistory
 from pathlib import Path
 import numeric
-from settings import OUTPUT as here, PATCH_RUNTIME
+from settings import OUTPUT as here, PATCH_RUNTIME, act_list_mode
 
 manifest = json.loads((here.parent / "csv44dev-v92-certification/frozen-manifest.json").read_text())
 certified_host = Path(manifest["native_host"])
@@ -58,12 +58,12 @@ class PrivateSession(native.NativeSession):
 
 
 class Rollout:
-    def __init__(self, path, reference=False, host_path=host):
+    def __init__(self, path, reference=False, host_path=host, *, act_list=None):
         patched = PATCH_RUNTIME is not None and Path(host_path).resolve() == host
         asset_root = (patch_root if patched else
                       here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root)
         self._game = (native.NativeSession if reference else PrivateSession)(
-            asset_root, path, host_path=host_path
+            asset_root, path, host_path=host_path, act_list=act_list_mode(act_list)
         )
         if patched:
             self._game.identity["assembly_version"] = PATCH_ASSEMBLY
@@ -176,6 +176,11 @@ class Rollout:
             state.get("victory"),
             state.get("abandoned", False),
         )
+
+    @property
+    def act_name(self):
+        state = self._state
+        return (state.get("context") or {}).get("act_name") or state.get("act_name")
 
     @property
     def phase(self):

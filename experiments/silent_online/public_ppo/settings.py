@@ -8,3 +8,12 @@ CODE = Path(__file__).resolve().parent
 REPO = CODE.parents[2]
 OUTPUT = REPO / "artifacts/transformer-helmer-1129"
 PATCH_RUNTIME = Path(runtime).resolve() if (runtime := os.getenv("PUBLIC_PATCH_RUNTIME")) else None
+
+ACT_LISTS = ("default", "seeded")
+
+
+def act_list_mode(value=None):
+    value = os.getenv("PUBLIC_ACT_LIST", "default") if value is None else value
+    if value not in ACT_LISTS:
+        raise ValueError(f"Unknown act list {value!r}")
+    return value

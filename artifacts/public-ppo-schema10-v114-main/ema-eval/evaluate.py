@@ -1,4 +1,4 @@
-"""Evaluate frozen schema 10 EMA decisions and macro value on TIME1129."""
+"""Evaluate a frozen Schema 10 or 11 EMA checkpoint on TIME1129."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -42,7 +42,7 @@ def write(path, data):
             temporary.unlink(missing_ok=True)
 
 
-def evaluate_actor(index, work, checkpoint, cap):
+def evaluate_actor(index, work, checkpoint, cap, valuation):
     import ppo_actor
     from ppo_timed import TimedActor
     from rollout import Rollout
@@ -71,7 +71,7 @@ def evaluate_actor(index, work, checkpoint, cap):
         episode = actor.episodes[actor.games.index(game)]
         trace = traces[episode.seed]
         trace.observe(game._state)
-        rank = trace.sample_rank(episode.seed, episode.act, episode.steps, game._state)
+        rank = trace.sample_rank(episode.seed, episode.act, episode.steps, game._state) if valuation else None
         if rank is None:
             pair = original_features(game, **options)
         else:
@@ -91,7 +91,10 @@ def evaluate_actor(index, work, checkpoint, cap):
         return pair
 
     def infer(weights, rows):
-        logits, _, values = original_infer(weights, rows, all_values=True)
+        if valuation:
+            logits, _, values = original_infer(weights, rows, all_values=True)
+        else:
+            logits = original_infer(weights, rows)
         for offset, row in enumerate(rows):
             captured = pending.pop(id(row), None)
             if captured is None:
@@ -144,7 +147,7 @@ def evaluate_actor(index, work, checkpoint, cap):
         actor.close()
 
 
-def run_panel(checkpoint, workers):
+def run_panel(checkpoint, workers, valuation):
     rows = {}
     affected = set(SEEDS)
     with TemporaryDirectory() as work:
@@ -154,7 +157,8 @@ def run_panel(checkpoint, workers):
                 break
             print(f"Starting {len(affected)} seeds at cap {cap} with up to {workers} workers", flush=True)
             with ProcessPoolExecutor(max_workers=min(len(slots), workers)) as pool:
-                results = pool.map(evaluate_actor, slots, repeat(Path(work) / str(cap)), repeat(checkpoint), repeat(cap))
+                results = pool.map(evaluate_actor, slots, repeat(Path(work) / str(cap)),
+                                   repeat(checkpoint), repeat(cap), repeat(valuation))
                 for index, (receipts, traces) in zip(slots, results, strict=True):
                     for receipt in receipts:
                         seed = receipt["seed"]
@@ -231,9 +235,17 @@ def summarize(results):
     choices = [dict(id=key, name=names[key], picked=picked[key], offered=total,
                     pick_rate_pct=percentage(picked[key], total)) for key, total in offered.items()]
     probability = median(row["max_probability"] for row in rewards) if rewards else None
+    by_act1 = {}
+    for name in sorted({row["act1_name"] for row in receipts if row.get("act1_name")}):
+        act_runs = [row for row in receipts if row.get("act1_name") == name]
+        completed = [row for row in act_runs if row["status"] == "terminal"]
+        by_act1[name] = dict(seeds=len(act_runs), terminal_runs=len(completed),
+                             mean_floor=round(mean(row["floor"] for row in completed), 4) if completed else None,
+                             act1_clear=percentage(sum(row["a1"] for row in completed), len(act_runs)))
     return dict(
         terminal_runs=len(terminal), host_errors=sum(row["status"] == "host_error" for row in receipts),
         step_limits=sum(row["status"] == "step_limit" for row in receipts),
+        by_act1=by_act1,
         strength=dict(mean_floor=round(mean(floors), 4) if floors else None,
                       median_floor=median(floors) if floors else None, max_floor=max(floors, default=None),
                       **{key: dict(count=count, total=N, percent=percentage(count, N))
@@ -317,16 +329,21 @@ def revalue_cards(checkpoint, output, workers):
 
 
 def main():
+    from settings import ACT_LISTS, act_list_mode
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("runtime", type=Path)
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13))
     parser.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
+    parser.add_argument("--act-list", choices=ACT_LISTS)
+    parser.add_argument("--output-dir", type=Path, default=HERE.parent)
     args = parser.parse_args()
     checkpoint = args.checkpoint.resolve(strict=True)
     runtime = args.runtime.resolve(strict=True)
-    os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_MODEL_SCHEMA="10", PUBLIC_EVAL_SEEDS=str(N),
-                      PUBLIC_SCHEMA10_INFERENCE="native", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    act_list = act_list_mode(args.act_list)
+    os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_ACT_LIST=act_list, PUBLIC_EVAL_SEEDS=str(N),
+                      PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     for key in ("SILENT_REPLICA", "SILENT_NIGHT_TARGET"):
         os.environ.pop(key, None)
     from settings import CODE as configured_code
@@ -334,34 +351,52 @@ def main():
 
     assert configured_code == CODE
     with np.load(checkpoint) as weights:
-        assert int(weights["schema"]) == 10
+        schema = int(weights["schema"])
+        if schema not in (10, 11):
+            parser.error("Expected a Schema 10 or 11 checkpoint")
+        os.environ["PUBLIC_MODEL_SCHEMA"] = str(schema)
+        os.environ[f"PUBLIC_SCHEMA{schema}_INFERENCE"] = "native"
         os.environ.update(PUBLIC_MODEL_WIDTH=str(int(weights["width"])),
                           PUBLIC_MODEL_HEADS=str(int(weights["heads"])))
-    output = HERE / checkpoint.stem
+        if schema == 11:
+            os.environ["PUBLIC_MODEL_LAYERS"] = str(int(weights["layers"]))
+    args.output_dir = args.output_dir.resolve()
+    if schema == 11 and args.output_dir == HERE.parent:
+        parser.error("Specify --output-dir for a Schema 11 evaluation")
+    suffix = ("-overgrowth" if act_list == "default" else "") if schema == 11 else (
+        "-seeded" if act_list == "seeded" else "")
+    evaluation_name = checkpoint.stem + suffix
+    output = args.output_dir / "ema-eval" / evaluation_name
     if args.revalue_cards:
+        if schema != 10 or act_list != "default" or args.output_dir != HERE.parent:
+            parser.error("--revalue-cards requires the archived default Schema 10 evaluation")
         revalue_cards(checkpoint, output, args.workers)
         return
     started = monotonic()
-    results = run_panel(checkpoint, args.workers)
+    results = run_panel(checkpoint, args.workers, valuation=schema == 10)
     traces = [trace for _, trace in results]
     samples = sample_states(traces)
-    output.mkdir(exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     write(output / "receipts.json", [row for row, _ in results])
     write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith,
                                                     rest_site=trace.rest_site, encounters=trace.encounters)
                                     for row, trace in results})
-    write(output / "macro-states.json", samples)
-    cards = observed_cards(traces)
-    complete_card_bases(cards, {ident for ident, _ in cards})
-    items = valuation_items(traces, cards)
-    write(output / "valuation-items.json", items)
-    valuation = value_items(checkpoint, samples, items, args.workers)
-    summary = dict(checkpoint=checkpoint.stem, weights="ema", seeds=N, panel="TIME1129_EVAL",
+    valuation = {}
+    if schema == 10:
+        write(output / "macro-states.json", samples)
+        cards = observed_cards(traces)
+        complete_card_bases(cards, {ident for ident, _ in cards})
+        items = valuation_items(traces, cards)
+        write(output / "valuation-items.json", items)
+        valuation = value_items(checkpoint, samples, items, args.workers)
+    summary = dict(checkpoint=checkpoint.stem, schema=schema, act_list=act_list,
+                   weights="ema", seeds=N, panel="TIME1129_EVAL",
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    seconds=round(monotonic() - started, 2), runtime=runtime.name,
                    **summarize(results), shop=summarize_shop(traces), **valuation)
-    write(HERE.parent / f"ema-eval-{checkpoint.stem}.json", summary)
-    write(HERE.parent / "ema-eval-latest.json", summary)
+    write(args.output_dir / f"ema-eval-{evaluation_name}.json", summary)
+    if (schema == 10 and act_list == "default") or (schema == 11 and act_list == "seeded"):
+        write(args.output_dir / "ema-eval-latest.json", summary)
     print(f"Published {checkpoint.stem}: {summary['terminal_runs']}/{N} terminal runs", flush=True)
 
 

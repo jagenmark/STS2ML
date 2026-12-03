@@ -9,7 +9,7 @@ import traceback
 from importlib import import_module
 from pathlib import Path
 
-from settings import PATCH_RUNTIME, REPO
+from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from history import PublicHistory
 from numeric import SCHEMA
@@ -453,6 +453,9 @@ def run(
         os.getenv(k) == "1" for k in ("STS2_EXPERIMENT_MAP", "STS2_EXPERIMENT_RESET_PROBE")
     )
     panel = json.loads(panel_file.read_text()) if panel_file else []
+    act_list = act_list_mode()
+    if panel and act_list != "default":
+        raise ValueError("Archived practice starts require the default act list")
     folder.mkdir(exist_ok=bool(resume), parents=True)
     target = int(os.getenv("PUBLIC_GENERATIONS", "32"))
     if target <= resume:
@@ -463,6 +466,7 @@ def run(
         topology=[ACTORS, 2],
         horizon=HORIZON,
         panel_sha=sha(panel_file) if panel_file else None,
+        act_list=act_list,
     )
     if TRAIN_SEED is not None:
         expected_protocol["train_seed"] = TRAIN_SEED
@@ -481,6 +485,7 @@ def run(
         if warm_start_ema:
             write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
     protocol = json.loads((folder / "protocol.json").read_text())
+    protocol.setdefault("act_list", "default")
     migrate = protocol != expected_protocol
     if migrate and not (
         previous_runtime
@@ -699,9 +704,14 @@ if __name__ == "__main__":
         learner(Path(folder), int(resume), Path(warm_start) if warm_start != "-" else None,
                 lagged=lagged == "1", bf16=bf16 == "1", device=device)
     else:
-        run(
-            Path(sys.argv[1]).resolve(),
-            Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] != "-" else None,
-            int(sys.argv[3]) if len(sys.argv) > 3 else 0,
-        )
+        import argparse
+
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("folder", type=Path)
+        parser.add_argument("panel", nargs="?", default="-")
+        parser.add_argument("resume", nargs="?", type=int, default=0)
+        parser.add_argument("--act-list", choices=ACT_LISTS)
+        args = parser.parse_args()
+        os.environ["PUBLIC_ACT_LIST"] = act_list_mode(args.act_list)
+        run(args.folder.resolve(), Path(args.panel) if args.panel != "-" else None, args.resume)
 

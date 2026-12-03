@@ -260,12 +260,14 @@ def supervise(args):
     if sys.version_info[:2] != (3, 14) or os.name != "nt":
         raise ValueError("This pipeline requires the Windows Python 3.14 actor environment")
     if not args.continue_run:
-        args.output.mkdir(parents=True)
+        args.output.mkdir(parents=True, exist_ok=True)
     with (args.output / ".train.lock").open("a+b") as lock:
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError as exc:
             raise RuntimeError(f"Another supervisor owns {args.output}") from exc
+        if not args.continue_run and any((args.output / name).exists() for name in ("train", "segments.jsonl")):
+            raise ValueError(f"{args.output} already contains training data")
         supervise_training(args)
 
 
@@ -298,6 +300,8 @@ def checkpoint_architecture(args, protocol):
 
 
 def supervise_training(args):
+    from settings import act_list_mode
+
     folder = args.output / "train"
     if args.continue_run:
         generation = latest_boundary(folder)
@@ -308,6 +312,10 @@ def supervise_training(args):
         if args.resume_from:
             copy_boundary(args.resume_from, folder, generation)
     protocol = read(folder / "protocol.json") if generation else {}
+    requested_act_list = args.act_list or os.getenv("PUBLIC_ACT_LIST")
+    act_list = act_list_mode(protocol.get("act_list", "default") if generation else requested_act_list)
+    if generation and requested_act_list not in (None, act_list):
+        raise ValueError(f"Requested act list {requested_act_list!r} conflicts with checkpoint {act_list!r}")
     if not generation and args.warm_start_ema:
         import numpy as np
 
@@ -319,7 +327,7 @@ def supervise_training(args):
         raise ValueError("Generation target must exceed the checkpoint generation")
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
                PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
-               PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads))
+               PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads), PUBLIC_ACT_LIST=act_list)
     if schema == 11:
         from schema11_native import library
 
@@ -330,6 +338,7 @@ def supervise_training(args):
 
         dll = library()
     inference = "native" if dll is not None else "numpy"
+    inference_library = str(dll._name) if dll is not None else None
     print(f"Schema {schema}: {layers} layers, width {width}, {heads} heads, inference={inference}",
           flush=True)
     train_seed = protocol.get("train_seed") if generation else args.train_seed
@@ -353,6 +362,7 @@ def supervise_training(args):
             record(journal, event="supervisor", generation=generation, target=args.generations,
                    seconds=args.seconds, checkpoint_every=args.checkpoint_every,
                    schema=schema, layers=layers, width=width, heads=heads, inference=inference,
+                   inference_library=inference_library, act_list=act_list,
                    restart_seconds=args.restart_seconds, available_gib=args.available_gib,
                    private_gib=args.private_gib, runtime=str(args.runtime))
             for attempt in range(args.max_restarts + 1):
@@ -377,6 +387,8 @@ def main():
     if sys.argv[1:2] == ["_segment"]:
         child_segment(*sys.argv[2:])
         return
+    from settings import ACT_LISTS
+
     parser = argparse.ArgumentParser(
         description=__doc__,
         epilog="Press Ctrl+C or create OUTPUT/STOP to save at the next generation boundary and stop.",
@@ -396,6 +408,7 @@ def main():
     parser.add_argument("--heads", type=int)
     parser.add_argument("--layers", type=int)
     parser.add_argument("--train-seed", type=int)
+    parser.add_argument("--act-list", choices=ACT_LISTS)
     parser.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
     recovery = parser.add_mutually_exclusive_group()
     recovery.add_argument("--resume-from", type=lambda p: Path(p).resolve())

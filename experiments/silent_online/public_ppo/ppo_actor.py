@@ -55,6 +55,7 @@ class Episode:
         self.rng = rng
         self.floors = [0, 0, 0]
         self.act = 1
+        self.act1_name = None
         self.bosses = set()
         self.steps = 0
         self.won = False
@@ -62,6 +63,8 @@ class Episode:
     def observe(self, game):
         act, floor, room, victory, abandoned = game.progress()
         act = self.act if act is None else act
+        if act == 1 and self.act1_name is None:
+            self.act1_name = getattr(game, "act_name", None)
         if act not in (1, 2, 3) or act < self.act or act > self.act + 1:
             raise ValueError("Unexpected act sequence")
         if act > self.act and not any(a == self.act for a, f in self.bosses):
@@ -86,6 +89,7 @@ class Episode:
             status=status,
             steps=self.steps,
             act=self.act,
+            act1_name=self.act1_name,
             act_floor=self.floors[self.act - 1],
             floor=sum(self.floors),
             floors=self.floors,

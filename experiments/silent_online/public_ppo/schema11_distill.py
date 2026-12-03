@@ -1,23 +1,26 @@
 """Collect frozen Schema 10 EMA decisions and train a Schema 11 PPO warm start."""
 
 import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import closing
 import json
 import os
 from pathlib import Path
 import sqlite3
 import tempfile
+from time import perf_counter
 import zlib
 
 import settings  # set BLAS threads before importing NumPy
 import numpy as np
 
 
-def collect(path, teacher_path, decisions, seed, validation_fraction):
+def collect_shard(path, teacher_path, decisions, validation, seed, act_list, worker):
     from numeric import SCHEMA, pack, wire
     from ppo_actor import MAX_EPISODE, distribution, evaluation_weights
     from ppo_timed import verify_runtime
-    from rollout import Rollout
+    from rollout import Rollout, native
     from schema10_model import checkpoint_configuration, infer
     from schema10_features import sizes as teacher_sizes
     from schema11_features import sizes as student_sizes
@@ -29,11 +32,12 @@ def collect(path, teacher_path, decisions, seed, validation_fraction):
     if int(teacher["schema"]) != 10:
         raise ValueError("Distillation requires a frozen Schema 10 EMA teacher")
     checkpoint_configuration(teacher)
-    if decisions < 2 or not 0 < validation_fraction < 1:
-        raise ValueError("Collection requires at least two decisions and a validation fraction in (0, 1)")
-    validation = max(1, min(decisions - 1, round(decisions * validation_fraction)))
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(np.random.SeedSequence([seed, worker]))
     lengths = []
+    act1_runs = Counter()
+    act1_decisions = Counter()
+    host_errors = 0
+    reported = 0
     with closing(sqlite3.connect(path)) as db, tempfile.TemporaryDirectory() as work:
         db.executescript("""
             CREATE TABLE metadata (json TEXT NOT NULL);
@@ -47,15 +51,17 @@ def collect(path, teacher_path, decisions, seed, validation_fraction):
         """)
         db.execute("INSERT INTO metadata VALUES (?)", (json.dumps(dict(
             teacher=str(teacher_path), teacher_ema_steps=int(teacher["ema_steps"]), seed=seed, decisions=decisions,
-            validation=validation, id_version=int(teacher["id_version"]), **runtime,
+            validation=validation, id_version=int(teacher["id_version"]), act_list=act_list, **runtime,
         )),))
-        game = Rollout(Path(work) / "host")
+        game = Rollout(Path(work) / "host", act_list=act_list)
         try:
             for split, remaining in (("train", decisions - validation), ("validation", validation)):
                 episode = 0
                 while remaining:
-                    run = f"PPO11_DISTILL_{seed}_{split}_{episode}"
+                    run = f"PPO11_DISTILL_{seed}_{split}_{episode}" + (f"_W{worker}" if worker else "")
                     game.reset(run)
+                    act1 = game.act_name
+                    act1_runs[act1] += 1
                     for step in range(min(remaining, MAX_EPISODE)):
                         if game.phase == "game_over":
                             break
@@ -72,6 +78,19 @@ def collect(path, teacher_path, decisions, seed, validation_fraction):
                         policy = np.zeros(len(prior), np.float64)
                         policy[mask] = distribution(logits[0, mask])
                         data, offsets = pack(docs)
+                        action = int(rng.choice(len(prior), p=policy))
+                        state = game._state
+                        try:
+                            game.step(ticket, action)
+                        except (native.NativeError, TimeoutError) as error:
+                            host_errors += 1
+                            print(f"{run} step {step}, {act1}, {state.get('event_id')}, "
+                                  f"{choices[action]}: {error}", flush=True)
+                            if host_errors > 40:
+                                raise RuntimeError(f"Collector {worker} reached its host error limit") from error
+                            game.close()
+                            game = Rollout(Path(work) / f"host-{host_errors}", act_list=act_list)
+                            break
                         db.execute("""
                             INSERT INTO decisions (
                                 split, run, step, actions, board, candidates, offsets, prior, mask, policy,
@@ -82,17 +101,70 @@ def collect(path, teacher_path, decisions, seed, validation_fraction):
                               mask.tobytes(), policy.astype("<f4").tobytes(), float(value[0]),
                               combat, float(macro_value[0]) if combat else None))
                         lengths.append((tokens10, tokens11))
+                        act1_decisions[act1] += 1
                         remaining -= 1
-                        game.step(ticket, int(rng.choice(len(prior), p=policy)))
                     episode += 1
                     db.commit()
+                    if len(lengths) // 5000 > reported // 5000 or len(lengths) == decisions:
+                        print(f"Collector {worker}: {len(lengths)}/{decisions} decisions", flush=True)
+                        reported = len(lengths)
         finally:
             game.close()
         db.execute("CREATE INDEX decisions_split ON decisions(split)")
         db.commit()
-    lengths = np.asarray(lengths)
-    return {"decisions": decisions, "validation": validation,
-            "mean_tokens": lengths.mean(0).tolist(), "p95_tokens": np.percentile(lengths, 95, axis=0).tolist()}
+    return lengths, act1_runs, act1_decisions, host_errors
+
+
+def collect(path, teacher_path, decisions, seed, validation_fraction, *, act_list=None, workers=1):
+    from rollout import PATCH_RUNTIME
+
+    started = perf_counter()
+    act_list = settings.act_list_mode(act_list)
+    if not PATCH_RUNTIME:
+        raise ValueError("Collection requires the v0.114 runtime")
+    if decisions < 2 or not 0 < validation_fraction < 1 or workers < 1:
+        raise ValueError("Collection requires at least two decisions, a validation fraction in (0, 1), and workers")
+    validation = max(1, min(decisions - 1, round(decisions * validation_fraction)))
+    workers = min(workers, validation, decisions - validation)
+    if workers == 1:
+        results = [collect_shard(path, teacher_path, decisions, validation, seed, act_list, 0)]
+    else:
+        with tempfile.TemporaryDirectory(dir=path.parent) as temp, ProcessPoolExecutor(workers) as pool:
+            shards = [Path(temp) / f"decisions-{worker}.sqlite3" for worker in range(workers)]
+            futures = []
+            for worker, shard in enumerate(shards):
+                train_rows = (decisions - validation + worker) // workers
+                validation_rows = (validation + worker) // workers
+                futures.append(pool.submit(collect_shard, shard, teacher_path, train_rows + validation_rows,
+                                           validation_rows, seed, act_list, worker))
+            results = [future.result() for future in futures]
+            shards[0].replace(path)
+            with closing(sqlite3.connect(path)) as db:
+                for shard in shards[1:]:
+                    db.execute("ATTACH DATABASE ? AS shard", (str(shard),))
+                    with db:
+                        db.execute("""
+                            INSERT INTO decisions (
+                                split, run, step, actions, board, candidates, offsets, prior, mask, policy,
+                                value, combat, macro_value
+                            )
+                            SELECT split, run, step, actions, board, candidates, offsets, prior, mask, policy,
+                                   value, combat, macro_value
+                            FROM shard.decisions ORDER BY id
+                        """)
+                    db.execute("DETACH DATABASE shard")
+    lengths = np.concatenate([result[0] for result in results])
+    act1_runs = sum((result[1] for result in results), Counter())
+    act1_decisions = sum((result[2] for result in results), Counter())
+    coverage = dict(decisions=decisions, validation=validation, act_list=act_list,
+                    act1_runs=act1_runs, act1_decisions=act1_decisions,
+                    host_errors=sum(result[3] for result in results),
+                    mean_tokens=lengths.mean(0).tolist(), p95_tokens=np.percentile(lengths, 95, axis=0).tolist(),
+                    seconds=perf_counter() - started)
+    with closing(sqlite3.connect(path)) as db, db:
+        raw, = db.execute("SELECT json FROM metadata").fetchone()
+        db.execute("UPDATE metadata SET json=?", (json.dumps({**json.loads(raw), **coverage}),))
+    return coverage
 
 
 def batches(db, split, size, rng=None):
@@ -133,6 +205,8 @@ def fit(path, checkpoint_path, *, width, layers, epochs, batch_size, seed, devic
 
     if epochs < 1 or not 1 <= batch_size <= 512:
         raise ValueError("Expected positive epochs and a batch size between 1 and 512")
+    if device == "cuda" and not (torch.version.hip and "9070 XT" in torch.cuda.get_device_name(0)):
+        raise ValueError("CUDA distillation requires an RX 9070 XT with ROCm")
     torch.manual_seed(seed)
     torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -148,7 +222,9 @@ def fit(path, checkpoint_path, *, width, layers, epochs, batch_size, seed, devic
         totals = torch.zeros((2, 4), dtype=torch.float64, device=device)
         net.train(training)
         with torch.set_grad_enabled(training):
-            for rows, labels, masks, values, domains, macro in batches(db, split, batch_size, rng if training else None):
+            for batch, (rows, labels, masks, values, domains, macro) in enumerate(
+                batches(db, split, batch_size, rng if training else None), 1
+            ):
                 arrays = collate(rows)
                 if not np.array_equal(masks, arrays[13]) or not np.array_equal(domains, arrays[14]):
                     raise ValueError("Distillation targets do not match the student board or mask")
@@ -169,6 +245,8 @@ def fit(path, checkpoint_path, *, width, layers, epochs, batch_size, seed, devic
                     metrics = torch.stack((torch.ones_like(kl), kl, mse, macro_mse), 1).double()
                     totals[0] += (metrics * ~active[:, None]).sum(0)
                     totals[1] += (metrics * active[:, None]).sum(0)
+                if batch % 250 == 0:
+                    print(f"{split}: {batch} batches", flush=True)
         summary = {}
         for name, (count, kl, mse, macro) in zip(("macro", "combat"), totals.tolist(), strict=True):
             summary[name] = dict(rows=int(count), kl=kl / count if count else None,
@@ -187,14 +265,16 @@ def fit(path, checkpoint_path, *, width, layers, epochs, batch_size, seed, devic
                 or db.execute("SELECT run FROM decisions GROUP BY run HAVING count(DISTINCT split)>1").fetchone()):
             raise ValueError("Incomplete distillation dataset or run split")
         for epoch in range(epochs):
+            started = perf_counter()
             result = dict(epoch=epoch + 1, train=run_epoch(db, "train", True),
-                          validation=run_epoch(db, "validation", False))
+                          validation=run_epoch(db, "validation", False), seconds=perf_counter() - started)
             print(json.dumps(result, allow_nan=False), flush=True)
             report.append(result)
     # PPO starts with this exact student, EMA at step zero and an empty Adam state.
     raw, shadow = EMA(net).export_pair(net)
     temp = checkpoint_path.with_suffix(".tmp.npz")
-    np.savez(temp, schema=np.array(11), **metadata(net.width, net.heads, net.layers), **raw, **shadow)
+    np.savez(temp, schema=np.array(11), act_list=np.array(source.get("act_list", "default")),
+             **metadata(net.width, net.heads, net.layers), **raw, **shadow)
     temp.replace(checkpoint_path)
     return report
 
@@ -205,6 +285,7 @@ def main():
     parser.add_argument("--runtime", required=True, type=Path)
     parser.add_argument("--teacher", type=Path)
     parser.add_argument("--dataset", type=Path, help="Reuse a previously collected dataset")
+    parser.add_argument("--collect-only", action="store_true", help="Collect using the actor Python without fitting")
     parser.add_argument("--decisions", type=int, default=200_000)
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--epochs", type=int, default=2)
@@ -213,22 +294,48 @@ def main():
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=3112026)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--act-list", choices=settings.ACT_LISTS)
+    parser.add_argument("--workers", type=int, default=1, help="CPU processes for decision collection")
     args = parser.parse_args()
     if bool(args.teacher) == bool(args.dataset):
         parser.error("Choose either --teacher to collect or --dataset to reuse")
+    if args.collect_only and not args.teacher:
+        parser.error("--collect-only requires --teacher")
     if args.seed < 0:
         parser.error("--seed must be nonnegative")
+    act_list = settings.act_list_mode(args.act_list)
     os.environ["PUBLIC_MODEL_SCHEMA"] = "11"
     os.environ["PUBLIC_PATCH_RUNTIME"] = str(args.runtime.resolve())
+    os.environ["PUBLIC_ACT_LIST"] = act_list
     settings.PATCH_RUNTIME = args.runtime.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     dataset = args.dataset or args.output / "decisions.sqlite3"
+    started = perf_counter()
     result = {}
     if args.teacher:
-        result["collection"] = collect(dataset, args.teacher, args.decisions, args.seed, args.validation_fraction)
+        result["collection"] = collect(dataset, args.teacher, args.decisions, args.seed, args.validation_fraction,
+                                       act_list=act_list, workers=args.workers)
         print(json.dumps(result["collection"]), flush=True)
-    result["epochs"] = fit(dataset, args.output / "student.npz", width=args.width, layers=args.layers,
-                           epochs=args.epochs, batch_size=args.batch_size, seed=args.seed, device=args.device)
+    with closing(sqlite3.connect(dataset.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        raw, = db.execute("SELECT json FROM metadata").fetchone()
+        source = json.loads(raw)
+    result.update(teacher=source["teacher"], act_list=source.get("act_list", "default"),
+                  dataset=str(dataset.resolve()), teacher_ema_steps=source["teacher_ema_steps"],
+                  collection_runtime_sha256=source["runtime_sha256"])
+    if "collection" not in result and "act1_runs" in source:
+        result["collection"] = {key: source[key] for key in ("decisions", "validation", "act_list", "act1_runs",
+                                                           "act1_decisions", "host_errors", "mean_tokens",
+                                                           "p95_tokens", "seconds")}
+    if args.act_list and args.act_list != result["act_list"]:
+        parser.error("--act-list conflicts with the dataset")
+    if not args.collect_only:
+        result.update(device=args.device, layers=args.layers, width=args.width, heads=args.width // 32)
+        fitting = perf_counter()
+        result["epochs"] = fit(dataset, args.output / "student.npz", width=args.width, layers=args.layers,
+                               epochs=args.epochs, batch_size=args.batch_size, seed=args.seed, device=args.device)
+        result["fit_seconds"] = perf_counter() - fitting
+    result["seconds"] = (perf_counter() - started
+                         + (result.get("collection", {}).get("seconds", 0) if args.dataset else 0))
     (args.output / "report.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
 
 
