@@ -22,7 +22,7 @@ SEEDS = [f"TIME1129_EVAL_{i:07d}" for i in range(N)]
 CARD_MIN_OFFERS = 15
 sys.path.insert(0, str(CODE))
 
-from observations import EpisodeTrace, item_name, sample_states, summarize_shop, value_items
+from observations import EpisodeTrace, item_name, sample_states, summarize_encounters, summarize_shop, value_items
 
 
 def write(path, data):
@@ -247,6 +247,7 @@ def summarize(results):
         ),
         smith_upgrades=summarize_smith(choice for trace in traces for choice in trace.smith),
         rest_site=summarize_rest_site([choice for trace in traces for choice in trace.rest_site]),
+        encounters=summarize_encounters(trace for _, trace in results),
         deck_size=dict(overall=deck_size(terminal), act2=deck_size(terminal, 2), act3=deck_size(terminal, 3)),
     )
 
@@ -279,7 +280,7 @@ def main():
     output.mkdir(exist_ok=True)
     write(output / "receipts.json", [row for row, _ in results])
     write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith,
-                                                    rest_site=trace.rest_site)
+                                                    rest_site=trace.rest_site, encounters=trace.encounters)
                                     for row, trace in results})
     write(output / "macro-states.json", samples)
     valuation = value_items(checkpoint, samples, traces, args.workers)

@@ -1,4 +1,4 @@
-"""Shop traces and inventory-only interventions for the frozen EMA panel."""
+"""Decision traces and inventory-only interventions for the frozen EMA panel."""
 
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -10,6 +10,7 @@ from statistics import mean, stdev
 
 PHASES = ("card_reward", "map_select", "shop")
 GOODS = {"cards": "card", "relics": "relic", "potions": "potion"}
+COMBAT_ROOMS = {"Monster", "Elite", "Boss"}
 SAMPLE_N = 256
 
 
@@ -21,12 +22,28 @@ def upgrade_level(card):
     return int(card.get("upgrades", bool(card.get("upgraded"))))
 
 
+def encounter_identity(state, board):
+    context = state["context"]
+    ident = board.get("encounter_id") or state.get("encounter_id") or context.get("encounter_id")
+    name = board.get("encounter_name") or state.get("encounter_name") or context.get("encounter_name")
+    if ident or name:
+        return ident or name, name or item_name({"id": ident})
+    enemies = sorted((enemy["id"], item_name(enemy)) for enemy in board.get("enemies") or ())
+    if enemies:
+        counts = Counter(enemies)
+        return "+".join(ident for ident, _ in enemies), " + ".join(
+            name if count == 1 else f"{name} ×{count}" for (_, name), count in counts.items())
+    return None, None
+
+
 class EpisodeTrace:
     def __init__(self):
         self.rewards = []
         self.smith = []
         self.smith_pending = None
         self.rest_site = []
+        self.encounters = []
+        self.active_encounter = None
         self.cards = {}
         self.relics = {}
         self.samples = {}
@@ -78,6 +95,7 @@ class EpisodeTrace:
 
     def observe(self, state):
         board = state.get("combat_state") or state
+        self.observe_encounter(state, board)
         player = board["player"]
         self.observe_cards(player["deck"], "deck")
         for relic in player.get("relics") or ():
@@ -98,6 +116,33 @@ class EpisodeTrace:
             for pile in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
                 self.observe_cards(board.get(pile), "pile")
             self.observe_cards(board.get("hand"), "hand")
+
+    def observe_encounter(self, state, board):
+        context = state["context"]
+        act, floor, room = (context[key] for key in ("act", "floor", "room_type"))
+        phase = state["decision"]
+        # A combat card selection can precede the first state that exposes enemies.
+        combat = room in COMBAT_ROOMS and (board["decision"] == "combat_play" or phase == "card_select")
+        position = act, floor, room
+        hp = state["player"]["hp"]
+        active = self.active_encounter
+        if active is not None:
+            same_room = position == (active["act"], active["floor"], active["room_type"])
+            if same_room and combat:
+                if active["id"] is None:
+                    active["id"], active["name"] = encounter_identity(state, board)
+                return
+            died = phase == "game_over" and not state["victory"] and same_room
+            # The first post-combat decision carries the host's final observable HP.
+            end_hp = 0 if died else hp
+            if active["id"] is None:
+                active.update(id="UNKNOWN", name="Okänd strid")
+            active.update(end_hp=end_hp, died=died, hp_loss=max(0, active["start_hp"] - end_hp))
+            self.encounters.append(active)
+            self.active_encounter = None
+        if combat:
+            ident, name = encounter_identity(state, board)
+            self.active_encounter = dict(id=ident, name=name, act=act, floor=floor, room_type=room, start_hp=hp)
 
     def observe_shop(self, state):
         from schema10_features import shop_item
@@ -157,6 +202,24 @@ class EpisodeTrace:
         key, priority = rank
         state = deepcopy(dict(view, observed_history=view["observed_history"].export()))
         self.samples[key] = dict(seed=seed, act=key[0], phase=key[1], priority=priority, state=state)
+
+
+def summarize_encounters(traces):
+    grouped = defaultdict(list)
+    for trace in traces:
+        for fight in trace.encounters:
+            grouped[fight["id"], fight["act"], fight["room_type"]].append(fight)
+    rows = []
+    for (ident, act, room), fights in grouped.items():
+        losses = [fight["hp_loss"] for fight in fights]
+        survived = [fight["hp_loss"] for fight in fights if not fight["died"]]
+        deaths = len(fights) - len(survived)
+        rows.append(dict(id=ident, name=fights[0]["name"], act=act, room_type=room, fights=len(fights),
+                         deaths=deaths, death_rate_pct=round(100 * deaths / len(fights), 5),
+                         avg_hp_loss=round(mean(losses), 4),
+                         avg_hp_loss_survived=round(mean(survived), 4) if survived else None,
+                         max_hp_loss=max(losses)))
+    return sorted(rows, key=lambda row: (-row["deaths"], -row["avg_hp_loss"], row["act"], row["id"]))
 
 
 def summarize_shop(traces):
