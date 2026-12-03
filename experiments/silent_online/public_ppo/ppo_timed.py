@@ -11,10 +11,10 @@ from pathlib import Path
 
 from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode
 from ppo_actor import Actor, Episode, EVAL_SEEDS
-from history import PublicHistory
+from encounter_replay import ReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, actor_lanes, boundary_weights, sha
-from rollout import native, manifest, host, root, certified_host
+from rollout import native, manifest, host, root, certified_host, restore_game, snapshot_game
 import numpy as np
 
 TRAIN_SEED = int(seed) if (seed := os.getenv("PUBLIC_TRAIN_SEED")) is not None else None
@@ -36,6 +36,12 @@ def write(path, value):
     tmp.replace(path)
 
 
+def write_episode_receipts(stream, version, receipts):
+    for receipt in receipts:
+        for episode in receipt["episodes"]:
+            stream.write(json.dumps(dict(version=version, **episode)) + "\n")
+
+
 def verify_runtime(root):
     from schema10_features import PATCH_VOCAB
 
@@ -54,11 +60,6 @@ def verify_runtime(root):
         "host": sha(root / host.relative_to(PATCH_RUNTIME)),
         "runtime_sha256": sha(record),
     }
-
-
-def restore(game, fork):
-    game._pending = None
-    game._state = game._game.restore(native.ReplayFork(**fork))
 
 
 def original_fields(obj):
@@ -122,12 +123,12 @@ class TimedActor(Actor):
             item = self.panel[(index // 24 * 6 + lane // 4) % len(self.panel)]
             replay_public(self.games[j], item["fork"])
             ep.source = item["fork"]["specification"]["seed"]
+            ep.observe(self.games[j])
+            self.episodes[j] = ep
         else:
-            self.games[j].reset(seed)
             ep.source = seed
-        ep.observe(self.games[j])
+            self.reset_game(j, ep, split)
         ep.start_floor = ep.floors[0]
-        self.episodes[j] = ep
 
     def finish(self, j, status):
         ep = self.episodes[j]
@@ -141,15 +142,9 @@ class TimedActor(Actor):
             if ep is None:
                 lanes.append(None)
                 continue
-            f = self.games[j]._game.fork()
             lanes.append(
                 dict(
-                    fork=vars(f),
-                    history=self.games[j].observed_history.export(),
-                    macro=self.games[j].macro.snapshot(),
-                    selected=self.games[j].selected,
-                    cursor=self.games[j].cursor,
-                    previous=self.games[j].previous_choice,
+                    **snapshot_game(self.games[j]),
                     ep={**vars(ep), "bosses": list(ep.bosses), "rng": ep.rng.bit_generator.state},
                 )
             )
@@ -159,30 +154,31 @@ class TimedActor(Actor):
         self.ordinal = data["ordinal"].copy()
         for j, lane in enumerate(data["lanes"]):
             if lane:
+                game = self.games[j]
+                d = lane["ep"].copy()
                 try:
-                    restore(self.games[j], lane["fork"])
+                    restore_game(game, lane)
                 except native.NativeError as error:
-                    if restore_budget is None or str(error) != "Replay diverged from expected public state":
-                        raise
-                    ep = lane["ep"]
-                    act = ep["act"]
+                    act = d["act"]
                     seed = lane["fork"]["specification"]["seed"]
-                    detail = f"lane {self.lanes * self.i + j}, seed {seed}, act {act}, floor {ep['floors'][act - 1]}"
-                    if not restore_budget.acquire(block=False):
-                        raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
+                    detail = f"lane {self.lanes * self.i + j}, seed {seed}, act {act}, floor {d['floors'][act - 1]}"
+                    if not d.get("replayed"):
+                        if restore_budget is None or str(error) != "Replay diverged from expected public state":
+                            raise
+                        if not restore_budget.acquire(block=False):
+                            raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
                     print(f"Segment restore failed at {detail}: {error}. Starting a new episode.",
                           file=sys.stderr, flush=True)
                     self.replace(j)
                     continue
-                self.games[j].observed_history = PublicHistory(lane["history"])
-                from macro import MacroMemory
-
-                self.games[j].macro = MacroMemory(self.games[j]._state)
-                self.games[j].macro.restore(lane["macro"])
-                self.games[j].selected = lane["selected"]
-                self.games[j].cursor = lane["cursor"]
-                self.games[j].previous_choice = lane["previous"]
-                d = lane["ep"].copy()
+                if self.replay_pool is None:
+                    d.pop("replay_candidate", None)
+                    d.pop("replay_skip_encounter", None)
+                elif not d.get("replayed") and "replay_candidate" not in d:
+                    # A boundary written before replay was enabled may resume mid-fight.
+                    if game.phase == "combat_play" or game._state.get("in_combat", False):
+                        d["replay_skip_encounter"] = (d["act"], d["floors"][d["act"] - 1])
+                    d["replay_candidate"] = None
                 rng = np.random.default_rng()
                 rng.bit_generator.state = d.pop("rng")
                 ep = Episode(d["seed"], rng)
@@ -198,10 +194,10 @@ class TimedActor(Actor):
         return [game._game.process.pid for game in self.games]
 
 
-def worker(i, folder, pipe, panel, resumed, restore_budget):
+def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool):
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            actor = TimedActor(i, tmp, folder)
+            actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool)
             try:
                 actor.panel = panel
                 if resumed:
@@ -430,7 +426,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
 def run(
     folder, panel_file=None, resume=0, checkpoint_every=128, *,
     warm_start_ema=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
-    previous_runtime=None, rollout_mode=None, bf16=None, learner_device="cuda",
+    previous_runtime=None, rollout_mode=None, bf16=None, learner_device="cuda", replay_args=None,
 ):
     import multiprocessing as mp
     import subprocess
@@ -501,11 +497,15 @@ def run(
         expected_protocol.update(width=width, heads=heads, id_version=ID_VERSION)
         if SCHEMA == 11:
             expected_protocol["layers"] = model.layer_count()
+    protocol = json.loads((folder / "protocol.json").read_text()) if resume else {}
+    saved_replay = protocol.pop("encounter_replay", {})
+    replay = ReplayConfig.resolve(replay_args, saved_replay)
+    metadata = replay.metadata()
     if not resume:
-        write(folder / "protocol.json", expected_protocol)
+        write(folder / "protocol.json", {**expected_protocol, **metadata})
         if warm_start_ema:
             write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
-    protocol = json.loads((folder / "protocol.json").read_text())
+        protocol = expected_protocol.copy()
     protocol.setdefault("act_list", "default")
     migrate = protocol != expected_protocol
     if migrate and not (
@@ -520,6 +520,10 @@ def run(
         raise ValueError("Resume a lagged boundary in overlap or serial-lag mode")
     previous = (resume - 1, pins["previous"]["sha256"]) if pins else None
     with ExitStack() as stack:
+        replay_pool = None
+        if replay.fraction:
+            manager = stack.enter_context(ReplayManager())
+            replay_pool = manager.EncounterPool(replay.pool_size, replay.max_uses)
         log = stack.enter_context((folder / "learner.stderr").open("a"))
         # Keep the GPU fed while the 24 actor lanes contend for CPU time.
         learner_flags = (
@@ -565,13 +569,14 @@ def run(
                 raise RuntimeError("EMA warm start inherited optimizer state")
             write(folder / "initialization.json", initialization)
         pipes = []
-        # A runtime migration still requires every saved lane to pass the digest check.
+        # A runtime migration requires saved fresh runs to pass the digest check.
         restore_budget = mp.BoundedSemaphore(MAX_SEGMENT_RESTORE_FAILURES) if saved and not migrate else None
         for i in range(actor_count):
             parent, child = mp.Pipe()
             w = mp.Process(
                 target=worker,
-                args=(i, folder, child, panel, saved_actors[i] if saved_actors else None, restore_budget),
+                args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
+                      restore_budget, replay, replay_pool),
             )
             w.start()
             child.close()
@@ -622,9 +627,10 @@ def run(
             protected.update(mark - 1 for mark in marks if mark > 0)
         initial = saved["seconds"] if saved else 0
         if migrate:
-            # Recover checks every lane's public observation digest before rebinding the copy.
+            # Wait for lane recovery before rebinding the copy.
             request("snapshot")
-            write(folder / "protocol.json", expected_protocol)
+        if resume and (migrate or saved_replay != metadata.get("encounter_replay", {})):
+            write(folder / "protocol.json", {**expected_protocol, **metadata})
         start = time.monotonic() - initial if wall_started is None else wall_started
         v = resume
         pending = None
@@ -637,9 +643,7 @@ def run(
                 rollout, dispatch = pending or dispatch_rollout(v, previous if lagged and previous else (v, h))
                 receipts = finish_rollout(rollout)
                 barrier = max(receipt["completed"] for receipt in receipts)
-                for receipt in receipts:
-                    for ep in receipt["episodes"]:
-                        episodes.write(json.dumps(dict(version=v, **ep)) + "\n")
+                write_episode_receipts(episodes, v, receipts)
                 stopping = boundary_stop is not None and boundary_stop()
                 diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping)
                 completed = v + 1
@@ -691,7 +695,7 @@ def run(
                     marks.append(v)
                     protected.add(v)
                     boundary = dict(version=v, seconds=time.monotonic() - start, marks=marks,
-                                    actors=regroup_actors(actors, 2))
+                                    actors=regroup_actors(actors, 2), **metadata)
                     if lagged:
                         protected.add(previous[0])
                         boundary["weights"] = dict(
@@ -722,7 +726,7 @@ def run(
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "learner":
+    if sys.argv[1:2] == ["learner"]:
         folder, resume, warm_start, lagged, bf16, device = sys.argv[2:]
         learner(Path(folder), int(resume), Path(warm_start) if warm_start != "-" else None,
                 lagged=lagged == "1", bf16=bf16 == "1", device=device)
@@ -734,7 +738,9 @@ if __name__ == "__main__":
         parser.add_argument("panel", nargs="?", default="-")
         parser.add_argument("resume", nargs="?", type=int, default=0)
         parser.add_argument("--act-list", choices=ACT_LISTS)
+        add_replay_arguments(parser)
         args = parser.parse_args()
         os.environ["PUBLIC_ACT_LIST"] = act_list_mode(args.act_list)
-        run(args.folder.resolve(), Path(args.panel) if args.panel != "-" else None, args.resume)
+        run(args.folder.resolve(), Path(args.panel) if args.panel != "-" else None, args.resume,
+            replay_args=args)
 

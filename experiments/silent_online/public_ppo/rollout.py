@@ -57,6 +57,28 @@ class PrivateSession(native.NativeSession):
     step = borrowed(native.NativeSession.step)
 
 
+def snapshot_game(game):
+    return dict(
+        fork=vars(game._game.fork()),
+        history=game.observed_history.export(),
+        macro=game.macro.snapshot(),
+        selected=game.selected,
+        cursor=game.cursor,
+        previous=game.previous_choice,
+    )
+
+
+def restore_game(game, saved):
+    game._pending = None
+    game._state = game._game.restore(native.ReplayFork(**saved["fork"]))
+    game.observed_history = PublicHistory(saved["history"])
+    game.macro = MacroMemory(game._state)
+    game.macro.restore(saved["macro"])
+    game.selected = saved["selected"]
+    game.cursor = saved["cursor"]
+    game.previous_choice = saved["previous"]
+
+
 class Rollout:
     def __init__(self, path, reference=False, host_path=host, *, act_list=None):
         patched = PATCH_RUNTIME is not None and Path(host_path).resolve() == host

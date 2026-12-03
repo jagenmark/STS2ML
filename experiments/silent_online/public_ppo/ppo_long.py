@@ -16,6 +16,7 @@ from contextlib import contextmanager, closing
 from uuid import uuid4
 
 import psutil
+from encounter_replay import ReplayConfig, add_replay_arguments
 from pipeline_state import ACTORS, boundary_weights
 
 
@@ -182,7 +183,7 @@ def stop_reason(user_stop, elapsed, seconds, segment_elapsed, restart_seconds, m
     return None
 
 
-def segment(args, folder, generation, env, origin, stopped, journal, ram):
+def segment(args, folder, generation, env, origin, stopped, journal, ram, *, replay):
     ident = uuid4().hex
     stop_file = args.output / f"segment-{ident}.stop"
     command = [
@@ -203,7 +204,8 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram):
                 proc.stdin.write(START_COMMAND)
                 proc.stdin.close()
                 root = psutil.Process(proc.pid)
-                record(journal, event="start", segment=ident, generation=generation, pid=proc.pid)
+                record(journal, event="start", segment=ident, generation=generation, pid=proc.pid,
+                       **replay.metadata())
                 while proc.poll() is None:
                     now = time.monotonic()
                     memory = tree_memory(root)
@@ -312,6 +314,7 @@ def supervise_training(args):
         if args.resume_from:
             copy_boundary(args.resume_from, folder, generation)
     protocol = read(folder / "protocol.json") if generation else {}
+    replay = ReplayConfig.resolve(args, protocol.get("encounter_replay"))
     requested_act_list = args.act_list or os.getenv("PUBLIC_ACT_LIST")
     act_list = act_list_mode(protocol.get("act_list", "default") if generation else requested_act_list)
     if generation and requested_act_list not in (None, act_list):
@@ -328,6 +331,7 @@ def supervise_training(args):
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
                PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
                PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads), PUBLIC_ACT_LIST=act_list)
+    env.update(replay.environment())
     if schema == 11:
         from schema11_native import library
 
@@ -364,7 +368,7 @@ def supervise_training(args):
                    schema=schema, layers=layers, width=width, heads=heads, inference=inference,
                    inference_library=inference_library, act_list=act_list,
                    restart_seconds=args.restart_seconds, available_gib=args.available_gib,
-                   private_gib=args.private_gib, runtime=str(args.runtime))
+                   private_gib=args.private_gib, runtime=str(args.runtime), **replay.metadata())
             for attempt in range(args.max_restarts + 1):
                 if stopped() or time.monotonic() - origin >= args.seconds:
                     return
@@ -373,7 +377,8 @@ def supervise_training(args):
                     raise RuntimeError(f"Insufficient system memory to start safely: {memory}")
                 if shutil.disk_usage(args.output).free < 2 * GIB:
                     raise RuntimeError("Less than 2 GiB free for training checkpoints")
-                generation, reason = segment(args, folder, generation, env, origin, stopped, journal, ram)
+                generation, reason = segment(args, folder, generation, env, origin, stopped, journal, ram,
+                                             replay=replay)
                 if generation >= args.generations or reason in {"user", "duration"}:
                     return
                 if not generation:
@@ -409,6 +414,7 @@ def main():
     parser.add_argument("--layers", type=int)
     parser.add_argument("--train-seed", type=int)
     parser.add_argument("--act-list", choices=ACT_LISTS)
+    add_replay_arguments(parser)
     parser.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
     recovery = parser.add_mutually_exclusive_group()
     recovery.add_argument("--resume-from", type=lambda p: Path(p).resolve())

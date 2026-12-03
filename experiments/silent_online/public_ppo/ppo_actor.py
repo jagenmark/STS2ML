@@ -1,7 +1,9 @@
 """CPU actors for the Silent PPO pilot. No teacher labels enter the rollout."""
 
 import os
+from copy import deepcopy
 from importlib import import_module
+from random import Random
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
 from pipeline_state import GenerationFaults, LANES as TOTAL_LANES
@@ -11,7 +13,8 @@ from queue import Empty, SimpleQueue
 from settings import OUTPUT  # configure single-threaded BLAS before importing numpy
 import numpy as np
 from numeric import infer_np
-from rollout import Rollout, native
+from encounter_replay import EncounterPool, ReplayConfig
+from rollout import Rollout, native, restore_game, snapshot_game
 
 LANES = 2
 HORIZON = 128
@@ -84,7 +87,7 @@ class Episode:
         return (self.floors[act - 1] - old, advance, int(self.won), int(terminal and not victory))
 
     def receipt(self, status):
-        return dict(
+        result = dict(
             seed=self.seed,
             status=status,
             steps=self.steps,
@@ -98,12 +101,20 @@ class Episode:
             a2=self.act >= 3,
             win=bool(self.won),
         )
+        if self.replayed:
+            result.update(replayed=True, replay_act=self.replay_act, replay_floor=self.replay_floor,
+                          source=self.source)
+        return result
+
+    replayed = False
+    replay_candidate = None
+    replay_skip_encounter = None
 
 
 class Actor:
     lanes = LANES
 
-    def __init__(self, actor, work, folder):
+    def __init__(self, actor, work, folder, *, replay=None, replay_pool=None):
         self.i = actor
         self.work = Path(work)
         self.folder = folder
@@ -113,6 +124,11 @@ class Actor:
         self.ordinal = [0] * self.lanes
         self.pool = ThreadPoolExecutor(self.lanes)
         self.receipts = []
+        self.replay = ReplayConfig.resolve() if replay is None else replay
+        self.replay_pool = None
+        if self.replay.fraction:
+            self.replay_pool = (replay_pool if replay_pool is not None else
+                                EncounterPool(self.replay.pool_size, self.replay.max_uses))
         for j in range(self.lanes):
             self.replace(j)
 
@@ -128,10 +144,68 @@ class Actor:
         rng = np.random.default_rng(
             np.random.SeedSequence([1129, 1 if split == "TRAIN" else 2, index])
         )
-        self.games[j].reset(seed)
         ep = Episode(seed, rng)
+        self.reset_game(j, ep, split)
+
+    def reset_game(self, j, ep, split):
+        if split == "TRAIN" and self.replay_pool is not None and self.start_replay(j, ep):
+            return
+        self.games[j].reset(ep.seed)
         ep.observe(self.games[j])
         self.episodes[j] = ep
+        if split == "TRAIN" and self.replay_pool is not None:
+            ep.replay_candidate = None
+            self.observe_encounter(self.games[j], ep)
+
+    def start_replay(self, j, ep):
+        rng = Random(ep.seed)
+        if rng.random() >= self.replay.fraction:
+            return False
+        snapshot = self.replay_pool.take(rng.random())
+        if snapshot is None:
+            return False
+        try:
+            restore_game(self.games[j], snapshot["game"])
+        except native.NativeError:
+            # The native restore may have closed the game or left it partially reset.
+            self.replace(j)
+            return False
+        # Keep the new lane seed and step counter for learner bookkeeping.
+        ep.source = snapshot["game"]["fork"]["specification"]["seed"]
+        ep.act = ep.replay_act = snapshot["act"]
+        ep.replay_floor = snapshot["floor"]
+        ep.floors = snapshot["floors"]
+        ep.act1_name = snapshot["act1_name"]
+        ep.bosses = set(map(tuple, snapshot["bosses"]))
+        ep.replayed = True
+        self.episodes[j] = ep
+        return True
+
+    def observe_encounter(self, game, ep, *, terminal=False, died=False):
+        if ep.replayed or getattr(ep, "source", ep.seed) != ep.seed:
+            return
+        state = game._state
+        act, floor = ep.act, ep.floors[ep.act - 1]
+        in_combat = not terminal and (game.phase == "combat_play" or state.get("in_combat", False))
+        encounter = (act, floor) if in_combat else None
+        snapshot = ep.replay_candidate
+        if snapshot is not None and encounter != (snapshot["act"], snapshot["floor"]):
+            lost_hp = snapshot["start_hp"] - state["player"]["hp"]
+            if snapshot["act"] >= self.replay.min_act and (
+                (died and self.replay.on_death) or lost_hp >= self.replay.min_hp_loss
+            ):
+                self.replay_pool.add(snapshot)
+            ep.replay_candidate = snapshot = None
+        if ep.replay_skip_encounter is not None:
+            if tuple(ep.replay_skip_encounter) == encounter:
+                return
+            ep.replay_skip_encounter = None
+        if snapshot is None and game.phase == "combat_play" and act >= self.replay.min_act:
+            ep.replay_candidate = dict(
+                game=deepcopy(snapshot_game(game)), start_hp=state["player"]["hp"],
+                act=act, floor=floor, floors=ep.floors.copy(),
+                act1_name=ep.act1_name, bosses=list(ep.bosses),
+            )
 
     def finish(self, j, status):
         receipt = self.episodes[j].receipt(status)
@@ -157,6 +231,7 @@ class Actor:
 
         def collect_lane(j):
             prepared = None
+            replay_enabled = self.replay_pool is not None
             while len(records[j]) < HORIZON:
                 if self.episodes[j] is None:
                     lane = self.lanes * self.i + j
@@ -220,6 +295,8 @@ class Actor:
                     continue
                 ep.steps += 1
                 components = ep.observe(self.games[j])
+                if replay_enabled:
+                    self.observe_encounter(self.games[j], ep, terminal=terminal, died=bool(components[3]))
                 if rs and not rs[-1]["cut"]:
                     rs[-1].update(bootstrap)
                 reward = float(np.dot(components, [0.1, 1.0, 5.0, -1.0]))
