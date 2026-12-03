@@ -21,8 +21,8 @@ certified_host = Path(manifest["native_host"])
 root = next(p.parent for p in certified_host.parents if p.name == "artifacts")
 PATCH_ASSEMBLY = "0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4"
 if PATCH_RUNTIME:
-    if numeric.SCHEMA != 10:
-        raise ValueError("The v0.114.0 runtime requires schema 10")
+    if numeric.SCHEMA < 10:
+        raise ValueError("The v0.114.0 runtime requires schema 10 or later")
     host = PATCH_RUNTIME / "src/Sts2Headless/bin/Curriculum/net9.0/Sts2Headless.dll"
     patch_root = PATCH_RUNTIME / "client"
 else:
@@ -88,7 +88,7 @@ class Rollout:
         self._state = self._game.reset(seed)
         self.macro = MacroMemory(self._state)
 
-    def features(self, *, include_teacher=True, share_history=False):
+    def features(self, *, include_teacher=True, share_history=False, schema10_pair=False):
         g = self._game
         if self._state is None or g.closed:
             raise ValueError("A live reset observation is required")
@@ -99,7 +99,7 @@ class Rollout:
             ]
         view = dict(self._state)
         if self.phase == "map_select":
-            if numeric.SCHEMA == 10:
+            if numeric.SCHEMA >= 10:
                 layout = self.public_map_layout()
                 view["map_rows"], view["map_boss"] = layout["rows"], layout["boss"]
             else:
@@ -119,9 +119,14 @@ class Rollout:
                 view["subset_progress"] = dict(selected=self.selected, cursor=self.cursor)
         token = object()
         self._pending = (token, legal)
-        return token, self._encode(
+        row = self._encode(
             view, legal, include_teacher=include_teacher, share_history=share_history, canonical=True
         )
+        if schema10_pair:
+            if numeric.SCHEMA != 11:
+                raise ValueError("Paired encoding requires schema 11")
+            return token, row, self._encode(schema10_view(view), legal, canonical=True, schema=10)
+        return token, row
 
     def public_map_layout(self):
         layout = self._game._request({"cmd": "get_map"})
@@ -154,6 +159,8 @@ class Rollout:
         self.cursor = 0
         self.selected = []
         self.previous_choice = json.loads(candidate(self._public_input, action))
+        if numeric.SCHEMA == 11 and action.kind == "choose_option" and "event_id" in self._public_input:
+            self.previous_choice[2]["event_id"] = self._public_input["event_id"]
         self._state = self._game.step(action)
         self.observed_history.observe(self._public_input, action.command())
         self.macro.observe(self._public_input, action, self._state)
@@ -184,6 +191,18 @@ class Rollout:
 class SubsetStep:
     kind: str
     args: dict
+
+
+def schema10_view(state):
+    if state["decision"] != "card_select":
+        return state
+    added_fields = {"upgrades", "max_upgrades", "costs_x", "star_cost", "stars_x",
+                    "exhaust_on_next_play", "retain_this_turn", "sly_this_turn",
+                    "enchantment_state", "affliction_state"}
+    projected = dict(state, cards=[{k: v for k, v in card.items() if k not in added_fields}
+                                   for card in state["cards"]])
+    projected.pop("card_selection", None)
+    return projected
 
 
 def legal_view(session, state, selected, cursor):

@@ -1,6 +1,7 @@
 """CPU actors for the Silent PPO pilot. No teacher labels enter the rollout."""
 
 import os
+from importlib import import_module
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
 from pipeline_state import GenerationFaults
@@ -24,11 +25,11 @@ def evaluation_weights(path, mode):
     with np.load(path) as checkpoint:
         if mode == "raw":
             return {key: checkpoint[key] for key in checkpoint.files if not key.startswith("ema__")}
-        if mode != "ema" or int(checkpoint.get("schema", 0)) != 10 or "ema_steps" not in checkpoint:
-            raise ValueError("EMA evaluation requires a schema 10 checkpoint with EMA weights")
-        from schema10_model import DEFAULT_LAYERS, shapes
-
-        parameters = shapes(int(checkpoint["width"]), int(checkpoint.get("layers", DEFAULT_LAYERS)))
+        schema = int(checkpoint.get("schema", 0))
+        if mode != "ema" or schema not in (10, 11) or "ema_steps" not in checkpoint:
+            raise ValueError("EMA evaluation requires a schema 10 or 11 checkpoint with EMA weights")
+        model = import_module(f"schema{schema}_model")
+        parameters = model.shapes(int(checkpoint["width"]), int(checkpoint.get("layers", model.DEFAULT_LAYERS)))
         result = {key: checkpoint[key] for key in checkpoint.files
                   if key not in parameters and not key.startswith("ema__")}
         for name, shape in parameters.items():
@@ -173,9 +174,9 @@ class Actor:
                     )
                     prepared = None
                     action, prob, value, macro_value = request(j, row)
-                    extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA == 10 else {}
+                    extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA >= 10 else {}
                     bootstrap = {"next_v": value}
-                    if SCHEMA == 10:
+                    if SCHEMA >= 10:
                         bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
                     cmd, digest = self.games[j].step(ticket, action)
                     if self.games[j].phase == "card_select":
@@ -194,7 +195,7 @@ class Actor:
                         previous = rs[-1]
                         if bootstrap is None:
                             bootstrap = {"next_v": previous["value"]}
-                            if SCHEMA == 10:
+                            if SCHEMA >= 10:
                                 bootstrap.update(next_combat=previous["combat"],
                                                  next_macro_v=previous["macro_v"])
                         previous.update(cut=True, **bootstrap)
@@ -232,13 +233,13 @@ class Actor:
                 )
                 rs.append(rec)
                 if terminal:
-                    if SCHEMA == 10:
+                    if SCHEMA >= 10:
                         rec.update(next_combat=False, next_macro_v=0.0)
                     self.finish(j, "terminal")
                 elif last is not None:
                     next_v, next_macro_v = request(j, last, bootstrap=True)
                     rec.update(cut=True, next_v=next_v)
-                    if SCHEMA == 10:
+                    if SCHEMA >= 10:
                         rec.update(next_combat=bool(last[0][0]), next_macro_v=next_macro_v)
                     if ep.steps == MAX_EPISODE:
                         prepared = None
@@ -256,7 +257,7 @@ class Actor:
         try:
             while remaining:
                 requests = [ready.get()]
-                if SCHEMA == 10:
+                if SCHEMA >= 10:
                     try:
                         requests.append(ready.get_nowait())
                     except Empty:
@@ -266,10 +267,10 @@ class Actor:
                 if pending:
                     self.inference_batches[len(pending) - 1] += 1
                     result = infer_np(w, [row for _, row, _ in pending], with_value=True,
-                                      paired_value=not pending[0][2], all_values=SCHEMA == 10, borrow=True)
+                                      paired_value=not pending[0][2], all_values=SCHEMA >= 10, borrow=True)
                     for k, (j, row, bootstrap) in enumerate(pending):
                         value = float(result[1][k])
-                        macro_value = float(result[2][k]) if SCHEMA == 10 else None
+                        macro_value = float(result[2][k]) if SCHEMA >= 10 else None
                         if bootstrap:
                             responses[j].put((value, macro_value))
                         else:
@@ -316,7 +317,7 @@ class Actor:
                     "episode_step",
                     "command",
                     "digest",
-                    *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA == 10 else ()),
+                    *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),
                 )
             },
         )

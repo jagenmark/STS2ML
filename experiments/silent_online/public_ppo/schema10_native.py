@@ -30,47 +30,51 @@ class Row(C.Structure):
 
 @lru_cache(maxsize=1)
 def library():
-    mode = os.getenv("PUBLIC_SCHEMA10_INFERENCE", "auto")
+    return open_library(10)
+
+
+def open_library(schema, path=None):
+    mode = os.getenv(f"PUBLIC_SCHEMA{schema}_INFERENCE", "auto")
     if mode == "numpy":
         return None
     if mode not in ("auto", "native"):
-        raise ValueError(f"Unknown schema 10 inference backend {mode!r}")
-    path = Path(__file__).with_name("schema10_actor.dll")
+        raise ValueError(f"Unknown schema {schema} inference backend {mode!r}")
+    path = Path(path).resolve() if path is not None else Path(__file__).with_name(f"schema{schema}_actor.dll")
     if not path.is_file() and mode == "auto":
         return None
     dll = C.CDLL(str(path))
-    dll.schema10_init.argtypes = []
-    dll.schema10_init.restype = None
-    dll.schema10_blas_config.argtypes = []
-    dll.schema10_blas_config.restype = C.c_char_p
-    dll.schema10_create.argtypes = [C.c_int] * 6
-    dll.schema10_create.restype = C.c_void_p
-    dll.schema10_destroy.argtypes = [C.c_void_p]
-    dll.schema10_destroy.restype = None
-    dll.schema10_reset_embeddings.argtypes = [C.c_void_p]
-    dll.schema10_reset_embeddings.restype = None
-    dll.schema10_forward.argtypes = [
-        C.c_void_p, C.POINTER(C.c_void_p), C.POINTER(Row), C.c_int,
-        C.c_void_p, C.c_int, C.c_void_p, C.c_void_p, C.c_int,
-    ]
-    dll.schema10_forward.restype = C.c_int
-    dll.schema10_init()
+    signatures = {
+        "init": ([], None), "blas_config": ([], C.c_char_p),
+        "create": ([C.c_int] * 6, C.c_void_p), "destroy": ([C.c_void_p], None),
+        "reset_embeddings": ([C.c_void_p], None),
+        "forward": ([C.c_void_p, C.POINTER(C.c_void_p), C.POINTER(Row), C.c_int,
+                     C.c_void_p, C.c_int, C.c_void_p, C.c_void_p, C.c_int], C.c_int),
+    }
+    for name, (arguments, result) in signatures.items():
+        function = getattr(dll, f"schema{schema}_{name}")
+        function.argtypes, function.restype = arguments, result
+    getattr(dll, f"schema{schema}_init")()
     return dll
 
 
 class NativeForward:
+    schema = 10
+    fields = FIELDS
+    base = BASE
+
     def __init__(self, dll, configuration, expected):
         width, heads, layers = configuration
-        self.forward = dll.schema10_forward
-        self.reset_embeddings = dll.schema10_reset_embeddings
-        self.handle = dll.schema10_create(width, heads, layers, FIELDS,
-                                          expected["role"][0], expected["identity"][0])
+        prefix = f"schema{self.schema}_"
+        self.forward = getattr(dll, prefix + "forward")
+        self.reset_embeddings = getattr(dll, prefix + "reset_embeddings")
+        self.handle = getattr(dll, prefix + "create")(
+            width, heads, layers, self.fields, expected["role"][0], expected["identity"][0])
         if not self.handle:
-            raise MemoryError("Could not allocate schema 10 actor workspace")
-        finalize(self, dll.schema10_destroy, self.handle)
+            raise MemoryError(f"Could not allocate schema {self.schema} actor workspace")
+        finalize(self, getattr(dll, prefix + "destroy"), self.handle)
         self.configuration = configuration
         self.weights = None
-        self.names = BASE + tuple(f"{name}{i}" for i in range(layers) for name in LAYER)
+        self.names = self.base + tuple(f"{name}{i}" for i in range(layers) for name in LAYER)
         self.pointers = (C.c_void_p * len(self.names))()
         self.rows = (Row * 2)()
         self.row_views = tuple(self.rows)
@@ -95,7 +99,7 @@ class NativeForward:
         self.arrays = tuple(np.asarray(weights[name], dtype=np.float32, order="C") for name in self.names)
         for i, (name, tensor) in enumerate(zip(self.names, self.arrays, strict=True)):
             if tensor.shape != expected[name]:
-                raise ValueError(f"Invalid schema 10 actor tensor {name}")
+                raise ValueError(f"Invalid schema {self.schema} actor tensor {name}")
             self.pointers[i] = tensor.ctypes.data
         self.reset_embeddings(self.handle)
         self.weights = weights
@@ -107,7 +111,7 @@ class NativeForward:
         for i, (board, choices, prior, *_) in enumerate(rows):
             if not (isinstance(prior, np.ndarray) and prior.dtype == np.float32
                     and prior.shape == (len(choices),) and prior.flags.c_contiguous):
-                raise ValueError("Invalid packed schema 10 prior")
+                raise ValueError(f"Invalid packed schema {self.schema} prior")
             row, docs, lengths = self.row_views[i], self.docs[i], self.lengths[i]
             row.board = board
             row.board_bytes = len(board)
@@ -122,9 +126,9 @@ class NativeForward:
             self.capacity, self.value_address, self.macro_address, borrow,
         )
         if error == 1:
-            raise ValueError("Invalid packed schema 10 actor row")
+            raise ValueError(f"Invalid packed schema {self.schema} actor row")
         if error:
-            raise MemoryError("Could not grow schema 10 actor workspace")
+            raise MemoryError(f"Could not grow schema {self.schema} actor workspace")
         logits = self.logits[:batch, :count]
         if not borrow:
             logits = logits.copy()

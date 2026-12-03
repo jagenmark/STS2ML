@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from functools import cache
 from itertools import islice
+from importlib import import_module
 
 import numpy as np
 import torch
@@ -51,7 +52,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
             "episode_step",
             "parts",
         )
-        if SCHEMA == 10:
+        if SCHEMA >= 10:
             keys += ("combat", "macro_v", "next_combat", "next_macro_v")
         arr = {k: data[k] for k in keys}
         off = data["offsets"]
@@ -84,7 +85,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         assert np.array_equal(arr["seed"][linked], arr["seed"][following])
         assert np.array_equal(arr["episode_step"][linked] + 1, arr["episode_step"][following])
         assert np.all(abs(arr["next_v"][linked] - arr["value"][following]) < 1e-6)
-        if SCHEMA == 10:
+        if SCHEMA >= 10:
             assert np.array_equal(arr["next_combat"][linked], arr["combat"][following])
             assert np.all(abs(arr["next_macro_v"][linked] - arr["macro_v"][following]) < 1e-6)
         rows.extend((state, a[start:end], p[start:end])
@@ -92,7 +93,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         for i in range(0, count, HORIZON):
             sl = slice(i, i + HORIZON)
             params = [arr[k][sl] for k in ("value", "next_v", "done", "cut")]
-            if SCHEMA == 10:
+            if SCHEMA >= 10:
                 from schema10_credit import split_advantages
 
                 params.extend(arr[k][sl] for k in ("combat", "next_combat", "macro_v", "next_macro_v"))
@@ -108,7 +109,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
                     ablated.extend(advantages(np.zeros(HORIZON), *params))
         arrays.append(arr)
     arr = {k: np.concatenate([s[k] for s in arrays]) for k in arrays[0]}
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         arr["macro_target"] = np.asarray(macro_targets)
     return rows, arr, np.asarray(advs), np.asarray(ablated) if diagnostics else None
 
@@ -121,10 +122,9 @@ class DeviceCollator:
         def tensor(x):
             return torch.as_tensor(x, device="cuda")
 
-        if SCHEMA == 10:
-            from schema10_features import collate
-
-            return tuple(map(tensor, collate(rows)))
+        if SCHEMA >= 10:
+            features = import_module(f"schema{SCHEMA}_features")
+            return tuple(map(tensor, features.collate(rows)))
         if SCHEMA >= 8:
             from entity import layout
 
@@ -259,16 +259,13 @@ class GenerationBatch10:
     """Decode each shard once and collate only the records selected for a minibatch."""
 
     def __init__(self, rows, device="cuda", *, packed_attention=False):
-        from schema10_features import decoded_rows
-
-        self.rows = list(decoded_rows(rows))
+        self.features = import_module(f"schema{SCHEMA}_features")
+        self.rows = list(self.features.decoded_rows(rows))
         self.device = torch.device(device)
         self.packed_attention = packed_attention
 
     def collate(self, ix):
-        from schema10_features import collate
-
-        arrays = collate([self.rows[i] for i in ix], decoded=True)
+        arrays = self.features.collate([self.rows[i] for i in ix], decoded=True)
         if self.packed_attention:
             board_mask = arrays[4]
             offsets = np.empty(len(board_mask) + 1, dtype=np.int32)
@@ -330,7 +327,7 @@ def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
     def gradient(ad):
         return torch.autograd.grad(
             -(lp * tensor(norm(ad)[ix])).mean(),
-            net.policy_in if SCHEMA == 10 else net.action, retain_graph=True,
+            net.policy_in if SCHEMA >= 10 else net.action, retain_graph=True,
         )[0]
 
     g = gradient(adv)
@@ -349,19 +346,19 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     next_seen = copy(seen)
     next_seen.last = seen.last.copy()
     rows, a, adv, no_reward = prepare(prefetched, gen, next_seen, diagnostics=diagnostics, rollout=rollout)
-    target = adv + a["value"].astype(np.float32, copy=False) if SCHEMA == 10 else adv + a["value"]
+    target = adv + a["value"].astype(np.float32, copy=False) if SCHEMA >= 10 else adv + a["value"]
     device = next(net.parameters()).device
-    gpu_batch = SCHEMA == 10 and device.type == "cuda"
+    gpu_batch = SCHEMA >= 10 and device.type == "cuda"
 
     def norm(x):
-        if SCHEMA == 10:
+        if SCHEMA >= 10:
             return standardize(x, a["combat"])
         return (x - x.mean()) / (x.std() + 1e-8)
 
     def tensor(x):
         return torch.as_tensor(x, device=device)
 
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         from schema10_credit import entropy_weights, standardize
 
         combat = tensor(a["combat"])
@@ -374,7 +371,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     returns = tensor(target).float()
 
     collate = DeviceCollator()
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         packed_attention = (
             gpu_batch and torch.version.hip is not None and torch.backends.cuda.mem_efficient_sdp_enabled()
             and not bf16 and net.width // net.heads == 32
@@ -389,18 +386,18 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             ix_gpu = tensor(ix) if SCHEMA >= 9 else ix
         if inputs is None:
             inputs = batch.select(ix) if batch else collate([rows[i] for i in ix])
-        if SCHEMA == 10:
+        if SCHEMA >= 10:
             logits, value, macro_value = model(*inputs, all_values=True, bf16=mixed)
         else:
             logits, value = net(*inputs, segment_offsets=True) if SCHEMA == 9 else net(*inputs)
         lp = logits.log_softmax(-1)
         result = lp.gather(1, actions[ix_gpu, None]).squeeze(1), value, -(lp.exp() * lp).sum(-1)
-        return (*result, macro_value) if SCHEMA == 10 else result
+        return (*result, macro_value) if SCHEMA >= 10 else result
 
     inspection_batches = []
 
     def inspect(model=net):
-        outputs = (0, 1, 3) if SCHEMA == 10 else (0, 1)
+        outputs = (0, 1, 3) if SCHEMA >= 10 else (0, 1)
         with torch.no_grad():
             partitions = np.array_split(np.arange(len(rows)), len(rows) // 256 if gpu_batch else 24)
             if gpu_batch and not inspection_batches:
@@ -444,7 +441,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 ratio = (logp - old[ix_gpu]).exp()
                 ad = advantage[ix_gpu]
                 obj = torch.minimum(ratio * ad, ratio.clamp(0.8, 1.2) * ad)
-                if SCHEMA == 10:
+                if SCHEMA >= 10:
                     is_combat = combat[ix_gpu]
                     auxiliary = ((result[3] - macro_target[ix_gpu]).square() * is_combat).mean()
                     loss = (
@@ -467,7 +464,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     if not np.isfinite(grad_value):
                         raise RuntimeError("nonfinite gradient norm")
                 opt.step()
-                if SCHEMA == 10:
+                if SCHEMA >= 10:
                     ema.update()
                     minibatch_metrics.append(torch.stack((
                         loss.detach(), grad.detach(), auxiliary.detach(), (ent.detach() * is_combat).sum(),
@@ -489,7 +486,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             policy_logp_change_rms=float(np.mean(delta**2) ** 0.5),
             advantage_logp_covariance=float(np.mean((adv[multi] - adv[multi].mean()) * delta[multi])),
         )
-        if SCHEMA == 10 and rollout:
+        if SCHEMA >= 10 and rollout:
             for name, mask in (("combat", a["combat"]), ("macro", ~a["combat"])):
                 change = delta[mask]
                 extra[f"{name}_approximate_kl"] = float(np.mean(np.expm1(change) - change)) if len(change) else None
@@ -513,7 +510,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         result["value_mse_before"] = float(np.mean((before_v - target) ** 2))
     if rollout:
         result.update(rollout_id=gen, behavior_version=rollout.behavior_version, behavior_sha=rollout.behavior_sha)
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         combat_count = int(a["combat"].sum())
         macro_count = len(rows) - combat_count
         measured = torch.stack(minibatch_metrics).cpu().numpy()
@@ -542,7 +539,7 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
     off_value = np.abs(before_v - a["value"]) > 1e-4
     flagged = off_policy | (off_value if overnight else False)
     if (
-        SCHEMA != 10
+        SCHEMA < 10
         and flagged.any()
         and logp_error <= limit
         and value_error <= (limit if overnight else 1e-4)
@@ -562,7 +559,7 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
             if abs(logp - a["logp"][i]) > 1e-5 or abs(float(value[0]) - a["value"][i]) > 1e-5:
                 raise ValueError(("CPU behavior mismatch", i, logp, value[0]))
         verified_cpu = int(flagged.sum())
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         macro_error = float(np.max(np.abs(before_macro[0] - a["macro_v"])))
         if max(logp_error, value_error, macro_error) >= 1e-4:
             raise ValueError((logp_error, value_error, macro_error))
@@ -573,7 +570,7 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
         behavior_cpu_rechecked=verified_cpu,
         behavior_value_max_error=value_error,
     )
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         result["behavior_macro_value_max_error"] = macro_error
     return result
 
@@ -584,11 +581,10 @@ def save(net, folder, gen, *, ema=None):
         np.savez(path, **weights(net))
     else:
         temp = path.with_suffix(".tmp.npz")
-        if SCHEMA == 10 and next(net.parameters()).is_cuda:
-            from schema10_model import metadata
-
+        if SCHEMA >= 10 and next(net.parameters()).is_cuda:
+            model = import_module(f"schema{SCHEMA}_model")
             raw, shadow = ema.export_pair(net)
-            np.savez(temp, schema=np.array(SCHEMA), **raw, **metadata(net.width, net.heads, net.layers), **shadow)
+            np.savez(temp, schema=np.array(SCHEMA), **raw, **model.metadata(net.width, net.heads, net.layers), **shadow)
         else:
             np.savez(temp, **weights(net), **ema.export())
         temp.replace(path)

@@ -1,3 +1,5 @@
+from importlib import import_module
+
 import numpy as np
 import torch
 from numeric import SCHEMA, CHUNK, WIDTH
@@ -94,7 +96,11 @@ class Net(torch.nn.Module):
         return logits, ctx @ self.value + self.value_bias
 
 
-if SCHEMA == 10:
+if SCHEMA == 11:
+    from schema11_torch import Net11
+
+    Net = Net11
+elif SCHEMA == 10:
     from schema10_torch import Net10
 
     Net = Net10
@@ -104,22 +110,22 @@ def weights(net):
     result = dict(
         schema=np.array(SCHEMA), **{k: p.detach().cpu().numpy() for k, p in net.named_parameters()}
     )
-    if SCHEMA == 10:
-        from schema10_model import metadata
-
-        result.update(metadata(net.width, net.heads, net.layers))
+    if SCHEMA >= 10:
+        model = import_module(f"schema{SCHEMA}_model")
+        result.update(model.metadata(net.width, net.heads, net.layers))
     return result
 
 
 def load(net, w):
     if int(w.get("schema", 0)) != SCHEMA:
         raise ValueError("Legacy checkpoint requires the frozen v1 actor")
-    if SCHEMA == 10:
-        from schema10_model import DEFAULT_LAYERS, checkpoint_configuration
-
-        if (checkpoint_configuration(w) != (net.width, net.heads)
-                or int(w.get("layers", DEFAULT_LAYERS)) != net.layers):
-            raise ValueError("Incompatible schema 10 architecture")
+    if SCHEMA >= 10:
+        model = import_module(f"schema{SCHEMA}_model")
+        if (model.checkpoint_configuration(w) != (net.width, net.heads)
+                or int(w.get("layers", model.DEFAULT_LAYERS)) != net.layers):
+            raise ValueError(f"Incompatible schema {SCHEMA} architecture")
+        if SCHEMA == 11:
+            w = model.load_weights(w)
         net.load_state_dict({k: torch.from_numpy(w[k]) for k in net.state_dict()})
     else:
         net.load_state_dict({k: torch.from_numpy(w[k]) for k in w if k != "schema"})

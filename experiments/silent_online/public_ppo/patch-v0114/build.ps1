@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Output,
-    [string]$GameRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2'
+    [string]$GameRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2',
+    [switch]$Schema11
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
@@ -46,6 +47,11 @@ git -C $runtime apply (Join-Path $PSScriptRoot 'headless-speed.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 headless speed changes' }
 git -C $runtime apply (Join-Path $PSScriptRoot 'headless-late-acts.patch')
 if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 late-act fixes' }
+if ($Schema11) {
+    git -C $runtime apply (Join-Path $PSScriptRoot 'headless-schema11.patch')
+    if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 observation changes' }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Schema11Selection.cs') -Destination $hostSource
+}
 
 $lib = Join-Path $runtime 'lib'
 New-Item -ItemType Directory -Path $lib | Out-Null
@@ -76,5 +82,7 @@ Get-ChildItem -File $lib, "$runtime/localization_eng", "$runtime/localization_zh
         $relative = [IO.Path]::GetRelativePath($runtime, $_.FullName).Replace('\', '/')
         $files[$relative] = (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()
     }
-[ordered]@{ patch=$release.version; commit=$release.commit; files=$files } |
+$manifest = [ordered]@{ patch=$release.version; commit=$release.commit; files=$files }
+if ($Schema11) { $manifest['observation_schema'] = 11 }
+$manifest |
     ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$runtime/runtime.json"

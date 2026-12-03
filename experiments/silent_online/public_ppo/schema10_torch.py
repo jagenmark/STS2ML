@@ -39,8 +39,11 @@ class PackedAttention(torch.autograd.Function):
 
 class Net10(torch.nn.Module):
     def __init__(self, width=None, heads=None, *, layers=DEFAULT_LAYERS):
+        self._initialize(*configuration(width, heads), layers, shapes)
+
+    def _initialize(self, width, heads, layers, shapes):
         super().__init__()
-        self.width, self.heads = configuration(width, heads)
+        self.width, self.heads = width, heads
         self.layers = layers
         for key, shape in shapes(self.width, layers).items():
             if "_scale" in key:
@@ -51,8 +54,11 @@ class Net10(torch.nn.Module):
                 weights = torch.randn(shape) * 0.08
             self.register_parameter(key, torch.nn.Parameter(weights))
 
+    def board_tokens(self, embedded, groups, pool, plan):
+        return pool(embedded, groups)
+
     def forward(self, bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
-                valid, combat, prior, board_offsets=None, *, all_values=False, bf16=False):
+                valid, combat, prior, board_offsets=None, *, all_values=False, bf16=False, board_plan=()):
         packed = board_offsets is not None
         dense = bf16_matmul if bf16 else matmul
 
@@ -65,7 +71,7 @@ class Net10(torch.nn.Module):
             sums = torch.segment_reduce(h, "sum", offsets=segments)
             return root + (sums - root) / (segments.diff() - 1).clamp_min(1)[:, None]
 
-        tokens = pool(embed(bi, bf), bg)
+        tokens = self.board_tokens(embed(bi, bf), bg, pool, board_plan)
         if not packed:
             tokens = tokens[b_index]
         width, heads = self.width, self.heads

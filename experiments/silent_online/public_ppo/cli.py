@@ -13,9 +13,10 @@ def main():
     parser.add_argument("--generations", type=int, default=32)
     parser.add_argument("--resume", type=int, default=0)
     parser.add_argument("--eval-seeds", type=int, default=192)
-    parser.add_argument("--schema", type=int, choices=(7, 8, 9, 10))
+    parser.add_argument("--schema", type=int, choices=(7, 8, 9, 10, 11))
     parser.add_argument("--width", type=int)
     parser.add_argument("--heads", type=int)
+    parser.add_argument("--layers", type=int)
     parser.add_argument("--evaluate", type=Path)
     parser.add_argument("--eval-weights", choices=("raw", "ema"), default="raw")
     parser.add_argument("--eval-workers", type=int, default=1)
@@ -31,7 +32,7 @@ def main():
     if args.legacy_schema and not args.evaluate:
         parser.error("--legacy-schema requires --evaluate")
     if args.eval_weights == "ema" and (not args.evaluate or args.legacy_schema):
-        parser.error("--eval-weights ema requires a schema 10 checkpoint")
+        parser.error("--eval-weights ema requires a schema 10 or 11 checkpoint")
     if not 1 <= args.eval_workers <= 12 or (args.eval_workers != 1 and not args.evaluate):
         parser.error("--eval-workers requires --evaluate and must be between 1 and 12")
     if args.legacy_schema and args.eval_workers != 1:
@@ -58,28 +59,30 @@ def main():
     os.environ["PUBLIC_EVAL_SEEDS"] = str(args.eval_seeds)
     if args.schema is not None:
         os.environ["PUBLIC_MODEL_SCHEMA"] = str(args.schema)
-    for key in ("width", "heads"):
+    for key in ("width", "heads", "layers"):
         if (value := getattr(args, key)) is not None:
             os.environ[f"PUBLIC_MODEL_{key.upper()}"] = str(value)
     if (args.evaluate and not args.legacy_schema) or args.resume or args.warm_start_ema:
         import numpy as np
         with np.load(args.warm_start_ema or args.evaluate or args.output / f"v{args.resume:03d}.npz") as w:
             version = int(w.get("schema", 0))
-            if version == 10:
-                for key in ("width", "heads"):
+            if version in (10, 11):
+                for key in (("width", "heads", "layers") if version == 11 else ("width", "heads")):
                     written = int(w[key])
                     if getattr(args, key) not in (None, written):
                         parser.error(f"--{key} does not match the checkpoint")
                     os.environ[f"PUBLIC_MODEL_{key.upper()}"] = str(written)
-        if version not in (7, 8, 9, 10):
+        if version not in (7, 8, 9, 10, 11):
             parser.error("Unknown checkpoint schema")
-        if args.warm_start_ema and version != 10:
-            parser.error("--warm-start-ema requires a schema 10 checkpoint")
+        if args.warm_start_ema and version not in (10, 11):
+            parser.error("--warm-start-ema requires a schema 10 or 11 checkpoint")
         if args.schema not in (None, version):
             parser.error("--schema does not match the checkpoint")
         os.environ["PUBLIC_MODEL_SCHEMA"] = str(version)
-    if (args.width is not None or args.heads is not None) and os.getenv("PUBLIC_MODEL_SCHEMA", "9") != "10":
-        parser.error("--width and --heads require schema 10")
+    if (args.width is not None or args.heads is not None) and os.getenv("PUBLIC_MODEL_SCHEMA", "9") not in ("10", "11"):
+        parser.error("--width and --heads require schema 10 or 11")
+    if args.layers is not None and (args.layers < 1 or os.getenv("PUBLIC_MODEL_SCHEMA") != "11"):
+        parser.error("--layers requires schema 11 and a positive layer count")
     if args.evaluate:
         evaluate(args)
     else:

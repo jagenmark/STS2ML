@@ -1,0 +1,73 @@
+using System.Reflection;
+using System.Threading;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Models;
+
+namespace Sts2Headless;
+
+internal sealed record PublicCardSelection(string Kind, string? Enchantment = null, int? Amount = null)
+{
+    public Dictionary<string, object?> Export() => new()
+    {
+        ["kind"] = Kind,
+        ["enchantment_id"] = Enchantment,
+        ["amount"] = Amount,
+    };
+}
+
+internal static class Schema11Selection
+{
+    private static readonly AsyncLocal<PublicCardSelection?> Scope = new();
+    public static PublicCardSelection? Current => Scope.Value;
+
+    public static void Install()
+    {
+        var harmony = new Harmony("sts2headless.schema11.selection");
+        var prefix = new HarmonyMethod(AccessTools.Method(typeof(Schema11Selection), nameof(Enter)));
+        var finalizer = new HarmonyMethod(AccessTools.Method(typeof(Schema11Selection), nameof(Exit)));
+        foreach (var method in typeof(CardSelectCmd).GetMethods(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (method.Name is "FromDeckForUpgrade" or "FromHandForUpgrade" or "FromDeckForRemoval"
+                or "FromDeckForTransformation" or "FromDeckForEnchantment" or "FromHandForDiscard"
+                or "FromHand" or "FromDeckGeneric" or "FromSimpleGrid" or "FromCombatPile")
+            {
+                harmony.Patch(method, prefix: prefix, finalizer: finalizer);
+            }
+        }
+    }
+
+    private static void Enter(MethodBase __originalMethod, object[] __args, out PublicCardSelection? __state)
+    {
+        __state = Scope.Value;
+        var prefs = __args.OfType<CardSelectorPrefs>().FirstOrDefault();
+        var prompt = (prefs.Prompt?.LocTable, prefs.Prompt?.LocEntryKey);
+        var kind = __originalMethod.Name switch
+        {
+            "FromDeckForUpgrade" or "FromHandForUpgrade" => "smith",
+            "FromDeckForRemoval" => "remove",
+            "FromDeckForTransformation" => "transform",
+            "FromDeckForEnchantment" => "enchant",
+            "FromHandForDiscard" => "discard",
+            "FromHand" when __args.OfType<CardModel>().Any(card => card.Id.Entry == "SNAP") => "retain",
+            _ => prompt switch
+            {
+                ("card_selection", "TO_TRANSFORM") => "transform",
+                ("card_selection", "TO_DISCARD") => "discard",
+                ("card_selection", "TO_ENCHANT") => "enchant",
+                ("relics", "DOLLYS_MIRROR.selectionScreenPrompt") => "duplicate",
+                _ => null,
+            },
+        };
+        if (kind == "enchant" && __args.OfType<EnchantmentModel>().FirstOrDefault() is { } enchantment)
+            Scope.Value = new(kind, enchantment.Id.ToString(), __args.OfType<int>().Single());
+        else if (kind != null && kind != __state?.Kind)
+            Scope.Value = new(kind);
+    }
+
+    private static void Exit(PublicCardSelection? __state)
+    {
+        Scope.Value = __state;
+    }
+}

@@ -93,17 +93,17 @@ def transform(value):
     return math.copysign(1 + math.asinh(abs(value)), value) if value else 1.0
 
 
-def sketch(out, path, value):
+def sketch(out, path, value, offset=1 + len(TYPED)):
     if isinstance(value, dict):
         for key, child in value.items():
-            sketch(out, path + "/" + key, child)
+            sketch(out, path + "/" + key, child, offset)
     elif isinstance(value, (list, tuple)):
         for child in value:
-            sketch(out, path + "/*", child)
+            sketch(out, path + "/*", child, offset)
     elif value is not None:
         numeric = isinstance(value, (int, float))
         sig = code(path + ("=#" if numeric else "=" + str(value)))
-        out[1 + len(TYPED) + sig % SKETCH] += (1 if sig & 256 else -1) * (
+        out[offset + sig % SKETCH] += (1 if sig & 256 else -1) * (
             transform(value) if numeric else 1.0
         )
 
@@ -276,7 +276,12 @@ def deck_payload(deck):
                 role_escapes=escapes, **role_values(PILE_ROLES, roles))
 
 
-def board_groups(state, routes):
+def board_groups(state, routes, *, codec=None, selection=None):
+    encode = record if codec is None else codec.record
+    encode_model = model_record if codec is None else codec.model_record
+    encode_intent = intent_record if codec is None else codec.intent_record
+    encode_deck = deck_group if codec is None else codec.deck_group
+    encode_pile = pile_cards if codec is None else codec.pile_cards
     board = state.get("combat_state") or state
     player = board["player"]
     signals = state.get("root_signals") or {}
@@ -287,15 +292,15 @@ def board_groups(state, routes):
         if k in board
     }
     hand_roles = role_values(HAND_ROLES, signals["hand_roles"]) if "hand_roles" in signals else {}
-    groups = [[record(f"phase/{phase}", {
+    groups = [[encode(f"phase/{phase}", {
         **context, **global_fields, **signals.get("counts", {}), **hand_roles,
         "root_supported": "unsupported" not in signals,
     })]]
     player_powers = board.get("player_powers") or ()
-    groups.append([record("player", {
+    groups.append([encode("player", {
         **model_payload({k: player[k] for k in ("hp", "max_hp", "block", "gold", "deck_size") if k in player}),
         "player_class": player.get("name"), "power_count": len(player_powers),
-    }), *(model_record("player_power", p) for p in player_powers)])
+    }), *(encode_model("player_power", p) for p in player_powers)])
     cards = {}
     targets = {}
     for role, items in (("hand", board.get("hand") or ()), ("selectable", state.get("cards") or ())):
@@ -303,16 +308,18 @@ def board_groups(state, routes):
             cards[role, card["index"]] = len(groups)
             if phase == "shop":
                 card = shop_item(card, "CARD")
-            groups.append([model_record(role, card)])
+            if selection and role == "selectable":
+                card = dict(card, **selection)
+            groups.append([encode_model(role, card)])
     enemy_signals = {item["slot"]: item for item in signals.get("enemies", ())}
     for slot, enemy in enumerate(board.get("enemies", ())):
         targets[enemy["index"]] = len(groups)
         intents, active = enemy.get("intents") or (), enemy.get("powers") or ()
         stat = enemy_signals.get(slot, {})
         groups.append([
-            record("enemy", dict(model_payload(enemy), power_count=len(active), intent_count=len(intents), **stat)),
-            *map(intent_record, intents),
-            *(model_record("enemy_power", p) for p in active),
+            encode("enemy", dict(model_payload(enemy), power_count=len(active), intent_count=len(intents), **stat)),
+            *map(encode_intent, intents),
+            *(encode_model("enemy_power", p) for p in active),
         ])
     for pile in PILES:
         items = board.get(pile)
@@ -322,16 +329,19 @@ def board_groups(state, routes):
         if (role_counts := signals.get("pile_roles", {}).get(pile.removesuffix("_pile"))) is not None:
             roles, escapes = role_counts
             summary.update(role_values(PILE_ROLES, roles), role_escapes=escapes)
-        groups.append(record(pile, summary) + pile_cards(card_group_key(items)))
+        groups.append(encode(pile, summary) + encode_pile(card_group_key(items)))
     deck = player.get("deck") or ()
-    groups.append(deck_group(card_group_key(deck)))
+    groups.append(encode_deck(card_group_key(deck)))
     relics, potions = player.get("relics") or (), player.get("potions") or ()
     slots = {idx: slot for slot, idx in enumerate(player.get("potion_slots", ())) if idx != -1}
-    groups.append([record("equipment", {"count": len(relics) + len(potions), "slots": len(player.get("potion_slots", ())) }),
-                   *(model_record("relic", r) for r in relics),
-                   *(model_record("potion", dict(p, physical_slot=slots.get(p["index"]))) for p in potions)])
+    groups.append([encode("equipment", {"count": len(relics) + len(potions), "slots": len(player.get("potion_slots", ())) }),
+                   *(encode_model("relic", r) for r in relics),
+                   *(encode_model("potion", dict(p, physical_slot=slots.get(p["index"]))) for p in potions)])
     macro = state.get("macro_context", {})
     summary = dict(macro)
+    if codec is not None and "public_odds" in summary:
+        summary["public_odds"] = {key: value for key, value in macro["public_odds"].items()
+                                  if key not in ("hallway_odds", "elite_odds", "event_odds")}
     boss = (state.get("map_boss") or {}).get("id") or (context.get("boss") or {}).get("id")
     if boss:
         summary.update(boss_id=boss, id=f"ENCOUNTER.{boss}")
@@ -341,19 +351,19 @@ def board_groups(state, routes):
     ) if k in state})
     options = [opt for key in ("options", "choices", "bundles") for opt in state.get(key) or ()]
     source = state.get("selection_source") or {}
-    group = [record("macro", dict(summary, count=len(options)))]
+    group = [encode("macro", dict(summary, count=len(options), **(selection or {})))]
     if event_id := state.get("event_id"):
-        group.append(record("event", {"id": event_id}))
+        group.append(encode("event", {"id": event_id}))
     if source:
-        group.append(record("selection_source", source))
-    group.extend(record("macro_choice", option_payload(opt)) for opt in options)
+        group.append(encode("selection_source", source))
+    group.extend(encode("macro_choice", option_payload(opt)) for opt in options)
     for (row, col), route in routes.items():
-        group.append(record("map_route", dict(route, row=row, col=col)))
+        group.append(encode("map_route", dict(route, row=row, col=col)))
     for role, family in (("hallway_odds", "ENCOUNTER"), ("elite_odds", "ENCOUNTER"), ("event_odds", "EVENT")):
         for ident, probability in (macro.get("public_odds", {}).get(role) or {}).items():
-            group.append(record(role, dict(id=f"{family}.{ident}", probability=probability)))
+            group.append(encode(role, dict(id=f"{family}.{ident}", probability=probability)))
     if phase == "shop":
-        group.extend(model_record("macro_choice", shop_item(item, family)) for key, family in
+        group.extend(encode_model("macro_choice", shop_item(item, family)) for key, family in
                      (("relics", "RELIC"), ("potions", "POTION")) for item in state.get(key) or ())
     groups.append(group)
     return groups, cards, targets
@@ -471,15 +481,26 @@ def map_routes(state):
 ADDRESS = struct.Struct("<hh")
 
 
-def encode_board(state, actions, bounds):
+def encode_board(state, actions, bounds, *, codec=None):
     routes = map_routes(state)
-    groups, cards, targets = board_groups(state, routes)
-    effects = Effects(state) if combat_domain(state) or any(a.kind == "use_potion" for a in actions) else None
+    groups, cards, targets = (board_groups(state, routes) if codec is None
+                              else codec.board_groups(state, routes))
+    effect_type = Effects if codec is None else codec.Effects
+    effects = effect_type(state) if combat_domain(state) or any(a.kind == "use_potion" for a in actions) else None
     history = state.get("observed_history")
-    prefix = history.packed() if history else b""
+    if codec is None:
+        prefix = history.packed() if history else b""
+    else:
+        prefix, latest = codec.pack_history(history)
+        if latest:
+            groups.append(latest)
+    record_size = RECORD.size if codec is None else codec.RECORD.size
+    encode = record if codec is None else codec.record
+    encode_model = model_record if codec is None else codec.model_record
+    payload_for_model = model_payload if codec is None else codec.model_payload
     packed = [group if isinstance(group, bytes) else b"".join(group) for group in groups]
-    raw = (HEADER.pack(combat_domain(state), len(groups), len(prefix) // RECORD.size)
-           + struct.pack(f"<{len(groups)}H", *(len(group) // RECORD.size for group in packed))
+    raw = (HEADER.pack(combat_domain(state), len(groups), len(prefix) // record_size)
+           + struct.pack(f"<{len(groups)}H", *(len(group) // record_size for group in packed))
            + prefix + b"".join(packed))
     docs = []
     for action, bound in zip(actions, bounds, strict=True):
@@ -487,7 +508,7 @@ def encode_board(state, actions, bounds):
         primary = next((bound[k] for k in ("card", "potion", "relic", "option") if k in bound), {})
         if kind in ("buy_card", "buy_potion", "buy_relic"):
             primary = shop_item(primary, kind.removeprefix("buy_").upper())
-        payload = option_payload(primary) if kind == "choose_option" else model_payload(primary)
+        payload = option_payload(primary) if kind == "choose_option" else payload_for_model(primary)
         payload.update({k: v for k, v in bound.items() if k in ("price", "physical_slot")})
         if kind == "select_map_node":
             prior = bound.get("unknown_room_prior") or {}
@@ -502,14 +523,16 @@ def encode_board(state, actions, bounds):
             payload.update(effects.action(kind, bound))
         if "target_rule" in bound:
             payload["target_rule"] = bound["target_rule"]
+        if codec is not None and state["decision"] == "card_select":
+            payload.update(codec.selection_fields(state))
         chosen = bound.get("selected") or ()
         associated = chosen or (bound.get("bundle") or {}).get("cards", ())
         role = "hand" if kind == "play_card" else "selectable"
         card_index = args.get("card_index", chosen[0]["index"] if len(chosen) == 1 else -1)
         refs = ADDRESS.pack(cards.get((role, card_index), -1), targets.get(args.get("target_index"), -1))
         payload["count"] = len(associated)
-        docs.append(refs + record(f"action/{kind}", payload)
-                    + b"".join(model_record("bound/selected", c) for c in associated))
+        docs.append(refs + encode(f"action/{kind}", payload)
+                    + b"".join(encode_model("bound/selected", c) for c in associated))
     return raw, docs
 
 
@@ -517,31 +540,31 @@ def sizes(raw):
     return HEADER.unpack_from(raw)
 
 
-def decode(raw):
+def decode(raw, *, dtype=DTYPE):
     domain, count, history_count = sizes(raw)
     offset = HEADER.size + count * 2
     groups = np.frombuffer(raw, "<u2", count=count, offset=HEADER.size)
-    history = np.frombuffer(raw, DTYPE, count=history_count, offset=offset)
-    board = np.frombuffer(raw, DTYPE, offset=offset + history_count * RECORD.size)
+    history = np.frombuffer(raw, dtype, count=history_count, offset=offset)
+    board = np.frombuffer(raw, dtype, offset=offset + history_count * dtype.itemsize)
     return domain, groups, history, board
 
 
-def decoded_rows(rows):
+def decoded_rows(rows, *, dtype=DTYPE):
     for raw, choices, prior, *_ in rows:
         refs = [ADDRESS.unpack_from(doc) for doc in choices]
-        candidates = [np.frombuffer(doc, DTYPE, offset=ADDRESS.size) for doc in choices]
-        yield (*decode(raw), refs, candidates, prior)
+        candidates = [np.frombuffer(doc, dtype, offset=ADDRESS.size) for doc in choices]
+        yield (*decode(raw, dtype=dtype), refs, candidates, prior)
 
 
-def collate(rows, *, decoded=False):
+def collate(rows, *, decoded=False, dtype=DTYPE):
     if not decoded:
-        rows = list(decoded_rows(rows))
+        rows = list(decoded_rows(rows, dtype=dtype))
     combat, counts, past, boards, refs, choices, priors = zip(*rows, strict=True)
     groups = np.concatenate(counts).astype(np.int64)
     records = np.concatenate(boards)
     board_index = np.zeros((len(rows), max(map(len, counts))), np.int64)
     board_mask = np.zeros(board_index.shape, bool)
-    history = np.zeros((len(rows), max(1, max(map(len, past)))), DTYPE)
+    history = np.zeros((len(rows), max(1, max(map(len, past)))), dtype)
     history_mask = np.zeros(history.shape, bool)
     prior = np.full((len(rows), max(map(len, choices))), -1e6, np.float32)
     candidate_index = np.zeros(prior.shape, np.int64)

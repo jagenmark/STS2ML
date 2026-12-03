@@ -30,7 +30,11 @@ typedef struct {
 /* The order of these matrices is shared with schema10_native.py. */
 enum {
     ROLE, IDENTITY, FIELDS, QUERY, STATE, PAST, POLICY_IN, POLICY_BIAS,
-    POLICY_OUT, POLICY_OFFSET, VALUE, VALUE_BIAS, FINAL_SCALE, FINAL_BIAS, FIRST_LAYER
+    POLICY_OUT, POLICY_OFFSET, VALUE, VALUE_BIAS, FINAL_SCALE, FINAL_BIAS,
+#ifdef SCHEMA11
+    POOL_QUERY,
+#endif
+    FIRST_LAYER
 };
 enum { QKV, OUT, UP, DOWN, ATTENTION_SCALE, ATTENTION_BIAS, MLP_SCALE, MLP_BIAS, LAYER_WEIGHTS };
 
@@ -42,7 +46,15 @@ typedef struct {
     float *embedding_values;
     unsigned char cached[EMBEDDING_SLOTS];
     int cache_embeddings;
+#ifdef SCHEMA11
+    int pool_roles[13];
+#endif
 } Actor;
+
+#ifdef SCHEMA11
+static int schema11_board(Actor *actor, const float *const *weights, const Board *board,
+                          float *tokens, float *child, float *sum, float *secondary);
+#endif
 
 API void schema10_init(void)
 {
@@ -369,6 +381,10 @@ static void board_pool(const float *tokens, int length, int width,
 API int schema10_forward(Actor *actor, const float *const *weights, const Row *rows, int batch,
                          float *logits, int stride, float *values, float *macro, int cache_embeddings)
 {
+#ifdef SCHEMA11
+    if (batch < 1 || batch > MAX_BATCH)
+        return 1;
+#endif
     actor->cache_embeddings = cache_embeddings;
     Board boards[MAX_BATCH];
     int total_tokens = 0, max_tokens = 0, max_choices = 0, policy_counts[2] = {0, 0};
@@ -390,6 +406,9 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     size_t choices = (size_t)policy_counts[0] + policy_counts[1];
     size_t needed = 7 * token_floats + attention_floats + 3 * batch_floats +
                     2 * (size_t)width + choices * (4 * (size_t)width + policy);
+#ifdef SCHEMA11
+    needed += width;
+#endif
     if (needed > actor->capacity) {
         float *arena = realloc(actor->arena, 2 * needed * sizeof(float));
         if (!arena)
@@ -408,10 +427,19 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     float *child = context + batch_floats;
     float *sum = child + width;
     float *features = sum + width;
+#ifdef SCHEMA11
+    float *secondary = features;
+    features += width;
+#endif
     float *policy_hidden = features + choices * 4 * width;
 
     for (int i = 0; i < batch; ++i) {
         const Board *board = boards + i;
+#ifdef SCHEMA11
+        if (!schema11_board(actor, weights, board, tokens + (size_t)board->first_token * width,
+                            child, sum, secondary))
+            return 1;
+#else
         const unsigned char *record = board->records;
         for (int j = 0; j < board->length; ++j) {
             int count = u16(board->groups + 2 * j);
@@ -420,6 +448,7 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
                 return 1;
             record += count * actor->record_bytes;
         }
+#endif
         float *history = history_sum + (size_t)i * width;
         memset(history, 0, width * sizeof(float));
         for (int j = 0; j < board->history_length; ++j) {

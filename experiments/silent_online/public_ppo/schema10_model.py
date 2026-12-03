@@ -95,8 +95,13 @@ def infer(w, rows, *, with_value=False, all_values=False, borrow=False):
 
 def infer_numpy(w, rows, *, with_value=False, all_values=False):
     width, heads = checkpoint_configuration(w)
+    return forward_numpy(w, collate(rows), width, heads, int(w.get("layers", DEFAULT_LAYERS)),
+                         with_value=with_value, all_values=all_values)
+
+
+def forward_numpy(w, arrays, width, heads, layers, *, with_value, all_values, board_pool=None):
     (bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
-     valid, combat, prior) = collate(rows)
+     valid, combat, prior, *board_plan) = arrays
 
     def embed(ids, x):
         return np.tanh(w["role"][ids[..., 0]] + w["identity"][ids[..., 1]] + x @ w["fields"])
@@ -108,10 +113,11 @@ def infer_numpy(w, rows, *, with_value=False, all_values=False):
         scale = np.maximum(1, np.diff(segments) - 1).astype(np.float32)
         return root + children / scale[:, None]
 
-    tokens = pool(embed(bi, bf), bg)[b_index]
+    embedded = embed(bi, bf)
+    tokens = (pool(embedded, bg) if board_pool is None else board_pool(w, embedded, *board_plan))[b_index]
     head_size = width // heads
     batch, length, _ = tokens.shape
-    for i in range(int(w.get("layers", DEFAULT_LAYERS))):
+    for i in range(layers):
         x = norm(tokens, w[f"attention_scale{i}"], w[f"attention_bias{i}"])
         qkv = (x @ w[f"qkv{i}"]).reshape(batch, length, 3, heads, head_size)
         q, k, v = qkv.transpose(2, 0, 3, 1, 4)

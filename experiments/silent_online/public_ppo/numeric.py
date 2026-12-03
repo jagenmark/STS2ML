@@ -1,11 +1,12 @@
 """Lossless public decision documents and segmented chunk network input."""
 
 import json
+from importlib import import_module
 import numpy as np
 
 import os
 SCHEMA = int(os.environ.get('PUBLIC_MODEL_SCHEMA', '9'))
-if SCHEMA not in (7, 8, 9, 10):
+if SCHEMA not in (7, 8, 9, 10, 11):
     raise ValueError(f'Unsupported public model schema {SCHEMA}')
 CHUNK = 64
 WIDTH = 64
@@ -126,12 +127,13 @@ def public_board(state):
     return state
 
 
-def encode(state, actions, *, include_teacher=False, share_history=False, canonical=False):
+def encode(state, actions, *, include_teacher=False, share_history=False, canonical=False, schema=None):
     """Online and offline production entry. Reconstruct old snapshots by replay."""
+    schema = SCHEMA if schema is None else schema
     required = {"observed_history", "macro_context", "root_signals"}
     if state["decision"] == "map_select":
         required.add("map_rows")
-        if SCHEMA == 10:
+        if schema >= 10:
             required.add("map_boss")
     if state["decision"] == "card_select":
         required.add("previous_choice")
@@ -158,17 +160,22 @@ def encode(state, actions, *, include_teacher=False, share_history=False, canoni
                         "Power visibility or icon amount missing; replay the archived prefix"
                     )
     return encode_fields(
-        state, actions, include_teacher=include_teacher, share_history=share_history, canonical=canonical
+        state, actions, include_teacher=include_teacher, share_history=share_history, canonical=canonical,
+        schema=schema,
     )
 
 
-def encode_fields(state, actions, *, include_teacher=False, share_history=False, canonical=False):
-    unknown = state.keys() - PUBLIC - ({"map_boss"} if SCHEMA == 10 else set())
+def encode_fields(state, actions, *, include_teacher=False, share_history=False, canonical=False, schema=None):
+    schema = SCHEMA if schema is None else schema
+    extra = {"map_boss"} if schema >= 10 else set()
+    if schema == 11:
+        extra.add("card_selection")
+    unknown = state.keys() - PUBLIC - extra
     if unknown:
         raise ValueError(f"Unreviewed observation fields: {sorted(unknown)}")
     if not canonical:
         state = public_board(state)
-    if SCHEMA == 10:
+    if schema >= 10:
         bounds = [candidate_fields(state, a) for a in actions]
         unique = {wire([a.kind, a.args]) for a in actions}
     else:
@@ -186,18 +193,17 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False,
         ],
         np.float32,
     )
-    if SCHEMA == 10:
-        from schema10_features import encode_board
-
-        board, docs = encode_board(state, actions, bounds)
+    if schema >= 10:
+        features = import_module(f"schema{schema}_features")
+        board, docs = features.encode_board(state, actions, bounds)
         return board, docs, prior, None
-    if SCHEMA >= 8:
+    if schema >= 8:
         from entity import document, action_document, EntityHistory, PackedBoard
         if canonical:
             state = dict(state)
         history = state.pop("observed_history", None)
         if isinstance(history, EntityHistory):
-            past = history.prefix() if SCHEMA == 9 and share_history else bytes(history.log)
+            past = history.prefix() if schema == 9 and share_history else bytes(history.log)
         elif history is None:
             past = b""
         else:
@@ -212,7 +218,7 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False,
             for board, cmd in steps:
                 replay.observe(decoded[board], decoded[cmd])
             past = bytes(replay.log)
-        if SCHEMA == 9:
+        if schema == 9:
             from attention import encode_board
             board, docs = encode_board(state, actions, choices)
             raw = (
@@ -270,10 +276,9 @@ def collate(rows):
 def infer_np(w, rows, *, with_value=False, paired_value=False, all_values=False, borrow=False):
     if int(w.get("schema", 0)) != SCHEMA:
         raise ValueError("Legacy checkpoint requires the frozen v1 actor")
-    if SCHEMA == 10:
-        from schema10_model import infer
-
-        return infer(w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
+    if SCHEMA >= 10:
+        model = import_module(f"schema{SCHEMA}_model")
+        return model.infer(w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
     if SCHEMA >= 8:
         from entity import infer
         return infer(w, rows, with_value=with_value)

@@ -1,0 +1,292 @@
+"""Schema 11 records and board pooling layout."""
+
+import json
+import math
+import re
+import struct
+import sys
+from functools import lru_cache, partial
+
+import numpy as np
+
+import schema10_features as base
+from schema10_effects import Effects as Effects10
+
+
+SELECTION_KINDS = ("unknown", "smith", "remove", "discard", "retain", "transform", "duplicate", "enchant")
+# Public enchantment model IDs in the v0.114 catalog.
+ENCHANTMENTS = frozenset("""
+    ADROIT CLONE CORRUPTED DEPRECATED_ENCHANTMENT GLAM GOOPY IMBUED INKY INSTINCT
+    MOCK_FREE_ENCHANTMENT MOMENTUM NIMBLE PERFECT_FIT ROYALLY_APPROVED SHARP SLITHER
+    SLUMBERING_ESSENCE SOULS_POWER SOWN SPIRAL STEADY SWIFT TEZCATARAS_EMBER VIGOROUS
+""".split())
+# These card/potion commands open the corresponding selection in v0.114.
+DISCARD_COMMANDS = frozenset({
+    ("play_card", f"CARD.{name}") for name in
+    ("ACROBATICS", "DAGGER_THROW", "HIDDEN_DAGGERS", "PREPARED", "SURVIVOR", "THE_HERMIT")
+}) | {("use_potion", "POTION.GAMBLERS_BREW")}
+RETAIN_COMMANDS = {("play_card", "CARD.SNAP")}
+PREVIEW_STATS = {
+    "cost": ("cost",), "damage": ("damage",), "block": ("block",),
+    "poison": ("poison", "poisonpower"), "dexterity": ("dexterity", "dexteritypower"),
+    "weak": ("weak", "weakpower"), "vulnerable": ("vulnerable", "vulnerablepower"),
+    "strength": ("strength", "strengthpower"), "draw": ("draw", "cards"), "discard": ("discard",),
+    "energy": ("energy",), "repeat": ("repeat",), "hits": ("hits",),
+    "shivs": ("shivs",), "calculateddamage": ("calculateddamage",),
+    "calculatedblock": ("calculatedblock",), "ostydamage": ("ostydamage",),
+}
+KEYWORDS = ("Exhaust", "Ethereal", "Innate", "Unplayable", "Retain", "Sly", "Eternal")
+X_UPGRADE = re.compile(r"X\{IfUpgraded:show:([+-]\d+)\}")
+UPGRADED_VARIANT = re.compile(r"\{IfUpgraded:show:([^{}|+]+)\+\|\1\}")
+TYPED = (*base.TYPED, "retain_this_turn", "sly_this_turn", "has_preview",
+         "delta_x_bonus", "upgrade_changes_rule", "upgrades_card_variant", "changed_dynamic_vars",
+         "delta_dynamic_total", "delta_dynamic_positive", "delta_dynamic_negative",
+         "selection_enchantment_amount",
+         *(f"selection_{kind}" for kind in SELECTION_KINDS),
+         *(f"selection_enchantment_{name}" for name in sorted(ENCHANTMENTS)),
+         *(f"delta_{name}" for name in PREVIEW_STATS),
+         *(f"{change}_{keyword.lower()}" for change in ("added", "removed") for keyword in KEYWORDS))
+FIELD_INDEX = {name: i for i, name in enumerate(TYPED, 1)}
+FIELDS = 1 + len(TYPED) + base.SKETCH
+RECORD = struct.Struct(f"<HH{FIELDS}f")
+DTYPE = np.dtype([("ids", "<u2", 2), ("fields", "<f4", FIELDS)])
+ROLE_IDS = {**base.ROLE_IDS, "pile_attention": len(base.ROLE_IDS) + 1}
+MODEL_IDS, ID_VERSION = base.MODEL_IDS, base.ID_VERSION
+ATTENTION_ROLES = ("deck", "draw_pile", "discard_pile", "player")
+PILE_ATTENTION = {ROLE_IDS[role]: i + 1 for i, role in enumerate(ATTENTION_ROLES[:3])}
+SUMMARY = ROLE_IDS["pile_attention"]
+SPLIT_POOLS = {
+    ROLE_IDS["enemy"]: (ROLE_IDS["intent"],),
+    ROLE_IDS["equipment"]: (ROLE_IDS["relic"],),
+    ROLE_IDS["macro"]: tuple(ROLE_IDS[name] for name in ("hallway_odds", "elite_odds", "event_odds")),
+}
+decode = partial(base.decode, dtype=DTYPE)
+decoded_rows = partial(base.decoded_rows, dtype=DTYPE)
+sizes = base.sizes
+
+
+def selection_kind(state):
+    previous = state.get("previous_choice")
+    if previous:
+        command, _, bound = previous
+        if command == "remove_card":
+            return "remove"
+        if command == "choose_option":
+            option = bound.get("option", {}).get("option_id")
+            if option == "SMITH":
+                return "smith"
+            if option == "REMOVE_CARD":
+                return "remove"
+    native = (state.get("card_selection") or {}).get("kind")
+    if native in SELECTION_KINDS:
+        return native
+    # The host publishes the initiating card/potion id. Require it to agree
+    # with the preceding public command when that command is available.
+    source = state.get("selection_source") or {}
+    issuer = source.get("kind"), source.get("id")
+    if previous and issuer != (previous[0], (previous[2].get("card") or
+                                             previous[2].get("potion") or {}).get("id")):
+        return "unknown"
+    if issuer in DISCARD_COMMANDS:
+        return "discard"
+    if issuer in RETAIN_COMMANDS:
+        return "retain"
+    return "unknown"
+
+
+def selection_fields(state):
+    kind = selection_kind(state)
+    fields = {f"selection_{kind}": True}
+    if kind == "enchant":
+        native = state.get("card_selection") or {}
+        if ident := native.get("enchantment_id"):
+            enchantment = ident.rsplit(".", 1)[-1]
+            if enchantment in ENCHANTMENTS:
+                fields[f"selection_enchantment_{enchantment}"] = True
+            else:
+                fields["selection_enchantment_id"] = ident
+            fields["selection_enchantment_amount"] = native.get("amount")
+        else:
+            previous = state.get("previous_choice")
+            if previous and previous[0] == "choose_option":
+                bound = previous[2]
+                option = bound.get("option") or {}
+                fields["selection_event"] = bound.get("event_id")
+                fields["selection_option"] = option.get("option_id") or option.get("text_key")
+    return fields
+
+
+def model_payload(item):
+    payload = base.model_payload(item)
+    if "after_upgrade" not in item:
+        return payload
+    preview = payload.pop("after_upgrade", None)
+    payload["has_preview"] = bool(preview)
+    if not preview:
+        return payload
+    before = {k.lower(): v for k, v in (item.get("stats") or {}).items()}
+    after = {k.lower(): v for k, v in (preview.get("stats") or {}).items()}
+    changes = [after.get(name, 0) - before.get(name, 0) for name in sorted(before.keys() | after.keys())
+               if isinstance(before.get(name, 0), (int, float)) and isinstance(after.get(name, 0), (int, float))]
+    if preview.get("stats") is not None or not before:
+        payload.update(changed_dynamic_vars=sum(delta != 0 for delta in changes),
+                       delta_dynamic_total=sum(changes),
+                       delta_dynamic_positive=sum(delta for delta in changes if delta > 0),
+                       delta_dynamic_negative=sum(delta for delta in changes if delta < 0))
+    description = preview.get("description") or ""
+    # Some v0.114 upgrades branch on IsUpgraded in OnPlay and leave DynamicVars unchanged.
+    # Read the structured localization markup without adding prose to the sketch.
+    payload["upgrade_changes_rule"] = "{IfUpgraded:" in description
+    payload["upgrades_card_variant"] = bool(UPGRADED_VARIANT.search(description))
+    if match := X_UPGRADE.search(description):
+        payload["delta_x_bonus"] = int(match[1])
+    before["cost"], after["cost"] = item.get("cost"), preview.get("cost")
+    for stat, names in PREVIEW_STATS.items():
+        old = next((before[n] for n in names if n in before), None)
+        new = next((after[n] for n in names if n in after), None)
+        if isinstance(old, (int, float)) and isinstance(new, (int, float)):
+            payload[f"delta_{stat}"] = new - old
+        elif isinstance(new, (int, float)) and old is None:
+            payload[f"delta_{stat}"] = new
+        elif isinstance(old, (int, float)) and stat != "cost" and after.keys() - {"cost"}:
+            payload[f"delta_{stat}"] = -old
+    for change in ("added", "removed"):
+        changed = preview.get(f"{change}_keywords") or ()
+        payload.update({f"{change}_{word.lower()}": True for word in KEYWORDS if word in changed})
+    return payload
+
+
+def omit_nested_previews(value):
+    if isinstance(value, dict):
+        return {key: omit_nested_previews(child) for key, child in value.items() if key != "after_upgrade"}
+    if isinstance(value, (tuple, list)):
+        return [omit_nested_previews(child) for child in value]
+    return value
+
+
+def record(role, payload):
+    features = [0.0] * FIELDS
+    features[0] = math.log1p(payload.get("count", 0))
+    for key, value in payload.items():
+        if key in FIELD_INDEX and isinstance(value, (int, float)):
+            features[FIELD_INDEX[key]] = base.transform(value)
+        elif key != "count" and (key != "id" or value not in MODEL_IDS):
+            if key != "after_upgrade":
+                base.sketch(features, key, omit_nested_previews(value), 1 + len(TYPED))
+    return RECORD.pack(ROLE_IDS[role], base.model_id(payload), *features)
+
+
+@lru_cache(maxsize=16384)
+def cached_record(role, key):
+    return record(role, base.unfreeze(key))
+
+
+def model_record(role, item):
+    return cached_record(role, base.freeze(model_payload(item)))
+
+
+def intent_record(intent):
+    if "damage" in intent:
+        hits = intent.get("hits", 1)
+        intent = dict(intent, hits=hits, total_damage=intent.get("total_damage", intent["damage"] * hits))
+    return model_record("intent", intent)
+
+
+@lru_cache(maxsize=512)
+def deck_group(key):
+    deck = json.loads(key)
+    return record("deck", base.deck_summary(deck)) + b"".join(model_record("deck_card", c) for c in deck)
+
+
+@lru_cache(maxsize=1024)
+def pile_cards(key):
+    return b"".join(model_record("pile_card", card) for card in json.loads(key))
+
+
+class Effects(Effects10):
+    def end_turn(self):
+        out = super().end_turn()
+        # v0.114 WellLaidPlansPower.ShouldFlush returns false for its owner.
+        # CombatManager.FlushPlayerHand retains every card still in hand.
+        if "WELL_LAID_PLANS" in self.active or "RUNIC_PYRAMID" in self.relics:
+            out["discard_end_turn"] = 0
+        return out
+
+
+def board_groups(state, routes):
+    selection = selection_fields(state) if state["decision"] == "card_select" else None
+    groups, cards, targets = base.board_groups(state, routes, codec=sys.modules[__name__], selection=selection)
+    board = []
+    links = []
+    summary = record("pile_attention", {})
+    for group in groups:
+        links.append(len(board))
+        board.append(group)
+        if isinstance(group, bytes) and len(group) > RECORD.size:
+            if struct.unpack_from("<H", group)[0] in PILE_ATTENTION:
+                board.append(summary)
+    return board, {k: links[v] for k, v in cards.items()}, {k: links[v] for k, v in targets.items()}
+
+
+@lru_cache(maxsize=16384)
+def history_record(kind, key, age):
+    return cached_record(f"history/{kind}", key | {("age", age)})
+
+
+class CommandHistory(base.CommandHistory):
+    def packed11(self):
+        length = len(self._commands)
+        if not length:
+            return b"", b""
+        records = [history_record(kind, key, length - i) for i, (kind, _, key) in enumerate(self._commands)]
+        return b"".join(records[:-1]), records[-1]
+
+
+def pack_history(history):
+    if history is None:
+        return b"", b""
+    if not isinstance(history, CommandHistory):
+        history = CommandHistory(history.export())
+    return history.packed11()
+
+
+def encode_board(state, actions, bounds):
+    return base.encode_board(state, actions, bounds, codec=sys.modules[__name__])
+
+
+def pooling_plan(roles, groups):
+    """Map embedded records to child pools, then child pools to board tokens."""
+    roots = groups[:-1]
+    root_mask = roles[roots] != SUMMARY
+    # Pool zero is a dummy with a zeroed result, so missing pools always use index zero.
+    children, counts, queries = [np.zeros(1, np.int64)], [1], [0]
+    pools = np.zeros((len(roots), 2), dtype=np.int64)
+    for token, (start, end) in enumerate(zip(roots, groups[1:], strict=True)):
+        role = roles[start]
+        query = int(role == ROLE_IDS["player"]) * len(ATTENTION_ROLES)
+        if role == SUMMARY:
+            start = roots[token - 1]
+            end = roots[token]
+            query = PILE_ATTENTION[roles[start]]
+        if end - start <= 1:
+            continue
+        rows = np.arange(start + 1, end)
+        split = SPLIT_POOLS.get(role)
+        if split:
+            first = np.isin(roles[rows], split)
+            partitions = (rows[first], rows[~first])
+        else:
+            partitions = (rows,)
+        for column, selected in enumerate(partitions):
+            if selected.size:
+                pools[token, column] = len(counts)
+                children.append(selected)
+                counts.append(selected.size)
+                queries.append(query)
+    return (roots.copy(), root_mask, np.concatenate(children), base.offsets(counts),
+            np.repeat(np.arange(len(counts)), counts), np.repeat(queries, counts), pools)
+
+
+def collate(rows, *, decoded=False):
+    arrays = base.collate(rows, decoded=decoded, dtype=DTYPE)
+    return (*arrays, *pooling_plan(arrays[0][:, 0], arrays[2]))

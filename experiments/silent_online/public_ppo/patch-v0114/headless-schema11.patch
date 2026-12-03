@@ -1,0 +1,60 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1706,7 +1706,7 @@
+                 var stats = new Dictionary<string, object?>();
+                 try { foreach (var dv in card.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+                 var selkws = card.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+-                return new Dictionary<string, object?>
++                var info = new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
+                     ["id"] = card.Id.ToString(),
+@@ -1720,6 +1720,8 @@
+                     ["keywords"] = selkws?.Count > 0 ? selkws : null,
+                     ["after_upgrade"] = GetUpgradedInfo(card),
+                 };
++                AddPublicCardDetails(card, info);
++                return info;
+             }).ToList();
+ 
+             return new Dictionary<string, object?>
+@@ -1728,6 +1730,7 @@
+                 ["decision"] = "card_select",
+                 ["context"] = RunContext(),
+                 ["cards"] = opts,
++                ["card_selection"] = _cardSelector.PendingSelection?.Export(),
+                 ["min_select"] = _cardSelector.PendingMinSelect,
+                 ["max_select"] = _cardSelector.PendingMaxSelect,
+                 ["player"] = PlayerSummary(player),
+@@ -3104,6 +3107,7 @@
+         // moves (e.g. BygoneEffigy.WakeMove) NRE in headless and break the enemy turn.
+         PatchTalkCmd();
+         PresentationFix.Install();
++        Schema11Selection.Install();
+ 
+         // Initialize localization system (needed for events, cards, etc.)
+         InitLocManager();
+@@ -3314,6 +3318,7 @@
+         public int PendingMinSelect { get; private set; }
+         public int PendingMaxSelect { get; private set; }
+         public string PendingPrompt { get; private set; } = "";
++        public PublicCardSelection? PendingSelection { get; private set; }
+         private TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
+ 
+         public bool HasPending => _pendingTcs is { Task.IsCompleted: false };
+@@ -3331,6 +3336,7 @@
+ 
+             // Store pending selection and wait
+             PendingOptions = optList;
++            PendingSelection = Schema11Selection.Current;
+             PendingMinSelect = minSelect;
+             PendingMaxSelect = maxSelect;
+             var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
+@@ -3346,6 +3352,7 @@
+         {
+             var tcs = _pendingTcs;
+             PendingOptions = null;
++            PendingSelection = null;
+             _pendingTcs = null;
+             // Completing the task can immediately open another selection. Clear the
+             // old prompt first so we cannot erase that new prompt on return.

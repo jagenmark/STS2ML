@@ -1,4 +1,4 @@
-"""Run schema 10 PPO in supervised Windows segments with checkpoint recovery."""
+"""Run public PPO in supervised Windows segments with checkpoint recovery."""
 
 import argparse
 import ctypes
@@ -280,14 +280,29 @@ def supervise_training(args):
         if args.resume_from:
             copy_boundary(args.resume_from, folder, generation)
     protocol = read(folder / "protocol.json") if generation else {}
-    if generation and protocol["schema"] != 10:
-        raise ValueError("This pipeline requires a schema 10 checkpoint")
+    if not generation and args.warm_start_ema:
+        import numpy as np
+
+        with np.load(args.warm_start_ema, allow_pickle=False) as checkpoint:
+            if int(checkpoint["schema"]) == 11:
+                protocol = {key: int(checkpoint[key]) for key in ("schema", "width", "heads", "layers")}
+    schema = protocol.get("schema", args.schema or (11 if os.getenv("PUBLIC_MODEL_SCHEMA") == "11" else 10))
+    if schema not in (10, 11) or args.schema not in (None, schema):
+        raise ValueError("Incompatible PPO schema")
     if generation >= args.generations:
         raise ValueError("Generation target must exceed the checkpoint generation")
-    env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA="10",
+    width = protocol.get("width", args.width or 128)
+    heads = protocol.get("heads", args.heads or (width // 32 if schema == 11 else 4))
+    env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
                PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
-               PUBLIC_MODEL_WIDTH=str(protocol.get("width", args.width)),
-               PUBLIC_MODEL_HEADS=str(protocol.get("heads", args.heads)))
+               PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads))
+    if schema == 11:
+        from schema11_model import configuration, layer_count
+
+        configuration(width, heads)
+        env["PUBLIC_MODEL_LAYERS"] = str(layer_count(protocol.get("layers", args.layers)))
+    elif (not generation and width not in (64, 96, 128)) or args.layers is not None:
+        raise ValueError("Invalid architecture for the schema 10 Windows pipeline")
     train_seed = protocol.get("train_seed") if generation else args.train_seed
     env.pop("PUBLIC_TRAIN_SEED", None)
     if train_seed is not None:
@@ -346,8 +361,10 @@ def main():
     parser.add_argument("--available-gib", type=float, default=5)
     parser.add_argument("--grace-seconds", type=int, default=120)
     parser.add_argument("--max-restarts", type=int, default=24)
-    parser.add_argument("--width", type=int, choices=(64, 96, 128), default=128)
-    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--schema", type=int, choices=(10, 11))
+    parser.add_argument("--width", type=int, choices=(64, 96, 128, 192, 256))
+    parser.add_argument("--heads", type=int)
+    parser.add_argument("--layers", type=int)
     parser.add_argument("--train-seed", type=int)
     parser.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
     recovery = parser.add_mutually_exclusive_group()
@@ -356,7 +373,8 @@ def main():
     parser.add_argument("--resume-generation", type=int)
     parser.add_argument("--previous-runtime", type=lambda p: Path(p).resolve())
     args = parser.parse_args()
-    if min(args.seconds, args.generations, args.checkpoint_every, args.grace_seconds, args.heads) < 1:
+    if min(args.seconds, args.generations, args.checkpoint_every, args.grace_seconds,
+           1 if args.heads is None else args.heads, 1 if args.layers is None else args.layers) < 1:
         parser.error("Expected positive budgets, checkpoint interval and head count")
     if not 0 < args.private_gib < float("inf") or min(args.restart_seconds, args.max_restarts) < 0:
         parser.error("Invalid memory limit or restart parameters")

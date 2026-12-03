@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import traceback
+from importlib import import_module
 from pathlib import Path
 
 from settings import PATCH_RUNTIME, REPO
@@ -24,7 +25,7 @@ MAX_SEGMENT_RESTORE_FAILURES = 2
 def full_diagnostics(version, resume, target, checkpoint_every, stopping):
     completed = version + 1
     return (
-        SCHEMA != 10 or version == resume or stopping or completed == target
+        SCHEMA < 10 or version == resume or stopping or completed == target
         or completed % checkpoint_every == 0 or completed % DIAGNOSTICS_INTERVAL == 0
     )
 
@@ -40,6 +41,8 @@ def verify_runtime(root):
 
     record = root / "runtime.json"
     runtime = json.loads(record.read_text(encoding="utf-8-sig"))
+    if SCHEMA == 11 and runtime.get("observation_schema") != 11:
+        raise ValueError("Schema 11 requires a v0.114 runtime built with -Schema11")
     if runtime["patch"] != "v0.114.0" or sha(root / "lib/sts2.dll") != PATCH_VOCAB["game_sha256"]:
         raise ValueError("The runtime game assembly does not match the model catalog")
     if not (root / "client/artifacts/upstreams/sts2-cli/lib").samefile(root / "lib"):
@@ -256,15 +259,14 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
         with np.load(folder / f"v{resume:03d}.npz") as f:
             checkpoint = dict(f)
         load(net, checkpoint)
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         from schema10_torch import EMA
 
         if warm_start_ema:
-            from schema10_model import ema_warm_start
-
+            model = import_module(f"schema{SCHEMA}_model")
             with np.load(warm_start_ema, allow_pickle=False) as archive:
-                load(net, ema_warm_start(archive, net.width, net.heads, net.layers,
-                                        seed=1129 if TRAIN_SEED is None else TRAIN_SEED))
+                load(net, model.ema_warm_start(archive, net.width, net.heads, net.layers,
+                                              seed=1129 if TRAIN_SEED is None else TRAIN_SEED))
         ema = EMA(net, checkpoint)
         if ema.steps != resume * 24:
             raise ValueError("EMA step count does not match the checkpoint generation")
@@ -337,7 +339,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                             "behavior_version",
                             "behavior_sha",
                             "actor_id",
-                            *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA == 10 else ()),
+                            *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),
                         )
                     }
 
@@ -387,7 +389,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
             result["sha"] = save(net, folder, gen, ema=ema)
             expected = Rollout(gen, gen - 1, current_sha) if lagged else Rollout(gen, gen, result["sha"])
             current_sha = result["sha"]
-            if SCHEMA == 10:
+            if SCHEMA >= 10:
                 result.update(
                     update_seconds=checkpoint_started - started,
                     weights_checkpoint_seconds=time.perf_counter() - checkpoint_started,
@@ -413,15 +415,17 @@ def run(
     from multiprocessing.connection import wait
 
     if rollout_mode is None:
-        rollout_mode = os.getenv("PUBLIC_ROLLOUT_MODE", "overlap" if SCHEMA == 10 else "sync")
+        rollout_mode = os.getenv("PUBLIC_ROLLOUT_MODE", "overlap" if SCHEMA >= 10 else "sync")
     if bf16 is None:
         bf16 = os.getenv("PUBLIC_LEARNER_BF16", "0") == "1"
-    if rollout_mode not in ("sync", "serial-lag", "overlap") or (SCHEMA != 10 and (rollout_mode != "sync" or bf16)):
+    if rollout_mode not in ("sync", "serial-lag", "overlap") or (SCHEMA < 10 and (rollout_mode != "sync" or bf16)):
         raise ValueError("Lagged rollouts and BF16 require schema 10")
+    if SCHEMA == 11 and bf16:
+        raise ValueError("Schema 11 requires FP32")
     lagged = rollout_mode != "sync"
 
-    if warm_start_ema and (resume or SCHEMA != 10):
-        raise ValueError("An EMA warm start requires a new schema 10 run")
+    if warm_start_ema and (resume or SCHEMA < 10):
+        raise ValueError("An EMA warm start requires a new schema 10 or 11 run")
     if previous_runtime and not (resume and PATCH_RUNTIME):
         raise ValueError("Changing runtimes requires a v0.114.0 checkpoint")
     if PATCH_RUNTIME:
@@ -453,12 +457,14 @@ def run(
         expected_protocol["train_seed"] = TRAIN_SEED
     if PATCH_RUNTIME:
         expected_protocol.update(runtime_identity)
-    if SCHEMA == 10:
+    if SCHEMA >= 10:
         from schema10_features import ID_VERSION
-        from schema10_model import configuration
 
-        width, heads = configuration()
+        model = import_module(f"schema{SCHEMA}_model")
+        width, heads = model.configuration()
         expected_protocol.update(width=width, heads=heads, id_version=ID_VERSION)
+        if SCHEMA == 11:
+            expected_protocol["layers"] = model.layer_count()
     if not resume:
         write(folder / "protocol.json", expected_protocol)
         if warm_start_ema:
@@ -480,7 +486,7 @@ def run(
         # Keep the GPU fed while the 24 actor lanes contend for CPU time.
         learner_flags = (
             subprocess.ABOVE_NORMAL_PRIORITY_CLASS
-            if os.name == "nt" and SCHEMA == 10 and learner_device == "cuda" and not bf16 else 0
+            if os.name == "nt" and SCHEMA >= 10 and learner_device == "cuda" and not bf16 else 0
         )
         proc = subprocess.Popen(
             [
