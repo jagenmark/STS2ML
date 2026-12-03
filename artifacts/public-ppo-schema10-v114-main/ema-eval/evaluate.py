@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 from statistics import mean, median
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
 
 
@@ -24,10 +24,17 @@ sys.path.insert(0, str(CODE))
 
 
 def write(path, data):
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-                         encoding="utf-8")
-    temporary.replace(path)
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False,
+                                mode="w", encoding="utf-8", newline="\n") as stream:
+            temporary = Path(stream.name)
+            json.dump(data, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            stream.write("\n")
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def card_name(card):
@@ -181,6 +188,7 @@ def summarize(results):
         card_reward=dict(
             **rate(rewards), median_max_probability_pct=round(100 * probability, 5) if probability is not None else None,
             by_act={str(act): rate([row for row in rewards if row["act"] == act]) for act in (1, 2, 3)},
+            all_cards=sorted(choices, key=lambda row: row["id"]),
             rejected_min_offers=CARD_MIN_OFFERS,
             top_picked=sorted((row for row in choices if row["picked"]),
                               key=lambda row: (-row["picked"], -row["pick_rate_pct"], row["id"]))[:12],
@@ -188,7 +196,7 @@ def summarize(results):
                                 key=lambda row: (row["pick_rate_pct"], -row["offered"], row["id"]))[:10],
         ),
         smith_upgrades=[dict(id=key, name=smith_names[key], count=smith_counts[key])
-                        for key in sorted(smith_counts, key=lambda key: (-smith_counts[key], key))[:8]],
+                        for key in sorted(smith_counts, key=lambda key: (-smith_counts[key], key))],
         deck_size=dict(overall=deck_size(terminal), act2=deck_size(terminal, 2), act3=deck_size(terminal, 3)),
     )
 
@@ -223,6 +231,7 @@ def main():
     write(output / "receipts.json", [row for row, _, _ in results])
     write(output / "choices.json", {row["seed"]: dict(card_reward=rewards, smith=smith)
                                     for row, rewards, smith in results})
+    write(HERE.parent / f"ema-eval-{checkpoint.stem}.json", summary)
     write(HERE.parent / "ema-eval-latest.json", summary)
     print(f"Published {checkpoint.stem}: {summary['terminal_runs']}/{N} terminal runs", flush=True)
 
