@@ -59,12 +59,21 @@ def initialize(seed, width=None, heads=None, layers=None):
     return weights
 
 
+def compatible_fields(array):
+    """Older Schema 11 checkpoints have no weight for the appended delta_cards field."""
+    if array.ndim == 2 and array.shape[0] == FIELDS - 1:
+        return np.pad(array, ((0, 1), (0, 0)))
+    return array
+
+
 def load_weights(checkpoint, *, ema=False):
     width, heads = checkpoint_configuration(checkpoint)
     layers = layer_count(checkpoint["layers"])
     result = dict(schema=np.array(11), **metadata(width, heads, layers))
     for name, shape in shapes(width, layers).items():
         array = checkpoint[f"ema__{name}" if ema else name]
+        if name == "fields":
+            array = compatible_fields(array)
         if array.dtype != np.float32 or array.shape != shape or not np.isfinite(array).all():
             raise ValueError(f"Invalid schema 11 tensor {name}")
         result[name] = array
@@ -92,14 +101,17 @@ def board_pool(w, embedded, roots, root_mask, rows, offsets, owners, heads, pool
 
 def infer_numpy(w, rows, *, with_value=False, all_values=False):
     width, heads = checkpoint_configuration(w)
+    if w["fields"].shape[0] != FIELDS:
+        w = dict(w, fields=compatible_fields(w["fields"]))
     return base.forward_numpy(w, collate(rows), width, heads, layer_count(w["layers"]),
                               with_value=with_value, all_values=all_values, board_pool=board_pool)
 
 
 def infer(w, rows, *, with_value=False, all_values=False, borrow=False):
-    if isinstance(rows, (list, tuple)) and 1 <= len(rows) <= 2:
-        from schema11_native import infer_native, library
+    from schema11_native import infer_native, library
 
-        if dll := library():
+    dll = library()
+    if isinstance(rows, (list, tuple)) and 1 <= len(rows) <= 2:
+        if dll is not None:
             return infer_native(dll, w, rows, with_value=with_value, all_values=all_values, borrow=borrow)
     return infer_numpy(w, rows, with_value=with_value, all_values=all_values)

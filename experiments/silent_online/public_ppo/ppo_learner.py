@@ -525,6 +525,12 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             max_history_tokens=int(summary[:, 1].max()),
             ema_steps=ema.steps, ema_raw_l2=ema.distance(),
         )
+        if os.getenv("PUBLIC_PPO_BENCHMARK") == "1":
+            result.update(
+                board_token_histogram=np.bincount(summary[:, 0]).tolist(),
+                attention_backend=("aten::_efficient_attention_forward (packed ROCm FP32)"
+                                   if packed_attention else "scaled_dot_product_attention"),
+            )
     seen.last = next_seen.last
     return result
 

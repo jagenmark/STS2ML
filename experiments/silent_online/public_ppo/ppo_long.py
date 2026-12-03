@@ -269,6 +269,34 @@ def supervise(args):
         supervise_training(args)
 
 
+def checkpoint_architecture(args, protocol):
+    schema = protocol.get("schema", args.schema or (11 if os.getenv("PUBLIC_MODEL_SCHEMA") == "11" else 10))
+    if schema not in (10, 11) or args.schema not in (None, schema):
+        raise ValueError("Incompatible PPO schema")
+    saved = dict(protocol)
+    if saved and schema == 10:
+        saved.setdefault("layers", 3)
+    for name in ("width", "heads", "layers"):
+        requested = getattr(args, name)
+        if requested is not None and name in saved and requested != saved[name]:
+            raise ValueError(f"--{name}={requested} conflicts with checkpoint {name}={saved[name]}")
+    width = saved.get("width", args.width or 128)
+    heads = saved.get("heads", args.heads or (width // 32 if schema == 11 else 4))
+    if schema == 11:
+        from schema11_model import configuration, layer_count
+
+        configuration(width, heads)
+        layers = layer_count(saved.get("layers", args.layers))
+    else:
+        from schema10_model import DEFAULT_LAYERS, configuration
+
+        if (not saved and width not in (64, 96, 128)) or args.layers not in (None, DEFAULT_LAYERS):
+            raise ValueError("Invalid architecture for the schema 10 Windows pipeline")
+        configuration(width, heads)
+        layers = DEFAULT_LAYERS
+    return schema, layers, width, heads
+
+
 def supervise_training(args):
     folder = args.output / "train"
     if args.continue_run:
@@ -286,23 +314,24 @@ def supervise_training(args):
         with np.load(args.warm_start_ema, allow_pickle=False) as checkpoint:
             if int(checkpoint["schema"]) == 11:
                 protocol = {key: int(checkpoint[key]) for key in ("schema", "width", "heads", "layers")}
-    schema = protocol.get("schema", args.schema or (11 if os.getenv("PUBLIC_MODEL_SCHEMA") == "11" else 10))
-    if schema not in (10, 11) or args.schema not in (None, schema):
-        raise ValueError("Incompatible PPO schema")
+    schema, layers, width, heads = checkpoint_architecture(args, protocol)
     if generation >= args.generations:
         raise ValueError("Generation target must exceed the checkpoint generation")
-    width = protocol.get("width", args.width or 128)
-    heads = protocol.get("heads", args.heads or (width // 32 if schema == 11 else 4))
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
                PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
                PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads))
     if schema == 11:
-        from schema11_model import configuration, layer_count
+        from schema11_native import library
 
-        configuration(width, heads)
-        env["PUBLIC_MODEL_LAYERS"] = str(layer_count(protocol.get("layers", args.layers)))
-    elif (not generation and width not in (64, 96, 128)) or args.layers is not None:
-        raise ValueError("Invalid architecture for the schema 10 Windows pipeline")
+        env["PUBLIC_MODEL_LAYERS"] = str(layers)
+        dll = library(args.runtime)
+    else:
+        from schema10_native import library
+
+        dll = library()
+    inference = "native" if dll is not None else "numpy"
+    print(f"Schema {schema}: {layers} layers, width {width}, {heads} heads, inference={inference}",
+          flush=True)
     train_seed = protocol.get("train_seed") if generation else args.train_seed
     env.pop("PUBLIC_TRAIN_SEED", None)
     if train_seed is not None:
@@ -323,6 +352,7 @@ def supervise_training(args):
               (args.output / "ram.jsonl").open("a", encoding="utf-8") as ram):
             record(journal, event="supervisor", generation=generation, target=args.generations,
                    seconds=args.seconds, checkpoint_every=args.checkpoint_every,
+                   schema=schema, layers=layers, width=width, heads=heads, inference=inference,
                    restart_seconds=args.restart_seconds, available_gib=args.available_gib,
                    private_gib=args.private_gib, runtime=str(args.runtime))
             for attempt in range(args.max_restarts + 1):

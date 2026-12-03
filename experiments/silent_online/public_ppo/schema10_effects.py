@@ -138,8 +138,7 @@ class Effects:
         if kind == "end_turn":
             return self.end_turn()
         if kind in ("select_cards", "include_card", "skip_select"):
-            source = self.state.get("selection_source") or {}
-            source_id = entry(source) or self.previous_card()
+            source_id = self.selection_discard_source()
             if source_id in DISCARD_CARDS:
                 cards = bound.get("selected", [bound["card"]] if "card" in bound else [])
                 out = {}
@@ -159,6 +158,10 @@ class Effects:
         if kind == "use_potion":
             return self.potion(bound["potion"], bound.get("target"))
         return {}
+
+    def selection_discard_source(self):
+        source = self.state.get("selection_source") or {}
+        return entry(source) or self.previous_card()
 
     def previous_card(self):
         return entry(self.previous_card_payload())

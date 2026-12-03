@@ -10,7 +10,7 @@ from functools import lru_cache, partial
 import numpy as np
 
 import schema10_features as base
-from schema10_effects import Effects as Effects10
+from schema10_effects import DISCARD_CARDS, Effects as Effects10, entry
 
 
 SELECTION_KINDS = ("unknown", "smith", "remove", "discard", "retain", "transform", "duplicate", "enchant")
@@ -23,14 +23,14 @@ ENCHANTMENTS = frozenset("""
 # These card/potion commands open the corresponding selection in v0.114.
 DISCARD_COMMANDS = frozenset({
     ("play_card", f"CARD.{name}") for name in
-    ("ACROBATICS", "DAGGER_THROW", "HIDDEN_DAGGERS", "PREPARED", "SURVIVOR", "THE_HERMIT")
+    (*DISCARD_CARDS, "THE_HERMIT")
 }) | {("use_potion", "POTION.GAMBLERS_BREW")}
 RETAIN_COMMANDS = {("play_card", "CARD.SNAP")}
 PREVIEW_STATS = {
     "cost": ("cost",), "damage": ("damage",), "block": ("block",),
     "poison": ("poison", "poisonpower"), "dexterity": ("dexterity", "dexteritypower"),
     "weak": ("weak", "weakpower"), "vulnerable": ("vulnerable", "vulnerablepower"),
-    "strength": ("strength", "strengthpower"), "draw": ("draw", "cards"), "discard": ("discard",),
+    "strength": ("strength", "strengthpower"), "draw": ("draw",), "discard": ("discard",),
     "energy": ("energy",), "repeat": ("repeat",), "hits": ("hits",),
     "shivs": ("shivs",), "calculateddamage": ("calculateddamage",),
     "calculatedblock": ("calculatedblock",), "ostydamage": ("ostydamage",),
@@ -47,7 +47,10 @@ TYPED = (*base.TYPED, "retain_this_turn", "sly_this_turn", "has_preview",
          *(f"delta_{name}" for name in PREVIEW_STATS),
          *(f"{change}_{keyword.lower()}" for change in ("added", "removed") for keyword in KEYWORDS))
 FIELD_INDEX = {name: i for i, name in enumerate(TYPED, 1)}
-FIELDS = 1 + len(TYPED) + base.SKETCH
+SKETCH_OFFSET = 1 + len(TYPED)
+# Keep the existing feature and sketch indices for older Schema 11 weights.
+FIELD_INDEX["delta_cards"] = SKETCH_OFFSET + base.SKETCH
+FIELDS = FIELD_INDEX["delta_cards"] + 1
 RECORD = struct.Struct(f"<HH{FIELDS}f")
 DTYPE = np.dtype([("ids", "<u2", 2), ("fields", "<f4", FIELDS)])
 ROLE_IDS = {**base.ROLE_IDS, "pile_attention": len(base.ROLE_IDS) + 1}
@@ -65,33 +68,46 @@ decoded_rows = partial(base.decoded_rows, dtype=DTYPE)
 sizes = base.sizes
 
 
-def selection_kind(state):
+def selection_context(state):
+    if state.get("decision") != "card_select":
+        return "unknown", {}
     previous = state.get("previous_choice")
     if previous:
         command, _, bound = previous
         if command == "remove_card":
-            return "remove"
+            return "remove", {}
         if command == "choose_option":
             option = bound.get("option", {}).get("option_id")
             if option == "SMITH":
-                return "smith"
+                return "smith", {}
             if option == "REMOVE_CARD":
-                return "remove"
+                return "remove", {}
     native = (state.get("card_selection") or {}).get("kind")
-    if native in SELECTION_KINDS:
-        return native
-    # The host publishes the initiating card/potion id. Require it to agree
-    # with the preceding public command when that command is available.
+    kind = native if native in SELECTION_KINDS else "unknown"
+    if not base.combat_domain(state) or kind in ("smith", "remove", "enchant"):
+        return kind, {}
     source = state.get("selection_source") or {}
     issuer = source.get("kind"), source.get("id")
-    if previous and issuer != (previous[0], (previous[2].get("card") or
-                                             previous[2].get("potion") or {}).get("id")):
-        return "unknown"
+    if issuer[0] not in ("play_card", "use_potion", "end_turn"):
+        return kind, {}
+    source_kind = "unknown"
     if issuer in DISCARD_COMMANDS:
-        return "discard"
-    if issuer in RETAIN_COMMANDS:
-        return "retain"
-    return "unknown"
+        source_kind = "discard"
+    elif issuer in RETAIN_COMMANDS:
+        source_kind = "retain"
+    if kind != "unknown" and source_kind != "unknown" and kind != source_kind:
+        return kind, {}
+    if previous:
+        command, _, bound = previous
+        if issuer != (command, (bound.get("card") or bound.get("potion") or {}).get("id")):
+            return kind, {}
+    elif kind == "unknown" or kind != source_kind:
+        return kind, {}
+    return source_kind if kind == "unknown" else kind, source
+
+
+def selection_kind(state):
+    return selection_context(state)[0]
 
 
 def selection_fields(state):
@@ -124,7 +140,7 @@ def model_payload(item):
     payload["has_preview"] = bool(preview)
     if not preview:
         return payload
-    before = {k.lower(): v for k, v in (item.get("stats") or {}).items()}
+    before = {k.lower(): v for k, v in (preview.get("before_stats", item.get("stats")) or {}).items()}
     after = {k.lower(): v for k, v in (preview.get("stats") or {}).items()}
     changes = [after.get(name, 0) - before.get(name, 0) for name in sorted(before.keys() | after.keys())
                if isinstance(before.get(name, 0), (int, float)) and isinstance(after.get(name, 0), (int, float))]
@@ -140,8 +156,8 @@ def model_payload(item):
     payload["upgrades_card_variant"] = bool(UPGRADED_VARIANT.search(description))
     if match := X_UPGRADE.search(description):
         payload["delta_x_bonus"] = int(match[1])
-    before["cost"], after["cost"] = item.get("cost"), preview.get("cost")
-    for stat, names in PREVIEW_STATS.items():
+    before["cost"], after["cost"] = preview.get("before_cost", item.get("cost")), preview.get("cost")
+    for stat, names in (*PREVIEW_STATS.items(), ("cards", ("cards",))):
         old = next((before[n] for n in names if n in before), None)
         new = next((after[n] for n in names if n in after), None)
         if isinstance(old, (int, float)) and isinstance(new, (int, float)):
@@ -152,15 +168,20 @@ def model_payload(item):
             payload[f"delta_{stat}"] = -old
     for change in ("added", "removed"):
         changed = preview.get(f"{change}_keywords") or ()
+        if change == "removed" and (item.get("enchantment_state") or {}).get("id") == "ENCHANTMENT.STEADY":
+            changed = set(changed) - {"Retain"}
         payload.update({f"{change}_{word.lower()}": True for word in KEYWORDS if word in changed})
     return payload
 
 
-def omit_nested_previews(value):
+SKETCH_OMIT = {"after_upgrade", "description"}
+
+
+def sketch_payload(value):
     if isinstance(value, dict):
-        return {key: omit_nested_previews(child) for key, child in value.items() if key != "after_upgrade"}
+        return {key: sketch_payload(child) for key, child in value.items() if key not in SKETCH_OMIT}
     if isinstance(value, (tuple, list)):
-        return [omit_nested_previews(child) for child in value]
+        return [sketch_payload(child) for child in value]
     return value
 
 
@@ -170,9 +191,8 @@ def record(role, payload):
     for key, value in payload.items():
         if key in FIELD_INDEX and isinstance(value, (int, float)):
             features[FIELD_INDEX[key]] = base.transform(value)
-        elif key != "count" and (key != "id" or value not in MODEL_IDS):
-            if key != "after_upgrade":
-                base.sketch(features, key, omit_nested_previews(value), 1 + len(TYPED))
+        elif key not in SKETCH_OMIT and key != "count" and (key != "id" or value not in MODEL_IDS):
+            base.sketch(features, key, sketch_payload(value), SKETCH_OFFSET)
     return RECORD.pack(ROLE_IDS[role], base.model_id(payload), *features)
 
 
@@ -204,6 +224,10 @@ def pile_cards(key):
 
 
 class Effects(Effects10):
+    def selection_discard_source(self):
+        kind, source = selection_context(self.state)
+        return entry(source) if kind == "discard" else None
+
     def end_turn(self):
         out = super().end_turn()
         # v0.114 WellLaidPlansPower.ShouldFlush returns false for its owner.
@@ -215,6 +239,9 @@ class Effects(Effects10):
 
 def board_groups(state, routes):
     selection = selection_fields(state) if state["decision"] == "card_select" else None
+    _, source = selection_context(state)
+    if (state.get("selection_source") or {}) != source:
+        state = dict(state, selection_source=source)
     groups, cards, targets = base.board_groups(state, routes, codec=sys.modules[__name__], selection=selection)
     board = []
     links = []

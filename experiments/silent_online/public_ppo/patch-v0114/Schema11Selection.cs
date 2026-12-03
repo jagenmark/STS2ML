@@ -20,7 +20,21 @@ internal sealed record PublicCardSelection(string Kind, string? Enchantment = nu
 internal static class Schema11Selection
 {
     private static readonly AsyncLocal<PublicCardSelection?> Scope = new();
+    private static readonly AsyncLocal<Dictionary<string, object?>?> Source = new();
     public static PublicCardSelection? Current => Scope.Value;
+    public static Dictionary<string, object?>? CurrentSource => Source.Value;
+
+    public static IDisposable TrackSource(Dictionary<string, object?> source)
+    {
+        var scope = new SourceScope(Source.Value);
+        Source.Value = source.Count > 0 ? source : null;
+        return scope;
+    }
+
+    private sealed class SourceScope(Dictionary<string, object?>? previous) : IDisposable
+    {
+        public void Dispose() => Source.Value = previous;
+    }
 
     public static void Install()
     {
@@ -57,6 +71,9 @@ internal static class Schema11Selection
                 ("card_selection", "TO_DISCARD") => "discard",
                 ("card_selection", "TO_ENCHANT") => "enchant",
                 ("relics", "DOLLYS_MIRROR.selectionScreenPrompt") => "duplicate",
+                ("cards", "DUAL_WIELD.selectionScreenPrompt" or "HEIRLOOM_HAMMER.selectionScreenPrompt")
+                    => "duplicate",
+                ("cards", "GUARDS.selectionScreenPrompt") => "transform",
                 _ => null,
             },
         };

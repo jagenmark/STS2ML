@@ -255,9 +255,16 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
         raise ValueError("Unsupported learner device or precision")
     net = Net().to(device)
     checkpoint = None
+    legacy_fields = False
     if resume:
         with np.load(folder / f"v{resume:03d}.npz") as f:
             checkpoint = dict(f)
+        if SCHEMA == 11:
+            from schema11_model import compatible_fields
+
+            old_fields = checkpoint["ema__fields"]
+            checkpoint["ema__fields"] = compatible_fields(old_fields)
+            legacy_fields = checkpoint["ema__fields"] is not old_fields
         load(net, checkpoint)
     if SCHEMA >= 10:
         from schema10_torch import EMA
@@ -282,6 +289,10 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     if resume:
         s = torch.load(folder / f"opt-{gen}.pt", map_location="cpu", weights_only=False)
         opt.load_state_dict(s["adam"])
+        if legacy_fields:
+            field_state = opt.state[net.fields]
+            for name in ("exp_avg", "exp_avg_sq"):
+                field_state[name] = torch.nn.functional.pad(field_state[name], (0, 0, 0, 1))
         seen = EpisodeSteps.restore(s)
         rng.bit_generator.state = s["numpy"]
         torch.set_rng_state(s["cpu"])

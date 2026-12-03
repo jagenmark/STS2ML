@@ -1,6 +1,14 @@
 --- a/src/Sts2Headless/RunSimulator.cs
 +++ b/src/Sts2Headless/RunSimulator.cs
-@@ -1706,7 +1706,7 @@
+@@ -883,6 +883,7 @@
+     public Dictionary<string, object?> ExecuteAction(string action, Dictionary<string, object?>? args)
+     {
+         RememberPublicAction(action, args);
++        using var selectionSource = Schema11Selection.TrackSource(_publicSelectionSource);
+         try
+         {
+             if (_runState == null)
+@@ -1706,7 +1707,7 @@
                  var stats = new Dictionary<string, object?>();
                  try { foreach (var dv in card.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
                  var selkws = card.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
@@ -9,7 +17,7 @@
                  {
                      ["index"] = i,
                      ["id"] = card.Id.ToString(),
-@@ -1720,6 +1720,8 @@
+@@ -1720,6 +1721,8 @@
                      ["keywords"] = selkws?.Count > 0 ? selkws : null,
                      ["after_upgrade"] = GetUpgradedInfo(card),
                  };
@@ -18,7 +26,7 @@
              }).ToList();
  
              return new Dictionary<string, object?>
-@@ -1728,6 +1730,7 @@
+@@ -1728,6 +1731,7 @@
                  ["decision"] = "card_select",
                  ["context"] = RunContext(),
                  ["cards"] = opts,
@@ -26,7 +34,112 @@
                  ["min_select"] = _cardSelector.PendingMinSelect,
                  ["max_select"] = _cardSelector.PendingMaxSelect,
                  ["player"] = PlayerSummary(player),
-@@ -3104,6 +3107,7 @@
+@@ -2872,7 +2876,9 @@
+     }
+ 
+     private sealed record UpgradePreview(
+-        int Cost, IReadOnlyDictionary<string, object?>? Stats, string Description, IReadOnlyList<string> Keywords);
++        int BeforeCost, IReadOnlyDictionary<string, object?>? BeforeStats,
++        int Cost, IReadOnlyDictionary<string, object?>? Stats, string Description,
++        IReadOnlyList<string> AddedKeywords, IReadOnlyList<string> RemovedKeywords);
+ 
+     private readonly Dictionary<(string Card, int Level, bool Chinese), UpgradePreview> _upgradePreviews = new();
+ 
+@@ -2897,23 +2903,32 @@
+     private static HashSet<string> PreviewKeywords(CardModel card) =>
+         card.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToHashSet() ?? new();
+ 
+-    private static Dictionary<string, object?> UpgradeInfo(
+-        int cost, IReadOnlyDictionary<string, object?>? stats, string description,
+-        IEnumerable<string> upgradedKeywords, HashSet<string> liveKeywords)
+-    {
+-        var added = upgradedKeywords.Except(liveKeywords).ToList();
+-        var removed = liveKeywords.Except(upgradedKeywords).ToList();
++    private static IReadOnlyDictionary<string, object?>? PreviewStats(CardModel card)
++    {
++        if (card.DynamicVars.Count == 0) return null;
++        return new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(
++            card.DynamicVars.Values.ToDictionary(dv => dv.Name.ToLowerInvariant(), dv => (object?)(int)dv.BaseValue));
++    }
++
++    private static Dictionary<string, object?> UpgradeInfo(UpgradePreview preview, CardModel live)
++    {
++        // Steady still grants Retain after upgrading an intrinsically Retain card.
++        var steady = live.Enchantment?.Id.Entry == "STEADY";
++        var removed = steady ? preview.RemovedKeywords.Where(k => k != "Retain").ToArray()
++            : preview.RemovedKeywords;
+         return new Dictionary<string, object?>
+         {
+-            ["cost"] = cost,
+-            ["stats"] = stats,
+-            ["description"] = description,
+-            ["added_keywords"] = added.Count > 0 ? added : null,
++            ["before_cost"] = preview.BeforeCost,
++            ["before_stats"] = preview.BeforeStats,
++            ["cost"] = preview.Cost,
++            ["stats"] = preview.Stats,
++            ["description"] = preview.Description,
++            ["added_keywords"] = preview.AddedKeywords.Count > 0 ? preview.AddedKeywords : null,
+             ["removed_keywords"] = removed.Count > 0 ? removed : null,
+         };
+     }
+ 
+-    /// <summary>Compute what a card would look like after upgrading (stats + cost + description).</summary>
++    /// <summary>Compare adjacent upgrade levels of the same detached card.</summary>
+     private Dictionary<string, object?>? GetUpgradedInfo(CardModel card)
+     {
+         if (!card.IsUpgradable) return null;
+@@ -2922,34 +2937,28 @@
+             var key = (card.Id.Entry, card.CurrentUpgradeLevel, _loc.Lang == "zh");
+             var cacheable = HasStaticUpgradePreview(key.Entry);
+             if (cacheable && _upgradePreviews.TryGetValue(key, out var cached))
+-            {
+-                return UpgradeInfo(cached.Cost, cached.Stats, cached.Description, cached.Keywords, PreviewKeywords(card));
+-            }
++                return UpgradeInfo(cached, card);
+ 
+             var clone = ModelDb.GetById<CardModel>(card.Id).ToMutable();
+-            for (int i = 0; i <= card.CurrentUpgradeLevel; i++)
++            for (int i = 0; i < card.CurrentUpgradeLevel; i++)
+             {
+                 clone.UpgradeInternal();
+                 clone.FinalizeUpgradeInternal();
+             }
+ 
+-            var stats = new Dictionary<string, object?>();
+-            try { foreach (var dv in clone.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; }
+-            catch { cacheable = false; }
+-
+-            var oldKws = PreviewKeywords(card);
+-            var newKws = PreviewKeywords(clone);
+-            var cost = clone.EnergyCost?.GetResolved() ?? 0;
+-            var description = _loc.Bilingual("cards", card.Id.Entry + ".description");
+-            IReadOnlyDictionary<string, object?>? previewStats = stats.Count > 0 ? stats : null;
+-            if (cacheable)
+-            {
+-                if (previewStats != null)
+-                    previewStats = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(stats);
+-                _upgradePreviews.Add(key, new UpgradePreview(
+-                    cost, previewStats, description, Array.AsReadOnly(newKws.ToArray())));
+-            }
+-            return UpgradeInfo(cost, previewStats, description, newKws, oldKws);
++            var beforeCost = clone.EnergyCost?.GetResolved() ?? 0;
++            var beforeStats = PreviewStats(clone);
++            var oldKeywords = PreviewKeywords(clone);
++            clone.UpgradeInternal();
++            clone.FinalizeUpgradeInternal();
++            var newKeywords = PreviewKeywords(clone);
++            var preview = new UpgradePreview(
++                beforeCost, beforeStats, clone.EnergyCost?.GetResolved() ?? 0, PreviewStats(clone),
++                _loc.Bilingual("cards", card.Id.Entry + ".description"),
++                Array.AsReadOnly(newKeywords.Except(oldKeywords).ToArray()),
++                Array.AsReadOnly(oldKeywords.Except(newKeywords).ToArray()));
++            if (cacheable) _upgradePreviews.Add(key, preview);
++            return UpgradeInfo(preview, card);
+         }
+         catch { return null; }
+     }
+@@ -3104,6 +3113,7 @@
          // moves (e.g. BygoneEffigy.WakeMove) NRE in headless and break the enemy turn.
          PatchTalkCmd();
          PresentationFix.Install();
@@ -34,27 +147,50 @@
  
          // Initialize localization system (needed for events, cards, etc.)
          InitLocManager();
-@@ -3314,6 +3318,7 @@
+@@ -3314,6 +3324,8 @@
          public int PendingMinSelect { get; private set; }
          public int PendingMaxSelect { get; private set; }
          public string PendingPrompt { get; private set; } = "";
 +        public PublicCardSelection? PendingSelection { get; private set; }
++        public Dictionary<string, object?>? PendingSource { get; private set; }
          private TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
  
          public bool HasPending => _pendingTcs is { Task.IsCompleted: false };
-@@ -3331,6 +3336,7 @@
+@@ -3331,6 +3343,8 @@
  
              // Store pending selection and wait
              PendingOptions = optList;
 +            PendingSelection = Schema11Selection.Current;
++            PendingSource = Schema11Selection.CurrentSource;
              PendingMinSelect = minSelect;
              PendingMaxSelect = maxSelect;
              var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
-@@ -3346,6 +3352,7 @@
+@@ -3346,6 +3360,8 @@
          {
              var tcs = _pendingTcs;
              PendingOptions = null;
 +            PendingSelection = null;
++            PendingSource = null;
              _pendingTcs = null;
              // Completing the task can immediately open another selection. Clear the
              // old prompt first so we cannot erase that new prompt on return.
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -36,7 +36,8 @@
+         if (result.GetValueOrDefault("decision") as string is "card_select" or "card_reward" or "bundle_select")
+         {
+             result["prompt"] = _cardSelector.PendingPrompt;
+-            result["selection_source"] = new Dictionary<string, object?>(_publicSelectionSource);
++            result["selection_source"] = result.GetValueOrDefault("decision") as string == "card_select"
++                ? _cardSelector.PendingSource : null;
+             if (CombatManager.Instance.IsInProgress)
+                 result["combat_state"] = CombatPlayState(_runState.Players[0]);
+         }
+@@ -72,6 +73,7 @@
+ 
+     private void RememberPublicAction(string action, Dictionary<string, object?>? args)
+     {
++        _publicSelectionSource = new();
+         if (_runState == null) return;
+         var player = _runState.Players[0];
+         if (action == "play_card" && args?.TryGetValue("card_index", out var ci) == true)
