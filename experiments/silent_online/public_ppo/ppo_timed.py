@@ -18,6 +18,7 @@ import numpy as np
 
 TRAIN_SEED = int(seed) if (seed := os.getenv("PUBLIC_TRAIN_SEED")) is not None else None
 DIAGNOSTICS_INTERVAL = 16
+MAX_SEGMENT_RESTORE_FAILURES = 2
 
 
 def full_diagnostics(version, resume, target, checkpoint_every, stopping):
@@ -150,11 +151,25 @@ class TimedActor(Actor):
             )
         return dict(lanes=lanes, ordinal=self.ordinal)
 
-    def recover(self, data):
-        self.ordinal = data["ordinal"]
+    def recover(self, data, restore_budget=None):
+        self.ordinal = data["ordinal"].copy()
         for j, lane in enumerate(data["lanes"]):
             if lane:
-                restore(self.games[j], lane["fork"])
+                try:
+                    restore(self.games[j], lane["fork"])
+                except native.NativeError as error:
+                    if restore_budget is None or str(error) != "Replay diverged from expected public state":
+                        raise
+                    ep = lane["ep"]
+                    act = ep["act"]
+                    seed = lane["fork"]["specification"]["seed"]
+                    detail = f"lane {2 * self.i + j}, seed {seed}, act {act}, floor {ep['floors'][act - 1]}"
+                    if not restore_budget.acquire(block=False):
+                        raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
+                    print(f"Segment restore failed at {detail}: {error}. Starting a new episode.",
+                          file=sys.stderr, flush=True)
+                    self.replace(j)
+                    continue
                 self.games[j].observed_history = PublicHistory(lane["history"])
                 from macro import MacroMemory
 
@@ -179,14 +194,14 @@ class TimedActor(Actor):
         return [game._game.process.pid for game in self.games]
 
 
-def worker(i, folder, pipe, panel, resumed):
+def worker(i, folder, pipe, panel, resumed, restore_budget):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder)
             try:
                 actor.panel = panel
                 if resumed:
-                    actor.recover(resumed)
+                    actor.recover(resumed, restore_budget)
                 while msg := pipe.recv():
                     mode, *args = msg
                     if mode == "train":
@@ -506,10 +521,13 @@ def run(
                 raise RuntimeError("EMA warm start inherited optimizer state")
             write(folder / "initialization.json", initialization)
         pipes = []
+        # A runtime migration still requires every saved lane to pass the digest check.
+        restore_budget = mp.BoundedSemaphore(MAX_SEGMENT_RESTORE_FAILURES) if saved and not migrate else None
         for i in range(ACTORS):
             parent, child = mp.Pipe()
             w = mp.Process(
-                target=worker, args=(i, folder, child, panel, saved["actors"][i] if saved else None)
+                target=worker,
+                args=(i, folder, child, panel, saved["actors"][i] if saved else None, restore_budget),
             )
             w.start()
             child.close()
