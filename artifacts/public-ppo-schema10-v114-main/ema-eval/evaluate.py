@@ -1,4 +1,4 @@
-"""Evaluate frozen schema 10 EMA, shop decisions, and macro value on TIME1129."""
+"""Evaluate frozen schema 10 EMA decisions and macro value on TIME1129."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -121,19 +121,13 @@ def evaluate_actor(index, work, checkpoint, cap):
             result = original_dispatch(game, action)
             trace.rewards.append(reward)
             return result
-        if phase == "rest_site" and action.kind == "choose_option":
-            option = next(option for option in state["options"] if option["index"] == action.args["option_index"])
+        if phase == "rest_site":
             result = original_dispatch(game, action)
-            game.eval_smith_pending = option["option_id"].upper() == "SMITH" and game.phase == "card_select"
+            trace.rest_site_action(state, action, game._state)
             return result
-        if phase == "card_select" and getattr(game, "eval_smith_pending", False):
-            args = action.args.get("indices", "")
-            selected = {int(value) for value in args.split(",") if value}
-            cards = [card for card in state["cards"] if card["index"] in selected]
-            assert len(cards) == len(selected)
+        if phase == "card_select" and trace.smith_pending is not None:
             result = original_dispatch(game, action)
-            trace.smith.extend(dict(seed=episode.seed, id=card["id"], name=item_name(card)) for card in cards)
-            game.eval_smith_pending = False
+            trace.smith_action(action)
             return result
         return original_dispatch(game, action)
 
@@ -186,11 +180,39 @@ def deck_size(rows, act=1):
     return dict(runs=len(sizes), mean=round(mean(sizes), 4) if sizes else None)
 
 
+def summarize_smith(choices):
+    offered = Counter()
+    picked = Counter()
+    names = {}
+    for choice in choices:
+        copies = Counter(card["id"] for card in choice["cards"])
+        # Duplicate copies share one opportunity when Smith can upgrade only one card.
+        for key, count in copies.items():
+            offered[key] += min(count, choice["max_select"])
+        for card in choice["cards"]:
+            names[card["id"]] = card["name"]
+            if card["picked"]:
+                picked[card["id"]] += 1
+    return [dict(id=key, name=names[key], count=picked[key], picked=picked[key], offered=offered[key],
+                 pick_rate_pct=percentage(picked[key], offered[key]))
+            for key in sorted(offered, key=lambda key: (-picked[key], key)) if offered[key]]
+
+
+def summarize_rest_site(choices):
+    chosen_when_smith_offered = Counter(choice["chosen"] for choice in choices if "SMITH" in choice["offered"])
+    smith_offered = sum(chosen_when_smith_offered.values())
+    smith_chosen = chosen_when_smith_offered["SMITH"]
+    heal_chosen = chosen_when_smith_offered["HEAL"]
+    return dict(decisions=len(choices), smith_offered=smith_offered, smith_chosen=smith_chosen,
+                heal_chosen=heal_chosen, other_chosen=smith_offered - smith_chosen - heal_chosen,
+                smith_rate_pct=percentage(smith_chosen, smith_offered))
+
+
 def summarize(results):
     receipts = [row for row, _ in results]
     terminal = [row for row in receipts if row["status"] == "terminal"]
-    rewards = [choice for row, trace in results if row["status"] == "terminal" for choice in trace.rewards]
-    smith = [choice for row, trace in results if row["status"] == "terminal" for choice in trace.smith]
+    traces = [trace for row, trace in results if row["status"] == "terminal"]
+    rewards = [choice for trace in traces for choice in trace.rewards]
     floors = [row["floor"] for row in terminal]
     counts = dict(
         act1_boss=sum(row["reached_a1_boss"] or row["floor"] >= 17 for row in terminal),
@@ -205,8 +227,6 @@ def summarize(results):
     names = {card["id"]: card["name"] for reward in rewards for card in reward["cards"]}
     choices = [dict(id=key, name=names[key], picked=picked[key], offered=total,
                     pick_rate_pct=percentage(picked[key], total)) for key, total in offered.items()]
-    smith_names = {card["id"]: card["name"] for card in smith}
-    smith_counts = Counter(card["id"] for card in smith)
     probability = median(row["max_probability"] for row in rewards) if rewards else None
     return dict(
         terminal_runs=len(terminal), host_errors=sum(row["status"] == "host_error" for row in receipts),
@@ -225,8 +245,8 @@ def summarize(results):
             top_rejected=sorted((row for row in choices if row["offered"] >= CARD_MIN_OFFERS),
                                 key=lambda row: (row["pick_rate_pct"], -row["offered"], row["id"]))[:10],
         ),
-        smith_upgrades=[dict(id=key, name=smith_names[key], count=smith_counts[key])
-                        for key in sorted(smith_counts, key=lambda key: (-smith_counts[key], key))],
+        smith_upgrades=summarize_smith(choice for trace in traces for choice in trace.smith),
+        rest_site=summarize_rest_site([choice for trace in traces for choice in trace.rest_site]),
         deck_size=dict(overall=deck_size(terminal), act2=deck_size(terminal, 2), act3=deck_size(terminal, 3)),
     )
 
@@ -258,7 +278,8 @@ def main():
     output = HERE / checkpoint.stem
     output.mkdir(exist_ok=True)
     write(output / "receipts.json", [row for row, _ in results])
-    write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith)
+    write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith,
+                                                    rest_site=trace.rest_site)
                                     for row, trace in results})
     write(output / "macro-states.json", samples)
     valuation = value_items(checkpoint, samples, traces, args.workers)

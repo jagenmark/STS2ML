@@ -25,6 +25,8 @@ class EpisodeTrace:
     def __init__(self):
         self.rewards = []
         self.smith = []
+        self.smith_pending = None
+        self.rest_site = []
         self.cards = {}
         self.relics = {}
         self.samples = {}
@@ -35,6 +37,26 @@ class EpisodeTrace:
         self.leaves = 0
         self.remove_requests = 0
         self.removal_pending = None
+
+    def rest_site_action(self, state, action, after):
+        options = {option["index"]: option["option_id"].upper() for option in state["options"]
+                   if option.get("is_enabled", True) and not option.get("is_locked")}
+        chosen = options[action.args["option_index"]] if action.kind == "choose_option" else action.kind.upper()
+        self.rest_site.append(dict(act=state["context"]["act"], floor=state["context"]["floor"],
+                                   offered=list(options.values()), chosen=chosen))
+        if chosen == "SMITH" and after["decision"] == "card_select":
+            cards = [dict(id=card["id"], name=item_name(card), index=card["index"], picked=None)
+                     for card in after["cards"]]
+            self.smith.append(dict(act=state["context"]["act"], floor=state["context"]["floor"],
+                                   max_select=after["max_select"], cards=cards))
+            self.smith_pending = cards
+
+    def smith_action(self, action):
+        selected = {int(index) for index in action.args.get("indices", "").split(",") if index}
+        assert selected <= {card["index"] for card in self.smith_pending}
+        for card in self.smith_pending:
+            card["picked"] = card["index"] in selected
+        self.smith_pending = None
 
     def observe_cards(self, cards, source):
         priority = {"deck": 0, "pile": 1, "reward": 2, "selection": 3,
