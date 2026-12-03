@@ -2,7 +2,9 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,47 @@ from unittest.mock import patch
 
 from pipeline_state import EpisodeSteps, GenerationFaults, LANES
 from ppo_long import boundary_files, copy_boundary, latest_boundary, process_job, stop_reason
+
+
+class BehaviorViewTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows volume serial formats")
+    def test_windows_learner_and_actor_compare_the_same_volume_serial(self):
+        from behavior_weights import file_identity
+
+        common = dict(st_ino=343, st_size=128, st_mtime_ns=100)
+        learner = SimpleNamespace(st_dev=123, **common)
+        actor = SimpleNamespace(st_dev=(54 << 32) + 123, **common)
+        self.assertEqual(file_identity(learner), file_identity(actor))
+
+    def test_published_archive_and_read_only_view(self):
+        import numpy as np
+        from behavior_weights import publish, read_view
+        from pipeline_state import sha
+
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "v007.npz"
+            raw = dict(schema=np.array(11), fields=np.arange(12, dtype=np.float32).reshape(4, 3))
+            ema = dict(ema__fields=-raw["fields"], ema_steps=np.array(168))
+            view = publish(path, raw, ema)
+            self.assertEqual(view["sha"], sha(path))
+            with np.load(path, allow_pickle=False) as archive:
+                self.assertEqual(set(archive.files), set(raw) | set(ema))
+                for name, value in (raw | ema).items():
+                    np.testing.assert_array_equal(archive[name], value)
+
+            mapped = read_view(path, view["sha"], view)
+            self.assertEqual(set(mapped), set(raw))
+            for name, value in raw.items():
+                np.testing.assert_array_equal(mapped[name], value)
+                self.assertTrue(mapped[name].flags.aligned)
+                self.assertFalse(mapped[name].flags.writeable)
+            with self.assertRaisesRegex(ValueError, "view SHA"):
+                read_view(path, "wrong", view)
+            path.unlink()
+            publish(path, dict(raw, fields=raw["fields"] + 2), ema)
+            with self.assertRaisesRegex(ValueError, "changed after publication"):
+                read_view(path, view["sha"], view)
+            np.testing.assert_array_equal(mapped["fields"], raw["fields"])
 
 
 class BookkeepingTests(unittest.TestCase):

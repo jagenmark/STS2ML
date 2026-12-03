@@ -276,12 +276,13 @@ def deck_payload(deck):
                 role_escapes=escapes, **role_values(PILE_ROLES, roles))
 
 
-def board_groups(state, routes, *, codec=None, selection=None):
+def board_groups(state, routes, *, codec=None, selection=None, models=None):
     encode = record if codec is None else codec.record
-    encode_model = model_record if codec is None else codec.model_record
+    encode_model = models.record if models is not None else (model_record if codec is None else codec.model_record)
     encode_intent = intent_record if codec is None else codec.intent_record
-    encode_deck = deck_group if codec is None else codec.deck_group
-    encode_pile = pile_cards if codec is None else codec.pile_cards
+    if models is None:
+        encode_deck = deck_group if codec is None else codec.deck_group
+        encode_pile = pile_cards if codec is None else codec.pile_cards
     board = state.get("combat_state") or state
     player = board["player"]
     signals = state.get("root_signals") or {}
@@ -329,9 +330,10 @@ def board_groups(state, routes, *, codec=None, selection=None):
         if (role_counts := signals.get("pile_roles", {}).get(pile.removesuffix("_pile"))) is not None:
             roles, escapes = role_counts
             summary.update(role_values(PILE_ROLES, roles), role_escapes=escapes)
-        groups.append(encode(pile, summary) + encode_pile(card_group_key(items)))
+        packed = encode_pile(card_group_key(items)) if models is None else models.group(pile, items)
+        groups.append(encode(pile, summary) + packed)
     deck = player.get("deck") or ()
-    groups.append(encode_deck(card_group_key(deck)))
+    groups.append(encode_deck(card_group_key(deck)) if models is None else models.group("deck", deck))
     relics, potions = player.get("relics") or (), player.get("potions") or ()
     slots = {idx: slot for slot, idx in enumerate(player.get("potion_slots", ())) if idx != -1}
     groups.append([encode("equipment", {"count": len(relics) + len(potions), "slots": len(player.get("potion_slots", ())) }),
@@ -481,10 +483,11 @@ def map_routes(state):
 ADDRESS = struct.Struct("<hh")
 
 
-def encode_board(state, actions, bounds, *, codec=None):
+def encode_board(state, actions, bounds, *, codec=None, models=None):
     routes = map_routes(state)
     groups, cards, targets = (board_groups(state, routes) if codec is None
-                              else codec.board_groups(state, routes))
+                              else codec.board_groups(state, routes) if models is None
+                              else codec.board_groups(state, routes, models))
     effect_type = Effects if codec is None else codec.Effects
     effects = effect_type(state) if combat_domain(state) or any(a.kind == "use_potion" for a in actions) else None
     history = state.get("observed_history")
@@ -498,6 +501,10 @@ def encode_board(state, actions, bounds, *, codec=None):
     encode = record if codec is None else codec.record
     encode_model = model_record if codec is None else codec.model_record
     payload_for_model = model_payload if codec is None else codec.model_payload
+    if models is not None:
+        encode_model = models.record
+        payload_for_model = models.payload
+        hand = {card["index"]: card for card in state.get("hand") or ()}
     packed = [group if isinstance(group, bytes) else b"".join(group) for group in groups]
     raw = (HEADER.pack(combat_domain(state), len(groups), len(prefix) // record_size)
            + struct.pack(f"<{len(groups)}H", *(len(group) // record_size for group in packed))
@@ -506,9 +513,17 @@ def encode_board(state, actions, bounds, *, codec=None):
     for action, bound in zip(actions, bounds, strict=True):
         kind, args = action.kind, action.args
         primary = next((bound[k] for k in ("card", "potion", "relic", "option") if k in bound), {})
+        if models is not None and kind == "play_card":
+            # Candidate binding may omit the per-target previews, which model_payload also omits.
+            primary = hand.get(args.get("card_index"), primary)
         if kind in ("buy_card", "buy_potion", "buy_relic"):
             primary = shop_item(primary, kind.removeprefix("buy_").upper())
-        payload = option_payload(primary) if kind == "choose_option" else payload_for_model(primary)
+        if kind == "choose_option":
+            payload = option_payload(primary)
+        else:
+            payload = payload_for_model(primary)
+            if models is not None:
+                payload = payload.copy()
         payload.update({k: v for k, v in bound.items() if k in ("price", "physical_slot")})
         if kind == "select_map_node":
             prior = bound.get("unknown_room_prior") or {}

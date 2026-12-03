@@ -1,11 +1,12 @@
 """Schema 11 records and board pooling layout."""
 
-import json
 import math
 import re
 import struct
 import sys
+from copy import deepcopy
 from functools import lru_cache, partial
+from threading import local
 
 import numpy as np
 
@@ -148,23 +149,37 @@ def model_payload(item):
     payload["has_preview"] = bool(preview)
     if not preview:
         return payload
-    before = {k.lower(): v for k, v in (preview.get("before_stats", item.get("stats")) or {}).items()}
-    after = {k.lower(): v for k, v in (preview.get("stats") or {}).items()}
+    raw_after = preview.get("stats")
+    before = tuple((k, base.freeze(v)) for k, v in (preview.get("before_stats", item.get("stats")) or {}).items())
+    after = None if raw_after is None else tuple((k, base.freeze(v)) for k, v in raw_after.items())
+    payload.update(upgrade_deltas(
+        before, after, preview.get("before_cost", item.get("cost")), preview.get("cost"),
+        preview.get("description") or "", tuple(preview.get("added_keywords") or ()),
+        tuple(preview.get("removed_keywords") or ()),
+        (item.get("enchantment_state") or {}).get("id") == "ENCHANTMENT.STEADY",
+    ))
+    return payload
+
+
+@lru_cache(maxsize=4096)
+def upgrade_deltas(raw_before, raw_after, before_cost, after_cost, description, added, removed, steady):
+    payload = {}
+    before = {k.lower(): v for k, v in raw_before}
+    after = {k.lower(): v for k, v in raw_after or ()}
     changes = [after.get(name, 0) - before.get(name, 0) for name in sorted(before.keys() | after.keys())
                if isinstance(before.get(name, 0), (int, float)) and isinstance(after.get(name, 0), (int, float))]
-    if preview.get("stats") is not None or not before:
+    if raw_after is not None or not before:
         payload.update(changed_dynamic_vars=sum(delta != 0 for delta in changes),
                        delta_dynamic_total=sum(changes),
                        delta_dynamic_positive=sum(delta for delta in changes if delta > 0),
                        delta_dynamic_negative=sum(delta for delta in changes if delta < 0))
-    description = preview.get("description") or ""
     # Some v0.114 upgrades branch on IsUpgraded in OnPlay and leave DynamicVars unchanged.
     # Read the structured localization markup without adding prose to the sketch.
     payload["upgrade_changes_rule"] = "{IfUpgraded:" in description
     payload["upgrades_card_variant"] = bool(UPGRADED_VARIANT.search(description))
     if match := X_UPGRADE.search(description):
         payload["delta_x_bonus"] = int(match[1])
-    before["cost"], after["cost"] = preview.get("before_cost", item.get("cost")), preview.get("cost")
+    before["cost"], after["cost"] = before_cost, after_cost
     for stat, names in (*PREVIEW_STATS.items(), ("cards", ("cards",))):
         old = next((before[n] for n in names if n in before), None)
         new = next((after[n] for n in names if n in after), None)
@@ -174,10 +189,9 @@ def model_payload(item):
             payload[f"delta_{stat}"] = new
         elif isinstance(old, (int, float)) and stat != "cost" and after.keys() - {"cost"}:
             payload[f"delta_{stat}"] = -old
-    for change in ("added", "removed"):
-        changed = preview.get(f"{change}_keywords") or ()
-        if change == "removed" and (item.get("enchantment_state") or {}).get("id") == "ENCHANTMENT.STEADY":
-            changed = set(changed) - {"Retain"}
+    for change, changed in (("added", added), ("removed", removed)):
+        if change == "removed" and steady:
+            changed = tuple(word for word in changed if word != "Retain")
         payload.update({f"{change}_{word.lower()}": True for word in KEYWORDS if word in changed})
     return payload
 
@@ -185,12 +199,16 @@ def model_payload(item):
 SKETCH_OMIT = {"after_upgrade", "description"}
 
 
-def sketch_payload(value):
+def sketch(features, path, value):
     if isinstance(value, dict):
-        return {key: sketch_payload(child) for key, child in value.items() if key not in SKETCH_OMIT}
-    if isinstance(value, (tuple, list)):
-        return [sketch_payload(child) for child in value]
-    return value
+        for key, child in value.items():
+            if key not in SKETCH_OMIT:
+                sketch(features, path + "/" + key, child)
+    elif isinstance(value, (tuple, list)):
+        for child in value:
+            sketch(features, path + "/*", child)
+    else:
+        base.sketch(features, path, value, SKETCH_OFFSET)
 
 
 def record(role, payload):
@@ -200,7 +218,7 @@ def record(role, payload):
         if key in FIELD_INDEX and isinstance(value, (int, float)):
             features[FIELD_INDEX[key]] = base.transform(value)
         elif key not in SKETCH_OMIT and key != "count" and (key != "id" or value not in MODEL_IDS):
-            base.sketch(features, key, sketch_payload(value), SKETCH_OFFSET)
+            sketch(features, key, value)
     return RECORD.pack(ROLE_IDS[role], base.model_id(payload), *features)
 
 
@@ -220,15 +238,47 @@ def intent_record(intent):
     return model_record("intent", intent)
 
 
-@lru_cache(maxsize=512)
-def deck_group(key):
-    deck = json.loads(key)
-    return record("deck", base.deck_summary(deck)) + b"".join(model_record("deck_card", c) for c in deck)
+_card_groups = local()
 
 
-@lru_cache(maxsize=1024)
-def pile_cards(key):
-    return b"".join(model_record("pile_card", card) for card in json.loads(key))
+def distinct_stats(card):
+    # Dict equality ignores field order. Case-insensitive aliases use source order.
+    preview = card.get("after_upgrade") or {}
+    for stats in (card.get("stats"), card.get("vars"), preview.get("before_stats"), preview.get("stats")):
+        if stats and len(stats) != len({name.lower() for name in stats}):
+            return False
+    return True
+
+
+class Models:
+    """Share normalized public cards between this board and its candidate documents."""
+
+    def __init__(self):
+        self.payloads = {}
+        if not hasattr(_card_groups, "recent"):
+            _card_groups.recent = {}
+        self.groups = _card_groups.recent
+
+    def payload(self, item):
+        key = id(item)
+        if key not in self.payloads:
+            self.payloads[key] = (item, model_payload(item))
+        return self.payloads[key][1]
+
+    def record(self, role, item):
+        return cached_record(role, base.freeze(self.payload(item)))
+
+    def group(self, name, cards):
+        previous = self.groups.get(name)
+        if previous is not None and cards == previous[0]:
+            return previous[1]
+        role = "deck_card" if name == "deck" else "pile_card"
+        packed = b"".join(model_record(role, card) for card in cards)
+        if name == "deck":
+            packed = record("deck", base.deck_summary(cards)) + packed
+        if cards and all(map(distinct_stats, cards)):
+            self.groups[name] = (deepcopy(cards), packed)
+        return packed
 
 
 class Effects(Effects10):
@@ -245,12 +295,13 @@ class Effects(Effects10):
         return out
 
 
-def board_groups(state, routes):
+def board_groups(state, routes, models=None):
     selection = selection_fields(state) if state["decision"] == "card_select" else None
     _, source = selection_context(state)
     if (state.get("selection_source") or {}) != source:
         state = dict(state, selection_source=source)
-    groups, cards, targets = base.board_groups(state, routes, codec=sys.modules[__name__], selection=selection)
+    groups, cards, targets = base.board_groups(state, routes, codec=sys.modules[__name__], selection=selection,
+                                               models=Models() if models is None else models)
     board = []
     links = []
     summary = record("pile_attention", {})
@@ -286,7 +337,7 @@ def pack_history(history):
 
 
 def encode_board(state, actions, bounds):
-    return base.encode_board(state, actions, bounds, codec=sys.modules[__name__])
+    return base.encode_board(state, actions, bounds, codec=sys.modules[__name__], models=Models())
 
 
 def pooling_plan(roles, groups):

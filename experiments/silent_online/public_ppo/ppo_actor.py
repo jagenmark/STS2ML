@@ -1,7 +1,7 @@
 """CPU actors for the Silent PPO pilot. No teacher labels enter the rollout."""
 
 import os
-from copy import deepcopy
+import time
 from importlib import import_module
 from random import Random
 from numeric import SCHEMA, pack
@@ -14,7 +14,7 @@ from settings import OUTPUT  # configure single-threaded BLAS before importing n
 import numpy as np
 from numeric import infer_np
 from encounter_replay import EncounterPool, ReplayConfig
-from rollout import Rollout, native, restore_game, snapshot_game
+from rollout import Rollout, materialize_encounter, native, restore_game, snapshot_game
 
 LANES = 2
 HORIZON = 128
@@ -124,6 +124,7 @@ class Actor:
         self.ordinal = [0] * self.lanes
         self.pool = ThreadPoolExecutor(self.lanes)
         self.receipts = []
+        self.replay_restore_seconds = [0.0] * self.lanes
         self.replay = ReplayConfig.resolve() if replay is None else replay
         self.replay_pool = None
         if self.replay.fraction:
@@ -164,8 +165,12 @@ class Actor:
         snapshot = self.replay_pool.take(rng.random())
         if snapshot is None:
             return False
+        started = time.perf_counter()
         try:
-            restore_game(self.games[j], snapshot["game"])
+            try:
+                restore_game(self.games[j], snapshot["game"])
+            finally:
+                self.replay_restore_seconds[j] += time.perf_counter() - started
         except native.NativeError:
             # The native restore may have closed the game or left it partially reset.
             self.replace(j)
@@ -194,7 +199,7 @@ class Actor:
             if snapshot["act"] >= self.replay.min_act and (
                 (died and self.replay.on_death) or lost_hp >= self.replay.min_hp_loss
             ):
-                self.replay_pool.add(snapshot)
+                self.replay_pool.add(materialize_encounter(snapshot))
             ep.replay_candidate = snapshot = None
         if ep.replay_skip_encounter is not None:
             if tuple(ep.replay_skip_encounter) == encounter:
@@ -202,7 +207,7 @@ class Actor:
             ep.replay_skip_encounter = None
         if snapshot is None and game.phase == "combat_play" and act >= self.replay.min_act:
             ep.replay_candidate = dict(
-                game=deepcopy(snapshot_game(game)), start_hp=state["player"]["hp"],
+                game=snapshot_game(game, defer_prefix=True), start_hp=state["player"]["hp"],
                 act=act, floor=floor, floors=ep.floors.copy(),
                 act1_name=ep.act1_name, bosses=list(ep.bosses),
             )
@@ -214,6 +219,7 @@ class Actor:
         return receipt
 
     def collect(self, version, w, *, rollout=None):
+        self.replay_restore_seconds = [0.0] * self.lanes
         records = [[] for _ in range(self.lanes)]
         self.receipts = []
         generation_faults = GenerationFaults()

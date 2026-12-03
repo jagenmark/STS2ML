@@ -51,6 +51,10 @@ typedef struct {
 #ifdef SCHEMA11
     int pool_roles[13];
 #endif
+#ifdef PREPACK_SGEMM
+    float *packed, *packed_input;
+    size_t input_capacity;
+#endif
 } Actor;
 
 #ifdef SCHEMA11
@@ -91,6 +95,10 @@ API Actor *schema10_create(int width, int heads, int layers, int fields, int rol
 
 API void schema10_destroy(Actor *actor)
 {
+#ifdef PREPACK_SGEMM
+    _aligned_free(actor->packed);
+    _aligned_free(actor->packed_input);
+#endif
     free(actor->embedding_values);
     free(actor->embedding_keys);
     free(actor->arena);
@@ -143,6 +151,14 @@ static void matmul(int rows, int cols, int inner, const float *a, const float *b
     cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, rows, cols, inner,
                 1.0f, a, inner, b, cols, beta, out, cols);
 }
+
+#ifdef PREPACK_SGEMM
+static void transformer_matmul(Actor *actor, int layer, int index, int rows, int cols, int inner,
+                               const float *a, const float *b, float beta, float *out);
+#else
+#define transformer_matmul(actor, layer, index, rows, cols, inner, a, b, beta, out) \
+    matmul(rows, cols, inner, a, b, beta, out)
+#endif
 
 static float horizontal_sum(__m256 values)
 {
@@ -403,6 +419,15 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     }
 
     size_t token_floats = (size_t)total_tokens * width;
+#ifdef PREPACK_SGEMM
+    if (actor->packed && 2 * token_floats > actor->input_capacity) {
+        float *input = _aligned_realloc(actor->packed_input, 4 * token_floats * sizeof(float), 64);
+        if (!input)
+            return 2;
+        actor->packed_input = input;
+        actor->input_capacity = 4 * token_floats;
+    }
+#endif
     size_t batch_floats = (size_t)batch * width;
     size_t attention_floats = (size_t)max_tokens * max_tokens;
     size_t choices = (size_t)policy_counts[0] + policy_counts[1];
@@ -467,18 +492,18 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     const float *const *layer = weights + FIRST_LAYER;
     for (int i = 0; i < actor->layers; ++i, layer += LAYER_WEIGHTS) {
         layer_norm(tokens, total_tokens, width, layer[ATTENTION_SCALE], layer[ATTENTION_BIAS], norm);
-        matmul(total_tokens, 3 * width, width, norm, layer[QKV], 0.0f, qkv);
+        transformer_matmul(actor, i, QKV, total_tokens, 3 * width, width, norm, layer[QKV], 0.0f, qkv);
         for (int b = 0; b < batch; ++b) {
             size_t start = (size_t)boards[b].first_token * width;
             attention(actor, boards[b].length, qkv + 3 * start, norm + start, scores);
         }
-        matmul(total_tokens, width, width, norm, layer[OUT], 1.0f, tokens);
+        transformer_matmul(actor, i, OUT, total_tokens, width, width, norm, layer[OUT], 1.0f, tokens);
         layer_norm(tokens, total_tokens, width, layer[MLP_SCALE], layer[MLP_BIAS], norm);
-        matmul(total_tokens, 2 * width, width, norm, layer[UP], 0.0f, hidden);
+        transformer_matmul(actor, i, UP, total_tokens, 2 * width, width, norm, layer[UP], 0.0f, hidden);
         for (size_t j = 0; j < 2 * token_floats; ++j)
             if (hidden[j] < 0.0f)
                 hidden[j] = 0.0f;
-        matmul(total_tokens, width, 2 * width, hidden, layer[DOWN], 1.0f, tokens);
+        transformer_matmul(actor, i, DOWN, total_tokens, width, 2 * width, hidden, layer[DOWN], 1.0f, tokens);
     }
     layer_norm(tokens, total_tokens, width, weights[FINAL_SCALE], weights[FINAL_BIAS], norm);
     for (int b = 0; b < batch; ++b)

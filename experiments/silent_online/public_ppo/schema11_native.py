@@ -55,6 +55,10 @@ class NativeForward(NativeForward10):
     def __init__(self, dll, configuration, expected):
         self.max_batch = dll.max_batch
         super().__init__(dll, configuration, expected)
+        self.pack_weights = getattr(dll, "schema11_pack_weights", None)
+        if self.pack_weights is not None:
+            self.pack_weights.argtypes = [C.c_void_p, C.POINTER(C.c_void_p)]
+            self.pack_weights.restype = C.c_int
         names = (*ATTENTION_ROLES, "pile_attention", "enemy", "equipment", "macro",
                  "intent", "relic", "hallway_odds", "elite_odds", "event_odds")
         roles = (C.c_int * len(names))(*(ROLE_IDS[name] for name in names))
@@ -64,6 +68,9 @@ class NativeForward(NativeForward10):
         fields = compatible_fields(weights["fields"])
         bound = weights if fields is weights["fields"] else dict(weights, fields=fields)
         super().bind(bound, expected)
+        if self.pack_weights is not None and not self.pack_weights(self.handle, self.pointers):
+            self.weights = None
+            raise MemoryError("Could not prepack Schema 11 actor weights")
         self.weights = weights
 
 

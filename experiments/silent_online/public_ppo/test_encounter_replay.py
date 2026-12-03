@@ -283,19 +283,27 @@ def test_native_replay_restores_exact_combat_start(tmp_path):
             actor.observe_encounter(game, ep)
         assert game.phase == "combat_play"
         assert ep.replay_candidate is not None
+        prefix = ep.replay_candidate["game"]["fork"]
+        assert isinstance(prefix, rollout.ReplayPrefix)
+        expected_fork = prefix.materialize()
+        assert tuple(expected_fork["history"]) == game._game.fork().history
+        assert expected_fork["expected_digest"] == game._game._observation_digest()
         observation = game._state
         _, before = game.features(include_teacher=False)
+        commands = []
         for _ in range(60):
             terminal = game.phase == "game_over"
             if terminal:
                 break
             ticket, _ = game.features(include_teacher=False)
             index = next(i for i, action in enumerate(game._pending[1]) if action.kind == "end_turn")
-            game.step(ticket, index)
+            commands.append(game.step(ticket, index))
             _, _, won, died = ep.observe(game)
             assert not won
             actor.observe_encounter(game, ep, terminal=game.phase == "game_over", died=bool(died))
         assert game.phase == "game_over"
+        assert len(prefix.commands) > prefix.length
+        assert prefix.materialize() == expected_fork
         actor.finish(0, "terminal")
         actor.reset(0, "TRAIN", LANES)
         assert actor.episodes[0].replayed is True
@@ -303,6 +311,10 @@ def test_native_replay_restores_exact_combat_start(tmp_path):
         _, after = game.features(include_teacher=False)
         assert before[0] == after[0] and before[1] == after[1]
         np.testing.assert_array_equal(before[2], after[2])
+        for expected in commands:
+            ticket, _ = game.features(include_teacher=False)
+            index = next(i for i, action in enumerate(game._pending[1]) if action.kind == "end_turn")
+            assert game.step(ticket, index) == expected
     finally:
         actor.close()
 

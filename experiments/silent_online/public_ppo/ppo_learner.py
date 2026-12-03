@@ -583,18 +583,31 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
     return result
 
 
+def checkpoint_weights(net, ema):
+    if ema is None:
+        return weights(net), {}
+    if SCHEMA >= 10 and next(net.parameters()).is_cuda:
+        model = import_module(f"schema{SCHEMA}_model")
+        raw, shadow = ema.export_pair(net)
+        return dict(schema=np.array(SCHEMA), **raw, **model.metadata(net.width, net.heads, net.layers)), shadow
+    return weights(net), ema.export()
+
+
+def save_behavior(net, folder, gen, *, ema):
+    from behavior_weights import publish
+
+    raw, shadow = checkpoint_weights(net, ema)
+    return publish(folder / f"v{gen:03d}.npz", raw, shadow)
+
+
 def save(net, folder, gen, *, ema=None):
     path = folder / f"v{gen:03d}.npz"
     if ema is None:
         np.savez(path, **weights(net))
     else:
         temp = path.with_suffix(".tmp.npz")
-        if SCHEMA >= 10 and next(net.parameters()).is_cuda:
-            model = import_module(f"schema{SCHEMA}_model")
-            raw, shadow = ema.export_pair(net)
-            np.savez(temp, schema=np.array(SCHEMA), **raw, **model.metadata(net.width, net.heads, net.layers), **shadow)
-        else:
-            np.savez(temp, **weights(net), **ema.export())
+        raw, shadow = checkpoint_weights(net, ema)
+        np.savez(temp, **raw, **shadow)
         temp.replace(path)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

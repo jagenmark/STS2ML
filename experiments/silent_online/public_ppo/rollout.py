@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import types
+from copy import deepcopy
 from dataclasses import dataclass
 from math import comb
 from bridge import build
@@ -56,16 +57,46 @@ class PrivateSession(native.NativeSession):
     reset = borrowed(native.NativeSession.reset)
     step = borrowed(native.NativeSession.step)
 
+    def freeze_fork(self):
+        if self.sampled:
+            raise native.NativeError("Cannot replay-fork a sampled world without its chance history")
+        # NativeSession appends fresh commands and replaces the list on reset/restore.
+        return ReplayPrefix(self.specification, self.history, len(self.history), self._observation_digest())
 
-def snapshot_game(game):
-    return dict(
-        fork=vars(game._game.fork()),
+
+@dataclass(frozen=True)
+class ReplayPrefix:
+    specification: dict
+    commands: list
+    length: int
+    expected_digest: str
+
+    def materialize(self):
+        return dict(specification=deepcopy(self.specification),
+                    history=deepcopy(self.commands[:self.length]), expected_digest=self.expected_digest)
+
+
+def snapshot_game(game, *, defer_prefix=False):
+    session = game._game
+    if defer_prefix and hasattr(session, "freeze_fork"):
+        fork = session.freeze_fork()
+    else:
+        fork = vars(session.fork())
+    memory = dict(
         history=game.observed_history.export(),
         macro=game.macro.snapshot(),
         selected=game.selected,
         cursor=game.cursor,
         previous=game.previous_choice,
     )
+    return dict(fork=fork, **(deepcopy(memory) if defer_prefix else memory))
+
+
+def materialize_encounter(candidate):
+    if candidate is None or not isinstance(candidate["game"]["fork"], ReplayPrefix):
+        return candidate
+    game = candidate["game"]
+    return dict(candidate, game=dict(game, fork=game["fork"].materialize()))
 
 
 def restore_game(game, saved):

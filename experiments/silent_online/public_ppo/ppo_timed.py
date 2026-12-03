@@ -14,8 +14,9 @@ from ppo_actor import Actor, Episode, EVAL_SEEDS
 from encounter_replay import ReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, actor_lanes, boundary_weights, sha
-from rollout import native, manifest, host, root, certified_host, restore_game, snapshot_game
+from rollout import native, manifest, host, root, certified_host, materialize_encounter, restore_game, snapshot_game
 import numpy as np
+from behavior_weights import read_view
 
 TRAIN_SEED = int(seed) if (seed := os.getenv("PUBLIC_TRAIN_SEED")) is not None else None
 DIAGNOSTICS_INTERVAL = 16
@@ -142,10 +143,13 @@ class TimedActor(Actor):
             if ep is None:
                 lanes.append(None)
                 continue
+            data = {**vars(ep), "bosses": list(ep.bosses), "rng": ep.rng.bit_generator.state}
+            if "replay_candidate" in data:
+                data["replay_candidate"] = materialize_encounter(data["replay_candidate"])
             lanes.append(
                 dict(
                     **snapshot_game(self.games[j]),
-                    ep={**vars(ep), "bosses": list(ep.bosses), "rng": ep.rng.bit_generator.state},
+                    ep=data,
                 )
             )
         return dict(lanes=lanes, ordinal=self.ordinal)
@@ -200,18 +204,29 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool)
             actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool)
             try:
                 actor.panel = panel
+                recovery_seconds = 0.0
                 if resumed:
+                    started = time.perf_counter()
                     actor.recover(resumed, restore_budget)
+                    recovery_seconds = time.perf_counter() - started
                 while msg := pipe.recv():
                     mode, *args = msg
                     if mode == "train":
-                        header, = args
+                        header, view = args
                         rollout = Rollout(header["rollout_id"], header["behavior_version"], header["behavior_sha"])
                         rollout.validate(header, i)
-                        w = read_weights(folder, rollout.behavior_version, rollout.behavior_sha)
+                        started = time.perf_counter()
+                        if view is None:
+                            w = read_weights(folder, rollout.behavior_version, rollout.behavior_sha)
+                        else:
+                            w = read_view(folder / f"v{rollout.behavior_version:03d}.npz", rollout.behavior_sha, view)
+                        weights_seconds = time.perf_counter() - started
                         episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
                         result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter(),
-                                      inference_batches=actor.inference_batches)
+                                      inference_batches=actor.inference_batches,
+                                      replay_restore_seconds=sum(actor.replay_restore_seconds),
+                                      recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
+                        recovery_seconds = 0.0
                     elif mode == "snapshot":
                         result = actor.snapshot()
                     elif mode == "recycle":
@@ -245,7 +260,7 @@ def regroup_actors(actors, lanes):
 
 def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, device="cuda"):
     import torch
-    from ppo_learner import save, update
+    from ppo_learner import save, save_behavior, update
     from service import Net, load
 
     torch.manual_seed(1129 if TRAIN_SEED is None else TRAIN_SEED)
@@ -308,16 +323,24 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
             torch.cuda.set_rng_state(s["gpu"])
         assert s["generation"] == gen and s["decisions"] == gen * LANES * HORIZON
         del s, checkpoint
-    start_sha = sha(folder / f"v{gen:03d}.npz") if resume else save(net, folder, 0, ema=ema)
+    start_view = None
+    if resume:
+        start_sha = sha(folder / f"v{gen:03d}.npz")
+    elif SCHEMA == 11:
+        start_view = save_behavior(net, folder, 0, ema=ema)
+        start_sha = start_view["sha"]
+    else:
+        start_sha = save(net, folder, 0, ema=ema)
     pins = boundary_weights(folder, json.loads((folder / f"boundary-{resume}.json").read_text()), resume) if resume else None
     expected = Rollout(gen, gen - 1, pins["previous"]["sha256"]) if pins else Rollout(gen, gen, start_sha)
     current_sha = start_sha
-    print(json.dumps(dict(sha=start_sha, adam_states=len(opt.state),
+    print(json.dumps(dict(sha=start_sha, behavior_view=start_view, adam_states=len(opt.state),
                           ema_steps=ema.steps if ema else None)), flush=True)
     from concurrent.futures import ThreadPoolExecutor
 
     pool = ThreadPoolExecutor(4)
     prefetched = {}
+    gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA == 11 and device == "cuda" else None
     for line in sys.stdin:
         command = json.loads(line)
         cmd = command["mode"]
@@ -394,6 +417,8 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                 behavior_net = deepcopy(net).requires_grad_(False)
                 load(behavior_net, read_weights(folder, expected.behavior_version, expected.behavior_sha))
             args = dict(ema=ema, diagnostics=diagnostics, rollout=expected, behavior_net=behavior_net, bf16=bf16)
+            if gpu_timing:
+                gpu_timing[0].record()
             if os.environ.get("PUBLIC_PROFILE") and gen == int(os.environ["PUBLIC_PROFILE"]):
                 import cProfile
                 profiler = cProfile.Profile()
@@ -403,9 +428,17 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                 profiler.dump_stats(str(folder / f"learner-{gen}.prof"))
             else:
                 result = update(prefetched, gen, net, opt, seen, rng, **args)
+            if gpu_timing:
+                gpu_timing[1].record()
             gen += 1
             checkpoint_started = time.perf_counter()
-            result["sha"] = save(net, folder, gen, ema=ema)
+            if SCHEMA == 11:
+                view = save_behavior(net, folder, gen, ema=ema)
+                result.update(sha=view["sha"], behavior_view=view)
+                if gpu_timing:
+                    result["gpu_update_seconds"] = gpu_timing[0].elapsed_time(gpu_timing[1]) / 1000
+            else:
+                result["sha"] = save(net, folder, gen, ema=ema)
             expected = Rollout(gen, gen - 1, current_sha) if lagged else Rollout(gen, gen, result["sha"])
             current_sha = result["sha"]
             if SCHEMA >= 10:
@@ -564,6 +597,7 @@ def run(
 
         initialization = gpu()
         h = initialization["sha"]
+        behavior_views = {resume: initialization.pop("behavior_view")}
         if not resume and warm_start_ema:
             if initialization["adam_states"] != 0 or initialization["ema_steps"] != 0:
                 raise RuntimeError("EMA warm start inherited optimizer state")
@@ -599,9 +633,10 @@ def run(
 
         def dispatch_rollout(version, behavior):
             rollout = Rollout(version, *behavior)
+            view = behavior_views.get(rollout.behavior_version)
             started = time.perf_counter()
             for actor, pipe in enumerate(pipes):
-                pipe.send(("train", rollout.header(actor)))
+                pipe.send(("train", rollout.header(actor), view))
             return rollout, started
 
         def finish_rollout(rollout):
@@ -660,17 +695,23 @@ def run(
                     pending = dispatch_rollout(completed, (v, h))
                 learner_start = time.perf_counter()
                 r = gpu("update", rollout_id=v, diagnostics=diagnostics)
+                behavior_views[completed] = r.pop("behavior_view", None)
                 r.update(
                     dispatch=dispatch,
                     barrier=barrier,
                     learner_start=learner_start,
                     learner_end=time.perf_counter(),
+                    actor_seconds=[receipt["completed"] - dispatch for receipt in receipts],
+                    replay_restore_seconds=[receipt["replay_restore_seconds"] for receipt in receipts],
+                    recovery_seconds=[receipt["recovery_seconds"] for receipt in receipts],
+                    actor_weights_seconds=[receipt["weights_seconds"] for receipt in receipts],
                     inference_batches=[sum(receipt["inference_batches"][i] for receipt in receipts)
                                        for i in range(lanes)],
                 )
                 for i in range(actor_count):
                     (folder / f"g{v:03d}-actor{i:02d}.npz").unlink()
                 obsolete = v - 1 if lagged else v
+                behavior_views.pop(obsolete, None)
                 if obsolete >= 0 and obsolete not in protected:
                     (folder / f"v{obsolete:03d}.npz").unlink(missing_ok=True)
                 previous = (v, h)

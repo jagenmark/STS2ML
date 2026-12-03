@@ -9,6 +9,67 @@
 #define schema10_forward schema11_forward
 #include "schema10_actor.c"
 
+#ifdef PREPACK_SGEMM
+/* These are the static LP64 OpenBLAS 0.3.29 kernel and packers used by row-major SGEMM.
+   Row-major (tokens * weights) is evaluated as column-major (weights^T * tokens^T). */
+extern int64_t sgemm_q;
+extern int sgemm_itcopy(int64_t, int64_t, const float *, int64_t, float *);
+extern int sgemm_oncopy(int64_t, int64_t, const float *, int64_t, float *);
+extern int sgemm_kernel(int64_t, int64_t, int64_t, float, const float *, const float *, float *, int64_t);
+
+static int depth_block(int left)
+{
+    if (left <= sgemm_q)
+        return left;
+    if (left >= 2 * sgemm_q)
+        return (int)sgemm_q;
+    return (left / 2 + 15) / 16 * 16;
+}
+
+API int schema11_pack_weights(Actor *actor, const float *const *weights)
+{
+    const int width = actor->width;
+    if (!actor->packed)
+        actor->packed = _aligned_malloc((size_t)actor->layers * 8 * width * width * sizeof(float), 64);
+    if (!actor->packed)
+        return 0;
+    float *packed = actor->packed;
+    const int columns[] = {3 * width, width, 2 * width, width};
+    const int depth[] = {width, width, width, 2 * width};
+    const float *const *layer = weights + FIRST_LAYER;
+    for (int i = 0; i < actor->layers; ++i, layer += LAYER_WEIGHTS) {
+        for (int j = 0; j < 4; ++j) {
+            int cols = columns[j];
+            for (int k = 0, block; k < depth[j]; k += block) {
+                block = depth_block(depth[j] - k);
+                sgemm_itcopy(block, cols, layer[j] + (size_t)k * cols, cols, packed);
+                packed += (size_t)block * cols;
+            }
+        }
+    }
+    return 1;
+}
+
+static void transformer_matmul(Actor *actor, int layer, int index, int rows, int cols, int inner,
+                               const float *a, const float *b, float beta, float *out)
+{
+    if (!actor->packed) {
+        matmul(rows, cols, inner, a, b, beta, out);
+        return;
+    }
+    const int offsets[] = {0, 3, 4, 6};
+    const float *packed = actor->packed + (size_t)(8 * layer + offsets[index]) * actor->width * actor->width;
+    if (beta == 0.0f)
+        memset(out, 0, (size_t)rows * cols * sizeof(float));
+    for (int k = 0, block; k < inner; k += block) {
+        block = depth_block(inner - k);
+        sgemm_oncopy(block, rows, a + k, inner, actor->packed_input);
+        sgemm_kernel(cols, rows, block, 1.0f, packed, actor->packed_input, out, cols);
+        packed += (size_t)block * cols;
+    }
+}
+#endif
+
 enum {
     DECK, DRAW, DISCARD, PLAYER, SUMMARY, ENEMY, EQUIPMENT, MACRO,
     INTENT, RELIC, HALLWAY_ODDS, ELITE_ODDS, EVENT_ODDS
