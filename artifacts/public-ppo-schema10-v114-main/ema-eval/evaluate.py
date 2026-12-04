@@ -23,9 +23,10 @@ CARD_MIN_OFFERS = 15
 sys.path.insert(0, str(CODE))
 
 from observations import (
-    EpisodeTrace, card_level_from_catalog, card_valuation_items, item_name, observed_cards, sample_states,
-    summarize_encounters, summarize_shop, valuation_items, value_items,
+    EpisodeTrace, card_level_from_catalog, card_valuation_items, item_name, observed_cards,
+    potion_valuation_items, sample_states, summarize_encounters, summarize_shop, valuation_items, value_items,
 )
+from telemetry import hp_bins, percentage, summarize_telemetry
 
 
 def write(path, data):
@@ -108,10 +109,16 @@ def evaluate_actor(index, work, checkpoint, cap, valuation):
         return logits
 
     def dispatch(game, action):
+        state = game._state
+        trace = traces[actor.episodes[actor.games.index(game)].seed]
+        result = dispatch_choice(game, action, trace)
+        trace.action(state, action, game._state)
+        return result
+
+    def dispatch_choice(game, action, trace):
         phase = game.phase
         state = game._state
         episode = actor.episodes[actor.games.index(game)]
-        trace = traces[episode.seed]
         if phase == "shop" or (phase == "card_select" and trace.removal_pending):
             result = original_dispatch(game, action)
             trace.shop_action(state, action, game._state)
@@ -173,10 +180,6 @@ def run_panel(checkpoint, workers, valuation):
     return [rows[seed] for seed in SEEDS]
 
 
-def percentage(count, total):
-    return round(100 * count / total, 5) if total else None
-
-
 def rate(rows):
     skips = sum(row["skip"] for row in rows)
     return dict(decisions=len(rows), skips=skips, skip_rate_pct=percentage(skips, len(rows)))
@@ -212,7 +215,7 @@ def summarize_rest_site(choices):
     heal_chosen = chosen_when_smith_offered["HEAL"]
     return dict(decisions=len(choices), smith_offered=smith_offered, smith_chosen=smith_chosen,
                 heal_chosen=heal_chosen, other_chosen=smith_offered - smith_chosen - heal_chosen,
-                smith_rate_pct=percentage(smith_chosen, smith_offered))
+                smith_rate_pct=percentage(smith_chosen, smith_offered), hp_bins=hp_bins(choices))
 
 
 def summarize(results):
@@ -329,12 +332,61 @@ def revalue_cards(checkpoint, output, workers):
     print(f"Updated {checkpoint.stem}: {len(report['card_values'])} card values", flush=True)
 
 
+def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime):
+    report_path = output.parent.parent / f"ema-eval-{output.name}.json"
+    latest_path = report_path.with_name("ema-eval-latest.json")
+    report = json.loads(report_path.read_bytes())
+    samples = json.loads((output / "macro-states.json").read_bytes())
+    receipts = json.loads((output / "receipts.json").read_bytes())
+    choices = json.loads((output / "choices.json").read_bytes())
+    if (report["checkpoint"] != checkpoint.stem or report["schema"] != schema or report["act_list"] != act_list
+        or report["runtime"] != runtime.name or report["macro_sample"]["count"] != len(samples)
+        or [row["seed"] for row in receipts] != SEEDS or set(choices) != set(SEEDS)):
+        raise ValueError("The archived EMA report, runtime and traces do not match")
+    print("Replaying the frozen panel on CPU to recover decisions omitted from its archive", flush=True)
+    results = run_panel(checkpoint, workers, valuation=False)
+    traces = [trace for _, trace in results]
+    for (row, trace), saved in zip(results, receipts, strict=True):
+        seed = row["seed"]
+        if row != saved:
+            raise ValueError(f"CPU replay diverged from the archived receipt for {seed}")
+        for key, actual in (("smith", trace.smith), ("encounters", trace.encounters),
+                            ("rest_site", trace.rest_site), ("card_reward", trace.rewards)):
+            expected = choices[seed][key]
+            if len(actual) != len(expected) or any(
+                new[field] != value for new, old in zip(actual, expected, strict=True)
+                for field, value in old.items() if field != "max_probability"
+            ):
+                raise ValueError(f"CPU replay diverged from archived {key} decisions for {seed}")
+    shop = summarize_shop(traces)
+    if any(shop.get(key) != value for key, value in report["shop"].items()
+           if key not in ("avg_first_shop_floor", "avg_entry_gold", "entry_gold_by_act", "exit_with_150_gold")):
+        raise ValueError("CPU replay diverged from archived shop statistics")
+    items = potion_valuation_items(traces)
+    valued = value_items(checkpoint, samples, items, workers, numpy_only=True)
+    report.update(summarize_telemetry(results, samples))
+    report["rest_site"]["hp_bins"] = hp_bins(
+        choice for row, trace in results if row["status"] == "terminal" for choice in trace.rest_site
+    )
+    report["shop"].update(shop)
+    report.update(potion_values=valued["potion_values"], potion_valuation=valued["potion_valuation"])
+    write(report_path, report)
+    if latest_path.is_file():
+        latest = json.loads(latest_path.read_bytes())
+        if latest["checkpoint"] == checkpoint.stem and latest.get("act_list") == act_list:
+            write(latest_path, report)
+    print(f"Updated {output.name}: replay verified against {len(receipts)} archived runs, "
+          f"{len(report['potion_values'])} potion values", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("runtime", type=Path)
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13))
-    parser.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
+    mode.add_argument("--backfill-telemetry", action="store_true", help="Verify a CPU replay and extend its archived report")
     parser.add_argument("--act-list", choices=("default", "seeded"))
     parser.add_argument("--output-dir", type=Path, default=HERE.parent)
     args = parser.parse_args()
@@ -372,15 +424,24 @@ def main():
             parser.error("--revalue-cards requires the archived default Schema 10 evaluation")
         revalue_cards(checkpoint, output, args.workers)
         return
+    if args.backfill_telemetry:
+        backfill_telemetry(checkpoint, output, args.workers, schema, act_list, runtime)
+        return
     started = monotonic()
     results = run_panel(checkpoint, args.workers, valuation=True)
     traces = [trace for _, trace in results]
     samples = sample_states(traces)
     output.mkdir(parents=True, exist_ok=True)
     write(output / "receipts.json", [row for row, _ in results])
-    write(output / "choices.json", {row["seed"]: dict(card_reward=trace.rewards, smith=trace.smith,
-                                                    rest_site=trace.rest_site, encounters=trace.encounters)
-                                    for row, trace in results})
+    write(output / "choices.json", {
+        row["seed"]: dict(
+            card_reward=trace.rewards, smith=trace.smith, rest_site=trace.rest_site, encounters=trace.encounters,
+            potions=trace.potion_actions, shop=list(trace.shop_visits.values()),
+            events=[dict(visit, offered=sorted(visit["offered"]), chosen=sorted(visit["chosen"]))
+                    for visit in trace.event_visits.values()],
+        )
+        for row, trace in results
+    })
     write(output / "macro-states.json", samples)
     cards = observed_cards(traces)
     complete_card_bases(cards, {ident for ident, _ in cards})
@@ -391,7 +452,8 @@ def main():
                    weights="ema", seeds=N, panel="TIME1129_EVAL",
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    seconds=round(monotonic() - started, 2), runtime=runtime.name,
-                   **summarize(results), shop=summarize_shop(traces), **valuation)
+                   **summarize(results), shop=summarize_shop(traces), **valuation,
+                   **summarize_telemetry(results, samples))
     write(args.output_dir / f"ema-eval-{evaluation_name}.json", summary)
     if (schema == 10 and act_list == "default") or (schema == 11 and act_list == "seeded"):
         write(args.output_dir / "ema-eval-latest.json", summary)

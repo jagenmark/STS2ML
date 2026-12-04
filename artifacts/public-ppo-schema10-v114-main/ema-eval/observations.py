@@ -8,6 +8,8 @@ from importlib import import_module
 from itertools import batched
 from statistics import mean, stdev
 
+from telemetry import is_ancient, shop_details
+
 
 PHASES = ("card_reward", "map_select", "shop")
 GOODS = {"cards": "card", "relics": "relic", "potions": "potion"}
@@ -48,7 +50,14 @@ class EpisodeTrace:
         self.cards = {}
         self.relics = {}
         self.samples = {}
+        self.potions = {}
+        self.belt = {}
+        self.potion_actions = []
+        self.pending_potion_slots = set()
+        self.event_visits = {}
+        self.act_floors = {}
         self.visits = set()
+        self.shop_visits = {}
         self.affordable = {}
         self.purchases = []
         self.removed = []
@@ -61,7 +70,8 @@ class EpisodeTrace:
                    if option.get("is_enabled", True) and not option.get("is_locked")}
         chosen = options[action.args["option_index"]] if action.kind == "choose_option" else action.kind.upper()
         self.rest_site.append(dict(act=state["context"]["act"], floor=state["context"]["floor"],
-                                   offered=list(options.values()), chosen=chosen))
+                                   offered=list(options.values()), chosen=chosen,
+                                   hp=state["player"]["hp"], max_hp=state["player"]["max_hp"]))
         if chosen == "SMITH" and after["decision"] == "card_select":
             cards = [dict(id=card["id"], name=item_name(card), index=card["index"], picked=None)
                      for card in after["cards"]]
@@ -115,6 +125,8 @@ class EpisodeTrace:
 
     def observe(self, state):
         board = state.get("combat_state") or state
+        if not self.act_floors:
+            self.observe_potions(state)
         self.observe_encounter(state, board)
         player = board["player"]
         self.observe_card_state(state, board)
@@ -125,6 +137,98 @@ class EpisodeTrace:
         phase = state["decision"]
         if phase == "shop":
             self.observe_shop(state)
+
+    def observe_potions(self, state, used_slot=None, deferred=False):
+        context = state["context"]
+        act, floor = context["act"], context["floor"]
+        self.act_floors[act] = max(floor, self.act_floors.get(act, 0))
+        room_number = sum(self.act_floors.values())
+        player = state["player"]
+        by_index = {p["index"]: p for p in player.get("potions") or ()}
+        belt = {slot: by_index[index] for slot, index in enumerate(player["potion_slots"]) if index in by_index}
+        if used_slot is not None and not deferred:
+            self.belt.pop(used_slot, None)
+        if used_slot is not None and deferred:
+            self.pending_potion_slots.add(used_slot)
+        for slot in self.belt.keys() - belt.keys():
+            del self.belt[slot]
+            self.pending_potion_slots.discard(slot)
+        for slot, potion in belt.items():
+            self.potions[potion["id"]] = "belt", potion
+            previous = self.belt.get(slot)
+            if previous is None or previous[0] != potion["id"]:
+                self.potion_actions.append(dict(kind="obtained", id=potion["id"], name=item_name(potion)))
+                self.belt[slot] = potion["id"], room_number
+                self.pending_potion_slots.discard(slot)
+
+    def action(self, state, action, after):
+        kind = action.kind
+        board = state.get("combat_state") or state
+        in_combat = board["decision"] == "combat_play"
+        flight = self.active_encounter
+        if kind == "end_turn" and flight is not None and in_combat and board.get("energy") is not None:
+            flight["end_turns"] += 1
+            flight["unused_energy"] += board["energy"]
+        if state["decision"] == "event_choice" and kind == "choose_option":
+            self.event_action(state, action.args["option_index"])
+
+        used_slot = None
+        deferred = False
+        if kind in ("use_potion", "discard_potion"):
+            player = state["player"]
+            index = action.args["potion_index"]
+            slots = player["potion_slots"]
+            slot = slots.index(index)
+            potion = next(p for p in player["potions"] if p["index"] == index)
+            context = state["context"]
+            if kind == "use_potion":
+                previous = self.belt.get(slot)
+                self.potion_actions.append(dict(
+                    kind="used", id=potion["id"], name=item_name(potion), combat=in_combat,
+                    act=context["act"], floor=context["floor"], room_type=context["room_type"],
+                    turn=(board.get("round") or None) if in_combat else None,
+                    rooms_held=sum(self.act_floors.values()) - previous[1] if previous else None,
+                ))
+                used_slot = slot
+                deferred = after["decision"] in ("card_select", "card_reward", "bundle_select") and in_combat
+            else:
+                location = "in_combat" if in_combat else "out_of_combat"
+                fullness = "full_belt" if -1 not in slots else "open_slot"
+                self.potion_actions.append(dict(kind="discarded", id=potion["id"], name=item_name(potion),
+                                                context=f"{fullness}_{location}"))
+        if in_combat:
+            # Fairy in a Bottle triggers through the host without a potion action.
+            after_potions = {p["index"]: p["id"] for p in after["player"].get("potions") or ()}
+            after_belt = {slot: after_potions.get(index)
+                          for slot, index in enumerate(after["player"]["potion_slots"])}
+            for slot, (ident, received_at) in self.belt.items():
+                if (ident == "POTION.FAIRY_IN_A_BOTTLE" and slot != used_slot
+                    and slot not in self.pending_potion_slots and after_belt.get(slot) != ident
+                    and kind != "discard_potion"):
+                    context = state["context"]
+                    self.potion_actions.append(dict(
+                        kind="used", id=ident, name=item_name(self.potions[ident][1]), combat=True,
+                        act=context["act"], floor=context["floor"], room_type=context["room_type"],
+                        turn=board.get("round") or None, rooms_held=sum(self.act_floors.values()) - received_at,
+                    ))
+        self.observe_potions(after, used_slot, deferred)
+
+    def event_action(self, state, selected):
+        context = state["context"]
+        act, floor, room = (context[key] for key in ("act", "floor", "room_type"))
+        ident = state.get("event_id") or state["event_name"]
+        visit = self.event_visits.setdefault((act, floor, ident), dict(
+            id=ident, name=state["event_name"], act=act,
+            ancient=is_ancient(ident, room),
+            options={}, offered=set(), chosen=set(),
+        ))
+        for option in state["options"]:
+            key = option.get("text_key") or option["title"]
+            visit["options"][key] = option["title"]
+            if option.get("is_enabled", True) and not option.get("is_locked"):
+                visit["offered"].add(key)
+            if option["index"] == selected:
+                visit["chosen"].add(key)
 
     def observe_encounter(self, state, board):
         context = state["context"]
@@ -140,6 +244,7 @@ class EpisodeTrace:
             if same_room and combat:
                 if active["id"] is None:
                     active["id"], active["name"] = encounter_identity(state, board)
+                active["rounds"] = max(active["rounds"], board.get("round") or 0)
                 return
             died = phase == "game_over" and not state["victory"] and same_room
             # The first post-combat decision carries the host's final observable HP.
@@ -151,7 +256,11 @@ class EpisodeTrace:
             self.active_encounter = None
         if combat:
             ident, name = encounter_identity(state, board)
-            self.active_encounter = dict(id=ident, name=name, act=act, floor=floor, room_type=room, start_hp=hp)
+            self.active_encounter = dict(
+                id=ident, name=name, act=act, floor=floor, room_type=room, start_hp=hp,
+                deck_size=state["player"]["deck_size"], rounds=board.get("round") or 0,
+                end_turns=0, unused_energy=0,
+            )
 
     def observe_shop(self, state):
         from schema10_features import shop_item
@@ -160,6 +269,8 @@ class EpisodeTrace:
         visit = context["act"], context["floor"]
         self.visits.add(visit)
         gold = state["player"]["gold"]
+        self.shop_visits.setdefault(visit, dict(act=visit[0], run_floor=sum(self.act_floors.values()),
+                                                entry_gold=gold))
         for inventory, family in GOODS.items():
             for raw in state[inventory]:
                 if not raw.get("is_stocked"):
@@ -170,6 +281,8 @@ class EpisodeTrace:
                 ident = item["id"]
                 if family == "relic":
                     self.relics.setdefault(ident, ("shop", dict(id=ident, name=item_name(item))))
+                if family == "potion":
+                    self.potions.setdefault(ident, ("shop", item))
                 if item["price"] is not None and item["price"] <= gold:
                     self.affordable[visit, family, item["index"], ident] = item_name(item)
 
@@ -190,6 +303,8 @@ class EpisodeTrace:
                 self.removal_pending = state["card_removal_cost"]
         elif kind in ("leave_room", "leave_shop"):
             self.leaves += 1
+            context = state["context"]
+            self.shop_visits[context["act"], context["floor"]]["exit_gold"] = state["player"]["gold"]
         elif kind.removeprefix("buy_") in GOODS.values() and kind.startswith("buy_"):
             family = kind.removeprefix("buy_")
             slot = action.args[f"{family}_index"]
@@ -268,7 +383,7 @@ def summarize_shop(traces):
                                for (ident, upgrades), count in sorted(removed.items(),
                                                                       key=lambda entry: (-entry[1], entry[0]))],
                 **{f"{inventory}_bought": sum(item["count"] for item in rows[f"purchased_{inventory}"])
-                   for inventory in GOODS}, **rows)
+                   for inventory in GOODS}, **rows, **shop_details(traces))
 
 
 def sample_states(traces):
@@ -367,40 +482,81 @@ def valuation_items(traces, cards):
         if ident.startswith("RELIC."):
             relics.setdefault(ident, ("vocabulary", {"id": ident}))
     return (list(card_valuation_items(cards))
-            + [("relic", source, item) for source, item in relics.values()])
+            + [("relic", source, item) for source, item in relics.values()]
+            + potion_valuation_items(traces))
 
 
-def prepare_values(checkpoint, samples):
+def potion_valuation_items(traces):
+    from schema10_features import VOCAB
+
+    potions = {}
+    for trace in traces:
+        for ident, entry in trace.potions.items():
+            if ident not in potions or entry[0] == "belt":
+                potions[ident] = entry
+    for ident in VOCAB["models"]:
+        if ident.startswith("POTION."):
+            potions.setdefault(ident, ("vocabulary", {"id": ident}))
+    return [("potion", source, item) for source, item in sorted(potions.values(), key=lambda row: row[1]["id"])]
+
+
+def prepare_values(checkpoint, samples, numpy_only=False, potions=False):
     import numpy as np
     from ppo_actor import evaluation_weights
     from schema10_features import ADDRESS
 
-    global _weights, _states, _choice, _prior, _native, _encode_board
+    global _weights, _states, _potion_states, _choice, _prior, _infer, _batch_size, _encode_board
     _weights = evaluation_weights(checkpoint, "ema")
     schema = int(_weights["schema"])
     features = import_module(f"schema{schema}_features")
-    native = import_module(f"schema{schema}_native")
     _encode_board = features.encode_board
     _states = [dict(sample, state=dict(sample["state"],
                    observed_history=features.CommandHistory(sample["state"]["observed_history"]))) for sample in samples]
     # Only the board and history enter the value head. The native policy path still needs one candidate.
     _choice = [ADDRESS.pack(-1, -1) + features.record("action/leave_room", {})]
     _prior = np.zeros(1, dtype=np.float32)
-    _native = native.infer_native, native.library()
+    if numpy_only:
+        _infer = import_module(f"schema{schema}_model").infer_numpy
+        _batch_size = 12
+    else:
+        from functools import partial
+
+        native = import_module(f"schema{schema}_native")
+        _infer = partial(native.infer_native, native.library(), borrow=True)
+        _batch_size = 2
+    _potion_states = potion_baselines() if potions else []
 
 
 def infer_values(states):
-    infer, dll = _native
-    for batch in batched(states, 2):
+    for batch in batched(states, _batch_size):
         rows = [(_encode_board(state, (), ())[0], _choice, _prior) for state in batch]
-        yield from map(float, infer(dll, _weights, rows, with_value=True, all_values=True, borrow=True)[2])
+        yield from map(float, _infer(_weights, rows, with_value=True, all_values=True)[2])
+
+
+def potion_baselines():
+    expanded = {}
+    for index, sample in enumerate(_states):
+        state = sample["state"]
+        player = state["player"]
+        slots = player["potion_slots"]
+        if -1 not in slots:
+            expanded[index] = dict(state, player=dict(player, potion_slots=[*slots, -1]))
+    values = dict(zip(expanded, infer_values(expanded.values()), strict=True))
+    # Full belts get one extra slot in both arms of the contrast.
+    return [dict(sample, state=expanded[index], base_macro_value=values[index]) if index in expanded
+            else sample for index, sample in enumerate(_states)]
 
 
 def value_item(entry):
     kind, source, item = entry
     ident = item["id"]
-    samples = [sample for sample in _states if kind == "card" or not any(
-        relic["id"] == ident for relic in sample["state"]["player"]["relics"] or ())]
+    if kind == "potion":
+        samples = _potion_states
+    elif kind == "relic":
+        samples = [sample for sample in _states if not any(
+            relic["id"] == ident for relic in sample["state"]["player"]["relics"] or ())]
+    else:
+        samples = _states
 
     def intervene(sample):
         state = sample["state"]
@@ -408,8 +564,15 @@ def value_item(entry):
         if kind == "card":
             deck = [*player["deck"], item]
             player = dict(player, deck=deck, deck_size=len(deck))
-        else:
+        elif kind == "relic":
             player = dict(player, relics=[*(player["relics"] or ()), item])
+        else:
+            potions = player["potions"] or []
+            index = max((p["index"] for p in potions), default=-1) + 1
+            slots = list(player["potion_slots"])
+            slots[slots.index(-1)] = index
+            potion = {key: item[key] for key in ("id", "name", "target_type", "vars", "description") if key in item}
+            player = dict(player, potion_slots=slots, potions=[*potions, dict(potion, index=index)])
         return dict(state, player=player)
 
     deltas = [value - sample["base_macro_value"] for value, sample in
@@ -439,18 +602,26 @@ def verify_baselines():
         raise ValueError(f"Reconstructed EMA macro value differs from rollout by {max(mismatches)}")
 
 
-def value_items(checkpoint, samples, items, workers):
+def value_items(checkpoint, samples, items, workers, *, numpy_only=False):
     print(f"Scoring counterfactuals on {len(samples)} real macro states", flush=True)
-    prepare_values(checkpoint, samples)
+    if not samples or not items:
+        raise ValueError("Valuation needs both macro states and intervention items")
+    prepare_values(checkpoint, samples, numpy_only)
     verify_baselines()
     values = defaultdict(list)
+    potions = any(kind == "potion" for kind, _, _ in items)
     with ProcessPoolExecutor(max_workers=workers, initializer=prepare_values,
-                             initargs=(checkpoint, samples)) as pool:
+                             initargs=(checkpoint, samples, numpy_only, potions)) as pool:
         for kind, row in pool.map(value_item, items, chunksize=4):
             values[kind].append(row)
-    return dict(macro_sample=dict(count=len(samples), runs=len({sample["seed"] for sample in samples}),
+    result = dict(macro_sample=dict(count=len(samples), runs=len({sample["seed"] for sample in samples}),
                                   by_act={str(act): dict(Counter(sample["phase"] for sample in samples
                                                                if sample["act"] == act)) for act in (1, 2, 3)}),
                 **{f"{kind}_values": sorted(rows, key=lambda row: (
                     row["delta_v"] is None, -(row["delta_v"] or 0), row["id"], row.get("upgrades", 0)))
                    for kind, rows in values.items()})
+    if potions:
+        result["potion_valuation"] = dict(
+            extra_slot_states=sum(-1 not in sample["state"]["player"]["potion_slots"] for sample in samples),
+        )
+    return result
