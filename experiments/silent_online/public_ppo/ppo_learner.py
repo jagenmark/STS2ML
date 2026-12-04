@@ -1,6 +1,7 @@
 """One PPO update per rollout, with optional one-generation behavior lag."""
 
 import hashlib
+import logging
 import os
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +18,7 @@ from pipeline_state import HORIZON, LANES, actor_lanes
 
 GAMMA = 0.995
 LAMBDA = 0.95
+LOGGER = logging.getLogger(__name__)
 
 
 def advantages(rewards, values, next_values, terminal, cuts):
@@ -421,8 +423,11 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             raise ValueError("Lagged behavior parity requires frozen weights")
         behavior = behavior_net if lagged else net
         behavior_lp, behavior_v, *behavior_macro = inspect(behavior)
+        parity = behavior_parity(
+            behavior, a, rows, actions, behavior_lp, behavior_v, behavior_macro,
+            behavior_sha=rollout.behavior_sha if rollout else None,
+        )
         before_v = inspect()[1] if lagged else behavior_v
-        parity = behavior_parity(behavior, a, rows, actions, behavior_lp, behavior_v, behavior_macro)
     else:
         parity = {}
     extra = reward_diagnostics(net, probe, norm, tensor, adv, no_reward) if diagnostics else {}
@@ -538,14 +543,24 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     return result
 
 
-def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
-    logp_error = float(np.max(np.abs(before_lp - a["logp"])))
-    value_error = float(np.max(np.abs(before_v - a["value"])))
+def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *, behavior_sha=None):
+    logp_delta = before_lp - a["logp"]
+    logp_errors = np.abs(logp_delta)
+    value_errors = np.abs(before_v - a["value"])
+    logp_error = float(np.max(logp_errors))
+    value_error = float(np.max(value_errors))
+    max_errors = (logp_error, value_error)
+    if SCHEMA >= 10:
+        macro_error = float(np.max(np.abs(before_macro[0] - a["macro_v"])))
+        max_errors += (macro_error,)
+    if not np.isfinite(max_errors).all():
+        raise ValueError(("Non-finite behavior parity max errors", max_errors))
+
     verified_cpu = 0
     overnight = bool(os.getenv("SILENT_NIGHT_TARGET"))
     limit = 1e-3 if overnight else 2e-4
-    off_policy = np.abs(before_lp - a["logp"]) > 1e-4
-    off_value = np.abs(before_v - a["value"]) > 1e-4
+    off_policy = logp_errors > 1e-4
+    off_value = value_errors > 1e-4
     flagged = off_policy | (off_value if overnight else False)
     if (
         SCHEMA < 10
@@ -569,21 +584,26 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
                 raise ValueError(("CPU behavior mismatch", i, logp, value[0]))
         verified_cpu = int(flagged.sum())
     if SCHEMA >= 10:
-        macro_error = float(np.max(np.abs(before_macro[0] - a["macro_v"])))
-        if max(logp_error, value_error, macro_error) >= 1e-4:
+        if max(max_errors) >= 1e-4:
             if SCHEMA != 11 or logp_error > 2e-4 or max(value_error, macro_error) >= 1e-4:
-                raise ValueError((logp_error, value_error, macro_error))
+                raise ValueError(max_errors)
 
             from schema11_model import infer_numpy
 
             # A borderline GPU logp must still pass parity against the independent FP32 reference.
             frozen = weights(net)
-            for i in np.flatnonzero(np.abs(before_lp - a["logp"]) >= 1e-4):
+            for i in np.flatnonzero(logp_errors >= 1e-4):
                 logits, value, macro = infer_numpy(frozen, [rows[i]], with_value=True, all_values=True)
                 scores = logits[0].astype(np.float64)
                 logp = scores[a["action"][i]] - np.logaddexp.reduce(scores)
                 recorded = np.array([a["logp"][i], a["value"][i], a["macro_v"][i]])
-                errors = np.abs(np.array([logp, value[0], macro[0]]) - recorded)
+                delta = np.array([logp, value[0], macro[0]]) - recorded
+                LOGGER.warning(
+                    "Schema 11 borderline behavior logp row=%d behavior_sha=%s valid_choices=%d "
+                    "gpu_delta=%+.8g numpy_delta=%+.8g",
+                    i, behavior_sha, len(scores), logp_delta[i], delta[0],
+                )
+                errors = np.abs(delta)
                 if not (errors < 1e-4).all():
                     raise ValueError(("Schema 11 CPU behavior mismatch", int(i), errors.tolist()))
                 verified_cpu += 1

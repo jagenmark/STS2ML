@@ -52,6 +52,8 @@ if ($Schema11) {
     if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 observation changes' }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Schema11Selection.cs') -Destination $hostSource
 }
+git -C $runtime apply (Join-Path $PSScriptRoot 'headless-shop-entry.patch')
+if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 shop entry fix' }
 
 $lib = Join-Path $runtime 'lib'
 New-Item -ItemType Directory -Path $lib | Out-Null

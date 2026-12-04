@@ -1,5 +1,6 @@
 """Verify late-act transitions on the v0.114.0 headless host."""
 
+from collections import Counter
 from contextlib import contextmanager
 import json
 import os
@@ -15,10 +16,12 @@ pytestmark = pytest.mark.skipif(
 
 
 @contextmanager
-def host(path):
+def host(path, *, timeout=None):
     from rollout import Rollout
 
     game = Rollout(path, reference=True)
+    if timeout is not None:
+        game._game.timeout = timeout
     try:
         yield game
     finally:
@@ -26,16 +29,18 @@ def host(path):
 
 
 @contextmanager
-def at_act(tmp_path, act, seed, *, relic=None):
+def at_act(tmp_path, act, seed, *, relic=None, relic_pools=None, timeout=None):
     checkpoint = tmp_path / "fixture.save.json"
-    with host(tmp_path / "setup") as game:
+    with host(tmp_path / "setup", timeout=timeout) as game:
         game.reset(seed)
         game._game._request(dict(cmd="write_continue_save", path=str(checkpoint)))
     save = json.loads(checkpoint.read_text(encoding="utf-8"))
     save["current_act_index"] = act - 1
     if relic:
         save["players"][0]["relics"].append({"id": f"RELIC.{relic}"})
-    with host(tmp_path / "run") as game:
+    if relic_pools:
+        save["players"][0]["relic_grab_bag"]["relic_id_lists"] = relic_pools
+    with host(tmp_path / "run", timeout=timeout) as game:
         request = game._game._request
         loaded = request(dict(cmd="load_save", json=json.dumps(save)))
         assert loaded["context"]["act"] == act
@@ -134,6 +139,56 @@ def test_shop_potion_legality(tmp_path, relic):
             after = request(offers[0].command())
             assert len(after["player"]["potions"]) == 1
             assert after["player"]["gold"] < 1000
+
+
+def test_lords_parasol_resolves_orrery_before_publishing_shop(tmp_path):
+    relic_pools = {
+        "common": ["RELIC.ANCHOR", "RELIC.BRONZE_SCALES"],
+        "uncommon": ["RELIC.HORN_CLEAT", "RELIC.PEN_NIB"],
+        "rare": ["RELIC.RAZOR_TOOTH", "RELIC.CAPTAINS_WHEEL"],
+        "shop": ["RELIC.ORRERY"],
+    }
+
+    def deck(state):
+        return Counter(card["id"] for card in state["player"]["deck"])
+
+    with at_act(tmp_path, 2, "SPRINT-LATE-SOZU", relic="LORDS_PARASOL",
+                relic_pools=relic_pools, timeout=5) as request:
+        initial = deck(request(dict(cmd="set_player", gold=100)))
+        map_state = request(dict(cmd="get_map"))
+        shop = next(node for row in map_state["rows"] for node in row if node["type"] == "Shop")
+        state = action(request, "select_map_node", col=shop["col"], row=shop["row"])
+        assert state["decision"] == "card_reward"
+        assert [r["id"] for r in state["player"]["relics"]].count("RELIC.ORRERY") == 1
+        assert deck(state) >= initial
+        assert sum((deck(state) - initial).values()) == 7  # The seven shop cards precede the relics.
+
+        for take in (True, False, False, True, False):
+            assert state["decision"] == "card_reward"
+            expected = deck(state)
+            if take:
+                option = state["cards"][0]
+                expected[option["id"]] += 1
+                state = action(request, "select_card_reward", card_index=option["index"])
+            else:
+                state = action(request, "skip_card_reward")
+            assert deck(state) == expected
+
+        assert state["decision"] == "card_select"
+        option = next(card for card in state["cards"] if card["id"] == "CARD.STRIKE_SILENT")
+        expected[option["id"]] -= 1
+        state = action(request, "select_cards", indices=str(option["index"]))
+        assert state["decision"] == "shop"
+        assert not state["card_removal_available"]
+        assert all(not item["is_stocked"] for item in state["cards"] + state["relics"])
+        assert deck(state) == expected
+
+        state = action(request, "leave_room")
+        assert state["decision"] == "map_select"
+        assert {(n["col"], n["row"]) for n in state["choices"]} == {
+            (n["col"], n["row"]) for n in shop["children"]
+        }
+        assert deck(state) == expected
 
 
 def test_dense_vegetation_followed_by_next_combat(tmp_path):

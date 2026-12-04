@@ -1,0 +1,52 @@
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -13,6 +13,7 @@
+ using MegaCrit.Sts2.Core.Map;
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Models.Characters;
++using MegaCrit.Sts2.Core.Models.Relics;
+ using MegaCrit.Sts2.Core.Multiplayer;
+ using MegaCrit.Sts2.Core.CardSelection;
+ using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
+@@ -219,6 +220,7 @@
+     // Event choices run outside ActionExecutor and may pause for external selections.
+     // Keep their task until the whole continuation finishes, not just the first prompt.
+     private Task? _pendingEventOptionTask;
++    private Task? _pendingMapEntry;
+     private Task? _pendingRoomAction;
+     private bool _combatTurnTimedOut;
+ 
+@@ -973,12 +975,17 @@
+         WaitForActionExecutor();
+         _syncCtx.Pump();
+ 
+-        // Call EnterMapCoord directly (same as what MoveToMapCoordAction does in TestMode)
+-        // This avoids the action executor which can swallow errors silently.
+-        RunManager.Instance.EnterMapCoord(coord).GetAwaiter().GetResult();
+-        _syncCtx.Pump();
+-        WaitForActionExecutor();
+-
++        // A room hook can block on a card reward before EnterMapCoord returns.
++        _pendingMapEntry = Task.Run(async () =>
++        {
++            await RunManager.Instance.EnterMapCoord(coord);
++            if (_runState?.CurrentRoom is MerchantRoom &&
++                player.Relics.OfType<LordsParasol>().FirstOrDefault()?.LastPurchaseEverythingTask is Task autoPurchase)
++            {
++                // The room hook starts this task without awaiting it.
++                await autoPurchase;
++            }
++        });
+         return DetectDecisionPoint();
+     }
+ 
+@@ -1614,6 +1621,8 @@
+             return Error("No run in progress");
+ 
+         WaitForEventOption();
++        if (FinishPromptTask(ref _pendingMapEntry) != null)
++            WaitForActionExecutor();
+         if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
+             && _runState.CurrentRoom is RestSiteRoom restSite)
+         {
