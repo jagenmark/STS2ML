@@ -21,6 +21,16 @@ LAMBDA = 0.95
 LOGGER = logging.getLogger(__name__)
 
 
+def adam_optimizer(parameters, saved_state=None, *, learning_rate=None):
+    opt = torch.optim.Adam(parameters, lr=1e-4, eps=1e-5)
+    if saved_state is not None:
+        opt.load_state_dict(saved_state)
+    if learning_rate is not None:
+        for group in opt.param_groups:
+            group["lr"] = learning_rate
+    return opt
+
+
 def advantages(rewards, values, next_values, terminal, cuts):
     gae = 0.0
     result = np.zeros(len(rewards), np.float32)

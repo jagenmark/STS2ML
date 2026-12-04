@@ -9,7 +9,7 @@ import traceback
 from importlib import import_module
 from pathlib import Path
 
-from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode
+from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode, positive_learning_rate
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
@@ -274,7 +274,7 @@ def regroup_actors(actors, lanes):
 
 def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, device="cuda"):
     import torch
-    from ppo_learner import save, save_behavior, update
+    from ppo_learner import adam_optimizer, save, save_behavior, update
     from service import Net, load
 
     torch.manual_seed(1129 if TRAIN_SEED is None else TRAIN_SEED)
@@ -316,7 +316,10 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
             raise ValueError("EMA step count does not match the checkpoint generation")
     else:
         ema = None
-    opt = torch.optim.Adam(net.parameters(), lr=1e-4, eps=1e-5)
+    lr = os.getenv("PUBLIC_LR")
+    saved = torch.load(folder / f"opt-{resume}.pt", map_location="cpu", weights_only=False) if resume else None
+    opt = adam_optimizer(net.parameters(), saved["adam"] if resume else None,
+                         learning_rate=positive_learning_rate(lr) if lr is not None else None)
     rng = np.random.default_rng(
         (18041 if os.getenv("SILENT_REPLICA") else 8041)
         if TRAIN_SEED is None else np.random.SeedSequence([TRAIN_SEED, 8041])
@@ -324,19 +327,17 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     gen = resume
     seen = EpisodeSteps()
     if resume:
-        s = torch.load(folder / f"opt-{gen}.pt", map_location="cpu", weights_only=False)
-        opt.load_state_dict(s["adam"])
         if legacy_fields:
             field_state = opt.state[net.fields]
             for name in ("exp_avg", "exp_avg_sq"):
                 field_state[name] = torch.nn.functional.pad(field_state[name], (0, 0, 0, 1))
-        seen = EpisodeSteps.restore(s)
-        rng.bit_generator.state = s["numpy"]
-        torch.set_rng_state(s["cpu"])
+        seen = EpisodeSteps.restore(saved)
+        rng.bit_generator.state = saved["numpy"]
+        torch.set_rng_state(saved["cpu"])
         if device == "cuda":
-            torch.cuda.set_rng_state(s["gpu"])
-        assert s["generation"] == gen and s["decisions"] == gen * LANES * HORIZON
-        del s, checkpoint
+            torch.cuda.set_rng_state(saved["gpu"])
+        assert saved["generation"] == gen and saved["decisions"] == gen * LANES * HORIZON
+        del saved, checkpoint
     start_view = None
     if resume:
         start_sha = sha(folder / f"v{gen:03d}.npz")
@@ -349,7 +350,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     expected = Rollout(gen, gen - 1, pins["previous"]["sha256"]) if pins else Rollout(gen, gen, start_sha)
     current_sha = start_sha
     print(json.dumps(dict(sha=start_sha, behavior_view=start_view, adam_states=len(opt.state),
-                          ema_steps=ema.steps if ema else None)), flush=True)
+                          ema_steps=ema.steps if ema else None, learning_rate=opt.param_groups[0]["lr"])), flush=True)
     from concurrent.futures import ThreadPoolExecutor
 
     pool = ThreadPoolExecutor(4)
@@ -443,6 +444,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                 profiler.dump_stats(str(folder / f"learner-{gen}.prof"))
             else:
                 result = update(prefetched, gen, net, opt, seen, rng, **args)
+            result["learning_rate"] = opt.param_groups[0]["lr"]
             if gpu_timing:
                 gpu_timing[1].record()
             gen += 1
@@ -548,6 +550,7 @@ def run(
             expected_protocol["layers"] = model.layer_count()
     protocol = json.loads((folder / "protocol.json").read_text()) if resume else {}
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
+    saved_lr = protocol.pop("learning_rate", None)
     saved_replay = protocol.pop("encounter_replay", {})
     replay = ReplayConfig.resolve(replay_args, saved_replay)
     saved_seed_config = protocol.pop("seed_replay", {})
@@ -555,7 +558,6 @@ def run(
     seed_replay.validate_mix(replay)
     metadata = {**replay.metadata(), **seed_replay.metadata()}
     if not resume:
-        write(folder / "protocol.json", {**expected_protocol, **metadata})
         if warm_start_ema:
             write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
         protocol = expected_protocol.copy()
@@ -694,9 +696,11 @@ def run(
         if migrate:
             # Wait for lane recovery before rebinding the copy.
             request("snapshot")
-        if resume and (migrate or saved_replay != metadata.get("encounter_replay", {})
-                       or saved_seed_config != metadata["seed_replay"]):
-            write(folder / "protocol.json", {**expected_protocol, **metadata})
+        effective_lr = initialization["learning_rate"]
+        if (not resume or migrate or saved_lr != effective_lr
+                or saved_replay != metadata.get("encounter_replay", {})
+                or saved_seed_config != metadata["seed_replay"]):
+            write(folder / "protocol.json", {**expected_protocol, **metadata, "learning_rate": effective_lr})
         start = time.monotonic() - initial if wall_started is None else wall_started
         v = resume
         pending = None
@@ -822,9 +826,13 @@ if __name__ == "__main__":
         parser.add_argument("panel", nargs="?", default="-")
         parser.add_argument("resume", nargs="?", type=int, default=0)
         parser.add_argument("--act-list", choices=ACT_LISTS)
+        parser.add_argument("--lr", type=positive_learning_rate, default=os.getenv("PUBLIC_LR"),
+                            help="override Adam's learning rate, including on resume (env: PUBLIC_LR)")
         add_replay_arguments(parser)
         args = parser.parse_args()
         os.environ["PUBLIC_ACT_LIST"] = act_list_mode(args.act_list)
+        if args.lr is not None:
+            os.environ["PUBLIC_LR"] = str(args.lr)
         run(args.folder.resolve(), Path(args.panel) if args.panel != "-" else None, args.resume,
             replay_args=args)
 

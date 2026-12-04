@@ -1,4 +1,5 @@
 import os
+from argparse import ArgumentTypeError
 from pathlib import Path
 
 for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
@@ -10,6 +11,13 @@ OUTPUT = REPO / "artifacts/transformer-helmer-1129"
 PATCH_RUNTIME = Path(runtime).resolve() if (runtime := os.getenv("PUBLIC_PATCH_RUNTIME")) else None
 
 ACT_LISTS = ("default", "seeded")
+
+
+def positive_learning_rate(value):
+    rate = float(value)
+    if not 0 < rate < float("inf"):
+        raise ArgumentTypeError("learning rate must be finite and positive")
+    return rate
 
 
 def act_list_mode(value=None):

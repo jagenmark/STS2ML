@@ -343,6 +343,8 @@ def supervise_training(args):
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
                PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
                PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads), PUBLIC_ACT_LIST=act_list)
+    if args.lr is not None:
+        env["PUBLIC_LR"] = str(args.lr)
     env.update(replay.environment(), **seed_replay.environment())
     if schema == 11:
         from schema11_native import library
@@ -406,7 +408,7 @@ def main():
     if sys.argv[1:2] == ["_segment"]:
         child_segment(*sys.argv[2:])
         return
-    from settings import ACT_LISTS
+    from settings import ACT_LISTS, positive_learning_rate
 
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -431,6 +433,8 @@ def main():
     parser.add_argument("--layers", type=int)
     parser.add_argument("--train-seed", type=int)
     parser.add_argument("--act-list", choices=ACT_LISTS)
+    parser.add_argument("--lr", type=positive_learning_rate, default=os.getenv("PUBLIC_LR"),
+                        help="override Adam's learning rate, including on resume (env: PUBLIC_LR)")
     add_replay_arguments(parser)
     parser.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
     recovery = parser.add_mutually_exclusive_group()
