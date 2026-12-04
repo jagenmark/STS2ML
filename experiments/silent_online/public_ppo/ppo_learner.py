@@ -580,7 +580,8 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
             logits = logits[0].astype(np.float64)
             logits -= logits.max()
             logp = logits[actions[i].item()] - np.log(np.exp(logits).sum())
-            if abs(logp - a["logp"][i]) > 1e-5 or abs(float(value[0]) - a["value"][i]) > 1e-5:
+            errors = np.abs((logp - a["logp"][i], float(value[0]) - a["value"][i]))
+            if not np.isfinite(errors).all() or (errors > 1e-5).any():
                 raise ValueError(("CPU behavior mismatch", i, logp, value[0]))
         verified_cpu = int(flagged.sum())
     if SCHEMA >= 10:

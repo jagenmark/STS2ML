@@ -1,7 +1,8 @@
 diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index c093723..7f221f7 100644
 --- a/src/Sts2Headless/RunSimulator.cs
 +++ b/src/Sts2Headless/RunSimulator.cs
-@@ -13,6 +13,7 @@
+@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Hooks;
  using MegaCrit.Sts2.Core.Map;
  using MegaCrit.Sts2.Core.Models;
  using MegaCrit.Sts2.Core.Models.Characters;
@@ -9,7 +10,7 @@ diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
  using MegaCrit.Sts2.Core.Multiplayer;
  using MegaCrit.Sts2.Core.CardSelection;
  using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
-@@ -219,6 +220,7 @@
+@@ -219,6 +220,7 @@ public partial class RunSimulator
      // Event choices run outside ActionExecutor and may pause for external selections.
      // Keep their task until the whole continuation finishes, not just the first prompt.
      private Task? _pendingEventOptionTask;
@@ -17,7 +18,47 @@ diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
      private Task? _pendingRoomAction;
      private bool _combatTurnTimedOut;
  
-@@ -973,12 +975,17 @@
+@@ -228,13 +230,19 @@ public partial class RunSimulator
+     private bool _rewardsProcessed;
+     private int _goldBeforeCombat;
+     private int _lastKnownHp;
+-    private readonly HeadlessCardSelector _cardSelector = new();
++    private readonly CancellationTokenSource _runShutdown = new();
++    private readonly HeadlessCardSelector _cardSelector;
+     // Pending bundle selection (Scroll Boxes: pick 1 of N packs)
+     private IReadOnlyList<IReadOnlyList<CardModel>>? _pendingBundles;
+     private TaskCompletionSource<IEnumerable<CardModel>>? _pendingBundleTcs;
+ 
+     private string _actList = "default";
+ 
++    public RunSimulator()
++    {
++        _cardSelector = new HeadlessCardSelector(_runShutdown.Token);
++    }
++
+     public Dictionary<string, object?> StartRun(string character, int ascension = 0, string? seed = null, string lang = "en", string actList = "default")
+     {
+         try
+@@ -463,6 +471,9 @@ public partial class RunSimulator
+                     return Error($"Unknown room type: {roomType}");
+             }
+ 
++            if (room is MerchantRoom)
++                return EnterRoomWithPrompts(runState.Players[0], () => RunManager.Instance.EnterRoom(room));
++
+             RunManager.Instance.EnterRoom(room).GetAwaiter().GetResult();
+             _syncCtx.Pump();
+             WaitForActionExecutor();
+@@ -955,6 +966,8 @@ public partial class RunSimulator
+     {
+         if (args == null || !args.ContainsKey("col") || !args.ContainsKey("row"))
+             return Error("select_map_node requires 'col' and 'row'");
++        if (_pendingMapEntry != null)
++            return Error("A room entry is already in progress");
+ 
+         // Reset tracking for new room
+         _rewardsProcessed = false;
+@@ -972,12 +985,26 @@ public partial class RunSimulator
          WaitForActionExecutor();
          _syncCtx.Pump();
  
@@ -26,12 +67,20 @@ diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
 -        RunManager.Instance.EnterMapCoord(coord).GetAwaiter().GetResult();
 -        _syncCtx.Pump();
 -        WaitForActionExecutor();
--
++        return EnterRoomWithPrompts(player, () => RunManager.Instance.EnterMapCoord(coord));
++    }
++
++    private Dictionary<string, object?> EnterRoomWithPrompts(Player player, Func<Task> enter)
++    {
++        if (_pendingMapEntry != null)
++            return Error("A room entry is already in progress");
+ 
 +        // A room hook can block on a card reward before EnterMapCoord returns.
 +        _pendingMapEntry = Task.Run(async () =>
 +        {
-+            await RunManager.Instance.EnterMapCoord(coord);
-+            if (_runState?.CurrentRoom is MerchantRoom &&
++            _runShutdown.Token.ThrowIfCancellationRequested();
++            await enter();
++            if (player.RunState.CurrentRoom is MerchantRoom &&
 +                player.Relics.OfType<LordsParasol>().FirstOrDefault()?.LastPurchaseEverythingTask is Task autoPurchase)
 +            {
 +                // The room hook starts this task without awaiting it.
@@ -41,7 +90,7 @@ diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
          return DetectDecisionPoint();
      }
  
-@@ -1614,6 +1621,8 @@
+@@ -1608,6 +1635,8 @@ public partial class RunSimulator
              return Error("No run in progress");
  
          WaitForEventOption();
@@ -50,3 +99,197 @@ diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
          if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
              && _runState.CurrentRoom is RestSiteRoom restSite)
          {
+@@ -3307,20 +3336,21 @@ public partial class RunSimulator
+     /// When the game needs the player to choose cards (upgrade, remove, transform, bundle pick),
+     /// this stores the options and waits for the main loop to provide the answer.
+     /// </summary>
+-    internal class HeadlessCardSelector : MegaCrit.Sts2.Core.TestSupport.ICardSelector
++    internal class HeadlessCardSelector(CancellationToken shutdown) : MegaCrit.Sts2.Core.TestSupport.ICardSelector
+     {
+         // Pending card selection — set by game engine, read by main loop
+         public List<CardModel>? PendingOptions { get; private set; }
+         public int PendingMinSelect { get; private set; }
+         public int PendingMaxSelect { get; private set; }
+         public string PendingPrompt { get; private set; } = "";
+-        private TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
++        private volatile TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
+ 
+         public bool HasPending => _pendingTcs is { Task.IsCompleted: false };
+ 
+         public Task<IEnumerable<CardModel>> GetSelectedCards(
+             IEnumerable<CardModel> options, int minSelect, int maxSelect)
+         {
++            shutdown.ThrowIfCancellationRequested();
+             var optList = options.ToList();
+             if (optList.Count == 0)
+                 return Task.FromResult<IEnumerable<CardModel>>(Array.Empty<CardModel>());
+@@ -3339,19 +3369,23 @@ public partial class RunSimulator
+             Console.Error.WriteLine($"[SIM] Card selection pending: {optList.Count} options, select {minSelect}-{maxSelect}");
+ 
+             // Return the task — the main loop will complete it
+-            return pending.Task;
++            return pending.Task.WaitAsync(shutdown);
+         }
+ 
+-        public void ResolvePending(IEnumerable<CardModel> selected)
++        private TaskCompletionSource<IEnumerable<CardModel>>? TakePending()
+         {
+             var tcs = _pendingTcs;
+             PendingOptions = null;
+             _pendingTcs = null;
+             // Completing the task can immediately open another selection. Clear the
+             // old prompt first so we cannot erase that new prompt on return.
+-            tcs?.TrySetResult(selected);
++            return tcs;
+         }
+ 
++        public void ResolvePending(IEnumerable<CardModel> selected) => TakePending()?.TrySetResult(selected);
++
++        public void DiscardPending() => TakePending()?.TrySetCanceled(shutdown);
++
+         public void ResolvePendingByIndices(int[] indices)
+         {
+             if (PendingOptions == null) return;
+@@ -3369,8 +3403,7 @@ public partial class RunSimulator
+ 
+         // Pending card reward from events (GetSelectedCardReward blocks until resolved)
+         public List<MegaCrit.Sts2.Core.Entities.Cards.CardCreationResult>? PendingRewardCards { get; private set; }
+-        private ManualResetEventSlim? _rewardWait;
+-        private int _rewardChoice = -1;
++        private volatile TaskCompletionSource<int>? _rewardChoice;
+ 
+         // NOTE: STS2 build 23372702 changed ICardSelector.GetSelectedCardReward to return
+         // a CardRewardSelection struct { CardModel card; CardRewardAlternative alternative }.
+@@ -3380,38 +3413,37 @@ public partial class RunSimulator
+             IReadOnlyList<MegaCrit.Sts2.Core.Entities.Cards.CardCreationResult> options,
+             IReadOnlyList<CardRewardAlternative> alternatives)
+         {
++            shutdown.ThrowIfCancellationRequested();
+             if (options.Count == 0) return default;  // Skip
+ 
+             // Store pending and block until main loop resolves
+             PendingRewardCards = options.ToList();
+-            _rewardChoice = -1;
+-            _rewardWait = new ManualResetEventSlim(false);
++            var pending = new TaskCompletionSource<int>();
++            _rewardChoice = pending;
+ 
+             Console.Error.WriteLine($"[SIM] Card reward pending: {options.Count} cards (blocking)");
+-            _rewardWait.Wait(TimeSpan.FromSeconds(300)); // Wait up to 5 min
+-
+-            var choice = _rewardChoice;
+-            PendingRewardCards = null;
+-            _rewardWait = null;
++            try
++            {
++                var choice = pending.Task.Wait(TimeSpan.FromSeconds(300), shutdown) ? pending.Task.Result : -1;
++                shutdown.ThrowIfCancellationRequested();
+ 
+-            if (choice >= 0 && choice < options.Count)
+-                return new MegaCrit.Sts2.Core.TestSupport.CardRewardSelection { card = options[choice].Card };
+-            return default;  // Skip (card=null, alternative=null)
++                if (choice >= 0 && choice < options.Count)
++                    return new MegaCrit.Sts2.Core.TestSupport.CardRewardSelection { card = options[choice].Card };
++                return default;  // Skip (card=null, alternative=null)
++            }
++            finally
++            {
++                PendingRewardCards = null;
++                _rewardChoice = null;
++                pending.TrySetCanceled(shutdown);
++            }
+         }
+ 
+-        public bool HasPendingReward => PendingRewardCards != null && _rewardWait is { IsSet: false };
++        public bool HasPendingReward => _rewardChoice is { Task.IsCompleted: false };
+ 
+-        public void ResolveReward(int index)
+-        {
+-            _rewardChoice = index;
+-            _rewardWait?.Set();
+-        }
++        public void ResolveReward(int index) => _rewardChoice?.TrySetResult(index);
+ 
+-        public void SkipReward()
+-        {
+-            _rewardChoice = -1;
+-            _rewardWait?.Set();
+-        }
++        public void SkipReward() => ResolveReward(-1);
+     }
+ 
+     internal static class YieldPatches
+@@ -3778,12 +3810,14 @@ public partial class RunSimulator
+             var sim = _bundleSimRef;
+             if (sim != null)
+             {
++                var shutdown = sim._runShutdown.Token;
++                shutdown.ThrowIfCancellationRequested();
+                 sim._pendingBundles = bundles;
+                 var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
+                 sim._pendingBundleTcs = pending;
+                 Console.Error.WriteLine($"[SIM] Bundle selection pending: {bundles.Count} packs");
+ 
+-                __result = pending.Task;
++                __result = pending.Task.WaitAsync(shutdown);
+                 return false;
+             }
+ 
+@@ -3903,6 +3937,33 @@ public partial class RunSimulator
+ 
+     public void CleanUp()
+     {
++        var executor = HasPendingSelection && RunManager.Instance.IsInProgress
++            ? RunManager.Instance.ActionExecutor.FinishedExecutingActions()
++            : null;
++        _runShutdown.Cancel();
++
++        // Interrupted prompts must unwind before the singleton managers can be reused.
++        // A canceled reward aborts Parasol's purchases instead of skipping to the next offer.
++        DrainPendingTask(_pendingMapEntry, "room entry");
++        _pendingMapEntry = null;
++        if (_runState != null)
++        {
++            foreach (var parasol in _runState.Players.SelectMany(player => player.Relics.OfType<LordsParasol>()))
++                DrainPendingTask(parasol.LastPurchaseEverythingTask, "Lord's Parasol purchases");
++        }
++        DrainPendingTask(_pendingEventOptionTask, "event choice");
++        _pendingEventOptionTask = null;
++        DrainPendingTask(_pendingRoomAction, "room action");
++        _pendingRoomAction = null;
++        DrainPendingTask(executor, "action executor");
++
++        _cardSelector.DiscardPending();
++        _pendingBundleTcs?.TrySetCanceled(_runShutdown.Token);
++        _pendingBundleTcs = null;
++        _pendingBundles = null;
++        _pendingCardReward = null;
++        _pendingRewards = null;
++
+         _headlessSelectorScope?.Dispose();
+         _headlessSelectorScope = null;
+         CombatManager.Instance.TurnStarted -= OnHeadlessTurn;
+@@ -3930,5 +3991,23 @@ public partial class RunSimulator
+         }
+     }
+ 
++    private static void DrainPendingTask(Task? task, string label)
++    {
++        if (task == null) return;
++
++        var deadline = Environment.TickCount64 + 3000;
++        while (!task.IsCompleted)
++        {
++            _syncCtx.Pump();
++            if (!task.IsCompleted && Environment.TickCount64 >= deadline)
++                throw new TimeoutException($"CleanUp could not finish {label} within 3 seconds");
++            ((IAsyncResult)task).AsyncWaitHandle.WaitOne(1);
++        }
++
++        try { task.GetAwaiter().GetResult(); }
++        catch (OperationCanceledException) { Log($"CleanUp canceled {label}"); }
++        catch (Exception ex) { Log($"CleanUp finished {label} after an error: {ex.Message}"); }
++    }
++
+     #endregion
+ }

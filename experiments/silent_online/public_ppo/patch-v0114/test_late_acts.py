@@ -47,6 +47,25 @@ def at_act(tmp_path, act, seed, *, relic=None, relic_pools=None, timeout=None):
         yield request
 
 
+@contextmanager
+def parasol_orrery_shop(tmp_path):
+    relic_pools = {
+        "common": ["RELIC.ANCHOR", "RELIC.BRONZE_SCALES"],
+        "uncommon": ["RELIC.HORN_CLEAT", "RELIC.PEN_NIB"],
+        "rare": ["RELIC.RAZOR_TOOTH", "RELIC.CAPTAINS_WHEEL"],
+        "shop": ["RELIC.ORRERY"],
+    }
+    with at_act(tmp_path, 2, "SPRINT-LATE-SOZU", relic="LORDS_PARASOL",
+                relic_pools=relic_pools, timeout=5) as request:
+        yield request
+
+
+def open_parasol_shop(request):
+    map_state = request(dict(cmd="get_map"))
+    shop = next(node for row in map_state["rows"] for node in row if node["type"] == "Shop")
+    return shop, action(request, "select_map_node", col=shop["col"], row=shop["row"])
+
+
 def action(request, kind, **args):
     return request(dict(cmd="action", action=kind, args=args))
 
@@ -142,22 +161,12 @@ def test_shop_potion_legality(tmp_path, relic):
 
 
 def test_lords_parasol_resolves_orrery_before_publishing_shop(tmp_path):
-    relic_pools = {
-        "common": ["RELIC.ANCHOR", "RELIC.BRONZE_SCALES"],
-        "uncommon": ["RELIC.HORN_CLEAT", "RELIC.PEN_NIB"],
-        "rare": ["RELIC.RAZOR_TOOTH", "RELIC.CAPTAINS_WHEEL"],
-        "shop": ["RELIC.ORRERY"],
-    }
-
     def deck(state):
         return Counter(card["id"] for card in state["player"]["deck"])
 
-    with at_act(tmp_path, 2, "SPRINT-LATE-SOZU", relic="LORDS_PARASOL",
-                relic_pools=relic_pools, timeout=5) as request:
+    with parasol_orrery_shop(tmp_path) as request:
         initial = deck(request(dict(cmd="set_player", gold=100)))
-        map_state = request(dict(cmd="get_map"))
-        shop = next(node for row in map_state["rows"] for node in row if node["type"] == "Shop")
-        state = action(request, "select_map_node", col=shop["col"], row=shop["row"])
+        shop, state = open_parasol_shop(request)
         assert state["decision"] == "card_reward"
         assert [r["id"] for r in state["player"]["relics"]].count("RELIC.ORRERY") == 1
         assert deck(state) >= initial
@@ -189,6 +198,34 @@ def test_lords_parasol_resolves_orrery_before_publishing_shop(tmp_path):
             (n["col"], n["row"]) for n in shop["children"]
         }
         assert deck(state) == expected
+
+
+@pytest.mark.parametrize(("rewards_skipped", "pending"), [(2, "card_reward"), (5, "card_select")])
+def test_training_restore_cancels_pending_parasol_shop(tmp_path, rewards_skipped, pending):
+    restore = dict(cmd="training_restore", seed="PARASOL-NEXT-RUN", ascension=10,
+                   encounter="SHRINKER_BEETLE_WEAK",
+                   history=[dict(action="end_turn", args={})])
+    with host(tmp_path / "reference", timeout=5) as game:
+        fresh = game._game._request
+        expected = fresh(restore)
+        assert expected["decision"] == "combat_play"
+        expected_next = action(fresh, "end_turn")
+
+    with parasol_orrery_shop(tmp_path) as request:
+        _, state = open_parasol_shop(request)
+        assert any(relic["id"] == "RELIC.ORRERY" for relic in state["player"]["relics"])
+        for _ in range(rewards_skipped):
+            assert state["decision"] == "card_reward"
+            state = action(request, "skip_card_reward")
+        assert state["decision"] == pending
+
+        assert request(restore) == expected
+        assert action(request, "end_turn") == expected_next
+
+    log = (tmp_path / "run" / "engine.log").read_text(encoding="utf-8")
+    before_new_run = log.split("Creating RunState with seed=PARASOL-NEXT-RUN")[0]
+    assert "CleanUp canceled room entry" in before_new_run
+    assert "CleanUp canceled Lord's Parasol purchases" in before_new_run
 
 
 def test_dense_vegetation_followed_by_next_combat(tmp_path):
