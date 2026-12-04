@@ -87,20 +87,16 @@ def evaluate_actor(index, work, checkpoint, cap, valuation):
                 pair = original_features(game, **options)
             finally:
                 game._encode = encode
-        if rank is not None or game.phase == "card_reward":
-            pending[id(pair[1])] = game, trace, rank
+        pending[game] = pair[1], trace, rank
         return pair
 
     def infer(weights, rows):
-        if valuation:
-            logits, _, values = original_infer(weights, rows, all_values=True)
-        else:
-            logits = original_infer(weights, rows)
+        logits, _, values = original_infer(weights, rows, all_values=True)
+        by_row = {id(row): (game, trace, rank) for game, (row, trace, rank) in pending.items()}
+        pending.clear()
         for offset, row in enumerate(rows):
-            captured = pending.pop(id(row), None)
-            if captured is None:
-                continue
-            game, trace, rank = captured
+            game, trace, rank = by_row[id(row)]
+            trace.decision_value(game._state, float(values[offset]), bool(row[0][0]))
             if rank is not None:
                 trace.samples[rank[0]]["base_macro_value"] = float(values[offset])
             if game.phase == "card_reward":
@@ -212,9 +208,10 @@ def summarize_rest_site(choices):
     chosen_when_smith_offered = Counter(choice["chosen"] for choice in choices if "SMITH" in choice["offered"])
     smith_offered = sum(chosen_when_smith_offered.values())
     smith_chosen = chosen_when_smith_offered["SMITH"]
-    heal_chosen = chosen_when_smith_offered["HEAL"]
-    return dict(decisions=len(choices), smith_offered=smith_offered, smith_chosen=smith_chosen,
-                heal_chosen=heal_chosen, other_chosen=smith_offered - smith_chosen - heal_chosen,
+    totals = Counter(choice["chosen"] for choice in choices)
+    return dict(special_chosen={key.lower(): n for key, n in sorted(totals.items()) if key not in ("SMITH", "HEAL")},
+                decisions=len(choices), smith_offered=smith_offered, smith_chosen=smith_chosen,
+                heal_chosen=totals["HEAL"], other_chosen=len(choices) - totals["SMITH"] - totals["HEAL"],
                 smith_rate_pct=percentage(smith_chosen, smith_offered), hp_bins=hp_bins(choices))
 
 
@@ -362,14 +359,15 @@ def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime):
     if any(shop.get(key) != value for key, value in report["shop"].items()
            if key not in ("avg_first_shop_floor", "avg_entry_gold", "entry_gold_by_act", "exit_with_150_gold")):
         raise ValueError("CPU replay diverged from archived shop statistics")
-    items = potion_valuation_items(traces)
-    valued = value_items(checkpoint, samples, items, workers, numpy_only=True)
+    if "potion_values" not in report:
+        items = potion_valuation_items(traces)
+        valued = value_items(checkpoint, samples, items, workers, numpy_only=True)
+        report.update(potion_values=valued["potion_values"], potion_valuation=valued["potion_valuation"])
     report.update(summarize_telemetry(results, samples))
-    report["rest_site"]["hp_bins"] = hp_bins(
+    report["rest_site"] = summarize_rest_site([
         choice for row, trace in results if row["status"] == "terminal" for choice in trace.rest_site
-    )
+    ])
     report["shop"].update(shop)
-    report.update(potion_values=valued["potion_values"], potion_valuation=valued["potion_valuation"])
     write(report_path, report)
     if latest_path.is_file():
         latest = json.loads(latest_path.read_bytes())

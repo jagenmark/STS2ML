@@ -1,6 +1,9 @@
 """CPU coverage of encounter replay through the public PPO actor and logs."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from unittest.mock import Mock, patch
 import json
 
 import numpy as np
@@ -8,9 +11,9 @@ import pytest
 
 import ppo_actor
 import rollout
-from encounter_replay import ReplayConfig, ReplayManager, add_replay_arguments
+from encounter_replay import ReplayConfig, ReplayManager, SeedReplayConfig, SeedReplayPool, add_replay_arguments
 from pipeline_state import EpisodeSteps, LANES
-from ppo_timed import TimedActor, write_episode_receipts
+from ppo_timed import TimedActor, checkpoint_snapshot, write_episode_receipts
 
 
 class OneLaneActor(TimedActor):
@@ -40,7 +43,7 @@ def decision(phase, hp, *, act=1, floor=5, room="Monster", in_combat=None):
 def make_actor(tmp_path, monkeypatch):
     actors = []
 
-    def create(states, replay, *, restore_error=False):
+    def create(states, replay=ReplayConfig(), *, restore_error=False, seed_replay=None, seed_pool=None):
         class FakeGame:
             phase = rollout.Rollout.phase
             progress = rollout.Rollout.progress
@@ -62,6 +65,9 @@ def make_actor(tmp_path, monkeypatch):
                 self.observed_history = rollout.PublicHistory()
                 self.macro = FakeMemory(self._state)
                 self.selected, self.cursor, self.previous_choice = [], 0, None
+
+            def _observation_digest(self):
+                return json.dumps(self._state, sort_keys=True)
 
             def fork(self):
                 self.forks.append(self.position)
@@ -99,7 +105,7 @@ def make_actor(tmp_path, monkeypatch):
         monkeypatch.setattr(ppo_actor, "HORIZON", 1)
         monkeypatch.setattr(ppo_actor, "infer_np", inference)
         monkeypatch.setattr(rollout, "MacroMemory", FakeMemory)
-        actor = OneLaneActor(0, tmp_path, tmp_path, replay=replay)
+        actor = OneLaneActor(0, tmp_path, tmp_path, replay=replay, seed_replay=seed_replay, seed_pool=seed_pool)
         actors.append(actor)
         return actor
 
@@ -339,3 +345,242 @@ def test_configuration_defaults_env_cli_and_resume(monkeypatch):
     monkeypatch.setenv("PUBLIC_REPLAY_FRACTION", "nan")
     with pytest.raises(ValueError, match="between 0 and 1"):
         ReplayConfig.resolve()
+
+def fight(*ids, phase="combat_play", floor=5):
+    state = decision(phase, 40, floor=floor)
+    board = state if phase == "combat_play" else state.setdefault("combat_state", {})
+    board["enemies"] = [dict(id="MONSTER." + ident) for ident in ids]
+    return state
+
+
+def test_frozen_identity_survival_and_later_event_death(make_actor):
+    states = [fight("B", "A", "A", phase="card_select"), fight("reinforcement"),
+              decision("card_reward", 5), decision("event_choice", 5, floor=6, room="Event"),
+              decision("game_over", 0, floor=6, room="Event")]
+    actor = make_actor(states)
+    for version in range(4):
+        actor.collect(version, {})
+    entry, = actor.seed_pool.snapshot()["entries"]
+    assert entry["encounter"] == "MONSTER.A+MONSTER.A+MONSTER.B" and entry["source"] is None
+    states[0] = fight("A", "B", "A")
+    states[1] = decision("game_over", 0)
+    actor.collect(5, {})
+    death = actor.seed_pool.snapshot()["entries"][-1]
+    assert death["encounter"] == entry["encounter"] and death["source"]
+    actor.reset(0, "EVAL", 0)
+    assert actor.episodes[0].start_digest is None
+    actor.panel = [{"fork": {}}]
+    with patch("ppo_timed.replay_public", lambda game, _: game.reset("practice")):
+        actor.panel[0]["fork"]["specification"] = {"seed": "practice"}
+        actor.reset(0, "TRAIN", LANES * 2)
+        actor.collect(6, {})
+    assert len(actor.seed_pool.snapshot()["entries"]) == 2
+
+
+def test_seed_pool_two_stage_probabilities_window_and_atomic_last_use():
+    config = SeedReplayConfig(min_act=1, window=32)
+    a = dict(act=1, floor=5, room="Monster", encounter="A")
+    b = dict(a, encounter="B")
+    with ReplayManager() as manager:
+        pool = manager.SeedReplayPool(config)
+        pool.observe(a, "a", "digest")
+        assert pool.take(0., 0.) is None  # 1/1 is not enough evidence
+        for _ in range(7):
+            pool.observe(a)
+        for i in range(3):
+            pool.observe(b, f"b{i}", "digest")
+        for _ in range(5):
+            pool.observe(b)
+        # A:B = (2/18)^2 : (4/18)^2 = 1:4. Then uniform among B seeds.
+        assert pool.take(.201, .99)["source"] == "b2"
+        race = Barrier(2)
+        def take(_):
+            race.wait()
+            return pool.take(0., 0.)["source"]
+        with ThreadPoolExecutor(2) as lanes:
+            assert sorted(lanes.map(take, range(2))) == ["a", "b0"]
+        race.reset()
+        def last(_):
+            race.wait()
+            return pool.take(0., 0.)
+        with ThreadPoolExecutor(2) as lanes:
+            draws = list(lanes.map(last, range(2)))
+        assert [x["source"] for x in draws if x] == ["b1"]
+        pool.observe(b, "unspent", "digest")
+        for _ in range(config.window):
+            pool.observe(a)
+        assert not any(e["source"] for e in pool.snapshot()["entries"])
+        assert pool.take(.5, .5) is None
+
+
+def test_seed_f1_reset_prefix_rng_steps_and_consumed_pool(make_actor, tmp_path):
+    states = [decision("map_select", 40, floor=1), fight("A"), decision("game_over", 0)]
+    config = SeedReplayConfig(fraction=1, min_act=1, min_visits=1)
+    actor = make_actor(states, seed_replay=config)
+    actor.collect(0, {})  # empty selected pool falls back to fresh
+    original = actor.episodes[0]
+    source, digest = original.seed, original.start_digest
+    actor.collect(1, {})
+    actor.reset(0, "TRAIN", LANES)
+    ep, game = actor.episodes[0], actor.games[0]
+    assert ep.seed != game.seed == ep.source == source
+    assert game._observation_digest() == digest and ep.replay_floor == 1
+    fresh = make_actor(states)
+    fresh.reset(0, "TRAIN", LANES)
+    assert ep.rng.bit_generator.state == fresh.episodes[0].rng.bit_generator.state
+    fresh.reset(0, "TRAIN", 0)
+    assert ep.rng.bit_generator.state != fresh.episodes[0].rng.bit_generator.state
+    steps = EpisodeSteps()
+    for version in (2, 3):
+        receipt = actor.collect(version, {})
+        fresh.collect(version + 10, {})
+        assert game._observation_digest() == fresh.games[0]._observation_digest()
+        with np.load(tmp_path / f"g{version:03d}-actor00.npz") as shard:
+            assert shard["origin"].item() == "seed"
+            steps.record(0, shard["seed"].item(), shard["episode_step"].item())
+    row, = receipt
+    assert (row["replay_kind"], row["target_outcome"], row["target_floor"], row["target_encounter"]) == (
+        "seed", "died", 5, "MONSTER.A")
+    assert len(actor.seed_pool.snapshot()["entries"]) == 1
+    assert actor.seed_pool.take(0, 0) is None
+
+
+def test_digest_mismatch_and_interrupted_seed_receipts(make_actor, monkeypatch):
+    cfg = SeedReplayConfig(fraction=1, min_act=1, min_visits=1, max_uses=4)
+    states = [fight("A"), decision("game_over", 0)]
+    actor = make_actor(states, seed_replay=cfg)
+    actor.collect(0, {})
+    states[0] = fight("changed")
+    actor.reset(0, "TRAIN", LANES)
+    assert not actor.episodes[0].replayed and actor.games[0].seed == actor.episodes[0].seed
+    assert actor.seed_pool.take(0, 0) is None
+    actor.collect(1, {})
+    states[1] = decision("event_choice", 20, floor=6, room="Event")
+    monkeypatch.setattr(ppo_actor, "MAX_EPISODE", 1)
+    row, = actor.collect(2, {})
+    assert (row["status"], row["replay_kind"], row["target_outcome"]) == ("step_limit", "seed", "survived")
+    actor.reset(0, "TRAIN", LANES * 3)
+    def fail(*args):
+        raise TimeoutError("interrupted")
+    monkeypatch.setattr(actor.games[0], "step", fail)
+    row = actor.collect(3, {})[0]
+    assert (row["status"], row["replayed"], row["replay_kind"], row["target_outcome"]) == (
+        "host_error", True, "seed", "unseen")
+
+
+def test_overlap_snapshot_recovers_window_active_fight_and_policy_rng(make_actor):
+    config = SeedReplayConfig(min_act=1, min_visits=1, max_uses=2)
+    states = [fight("A"), fight("reinforcement"), decision("game_over", 0)]
+    actor = make_actor(states, seed_replay=config)
+    actor.collect(0, {})
+    actor.collect(1, {})
+    actor.seed_pool.take(0, 0)
+    actor.collect(2, {})
+    def request(mode):
+        assert mode == "snapshot"
+        return [actor.snapshot()]
+    lanes, pool = json.loads(json.dumps(checkpoint_snapshot(request, actor.seed_pool)))
+    actor.collect(3, {})  # the already-dispatched rollout advances the live window
+    assert len(actor.seed_pool.snapshot()["entries"]) == 2 and len(pool["entries"]) == 1
+    restore_pool = SeedReplayPool(config, state=pool)
+    restored = make_actor(states, seed_replay=config, seed_pool=restore_pool)
+    restored.recover(lanes[0])
+    assert restored.episodes[0].active_fight["encounter"] == "MONSTER.A"
+    assert restored.episodes[0].rng.bit_generator.state == lanes[0]["lanes"][0]["ep"]["rng"]
+    restored.collect(3, {})
+    assert restore_pool.snapshot() == actor.seed_pool.snapshot()
+    assert restore_pool.snapshot()["entries"][0]["uses"] == 1
+    assert not SeedReplayPool(config, runtime="different", state=pool).snapshot()["entries"]
+
+    old = lanes[0]
+    del old["lanes"][0]["ep"]["active_fight"], old["lanes"][0]["ep"]["start_digest"]
+    legacy = make_actor(states, seed_replay=config)
+    legacy.recover(old)
+    legacy.collect(3, {})
+    assert not legacy.seed_pool.snapshot()["entries"]
+    legacy.collect(4, {})
+    legacy.collect(5, {})
+    assert len(legacy.seed_pool.snapshot()["entries"]) == 1
+
+
+def test_seed_config_precedence_and_combined_limit(monkeypatch):
+    parser = argparse.ArgumentParser()
+    add_replay_arguments(parser)
+    for key in SeedReplayConfig().environment():
+        monkeypatch.delenv(key, raising=False)
+    assert SeedReplayConfig.resolve() == SeedReplayConfig(0, 2, 1, 8192, 8)
+    monkeypatch.setenv("PUBLIC_SEED_REPLAY_FRACTION", ".25")
+    monkeypatch.setenv("PUBLIC_SEED_REPLAY_WINDOW", "48")
+    args = parser.parse_args(["--seed-replay-fraction", ".5"])
+    result = SeedReplayConfig.resolve(args, {"fraction": .8, "window": 72, "min_visits": 9})
+    assert result == SeedReplayConfig(.5, 2, 1, 48, 9)
+    with pytest.raises(ValueError, match="Combined"):
+        result.validate_mix(ReplayConfig(.51))
+
+
+def test_native_seed_replay_reproduces_f1_and_fixed_public_prefix(tmp_path):
+    if rollout.PATCH_RUNTIME is None:
+        pytest.skip("Set PUBLIC_PATCH_RUNTIME to test the CPU game host")
+    cfg = SeedReplayConfig(fraction=1, min_act=1, min_visits=1)
+    actor = OneLaneActor(0, tmp_path, tmp_path, replay=ReplayConfig(), seed_replay=cfg)
+    try:
+        actor.reset(0, "TRAIN", 0)
+        game, ep = actor.games[0], actor.episodes[0]
+        digest = ep.start_digest
+        prefix = []
+        while len(prefix) < 80:
+            ticket, _ = game.features(include_teacher=False)
+            choices = game._pending[1]
+            action = 0
+            if game.phase == "map_select":
+                node = next(n for n in game._state["choices"] if n["type"] == "Monster")
+                action = next(i for i, a in enumerate(choices)
+                              if all(a.args[k] == node[k] for k in ("row", "col")))
+            elif game.phase == "combat_play":
+                action = next(i for i, a in enumerate(choices) if a.kind == "end_turn")
+            prefix.append((action, game.step(ticket, action)))
+            _, _, _, death = ep.observe(game)
+            actor.observe_seed_fight(game, ep, terminal=game.phase == "game_over", died=bool(death))
+            if death:
+                break
+        assert game.phase == "game_over"
+        actor.reset(0, "TRAIN", LANES)
+        attempt = actor.episodes[0]
+        assert attempt.replay_kind == "seed" and attempt.source == ep.seed != attempt.seed
+        assert attempt.rng.bit_generator.state != ep.rng.bit_generator.state
+        assert game._game._observation_digest() == digest
+        seen = EpisodeSteps()
+        for step, (index, expected) in enumerate(prefix, 1):
+            ticket, _ = game.features(include_teacher=False)
+            assert game.step(ticket, index) == expected
+            seen.record(0, attempt.seed, step)
+    finally:
+        actor.close()
+
+def test_seed_replay_active_target_survives_boundary(make_actor):
+    cfg = SeedReplayConfig(fraction=1, min_act=1, min_visits=1)
+    states = [decision("map_select", 40, floor=1), fight("A"), decision("game_over", 0)]
+    actor = make_actor(states, seed_replay=cfg)
+    for version in range(3):
+        actor.collect(version, {})
+    lanes, state = checkpoint_snapshot(lambda _: [actor.snapshot()], actor.seed_pool)
+    lane = json.loads(json.dumps(lanes))[0]
+    resumed = make_actor(states, seed_replay=cfg, seed_pool=SeedReplayPool(cfg, state=state))
+    resumed.recover(lane)
+    ep = resumed.episodes[0]
+    assert ep.target == ep.active_fight and ep.rng.bit_generator.state == lane["lanes"][0]["ep"]["rng"]
+    row, = resumed.collect(3, {})
+    assert (row["replay_kind"], row["target_outcome"], row["replay_floor"]) == ("seed", "died", 1)
+    assert resumed.seed_pool.snapshot() == state
+
+
+def test_empty_selected_encounter_pool_does_not_fall_through_to_seed(make_actor, monkeypatch):
+    cfg = SeedReplayConfig(fraction=.5, min_act=1, min_visits=1)
+    actor = make_actor([fight("A"), decision("game_over", 0)], ReplayConfig(fraction=.5), seed_replay=cfg)
+    actor.seed_pool.observe(dict(act=1, floor=5, room="Monster", encounter="MONSTER.A"), "saved", "digest")
+    rng = Mock()
+    rng.random.side_effect = [.25, .0]  # category, encounter index
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
+    actor.reset(0, "TRAIN", 0)
+    assert not actor.episodes[0].replayed
+    assert actor.seed_pool.take(0., 0.)["uses"] == 1

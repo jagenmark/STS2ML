@@ -7,7 +7,7 @@ from statistics import mean
 
 ACTS = (1, 2, 3)
 ROOMS = {"Monster": "Hallway", "Elite": "Elite", "Boss": "Boss"}
-HP_BOUNDARIES = (25, 40, 55, 70, 85)
+HP_BOUNDARIES = (25, 40, 55, 70, 85, 95)
 # v0.114 exports the Ancient room as Event. Use the model IDs for saved runs.
 ANCIENT_IDS = frozenset(f"EVENT.{name}" for name in (
     "NEOW", "DARV", "NONUPEIPE", "OROBAS", "PAEL", "TANX", "TEZCATARA", "VAKUU",
@@ -34,14 +34,19 @@ def hp_bins(choices):
             continue
         index = bisect_right(HP_BOUNDARIES, 100 * choice["hp"] / choice["max_hp"])
         kind = choice["chosen"].lower()
-        bins[index][kind if kind in ("smith", "heal") else "other"] += 1
+        bins[index][kind] += 1
     bounds = (0, *HP_BOUNDARIES, 100)
-    return [
-        dict(min_pct=bounds[index], max_pct=bounds[index + 1], decisions=counts.total(),
-             **{key: dict(count=counts[key], pct=percentage(counts[key], counts.total()))
-                for key in ("smith", "heal", "other")})
-        for index, counts in enumerate(bins)
-    ]
+    rows = []
+    for index, counts in enumerate(bins):
+        total = counts.total()
+        def share(n):
+            return dict(count=n, pct=percentage(n, total))
+
+        special = {key: share(n) for key, n in sorted(counts.items()) if key not in ("smith", "heal")}
+        rows.append(dict(min_pct=bounds[index], max_pct=bounds[index + 1], decisions=total,
+                         smith=share(counts["smith"]), heal=share(counts["heal"]), special=special,
+                         other=share(total - counts["smith"] - counts["heal"])))
+    return rows
 
 
 def shop_details(traces):
@@ -150,10 +155,16 @@ def event_summary(traces, ancient):
         offered = Counter(key for visit in visits for key in visit["offered"])
         chosen = Counter(key for visit in visits for key in visit["chosen"])
         options = {key: name for visit in visits for key, name in visit["options"].items()}
+        rolls = [visit["roll_delta_v"] for visit in visits if "roll_delta_v" in visit]
+        deltas = defaultdict(list)
+        for visit in visits:
+            for key, value in visit.get("option_deltas", ()):
+                deltas[key].append(value)
         rows.append(dict(
             id=ident, name=visits[0]["name"], acts=sorted({visit["act"] for visit in visits}),
-            encounters=len(visits),
+            encounters=len(visits), roll_delta_v=average(rolls), roll_delta_n=len(rolls),
             options=[dict(id=key, name=name, offered=offered[key], chosen=chosen[key],
+                          delta_v=average(deltas[key]), delta_n=len(deltas[key]),
                           pct=percentage(chosen[key], offered[key] if ancient else len(visits)))
                      for key, name in sorted(options.items())],
         ))
@@ -170,7 +181,12 @@ def value_calibration(receipts, samples):
         length = size + (index < remainder)
         group = scored[start:start + length]
         outcomes = [terminal[sample["seed"]] for sample in group]
+        positions = [(sum(row["floors"][:sample["act"] - 1]) + sample["state"]["context"]["floor"],
+                      row["floor"]) for row, sample in zip(outcomes, group)
+                     if "floors" in row and "state" in sample]
         quintiles.append(dict(
+            avg_current_floor=average(current for current, _ in positions),
+            avg_remaining_floors=average(end - current for current, end in positions),
             quintile=index + 1, states=length, avg_v_macro=average(row["base_macro_value"] for row in group),
             avg_final_floor=average(row["floor"] for row in outcomes),
             act1_clear_pct=percentage(sum(row["a1"] for row in outcomes), length),

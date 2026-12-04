@@ -59,6 +59,8 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         if SCHEMA >= 10:
             keys += ("combat", "macro_v", "next_combat", "next_macro_v")
         arr = {k: data[k] for k in keys}
+        if "origin" in data:
+            arr["origin"] = data["origin"]
         off = data["offsets"]
         count = lanes * HORIZON
         if rollout:
@@ -533,6 +535,16 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             max_history_tokens=int(summary[:, 1].max()),
             ema_steps=ema.steps, ema_raw_l2=ema.distance(),
         )
+        if "origin" in a:
+            macro = ~a["combat"]
+            fresh_macro = macro & (a["origin"] == "fresh")
+            result["fresh_macro_value_minus_return"] = (
+                float((a["macro_v"][fresh_macro] - target[fresh_macro]).mean()) if fresh_macro.any() else None
+            )
+            for origin in ("fresh", "encounter", "seed", "practice"):
+                take = a["origin"] == origin
+                result[f"{origin}_decision_fraction"] = float(take.mean())
+                result[f"{origin}_macro_decision_fraction"] = float(take[macro].mean()) if macro_count else None
         if os.getenv("PUBLIC_PPO_BENCHMARK") == "1":
             result.update(
                 board_token_histogram=np.bincount(summary[:, 0]).tolist(),

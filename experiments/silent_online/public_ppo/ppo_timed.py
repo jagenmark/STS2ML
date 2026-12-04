@@ -11,7 +11,7 @@ from pathlib import Path
 
 from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode
 from ppo_actor import Actor, Episode, EVAL_SEEDS
-from encounter_replay import ReplayConfig, ReplayManager, add_replay_arguments
+from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, actor_lanes, boundary_weights, sha
 from rollout import native, manifest, host, root, certified_host, materialize_encounter, restore_game, snapshot_game
@@ -41,6 +41,11 @@ def write_episode_receipts(stream, version, receipts):
     for receipt in receipts:
         for episode in receipt["episodes"]:
             stream.write(json.dumps(dict(version=version, **episode)) + "\n")
+
+
+def checkpoint_snapshot(request, seed_pool):
+    # Both snapshots must be taken at the idle actor barrier, before the next dispatch.
+    return request("snapshot"), seed_pool.snapshot()
 
 
 def verify_runtime(root):
@@ -162,7 +167,7 @@ class TimedActor(Actor):
                 d = lane["ep"].copy()
                 try:
                     restore_game(game, lane)
-                except native.NativeError as error:
+                except (native.NativeError, TimeoutError) as error:
                     act = d["act"]
                     seed = lane["fork"]["specification"]["seed"]
                     detail = f"lane {self.lanes * self.i + j}, seed {seed}, act {act}, floor {d['floors'][act - 1]}"
@@ -173,6 +178,11 @@ class TimedActor(Actor):
                             raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
                     print(f"Segment restore failed at {detail}: {error}. Starting a new episode.",
                           file=sys.stderr, flush=True)
+                    if d.get("replayed"):
+                        interrupted = Episode(d["seed"], None)
+                        interrupted.__dict__.update(d)
+                        self.recovery_receipts.append(dict(interrupted.receipt("host_error"), error=str(error),
+                                                           phase="recover", start_floor=d.get("start_floor")))
                     self.replace(j)
                     continue
                 if self.replay_pool is None:
@@ -198,10 +208,11 @@ class TimedActor(Actor):
         return [game._game.process.pid for game in self.games]
 
 
-def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool):
+def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool):
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool)
+            actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool,
+                               seed_replay=seed_replay, seed_pool=seed_pool)
             try:
                 actor.panel = panel
                 recovery_seconds = 0.0
@@ -368,6 +379,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                             "lane",
                             "seed",
                             "episode_step",
+                            *(("origin",) if "origin" in f else ()),
                             "parts",
                             "offsets",
                             "x",
@@ -531,9 +543,13 @@ def run(
         if SCHEMA == 11:
             expected_protocol["layers"] = model.layer_count()
     protocol = json.loads((folder / "protocol.json").read_text()) if resume else {}
+    saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
     saved_replay = protocol.pop("encounter_replay", {})
     replay = ReplayConfig.resolve(replay_args, saved_replay)
-    metadata = replay.metadata()
+    saved_seed_config = protocol.pop("seed_replay", {})
+    seed_replay = SeedReplayConfig.resolve(replay_args, (saved or {}).get("seed_replay", saved_seed_config))
+    seed_replay.validate_mix(replay)
+    metadata = {**replay.metadata(), **seed_replay.metadata()}
     if not resume:
         write(folder / "protocol.json", {**expected_protocol, **metadata})
         if warm_start_ema:
@@ -546,7 +562,6 @@ def run(
         and protocol == {**expected_protocol, **verify_runtime(previous_runtime)}
     ):
         raise ValueError("Incompatible checkpoint protocol")
-    saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
     saved_actors = regroup_actors(saved["actors"], lanes) if saved else None
     pins = boundary_weights(folder, saved, resume) if saved else None
     if pins and not lagged:
@@ -554,8 +569,17 @@ def run(
     previous = (resume - 1, pins["previous"]["sha256"]) if pins else None
     with ExitStack() as stack:
         replay_pool = None
+        manager = stack.enter_context(ReplayManager())
+        runtime_key = [expected_protocol.get("host"), expected_protocol.get("runtime_sha256")]
+        archived_pool = saved.get("seed_replay_state") if saved else None
+        if saved_actors and (migrate or not archived_pool or archived_pool.get("runtime") != runtime_key):
+            for actor in saved_actors:
+                for lane in actor["lanes"]:
+                    if lane and not lane["ep"].get("replayed"):
+                        lane["ep"].pop("start_digest", None)
+                        lane["ep"].pop("active_fight", None)
+        seed_pool = manager.SeedReplayPool(seed_replay, runtime_key, None if migrate else archived_pool)
         if replay.fraction:
-            manager = stack.enter_context(ReplayManager())
             replay_pool = manager.EncounterPool(replay.pool_size, replay.max_uses)
         log = stack.enter_context((folder / "learner.stderr").open("a"))
         # Keep the GPU fed while the 24 actor lanes contend for CPU time.
@@ -610,7 +634,7 @@ def run(
             w = mp.Process(
                 target=worker,
                 args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
-                      restore_budget, replay, replay_pool),
+                      restore_budget, replay, replay_pool, seed_replay, seed_pool),
             )
             w.start()
             child.close()
@@ -664,7 +688,8 @@ def run(
         if migrate:
             # Wait for lane recovery before rebinding the copy.
             request("snapshot")
-        if resume and (migrate or saved_replay != metadata.get("encounter_replay", {})):
+        if resume and (migrate or saved_replay != metadata.get("encounter_replay", {})
+                       or saved_seed_config != metadata["seed_replay"]):
             write(folder / "protocol.json", {**expected_protocol, **metadata})
         start = time.monotonic() - initial if wall_started is None else wall_started
         v = resume
@@ -690,7 +715,7 @@ def run(
                 if rollout_mode == "overlap" and not stopping and completed < target and not recycle:
                     if scheduled:
                         snapshot_started = time.perf_counter()
-                        actors = request("snapshot")
+                        actors, seed_state = checkpoint_snapshot(request, seed_pool)
                         snapshot_seconds = time.perf_counter() - snapshot_started
                     pending = dispatch_rollout(completed, (v, h))
                 learner_start = time.perf_counter()
@@ -732,11 +757,11 @@ def run(
                     checkpoint_start = time.perf_counter()
                     gpu("save")
                     if actors is None:
-                        actors = request("snapshot")
+                        actors, seed_state = checkpoint_snapshot(request, seed_pool)
                     marks.append(v)
                     protected.add(v)
                     boundary = dict(version=v, seconds=time.monotonic() - start, marks=marks,
-                                    actors=regroup_actors(actors, 2), **metadata)
+                                    actors=regroup_actors(actors, 2), seed_replay_state=seed_state, **metadata)
                     if lagged:
                         protected.add(previous[0])
                         boundary["weights"] = dict(

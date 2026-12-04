@@ -16,13 +16,17 @@ def test_campfire_bins_use_entry_hp_and_include_all_decisions():
         dict(hp=24, max_hp=100, chosen="HEAL"),
         dict(hp=25, max_hp=100, chosen="SMITH"),
         dict(hp=39, max_hp=100, chosen="LIFT"),
+        dict(hp=94, max_hp=100, chosen="DIG"),
+        dict(hp=95, max_hp=100, chosen="HEAL"),
         dict(hp=100, max_hp=100, chosen="SMITH"),
         dict(chosen="SMITH"),
     ])
-    assert [row["decisions"] for row in bins] == [1, 2, 0, 0, 0, 1]
+    assert [row["decisions"] for row in bins] == [1, 2, 0, 0, 0, 1, 2]
     assert bins[0]["heal"] == {"count": 1, "pct": 100}
-    assert bins[1]["other"] == {"count": 1, "pct": 50}
+    assert bins[1]["special"]["lift"] == {"count": 1, "pct": 50}
     assert bins[2]["smith"]["pct"] is None
+    assert bins[-2]["special"]["dig"]["pct"] == 100
+    assert bins[-1]["heal"]["pct"] == 50
 
 
 def test_route_uses_first_boss_per_act_and_energy_uses_observed_turns():
@@ -79,13 +83,39 @@ def test_headless_event_room_still_classifies_later_act_ancients():
 
 def test_calibration_sorts_states_and_joins_each_terminal_outcome():
     receipts = [
-        dict(seed="low", status="terminal", floor=10, a1=False, a2=False),
-        dict(seed="high", status="terminal", floor=35, a1=True, a2=True),
+        dict(seed="low", status="terminal", floor=10, floors=[10, 0, 0], a1=False, a2=False),
+        dict(seed="high", status="terminal", floor=35, floors=[17, 16, 2], a1=True, a2=True),
         dict(seed="error", status="host_error", floor=20),
     ]
-    samples = [dict(seed=seed, base_macro_value=score, priority=str(score)) for seed, score in
+    samples = [dict(seed=seed, base_macro_value=score, priority=str(score), act=2 if seed == "high" else 1,
+                    state={"context": {"floor": 5}}) for seed, score in
                [("high", 0.8), ("low", 0.1), ("error", 0.9), ("low", 0.2), ("high", 0.6), ("high", 0.7)]]
     summary = telemetry.value_calibration(receipts, samples)
     assert summary["states"] == 5
     assert [row["avg_final_floor"] for row in summary["quintiles"]] == [10, 10, 35, 35, 35]
+    assert [row["avg_remaining_floors"] for row in summary["quintiles"]] == [5, 5, 13, 13, 13]
     assert summary["quintiles"][-1]["act2_clear_pct"] == 100
+
+def test_event_deltas_pair_map_entry_and_next_macro_after_each_option(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from observations import EpisodeTrace
+    event = dict(decision="event_choice", context=dict(act=1, floor=5, room_type="Event"),
+                 event_id="EVENT.EXAMPLE", event_name="Example",
+                 options=[dict(index=0, title="First"), dict(index=1, title="Second")])
+    trace = EpisodeTrace()
+    trace.decision_value({"decision": "map_select"}, 1, False)
+    trace.decision_value(event, 3, False)
+    trace.event_action(event, 0)
+    trace.decision_value(event, 2, False)
+    trace.event_action(event, 1)
+    trace.decision_value({"decision": "combat_play"}, -15, True)
+    trace.decision_value({"decision": "card_reward"}, 6, False)
+    row, = telemetry.event_summary([trace], False)
+    assert (row["encounters"], row["roll_delta_v"], row["roll_delta_n"]) == (1, 2, 1)
+    assert [(o["delta_v"], o["delta_n"]) for o in row["options"]] == [(-1, 1), (4, 1)]
+    # An event without an immediately preceding map or observed successor contributes no pair.
+    second = EpisodeTrace()
+    second.decision_value(event, 10, False)
+    second.event_action(event, 1)
+    row, = telemetry.event_summary([trace, second], False)
+    assert (row["roll_delta_n"], row["options"][1]["delta_n"], row["encounters"]) == (1, 1, 2)

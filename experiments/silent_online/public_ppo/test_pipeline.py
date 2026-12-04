@@ -80,6 +80,8 @@ class BookkeepingTests(unittest.TestCase):
             phase = "event_choice"
 
             def __init__(self, path):
+                self._game = self
+                self._state = {}
                 self.faulty_lane = path.name.startswith("game-0-")
 
             def reset(self, seed):
@@ -87,6 +89,9 @@ class BookkeepingTests(unittest.TestCase):
                 if self.faulty_lane and reset_failures:
                     reset_failures -= 1
                     raise TimeoutError("reset timed out")
+
+            def _observation_digest(self):
+                return "reset digest"
 
             def progress(self):
                 return 1, 1, "Event", False, False

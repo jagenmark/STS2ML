@@ -13,7 +13,7 @@ from queue import Empty, SimpleQueue
 from settings import OUTPUT  # configure single-threaded BLAS before importing numpy
 import numpy as np
 from numeric import infer_np
-from encounter_replay import EncounterPool, ReplayConfig
+from encounter_replay import EncounterPool, ReplayConfig, SeedReplayConfig, SeedReplayPool
 from rollout import Rollout, materialize_encounter, native, restore_game, snapshot_game
 
 LANES = 2
@@ -103,9 +103,15 @@ class Episode:
         )
         if self.replayed:
             result.update(replayed=True, replay_act=self.replay_act, replay_floor=self.replay_floor,
-                          source=self.source)
+                          source=self.source, replay_kind=self.replay_kind)
+            if self.replay_kind == "seed":
+                result.update(target_act=self.target["act"], target_floor=self.target["floor"],
+                              target_encounter=self.target["encounter"], target_outcome=self.target_outcome)
         return result
 
+    replay_kind = "encounter"  # Legacy active replay lanes are encounter restores.
+    start_digest = None
+    active_fight = None
     replayed = False
     replay_candidate = None
     replay_skip_encounter = None
@@ -114,7 +120,7 @@ class Episode:
 class Actor:
     lanes = LANES
 
-    def __init__(self, actor, work, folder, *, replay=None, replay_pool=None):
+    def __init__(self, actor, work, folder, *, replay=None, replay_pool=None, seed_replay=None, seed_pool=None):
         self.i = actor
         self.work = Path(work)
         self.folder = folder
@@ -126,6 +132,10 @@ class Actor:
         self.receipts = []
         self.replay_restore_seconds = [0.0] * self.lanes
         self.replay = ReplayConfig.resolve() if replay is None else replay
+        self.seed_replay = SeedReplayConfig.resolve() if seed_replay is None else seed_replay
+        self.seed_replay.validate_mix(self.replay)
+        self.seed_pool = seed_pool if seed_pool is not None else SeedReplayPool(self.seed_replay)
+        self.recovery_receipts = []
         self.replay_pool = None
         if self.replay.fraction:
             self.replay_pool = (replay_pool if replay_pool is not None else
@@ -149,19 +159,51 @@ class Actor:
         self.reset_game(j, ep, split)
 
     def reset_game(self, j, ep, split):
-        if split == "TRAIN" and self.replay_pool is not None and self.start_replay(j, ep):
-            return
+        if split == "TRAIN" and (self.replay.fraction or self.seed_replay.fraction):
+            rng = Random(ep.seed)
+            draw = rng.random()
+            if draw < self.replay.fraction:
+                if self.start_replay(j, ep, rng):
+                    return
+            elif draw < self.replay.fraction + self.seed_replay.fraction:
+                if self.start_seed_replay(j, ep, rng):
+                    return
         self.games[j].reset(ep.seed)
         ep.observe(self.games[j])
         self.episodes[j] = ep
+        if split == "TRAIN":
+            ep.start_digest = self.games[j]._game._observation_digest()
+            self.observe_seed_fight(self.games[j], ep)
         if split == "TRAIN" and self.replay_pool is not None:
             ep.replay_candidate = None
             self.observe_encounter(self.games[j], ep)
 
-    def start_replay(self, j, ep):
-        rng = Random(ep.seed)
-        if rng.random() >= self.replay.fraction:
+    def start_seed_replay(self, j, ep, rng):
+        target = self.seed_pool.take(rng.random(), rng.random())
+        if target is None:
             return False
+        game = self.games[j]
+        try:
+            game.reset(target["source"])
+            if game._game._observation_digest() != target["digest"]:
+                self.seed_pool.invalidate(target["source"])
+                return False
+        except (native.NativeError, TimeoutError):
+            self.replace(j)
+            return False
+        ep.observe(game)
+        ep.replayed = True
+        ep.replay_kind = "seed"
+        ep.replay_act = ep.act
+        ep.replay_floor = ep.floors[ep.act - 1]
+        ep.source = target["source"]
+        ep.target = {key: target[key] for key in ("act", "floor", "room", "encounter")}
+        ep.target_outcome = "unseen"
+        self.episodes[j] = ep
+        self.observe_seed_fight(game, ep)
+        return True
+
+    def start_replay(self, j, ep, rng):
         snapshot = self.replay_pool.take(rng.random())
         if snapshot is None:
             return False
@@ -171,7 +213,7 @@ class Actor:
                 restore_game(self.games[j], snapshot["game"])
             finally:
                 self.replay_restore_seconds[j] += time.perf_counter() - started
-        except native.NativeError:
+        except (native.NativeError, TimeoutError):
             # The native restore may have closed the game or left it partially reset.
             self.replace(j)
             return False
@@ -183,8 +225,42 @@ class Actor:
         ep.act1_name = snapshot["act1_name"]
         ep.bosses = set(map(tuple, snapshot["bosses"]))
         ep.replayed = True
+        ep.replay_kind = "encounter"
         self.episodes[j] = ep
         return True
+
+    def observe_seed_fight(self, game, ep, *, terminal=False, died=False):
+        if ep.start_digest is None and not (ep.replayed and ep.replay_kind == "seed"):
+            return  # Practice, evaluation, encounter replay or a pre-observer boundary.
+        state = game._state
+        board = state.get("combat_state") or state
+        context = state.get("context") or {}
+        if board is not state:
+            context = {**context, **(board.get("context") or {})}
+        room = context.get("room_type")
+        position = (context.get("act"), context.get("floor"), room)
+        combat = not terminal and (game.phase == "combat_play" or bool(state.get("combat_state"))
+                                    or state.get("in_combat", False))
+        active = ep.active_fight
+        if active is not None:
+            same = position == (active["act"], active["floor"], active["room"])
+            if not (same and combat):
+                lost = bool(terminal and died and same)
+                if ep.replayed:
+                    if active == ep.target:
+                        ep.target_outcome = "died" if lost else "survived"
+                else:
+                    # Even an unidentified fight occupies its place in the rolling window.
+                    self.seed_pool.observe(active, ep.seed if lost else None, ep.start_digest if lost else None)
+                ep.active_fight = active = None
+        if combat and all(value is not None for value in position):
+            if active is None:
+                active = ep.active_fight = dict(act=position[0], floor=position[1], room=room, encounter=None)
+            if active["encounter"] is None:
+                ident = board.get("encounter_id") or state.get("encounter_id") or context.get("encounter_id")
+                monsters = sorted(enemy["id"] for enemy in board.get("enemies") or ()
+                                  if (enemy.get("id") or "").startswith("MONSTER."))
+                active["encounter"] = ident or "+".join(monsters) or None
 
     def observe_encounter(self, game, ep, *, terminal=False, died=False):
         if ep.replayed or getattr(ep, "source", ep.seed) != ep.seed:
@@ -221,7 +297,7 @@ class Actor:
     def collect(self, version, w, *, rollout=None):
         self.replay_restore_seconds = [0.0] * self.lanes
         records = [[] for _ in range(self.lanes)]
-        self.receipts = []
+        self.receipts, self.recovery_receipts = self.recovery_receipts, []
         generation_faults = GenerationFaults()
 
         ready = SimpleQueue()
@@ -301,6 +377,7 @@ class Actor:
                     continue
                 ep.steps += 1
                 components = ep.observe(self.games[j])
+                self.observe_seed_fight(self.games[j], ep, terminal=terminal, died=bool(components[3]))
                 if replay_enabled:
                     self.observe_encounter(self.games[j], ep, terminal=terminal, died=bool(components[3]))
                 if rs and not rs[-1]["cut"]:
@@ -317,6 +394,8 @@ class Actor:
                     cut=terminal,
                     next_v=0.0 if terminal else None,
                     seed=ep.seed,
+                    origin=(ep.replay_kind if ep.replayed else
+                            "practice" if getattr(ep, "source", ep.seed) != ep.seed else "fresh"),
                     episode_step=ep.steps,
                     command=cmd.decode(),
                     digest=digest,
@@ -406,6 +485,7 @@ class Actor:
                     "next_v",
                     "seed",
                     "episode_step",
+                    "origin",
                     "command",
                     "digest",
                     *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),

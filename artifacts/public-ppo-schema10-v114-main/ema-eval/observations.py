@@ -55,6 +55,9 @@ class EpisodeTrace:
         self.potion_actions = []
         self.pending_potion_slots = set()
         self.event_visits = {}
+        self.last_map_value = None
+        self.pending_option = None
+        self.event_value = None
         self.act_floors = {}
         self.visits = set()
         self.shop_visits = {}
@@ -213,15 +216,31 @@ class EpisodeTrace:
                     ))
         self.observe_potions(after, used_slot, deferred)
 
-    def event_action(self, state, selected):
+    def decision_value(self, state, value, combat):
+        # Called once per sampled policy decision, including sequential card selection.
+        if self.pending_option and not combat:
+            visit, key, before = self.pending_option
+            visit["option_deltas"].append((key, value - before))
+            self.pending_option = None
+        if state["decision"] == "event_choice":
+            visit = self.event_visit(state)
+            if self.last_map_value is not None and "roll_delta_v" not in visit:
+                visit["roll_delta_v"] = value - self.last_map_value
+            self.event_value = value
+        self.last_map_value = value if state["decision"] == "map_select" else None
+
+    def event_visit(self, state):
         context = state["context"]
         act, floor, room = (context[key] for key in ("act", "floor", "room_type"))
         ident = state.get("event_id") or state["event_name"]
-        visit = self.event_visits.setdefault((act, floor, ident), dict(
+        return self.event_visits.setdefault((act, floor, ident), dict(
             id=ident, name=state["event_name"], act=act,
             ancient=is_ancient(ident, room),
-            options={}, offered=set(), chosen=set(),
+            options={}, offered=set(), chosen=set(), option_deltas=[],
         ))
+
+    def event_action(self, state, selected):
+        visit = self.event_visit(state)
         for option in state["options"]:
             key = option.get("text_key") or option["title"]
             visit["options"][key] = option["title"]
@@ -229,6 +248,8 @@ class EpisodeTrace:
                 visit["offered"].add(key)
             if option["index"] == selected:
                 visit["chosen"].add(key)
+                if self.event_value is not None:
+                    self.pending_option = visit, key, self.event_value
 
     def observe_encounter(self, state, board):
         context = state["context"]
