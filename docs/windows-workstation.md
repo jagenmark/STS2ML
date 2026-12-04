@@ -8,6 +8,47 @@ The GPU information was checked against AMD and PyTorch documentation on
 **2026-10-29**, and the offline pipeline was executed on this RX 9070 XT desktop
 on **2026-10-30**. Game integration remains a separate, unqualified milestone.
 
+## PPO schema 11 medan du använder datorn
+
+Lägg till `--half-speed` i ditt vanliga `ppo_long.py`-kommando vid nystart,
+`--continue` eller `--resume-from`. Varje segment får samma läge. Fullfart är
+standard vid nästa start om du utelämnar flaggan.
+
+För den befintliga schema 11-körningen kan du läsa in dess sparade kommando
+och miljö från repots rot i PowerShell. Då följer även rätt runtime, aktörs-DLL,
+precision och replayinställningar med.
+
+```powershell
+$run = 'artifacts/public-ppo-schema11-v114-main'
+$launch = Get-Content -Raw -LiteralPath "$run/launch.json" | ConvertFrom-Json
+foreach ($setting in $launch.env.PSObject.Properties) {
+    Set-Item -LiteralPath "Env:$($setting.Name)" -Value $setting.Value
+}
+$python = $launch.command[0]
+$resumeArgs = @($launch.command | Select-Object -Skip 1 | Where-Object { $_ -ne '--half-speed' })
+```
+
+När du vill återuppta träningen efter ett avsiktligt stopp, vänta tills
+supervisorn har avslutats. Ta sedan bort stoppmarkören om den finns och kör
+**ett** av startkommandona.
+
+```powershell
+if (Test-Path -LiteralPath "$run/STOP") { Remove-Item -LiteralPath "$run/STOP" }
+& $python @resumeArgs --half-speed
+```
+
+För att växla tillbaka, tryck Ctrl+C och vänta på att supervisorn sparar och
+avslutas. Kör sedan `& $python @resumeArgs` i samma PowerShell-fönster. Om du
+stoppade med en STOP-fil behöver du också ta bort den före nästa start.
+
+Halvfart ger Windows-processerna prioriteten `BelowNormal` och siktar på 675
+unika tränade beslut/s. Varje generation omfattar 3 072 beslut. Vid snabb
+insamling väntar både aktörerna och GPU-learnermodellen inför nästa gemensamma
+arbetsperiod. En långsam generation ger ingen tid att ta igen. Korta GPU-toppar
+kan fortfarande uppstå under en PPO-uppdatering. För att mäta stabil takt inom
+ett segment, summera `unique` för uppdateringarna efter en uppvärmd referensrad
+och dividera med skillnaden i `learner_end` mellan sista raden och referensen.
+
 ## Verified desktop setup and background training
 
 The local environments use Python **3.11.15**, CPU PyTorch **2.14.0+cpu** and

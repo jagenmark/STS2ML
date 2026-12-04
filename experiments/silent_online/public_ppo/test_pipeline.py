@@ -211,14 +211,20 @@ class SupervisorTests(unittest.TestCase):
             "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)']); "
             "print(p.pid, flush=True); sys.stdin.readline()"
         )
-        with subprocess.Popen([sys.executable, "-c", child_code], stdin=subprocess.PIPE,
-                              stdout=subprocess.PIPE, text=True) as child:
-            with process_job(child.pid):
-                child.stdin.write("start\n")
-                child.stdin.flush()
-                descendant = psutil.Process(int(child.stdout.readline()))
-            child.wait(timeout=10)
-            descendant.wait(timeout=10)
+        for half_speed in (False, True):
+            with self.subTest(half_speed=half_speed), subprocess.Popen(
+                [sys.executable, "-c", child_code], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                text=True, creationflags=subprocess.NORMAL_PRIORITY_CLASS,
+            ) as child:
+                with process_job(child.pid, half_speed=half_speed):
+                    child.stdin.write("start\n")
+                    child.stdin.flush()
+                    descendant = psutil.Process(int(child.stdout.readline()))
+                    expected = psutil.BELOW_NORMAL_PRIORITY_CLASS if half_speed else psutil.NORMAL_PRIORITY_CLASS
+                    self.assertEqual(psutil.Process(child.pid).nice(), expected)
+                    self.assertEqual(descendant.nice(), expected)
+                child.wait(timeout=10)
+                descendant.wait(timeout=10)
 
 
 if __name__ == "__main__":

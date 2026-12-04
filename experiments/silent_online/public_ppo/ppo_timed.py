@@ -13,7 +13,10 @@ from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
-from pipeline_state import ACTORS, HORIZON, LANES, EpisodeSteps, Rollout, actor_lanes, boundary_weights, sha
+from pipeline_state import (
+    ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, EpisodeSteps, Rollout,
+    actor_lanes, boundary_weights, sha,
+)
 from rollout import native, manifest, host, root, certified_host, materialize_encounter, restore_game, snapshot_game
 import numpy as np
 from behavior_weights import read_view
@@ -472,6 +475,7 @@ def run(
     folder, panel_file=None, resume=0, checkpoint_every=128, *,
     warm_start_ema=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
     previous_runtime=None, rollout_mode=None, bf16=None, learner_device="cuda", replay_args=None,
+    half_speed=False,
 ):
     import multiprocessing as mp
     import subprocess
@@ -587,6 +591,8 @@ def run(
             subprocess.ABOVE_NORMAL_PRIORITY_CLASS
             if os.name == "nt" and SCHEMA >= 10 and learner_device == "cuda" and not bf16 else 0
         )
+        if half_speed:
+            learner_flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS
         proc = subprocess.Popen(
             [
                 str(REPO / ".venv/rocm/Scripts/python.exe"),
@@ -694,6 +700,7 @@ def run(
         start = time.monotonic() - initial if wall_started is None else wall_started
         v = resume
         pending = None
+        learner_start = None
         # Log separate segments on recovery, retaining abandoned evidence.
         with (
             (folder / f"metrics-{resume}{log_suffix}.jsonl").open("x") as metrics,
@@ -704,6 +711,15 @@ def run(
                 receipts = finish_rollout(rollout)
                 barrier = max(receipt["completed"] for receipt in receipts)
                 write_episode_receipts(episodes, v, receipts)
+                if half_speed:
+                    # The prior GPU update has returned and all actor lanes are idle.
+                    # Gate the next rollout AND learner update. A slow cycle earns no credit.
+                    anchor = dispatch if learner_start is None else learner_start
+                    wait_start = time.perf_counter()
+                    delay = anchor + LANES * HORIZON / HALF_SPEED_DECISIONS_PER_SECOND - wait_start
+                    if delay > 0:
+                        time.sleep(delay)
+                    pacing_wait = time.perf_counter() - wait_start
                 stopping = boundary_stop is not None and boundary_stop()
                 diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping)
                 completed = v + 1
@@ -720,6 +736,8 @@ def run(
                     pending = dispatch_rollout(completed, (v, h))
                 learner_start = time.perf_counter()
                 r = gpu("update", rollout_id=v, diagnostics=diagnostics)
+                if half_speed:
+                    r["pacing_wait_seconds"] = pacing_wait
                 behavior_views[completed] = r.pop("behavior_view", None)
                 r.update(
                     dispatch=dispatch,

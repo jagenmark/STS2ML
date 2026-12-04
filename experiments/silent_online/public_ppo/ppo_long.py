@@ -17,7 +17,7 @@ from uuid import uuid4
 
 import psutil
 from encounter_replay import ReplayConfig, SeedReplayConfig, add_replay_arguments
-from pipeline_state import ACTORS, boundary_weights
+from pipeline_state import ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, boundary_weights
 
 
 GIB = 1024**3
@@ -55,7 +55,7 @@ class PerformanceInformation(ctypes.Structure):
 
 
 @contextmanager
-def process_job(pid):
+def process_job(pid, *, half_speed=False):
     """Keep the entire subprocess tree in a kill-on-close Windows job."""
     api = ctypes.WinDLL("kernel32", use_last_error=True)
     api.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
@@ -73,6 +73,9 @@ def process_job(pid):
     try:
         limits = ExtendedJobLimits()
         limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if half_speed:
+            limits.basic.flags |= 0x20  # JOB_OBJECT_LIMIT_PRIORITY_CLASS, including descendants
+            limits.basic.priority = subprocess.BELOW_NORMAL_PRIORITY_CLASS
         if not api.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
             raise ctypes.WinError(ctypes.get_last_error())
         process = api.OpenProcess(0x101, False, pid)  # PROCESS_TERMINATE | PROCESS_SET_QUOTA
@@ -190,6 +193,7 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram, *, rep
         sys.executable, "-u", "-B", __file__, "_segment", str(folder), str(generation),
         str(args.checkpoint_every), str(stop_file), ident,
         str(args.previous_runtime or "-"), str(args.warm_start_ema or "-"),
+        str(int(args.half_speed)),
     ]
     started = time.monotonic()
     reason = None
@@ -200,7 +204,7 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram, *, rep
         proc = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=log,
                                 stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
         try:
-            with closing(proc.stdin), process_job(proc.pid):
+            with closing(proc.stdin), process_job(proc.pid, half_speed=args.half_speed):
                 proc.stdin.write(START_COMMAND)
                 proc.stdin.close()
                 root = psutil.Process(proc.pid)
@@ -247,12 +251,13 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram, *, rep
     return generation_after, reason
 
 
-def child_segment(folder, generation, checkpoint_every, stop_file, ident, previous_runtime, warm_start):
+def child_segment(folder, generation, checkpoint_every, stop_file, ident, previous_runtime, warm_start, half_speed="0"):
     if sys.stdin.buffer.readline() != START_COMMAND:
         raise SystemExit("Training segment requires a supervisor")
     from ppo_timed import run
 
     run(Path(folder), resume=int(generation), checkpoint_every=int(checkpoint_every),
+        half_speed=bool(int(half_speed)),
         boundary_stop=Path(stop_file).exists, log_suffix=f"-{ident}",
         previous_runtime=Path(previous_runtime) if previous_runtime != "-" else None,
         warm_start_ema=Path(warm_start) if warm_start != "-" and generation == "0" else None)
@@ -329,6 +334,10 @@ def supervise_training(args):
             if int(checkpoint["schema"]) == 11:
                 protocol = {key: int(checkpoint[key]) for key in ("schema", "width", "heads", "layers")}
     schema, layers, width, heads = checkpoint_architecture(args, protocol)
+    if args.half_speed and schema != 11:
+        raise ValueError("--half-speed requires PPO schema 11")
+    if args.half_speed:
+        psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     if generation >= args.generations:
         raise ValueError("Generation target must exceed the checkpoint generation")
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
@@ -346,7 +355,8 @@ def supervise_training(args):
         dll = library()
     inference = "native" if dll is not None else "numpy"
     inference_library = str(dll._name) if dll is not None else None
-    print(f"Schema {schema}: {layers} layers, width {width}, {heads} heads, inference={inference}",
+    speed = f"half ({HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s, BelowNormal)" if args.half_speed else "full"
+    print(f"Schema {schema}: {layers} layers, width {width}, {heads} heads, inference={inference}, speed={speed}",
           flush=True)
     train_seed = protocol.get("train_seed") if generation else args.train_seed
     env.pop("PUBLIC_TRAIN_SEED", None)
@@ -367,6 +377,7 @@ def supervise_training(args):
         with ((args.output / "segments.jsonl").open("a", encoding="utf-8") as journal,
               (args.output / "ram.jsonl").open("a", encoding="utf-8") as ram):
             record(journal, event="supervisor", generation=generation, target=args.generations,
+                   target_unique_per_second=HALF_SPEED_DECISIONS_PER_SECOND if args.half_speed else None,
                    seconds=args.seconds, checkpoint_every=args.checkpoint_every,
                    schema=schema, layers=layers, width=width, heads=heads, inference=inference,
                    inference_library=inference_library, act_list=act_list,
@@ -412,6 +423,9 @@ def main():
     parser.add_argument("--grace-seconds", type=int, default=120)
     parser.add_argument("--max-restarts", type=int, default=24)
     parser.add_argument("--schema", type=int, choices=(10, 11))
+    parser.add_argument("--half-speed", action="store_true",
+                        help=f"Schema 11: pace training at {HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s "
+                             "with BelowNormal Windows priority (default: full speed)")
     parser.add_argument("--width", type=int, choices=(64, 96, 128, 192, 256))
     parser.add_argument("--heads", type=int)
     parser.add_argument("--layers", type=int)
