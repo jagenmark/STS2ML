@@ -419,9 +419,10 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     if not lagged or diagnostics:
         if lagged and behavior_net is None:
             raise ValueError("Lagged behavior parity requires frozen weights")
-        behavior_lp, behavior_v, *behavior_macro = inspect(behavior_net if lagged else net)
+        behavior = behavior_net if lagged else net
+        behavior_lp, behavior_v, *behavior_macro = inspect(behavior)
         before_v = inspect()[1] if lagged else behavior_v
-        parity = behavior_parity(net, a, rows, actions, behavior_lp, behavior_v, behavior_macro)
+        parity = behavior_parity(behavior, a, rows, actions, behavior_lp, behavior_v, behavior_macro)
     else:
         parity = {}
     extra = reward_diagnostics(net, probe, norm, tensor, adv, no_reward) if diagnostics else {}
@@ -570,8 +571,23 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro):
     if SCHEMA >= 10:
         macro_error = float(np.max(np.abs(before_macro[0] - a["macro_v"])))
         if max(logp_error, value_error, macro_error) >= 1e-4:
-            raise ValueError((logp_error, value_error, macro_error))
-    if (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:
+            if SCHEMA != 11 or logp_error > 2e-4 or max(value_error, macro_error) >= 1e-4:
+                raise ValueError((logp_error, value_error, macro_error))
+
+            from schema11_model import infer_numpy
+
+            # A borderline GPU logp must still pass parity against the independent FP32 reference.
+            frozen = weights(net)
+            for i in np.flatnonzero(np.abs(before_lp - a["logp"]) >= 1e-4):
+                logits, value, macro = infer_numpy(frozen, [rows[i]], with_value=True, all_values=True)
+                scores = logits[0].astype(np.float64)
+                logp = scores[a["action"][i]] - np.logaddexp.reduce(scores)
+                recorded = np.array([a["logp"][i], a["value"][i], a["macro_v"][i]])
+                errors = np.abs(np.array([logp, value[0], macro[0]]) - recorded)
+                if not (errors < 1e-4).all():
+                    raise ValueError(("Schema 11 CPU behavior mismatch", int(i), errors.tolist()))
+                verified_cpu += 1
+    elif (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:
         raise ValueError((logp_error, value_error))
     result = dict(
         behavior_logp_max_error=logp_error,
