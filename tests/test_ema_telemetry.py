@@ -11,6 +11,27 @@ telemetry = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(telemetry)
 
 
+def test_ema_strength_counts_second_act3_boss_and_wins_across_panel(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from evaluate import summarize
+    from observations import EpisodeTrace
+
+    act3 = dict(status="terminal", act=3, reached_a1_boss=True, reached_a2_boss=True,
+                reached_a3_boss=True, a1=True, a2=True, win=False, deck_size=25)
+    receipts = [
+        dict(act3, floor=48, act_floor=15, floors=[17, 16, 15]),
+        dict(act3, floor=50, act_floor=15, floors=[17, 18, 15]),
+        dict(act3, floor=49, act_floor=16),
+        dict(act3, floor=51, floors=[17, 18, 16]),
+        dict(act3, floor=49, win=True),
+        dict(act3, status="step_limit", floor=49, act_floor=16),
+    ]
+    strength = summarize([(row, EpisodeTrace()) for row in receipts])["strength"]
+    assert strength["act3_boss1_clear"] == dict(count=3, total=192, percent=1.5625)
+    assert strength["act3_boss"]["count"] == 5
+    assert strength["wins"]["count"] == 1
+
+
 def test_campfire_bins_use_entry_hp_and_include_all_decisions():
     bins = telemetry.hp_bins([
         dict(hp=24, max_hp=100, chosen="HEAL"),

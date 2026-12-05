@@ -215,6 +215,17 @@ def summarize_rest_site(choices):
                 smith_rate_pct=percentage(smith_chosen, smith_offered), hp_bins=hp_bins(choices))
 
 
+def act3_boss1_clear_count(terminal):
+    count = 0
+    for row in terminal:
+        floors = row.get("floors") or ()
+        act_floor = row.get("act_floor") or 0
+        # Act 2 varies in length. The second Act 3 boss is on local floor 16.
+        count += (bool(row.get("win")) or (row.get("act") == 3 and act_floor >= 16)
+                  or (len(floors) >= 3 and (floors[2] or 0) >= 16))
+    return count
+
+
 def summarize(results):
     receipts = [row for row, _ in results]
     terminal = [row for row in receipts if row["status"] == "terminal"]
@@ -227,6 +238,7 @@ def summarize(results):
         act2_boss=sum(row["reached_a2_boss"] for row in terminal),
         act2_clear=sum(row["a2"] for row in terminal),
         act3_boss=sum(row["reached_a3_boss"] for row in terminal),
+        act3_boss1_clear=act3_boss1_clear_count(terminal),
         act3_clear=sum(row["win"] for row in terminal),
         wins=sum(row["win"] for row in terminal),
     )
