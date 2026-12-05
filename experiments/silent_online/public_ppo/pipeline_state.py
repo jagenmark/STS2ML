@@ -9,6 +9,8 @@ from threading import Lock
 LANES = 24
 ACTORS = LANES // 2
 HORIZON = 128
+# Floor delta, boss progress in quarter-point units, victory, death.
+REWARD_WEIGHTS = (0.05, 0.25, 5.0, -1.0)
 HALF_SPEED_DECISIONS_PER_SECOND = 675
 GENERATION_FAULT_LIMIT = 12
 

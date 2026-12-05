@@ -14,7 +14,7 @@ import numpy as np
 import torch
 from service import weights
 from numeric import chunk_layout, positions, unpack, SCHEMA
-from pipeline_state import HORIZON, LANES, actor_lanes
+from pipeline_state import HORIZON, LANES, REWARD_WEIGHTS, actor_lanes
 
 GAMMA = 0.995
 LAMBDA = 0.95
@@ -90,7 +90,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         if len(x) != count or off[0] != 0 or off[-1] != len(a) or len(p) != len(a):
             raise ValueError(f"Invalid shard offsets for rollout {gen}, actor {actor}")
         assert np.all(arr["next_v"][arr["done"]] == 0) and np.all(arr["cut"][arr["done"]])
-        assert np.allclose(arr["reward"], arr["parts"] @ np.array([0.1, 1.0, 5.0, -1.0]))
+        assert np.allclose(arr["reward"], np.dot(arr["parts"], REWARD_WEIGHTS))
         for lane, seed, step in zip(arr["lane"].tolist(), arr["seed"].tolist(),
                                     arr["episode_step"].tolist(), strict=True):
             seen.record(lane, seed, step)

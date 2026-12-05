@@ -127,6 +127,8 @@ class LearnerTests(unittest.TestCase):
             for actor, future in prefetched.items():
                 future.set_result(shards[actor])
             with (
+                # The archived v1755 shards encode the original reward schedule.
+                patch("ppo_learner.REWARD_WEIGHTS", (0.1, 1.0, 5.0, -1.0)),
                 patch("schema10_credit.split_advantages", wraps=split_advantages) as gae,
                 patch.object(net, "forward", wraps=net.forward) as forward,
             ):

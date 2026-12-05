@@ -6,7 +6,7 @@ from importlib import import_module
 from random import Random
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
-from pipeline_state import GenerationFaults, LANES as TOTAL_LANES
+from pipeline_state import GenerationFaults, LANES as TOTAL_LANES, REWARD_WEIGHTS
 from pathlib import Path
 from queue import Empty, SimpleQueue
 
@@ -74,13 +74,13 @@ class Episode:
             raise ValueError("Act advance without observed boss")
         old = self.floors[act - 1]
         self.floors[act - 1] = max(old, floor or 0)
-        advance = int(act > self.act)
+        boss_units = (2, 5)[act - 2] if act > self.act else 0
         self.act = act
         if room == "Boss" and game.phase == "combat_play":
             boss = (act, self.floors[act - 1])
             # Both encounter replay and checkpoint resume preserve the boss history.
             if act == 3 and boss not in self.bosses and sum(a == 3 for a, _ in self.bosses) == 1:
-                advance += 2
+                boss_units += 8
             self.bosses.add(boss)
         terminal = game.phase == "game_over"
         if terminal and (abandoned or type(victory) is not bool):
@@ -88,7 +88,7 @@ class Episode:
         self.won = terminal and victory
         if self.won and len({f for a, f in self.bosses if a == 3}) < 2:
             raise ValueError("Missing A10 double boss proof")
-        return (self.floors[act - 1] - old, advance, int(self.won), int(terminal and not victory))
+        return (self.floors[act - 1] - old, boss_units, int(self.won), int(terminal and not victory))
 
     def receipt(self, status):
         result = dict(
@@ -386,7 +386,7 @@ class Actor:
                     self.observe_encounter(self.games[j], ep, terminal=terminal, died=bool(components[3]))
                 if rs and not rs[-1]["cut"]:
                     rs[-1].update(bootstrap)
-                reward = float(np.dot(components, [0.1, 1.0, 5.0, -1.0]))
+                reward = float(np.dot(components, REWARD_WEIGHTS))
                 rec = dict(
                     row=row,
                     action=action,

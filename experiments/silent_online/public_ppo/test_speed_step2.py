@@ -23,13 +23,17 @@ class ShardTests(unittest.TestCase):
         seen.last[0] = (0, HORIZON)
         count = 2 * HORIZON
         zeros = np.zeros(count)
+        parts = np.zeros((count, 4), dtype=int)
+        parts[:4] = [(1, 0, 0, 0), (0, 2, 0, 0), (0, 5, 0, 0), (1, 8, 0, 0)]
+        rewards = zeros.copy()
+        rewards[:4] = [0.05, 0.50, 1.25, 2.05]
         cuts = np.zeros(count, dtype=bool)
         cuts[HORIZON - 1::HORIZON] = True
         payload = dict(
             **rollout.header(0), version=1, schema=SCHEMA,
-            action=zeros.astype(int), cut=cuts, reward=zeros, done=cuts,
+            action=zeros.astype(int), cut=cuts, reward=rewards, done=cuts,
             value=zeros, logp=zeros, next_v=zeros, macro_v=zeros, next_macro_v=zeros,
-            combat=cuts, next_combat=cuts, parts=np.zeros((count, 4)),
+            combat=cuts, next_combat=cuts, parts=parts,
             lane=np.repeat([0, 1], HORIZON), seed=np.repeat(["train_0", "train_1"], HORIZON),
             episode_step=np.r_[np.arange(HORIZON + 1, count + 1), np.arange(1, HORIZON + 1)],
             x=np.zeros(count, dtype=np.int16), a=np.zeros(count, dtype=np.int16),

@@ -134,15 +134,24 @@ def double_boss_states():
 def collect_reward(actor, version):
     actor.collect(version, {})
     with np.load(actor.folder / f"g{version:03d}-actor00.npz") as shard:
+        assert np.issubdtype(shard["parts"].dtype, np.integer)
         return tuple(shard["parts"][0]), shard["reward"].item()
 
 
 def test_double_boss_bonus_is_awarded_once(make_actor, double_boss_states):
     actor = make_actor(double_boss_states)
     steps = [collect_reward(actor, version) for version in range(len(double_boss_states) - 1)]
-    assert [parts[1] for parts, _ in steps] == [1, 0, 1, 0, 0, 2, 0, 0]
-    assert steps[5] == ((1, 2, 0, 0), pytest.approx(2.1))
-    assert steps[-1] == ((0, 0, 1, 0), 5.0)
+    parts, rewards = zip(*steps, strict=True)
+    assert parts == (
+        (0, 2, 0, 0), (16, 0, 0, 0), (0, 5, 0, 0), (16, 0, 0, 0),
+        (0, 0, 0, 0), (1, 8, 0, 0), (0, 0, 0, 0), (0, 0, 1, 0),
+    )
+    assert rewards == pytest.approx((0.5, 0.8, 1.25, 0.8, 0.0, 2.05, 0.0, 5.0))
+
+
+def test_death_reward(make_actor):
+    actor = make_actor([decision("combat_play", 70), decision("game_over", 0)])
+    assert collect_reward(actor, 0) == ((0, 0, 0, 1), -1.0)
 
 
 def test_double_boss_bonus_is_not_repeated_in_encounter_replay(make_actor, double_boss_states):
@@ -158,11 +167,12 @@ def test_double_boss_bonus_is_not_repeated_in_encounter_replay(make_actor, doubl
 
 
 @pytest.mark.parametrize(
-    "steps,boss_floors,expected_advance", [(5, {16}, 2), (6, {16, 17}, 0)],
+    "steps,boss_floors,expected_reward",
+    [(5, {16}, ((1, 8, 0, 0), pytest.approx(2.05))), (6, {16, 17}, ((0, 0, 0, 0), 0.0))],
     ids=["before-boss-two", "in-boss-two"],
 )
 def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_states, steps, boss_floors,
-                                                   expected_advance):
+                                                   expected_reward):
     actor = make_actor(double_boss_states)
     for version in range(steps):
         actor.collect(version, {})
@@ -171,7 +181,7 @@ def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_stat
 
     resumed = make_actor(double_boss_states)
     resumed.recover(lanes[0])
-    assert collect_reward(resumed, steps)[0][1] == expected_advance
+    assert collect_reward(resumed, steps) == expected_reward
     for version in range(steps + 1, len(double_boss_states) - 1):
         assert collect_reward(resumed, version)[0][1] == 0
 
