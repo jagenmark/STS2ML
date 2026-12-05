@@ -162,8 +162,8 @@ class Actor:
         ep = Episode(seed, rng)
         self.reset_game(j, ep, split)
 
-    def reset_game(self, j, ep, split):
-        if split == "TRAIN" and (self.replay.fraction or self.seed_replay.fraction):
+    def reset_game(self, j, ep, split, *, fresh=False):
+        if not fresh and split == "TRAIN" and (self.replay.fraction or self.seed_replay.fraction):
             rng = Random(ep.seed)
             draw = rng.random()
             if draw < self.replay.fraction:

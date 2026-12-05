@@ -104,9 +104,9 @@ class TimedActor(Actor):
     continue_selection_cuts = True
     lanes = actor_lanes(SCHEMA)
 
-    def reset(self, j, split, index):
+    def reset(self, j, split, index, *, fresh=False):
         lane = self.i * self.lanes + j
-        practice = split == "TRAIN" and self.panel and lane % 4 == 0
+        practice = not fresh and split == "TRAIN" and self.panel and lane % 4 == 0
         kind = "PRACTICE" if practice else split
         replica_train = os.getenv("SILENT_REPLICA") and split == "TRAIN"
         prefix = "REPLICA1129" if replica_train else "TIME1129"
@@ -136,7 +136,7 @@ class TimedActor(Actor):
             self.episodes[j] = ep
         else:
             ep.source = seed
-            self.reset_game(j, ep, split)
+            self.reset_game(j, ep, split, fresh=fresh)
         ep.start_floor = ep.floors[0]
 
     def finish(self, j, status):
@@ -171,22 +171,34 @@ class TimedActor(Actor):
                 try:
                     restore_game(game, lane)
                 except (native.NativeError, TimeoutError) as error:
+                    # The pinned bridge closes the session on RPC failure or digest divergence.
+                    # Validation errors before the RPC and runtime identity mismatches are fatal.
+                    if not game._game.closed or str(error) == "Native runtime identity mismatch":
+                        raise
+                    if restore_budget is None and not d.get("replayed"):
+                        raise
+                    lane_id = self.lanes * self.i + j
                     act = d["act"]
                     seed = lane["fork"]["specification"]["seed"]
-                    detail = f"lane {self.lanes * self.i + j}, seed {seed}, act {act}, floor {d['floors'][act - 1]}"
-                    if not d.get("replayed"):
-                        if restore_budget is None or str(error) != "Replay diverged from expected public state":
-                            raise
-                        if not restore_budget.acquire(block=False):
-                            raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
-                    print(f"Segment restore failed at {detail}: {error}. Starting a new episode.",
+                    detail = f"lane {lane_id}, seed {seed}, act {act}, floor {d['floors'][act - 1]}"
+                    if restore_budget is not None and not restore_budget.acquire(block=False):
+                        raise RuntimeError(f"Segment restore limit exceeded at {detail}") from error
+                    print(f"Lane restore failed at {detail}: {error}. Replacing the host.",
                           file=sys.stderr, flush=True)
-                    if d.get("replayed"):
-                        interrupted = Episode(d["seed"], None)
-                        interrupted.__dict__.update(d)
-                        self.recovery_receipts.append(dict(interrupted.receipt("host_error"), error=str(error),
-                                                           phase="recover", start_floor=d.get("start_floor")))
                     self.replace(j)
+                    phase = "recover"
+                    if restore_budget is not None:
+                        index = self.ordinal[j] * LANES + lane_id
+                        self.ordinal[j] += 1
+                        self.reset(j, "TRAIN", index, fresh=True)
+                        phase = "segment_restore"
+                        print(f"Segment restore reset lane {lane_id} to fresh F1 seed {self.episodes[j].seed}.",
+                              file=sys.stderr, flush=True)
+                    interrupted = Episode(d["seed"], None)
+                    interrupted.__dict__.update(d)
+                    self.recovery_receipts.append(dict(interrupted.receipt("host_error"), error=str(error),
+                                                       phase=phase, lane=lane_id,
+                                                       start_floor=d.get("start_floor")))
                     continue
                 if self.replay_pool is None:
                     d.pop("replay_candidate", None)
@@ -751,6 +763,10 @@ def run(
                     actor_seconds=[receipt["completed"] - dispatch for receipt in receipts],
                     replay_restore_seconds=[receipt["replay_restore_seconds"] for receipt in receipts],
                     recovery_seconds=[receipt["recovery_seconds"] for receipt in receipts],
+                    segment_restore_resets=sum(
+                        episode.get("phase") == "segment_restore"
+                        for receipt in receipts for episode in receipt["episodes"]
+                    ),
                     actor_weights_seconds=[receipt["weights_seconds"] for receipt in receipts],
                     inference_batches=[sum(receipt["inference_batches"][i] for receipt in receipts)
                                        for i in range(lanes)],

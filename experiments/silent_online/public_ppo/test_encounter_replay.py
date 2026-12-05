@@ -2,6 +2,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from multiprocessing import BoundedSemaphore
 from threading import Barrier
 from unittest.mock import Mock, patch
 import json
@@ -13,7 +14,7 @@ import ppo_actor
 import rollout
 from encounter_replay import ReplayConfig, ReplayManager, SeedReplayConfig, SeedReplayPool, add_replay_arguments
 from pipeline_state import EpisodeSteps, LANES
-from ppo_timed import TimedActor, checkpoint_snapshot, write_episode_receipts
+from ppo_timed import MAX_SEGMENT_RESTORE_FAILURES, TimedActor, checkpoint_snapshot, write_episode_receipts
 
 
 class OneLaneActor(TimedActor):
@@ -112,6 +113,94 @@ def make_actor(tmp_path, monkeypatch):
     yield create
     for actor in actors:
         actor.close()
+
+
+@pytest.mark.parametrize("failures", [1, 2, 3])
+def test_segment_restore_resets_only_failed_lanes_and_shares_budget(make_actor, monkeypatch, capsys, failures):
+    states = [decision("event_choice", 70, floor=1, room="Event"),
+              decision("map_select", 58, floor=9, room="Map")]
+    errors = [
+        rollout.native.NativeError("Combat ended without a completed room: Monster"),
+        rollout.native.NativeError("Replay diverged from expected public state"),
+        TimeoutError("Host restore timed out"),
+    ]
+    budget = BoundedSemaphore(MAX_SEGMENT_RESTORE_FAILURES)
+    for lane in range(4):
+        actor = make_actor(states)
+        actor.i = lane
+        actor.reset(0, "TRAIN", lane)
+        actor.ordinal[0] = 1
+        game = actor.games[0]
+        game.step(None, 0)
+        actor.episodes[0].observe(game)
+        game.selected, game.cursor = [1], 2
+        boundary = actor.snapshot()
+        if lane == 2:
+            boundary["lanes"][0]["ep"].update(replayed=True, replay_act=1, replay_floor=9)
+
+        actor.replace(0)
+        failed_game = actor.games[0]
+        actor.replay = ReplayConfig(fraction=1)
+        actor.panel = ["practice must be skipped on a fresh reset"]
+        replay = Mock(side_effect=AssertionError("replay attempted during fresh reset"))
+        monkeypatch.setattr(actor, "start_replay", replay)
+        if lane < failures:
+            def fail(_):
+                failed_game.close()
+                raise errors[lane]
+
+            monkeypatch.setattr(failed_game, "restore", fail)
+            if lane == MAX_SEGMENT_RESTORE_FAILURES:
+                with pytest.raises(RuntimeError, match="Segment restore limit exceeded at lane 2") as exc:
+                    actor.recover(boundary, budget)
+                assert exc.value.__cause__ is errors[lane]
+                assert actor.games[0] is failed_game and actor.episodes[0] is None
+                continue
+
+        actor.recover(boundary, budget)
+        game, ep = actor.games[0], actor.episodes[0]
+        replay.assert_not_called()
+        if lane < failures:
+            assert failed_game.closed and game is not failed_game
+            assert ep.seed == ep.source and ep.seed.endswith(f"_{LANES + lane:07d}")
+            assert ep.floors == [1, 0, 0] and ep.start_floor == 1 and ep.steps == 0
+            assert not ep.replayed and ep.replay_candidate is None
+            assert game.selected == [] and game.cursor == 0 and game.macro.visited == []
+            assert actor.ordinal == [2] and boundary["ordinal"] == [1]
+            row, = actor.recovery_receipts
+            assert (row["status"], row["phase"], row["lane"], row["error"]) == (
+                "host_error", "segment_restore", lane, str(errors[lane]))
+        else:
+            assert game is failed_game and ep.floors == [9, 0, 0]
+            assert game.selected == [1] and game.cursor == 2 and game.macro.visited == [0]
+            assert actor.ordinal == [1] and not actor.recovery_receipts
+    assert capsys.readouterr().err.count("to fresh F1 seed") == min(failures, MAX_SEGMENT_RESTORE_FAILURES)
+
+
+def test_segment_restore_validation_and_fresh_reset_failures_propagate(make_actor, monkeypatch):
+    actor = make_actor([decision("event_choice", 70, floor=1, room="Event")])
+    actor.reset(0, "TRAIN", 0)
+    boundary = actor.snapshot()
+    actor.replace(0)
+    budget = BoundedSemaphore(1)
+    invalid = rollout.native.NativeError("Replay act list does not match the native session")
+    game = actor.games[0]
+    monkeypatch.setattr(game, "restore", Mock(side_effect=invalid))
+    with pytest.raises(rollout.native.NativeError, match="Replay act list"):
+        actor.recover(boundary, budget)
+    assert actor.games[0] is game
+
+    def fail(_):
+        game.close()
+        raise rollout.native.NativeError("Combat ended without a completed room: Monster")
+
+    monkeypatch.setattr(game, "restore", fail)
+    reset = Mock(side_effect=rollout.native.NativeError("Fresh reset failed"))
+    monkeypatch.setattr(actor, "reset", reset)
+    with pytest.raises(rollout.native.NativeError, match="Fresh reset failed"):
+        actor.recover(boundary, budget)
+    reset.assert_called_once_with(0, "TRAIN", 0, fresh=True)
+    assert not actor.recovery_receipts
 
 
 @pytest.fixture
