@@ -102,20 +102,57 @@ def test_headless_event_room_still_classifies_later_act_ancients():
     assert not telemetry.is_ancient("EVENT.AMALGAMATOR", "Event")
 
 
-def test_calibration_sorts_states_and_joins_each_terminal_outcome():
-    receipts = [
-        dict(seed="low", status="terminal", floor=10, floors=[10, 0, 0], a1=False, a2=False),
-        dict(seed="high", status="terminal", floor=35, floors=[17, 16, 2], a1=True, a2=True),
-        dict(seed="error", status="host_error", floor=20),
+def test_calibration_captures_first_macro_decision_at_each_point(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from observations import EpisodeTrace
+
+    trace = EpisodeTrace()
+    for act, floor, value, combat in [
+        (1, 8, 1, False), (1, 9, 2, True), (1, 9, 3, False), (1, 9, 4, False),
+        (1, 10, 5, False), (2, 1, 6, True), (2, 1, 7, False), (2, 2, 8, False),
+    ]:
+        trace.decision_value(dict(decision="map_select", context=dict(act=act, floor=floor)), value, combat)
+    assert trace.calibration_values == {"act1_mid": 3, "act2_start": 7}
+
+
+def test_calibration_uses_terminal_runs_and_average_ranks_for_ties():
+    results = [
+        (dict(seed=seed, status=status, floor=floor, a1=floor >= 18, a2=floor >= 34),
+         SimpleNamespace(calibration_values=values))
+        for seed, status, floor, values in [
+            ("a", "terminal", 10, {"act1_mid": 1}),
+            ("b", "terminal", 20, {"act1_mid": 1, "act2_start": 2}),
+            ("c", "terminal", 35, {"act1_mid": 2, "act2_start": 2}),
+            ("d", "host_error", 50, {"act1_mid": 3, "act2_start": 3}),
+            ("e", "terminal", 7, {}),
+        ]
     ]
-    samples = [dict(seed=seed, base_macro_value=score, priority=str(score), act=2 if seed == "high" else 1,
-                    state={"context": {"floor": 5}}) for seed, score in
-               [("high", 0.8), ("low", 0.1), ("error", 0.9), ("low", 0.2), ("high", 0.6), ("high", 0.7)]]
-    summary = telemetry.value_calibration(receipts, samples)
-    assert summary["states"] == 5
-    assert [row["avg_final_floor"] for row in summary["quintiles"]] == [10, 10, 35, 35, 35]
-    assert [row["avg_remaining_floors"] for row in summary["quintiles"]] == [5, 5, 13, 13, 13]
-    assert summary["quintiles"][-1]["act2_clear_pct"] == 100
+    summary = telemetry.value_calibration(results)
+    act1, act2 = summary["act1_mid"], summary["act2_start"]
+    assert act1["runs"] == 3
+    assert act1["spearman_rho"] == 0.86603
+    assert [row["bucket"] for row in act1["buckets"]] == ["T1", "T2", "T3"]
+    assert [row["mean_final_floor"] for row in act1["buckets"]] == [10, 20, 35]
+    assert [row["act1_clear_pct"] for row in act1["buckets"]] == [0, 100, 100]
+    assert act2["runs"] == 2
+    assert act2["spearman_rho"] is None
+    assert [row["act2_clear_pct"] for row in act2["buckets"]] == [0, 100]
+
+
+def test_calibration_balances_quartiles_for_larger_cohorts():
+    results = [
+        (dict(seed=str(i), status="terminal", floor=60 - i, a2=i < 24, reached_a3_boss=i < 11),
+         SimpleNamespace(calibration_values={"act2_start": i}))
+        for i in reversed(range(41))
+    ]
+    summary = telemetry.value_calibration(results)
+    assert summary["act1_mid"] == dict(runs=0, spearman_rho=None, buckets=[])
+    act2 = summary["act2_start"]
+    assert act2["spearman_rho"] == -1
+    assert [row["runs"] for row in act2["buckets"]] == [11, 10, 10, 10]
+    assert [row["bucket"] for row in act2["buckets"]] == ["Q1", "Q2", "Q3", "Q4"]
+    assert act2["buckets"][0] == dict(bucket="Q1", runs=11, mean_v_macro=5, mean_final_floor=55,
+                                     act2_clear_pct=100, act3_boss_pct=100)
 
 def test_event_deltas_pair_map_entry_and_next_macro_after_each_option(monkeypatch):
     monkeypatch.syspath_prepend(str(path.parent))

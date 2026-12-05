@@ -8,7 +8,7 @@ from importlib import import_module
 from itertools import batched
 from statistics import mean, stdev
 
-from telemetry import is_ancient, shop_details
+from telemetry import CALIBRATION_POINTS, is_ancient, shop_details
 
 
 PHASES = ("card_reward", "map_select", "shop")
@@ -50,6 +50,7 @@ class EpisodeTrace:
         self.cards = {}
         self.relics = {}
         self.samples = {}
+        self.calibration_values = {}
         self.potions = {}
         self.belt = {}
         self.potion_actions = []
@@ -218,6 +219,11 @@ class EpisodeTrace:
 
     def decision_value(self, state, value, combat):
         # Called once per sampled policy decision, including sequential card selection.
+        if not combat:
+            context = state.get("context", {})
+            act = context.get("act")
+            if act == 2 or (act == 1 and context.get("floor", 0) >= 9):
+                self.calibration_values.setdefault(CALIBRATION_POINTS[act], value)
         if self.pending_option and not combat:
             visit, key, before = self.pending_option
             visit["option_deltas"].append((key, value - before))

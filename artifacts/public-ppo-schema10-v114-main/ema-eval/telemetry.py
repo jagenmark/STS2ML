@@ -2,10 +2,13 @@
 
 from bisect import bisect_right
 from collections import Counter, defaultdict
-from statistics import mean
+from itertools import groupby
+from math import isfinite
+from statistics import StatisticsError, correlation, mean
 
 
 ACTS = (1, 2, 3)
+CALIBRATION_POINTS = {1: "act1_mid", 2: "act2_start"}
 ROOMS = {"Monster": "Hallway", "Elite": "Elite", "Boss": "Boss"}
 HP_BOUNDARIES = (25, 40, 55, 70, 85, 95)
 # v0.114 exports the Ancient room as Event. Use the model IDs for saved runs.
@@ -171,36 +174,56 @@ def event_summary(traces, ancient):
     return rows
 
 
-def value_calibration(receipts, samples):
-    terminal = {row["seed"]: row for row in receipts if row["status"] == "terminal"}
-    scored = sorted((sample for sample in samples if sample["seed"] in terminal),
-                    key=lambda sample: (sample["base_macro_value"], sample["priority"]))
-    size, remainder = divmod(len(scored), 5)
-    quintiles, start = [], 0
-    for index in range(5):
-        length = size + (index < remainder)
-        group = scored[start:start + length]
-        outcomes = [terminal[sample["seed"]] for sample in group]
-        positions = [(sum(row["floors"][:sample["act"] - 1]) + sample["state"]["context"]["floor"],
-                      row["floor"]) for row, sample in zip(outcomes, group)
-                     if "floors" in row and "state" in sample]
-        quintiles.append(dict(
-            avg_current_floor=average(current for current, _ in positions),
-            avg_remaining_floors=average(end - current for current, end in positions),
-            quintile=index + 1, states=length, avg_v_macro=average(row["base_macro_value"] for row in group),
-            avg_final_floor=average(row["floor"] for row in outcomes),
-            act1_clear_pct=percentage(sum(row["a1"] for row in outcomes), length),
-            act2_clear_pct=percentage(sum(row["a2"] for row in outcomes), length),
-        ))
-        start += length
-    return dict(states=len(scored), quintiles=quintiles)
+def average_ranks(values):
+    ranks = [0.0] * len(values)
+    ranked = sorted(enumerate(values), key=lambda pair: pair[1])
+    start = 1
+    for _, tied in groupby(ranked, key=lambda pair: pair[1]):
+        group = list(tied)
+        end = start + len(group) - 1
+        for index, _ in group:
+            ranks[index] = (start + end) / 2
+        start = end + 1
+    return ranks
 
 
-def summarize_telemetry(results, samples):
+def value_calibration(results):
+    terminal = [(row, trace.calibration_values) for row, trace in results if row["status"] == "terminal"]
+    calibration = {}
+    for act, point in CALIBRATION_POINTS.items():
+        scored = [(values[point], row) for row, values in terminal
+                  if point in values and isfinite(values[point])]
+        scored.sort(key=lambda pair: (pair[0], pair[1]["seed"]))
+        try:
+            rho = round(correlation(average_ranks([value for value, _ in scored]),
+                                    average_ranks([row["floor"] for _, row in scored])), 5)
+        except StatisticsError:
+            rho = None
+
+        count, prefix = (4, "Q") if len(scored) >= 40 else (3, "T")
+        size, remainder = divmod(len(scored), count)
+        buckets, start = [], 0
+        for index in range(min(count, len(scored))):
+            length = size + (index < remainder)
+            group = scored[start:start + length]
+            buckets.append({
+                "bucket": f"{prefix}{index + 1}",
+                "runs": length,
+                "mean_v_macro": average(value for value, _ in group),
+                "mean_final_floor": average(row["floor"] for _, row in group),
+                f"act{act}_clear_pct": percentage(sum(row[f"a{act}"] for _, row in group), length),
+                "act3_boss_pct": percentage(sum(row.get("reached_a3_boss", False) for _, row in group), length),
+            })
+            start += length
+        calibration[point] = dict(runs=len(scored), spearman_rho=rho, buckets=buckets)
+    return calibration
+
+
+def summarize_telemetry(results):
     traces = [trace for _, trace in results]
     combat, route = combat_and_route(traces)
     return dict(
         potions=potion_behavior(traces), combat_profile=combat, route=route,
         ancients=event_summary(traces, ancient=True), events=event_summary(traces, ancient=False),
-        value_calibration=value_calibration([row for row, _ in results], samples),
+        value_calibration=value_calibration(results),
     )

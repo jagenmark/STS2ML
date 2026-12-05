@@ -26,7 +26,7 @@ from observations import (
     EpisodeTrace, card_level_from_catalog, card_valuation_items, item_name, observed_cards,
     potion_valuation_items, sample_states, summarize_encounters, summarize_shop, valuation_items, value_items,
 )
-from telemetry import hp_bins, percentage, summarize_telemetry
+from telemetry import hp_bins, percentage, summarize_telemetry, value_calibration
 
 
 def write(path, data):
@@ -341,7 +341,7 @@ def revalue_cards(checkpoint, output, workers):
     print(f"Updated {checkpoint.stem}: {len(report['card_values'])} card values", flush=True)
 
 
-def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime):
+def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime, *, calibration_only=False):
     report_path = output.parent.parent / f"ema-eval-{output.name}.json"
     latest_path = report_path.with_name("ema-eval-latest.json")
     report = json.loads(report_path.read_bytes())
@@ -367,26 +367,28 @@ def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime):
                 for field, value in old.items() if field != "max_probability"
             ):
                 raise ValueError(f"CPU replay diverged from archived {key} decisions for {seed}")
-    shop = summarize_shop(traces)
-    if any(shop.get(key) != value for key, value in report["shop"].items()
-           if key not in ("avg_first_shop_floor", "avg_entry_gold", "entry_gold_by_act", "exit_with_150_gold")):
-        raise ValueError("CPU replay diverged from archived shop statistics")
-    if "potion_values" not in report:
-        items = potion_valuation_items(traces)
-        valued = value_items(checkpoint, samples, items, workers, numpy_only=True)
-        report.update(potion_values=valued["potion_values"], potion_valuation=valued["potion_valuation"])
-    report.update(summarize_telemetry(results, samples))
-    report["rest_site"] = summarize_rest_site([
-        choice for row, trace in results if row["status"] == "terminal" for choice in trace.rest_site
-    ])
-    report["shop"].update(shop)
+    if calibration_only:
+        report["value_calibration"] = value_calibration(results)
+    else:
+        shop = summarize_shop(traces)
+        if any(shop.get(key) != value for key, value in report["shop"].items()
+               if key not in ("avg_first_shop_floor", "avg_entry_gold", "entry_gold_by_act", "exit_with_150_gold")):
+            raise ValueError("CPU replay diverged from archived shop statistics")
+        if "potion_values" not in report:
+            items = potion_valuation_items(traces)
+            valued = value_items(checkpoint, samples, items, workers, numpy_only=True)
+            report.update(potion_values=valued["potion_values"], potion_valuation=valued["potion_valuation"])
+        report.update(summarize_telemetry(results))
+        report["rest_site"] = summarize_rest_site([
+            choice for row, trace in results if row["status"] == "terminal" for choice in trace.rest_site
+        ])
+        report["shop"].update(shop)
     write(report_path, report)
     if latest_path.is_file():
         latest = json.loads(latest_path.read_bytes())
         if latest["checkpoint"] == checkpoint.stem and latest.get("act_list") == act_list:
             write(latest_path, report)
-    print(f"Updated {output.name}: replay verified against {len(receipts)} archived runs, "
-          f"{len(report['potion_values'])} potion values", flush=True)
+    print(f"Updated {output.name}: replay verified against {len(receipts)} archived runs", flush=True)
 
 
 def main():
@@ -397,6 +399,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
     mode.add_argument("--backfill-telemetry", action="store_true", help="Verify a CPU replay and extend its archived report")
+    mode.add_argument("--backfill-calibration", action="store_true", help="Update only value calibration from a verified CPU replay")
     parser.add_argument("--act-list", choices=("default", "seeded"))
     parser.add_argument("--output-dir", type=Path, default=HERE.parent)
     args = parser.parse_args()
@@ -434,8 +437,9 @@ def main():
             parser.error("--revalue-cards requires the archived default Schema 10 evaluation")
         revalue_cards(checkpoint, output, args.workers)
         return
-    if args.backfill_telemetry:
-        backfill_telemetry(checkpoint, output, args.workers, schema, act_list, runtime)
+    if args.backfill_telemetry or args.backfill_calibration:
+        backfill_telemetry(checkpoint, output, args.workers, schema, act_list, runtime,
+                           calibration_only=args.backfill_calibration)
         return
     started = monotonic()
     results = run_panel(checkpoint, args.workers, valuation=True)
@@ -463,7 +467,7 @@ def main():
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    seconds=round(monotonic() - started, 2), runtime=runtime.name,
                    **summarize(results), shop=summarize_shop(traces), **valuation,
-                   **summarize_telemetry(results, samples))
+                   **summarize_telemetry(results))
     write(args.output_dir / f"ema-eval-{evaluation_name}.json", summary)
     if (schema == 10 and act_list == "default") or (schema == 11 and act_list == "seeded"):
         write(args.output_dir / "ema-eval-latest.json", summary)
