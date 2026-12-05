@@ -77,7 +77,11 @@ class Episode:
         advance = int(act > self.act)
         self.act = act
         if room == "Boss" and game.phase == "combat_play":
-            self.bosses.add((act, self.floors[act - 1]))
+            boss = (act, self.floors[act - 1])
+            # Both encounter replay and checkpoint resume preserve the boss history.
+            if act == 3 and boss not in self.bosses and sum(a == 3 for a, _ in self.bosses) == 1:
+                advance += 2
+            self.bosses.add(boss)
         terminal = game.phase == "game_over"
         if terminal and (abandoned or type(victory) is not bool):
             raise ValueError("Unverified terminal")

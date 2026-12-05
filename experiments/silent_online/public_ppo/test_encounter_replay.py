@@ -114,6 +114,68 @@ def make_actor(tmp_path, monkeypatch):
         actor.close()
 
 
+@pytest.fixture
+def double_boss_states():
+    victory = decision("game_over", 35, act=3, floor=17, room="Boss")
+    victory["victory"] = True
+    return [
+        decision("combat_play", 70, floor=16, room="Boss"),
+        decision("map_select", 70, act=2, floor=0, room="Map"),
+        decision("combat_play", 70, act=2, floor=16, room="Boss"),
+        decision("map_select", 70, act=3, floor=0, room="Map"),
+        decision("combat_play", 70, act=3, floor=16, room="Boss"),
+        decision("combat_play", 70, act=3, floor=16, room="Boss"),
+        decision("combat_play", 70, act=3, floor=17, room="Boss"),
+        decision("combat_play", 35, act=3, floor=17, room="Boss"),
+        victory,
+    ]
+
+
+def collect_reward(actor, version):
+    actor.collect(version, {})
+    with np.load(actor.folder / f"g{version:03d}-actor00.npz") as shard:
+        return tuple(shard["parts"][0]), shard["reward"].item()
+
+
+def test_double_boss_bonus_is_awarded_once(make_actor, double_boss_states):
+    actor = make_actor(double_boss_states)
+    steps = [collect_reward(actor, version) for version in range(len(double_boss_states) - 1)]
+    assert [parts[1] for parts, _ in steps] == [1, 0, 1, 0, 0, 2, 0, 0]
+    assert steps[5] == ((1, 2, 0, 0), pytest.approx(2.1))
+    assert steps[-1] == ((0, 0, 1, 0), 5.0)
+
+
+def test_double_boss_bonus_is_not_repeated_in_encounter_replay(make_actor, double_boss_states):
+    actor = make_actor(double_boss_states, ReplayConfig(fraction=1, min_act=3, max_uses=1))
+    for version in range(len(double_boss_states) - 1):
+        actor.collect(version, {})
+
+    assert collect_reward(actor, 8) == ((0, 0, 0, 0), 0.0)
+    ep = actor.episodes[0]
+    assert ep.replayed and (ep.replay_act, ep.replay_floor) == (3, 17)
+    assert ep.bosses >= {(3, 16), (3, 17)}
+    assert collect_reward(actor, 9) == ((0, 0, 1, 0), 5.0)
+
+
+@pytest.mark.parametrize(
+    "steps,boss_floors,expected_advance", [(5, {16}, 2), (6, {16, 17}, 0)],
+    ids=["before-boss-two", "in-boss-two"],
+)
+def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_states, steps, boss_floors,
+                                                   expected_advance):
+    actor = make_actor(double_boss_states)
+    for version in range(steps):
+        actor.collect(version, {})
+    lanes, _ = json.loads(json.dumps(checkpoint_snapshot(lambda _: [actor.snapshot()], actor.seed_pool)))
+    assert {floor for act, floor in lanes[0]["lanes"][0]["ep"]["bosses"] if act == 3} == boss_floors
+
+    resumed = make_actor(double_boss_states)
+    resumed.recover(lanes[0])
+    assert collect_reward(resumed, steps)[0][1] == expected_advance
+    for version in range(steps + 1, len(double_boss_states) - 1):
+        assert collect_reward(resumed, version)[0][1] == 0
+
+
 def test_zero_fraction_skips_snapshots_pool_and_restore(make_actor, monkeypatch):
     def unexpected(*args):
         pytest.fail("inactive replay invoked replay machinery")
