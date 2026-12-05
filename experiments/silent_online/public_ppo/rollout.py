@@ -14,7 +14,7 @@ from numeric import candidate
 from history import PublicHistory
 from pathlib import Path
 import numeric
-from settings import OUTPUT as here, PATCH_RUNTIME, act_list_mode
+from settings import OUTPUT as here, PATCH_RUNTIME, act_list_mode, runtime_host
 
 manifest = json.loads((here.parent / "csv44dev-v92-certification/frozen-manifest.json").read_text())
 certified_host = Path(manifest["native_host"])
@@ -24,7 +24,7 @@ PATCH_ASSEMBLY = "0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4"
 if PATCH_RUNTIME:
     if numeric.SCHEMA < 10:
         raise ValueError("The v0.114.0 runtime requires schema 10 or later")
-    host = PATCH_RUNTIME / "src/Sts2Headless/bin/Curriculum/net9.0/Sts2Headless.dll"
+    host = runtime_host(PATCH_RUNTIME)
     patch_root = PATCH_RUNTIME / "client"
 else:
     host = build()

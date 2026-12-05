@@ -21,8 +21,10 @@ internal static class Schema11Selection
 {
     private static readonly AsyncLocal<PublicCardSelection?> Scope = new();
     private static readonly AsyncLocal<Dictionary<string, object?>?> Source = new();
+    private static readonly AsyncLocal<bool?> ChooseScreen = new();
     public static PublicCardSelection? Current => Scope.Value;
     public static Dictionary<string, object?>? CurrentSource => Source.Value;
+    public static bool? ChooseScreenCanSkip => ChooseScreen.Value;
 
     public static IDisposable TrackSource(Dictionary<string, object?> source)
     {
@@ -41,6 +43,9 @@ internal static class Schema11Selection
         var harmony = new Harmony("sts2headless.schema11.selection");
         var prefix = new HarmonyMethod(AccessTools.Method(typeof(Schema11Selection), nameof(Enter)));
         var finalizer = new HarmonyMethod(AccessTools.Method(typeof(Schema11Selection), nameof(Exit)));
+        harmony.Patch(AccessTools.Method(typeof(CardSelectCmd), nameof(CardSelectCmd.FromChooseACardScreen)),
+            prefix: new HarmonyMethod(AccessTools.Method(typeof(Schema11Selection), nameof(EnterChooseScreen))),
+            finalizer: new HarmonyMethod(AccessTools.Method(typeof(Schema11Selection), nameof(ExitChooseScreen))));
         foreach (var method in typeof(CardSelectCmd).GetMethods(BindingFlags.Public | BindingFlags.Static))
         {
             if (method.Name is "FromDeckForUpgrade" or "FromHandForUpgrade" or "FromDeckForRemoval"
@@ -50,6 +55,17 @@ internal static class Schema11Selection
                 harmony.Patch(method, prefix: prefix, finalizer: finalizer);
             }
         }
+    }
+
+    private static void EnterChooseScreen(bool canSkip, out bool? __state)
+    {
+        __state = ChooseScreen.Value;
+        ChooseScreen.Value = canSkip;
+    }
+
+    private static void ExitChooseScreen(bool? __state)
+    {
+        ChooseScreen.Value = __state;
     }
 
     private static void Enter(MethodBase __originalMethod, object[] __args, out PublicCardSelection? __state)

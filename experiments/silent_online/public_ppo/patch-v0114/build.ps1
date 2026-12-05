@@ -52,6 +52,8 @@ if ($LASTEXITCODE) { throw 'Could not apply the v0.114.0 shop entry fix' }
 if ($Schema11) {
     git -C $runtime apply (Join-Path $PSScriptRoot 'headless-schema11.patch')
     if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 observation changes' }
+    git -C $runtime apply (Join-Path $PSScriptRoot 'headless-knowledge-demon.patch')
+    if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 combat selection fixes' }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Schema11Selection.cs') -Destination $hostSource
 }
 
@@ -70,14 +72,15 @@ if ((Get-FileHash -LiteralPath "$lib/sts2.dll").Hash -ne $vocabulary.game_sha256
 }
 py -3.14 -B "$runtime/scripts/extract_localization.py" (Join-Path $GameRoot 'SlayTheSpire2.pck') --root $runtime
 if ($LASTEXITCODE) { throw 'Game localization extraction failed' }
-& $dotnet build "$hostSource/Sts2Headless.csproj" -c Curriculum --nologo -v minimal
+$configuration = if ($Schema11) { 'Release' } else { 'Curriculum' }
+& $dotnet build "$hostSource/Sts2Headless.csproj" -c $configuration --nologo -v minimal
 if ($LASTEXITCODE) { throw 'Headless build failed' }
 
 $assets = Join-Path $runtime 'client/artifacts'
 New-Item -ItemType Directory -Force "$assets/upstreams/sts2-cli", "$assets/tools" | Out-Null
 New-Item -ItemType Junction -Path "$assets/upstreams/sts2-cli/lib" -Target $lib | Out-Null
 New-Item -ItemType Junction -Path "$assets/tools/dotnet" -Target $dotnetRoot | Out-Null
-$binary = Join-Path $hostSource 'bin/Curriculum/net9.0'
+$binary = Join-Path $hostSource "bin/$configuration/net9.0"
 $files = [ordered]@{}
 Get-ChildItem -File $lib, "$runtime/localization_eng", "$runtime/localization_zhs", $binary |
     Sort-Object FullName | ForEach-Object {

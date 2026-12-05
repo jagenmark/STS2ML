@@ -9,7 +9,7 @@ import traceback
 from importlib import import_module
 from pathlib import Path
 
-from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode, positive_learning_rate
+from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode, positive_learning_rate, runtime_host
 from ppo_actor import Actor, Episode, EVAL_SEEDS
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
@@ -66,7 +66,7 @@ def verify_runtime(root):
         if sha(root / file) != digest:
             raise ValueError(f"Runtime file changed: {file}")
     return {
-        "host": sha(root / host.relative_to(PATCH_RUNTIME)),
+        "host": sha(runtime_host(root, runtime)),
         "runtime_sha256": sha(record),
     }
 

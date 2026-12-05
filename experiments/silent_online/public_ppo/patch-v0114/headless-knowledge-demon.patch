@@ -1,0 +1,478 @@
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index da06449..3c5fc1d 100644
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1011,6 +1011,9 @@ public partial class RunSimulator
+
+     private Dictionary<string, object?> DoPlayCard(Player player, Dictionary<string, object?>? args)
+     {
++        if (PendingSelectionState(player) is { } pending)
++            return pending;
++
+         if (args == null || !args.ContainsKey("card_index"))
+             return Error("play_card requires 'card_index'");
+
+@@ -1018,6 +1021,8 @@ public partial class RunSimulator
+         var pcs = player.PlayerCombatState;
+         if (pcs == null)
+             return Error("Not in combat");
++        if (!IsPlayPhase())
++            return DetectDecisionPoint();
+
+         var hand = pcs.Hand.Cards;
+         if (cardIndex < 0 || cardIndex >= hand.Count)
+@@ -1075,6 +1080,8 @@ public partial class RunSimulator
+         var priorHistoryCount = history.Count();
+
+         var playAction = new PlayCardAction(card, target);
++        if (HasPendingSelection || !IsPlayPhase())
++            return DetectDecisionPoint();
+         RunManager.Instance.ActionQueueSet.EnqueueWithoutSynchronizing(playAction);
+         WaitForActionExecutor();
+
+@@ -1382,14 +1389,14 @@ public partial class RunSimulator
+         if (args == null || !args.ContainsKey("indices"))
+             return Error("select_cards requires 'indices' (comma-separated card indices)");
+
+-        var indicesStr = args["indices"]?.ToString() ?? "";
+-        var indices = indicesStr.Split(',')
+-            .Select(s => int.TryParse(s.Trim(), out var v) ? v : -1)
+-            .Where(i => i >= 0)
+-            .ToArray();
++        var indicesStr = (args["indices"]?.ToString() ?? "").Trim();
++        var indices = indicesStr.Length == 0 ? Array.Empty<int>() : indicesStr.Split(',')
++            .Select(s => int.TryParse(s.Trim(), out var v) ? v : -1).ToArray();
++
++        if (!_cardSelector.TryResolvePendingByIndices(indices))
++            return PendingSelectionState(player) ?? DetectDecisionPoint();
+
+         Log($"Card selection: indices [{string.Join(",", indices)}]");
+-        _cardSelector.ResolvePendingByIndices(indices);
+         _syncCtx.Pump();
+         WaitForActionExecutor();
+
+@@ -1400,8 +1407,10 @@ public partial class RunSimulator
+     {
+         if (_cardSelector.HasPending)
+         {
++            if (!_cardSelector.TryResolvePendingByIndices(Array.Empty<int>()))
++                return PendingSelectionState(player) ?? DetectDecisionPoint();
++
+             Log("Skipping card selection");
+-            _cardSelector.CancelPending();
+             _syncCtx.Pump();
+             WaitForActionExecutor();
+         }
+@@ -1635,31 +1644,8 @@ public partial class RunSimulator
+
+     #region Decision Point Detection
+
+-    private Dictionary<string, object?> DetectDecisionPoint()
++    private Dictionary<string, object?>? PendingSelectionState(Player player)
+     {
+-        if (_runState == null)
+-            return Error("No run in progress");
+-
+-        WaitForEventOption();
+-        if (FinishPromptTask(ref _pendingMapEntry) != null)
+-            WaitForActionExecutor();
+-        if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
+-            && _runState.CurrentRoom is RestSiteRoom restSite)
+-        {
+-            if (restSite.Options.Any(option => option.IsEnabled))
+-                return RestSiteState(restSite);
+-            ForceToMap();
+-            return MapSelectState();
+-        }
+-
+-        var player = _runState.Players[0];
+-
+-        // Check game over (death)
+-        if (player.Creature != null && player.Creature.IsDead)
+-        {
+-            return GameOverState(false);
+-        }
+-
+         // Check if there's a pending bundle selection (Scroll Boxes: pick 1 of N packs)
+         if (_pendingBundles != null && _pendingBundleTcs != null && !_pendingBundleTcs.Task.IsCompleted)
+         {
+@@ -1728,12 +1714,11 @@ public partial class RunSimulator
+                 ["cards"] = cards,
+                 ["can_skip"] = true,
+                 ["from_event"] = true,
+-                ["player"] = PlayerSummary(_runState!.Players[0]),
++                ["player"] = PlayerSummary(player),
+             };
+         }
+
+         // Check if there's a pending card selection (upgrade, remove, transform, start-of-turn powers)
+-        checkCardSelect:
+         if (_cardSelector.HasPending && _cardSelector.PendingOptions != null)
+         {
+             var opts = _cardSelector.PendingOptions.Select((card, i) =>
+@@ -1774,10 +1759,38 @@ public partial class RunSimulator
+
+         // Check if there's a pending card reward
+         if (_pendingCardReward != null)
++            return CardRewardState(player, _runState?.CurrentRoom as CombatRoom);
++
++        return null;
++    }
++
++    private Dictionary<string, object?> DetectDecisionPoint()
++    {
++        if (_runState == null)
++            return Error("No run in progress");
++
++        var player = _runState.Players[0];
++        if (PendingSelectionState(player) is { } pending)
++            return pending;
++
++        WaitForEventOption();
++        if (FinishPromptTask(ref _pendingMapEntry) != null)
++            WaitForActionExecutor();
++        if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
++            && _runState.CurrentRoom is RestSiteRoom restSite)
+         {
+-            return CardRewardState(player, _runState.CurrentRoom as CombatRoom);
++            if (restSite.Options.Any(option => option.IsEnabled))
++                return RestSiteState(restSite);
++            ForceToMap();
++            return MapSelectState();
+         }
+
++        if (PendingSelectionState(player) is { } nextSelection)
++            return nextSelection;
++
++        if (player.Creature.IsDead)
++            return GameOverState(false);
++
+         // Check if RunManager reports game over (victory)
+         if (RunManager.Instance.IsGameOver)
+         {
+@@ -1795,48 +1808,34 @@ public partial class RunSimulator
+         // Combat room
+         if (room is CombatRoom combatRoom)
+         {
+-            _syncCtx.Pump();
+             WaitForActionExecutor();
+
+-            // A new turn loop can await the previous fight's cancellation, particularly
+-            // after event combat started on a worker. That is still combat setup.
+-            if (CombatManager.Instance.IsStarting)
++            var combat = CombatManager.Instance;
++            // Combat setup can await the previous fight's cancellation.
++            var deadline = Environment.TickCount64 + (combat.IsStarting ? 5000 : 100);
++            while (true)
+             {
+-                var deadline = Environment.TickCount64 + 5000;
+-                while (CombatManager.Instance.IsStarting && Environment.TickCount64 < deadline)
++                if (PendingSelectionState(player) is { } selection)
++                    return selection;
++
++                if (!combat.IsStarting)
+                 {
+-                    _syncCtx.Pump();
+-                    Thread.Sleep(1);
++                    if (!combat.IsInProgress || player.Creature.IsDead)
++                        return DetectPostCombatState(player, combatRoom);
++                    if (IsPlayPhase())
++                        return PendingSelectionState(player) ?? CombatPlayState(player);
+                 }
+-                if (CombatManager.Instance.IsStarting)
+-                    return Error("Combat startup timed out before reaching the first decision");
+-                WaitForActionExecutor();
+-            }
+-
+-            // Re-check for pending card selections AFTER pump (BUG-024: start-of-turn effects
+-            // like Tools of Trade create card selections during Pump, AFTER the initial HasPending check)
+-            if (_cardSelector.HasPending && _cardSelector.PendingOptions != null)
+-            {
+-                goto checkCardSelect;  // Jump back to card_select handling
+-            }
+
+-            if (CombatManager.Instance.IsInProgress && IsPlayPhase())
+-            {
+-                return CombatPlayState(player);
+-            }
+-            if (!CombatManager.Instance.IsInProgress || (player.Creature != null && player.Creature.IsDead))
+-            {
+-                return DetectPostCombatState(player, combatRoom);
+-            }
+-            // Fallback: brief wait
+-            for (int i = 0; i < 20; i++)
+-            {
+-                _syncCtx.Pump();
++                if (Environment.TickCount64 >= deadline)
++                    break;
+                 Thread.Sleep(5);
+-                if (IsPlayPhase()) return CombatPlayState(player);
+-                if (!CombatManager.Instance.IsInProgress) return DetectPostCombatState(player, combatRoom);
++                _syncCtx.Pump();
+             }
+-            return CombatPlayState(player);
++
++            if (PendingSelectionState(player) is { } lastSelection)
++                return lastSelection;
++            _combatTurnTimedOut = true;
++            return CombatTurnTimeoutState(player);
+         }
+
+         // Event room
+@@ -2873,7 +2872,7 @@ public partial class RunSimulator
+
+             // Executor may stay "running" while the game awaits headless card selection / reward (e.g. Attack Potion).
+             // Spinning here would time out and downstream code could mis-handle an in-flight potion use (BUG-026).
+-            if (_cardSelector.HasPending || _cardSelector.HasPendingReward)
++            if (HasPendingSelection)
+                 return;
+
+             var executor = RunManager.Instance.ActionExecutor;
+@@ -2884,7 +2883,7 @@ public partial class RunSimulator
+                 for (int i = 0; i < maxPumps; i++)
+                 {
+                     _syncCtx.Pump();
+-                    if (!executor.IsRunning) break;
++                    if (HasPendingSelection || !executor.IsRunning) break;
+                     Thread.Sleep(1);
+                 }
+             }
+@@ -3358,6 +3357,7 @@ public partial class RunSimulator
+         public int PendingMinSelect { get; private set; }
+         public int PendingMaxSelect { get; private set; }
+         public string PendingPrompt { get; private set; } = "";
++        private bool _pendingChooseScreen;
+         public PublicCardSelection? PendingSelection { get; private set; }
+         public Dictionary<string, object?>? PendingSource { get; private set; }
+         private volatile TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
+@@ -3368,6 +3368,12 @@ public partial class RunSimulator
+             IEnumerable<CardModel> options, int minSelect, int maxSelect)
+         {
+             shutdown.ThrowIfCancellationRequested();
++            var chooseScreenCanSkip = Schema11Selection.ChooseScreenCanSkip;
++            if (chooseScreenCanSkip is bool canSkip)
++            {
++                minSelect = canSkip ? 0 : 1;
++                maxSelect = 1;
++            }
+             var optList = options.ToList();
+             if (optList.Count == 0)
+                 return Task.FromResult<IEnumerable<CardModel>>(Array.Empty<CardModel>());
+@@ -3382,6 +3388,7 @@ public partial class RunSimulator
+             PendingSource = Schema11Selection.CurrentSource;
+             PendingMinSelect = minSelect;
+             PendingMaxSelect = maxSelect;
++            _pendingChooseScreen = chooseScreenCanSkip.HasValue;
+             var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
+             _pendingTcs = pending;
+
+@@ -3397,29 +3404,28 @@ public partial class RunSimulator
+             PendingOptions = null;
+             PendingSelection = null;
+             PendingSource = null;
++            _pendingChooseScreen = false;
+             _pendingTcs = null;
+             // Completing the task can immediately open another selection. Clear the
+             // old prompt first so we cannot erase that new prompt on return.
+             return tcs;
+         }
+
+-        public void ResolvePending(IEnumerable<CardModel> selected) => TakePending()?.TrySetResult(selected);
+-
+         public void DiscardPending() => TakePending()?.TrySetCanceled(shutdown);
+
+-        public void ResolvePendingByIndices(int[] indices)
++        public bool TryResolvePendingByIndices(int[] indices)
+         {
+-            if (PendingOptions == null) return;
+-            var selected = indices
+-                .Where(i => i >= 0 && i < PendingOptions.Count)
+-                .Select(i => PendingOptions[i])
+-                .ToList();
+-            ResolvePending(selected);
+-        }
++            if (PendingOptions is not { } options)
++                return false;
++            var validIndices = indices.Where(i => i >= 0 && i < options.Count).ToArray();
++            // Choose-a-card screens have explicit skip rules. Other screens can
++            // cancel the entire enclosing action, such as a shop removal or smith.
++            if (_pendingChooseScreen &&
++                (validIndices.Length != indices.Length ||
++                 validIndices.Length < PendingMinSelect || validIndices.Length > PendingMaxSelect))
++                return false;
+
+-        public void CancelPending()
+-        {
+-            ResolvePending(Array.Empty<CardModel>());
++            return TakePending()?.TrySetResult(validIndices.Select(i => options[i]).ToList()) == true;
+         }
+
+         // Pending card reward from events (GetSelectedCardReward blocks until resolved)
+diff --git a/tests/EngineProbe/Program.cs b/tests/EngineProbe/Program.cs
+index 94cb800..a789532 100644
+--- a/tests/EngineProbe/Program.cs
++++ b/tests/EngineProbe/Program.cs
+@@ -1,3 +1,5 @@
++using System.Collections;
++using System.Diagnostics;
+ using System.Reflection;
+ using System.Runtime.Loader;
+ using System.Text.Json;
+@@ -11,7 +13,8 @@ internal static class Program
+     public static void Main(string[] args)
+     {
+         var root = Path.GetFullPath(args[0]);
+-        var engineBin = Path.Combine(root, "src", "Sts2Headless", "bin", "Debug", "net9.0");
++        var configuration = args.Length > 2 ? args[2] : "Debug";
++        var engineBin = Path.Combine(root, "src", "Sts2Headless", "bin", configuration, "net9.0");
+         AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY", engineBin + Path.DirectorySeparatorChar);
+         AssemblyLoadContext.Default.Resolving += (_, name) =>
+         {
+@@ -29,11 +32,27 @@ internal static class Program
+         var router = adapter.GetType("Sts2Headless.Program", true)!
+             .GetMethod("HandleCommand", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+-        JsonElement Command(object value) => JsonSerializer.SerializeToElement(
+-            router.Invoke(null, new[] { sim, (object)JsonSerializer.SerializeToElement(value) }));
++        var details = simType.GetMethod("AddTrainingDecisionDetails");
++        JsonElement Command(object value)
++        {
++            var response = router.Invoke(null, new[] { sim, (object)JsonSerializer.SerializeToElement(value) });
++            if (args[1] == "knowledge-demon")
++                details!.Invoke(sim, new[] { response });
++            return JsonSerializer.SerializeToElement(response);
++        }
+         JsonElement Action(string action, object? arguments = null) =>
+             Command(new { cmd = "action", action, args = arguments ?? new { } });
+
++        if (args[1] == "knowledge-demon")
++        {
++            Require(configuration == "Release" &&
++                adapter.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration == "Release" &&
++                adapter.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == false,
++                "The regression must load an optimized Release host.");
++            RunKnowledgeDemon(Command, Action);
++            return;
++        }
++
+         Command(new { cmd = "start_run", character = "Ironclad", seed = "mawler-b" });
+         Action("leave_room");
+         Command(new { cmd = "set_player", hp = args[1] == "death" ? 1 : 65, max_hp = 80,
+@@ -87,6 +106,117 @@ internal static class Program
+             actualHp, isDead, recovered, nextTurn }));
+     }
+
++    private static void RunKnowledgeDemon(Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        static int Index(JsonElement cards, string id) => cards.EnumerateArray()
++            .First(card => card.GetProperty("id").GetString() == $"CARD.{id}").GetProperty("index").GetInt32();
++
++        JsonElement Select(JsonElement card) => action("select_cards",
++            new { indices = card.GetProperty("index").GetInt32().ToString() });
++        JsonElement Play(JsonElement state, string id) => action("play_card",
++            new { card_index = Index(state.GetProperty("hand"), id) });
++        static void Expect(JsonElement state, string decision, int? round = null)
++        {
++            Require(state.TryGetProperty("decision", out var value) && value.GetString() == decision &&
++                (round == null || state.GetProperty("round").GetInt32() == round),
++                $"Expected {decision} (round {round}), got {state}");
++        }
++
++        command(new { cmd = "start_run", character = "Silent", seed = "TIME1129_EVAL_0000108" });
++        action("leave_room", null);
++        command(new { cmd = "set_player", hp = 100, max_hp = 100, relics = Array.Empty<string>(),
++            potions = new[] { "ATTACK_POTION" },
++            deck = new[] { "TOOLS_OF_THE_TRADE", "SURVIVOR", "DEFEND_SILENT", "DEFEND_SILENT", "DEFEND_SILENT" } });
++        var state = command(new { cmd = "enter_room", type = "combat", encounter = "KNOWLEDGE_DEMON_BOSS" });
++        Expect(state, "combat_play", 1);
++        state = Play(state, "TOOLS_OF_THE_TRADE");
++        Expect(state, "combat_play", 1);
++
++        // The first curse is offered after round 1. Leave Disintegration available
++        // for the next curse after round 5.
++        var firstCurse = action("end_turn", null);
++        Expect(firstCurse, "card_select");
++        var mindRot = Index(firstCurse.GetProperty("cards"), "MIND_ROT").ToString();
++        var prompt = action("select_cards", new { indices = mindRot });
++        for (int round = 2; round <= 5; round++)
++        {
++            Expect(prompt, "card_select");
++            Require(prompt.GetProperty("cards").EnumerateArray()
++                .All(card => card.GetProperty("id").GetString() is "CARD.DEFEND_SILENT" or "CARD.SURVIVOR"),
++                $"Expected a Tools of the Trade discard, got {prompt.GetProperty("cards")}");
++            state = Select(Defend(prompt));
++            Expect(state, "combat_play", round);
++            prompt = action("end_turn", null);
++        }
++
++        var curse = prompt;
++        Expect(curse, "card_select");
++        Require(curse.GetProperty("combat_state").GetProperty("round").GetInt32() == 5 &&
++            curse.GetProperty("cards").GetArrayLength() == 2 &&
++            curse.GetProperty("min_select").GetInt32() == 1 && curse.GetProperty("max_select").GetInt32() == 1,
++            $"Expected a mandatory two-card curse prompt, got {curse}");
++        Require(JsonElement.DeepEquals(curse, action("skip_select", null)), "skip_select changed the curse prompt.");
++        foreach (var indices in new[] { "", "garbage", "-1", "99", "0,99", "0,0" })
++            Require(JsonElement.DeepEquals(curse, action("select_cards", new { indices })),
++                $"select_cards changed the curse prompt for indices '{indices}'.");
++
++        var disintegration = Index(curse.GetProperty("cards"), "DISINTEGRATION").ToString();
++        var discard = action("select_cards", new { indices = disintegration });
++        Expect(discard, "card_select");
++        Require(discard.GetProperty("min_select").GetInt32() == 1 && discard.GetProperty("max_select").GetInt32() == 1 &&
++            discard.GetProperty("cards").EnumerateArray()
++                .Any(card => card.GetProperty("id").GetString() == "CARD.DEFEND_SILENT"),
++            $"Expected a one-card discard after Disintegration, got {discard.GetProperty("cards")}");
++
++        var before = discard.GetProperty("combat_state");
++        Require(before.GetProperty("player_powers").EnumerateArray()
++            .Any(power => power.GetProperty("id").GetString() == "POWER.DISINTEGRATION_POWER"),
++            "Disintegration was not applied.");
++        int started = CardPlayCount();
++        var stale = Play(before, "DEFEND_SILENT");
++        Require(JsonElement.DeepEquals(discard, stale), "Stale play_card changed the discard prompt or its energy.");
++        Require(CardPlayCount() == started, "Stale play_card started playing a card.");
++
++        state = Select(Defend(discard));
++        Expect(state, "combat_play", 6);
++        Require(CardPlayCount() == started, "The stale card play ran after the discard.");
++        state = Play(state, "DEFEND_SILENT");
++        Expect(state, "combat_play", 6);
++        Require(CardPlayCount() == ++started, "Defend must start exactly one card play.");
++        state = Play(state, "SURVIVOR");
++        // Only one card is left in hand, so Survivor's discard resolves immediately.
++        Expect(state, "combat_play", 6);
++        Require(CardPlayCount() == ++started, "Survivor must start exactly one card play.");
++
++        var potionChoice = action("use_potion", new { potion_index = 0 });
++        Expect(potionChoice, "card_select");
++        Require(potionChoice.GetProperty("min_select").GetInt32() == 0 &&
++            potionChoice.GetProperty("max_select").GetInt32() == 1, "The potion choice must allow skipping.");
++        Expect(action("skip_select", null), "combat_play", 6);
++
++        Console.WriteLine(JsonSerializer.Serialize(new { scenario = "knowledge-demon", round = 6,
++            curseOptions = 2, stalePlayStarts = 0, defendPlayStarts = 1, survivorPlayStarts = 1 }));
++    }
++
++    private static JsonElement Defend(JsonElement prompt) => prompt.GetProperty("cards").EnumerateArray()
++        .First(card => card.GetProperty("id").GetString() == "CARD.DEFEND_SILENT");
++
++    private static int CardPlayCount()
++    {
++        var game = AssemblyLoadContext.Default.Assemblies.First(a => a.GetName().Name == "sts2");
++        var manager = game.GetType("MegaCrit.Sts2.Core.Combat.CombatManager", true)!;
++        var instance = manager.GetProperty("Instance")!.GetValue(null);
++        var history = manager.GetProperty("History")!.GetValue(instance)!;
++        var entries = (IEnumerable)history.GetType().GetProperty("Entries")!.GetValue(history)!;
++        return entries.Cast<object>().Count(entry => entry.GetType().Name == "CardPlayStartedEntry");
++    }
++
++    private static void Require(bool condition, string message)
++    {
++        if (!condition) throw new InvalidOperationException(message);
++    }
++
+     public static void StallPlayerTurn(ref Task __result) => __result = WaitForGate(__result);
+
+     private static async Task WaitForGate(Task original)

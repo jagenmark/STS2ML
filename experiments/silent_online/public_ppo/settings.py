@@ -1,3 +1,4 @@
+import json
 import os
 from argparse import ArgumentTypeError
 from pathlib import Path
@@ -11,6 +12,18 @@ OUTPUT = REPO / "artifacts/transformer-helmer-1129"
 PATCH_RUNTIME = Path(runtime).resolve() if (runtime := os.getenv("PUBLIC_PATCH_RUNTIME")) else None
 
 ACT_LISTS = ("default", "seeded")
+
+
+def runtime_host(root, manifest=None):
+    if manifest is None:
+        manifest = json.loads((root / "runtime.json").read_text(encoding="utf-8-sig"))
+    candidates = [
+        path for config in ("Curriculum", "Release")
+        if (path := f"src/Sts2Headless/bin/{config}/net9.0/Sts2Headless.dll") in manifest["files"]
+    ]
+    if len(candidates) != 1:
+        raise ValueError(f"Expected one Sts2Headless DLL in {root / 'runtime.json'}")
+    return root / candidates[0]
 
 
 def positive_learning_rate(value):
