@@ -41,7 +41,8 @@
 
 ### D. Repository & Hygiene
 - **Branch cleanup:** Fast-forward or merge `codex/windows-training` into local `main` during a planned eval pause (no impact on checkpoints or disk state).
-- **C# host hardening (Paket 2 from Astra Max audit):** Mirror Python-mask validation inside C# (`DoMapSelect` phase/edge checks, generic card-select `min/max`/unique indices, `use_potion`/`discard_potion` rules), treasure relic-after-gold order (`Bowler Hat`), `Slippery Bridge` displayed card title, `Fake Merchant` / `Foul Potion` / `Winged Boots` / `Driftwood` / `Pael's Wing` / `Lasting Candy`.
+- **C# host rule parity (Astra Max audit, Paket 2 complete).** The Release host covers treasure reward order, Slippery Bridge, Lasting Candy, Winged Boots, Miniature Tent, shop potion pricing, modified star costs, potion targeting and locks, and card selection and rest-site validation.
+- **Remaining audit follow-up.** Fake Merchant integration, Driftwood, and Pael's Wing.
 
 ---
 
