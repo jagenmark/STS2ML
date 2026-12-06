@@ -57,6 +57,8 @@ if ($Schema11) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Schema11Selection.cs') -Destination $hostSource
     git -C $runtime apply (Join-Path $PSScriptRoot 'headless-rule-parity.patch')
     if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 rule parity fixes' }
+    git -C $runtime apply (Join-Path $PSScriptRoot 'headless-rule-parity2.patch')
+    if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 Package 2 rule parity fixes' }
 }
 
 $lib = Join-Path $runtime 'lib'

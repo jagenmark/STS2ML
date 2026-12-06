@@ -22,9 +22,11 @@ internal static class Schema11Selection
     private static readonly AsyncLocal<PublicCardSelection?> Scope = new();
     private static readonly AsyncLocal<Dictionary<string, object?>?> Source = new();
     private static readonly AsyncLocal<bool?> ChooseScreen = new();
+    private static readonly AsyncLocal<bool> Cancelable = new();
     public static PublicCardSelection? Current => Scope.Value;
     public static Dictionary<string, object?>? CurrentSource => Source.Value;
     public static bool? ChooseScreenCanSkip => ChooseScreen.Value;
+    public static bool CanCancel => ChooseScreen.Value ?? Cancelable.Value;
 
     public static IDisposable TrackSource(Dictionary<string, object?> source)
     {
@@ -50,7 +52,8 @@ internal static class Schema11Selection
         {
             if (method.Name is "FromDeckForUpgrade" or "FromHandForUpgrade" or "FromDeckForRemoval"
                 or "FromDeckForTransformation" or "FromDeckForEnchantment" or "FromHandForDiscard"
-                or "FromHand" or "FromDeckGeneric" or "FromSimpleGrid" or "FromCombatPile")
+                or "FromHand" or "FromDeckGeneric" or "FromSimpleGrid" or "FromSimpleGridForRewards"
+                or "FromCombatPile")
             {
                 harmony.Patch(method, prefix: prefix, finalizer: finalizer);
             }
@@ -68,10 +71,12 @@ internal static class Schema11Selection
         ChooseScreen.Value = __state;
     }
 
-    private static void Enter(MethodBase __originalMethod, object[] __args, out PublicCardSelection? __state)
+    private static void Enter(MethodBase __originalMethod, object[] __args,
+        out (PublicCardSelection? selection, bool cancelable) __state)
     {
-        __state = Scope.Value;
+        __state = (Scope.Value, Cancelable.Value);
         var prefs = __args.OfType<CardSelectorPrefs>().FirstOrDefault();
+        Cancelable.Value = prefs.Cancelable;
         var prompt = (prefs.Prompt?.LocTable, prefs.Prompt?.LocEntryKey);
         var kind = __originalMethod.Name switch
         {
@@ -95,12 +100,13 @@ internal static class Schema11Selection
         };
         if (kind == "enchant" && __args.OfType<EnchantmentModel>().FirstOrDefault() is { } enchantment)
             Scope.Value = new(kind, enchantment.Id.ToString(), __args.OfType<int>().Single());
-        else if (kind != null && kind != __state?.Kind)
+        else if (kind != null && kind != __state.selection?.Kind)
             Scope.Value = new(kind);
     }
 
-    private static void Exit(PublicCardSelection? __state)
+    private static void Exit((PublicCardSelection? selection, bool cancelable) __state)
     {
-        Scope.Value = __state;
+        Scope.Value = __state.selection;
+        Cancelable.Value = __state.cancelable;
     }
 }

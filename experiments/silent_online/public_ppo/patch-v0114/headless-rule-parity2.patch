@@ -1,0 +1,743 @@
+diff --git a/src/Sts2Headless/RelicRewardFix.cs b/src/Sts2Headless/RelicRewardFix.cs
+index b19d8962f98cbb2732da72b7559654df6140dac1..7a348580fd6afdc51c654474a38e2d2a823d3517 100644
+--- a/src/Sts2Headless/RelicRewardFix.cs
++++ b/src/Sts2Headless/RelicRewardFix.cs
+@@ -1,5 +1,6 @@
+ using System.Reflection.Emit;
+ using HarmonyLib;
++using MegaCrit.Sts2.Core.Entities.Merchant;
+ using MegaCrit.Sts2.Core.Models.Relics;
+ using MegaCrit.Sts2.Core.TestSupport;
+ 
+@@ -10,27 +11,30 @@ internal static class RelicRewardFix
+     internal static void Install()
+     {
+         var harmony = new Harmony("sts2ml.headless.relic-rewards");
+-        var transpiler = new HarmonyMethod(typeof(RelicRewardFix), nameof(UseRunRewardRng));
++        var transpiler = new HarmonyMethod(typeof(RelicRewardFix), nameof(UseLiveRng));
+         foreach (var relic in new[] { typeof(CallingBell), typeof(Cauldron) })
+             harmony.Patch(AccessTools.DeclaredMethod(relic, "GenerateRewards"), transpiler: transpiler);
++        harmony.Patch(AccessTools.DeclaredMethod(typeof(MerchantPotionEntry), nameof(MerchantPotionEntry.CalcCost)),
++            transpiler: transpiler);
+     }
+ 
+-    private static IEnumerable<CodeInstruction> UseRunRewardRng(IEnumerable<CodeInstruction> instructions)
++    private static IEnumerable<CodeInstruction> UseLiveRng(IEnumerable<CodeInstruction> instructions)
+     {
+-        // Use the live reward branch while keeping TestMode active for screens and selectors.
++        // Keep TestMode active for screens and selectors while preserving live RNG calls.
+         var isTestMode = AccessTools.PropertyGetter(typeof(TestMode), nameof(TestMode.IsOn));
++        var isLiveMode = AccessTools.PropertyGetter(typeof(TestMode), nameof(TestMode.IsOff));
+         var count = 0;
+         foreach (var instruction in instructions)
+         {
+-            if (instruction.Calls(isTestMode))
++            if (instruction.Calls(isTestMode) || instruction.Calls(isLiveMode))
+             {
+-                instruction.opcode = OpCodes.Ldc_I4_0;
++                instruction.opcode = instruction.Calls(isLiveMode) ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0;
+                 instruction.operand = null;
+                 count++;
+             }
+             yield return instruction;
+         }
+         if (count != 1)
+-            throw new InvalidOperationException("Expected one TestMode check in the pinned relic reward generator");
++            throw new InvalidOperationException("Expected one TestMode check in the pinned RNG method");
+     }
+ }
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index 460fcb5736d7765ce50827238e5ab83e754f5927..a975c76c152eaf59a6c5152fdd2083f7249eb392 100644
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Ascension;
+ using MegaCrit.Sts2.Core.Entities.Cards;
+ using MegaCrit.Sts2.Core.Entities.Creatures;
+ using MegaCrit.Sts2.Core.Entities.Players;
++using MegaCrit.Sts2.Core.Entities.Potions;
+ using MegaCrit.Sts2.Core.GameActions;
+ using MegaCrit.Sts2.Core.Helpers;
+ using MegaCrit.Sts2.Core.Hooks;
+@@ -27,6 +28,7 @@ using MegaCrit.Sts2.Core.Runs;
+ using MegaCrit.Sts2.Core.TestSupport;
+ using HarmonyLib;
+ using MegaCrit.Sts2.Core.Localization;
++using MegaCrit.Sts2.Core.Localization.DynamicVars;
+ using MegaCrit.Sts2.Core.Multiplayer.Serialization;
+ using MegaCrit.Sts2.Core.Saves;
+ using MegaCrit.Sts2.Core.Unlocks;
+@@ -222,6 +224,7 @@ public partial class RunSimulator
+     private Task? _pendingEventOptionTask;
+     private Task? _pendingMapEntry;
+     private Task? _pendingRoomAction;
++    private RestSiteRoom? _usedRestSite;
+     private bool _combatTurnTimedOut;
+ 
+     // Pending rewards for card selection (populated after combat, before proceeding)
+@@ -258,17 +261,12 @@ public partial class RunSimulator
+             var seedStr = seed ?? "headless_" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+             _actList = actList;
+             var acts = actList == "seeded"
+-                ? ActModel.GetRandomList(new RunRngSet(seedStr).UpFront, UnlockState.all, false).ToList()
+-                : null;
++                ? ActModel.GetRandomList(new RunRngSet(seedStr).UpFront, UnlockState.all, false)
++                : ActModel.GetDefaultList();
+             Log($"Creating RunState with seed={seedStr}");
+ 
+-            // Use CreateForTest which properly handles mutable copies internally
+-            _runState = RunState.CreateForTest(
+-                players: new[] { player },
+-                acts: acts,
+-                ascensionLevel: ascension,
+-                seed: seedStr
+-            );
++            _runState = RunState.CreateForNewRun([player], acts.Select(act => act.ToMutable()).ToList(),
++                [], GameMode.Standard, isCustom: false, ascension, seedStr);
+             _combatTurnTimedOut = false;
+ 
+             // Set up RunManager with test mode
+@@ -364,7 +362,12 @@ public partial class RunSimulator
+                         var id = rEl.GetString();
+                         if (id == null) continue;
+                         var model = ModelDb.GetById<RelicModel>(new ModelId("RELIC", id));
+-                        if (model != null) list.Add(model.ToMutable());
++                        if (model != null)
++                        {
++                            var relic = model.ToMutable();
++                            relic.Owner = player;
++                            list.Add(relic);
++                        }
+                     }
+                 }
+             }
+@@ -1395,10 +1398,10 @@ public partial class RunSimulator
+     {
+         if (!_cardSelector.HasPending)
+             return Error("No pending card selection");
+-        if (args == null || !args.ContainsKey("indices"))
++        if (args == null || !args.TryGetValue("indices", out var value) || value is not string selection)
+             return Error("select_cards requires 'indices' (comma-separated card indices)");
+ 
+-        var indicesStr = (args["indices"]?.ToString() ?? "").Trim();
++        var indicesStr = selection.Trim();
+         var indices = indicesStr.Length == 0 ? Array.Empty<int>() : indicesStr.Split(',')
+             .Select(s => int.TryParse(s.Trim(), out var v) ? v : -1).ToArray();
+ 
+@@ -1428,14 +1431,13 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> DoUsePotion(Player player, Dictionary<string, object?>? args)
+     {
+-        if (args == null || !args.ContainsKey("potion_index"))
+-            return Error("use_potion requires 'potion_index'");
++        if (args == null || !args.TryGetValue("potion_index", out var value) || value is not int idx)
++            return Error("use_potion requires integer 'potion_index'");
+ 
+-        var idx = Convert.ToInt32(args["potion_index"]);
+-        var potionsList = player.Potions?.ToList() ?? new();
+-        if (idx < 0 || idx >= potionsList.Count) return Error($"Invalid potion index {idx}");
+-        var potion = potionsList[idx];
+-        if (potion == null) return Error($"No potion at index {idx}");
++        var potion = idx < 0 ? null : player.Potions.ElementAtOrDefault(idx);
++        if (potion == null) return Error($"Invalid potion index {idx}");
++        if (!CanUsePotion(player, potion))
++            return Error($"Potion cannot be used manually in the current state: {potion.Id}");
+ 
+         // Determine target based on potion's TargetType first, then fall back to target_index
+         Creature? target = null;
+@@ -1443,7 +1445,7 @@ public partial class RunSimulator
+ 
+         // Self-targeting potions (Flex, Fortifier, etc.) ALWAYS target the player
+         // regardless of any target_index the caller provides
+-        if (potionTargetType == TargetType.Self || potionTargetType == TargetType.TargetedNoCreature || potionTargetType == TargetType.AnyPlayer)
++        if (potionTargetType is TargetType.Self or TargetType.AnyPlayer)
+         {
+             target = player.Creature;
+         }
+@@ -1474,6 +1476,8 @@ public partial class RunSimulator
+             }
+         }
+         // All other target types (None, All, etc.) → leave target as null
++        if (!potion.IsValidTarget(target))
++            return Error($"Invalid target for potion {potion.Id}");
+ 
+         Log($"Using potion: {potion.GetType().Name} at slot {idx} target={target?.GetType().Name ?? "none"}");
+         try
+@@ -1505,33 +1509,43 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> DoDiscardPotion(Player player, Dictionary<string, object?>? args)
+     {
+-        if (args == null || !args.ContainsKey("potion_index"))
+-            return Error("discard_potion requires 'potion_index'");
++        if (args == null || !args.TryGetValue("potion_index", out var value) || value is not int idx)
++            return Error("discard_potion requires integer 'potion_index'");
+ 
+-        var idx = Convert.ToInt32(args["potion_index"]);
+-        var potionsList = player.Potions?.ToList() ?? new();
+-        if (idx < 0 || idx >= potionsList.Count) return Error($"Invalid potion index {idx}");
+-        var potion = potionsList[idx];
+-        if (potion == null) return Error($"No potion at index {idx}");
++        var potion = idx < 0 ? null : player.Potions.ElementAtOrDefault(idx);
++        if (potion == null) return Error($"Invalid potion index {idx}");
++        if (!CanDiscardPotion(player, potion))
++            return Error($"Potion cannot be discarded in the current state: {potion.Id}");
+ 
+         MegaCrit.Sts2.Core.Commands.PotionCmd.Discard(potion).GetAwaiter().GetResult();
+         _syncCtx.Pump();
+         return DetectDecisionPoint();
+     }
+ 
++    private static bool CanDiscardPotion(Player player, PotionModel potion) =>
++        player.CanUseOrRemovePotions && !RunManager.Instance.IsPotionUseLocked && !potion.IsQueued;
++
++    private bool CanUsePotion(Player player, PotionModel potion) =>
++        CanDiscardPotion(player, potion) && !player.Creature.IsDead && !HasPendingSelection &&
++        (!CombatManager.Instance.IsInProgress || IsPlayPhase()) &&
++        (potion.Usage == PotionUsage.AnyTime ||
++         (potion.Usage == PotionUsage.CombatOnly && CombatManager.Instance.IsInProgress)) &&
++        potion.PassesCustomUsabilityCheck;
++
+     private Dictionary<string, object?> DoChooseOption(Player player, Dictionary<string, object?>? args)
+     {
+-        if (args == null || !args.ContainsKey("option_index"))
+-            return Error("choose_option requires 'option_index'");
+-
+-        var optionIndex = Convert.ToInt32(args["option_index"]);
++        if (args == null || !args.TryGetValue("option_index", out var value) || value is not int optionIndex)
++            return Error("choose_option requires integer 'option_index'");
+         Log($"Choosing option {optionIndex}");
+ 
+         // Dispatch based on ROOM TYPE (not event state) to avoid cross-contamination
+-        if (_runState?.CurrentRoom is RestSiteRoom)
++        if (_runState?.CurrentRoom is RestSiteRoom restSite)
+         {
+-            if (_pendingRoomAction == null)
+-                _pendingRoomAction = Task.Run(() => RunManager.Instance.RestSiteSynchronizer.ChooseLocalOption(optionIndex));
++            if (_pendingRoomAction != null || HasPendingSelection)
++                return Error("A rest site choice is already in progress");
++            if (optionIndex < 0 || optionIndex >= restSite.Options.Count || !restSite.Options[optionIndex].IsEnabled)
++                return Error($"Rest site option {optionIndex} is unavailable");
++            _pendingRoomAction = Task.Run(() => RunManager.Instance.RestSiteSynchronizer.ChooseLocalOption(optionIndex));
+             return DetectDecisionPoint();
+         }
+         // For events — use EventSynchronizer
+@@ -1568,6 +1582,8 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> DoLeaveRoom(Player player)
+     {
++        if (_runState?.CurrentRoom is RestSiteRoom restSite && !CanLeaveRestSite(restSite))
++            return Error("Complete a rest site option before leaving");
+         Log("Leaving room");
+         try { RunManager.Instance.ProceedFromTerminalRewardsScreen(); }
+         catch { }
+@@ -1598,6 +1614,8 @@ public partial class RunSimulator
+ 
+         // Check if we need to move to next act (boss defeated)
+         var room = _runState?.CurrentRoom;
++        if (room is RestSiteRoom)
++            return DoLeaveRoom(player);
+         if (room is CombatRoom combatRoom && combatRoom.RoomType == RoomType.Boss)
+         {
+             if (combatRoom.IsPreFinished)
+@@ -1715,7 +1733,7 @@ public partial class RunSimulator
+                 return info;
+             }).ToList();
+ 
+-            return new Dictionary<string, object?>
++            var selection = new Dictionary<string, object?>
+             {
+                 ["type"] = "decision",
+                 ["decision"] = "card_select",
+@@ -1726,6 +1744,9 @@ public partial class RunSimulator
+                 ["max_select"] = _cardSelector.PendingMaxSelect,
+                 ["player"] = PlayerSummary(player),
+             };
++            if (_cardSelector.PendingMinSelect > 0 && _cardSelector.PendingCanSkip)
++                selection["can_skip"] = true;
++            return selection;
+         }
+ 
+         // Check if there's a pending card reward
+@@ -1750,6 +1771,7 @@ public partial class RunSimulator
+         if (FinishPromptTask(ref _pendingRoomAction) is Task<bool> { Result: true }
+             && _runState.CurrentRoom is RestSiteRoom restSite)
+         {
++            _usedRestSite = restSite;
+             if (restSite.Options.Any(option => option.IsEnabled))
+                 return RestSiteState(restSite);
+             ForceToMap();
+@@ -1999,8 +2021,7 @@ public partial class RunSimulator
+                 }
+             }
+ 
+-            // Use CurrentStarCost (combat-modified) for UI/can_play; BaseStarCost ignores temporary reductions.
+-            var starCost = c.CurrentStarCost;
++            var starCost = c.GetStarCostWithModifiers();
+             var cardInfo = new Dictionary<string, object?>
+             {
+                 ["index"] = i,
+@@ -2009,18 +2030,11 @@ public partial class RunSimulator
+                 ["cost"] = c.EnergyCost?.GetResolved() ?? 0,
+                 ["type"] = c.Type.ToString(),
+                 ["rarity"] = c.Rarity.ToString(),
+-                ["can_play"] = c.CanPlay(out _, out _),
++                ["can_play"] = c.CanPlay(out _, out _) && (pcs == null || pcs.Stars >= starCost),
+                 ["target_type"] = c.TargetType.ToString(),
+                 ["stats"] = stats.Count > 0 ? stats : null,
+                 ["description"] = _loc.Bilingual("cards", c.Id.Entry + ".description"),
+             };
+-            if (starCost > 0)
+-            {
+-                cardInfo["star_cost"] = starCost;
+-                // BUG-007: Override can_play for star-cost cards when player lacks stars
+-                if (pcs != null && pcs.Stars < starCost)
+-                    cardInfo["can_play"] = false;
+-            }
+             var kws = c.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+             if (kws?.Count > 0) cardInfo["keywords"] = kws;
+             if (c.Enchantment != null)
+@@ -2036,6 +2050,7 @@ public partial class RunSimulator
+             if (damageByTarget != null && damageByTarget.Count > 0)
+                 cardInfo["damage_by_target"] = damageByTarget;
+             AddPublicCardDetails(c, cardInfo);
++            cardInfo["star_cost"] = starCost;
+             return cardInfo;
+         }).ToList() ?? new();
+ 
+@@ -2247,6 +2262,7 @@ public partial class RunSimulator
+         _goldBeforeCombat = player.Gold;
+         var set = new RewardsSet(player).WithRewardsFromRoom(room);
+         set.GenerateWithoutOffering().GetAwaiter().GetResult();
++        Hook.BeforeCombatRewardOffered(set, player.RunState, room).GetAwaiter().GetResult();
+         _syncCtx.Pump();
+         foreach (var reward in set.Rewards)
+         {
+@@ -2435,7 +2451,12 @@ public partial class RunSimulator
+                     {
+                         optVars = new Dictionary<string, object?>();
+                         foreach (var dv in localEvent.DynamicVars.Values)
+-                            optVars[dv.Name] = (int)dv.BaseValue;
++                            optVars[dv.Name] = dv switch
++                            {
++                                StringVar { Name: "RandomCard" } card => LocalizeEventCardTitle(card.StringValue),
++                                StringVar text => text.StringValue,
++                                _ => (int)dv.BaseValue,
++                            };
+                     }
+                 }
+                 catch { }
+@@ -2458,22 +2479,6 @@ public partial class RunSimulator
+                     catch { }
+                 }
+ 
+-                // `RandomCard` (Slippery Bridge / Overcome) carries a *deck index*, but the
+-                // description template `{RandomCard}` should render that deck card's name. Resolve
+-                // it to the localized name so clients can substitute it (#58). Scoped to this var
+-                // name on purpose: other card vars (e.g. Wood Carvings' BirdCard/ToricCard) index
+-                // a transform-target pool, not the deck, so a generic rule would mis-resolve them.
+-                if (optVars != null && optVars.TryGetValue("RandomCard", out var rcVal) && rcVal is int rcIdx)
+-                {
+-                    try
+-                    {
+-                        var deck = _runState?.Players?[0]?.Deck?.Cards;
+-                        if (deck != null && rcIdx >= 0 && rcIdx < deck.Count && deck[rcIdx] != null)
+-                            optVars["RandomCard"] = _loc.Card(deck[rcIdx].Id.Entry);
+-                    }
+-                    catch { }
+-                }
+-
+                 return new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
+@@ -2513,6 +2518,19 @@ public partial class RunSimulator
+         };
+     }
+ 
++    private string LocalizeEventCardTitle(string title)
++    {
++        // The headless locale stub returns the card title key with an optional upgrade suffix.
++        var upgrade = title.IndexOf('+');
++        var key = upgrade < 0 ? title : title[..upgrade];
++        var name = _loc.Bilingual("cards", key);
++        return upgrade < 0 ? name : name + title[upgrade..];
++    }
++
++    private bool CanLeaveRestSite(RestSiteRoom room) =>
++        _pendingRoomAction == null && !HasPendingSelection &&
++        (_usedRestSite == room || !room.Options.Any(option => option.IsEnabled));
++
+     private Dictionary<string, object?> RestSiteState(RestSiteRoom restRoom)
+     {
+         var options = restRoom.Options;
+@@ -2538,6 +2556,7 @@ public partial class RunSimulator
+         {
+             ["type"] = "decision",
+             ["decision"] = "rest_site",
++            ["can_leave"] = CanLeaveRestSite(restRoom),
+             ["context"] = RunContext(),
+             ["options"] = optionList,
+             ["player"] = PlayerSummary(player),
+@@ -2640,6 +2659,11 @@ public partial class RunSimulator
+         WaitForActionExecutor();
+         _syncCtx.Pump();
+ 
++        treasureRoom.DoNormalRewards().GetAwaiter().GetResult();
++        _syncCtx.Pump();
++        treasureRoom.DoExtraRewardsIfNeeded().GetAwaiter().GetResult();
++        _syncCtx.Pump();
++
+         // TreasureRoom.EnterInternal opens a relic-picking session (BeginRelicPicking) that the
+         // headless must drive, otherwise (a) no relic is ever awarded and (b) the session stays
+         // open so the NEXT treasure room's BeginRelicPicking throws "relic picking session while
+@@ -2690,30 +2714,6 @@ public partial class RunSimulator
+         }
+         catch (Exception ex) { Log($"Treasure relic pick: {ex.Message}"); }
+ 
+-        try
+-        {
+-            treasureRoom.DoNormalRewards().GetAwaiter().GetResult();
+-            _syncCtx.Pump();
+-            treasureRoom.DoExtraRewardsIfNeeded().GetAwaiter().GetResult();
+-            _syncCtx.Pump();
+-        }
+-        catch (InvalidOperationException ex) when (ex.Message.Contains("relic picking session"))
+-        {
+-            // BUG-013: Relic session conflict — wait for pending session then retry
+-            Log($"Relic session conflict, waiting and retrying: {ex.Message}");
+-            WaitForActionExecutor();
+-            _syncCtx.Pump();
+-            try
+-            {
+-                treasureRoom.DoNormalRewards().GetAwaiter().GetResult();
+-                _syncCtx.Pump();
+-                treasureRoom.DoExtraRewardsIfNeeded().GetAwaiter().GetResult();
+-                _syncCtx.Pump();
+-            }
+-            catch (Exception retryEx) { Log($"Treasure rewards retry failed: {retryEx.Message}"); }
+-        }
+-        catch (Exception ex) { Log($"Treasure rewards: {ex.Message}"); }
+-
+         ForceToMap();
+         return MapSelectState();
+     }
+@@ -2939,7 +2939,7 @@ public partial class RunSimulator
+                 if (p == null) return null;
+                 var pvars = new Dictionary<string, object?>();
+                 try { foreach (var dv in p.DynamicVars.Values) pvars[dv.Name] = (int)dv.BaseValue; } catch { }
+-                return new Dictionary<string, object?>
++                var potion = new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
+                     ["id"] = p.Id.ToString(),
+@@ -2947,9 +2947,11 @@ public partial class RunSimulator
+                     ["description"] = _loc.Bilingual("potions", p.Id.Entry + ".description"),
+                     ["vars"] = pvars.Count > 0 ? pvars : null,
+                     ["target_type"] = p.TargetType.ToString(),
+-                    ["can_use"] = player.CanUseOrRemovePotions && !p.IsQueued && p.PassesCustomUsabilityCheck
+-                        && (p.Usage.ToString() == "AnyTime" || (p.Usage.ToString() == "CombatOnly" && CombatManager.Instance.IsInProgress)),
++                    ["can_use"] = CanUsePotion(player, p),
+                 };
++                if (!CanDiscardPotion(player, p))
++                    potion["can_discard"] = false;
++                return potion;
+             }).Where(x => x != null).ToList(),
+             ["deck_size"] = player.Deck?.Cards?.Count(c => c != null) ?? 0,
+             ["deck"] = player.Deck?.Cards?.Where(c => c != null).Select(c =>
+@@ -3284,7 +3286,7 @@ public partial class RunSimulator
+         public int PendingMinSelect { get; private set; }
+         public int PendingMaxSelect { get; private set; }
+         public string PendingPrompt { get; private set; } = "";
+-        private bool _pendingChooseScreen;
++        public bool PendingCanSkip { get; private set; }
+         public PublicCardSelection? PendingSelection { get; private set; }
+         public Dictionary<string, object?>? PendingSource { get; private set; }
+         private volatile TaskCompletionSource<IEnumerable<CardModel>>? _pendingTcs;
+@@ -3306,7 +3308,8 @@ public partial class RunSimulator
+                 return Task.FromResult<IEnumerable<CardModel>>(Array.Empty<CardModel>());
+ 
+             // If only one option and minSelect requires it, auto-select
+-            if (optList.Count == 1 && minSelect >= 1)
++            var canCancel = Schema11Selection.CanCancel;
++            if (optList.Count == 1 && minSelect == 1 && !canCancel)
+                 return Task.FromResult<IEnumerable<CardModel>>(optList);
+ 
+             // Store pending selection and wait
+@@ -3315,7 +3318,7 @@ public partial class RunSimulator
+             PendingSource = Schema11Selection.CurrentSource;
+             PendingMinSelect = minSelect;
+             PendingMaxSelect = maxSelect;
+-            _pendingChooseScreen = chooseScreenCanSkip.HasValue;
++            PendingCanSkip = minSelect == 0 || canCancel;
+             var pending = new TaskCompletionSource<IEnumerable<CardModel>>();
+             _pendingTcs = pending;
+ 
+@@ -3331,7 +3334,7 @@ public partial class RunSimulator
+             PendingOptions = null;
+             PendingSelection = null;
+             PendingSource = null;
+-            _pendingChooseScreen = false;
++            PendingCanSkip = false;
+             _pendingTcs = null;
+             // Completing the task can immediately open another selection. Clear the
+             // old prompt first so we cannot erase that new prompt on return.
+@@ -3344,15 +3347,12 @@ public partial class RunSimulator
+         {
+             if (PendingOptions is not { } options)
+                 return false;
+-            var validIndices = indices.Where(i => i >= 0 && i < options.Count).ToArray();
+-            // Choose-a-card screens have explicit skip rules. Other screens can
+-            // cancel the entire enclosing action, such as a shop removal or smith.
+-            if (_pendingChooseScreen &&
+-                (validIndices.Length != indices.Length ||
+-                 validIndices.Length < PendingMinSelect || validIndices.Length > PendingMaxSelect))
++            if (indices.Length == 0 ? !PendingCanSkip :
++                indices.Length < PendingMinSelect || indices.Length > PendingMaxSelect ||
++                indices.Any(i => i < 0 || i >= options.Count) || indices.Distinct().Count() != indices.Length)
+                 return false;
+ 
+-            return TakePending()?.TrySetResult(validIndices.Select(i => options[i]).ToList()) == true;
++            return TakePending()?.TrySetResult(indices.Select(i => options[i]).ToList()) == true;
+         }
+ 
+         // Pending card reward from events (GetSelectedCardReward blocks until resolved)
+diff --git a/tests/EngineProbe/Program.cs b/tests/EngineProbe/Program.cs
+index f1f06d3f1cbd7ab88d36529b030314b361d1e721..9c89a40417b33d2ceb3c6e11407618546a37b536 100644
+--- a/tests/EngineProbe/Program.cs
++++ b/tests/EngineProbe/Program.cs
+@@ -44,7 +44,8 @@ internal static class Program
+             Command(new { cmd = "action", action, args = arguments ?? new { } });
+ 
+         var scenario = args[1];
+-        if (scenario == "knowledge-demon" || scenario.StartsWith("parity-", StringComparison.Ordinal))
++        if (scenario == "knowledge-demon" || scenario.StartsWith("parity-", StringComparison.Ordinal) ||
++            scenario.StartsWith("parity2-", StringComparison.Ordinal))
+         {
+             Require(configuration == "Release" &&
+                 adapter.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration == "Release" &&
+@@ -52,6 +53,8 @@ internal static class Program
+                 "The regression must load an optimized Release host.");
+             if (scenario == "knowledge-demon")
+                 RunKnowledgeDemon(Command, Action);
++            else if (scenario.StartsWith("parity2-", StringComparison.Ordinal))
++                RuleParity2Probe.Run(scenario, Command, Action);
+             else
+                 RuleParityProbe.Run(scenario, Command, Action);
+             return;
+diff --git a/tests/EngineProbe/RuleParity2Probe.cs b/tests/EngineProbe/RuleParity2Probe.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a3f8ddfd4e3515fec82b5a194aeba922118a3c1
+--- /dev/null
++++ b/tests/EngineProbe/RuleParity2Probe.cs
+@@ -0,0 +1,213 @@
++using System.Runtime.CompilerServices;
++using System.Text.Json;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Entities.Merchant;
++using MegaCrit.Sts2.Core.Entities.Potions;
++using MegaCrit.Sts2.Core.Entities.Relics;
++using MegaCrit.Sts2.Core.Factories;
++using MegaCrit.Sts2.Core.Map;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Models.Potions;
++using MegaCrit.Sts2.Core.Models.Relics;
++using MegaCrit.Sts2.Core.Random;
++using MegaCrit.Sts2.Core.Runs;
++using MegaCrit.Sts2.Core.Saves.Runs;
++using MegaCrit.Sts2.Core.TestSupport;
++
++internal static class RuleParity2Probe
++{
++    [MethodImpl(MethodImplOptions.NoInlining)]
++    internal static void Run(string scenario, Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        Expect(command(new { cmd = "start_run", character = "Silent", ascension = 10, seed = scenario }),
++            "event_choice");
++        var run = RunManager.Instance.DebugOnlyGetState()!;
++        Expect(action("leave_room", null), "map_select");
++        object receipt = scenario switch
++        {
++            "parity2-treasure" => CheckTreasure(run, command),
++            "parity2-candy" => CheckCandy(run, command, action),
++            "parity2-boots" => CheckBoots(run, command, action),
++            "parity2-shop-prices" => CheckShopPrices(command),
++            "parity2-stars" => CheckStars(run, command, action),
++            "parity2-no-creature" => CheckNoCreatureTarget(run, command, action),
++            _ => throw new ArgumentException($"Unknown parity scenario {scenario}"),
++        };
++        Console.WriteLine(JsonSerializer.Serialize(receipt));
++    }
++
++    private static object CheckTreasure(RunState run, Func<object, JsonElement> command)
++    {
++        var player = run.Players[0];
++        var relic = ModelDb.Relic<BowlerHat>();
++        var bag = run.SharedRelicGrabBag;
++        // Emptying the serialized queues leaves the native bag's original refill pool intact.
++        var stock = new SerializableRelicGrabBag();
++        foreach (var rarity in new[] { RelicRarity.Common, RelicRarity.Uncommon, RelicRarity.Rare, RelicRarity.Shop })
++            stock.RelicIdLists[rarity] = [];
++        bag.LoadFromSerializable(stock);
++        Require(!bag.HasAvailableRelics(run) && player.RelicGrabBag.HasAvailableRelics(run),
++            "A solo chest bag refilled or emptied the player's separate relic bag.");
++
++        var chestRng = new Rng(run.Rng.TreasureRoomRelics.ToSerializable());
++        var rolledRarity = RelicFactory.RollRarity(chestRng);
++        stock.RelicIdLists[rolledRarity] = [relic.Id];
++        bag.LoadFromSerializable(stock);
++        var rewardsRng = new Rng(player.PlayerRng.Rewards.ToSerializable());
++        var expectedGold = (int)(rewardsRng.NextInt(42, 53) * 0.75m);
++        var before = player.Gold;
++        Expect(command(new { cmd = "enter_room", type = "treasure" }), "map_select");
++        Require(player.Gold - before == expectedGold && player.Relics.Any(r => r is BowlerHat),
++            $"Expected Bowler Hat and {expectedGold} unmodified gold, got {player.Gold - before} gold.");
++        Require(!bag.Contains(relic) && TestMode.IsOn, "Expected the chest to consume exactly its offered relic.");
++        return new { gold = expectedGold };
++    }
++
++    private static object CheckCandy(RunState run, Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        command(new { cmd = "set_player", relics = new[] { "LASTING_CANDY" },
++            deck = Enumerable.Repeat("HYPERBEAM", 5).ToArray() });
++        var candy = run.Players[0].Relics.OfType<LastingCandy>().Single();
++        int[] cards = new int[2];
++        for (int fight = 0; fight < cards.Length; fight++)
++        {
++            var combat = command(new { cmd = "enter_room", type = "monster", encounter = "MAWLER_NORMAL" });
++            Expect(combat, "combat_play");
++            foreach (var enemy in CombatManager.Instance.DebugOnlyGetState()!.Enemies)
++                enemy.SetCurrentHpInternal(1);
++            var reward = action("play_card", new { card_index = 0 });
++            Expect(reward, "card_reward");
++            Require(candy.CombatRewardsSeen == fight + 1, "Lasting Candy must count each offered reward exactly once.");
++            cards[fight] = reward.GetProperty("cards").GetArrayLength();
++            Expect(action("skip_card_reward", null), "map_select");
++        }
++        Require(cards.SequenceEqual([3, 4]), "Expected a bonus power card in the second reward.");
++        return new { cards };
++    }
++
++    private static object CheckBoots(RunState run, Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        command(new { cmd = "set_player", relics = new[] { "WINGED_BOOTS" } });
++        var boots = run.Players[0].Relics.OfType<WingedBoots>().Single();
++        // Establish a real map predecessor with at least one next-row node off its edges.
++        var current = Enumerable.Range(1, run.Map.GetRowCount() - 2)
++            .SelectMany(run.Map.GetPointsInRow).First(point =>
++                run.Map.GetPointsInRow(point.coord.row + 1).Any(next => !point.Children.Contains(next)));
++        Require(run.AddVisitedMapCoord(current.coord), "Could not set the fixture's map predecessor.");
++        var row = run.Map.GetPointsInRow(current.coord.row + 1).ToArray();
++        var cursor = action("leave_room", null);
++        Expect(cursor, "map_select");
++        var jump = row.First(point => !current.Children.Contains(point)).coord;
++        var choices = cursor.GetProperty("choices").EnumerateArray()
++            .Select(choice => new MapCoord(choice.GetProperty("col").GetInt32(), choice.GetProperty("row").GetInt32()));
++        Require(choices.ToHashSet().SetEquals(row.Select(point => point.coord)), "Expected the entire next map row.");
++        action("select_map_node", Args(jump));
++        Require(run.CurrentMapCoord == jump && boots.TimesUsed == 1, "The off-edge jump must spend one boot charge.");
++        return new { boots.TimesUsed };
++    }
++
++    private static object CheckShopPrices(Func<object, JsonElement> command)
++    {
++        // Observe the RNG at the real price method, after native stock generation and any previous prices.
++        var method = AccessTools.DeclaredMethod(typeof(MerchantPotionEntry), nameof(MerchantPotionEntry.CalcCost));
++        new Harmony("tests.shop-potion-prices").Patch(method,
++            prefix: new HarmonyMethod(typeof(RuleParity2Probe), nameof(BeforePrice)),
++            postfix: new HarmonyMethod(typeof(RuleParity2Probe), nameof(AfterPrice)));
++        var shop = command(new { cmd = "enter_room", type = "shop" });
++        Expect(shop, "shop");
++        var exported = shop.GetProperty("potions").EnumerateArray()
++            .Select(potion => potion.GetProperty("cost").GetInt32()).ToArray();
++        Require(exported.Length == 3 && exported.SequenceEqual(Prices), "Shop observation did not export the native potion prices.");
++        return new { prices = exported, rngCalls = Prices.Count };
++    }
++
++    private static readonly List<int> Prices = [];
++
++    private static void BeforePrice(out Rng __state)
++    {
++        var player = RunManager.Instance.DebugOnlyGetState()!.Players[0];
++        __state = new Rng(player.PlayerRng.Shops.ToSerializable());
++    }
++
++    private static void AfterPrice(MerchantPotionEntry __instance, Rng __state)
++    {
++        int basePrice = __instance.Model!.Rarity switch
++        {
++            PotionRarity.Rare => 100,
++            PotionRarity.Uncommon => 75,
++            _ => 50,
++        };
++        int expected = (int)MathF.Round(basePrice * __state.NextFloat(0.95f, 1.05f));
++        var player = RunManager.Instance.DebugOnlyGetState()!.Players[0];
++        Require(__instance.Cost == expected &&
++            player.PlayerRng.Shops.ToSerializable().counter == __state.ToSerializable().counter && TestMode.IsOn,
++            $"Expected {expected} and one shop RNG draw, got {__instance.Cost}.");
++        Prices.Add(expected);
++    }
++
++    private static object CheckStars(RunState run, Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        command(new { cmd = "set_player", relics = new[] { "BRILLIANT_SCARF" },
++            deck = new[] { "CLOAK_OF_STARS", "FINESSE", "FINESSE", "FINESSE", "FINESSE", "FINESSE" } });
++        var player = run.Players[0];
++        var state = command(new { cmd = "enter_room", type = "monster", encounter = "MAWLER_NORMAL" });
++        Expect(state, "combat_play");
++        for (int i = 0; i < 5; i++)
++            state = action("play_card", new { card_index = CardIndex(state, "FINESSE") });
++        var starCard = state.GetProperty("hand").EnumerateArray()
++            .Single(card => card.GetProperty("id").GetString() == "CARD.CLOAK_OF_STARS");
++        Require(player.PlayerCombatState!.Stars == 0 &&
++            player.PlayerCombatState.Hand.Cards.Single(card => card.Id.Entry == "CLOAK_OF_STARS").CurrentStarCost == 1 &&
++            starCard.GetProperty("star_cost").GetInt32() == 0 && starCard.GetProperty("can_play").GetBoolean(),
++            "Brilliant Scarf must make Cloak of Stars playable with zero stars.");
++        var before = player.Creature.Block;
++        var played = action("play_card", new { card_index = CardIndex(state, "CLOAK_OF_STARS") });
++        Expect(played, "combat_play");
++        Require(player.Creature.Block - before == 7, "The legal card did not resolve.");
++        return new { cost = starCard.GetProperty("star_cost").GetInt32() };
++    }
++
++    private static object CheckNoCreatureTarget(RunState run, Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        command(new { cmd = "set_player", potions = new[] { "FOUL_POTION" } });
++        var shop = command(new { cmd = "enter_room", type = "shop" });
++        Expect(shop, "shop");
++        var player = run.Players[0];
++        var gold = player.Gold;
++        var blocked = action("use_potion", new { potion_index = 0 });
++        Require(blocked.GetProperty("type").GetString() == "error" && player.Potions.Single() is FoulPotion &&
++            player.Gold == gold, "Foul Potion must honor its merchant UI usability check.");
++        // Supply the UI eligibility condition in this probe only. UsePotionAction and the native
++        // effect still validate and resolve the real TargetedNoCreature potion.
++        new Harmony("tests.foul-potion-eligible-merchant").Patch(
++            AccessTools.PropertyGetter(typeof(FoulPotion), nameof(FoulPotion.PassesCustomUsabilityCheck)),
++            postfix: new HarmonyMethod(typeof(RuleParity2Probe), nameof(MerchantEligible)));
++        var used = action("use_potion", new { potion_index = 0 });
++        Expect(used, "shop");
++        Require(!player.Potions.Any() && player.Gold - gold == 100, "Foul Potion did not resolve with no creature target.");
++        return new { gold = player.Gold - gold };
++    }
++
++    private static void MerchantEligible(ref bool __result) => __result = true;
++
++    private static object Args(MapCoord coord) => new { coord.col, coord.row };
++
++    private static int CardIndex(JsonElement state, string id) => state.GetProperty("hand").EnumerateArray()
++        .First(card => card.GetProperty("id").GetString() == $"CARD.{id}").GetProperty("index").GetInt32();
++
++    private static void Expect(JsonElement state, string decision) =>
++        Require(state.TryGetProperty("decision", out var value) && value.GetString() == decision,
++            $"Expected {decision}, got {state}");
++
++    private static void Require(bool condition, string message)
++    {
++        if (!condition)
++            throw new InvalidOperationException(message);
++    }
++}

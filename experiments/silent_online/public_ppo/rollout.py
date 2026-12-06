@@ -41,11 +41,39 @@ if (
     raise RuntimeError("This adapter requires the digest-pinned November native bridge")
 
 
-def borrowed(fn):
+def simple_action(kind, fingerprint):
+    return native.Action(native.digest([kind, {}])[:20], kind, {}, fingerprint)
+
+
+def selected_cards(state, indices, fingerprint):
+    if state["decision"] == "card_select" and not indices and state.get("can_skip"):
+        return simple_action("skip_select", fingerprint)
+    return native._selected_cards(state, indices, fingerprint)
+
+
+def legal_actions(state, fingerprint):
+    actions = native._legal_actions(state, fingerprint)
+    if state["decision"] == "rest_site" and state.get("can_leave"):
+        if all(action.kind != "leave_room" for action in actions):
+            actions.append(simple_action("leave_room", fingerprint))
+    if state["decision"] == "card_select" and state["min_select"] > 0 and state.get("can_skip"):
+        actions.append(simple_action("skip_select", fingerprint))
+    return actions
+
+
+def discard_potion(state, index, fingerprint):
+    action = native._discard_potion(state, index, fingerprint)
+    potion = next(p for p in state["player"]["potions"] if p["index"] == index)
+    if not potion.get("can_discard", True):
+        raise native.NativeError(f"Potion at index {index} cannot be discarded")
+    return action
+
+
+def with_session_globals(fn, **overrides):
     # The pinned step/reset each call deepcopy only on the returned public observation.
     clone = types.FunctionType(
         fn.__code__,
-        {**fn.__globals__, "deepcopy": lambda value: value},
+        {**fn.__globals__, **overrides},
         fn.__name__,
         fn.__defaults__,
     )
@@ -53,9 +81,14 @@ def borrowed(fn):
     return clone
 
 
-class PrivateSession(native.NativeSession):
-    reset = borrowed(native.NativeSession.reset)
-    step = borrowed(native.NativeSession.step)
+class PublicSession(native.NativeSession):
+    step = with_session_globals(native.NativeSession.step, _legal_actions=legal_actions,
+                                _selected_cards=selected_cards, _discard_potion=discard_potion)
+
+
+class PrivateSession(PublicSession):
+    reset = with_session_globals(native.NativeSession.reset, deepcopy=lambda value: value)
+    step = with_session_globals(PublicSession.step, deepcopy=lambda value: value)
 
     def freeze_fork(self):
         if self.sampled:
@@ -115,7 +148,7 @@ class Rollout:
         patched = PATCH_RUNTIME is not None and Path(host_path).resolve() == host
         asset_root = (patch_root if patched else
                       here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root)
-        self._game = (native.NativeSession if reference else PrivateSession)(
+        self._game = (PublicSession if reference else PrivateSession)(
             asset_root, path, host_path=host_path, act_list=act_list_mode(act_list)
         )
         if patched:
@@ -202,7 +235,7 @@ class Rollout:
                 return native.canonical_json(
                     [action.kind, action.args]
                 ), self._game._observation_digest()
-            action = native._selected_cards(
+            action = selected_cards(
                 self._state, self.selected, self._game._observation_digest()
             )
         return self.dispatch(action)
@@ -276,12 +309,15 @@ def legal_view(session, state, selected, cursor):
                 choices.append(SubsetStep("omit_card", dict(card_index=card)))
             if len(selected) < hi:
                 choices.append(SubsetStep("include_card", dict(card_index=card)))
+            if cursor == 0 and lo > 0 and state.get("can_skip"):
+                choices.append(simple_action("skip_select", fingerprint))
             return choices
-    actions = native._legal_actions(state, fingerprint)
+    actions = legal_actions(state, fingerprint)
     if state["decision"] == "shop":
         for potion in state["player"]["potions"]:
             idx = potion["index"]
-            actions.append(native._discard_potion(state, idx, fingerprint))
+            if potion.get("can_discard", True):
+                actions.append(discard_potion(state, idx, fingerprint))
             if potion["can_use"]:
                 actions.append(native._use_shop_potion(state, idx, fingerprint))
     return actions

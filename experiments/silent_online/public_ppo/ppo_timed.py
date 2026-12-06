@@ -17,7 +17,7 @@ from pipeline_state import (
     ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, EpisodeSteps, Rollout,
     actor_lanes, boundary_weights, sha,
 )
-from rollout import native, manifest, host, root, certified_host, materialize_encounter, restore_game, snapshot_game
+from rollout import native, manifest, host, root, certified_host, materialize_encounter, restore_game, selected_cards, snapshot_game
 import numpy as np
 from behavior_weights import read_view
 
@@ -89,7 +89,8 @@ def replay_public(game, fork):
         game.features()
         if game.phase == "card_select":
             indices = command["args"].get("indices", "")
-            action = native.selected_cards(game._state, [int(i) for i in indices.split(",") if i])
+            action = selected_cards(game._state, [int(i) for i in indices.split(",") if i],
+                                    game._game._observation_digest())
         else:
             (action,) = [a for a in game._pending[1] if a.command() == command]
         game.dispatch(action)
