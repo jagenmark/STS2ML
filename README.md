@@ -1,254 +1,93 @@
 # STS2ML
 
-A compact policy/value learning baseline for **Slay the Spire 2**. The intended
-system learns macro decisions from player observations and later improves through
-whole-run reinforcement learning, with search handling tactical combat.
+Online reinforcement learning for **Slay the Spire 2** (**Silent, Ascension 10**, patch **v0.114.0**), trained directly against a patched headless C# game host on a Windows ROCm workstation (AMD RX 9070 XT).
 
-**Current milestone:** replay-trained card-reward choices plus a native combat
-adapter, verified replay branching and Monte Carlo distillation from ordinary
-**whole Act 1 runs**, with replay-trained reward choices. The broad sampler is
-experimental; the learned player has not yet demonstrated reliable Act 1 clears.
+## Current active system
 
-**Active target:** Steam public beta **v0.111.0**, **Silent A10**, with an explicit
-**A7 Act 1 curriculum** for combat learning. All five
-characters remain the longer-term goal. Each patch has its own data, vocabulary,
-checkpoints and evaluation results; training and inference enforce that boundary.
-Start on the desktop with the [Windows / RX 9070 XT guide](docs/windows-workstation.md).
+The active pipeline trains a **Schema 11** (`4` layers × `256` width × `8` heads, ~`3.05M` parameters, FP32) entity-transformer policy/value model using online PPO over whole Silent A10 runs on `act_list=seeded` (**Overgrowth** + **Underdocks**).
 
-**Windows continuation (2026-10-30):** CPU and RX 9070 XT offline training now
-execute locally. The pinned native-engine headless host also completed a
-[1/2/4/8-process benchmark](docs/headless-options.md#windows-measurements-2026-10-30):
-128 deterministic Silent A10 episodes, all early Act 1 losses with a weak fixed
-policy. This validates a bounded execution path, not a winning agent or full-game parity.
-The local observation extension now exports visible relic counters and full
-unordered combat piles. A separate combat encoder and action/value heads consume
-them in [whole-Act-1 micro training](docs/act1-training.md). The
-[single-encounter experiment](docs/micro-training.md) remains historical evidence. See the
-[native counter and pile checks](docs/headless-options.md#public-combat-observations-v2).
-Use `./scripts/start-training.ps1 -AllReplays -AllPatches` for complete replay
-collection followed by a target-patch GPU fit. It resumes downloads, retries
-transient failures, and follows the listing beyond lower-bound page counts.
-The completed 2026-10-30 collection obtained 2,156 journals from 2,181 listed IDs;
-the filtered dataset contains 275 runs and 2,640 card-reward decisions. Held-out
-imitation accuracy is **49.3%**, versus **47.1%** for the frequency baseline on
-37 test runs. This is not a measured game win rate.
-[Final result and limitations](docs/windows-workstation.md#verified-desktop-setup-and-background-training).
-
-## What works now
-
-| Component | Implemented behavior |
+| Component | Active location / setting |
 | --- | --- |
-| Replay import | Spire Codex recorder v5–v7 → pre-choice card-reward observations, human choice labels, and terminal outcomes when known |
-| Model | Position-free set attention over deck/relics/potions, candidate-to-state attention, masked action policy, outcome value head |
-| Training | Imitation cross-entropy + masked outcome BCE, CPU or a supported PyTorch device, validation-selected checkpoints |
-| Evaluation | Connected run/seed grouped train/validation/test splits; train-only vocabulary; uniform and pick-frequency baselines |
-| Prediction | Load a checkpoint and rank the legal candidates in one canonical JSON observation |
-| Diagnostics | Read-only game/Steam fingerprints and an explicit CPU or GPU forward/backward check |
-| Monte Carlo | Native fight rollouts, a qualified starter profile and an experimental broad Act 1 sampler with explicit exclusions |
-| Micro training | Whole Act 1 collection, replay-trained macro rewards, coverage reports, run-group splits, soft teacher distillation and paired Act 1 evaluation |
-| Combat inputs | Native relic counters/status, three qualified counter rules, full hand/draw/discard/exhaust/play piles, modifier state, and a tested set-attention state encoder |
-| Optional bridge | Source-inspected, explicitly partial card-reward adapter to a pinned `divine-sts2` full-app interface |
-| Checks | Unit/integration tests, a synthetic learnability demo, GitHub Actions for Linux/Windows on Python 3.11 and 3.12 |
+| Active PPO codebase | [`experiments/silent_online/public_ppo/`](experiments/silent_online/public_ppo/) |
+| Supervisor & training loop | `ppo_long.py` (Windows job-object supervisor & segment recovery) → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py` |
+| Active C# headless runtime | `artifacts/public-ppo-schema11-v114-kd-staging` (`Sts2Headless.dll`, `Release` / `FullOpts` build for `v0.114.0` + Schema 11 + Knowledge Demon selection fixes; verified via `runtime.json` and `EngineProbe`) |
+| Native CPU actor DLL | `schema11_actor.c` + `schema10_actor.c` compiled with static OpenBLAS AVX-512 + prepacked SGEMM (`PUBLIC_SCHEMA11_INFERENCE=native`, `PUBLIC_SCHEMA11_DLL=.../schema11_actor.dll`) |
+| Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, 24 total lanes × horizon 128 = **3,072 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
+| Active training run | `artifacts/public-ppo-schema11-v114-main` |
+| Frozen 192-seed EMA eval | `artifacts/public-ppo-schema10-v114-main/ema-eval/evaluate.py` (`TIME1129_EVAL_0000000`–`0000191`, evaluated on EMA weights) |
+| Live dashboard | Sibling repo `../sts2notes` (`server.py` on loopback port **8845**, `/live`, `/api/live`, and lazy `/api/ema-eval?id=...`) |
 
-The default network is **894,850 parameters with a 1,024-entry vocabulary**:
-128-dimensional embeddings, three Transformer layers and four attention heads.
-Float32 weights alone occupy approximately **3.58 MB**. Vocabulary size changes
-that count. Training memory includes optimizer states and activations.
+### Active training configuration & reward weights
 
-## Quick start without the game
+Current main-run flags (see [`docs/windows-workstation.md`](docs/windows-workstation.md) for resuming and `--half-speed` pacing):
 
-Python 3.11+ is required. These commands install CPU PyTorch so the first smoke
-test does not depend on CUDA or ROCm. No API key or paid LLM service is needed.
+- **Optimizer & schedule:** FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`), `--lr 0.000025`, 2 PPO epochs, minibatch `256` (24 Adam steps/generation), EMA shadow weights (`decay = 0.999`) saved alongside raw behavior weights.
+- **Act & replay mix:** `--act-list seeded`, encounter replay disabled (`--replay-fraction 0.0`), mortality-weighted F1 seed replay enabled (`--seed-replay-fraction 0.10 --seed-replay-min-act 2 --seed-replay-max-uses 1 --seed-replay-window 8192 --seed-replay-min-visits 8`).
+- **Reward weights (`fc49d4e`, `REWARD_WEIGHTS = (0.05, 0.25, 5.0, -1.0)` in `pipeline_state.py` / `ppo_actor.py`):**
+  - `+0.05` per floor advance
+  - `+0.50` Act 1 clear (entering Act 2, `2 × 0.25`)
+  - `+1.25` Act 2 clear (entering Act 3, `5 × 0.25`)
+  - `+2.00` first Act 3 boss clear (entering the A10 second Act 3 boss, `8 × 0.25`)
+  - `+5.00` full-run win (A10 double Act 3 boss clear)
+  - `-1.00` death
 
-```bash
-git clone https://github.com/jagenmark/STS2ML.git
-cd STS2ML
-python -m venv .venv
-```
+### Naming inheritance (Schema 10 → Schema 11)
 
-Activate the environment:
+Schema 11 builds directly on the Schema 10 modules rather than duplicating them:
+
+- `schema10_features.py` defines the base versioned ID table (`schema10_ids.json` + `schema10_ids_v0114.json`), typed fields, and command history encoder imported and extended by `schema11_features.py`.
+- `schema10_effects.py` computes local combat/discard/preview effects used by both Schema 10 and Schema 11.
+- `schema10_actor.c` contains the core packed transformer and inference ABI; `schema11_actor.c` sets `#define SCHEMA11`, `#define MAX_BATCH 4`, `#include "schema10_actor.c"`, and adds Schema 11's attention-pooled board tokens and prepacked OpenBLAS SGEMM path.
+- `schema10_torch.py` (`Net10`, `PackedAttention`, `EMA`) and `schema10_credit.py` (split combat/macro GAE) are shared directly by `schema11_torch.py` (`Net11`) and `ppo_learner.py`.
+
+## Running tests
+
+The repository uses two Python environments: system **Python 3.14** (`py -3.14`) for the actor/pipeline/EMA-telemetry suite (and Cython v92 kernels), and **`.venv/cpu`** (Python 3.11 with CPU PyTorch) for learner unit tests and the legacy `sts2rl` suite (no GPU required).
 
 ```powershell
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
+# Active public_ppo actor/replay/pipeline tests & frozen EMA telemetry (Python 3.14)
+$env:PYTHONPATH = "experiments/silent_online/public_ppo"
+py -3.14 -m pytest experiments/silent_online/public_ppo/test_encounter_replay.py experiments/silent_online/public_ppo/test_pipeline.py tests/test_ema_telemetry.py -q
+
+# PyTorch learner behavior-parity & learning-rate tests (CPU PyTorch, no GPU)
+$env:PYTHONPATH = "experiments/silent_online/public_ppo"
+.venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_behavior_parity.py experiments/silent_online/public_ppo/test_learning_rate.py -q
+
+# Legacy sts2rl package test suite under tests/
+.venv/cpu/Scripts/python.exe -m pytest tests --ignore=tests/test_ema_telemetry.py -q
 ```
 
-```bash
-# Linux / macOS
-source .venv/bin/activate
+Schema 11 integration regressions (`experiments/silent_online/public_ppo/test_schema11_regressions.py`) and runtime-specific C# host tests under [`experiments/silent_online/public_ppo/patch-v0114/`](experiments/silent_online/public_ppo/patch-v0114/) (`test_knowledge_demon.py`, `test_amalgamator.py`, `test_late_acts.py`, `test_skip_select.py`, `test_host_transport.py`) run with `PUBLIC_MODEL_SCHEMA=11` and `PUBLIC_PATCH_RUNTIME` pointing to a built v0.114 runtime directory (and the certified v92 source path unpacked by `certified.py`).
+
+## Live dashboard (`../sts2notes`)
+
+Training telemetry is monitored by the sibling loopback web server in `../sts2notes` (`server.py`, default port **8845**):
+
+```powershell
+# Start or stop from ../sts2notes
+../sts2notes/start_server.ps1
+../sts2notes/stop_server.ps1
 ```
 
-Then:
+`sts2notes/live_training.py` tails `segments.jsonl`, `metrics-*.jsonl`, and `episodes-*.jsonl` from `artifacts/public-ppo-schema11-v114-main` (plus historical Schema 9/10 milestone runs) in read-only mode, serves live state at `GET /api/live` (rendered at `http://127.0.0.1:8845/live`), and lazily serves full frozen 192-seed EMA evaluation payloads via `GET /api/ema-eval?id=<eval_id>`.
 
-```bash
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[dev]"
-pytest -q
-sts2rl doctor --output artifacts/environment/doctor.json
-sts2rl inspect-model
-sts2rl demo --output artifacts/demo
-sts2rl predict artifacts/demo/best.pt artifacts/demo/decision.json
-```
+## Documentation map
 
-The demo learns an **invented two-color rule**, with permuted offers and separate
-run groups. Its accuracy is a plumbing/optimization check, **not an STS2 result**.
-It creates a checkpoint, split manifest, JSON report and an inference example in
-`artifacts/demo/`. That directory is excluded from Git.
+- [`docs/architecture.md`](docs/architecture.md) — End-to-end architecture of the active Schema 11 online PPO stack, C# host, native actor, ROCm learner, parity checks, seed replay, EMA eval, and `sts2notes` integration.
+- [`docs/windows-workstation.md`](docs/windows-workstation.md) — Windows RX 9070 XT environment setup, ROCm profile, `--half-speed` supervision, and workstation history.
+- [`experiments/silent_online/public_ppo/README.md`](experiments/silent_online/public_ppo/README.md) — Detailed historical notes on the Schema 7 → 8 → 9 → 10 public observation evolution and throughput benchmarks.
 
-## Work with player replays
+## Earlier tracks & legacy code
 
-The default collection and training target is **Silent A10, v0.111.0**. Download
-a small patch-filtered page before considering a large collection:
+Before moving to whole-run online PPO in `experiments/silent_online/public_ppo/`, STS2ML went through two earlier research tracks that remain in the repository for reference and reproducibility:
 
-```bash
-sts2rl fetch-replays --limit 20
-sts2rl import-replay data/v0.111.0/silent-a10/raw --output data/v0.111.0/silent-a10/choices.jsonl
-sts2rl audit data/v0.111.0/silent-a10/choices.jsonl
-```
+1. **Offline card-reward imitation & Act 1 micro distillation (`src/sts2rl/`, `scripts/`, `docs/`):**
+   - Spire Codex replay importer, offline behavioral cloning (`sts2rl` CLI), and early Act 1 Monte Carlo / DAgger micro-training (`src/sts2rl/micro.py`, `act1.py`, `act1_evaluation.py`, `aggregation.py`, `teacher.py`, `search.py`, `adapters/divine.py`, `adapters/spire_codex.py`).
+   - Historical write-ups live in `docs/data.md`, `docs/micro-training.md`, `docs/act1-training.md`, `docs/headless-options.md`, `docs/game-integration.md`, `docs/divine-beta-assessment.md`, `docs/public-data-audit.md`, and `docs/verification.md`.
+2. **Certified v92 tactical combat search & turn planning (`combat_search_v2` / `turn_planning`):**
+   - An earlier search-based tactical solver and turn planner (preserved in the certified v92 archive under `artifacts/csv44dev-v92-certification/` and unpacked on demand by `experiments/silent_online/public_ppo/certified.py`, which still supplies the digest-pinned `sts2rl.native` bridge and `MacroMemory` / `root_signals` projections).
+   - Exploratory overnight/ablation scripts in `experiments/silent_online/` (outside `public_ppo/`) belong to earlier Schema 7–9 and BC/HL-Gauss experiments rather than the active Schema 11 loop.
 
-Use the audit's exact `game_version` value when training:
+## License & notice
 
-```bash
-sts2rl train data/v0.111.0/silent-a10/choices.jsonl --epochs 10 --output artifacts/v0.111.0/silent-a10/bc-01
-```
-
-The listing filter does not certify a replay header. Verify the audit's exact
-`game_version`; `train` filters Silent/A10/v0.111.0 by default. Other targets can
-be selected explicitly with `--character`, `--ascension` and `--game-version`.
-Mixed-patch training has no override. Prediction rejects a mismatched patch, and
-an output folder cannot overwrite another patch's checkpoint or training report.
-The importer is intentionally conservative. Some journals contain reloads,
-mods, co-op players, incomplete initial states, or unresolved choices and will be
-excluded with reasons. If a small collection leaves a split empty, collect more
-independent runs. Do not weaken the split to divide one run's decisions between
-training and test. The CLI accepts a directory on Windows as well as Unix, so it
-does not depend on shell glob expansion.
-
-Read [the data contract and source limitations](docs/data.md) before treating
-an offline metric as evidence. In particular, imported state is explicitly
-`partial_replay`: enchantments, relic counters and complete route context are
-not represented in this milestone.
-
-The initial real-data probe found that rewards can change state between offer
-creation and selection. The importer retains the earlier snapshot and records
-these changes in metadata. Use `import-replay --strict-timing` to exclude such
-examples entirely. See [the initial verification report](docs/verification.md)
-for the exact tests and the small real-data sample's limitations.
-The [Silent A10 public-data audit](docs/public-data-audit.md) compares beta and
-stable source coverage and records the bounded import probe.
-
-## Architecture and training objective
-
-The model reads card identities and upgrades, relic/potion identities, and
-numeric state including HP, gold, floor and ascension. Every optional numeric
-field has an indicator distinguishing “unknown” from an observed zero. Entity
-counts preserve multiplicity. Entity sets have no positional encoding: reordering
-the deck serialization does not change the decision, while reordering candidate
-actions reorders their corresponding probabilities.
-
-Candidate actions attend to the encoded state and receive individual scores;
-softmax normalizes over **the actual legal candidates**. Padded actions are masked.
-The candidate list may include an explicit skip, which is learned as an action.
-The value head predicts a recorded run's terminal result from its observed state.
-
-Training minimizes:
-
-```text
-loss = cross_entropy(recorded human choice, policy)
-     + value_weight * binary_cross_entropy(recorded terminal result, value)
-```
-
-Missing human choices and missing terminal outcomes have independent masks.
-Abandonment or an unfinished replay is not silently labeled a loss. A checkpoint
-whose value head was not trained reports no outcome probability at inference.
-This is observational pretraining: agreement with a human choice and historical
-outcome prediction do not establish the causal benefit of taking a card.
-
-The vocabulary is built from the training partition only. Run identifiers,
-seeds, future draw order, final decks, player identifiers and result labels never
-enter the feature encoder. Seeds are used only for split grouping. A connected
-component of run IDs and seed groups stays in one partition, even if an
-unlabelled record links the component. Contradictory run outcomes are rejected.
-
-See [architecture and evaluation decisions](docs/architecture.md) for the schema,
-checkpoint contents and RL roadmap.
-
-## What needs the desktop
-
-The actual game integration requires the user's installed game and a verified
-compatible bridge. The [headless source review](docs/headless-options.md) selects
-the pinned **sts2-cli** beta host as the first qualification candidate, with
-**STS2-headless** as a reference for observation and compatibility boundaries.
-The Windows setup script now builds and launches the pinned sts2-cli using local
-game files. Bounded Silent A10 episodes and selected counter/pile transitions
-are verified; complete-run parity still needs verification.
-
-The existing experimental `divine-sts2` adapter targets **v0.107.1**; this
-does not establish compatibility with the beta. Its
-full-app observations omit important details, and its reconstructed combat Gym
-is a different backend. Our adapter refuses an unverified game fingerprint and
-does not claim a working full-run controller.
-
-See [game integration](docs/game-integration.md) for exact pinned revisions,
-fingerprints, setup and missing fields, and the [divine beta assessment](docs/divine-beta-assessment.md)
-for its concrete blockers. `sts2rl doctor --game-root "<Steam game directory>"`
-only reads identity and hashes; it never starts the game or certifies a backend.
-CPU is enough for the offline milestone. Offline training and the new combat
-encoder's forward/backward pass have also run on the desktop RX 9070 XT.
-
-## Next milestones
-
-1. Grow and audit a clean **v0.111.0 Silent A10** replay collection. Add held-out
-   player evaluation and measure against simple card-frequency baselines.
-2. Continue native qualification: legal transitions, selections, route context,
-   remaining relic mechanics, and full-run lifecycle. Counter/pile checks are a
-   bounded subset, not proof that every visible mechanic is represented.
-3. Implement and validate tactical branching with hidden-state sampling. Generate
-   Monte Carlo action-value targets, then imitate the search teacher with a micro
-   policy using the new combat encoder; improve rollouts through expert iteration.
-4. Start with an **Act 1 curriculum**, logging unique fight/act completions and
-   held-out seed success separately. Increase the horizon as measured success
-   improves; a completed Act 1 is not a full-run win.
-5. Add macro reinforcement learning with fight/act rewards, explicit semi-Markov
-   boundaries, correct terminal/truncation handling, and paired unseen-seed
-   evaluation of the ultimate whole-run win objective.
-6. Expand to every character, preserving separate patch models and per-character
-   evaluation. Prefer imitation of reliable players before whole-run RL; retain
-   both wins and losses from those players.
-
-## Sources, data and license
-
-Project code: MIT. Spire Codex and divine-sts2 retain their own licenses; no
-upstream source, third-party replay fixture, raw player dataset, game binaries,
-game artwork or decompiled game code is vendored. Downloaded data and generated
-weights are not committed. Source revisions and API terms are linked in the docs.
-
-This is independent research software, unaffiliated with Mega Crit.
-## Native micro training
-
-The [initial micro curriculum](docs/micro-training.md) connected native combat
-actions, verified replay branching, sampled Monte Carlo teacher labels and a
-trainable combat policy/value head. Its initial scope was Silent A10 with
-the starter deck against Shrinker Beetle. The current
-[whole-Act-1 pipeline](docs/act1-training.md) collects ordinary runs and compares
-heuristic, student and MC-assisted policies on paired held-out seeds. The larger
-A10 collection contains 64 valid runs and 3,090 teacher decisions; its three
-collection clears are teacher-assisted, not evidence of student strength.
-A7/A8 support includes native identity checks, ascension-conditioned inputs and
-checkpoints that enforce the difficulties on which they were trained.
-
-Completed paired tests show **5/32 A7 clears for the MC-assisted teacher** and
-**0/32 for both the student and heuristic**; at A10 the teacher clears 2/32 and
-both others 0/32. The first student-state aggregation iteration has also finished:
-on 32 new paired A7 seeds, the new student reached mean floor **10.75 vs 8.50**
-for its predecessor, but both cleared **0/32**. The heuristic cleared 1/32 and
-the MC-assisted teacher 9/32 on those same seeds. This is improved mean progression
-in a small sample, not demonstrated Act 1 success. Earlier held-out groups stayed
-out of training. See [the complete results](docs/act1-training.md).
-
-The first GPU fit used 1,372 decisions from 36,112 native rollout branches.
-On 100 fresh encounter seeds the micro won 99 fights with 4.98 mean HP loss,
-versus 100 wins and 4.82 HP loss for the heuristic. The separate MC teacher
-comparison saved HP on 11 of 16 paired seeds and tied on five. Ordinary Act 1
-evaluation remains 0/32 clears for both learned and heuristic policies.
-[Measured results and scope](docs/micro-training.md#first-measured-fit-2026-10-30).
+Project code is licensed under MIT (`LICENSE`). No game binaries, artwork, decompiled game code, or raw player datasets are committed to Git. Independent research software, unaffiliated with Mega Crit.
