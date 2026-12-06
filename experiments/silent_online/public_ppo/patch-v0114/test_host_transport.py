@@ -2,6 +2,7 @@
 
 from collections import Counter
 from contextlib import ExitStack
+import json
 import os
 from pathlib import Path
 import sys
@@ -23,8 +24,13 @@ def install(game, **command):
 def test_schema10_live_full_and_fast_transport(tmp_path, monkeypatch):
     if not os.getenv("PUBLIC_PATCH_RUNTIME"):
         pytest.skip("Set PUBLIC_PATCH_RUNTIME to the built v0.114.0 runtime")
-    from rollout import Rollout, native
+    from rollout import Rollout, native, numeric
     from schema10_features import ADDRESS
+    from settings import PATCH_RUNTIME
+
+    manifest = json.loads((PATCH_RUNTIME / "runtime.json").read_text(encoding="utf-8-sig"))
+    schema11 = manifest.get("observation_schema") == 11
+    monkeypatch.setattr(numeric, "SCHEMA", 11 if schema11 else 10)
 
     phases = Counter()
     with ExitStack() as stack:
@@ -57,11 +63,13 @@ def test_schema10_live_full_and_fast_transport(tmp_path, monkeypatch):
             phases[full.phase] += 1
 
         def features(game):
-            ticket, (board, candidates, prior, _) = game.features(include_teacher=False)
+            ticket, *rows = game.features(include_teacher=False, schema10_pair=schema11)
             actions = game._pending[1]
-            return ticket, (board, candidates, prior.tobytes(),
-                            [ADDRESS.unpack_from(doc) for doc in candidates],
-                            [(a.kind, a.args) for a in actions]), actions
+            features = [
+                (board, candidates, prior.tobytes(), [ADDRESS.unpack_from(doc) for doc in candidates])
+                for board, candidates, prior, _ in rows
+            ]
+            return ticket, (features, [(a.kind, a.args) for a in actions]), actions
 
         def observe():
             verify_state()

@@ -10,7 +10,7 @@ The active pipeline trains a **Schema 11** (`4` layers × `256` width × `8` hea
 | --- | --- |
 | Active PPO codebase | [`experiments/silent_online/public_ppo/`](experiments/silent_online/public_ppo/) |
 | Supervisor & training loop | `ppo_long.py` (Windows job-object supervisor & segment recovery) → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py` |
-| Active C# headless runtime | `artifacts/public-ppo-schema11-v114-kd-staging` (`Sts2Headless.dll`, `Release` / `FullOpts` build for `v0.114.0` + Schema 11 + Knowledge Demon selection fixes; verified via `runtime.json` and `EngineProbe`) |
+| Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, verified via `runtime.json` and `EngineProbe`) |
 | Native CPU actor DLL | `schema11_actor.c` + `schema10_actor.c` compiled with static OpenBLAS AVX-512 + prepacked SGEMM (`PUBLIC_SCHEMA11_INFERENCE=native`, `PUBLIC_SCHEMA11_DLL=.../schema11_actor.dll`) |
 | Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, 24 total lanes × horizon 128 = **3,072 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
 | Active training run | `artifacts/public-ppo-schema11-v114-main` |

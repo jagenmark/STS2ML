@@ -35,11 +35,11 @@ Read-only telemetry flows out-of-band:
 
 ---
 
-## 1. Headless C# host (`kd-staging` / `EngineProbe`)
+## 1. Headless C# host and `EngineProbe`
 
 The simulator is a patched checkout of `sts2-cli` (`Sts2Headless`) built by [`experiments/silent_online/public_ppo/patch-v0114/build.ps1`](../experiments/silent_online/public_ppo/patch-v0114/build.ps1) against the locally installed Steam **v0.114.0** assembly (`commit a7b9a9c0`, verified by SHA-256).
 
-- **Active runtime:** `artifacts/public-ppo-schema11-v114-kd-staging`.
+- See [Active Main Run](../AGENTS.md#active-main-run) for the deployed runtime.
 - **Build configuration:** Built in **`Release` (`FullOpts`)** for Schema 11 (`-Schema11` flag in `build.ps1`, resolved by `settings.runtime_host`), applying the base headless patches plus the v0.114 patch series (`headless.patch`, `headless-a10.patch`, `headless-lifetime.patch`, `headless-upgrade-preview.patch`, `headless-amalgamator.patch`, `headless-speed.patch`, `headless-late-acts.patch`, `headless-shop-entry.patch`, `headless-schema11.patch`, `headless-knowledge-demon.patch`, and `Schema11Selection.cs`).
 - **Integrity verification:** Before any segment starts, `ppo_timed.verify_runtime` validates `runtime.json` (`observation_schema == 11`, `patch == "v0.114.0"`, patched `lib/sts2.dll` digest against `schema10_ids_v0114.json`, junction identity, and every listed file's SHA-256).
 - **Qualification (`EngineProbe`):** `tests/EngineProbe/Program.cs` inside the runtime (and Python tests in `patch-v0114/test_knowledge_demon.py`, `test_amalgamator.py`, `test_late_acts.py`, `test_skip_select.py`, `test_host_transport.py`) qualifies tricky engine interactions—including Knowledge Demon combat card-selection prompts, Amalgamator, Parasol resets, and late-act transitions—in the Release host before promoting a runtime to training.

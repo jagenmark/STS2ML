@@ -55,8 +55,22 @@ def parasol_orrery_shop(tmp_path):
         "rare": ["RELIC.RAZOR_TOOTH", "RELIC.CAPTAINS_WHEEL"],
         "shop": ["RELIC.ORRERY"],
     }
-    with at_act(tmp_path, 2, "SPRINT-LATE-SOZU", relic="LORDS_PARASOL",
+    checkpoint = tmp_path / "before-shop.json"
+    with at_act(tmp_path / "setup-shop", 2, "SPRINT-LATE-SOZU", relic="LORDS_PARASOL",
                 relic_pools=relic_pools, timeout=5) as request:
+        nodes = [node for row in request(dict(cmd="get_map"))["rows"] for node in row]
+        shop = next(node for node in nodes if node["type"] == "Shop")
+        destination = {key: shop[key] for key in ("col", "row")}
+        parent = next(node for node in nodes if destination in node["children"])
+        request(dict(cmd="write_continue_save", path=str(checkpoint)))
+    save = json.loads(checkpoint.read_text(encoding="utf-8"))
+    # Put the saved run at the shop's immediate predecessor for a legal map entry.
+    save["visited_map_coords"] = [{key: parent[key] for key in ("col", "row")}]
+    with host(tmp_path / "run", timeout=5) as game:
+        request = game._game._request
+        loaded = request(dict(cmd="load_save", json=json.dumps(save)))
+        assert any(all(choice[key] == value for key, value in destination.items())
+                   for choice in loaded["choices"])
         yield request
 
 

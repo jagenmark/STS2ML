@@ -55,6 +55,8 @@ if ($Schema11) {
     git -C $runtime apply (Join-Path $PSScriptRoot 'headless-knowledge-demon.patch')
     if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 combat selection fixes' }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Schema11Selection.cs') -Destination $hostSource
+    git -C $runtime apply (Join-Path $PSScriptRoot 'headless-rule-parity.patch')
+    if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 rule parity fixes' }
 }
 
 $lib = Join-Path $runtime 'lib'
@@ -89,5 +91,5 @@ Get-ChildItem -File $lib, "$runtime/localization_eng", "$runtime/localization_zh
     }
 $manifest = [ordered]@{ patch=$release.version; commit=$release.commit; files=$files }
 if ($Schema11) { $manifest['observation_schema'] = 11 }
-$manifest |
-    ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$runtime/runtime.json"
+$manifestJson = $manifest | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText("$runtime/runtime.json", $manifestJson.Replace("`r`n", "`n") + "`n")

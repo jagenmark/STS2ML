@@ -1,0 +1,748 @@
+diff --git a/src/Sts2Headless/RelicRewardFix.cs b/src/Sts2Headless/RelicRewardFix.cs
+new file mode 100644
+index 0000000..b19d896
+--- /dev/null
++++ b/src/Sts2Headless/RelicRewardFix.cs
+@@ -0,0 +1,36 @@
++using System.Reflection.Emit;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Models.Relics;
++using MegaCrit.Sts2.Core.TestSupport;
++
++namespace Sts2Headless;
++
++internal static class RelicRewardFix
++{
++    internal static void Install()
++    {
++        var harmony = new Harmony("sts2ml.headless.relic-rewards");
++        var transpiler = new HarmonyMethod(typeof(RelicRewardFix), nameof(UseRunRewardRng));
++        foreach (var relic in new[] { typeof(CallingBell), typeof(Cauldron) })
++            harmony.Patch(AccessTools.DeclaredMethod(relic, "GenerateRewards"), transpiler: transpiler);
++    }
++
++    private static IEnumerable<CodeInstruction> UseRunRewardRng(IEnumerable<CodeInstruction> instructions)
++    {
++        // Use the live reward branch while keeping TestMode active for screens and selectors.
++        var isTestMode = AccessTools.PropertyGetter(typeof(TestMode), nameof(TestMode.IsOn));
++        var count = 0;
++        foreach (var instruction in instructions)
++        {
++            if (instruction.Calls(isTestMode))
++            {
++                instruction.opcode = OpCodes.Ldc_I4_0;
++                instruction.operand = null;
++                count++;
++            }
++            yield return instruction;
++        }
++        if (count != 1)
++            throw new InvalidOperationException("Expected one TestMode check in the pinned relic reward generator");
++    }
++}
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index 3c5fc1d..460fcb5 100644
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -225,9 +225,10 @@ public partial class RunSimulator
+     private bool _combatTurnTimedOut;
+ 
+     // Pending rewards for card selection (populated after combat, before proceeding)
+-    private List<Reward>? _pendingRewards;
+-    private CardReward? _pendingCardReward;
+-    private bool _rewardsProcessed;
++    private readonly Queue<Reward> _pendingCardRewards = new();
++    private CombatRoom? _rewardedCombatRoom;
++    private static readonly AccessTools.FieldRef<SpecialCardReward, CardModel> SpecialRewardCard =
++        AccessTools.FieldRefAccess<SpecialCardReward, CardModel>("_card");
+     private int _goldBeforeCombat;
+     private int _lastKnownHp;
+     private readonly CancellationTokenSource _runShutdown = new();
+@@ -965,20 +966,19 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> DoMapSelect(Player player, Dictionary<string, object?>? args)
+     {
+-        if (args == null || !args.ContainsKey("col") || !args.ContainsKey("row"))
+-            return Error("select_map_node requires 'col' and 'row'");
++        if (args == null || !args.TryGetValue("col", out var x) || x is not int col ||
++            !args.TryGetValue("row", out var y) || y is not int row)
++            return Error("select_map_node requires integer 'col' and 'row'");
+         if (_pendingMapEntry != null)
+             return Error("A room entry is already in progress");
++        if (_runState!.CurrentRoom is not (null or MapRoom) || _pendingRoomAction != null ||
++            _pendingEventOptionTask != null || HasPendingSelection || _pendingCardRewards.Count != 0 ||
++            player.Creature.IsDead || RunManager.Instance.IsGameOver)
++            return Error("Map travel requires the map decision phase");
+ 
+-        // Reset tracking for new room
+-        _rewardsProcessed = false;
+-        _pendingCardReward = null;
+-        _pendingRewards = null;
+-        _lastKnownHp = player.Creature?.CurrentHp ?? 0;
+-
+-        var col = Convert.ToInt32(args["col"]);
+-        var row = Convert.ToInt32(args["row"]);
+-        var coord = new MapCoord((byte)col, (byte)row);
++        var coord = new MapCoord(col, row);
++        if (!TravelableMapPoints(_runState.Map).Any(point => point.coord == coord))
++            return Error($"Map coordinate ({col},{row}) is not travelable");
+ 
+         Log($"Moving to map coord ({col},{row})");
+ 
+@@ -986,7 +986,12 @@ public partial class RunSimulator
+         WaitForActionExecutor();
+         _syncCtx.Pump();
+ 
+-        return EnterRoomWithPrompts(player, () => RunManager.Instance.EnterMapCoord(coord));
++        return EnterRoomWithPrompts(player, async () =>
++        {
++            await RunManager.Instance.EnterMapCoord(coord);
++            _rewardedCombatRoom = null;
++            _lastKnownHp = player.Creature.CurrentHp;
++        });
+     }
+ 
+     private Dictionary<string, object?> EnterRoomWithPrompts(Player player, Func<Task> enter)
+@@ -1197,32 +1202,34 @@ public partial class RunSimulator
+             return DetectDecisionPoint();
+         }
+ 
+-        if (_pendingCardReward == null)
++        if (!_pendingCardRewards.TryPeek(out var reward))
+             return Error("No pending card reward");
+         if (args == null || !args.ContainsKey("card_index"))
+             return Error("select_card_reward requires 'card_index'");
+ 
+         var cardIndex = Convert.ToInt32(args["card_index"]);
+-        var cards = _pendingCardReward.Cards.ToList();
++        var cards = CardsForReward(reward).ToList();
+         if (cardIndex < 0 || cardIndex >= cards.Count)
+             return Error($"Invalid card index {cardIndex}, {cards.Count} cards available");
+ 
+         var card = cards[cardIndex];
+         Log($"Selected card reward: {card.GetType().Name}");
+ 
+-        // Add card to deck
+-        try
++        if (reward is SpecialCardReward)
+         {
+-            MegaCrit.Sts2.Core.Commands.CardPileCmd
+-                .Add(card, MegaCrit.Sts2.Core.Entities.Cards.PileType.Deck)
+-                .GetAwaiter().GetResult();
+-            _syncCtx.Pump();
+-            RunManager.Instance.RewardSynchronizer.SyncLocalObtainedCard(card);
++            if (!reward.SelectUnsynchronized().GetAwaiter().GetResult())
++                return Error("Special card reward could not be collected");
+         }
+-        catch (Exception ex) { Log($"Add card to deck: {ex.Message}"); }
++        else
++        {
++            var result = CardPileCmd.Add(card, PileType.Deck).GetAwaiter().GetResult();
++            if (!result.success)
++                return Error("Card reward could not be added to the deck");
++            RunManager.Instance.RewardSynchronizer.SyncLocalObtainedCard(result.cardAdded);
++        }
++        _syncCtx.Pump();
+ 
+-        _pendingCardReward = null;
+-        // Check if more rewards pending
++        _pendingCardRewards.Dequeue();
+         return DetectDecisionPoint();
+     }
+ 
+@@ -1237,12 +1244,14 @@ public partial class RunSimulator
+             WaitForActionExecutor();
+             return DetectDecisionPoint();
+         }
+-        if (_pendingCardReward != null)
+-        {
+-            Log("Skipping card reward");
+-            _pendingCardReward.OnSkipped();
+-            _pendingCardReward = null;
+-        }
++        if (!_pendingCardRewards.TryPeek(out var reward))
++            return Error("No pending card reward");
++        if (reward is CardReward { CanSkip: false })
++            return Error("This card reward cannot be skipped");
++
++        Log("Skipping card reward");
++        reward.OnSkipped();
++        _pendingCardRewards.Dequeue();
+         return DetectDecisionPoint();
+     }
+ 
+@@ -1581,56 +1590,18 @@ public partial class RunSimulator
+         return DetectDecisionPoint();
+     }
+ 
+-    /// <summary>
+-    /// Headless mode skips Godot transition callbacks that normally trigger between-act healing
+-    /// (AncientEventModel.BeforeEventStarted). Replicates the original sts2.dll formula:
+-    ///   healAmount = MaxHp - CurrentHp  (i.e. heal to full)
+-    ///   if Ascension >= 2: healAmount *= 0.8
+-    /// No-op if the engine already healed (missingHp &lt;= 0), so this is safe alongside any
+-    /// future engine path that does fire the callback.
+-    /// Adapted from PR #83 commit cf75bec by @tianyumyum.
+-    /// </summary>
+-    private void HealBetweenActs()
+-    {
+-        if (_runState == null) return;
+-        var player = _runState.Players[0];
+-        if (player.Creature == null) return;
+-
+-        var currentHp = player.Creature.CurrentHp;
+-        var maxHp = player.Creature.MaxHp;
+-        var missingHp = maxHp - currentHp;
+-        if (missingHp <= 0) return;
+-
+-        decimal healAmount = missingHp;
+-        if (RunManager.Instance.HasAscension((AscensionLevel)2))
+-            healAmount *= 0.8m;
+-
+-        var newHp = currentHp + (int)Math.Ceiling(healAmount);
+-        if (newHp > maxHp) newHp = maxHp;
+-        SetField(player.Creature, "_currentHp", newHp);
+-        Log($"Between-act heal: {currentHp} → {newHp} (missing={missingHp}, ascension2+={RunManager.Instance.HasAscension((AscensionLevel)2)})");
+-    }
+-
+     private Dictionary<string, object?> DoProceed(Player player)
+     {
+         Log("Proceeding");
++        if (PendingSelectionState(player) is { } pending)
++            return pending;
+ 
+         // Check if we need to move to next act (boss defeated)
+         var room = _runState?.CurrentRoom;
+         if (room is CombatRoom combatRoom && combatRoom.RoomType == RoomType.Boss)
+         {
+             if (combatRoom.IsPreFinished)
+-            {
+-                // Final act boss → victory (same rule as DetectPostCombatState, #81).
+-                if (_runState != null && _runState.CurrentActIndex >= 2)
+-                {
+-                    return FinalBossResult();
+-                }
+-                RunManager.Instance.EnterNextAct().GetAwaiter().GetResult();
+-                WaitForActionExecutor();
+-                HealBetweenActs();
+-                return DetectDecisionPoint();
+-            }
++                return DetectPostCombatState(player, combatRoom);
+             if (!CombatManager.Instance.IsInProgress)
+                 return Error("Boss combat ended without a completed room");
+         }
+@@ -1758,8 +1729,8 @@ public partial class RunSimulator
+         }
+ 
+         // Check if there's a pending card reward
+-        if (_pendingCardReward != null)
+-            return CardRewardState(player, _runState?.CurrentRoom as CombatRoom);
++        if (_pendingCardRewards.TryPeek(out var reward))
++            return CardRewardState(player, reward);
+ 
+         return null;
+     }
+@@ -1892,70 +1863,12 @@ public partial class RunSimulator
+             if (map == null)
+                 return Error("No map available");
+         }
+-        var currentCoord = _runState!.CurrentMapCoord;
+-
+-        List<Dictionary<string, object?>> choices;
+-        if (currentCoord.HasValue)
+-        {
+-            var currentPoint = map.GetPoint(currentCoord.Value);
+-            if (currentPoint == null)
+-            {
+-                Log($"GetPoint returned null for coord ({currentCoord.Value.col},{currentCoord.Value.row}), falling back to start");
+-                // Current coord is invalid (stale after forced room transition); treat as no position
+-                choices = new List<Dictionary<string, object?>>();
+-                var sp = map.StartingMapPoint;
+-                if (sp?.Children != null)
+-                {
+-                    foreach (var child in sp.Children)
+-                    {
+-                        choices.Add(new Dictionary<string, object?>
+-                        {
+-                            ["col"] = (int)child.coord.col,
+-                            ["row"] = (int)child.coord.row,
+-                            ["type"] = child.PointType.ToString(),
+-                        });
+-                    }
+-                }
+-            }
+-            else
+-            {
+-                choices = (currentPoint.Children ?? Enumerable.Empty<MapPoint>())
+-                    .Select(child => new Dictionary<string, object?>
+-                    {
+-                        ["col"] = (int)child.coord.col,
+-                        ["row"] = (int)child.coord.row,
+-                        ["type"] = child.PointType.ToString(),
+-                    })
+-                    .ToList();
+-            }
+-        }
+-        else
++        var choices = TravelableMapPoints(map).Select(point => new Dictionary<string, object?>
+         {
+-            // Starting point — pick from starting row
+-            var startPoint = map.StartingMapPoint;
+-            choices = new List<Dictionary<string, object?>>
+-            {
+-                new()
+-                {
+-                    ["col"] = (int)startPoint.coord.col,
+-                    ["row"] = (int)startPoint.coord.row,
+-                    ["type"] = startPoint.PointType.ToString(),
+-                }
+-            };
+-            // Add all children of start point as well since we can travel to them
+-            if (startPoint.Children != null)
+-            {
+-                foreach (var child in startPoint.Children)
+-                {
+-                    choices.Add(new Dictionary<string, object?>
+-                    {
+-                        ["col"] = (int)child.coord.col,
+-                        ["row"] = (int)child.coord.row,
+-                        ["type"] = child.PointType.ToString(),
+-                    });
+-                }
+-            }
+-        }
++            ["col"] = point.coord.col,
++            ["row"] = point.coord.row,
++            ["type"] = point.PointType.ToString(),
++        }).ToList();
+ 
+         return new Dictionary<string, object?>
+         {
+@@ -1970,6 +1883,25 @@ public partial class RunSimulator
+         };
+     }
+ 
++    // Match NMapScreen.RecalculateTravelability, using native relic/modifier travel rules.
++    private IEnumerable<MapPoint> TravelableMapPoints(ActMap map)
++    {
++        var run = _runState!;
++        IEnumerable<MapPoint> candidates;
++        if (run.CurrentMapCoord is not { } current)
++            candidates = [map.StartingMapPoint];
++        else if (current == map.BossMapPoint.coord && map.SecondBossMapPoint is { } second)
++            candidates = [second];
++        else if (current.row == map.GetRowCount() - 1)
++            candidates = [map.BossMapPoint];
++        else if (map.GetPoint(current) is { } point)
++            candidates = MapTravel.GetTravelablePointsFrom(run, point);
++        else
++            candidates = [map.StartingMapPoint];
++
++        return candidates.Where(point => !run.VisitedMapCoords.Contains(point.coord));
++    }
++
+     private Dictionary<string, object?> CombatPlayState(Player player)
+     {
+         var pcs = player.PlayerCombatState;
+@@ -2271,51 +2203,16 @@ public partial class RunSimulator
+         if (!combatRoom.IsPreFinished)
+             return Error($"Combat ended without a completed room: {combatRoom.RoomType}");
+ 
+-        // Generate rewards manually instead of using TestMode auto-accept
+-        if (_pendingRewards == null && !_rewardsProcessed)
++        // Generate once per combat. Some encounters leave rewards to their parent event.
++        if (_rewardedCombatRoom != combatRoom)
+         {
+-            _goldBeforeCombat = player.Gold;
+-            try
+-            {
+-                var rewardsSet = new RewardsSet(player).WithRewardsFromRoom(combatRoom);
+-                // build 23372702: GenerateWithoutOffering() now returns Task (void);
+-                // generated rewards live on rewardsSet.Rewards afterwards.
+-                rewardsSet.GenerateWithoutOffering().GetAwaiter().GetResult();
+-                var rewards = rewardsSet.Rewards;
+-                _syncCtx.Pump();
+-
+-                // Auto-collect gold and potions, but present card choices to agent
+-                var cardRewards = new List<CardReward>();
+-                foreach (var reward in rewards)
+-                {
+-                    if (reward is GoldReward || reward is MegaCrit.Sts2.Core.Rewards.RelicReward
+-                        || reward is MegaCrit.Sts2.Core.Rewards.PotionReward)
+-                    {
+-                        try { reward.SelectUnsynchronized().GetAwaiter().GetResult(); _syncCtx.Pump(); }
+-                        catch (Exception ex) { Log($"Auto-collect reward: {ex.Message}"); }
+-                    }
+-                    else if (reward is CardReward cr)
+-                    {
+-                        cardRewards.Add(cr);
+-                    }
+-                }
+-
+-                if (cardRewards.Count > 0)
+-                {
+-                    _pendingCardReward = cardRewards[0];
+-                    _pendingRewards = rewards;
+-                    return CardRewardState(player, combatRoom);
+-                }
+-
+-                _pendingRewards = null;
+-            }
+-            catch (Exception ex) { Log($"Generate rewards: {ex.Message}"); }
++            _rewardedCombatRoom = combatRoom;
++            if (combatRoom.Encounter.ShouldGiveRewards)
++                GenerateCombatRewards(player, combatRoom);
+         }
+ 
+-        // No more pending rewards — proceed
+-        _pendingCardReward = null;
+-        _pendingRewards = null;
+-        _rewardsProcessed = true;
++        if (_pendingCardRewards.TryPeek(out var reward))
++            return CardRewardState(player, reward);
+ 
+         // Boss → next act, OR final victory after the last act's boss (#81). Act index is
+         // 0-based and STS2 has 3 acts (0/1/2); killing the Act-3 (index 2) boss has no next
+@@ -2333,28 +2230,51 @@ public partial class RunSimulator
+                 RunManager.Instance.EnterNextAct().GetAwaiter().GetResult();
+                 _syncCtx.Pump();
+                 WaitForActionExecutor();
+-                HealBetweenActs();
+             }
+             catch (Exception ex) { Log($"EnterNextAct: {ex.Message}"); }
+             return DetectDecisionPoint();
+         }
+ 
+-        // Normal → go to map
++        if (combatRoom.ShouldResumeParentEventAfterCombat && _runState!.CurrentRoomCount > 1)
++            return EnterRoomWithPrompts(player, RunManager.Instance.ProceedFromTerminalRewardsScreenAsync);
++
+         ForceToMap();
+         return MapSelectState();
+     }
+ 
+-    private Dictionary<string, object?> CardRewardState(Player player, CombatRoom? combatRoom)
++    private void GenerateCombatRewards(Player player, CombatRoom room)
+     {
+-        if (_pendingCardReward == null)
+-            return DetectPostCombatState(player, combatRoom ?? (_runState?.CurrentRoom as CombatRoom)!);
++        _goldBeforeCombat = player.Gold;
++        var set = new RewardsSet(player).WithRewardsFromRoom(room);
++        set.GenerateWithoutOffering().GetAwaiter().GetResult();
++        _syncCtx.Pump();
++        foreach (var reward in set.Rewards)
++        {
++            if (reward is CardReward or SpecialCardReward)
++                _pendingCardRewards.Enqueue(reward);
++            else if (reward is GoldReward or RelicReward or PotionReward)
++            {
++                try { reward.SelectUnsynchronized().GetAwaiter().GetResult(); _syncCtx.Pump(); }
++                catch (Exception ex) { Log($"Auto-collect reward: {ex.Message}"); }
++            }
++        }
++    }
+ 
+-        var cards = _pendingCardReward.Cards.Select((c, i) =>
++    private static IEnumerable<CardModel> CardsForReward(Reward reward) => reward switch
++    {
++        CardReward cards => cards.Cards,
++        SpecialCardReward special => [SpecialRewardCard(special)],
++        _ => throw new ArgumentOutOfRangeException(nameof(reward))
++    };
++
++    private Dictionary<string, object?> CardRewardState(Player player, Reward reward)
++    {
++        var cards = CardsForReward(reward).Select((c, i) =>
+         {
+             var stats = new Dictionary<string, object?>();
+             try { foreach (var dv in c.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+             var crkws = c.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+-            return new Dictionary<string, object?>
++            var info = new Dictionary<string, object?>
+             {
+                 ["index"] = i,
+                 ["id"] = c.Id.ToString(),
+@@ -2367,6 +2287,12 @@ public partial class RunSimulator
+                 ["keywords"] = crkws?.Count > 0 ? crkws : null,
+                 ["after_upgrade"] = GetUpgradedInfo(c),
+             };
++            if (reward is SpecialCardReward)
++            {
++                info["upgraded"] = c.IsUpgraded;
++                AddPublicCardDetails(c, info);
++            }
++            return info;
+         }).ToList();
+ 
+         return new Dictionary<string, object?>
+@@ -2375,9 +2301,9 @@ public partial class RunSimulator
+             ["decision"] = "card_reward",
+             ["context"] = RunContext(),
+             ["cards"] = cards,
+-            ["can_skip"] = _pendingCardReward.CanSkip,
+-            ["gold_earned"] = _runState!.Players[0].Gold - _goldBeforeCombat,
+-            ["player"] = PlayerSummary(_runState!.Players[0]),
++            ["can_skip"] = reward is not CardReward { CanSkip: false },
++            ["gold_earned"] = player.Gold - _goldBeforeCombat,
++            ["player"] = PlayerSummary(player),
+         };
+     }
+ 
+@@ -3146,6 +3072,7 @@ public partial class RunSimulator
+         // moves (e.g. BygoneEffigy.WakeMove) NRE in headless and break the enemy turn.
+         PatchTalkCmd();
+         PresentationFix.Install();
++        RelicRewardFix.Install();
+         Schema11Selection.Install();
+ 
+         // Initialize localization system (needed for events, cards, etc.)
+@@ -3699,25 +3626,6 @@ public partial class RunSimulator
+             }
+             catch (Exception ex) { Console.Error.WriteLine($"[WARN] Bundle patch: {ex.Message}"); }
+ 
+-            // Patch Neutralize.OnPlay to avoid NullRef in DamageCmd.Attack().Execute()
+-            try
+-            {
+-                var neutralizeType = typeof(MegaCrit.Sts2.Core.Models.Cards.Neutralize);
+-                var neutralizeOnPlay = neutralizeType.GetMethod("OnPlay",
+-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+-                if (neutralizeOnPlay != null)
+-                {
+-                    var neutPrefix = typeof(LocPatches).GetMethod(nameof(LocPatches.NeutralizePrefix),
+-                        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+-                    if (neutPrefix != null)
+-                    {
+-                        harmony.Patch(neutralizeOnPlay, new HarmonyMethod(neutPrefix));
+-                        Console.Error.WriteLine("[INFO] Patched Neutralize.OnPlay");
+-                    }
+-                }
+-            }
+-            catch (Exception ex) { Console.Error.WriteLine($"[WARN] Neutralize patch: {ex.Message}"); }
+-
+             // Patch HasEntry to always return true
+             PatchMethod(harmony, typeof(LocTable), "HasEntry", nameof(LocPatches.HasEntryPrefix));
+ 
+@@ -3784,26 +3692,6 @@ public partial class RunSimulator
+         }
+ 
+ 
+-        /// <summary>Harmony prefix: replace Neutralize.OnPlay with safe damage+weak.</summary>
+-        public static bool NeutralizePrefix(CardModel __instance, ref Task __result,
+-            PlayerChoiceContext choiceContext, CardPlay cardPlay)
+-        {
+-            if (cardPlay.Target == null) { __result = Task.CompletedTask; return false; }
+-            __result = NeutralizeSafe(__instance, choiceContext, cardPlay);
+-            return false;
+-        }
+-
+-        private static async Task NeutralizeSafe(CardModel card, PlayerChoiceContext ctx, CardPlay play)
+-        {
+-            try
+-            {
+-                await CreatureCmd.Damage(ctx, play.Target!, card.DynamicVars.Damage, card, play);
+-                await PowerCmd.Apply<WeakPower>(ctx, play.Target!, card.DynamicVars["WeakPower"].BaseValue,
+-                    card.Owner.Creature, card, false);
+-            }
+-            catch (Exception ex) { Console.Error.WriteLine($"[WARN] Neutralize safe: {ex.Message}"); }
+-        }
+-
+         public static bool HasEntryPrefix(ref bool __result)
+         {
+             __result = true;
+@@ -3988,8 +3876,8 @@ public partial class RunSimulator
+         _pendingBundleTcs?.TrySetCanceled(_runShutdown.Token);
+         _pendingBundleTcs = null;
+         _pendingBundles = null;
+-        _pendingCardReward = null;
+-        _pendingRewards = null;
++        _pendingCardRewards.Clear();
++        _rewardedCombatRoom = null;
+ 
+         _headlessSelectorScope?.Dispose();
+         _headlessSelectorScope = null;
+diff --git a/tests/EngineProbe/EngineProbe.csproj b/tests/EngineProbe/EngineProbe.csproj
+index e23a307..22d0ce9 100644
+--- a/tests/EngineProbe/EngineProbe.csproj
++++ b/tests/EngineProbe/EngineProbe.csproj
+@@ -7,6 +7,10 @@
+     <RollForward>LatestMajor</RollForward>
+   </PropertyGroup>
+   <ItemGroup>
++    <Reference Include="sts2">
++      <HintPath>../../lib/sts2.dll</HintPath>
++      <Private>false</Private>
++    </Reference>
+     <Reference Include="0Harmony">
+       <HintPath>../../lib/0Harmony.dll</HintPath>
+     </Reference>
+diff --git a/tests/EngineProbe/Program.cs b/tests/EngineProbe/Program.cs
+index a789532..f1f06d3 100644
+--- a/tests/EngineProbe/Program.cs
++++ b/tests/EngineProbe/Program.cs
+@@ -43,13 +43,17 @@ internal static class Program
+         JsonElement Action(string action, object? arguments = null) =>
+             Command(new { cmd = "action", action, args = arguments ?? new { } });
+ 
+-        if (args[1] == "knowledge-demon")
++        var scenario = args[1];
++        if (scenario == "knowledge-demon" || scenario.StartsWith("parity-", StringComparison.Ordinal))
+         {
+             Require(configuration == "Release" &&
+                 adapter.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration == "Release" &&
+                 adapter.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == false,
+                 "The regression must load an optimized Release host.");
+-            RunKnowledgeDemon(Command, Action);
++            if (scenario == "knowledge-demon")
++                RunKnowledgeDemon(Command, Action);
++            else
++                RuleParityProbe.Run(scenario, Command, Action);
+             return;
+         }
+ 
+diff --git a/tests/EngineProbe/RuleParityProbe.cs b/tests/EngineProbe/RuleParityProbe.cs
+new file mode 100644
+index 0000000..085f436
+--- /dev/null
++++ b/tests/EngineProbe/RuleParityProbe.cs
+@@ -0,0 +1,141 @@
++using System.Runtime.CompilerServices;
++using System.Text.Json;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Commands;
++using MegaCrit.Sts2.Core.Entities.Relics;
++using MegaCrit.Sts2.Core.Factories;
++using MegaCrit.Sts2.Core.Map;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Models.Relics;
++using MegaCrit.Sts2.Core.Random;
++using MegaCrit.Sts2.Core.Runs;
++using MegaCrit.Sts2.Core.Saves.Runs;
++using MegaCrit.Sts2.Core.TestSupport;
++
++internal static class RuleParityProbe
++{
++    // Load native game types only after the probe has installed the Release host resolver.
++    [MethodImpl(MethodImplOptions.NoInlining)]
++    internal static void Run(string scenario, Func<object, JsonElement> command,
++        Func<string, object?, JsonElement> action)
++    {
++        Expect(command(new { cmd = "start_run", character = "Silent", ascension = 10, seed = scenario }),
++            "event_choice");
++        var run = RunManager.Instance.DebugOnlyGetState()!;
++        object receipt = scenario switch
++        {
++            "parity-act1" => CheckActTransition(run, 0, "VANTOM_BOSS", command, action),
++            "parity-act2" => CheckActTransition(run, 1, "KAISER_CRAB_BOSS", command, action),
++            "parity-calling-bell" => CheckCallingBell(run),
++            "parity-cauldron" => CheckCauldron(run),
++            _ => throw new ArgumentException($"Unknown parity scenario {scenario}"),
++        };
++        Console.WriteLine(JsonSerializer.Serialize(receipt));
++    }
++
++    private static object CheckActTransition(RunState run, int act, string boss,
++        Func<object, JsonElement> command, Func<string, object?, JsonElement> action)
++    {
++        if (act == 1)
++        {
++            RunManager.Instance.EnterAct(act, doTransition: false).GetAwaiter().GetResult();
++            Expect(action("select_map_node", Args(run.Map.StartingMapPoint.coord)), "event_choice");
++        }
++        Expect(action("leave_room", null), "map_select");
++        command(new { cmd = "set_player", hp = 19, max_hp = 95,
++            deck = Enumerable.Repeat("HYPERBEAM", 5).ToArray() });
++        var combat = command(new { cmd = "enter_room", type = "monster", encounter = boss });
++        Expect(combat, "combat_play");
++        // Isolate the transition by putting each boss creature in lethal range.
++        foreach (var enemy in CombatManager.Instance.DebugOnlyGetState()!.Enemies)
++            enemy.SetCurrentHpInternal(1);
++        var card = combat.GetProperty("hand")[0].GetProperty("index").GetInt32();
++        var reward = action("play_card", new { card_index = card });
++        Expect(reward, "card_reward");
++        var map = action("skip_card_reward", null);
++        Expect(map, "map_select");
++        Require(run.CurrentActIndex == act + 1, "The boss clear did not advance to the next act.");
++        Require(run.Players[0].Creature.CurrentHp == 19, "HP changed before entering Ancient.");
++
++        var start = run.Map.StartingMapPoint;
++        var choices = map.GetProperty("choices");
++        Require(choices.GetArrayLength() == 1 && choices[0].GetProperty("type").GetString() == "Ancient" &&
++            choices[0].GetProperty("col").GetInt32() == start.coord.col &&
++            choices[0].GetProperty("row").GetInt32() == start.coord.row, "Expected only the Ancient start node.");
++        var child = start.Children.First().coord;
++        ExpectError(action("select_map_node", Args(child)), "not travelable");
++        ExpectError(action("select_map_node", new { col = true, row = start.coord.row }), "requires integer");
++        ExpectError(action("select_map_node", new { col = start.coord.col + 256, row = start.coord.row }),
++            "not travelable");
++        Require(run.CurrentMapCoord == null, "Rejected travel changed the map position.");
++
++        var ancient = action("select_map_node", Args(start.coord));
++        Expect(ancient, "event_choice");
++        Require(run.Players[0].Creature.CurrentHp == 79, "Ancient must heal 19/95 to 79/95 at A10.");
++        ExpectError(action("select_map_node", Args(child)), "map decision phase");
++        var next = action("leave_room", null);
++        Expect(next, "map_select");
++        ExpectError(action("select_map_node", Args(start.coord)), "not travelable");
++        Require(run.CurrentMapCoord == start.coord && run.Players[0].Creature.CurrentHp == 79,
++            "Repeated or invalid travel changed HP or the map position.");
++        return new { act = act + 2, hpBeforeAncient = 19, hpAfterAncient = 79 };
++    }
++
++    private static object CheckCallingBell(RunState run)
++    {
++        var player = run.Players[0];
++        RelicModel[] expected = [ModelDb.Relic<BronzeScales>(), ModelDb.Relic<PenNib>(), ModelDb.Relic<CaptainsWheel>()];
++        var bag = new SerializableRelicGrabBag();
++        foreach (var relic in expected)
++            bag.RelicIdLists[relic.Rarity] = [relic.Id];
++        player.RelicGrabBag.LoadFromSerializable(bag);
++        var previousRelics = player.Relics.Count;
++        RelicCmd.Obtain<CallingBell>(player).GetAwaiter().GetResult();
++        var rewards = player.Relics.Skip(previousRelics).Where(relic => relic is not CallingBell).ToArray();
++        Require(rewards.Select(relic => relic.Id).SequenceEqual(expected.Select(relic => relic.Id)),
++            "Calling Bell did not draw one relic from each seeded rarity.");
++        Require(expected.All(relic => !player.RelicGrabBag.Contains(relic)),
++            "Calling Bell did not consume the relic grab bag entries.");
++        Require(player.Deck.Cards.Count(card => card.Id.Entry == "CURSE_OF_THE_BELL") == 1 && TestMode.IsOn,
++            "Calling Bell lost its curse or switched off headless TestMode.");
++        return new { rewards = rewards.Select(relic => relic.Id.Entry) };
++    }
++
++    private static object CheckCauldron(RunState run)
++    {
++        var player = run.Players[0];
++        var rng = new Rng(player.PlayerRng.Rewards.ToSerializable());
++        var expected = Enumerable.Range(0, 5)
++            .Select(_ => PotionFactory.CreateRandomPotionOutOfCombat(player, rng).Id).ToArray();
++        var history = run.CurrentMapPointHistoryEntry!.GetEntry(player.NetId).PotionChoices;
++        var previousChoices = history.Count;
++        var slots = player.MaxPotionCount;
++
++        RelicCmd.Obtain<Cauldron>(player).GetAwaiter().GetResult();
++        var choices = history.Skip(previousChoices).ToArray();
++        Require(choices.Select(choice => choice.choice).SequenceEqual(expected),
++            "Cauldron did not generate five potions from the player's reward RNG.");
++        Require(player.PlayerRng.Rewards.ToSerializable().counter == rng.ToSerializable().counter,
++            "Cauldron did not advance the reward RNG as expected.");
++        Require(slots < 5 && choices.Count(choice => choice.wasPicked) == slots &&
++            player.Potions.Select(potion => potion.Id).SequenceEqual(expected.Take(slots)) && TestMode.IsOn,
++            "Cauldron did not respect potion slots or headless TestMode.");
++        return new { rewards = choices.Select(choice => choice.choice.Entry), collected = slots };
++    }
++
++    private static object Args(MapCoord coord) => new { coord.col, coord.row };
++
++    private static void Expect(JsonElement state, string decision) =>
++        Require(state.TryGetProperty("decision", out var value) && value.GetString() == decision,
++            $"Expected {decision}, got {state}");
++
++    private static void ExpectError(JsonElement state, string message) =>
++        Require(state.GetProperty("type").GetString() == "error" &&
++            state.GetProperty("message").GetString()!.Contains(message, StringComparison.Ordinal), state.ToString());
++
++    private static void Require(bool condition, string message)
++    {
++        if (!condition)
++            throw new InvalidOperationException(message);
++    }
++}
