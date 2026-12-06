@@ -9,7 +9,7 @@ from sts2rl.target import GAME_VERSION
 
 
 def script():
-    path = Path(__file__).resolve().parents[1] / "scripts/train-workstation.py"
+    path = Path(__file__).resolve().parents[1] / "scripts/legacy/train-workstation.py"
     spec = importlib.util.spec_from_file_location("workstation", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

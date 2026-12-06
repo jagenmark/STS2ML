@@ -6,7 +6,7 @@ import pytest
 
 
 def test_failed_micro_fit_is_recorded_and_cannot_look_like_running_training(tmp_path, monkeypatch):
-    module = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/train-micro.py"))
+    module = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/legacy/train-micro.py"))
     def collected(index, *args):
         return {"index": index, "status": "complete", "decisions": 2}
     module["main"].__globals__["collect_episode"] = collected

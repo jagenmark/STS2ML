@@ -1,6 +1,0 @@
-test_saved_host_observations_match_original_encoder (__main__.ObservationTests.test_saved_host_observations_match_original_encoder) ... ok
-
-----------------------------------------------------------------------
-Ran 1 test in 0.088s
-
-OK

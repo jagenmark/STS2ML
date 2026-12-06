@@ -19,7 +19,7 @@ The active pipeline trains a **Schema 11** (`4` layers × `256` width × `8` hea
 
 ### Active training configuration & reward weights
 
-Current main-run flags (see [`docs/windows-workstation.md`](docs/windows-workstation.md) for resuming and `--half-speed` pacing):
+For the live single source of truth on current main-run flags, active runtime, DLL, and reward weights, see [`AGENTS.md`](AGENTS.md) (and [`docs/windows-workstation.md`](docs/windows-workstation.md) for resuming and `--half-speed` pacing):
 
 - **Optimizer & schedule:** FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`), `--lr 0.000025`, 2 PPO epochs, minibatch `256` (24 Adam steps/generation), EMA shadow weights (`decay = 0.999`) saved alongside raw behavior weights.
 - **Act & replay mix:** `--act-list seeded`, encounter replay disabled (`--replay-fraction 0.0`), mortality-weighted F1 seed replay enabled (`--seed-replay-fraction 0.10 --seed-replay-min-act 2 --seed-replay-max-uses 1 --seed-replay-window 8192 --seed-replay-min-visits 8`).
@@ -73,6 +73,7 @@ Training telemetry is monitored by the sibling loopback web server in `../sts2no
 
 ## Documentation map
 
+- [`AGENTS.md`](AGENTS.md) — Live single source of truth for the active main run (flags, runtime, DLL, reward weights, test commands, and safety/maintenance rules).
 - [`docs/architecture.md`](docs/architecture.md) — End-to-end architecture of the active Schema 11 online PPO stack, C# host, native actor, ROCm learner, parity checks, seed replay, EMA eval, and `sts2notes` integration.
 - [`docs/windows-workstation.md`](docs/windows-workstation.md) — Windows RX 9070 XT environment setup, ROCm profile, `--half-speed` supervision, and workstation history.
 - [`experiments/silent_online/public_ppo/README.md`](experiments/silent_online/public_ppo/README.md) — Detailed historical notes on the Schema 7 → 8 → 9 → 10 public observation evolution and throughput benchmarks.
@@ -81,12 +82,12 @@ Training telemetry is monitored by the sibling loopback web server in `../sts2no
 
 Before moving to whole-run online PPO in `experiments/silent_online/public_ppo/`, STS2ML went through two earlier research tracks that remain in the repository for reference and reproducibility:
 
-1. **Offline card-reward imitation & Act 1 micro distillation (`src/sts2rl/`, `scripts/`, `docs/`):**
-   - Spire Codex replay importer, offline behavioral cloning (`sts2rl` CLI), and early Act 1 Monte Carlo / DAgger micro-training (`src/sts2rl/micro.py`, `act1.py`, `act1_evaluation.py`, `aggregation.py`, `teacher.py`, `search.py`, `adapters/divine.py`, `adapters/spire_codex.py`).
-   - Historical write-ups live in `docs/data.md`, `docs/micro-training.md`, `docs/act1-training.md`, `docs/headless-options.md`, `docs/game-integration.md`, `docs/divine-beta-assessment.md`, `docs/public-data-audit.md`, and `docs/verification.md`.
+1. **Offline card-reward imitation & Act 1 micro distillation (`src/sts2rl/`, `scripts/legacy/`, `docs/archive/`):**
+   - Spire Codex replay importer, offline behavioral cloning (`sts2rl` CLI), and early Act 1 Monte Carlo / DAgger micro-training (`src/sts2rl/micro.py`, `act1.py`, `act1_evaluation.py`, `aggregation.py`, `teacher.py`, `search.py`, `adapters/divine.py`, `adapters/spire_codex.py`). Active C# host patches (`scripts/headless/*`, `scripts/headless-*.patch`) and `scripts/estimate-silent-causal.py` remain at the top level of `scripts/`.
+   - Historical write-ups live in [`docs/archive/`](docs/archive/): [`data.md`](docs/archive/data.md), [`micro-training.md`](docs/archive/micro-training.md), [`act1-training.md`](docs/archive/act1-training.md), [`headless-options.md`](docs/archive/headless-options.md), [`game-integration.md`](docs/archive/game-integration.md), [`divine-beta-assessment.md`](docs/archive/divine-beta-assessment.md), [`public-data-audit.md`](docs/archive/public-data-audit.md), and [`verification.md`](docs/archive/verification.md).
 2. **Certified v92 tactical combat search & turn planning (`combat_search_v2` / `turn_planning`):**
-   - An earlier search-based tactical solver and turn planner (preserved in the certified v92 archive under `artifacts/csv44dev-v92-certification/` and unpacked on demand by `experiments/silent_online/public_ppo/certified.py`, which still supplies the digest-pinned `sts2rl.native` bridge and `MacroMemory` / `root_signals` projections).
-   - Exploratory overnight/ablation scripts in `experiments/silent_online/` (outside `public_ppo/`) belong to earlier Schema 7–9 and BC/HL-Gauss experiments rather than the active Schema 11 loop.
+   - An earlier search-based tactical solver and turn planner (tagged `archive/combat-search-v2-v92` at `9fa35b1`, preserved in `artifacts/csv44dev-v92-certification/`, and unpacked on demand by `experiments/silent_online/public_ppo/certified.py`, which still supplies the digest-pinned `sts2rl.native` bridge and `MacroMemory` / `root_signals` projections).
+   - Early exploratory Schema 7–9 / BC / HL-Gauss scripts formerly in `experiments/silent_online/` have been archived outside the repository under `../STS2ML-archive/silent_online_early/`.
 
 ## License & notice
 
