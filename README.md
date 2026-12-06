@@ -76,6 +76,7 @@ Training telemetry is monitored by the sibling loopback web server in `../sts2no
 - [`AGENTS.md`](AGENTS.md) — Live single source of truth for the active main run (flags, runtime, DLL, reward weights, test commands, and safety/maintenance rules).
 - [`docs/architecture.md`](docs/architecture.md) — End-to-end architecture of the active Schema 11 online PPO stack, C# host, native actor, ROCm learner, parity checks, seed replay, EMA eval, and `sts2notes` integration.
 - [`docs/windows-workstation.md`](docs/windows-workstation.md) — Windows RX 9070 XT environment setup, ROCm profile, `--half-speed` supervision, and workstation history.
+- [`docs/ideas.md`](docs/ideas.md) — Future ideas & backlog (PIMC, auxiliary heads, larger models, HL-Gauss, and previously ruled-out optimizations).
 - [`experiments/silent_online/public_ppo/README.md`](experiments/silent_online/public_ppo/README.md) — Detailed historical notes on the Schema 7 → 8 → 9 → 10 public observation evolution and throughput benchmarks.
 
 ## Earlier tracks & legacy code
