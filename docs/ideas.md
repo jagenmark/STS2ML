@@ -40,7 +40,6 @@
   - *Trigger:* Only if Act 3 bosses stall despite high Act 2 clear + `seed_replay`.
 
 ### D. Repository & Hygiene
-- **Branch cleanup:** Fast-forward or merge `codex/windows-training` into local `main` during a planned eval pause (no impact on checkpoints or disk state).
 - **C# host rule parity (Astra Max audit, Paket 2 complete).** The Release host covers treasure reward order, Slippery Bridge, Lasting Candy, Winged Boots, Miniature Tent, shop potion pricing, modified star costs, potion targeting and locks, and card selection and rest-site validation.
 - **Remaining audit follow-up.** Fake Merchant integration, Driftwood, and Pael's Wing.
 
