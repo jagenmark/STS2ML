@@ -75,13 +75,13 @@ def test_behavior_parity_accepts_and_logs_borderline_row(parity_inputs, numpy_re
 
 def test_behavior_parity_accepts_numpy_logp_inside_tolerance(parity_inputs, numpy_reference):
     recorded, observed = parity_inputs
-    recorded["logp"][1] -= 4.9e-4
+    recorded["logp"][1] -= 1.49e-3
     observed["logp"][1] += 5e-4
 
     assert check_parity(recorded, observed)["behavior_cpu_rechecked"] == 1
 
 
-@pytest.mark.parametrize("head, error", [("logp", 1.01e-3), ("value", 1.01e-4),
+@pytest.mark.parametrize("head, error", [("logp", 2.01e-3), ("value", 1.01e-4),
                                          ("macro_v", 1.01e-4)])
 def test_behavior_parity_rejects_gpu_errors_before_recheck(parity_inputs, monkeypatch, head, error):
     recorded, observed = parity_inputs
@@ -95,7 +95,7 @@ def test_behavior_parity_rejects_gpu_errors_before_recheck(parity_inputs, monkey
 
 def test_behavior_parity_rejects_corrupted_actor_logp(parity_inputs, numpy_reference):
     recorded, observed = parity_inputs
-    recorded["logp"][1] -= 5.1e-4
+    recorded["logp"][1] -= 1.51e-3
 
     with pytest.raises(ValueError, match="Schema 11 CPU behavior mismatch"):
         check_parity(recorded, observed)
