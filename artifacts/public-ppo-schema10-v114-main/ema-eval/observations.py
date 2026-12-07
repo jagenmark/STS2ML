@@ -66,6 +66,7 @@ class EpisodeTrace:
         self.purchases = []
         self.removed = []
         self.removal_choices = []
+        self.removable_curses = {}
         self.leaves = 0
         self.remove_requests = 0
 
@@ -113,7 +114,15 @@ class EpisodeTrace:
             self.cards[key] = rank, source, payload
 
     def observe_card_state(self, state, board):
-        self.observe_cards(board["player"]["deck"], "deck")
+        deck = board["player"]["deck"]
+        self.observe_cards(deck, "deck")
+        for card in deck:
+            if (card.get("type") or "").lower() != "curse":
+                continue
+            keywords = {str(word).lower() for word in (card.get("keywords") or ())}
+            if "eternal" in keywords or card.get("is_removable") is False:
+                continue
+            self.removable_curses.setdefault((card["id"], int(card.get("upgrades") or 0)), item_name(card))
         phase = state["decision"]
         if phase == "card_reward":
             self.observe_cards(state["cards"], "reward")
@@ -424,9 +433,10 @@ def summarize_shop(traces):
 
 def summarize_removals(traces):
     cards = {}
+    curse_runs = Counter()
     opportunities = curse_offered = curse_picked = runs_with_removable_curse = 0
     for trace in traces:
-        run_offered_curse = False
+        run_curses = set(trace.removable_curses)
         for choice in trace.removal_choices:
             maximum = choice["max_select"]
             offered = Counter()
@@ -443,20 +453,35 @@ def summarize_removals(traces):
                 offered[key] += 1
                 can_remove_curse |= card["is_curse"]
                 removed_curse |= card["is_curse"] and card["picked"]
+                if card["is_curse"]:
+                    run_curses.add(key)
             for key, copies in offered.items():
                 cards[key]["offered"] += min(copies, maximum)
             opportunities += bool(maximum and offered)
             curse_offered += bool(maximum and can_remove_curse)
             curse_picked += removed_curse
-            run_offered_curse |= bool(maximum and can_remove_curse)
-        runs_with_removable_curse += run_offered_curse
+        for key, name in trace.removable_curses.items():
+            level = key[1]
+            suffix = "+" if level == 1 else f"+{level}" if level else ""
+            total = cards.setdefault(key, dict(
+                id=key[0], name=name + suffix, upgrades=level, is_curse=True, picked=0, offered=0,
+            ))
+            total["is_curse"] = True
+        for key in run_curses:
+            curse_runs[key] += 1
+        runs_with_removable_curse += bool(run_curses)
 
     rows = sorted((card for card in cards.values() if card["offered"]),
                   key=lambda card: (-card["picked"], card["id"], card["upgrades"]))
     for card in rows:
         card["remove_rate_pct"] = percentage(card["picked"], card["offered"])
+    curse_cards = []
+    for key, card in sorted(cards.items(), key=lambda item: (-item[1]["picked"], -curse_runs[item[0]], item[0])):
+        if card["is_curse"]:
+            entry = dict(card, remove_rate_pct=percentage(card["picked"], card["offered"]))
+            curse_cards.append(entry)
     curses = dict(runs_with_removable_curse=runs_with_removable_curse,
-                  cards=[card for card in rows if card["is_curse"]],
+                  cards=curse_cards,
                   picked=curse_picked, offered=curse_offered, opportunities=opportunities,
                   remove_rate_pct=percentage(curse_picked, curse_offered),
                   all_remove_rate_pct=percentage(curse_picked, opportunities))

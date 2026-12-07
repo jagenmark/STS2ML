@@ -92,10 +92,11 @@ class CreditTests(unittest.TestCase):
             [-1, -np.sqrt(1.5), 1, 0, np.sqrt(1.5)], atol=1e-7,
         )
         np.testing.assert_array_equal(standardize(np.ones(5), combat), np.zeros(5))
+        map_select = np.array([False, True, False, False, False])
         entropy = torch.arange(5, dtype=torch.float32, requires_grad=True)
-        penalty = -(torch.from_numpy(entropy_weights(combat)) * entropy).mean()
+        penalty = -(torch.from_numpy(entropy_weights(combat, map_select)) * entropy).mean()
         penalty.backward()
-        torch.testing.assert_close(entropy.grad, -torch.tensor([0.01, 0.05, 0.01, 0.05, 0.05]) / 5)
+        torch.testing.assert_close(entropy.grad, -torch.tensor([0.01, 0.05, 0.01, 0.02, 0.02]) / 5)
 
 
 class FormatTests(unittest.TestCase):
