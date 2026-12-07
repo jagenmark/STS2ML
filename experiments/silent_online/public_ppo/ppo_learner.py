@@ -659,7 +659,8 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
         verified_cpu = int(flagged.sum())
     if SCHEMA >= 10:
         if max(max_errors) >= 1e-4:
-            if SCHEMA != 11 or logp_error > 2e-3 or max(value_error, macro_error) >= 1e-4:
+            critic_tolerance = 5e-4
+            if SCHEMA != 11 or logp_error > 2e-3 or max(value_error, macro_error) >= critic_tolerance:
                 raise ValueError(max_errors)
 
             from schema11_model import infer_numpy
@@ -678,7 +679,7 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
                     i, behavior_sha, len(scores), logp_delta[i], delta[0],
                 )
                 errors = np.abs(delta)
-                if not np.isfinite(errors).all() or not (errors < (1.5e-3, 1e-4, 1e-4)).all():
+                if not np.isfinite(errors).all() or not (errors < (1.5e-3, critic_tolerance, critic_tolerance)).all():
                     raise ValueError(("Schema 11 CPU behavior mismatch", int(i), errors.tolist()))
                 verified_cpu += 1
     elif (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:

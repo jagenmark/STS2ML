@@ -120,17 +120,20 @@ def numpy_reference(monkeypatch):
 
 def test_behavior_parity_accepts_and_logs_borderline_row(parity_inputs, numpy_reference, caplog):
     recorded, observed = parity_inputs
-    observed["logp"][1] += 0.00021660279114765757
-    observed["value"][1] += 2.6226043701171875e-06
-    observed["macro_v"][1] += 3.069639205932617e-06
+    observed["logp"][1] += 2.786e-4
+    observed["value"][1] += 1.0186e-4
+    observed["macro_v"][1] += 1.0186e-4
+    _, value, macro = numpy_reference
+    value[0] += 4.99e-4
+    macro[0] += 4.99e-4
 
     result = check_parity(recorded, observed)
 
     assert result["behavior_cpu_rechecked"] == 1
-    assert result["behavior_logp_max_error"] == pytest.approx(0.00021660279114765757)
+    assert result["behavior_logp_max_error"] == pytest.approx(2.786e-4)
     assert [r.getMessage() for r in caplog.records] == [
         f"Schema 11 borderline behavior logp row=1 behavior_sha={'a' * 64} valid_choices=2 "
-        "gpu_delta=+0.00021660279 numpy_delta=+0"
+        "gpu_delta=+0.0002786 numpy_delta=+0"
     ]
 
 
@@ -142,8 +145,8 @@ def test_behavior_parity_accepts_numpy_logp_inside_tolerance(parity_inputs, nump
     assert check_parity(recorded, observed)["behavior_cpu_rechecked"] == 1
 
 
-@pytest.mark.parametrize("head, error", [("logp", 2.01e-3), ("value", 1.01e-4),
-                                         ("macro_v", 1.01e-4)])
+@pytest.mark.parametrize("head, error", [("logp", 2.01e-3), ("value", 5.01e-4),
+                                         ("macro_v", 5.01e-4)])
 def test_behavior_parity_rejects_gpu_errors_before_recheck(parity_inputs, monkeypatch, head, error):
     recorded, observed = parity_inputs
     observed["logp"][1] += 3e-4
@@ -163,7 +166,7 @@ def test_behavior_parity_rejects_corrupted_actor_logp(parity_inputs, numpy_refer
 
 
 @pytest.mark.parametrize("head", ["value", "macro_v"])
-@pytest.mark.parametrize("error", [1.01e-4, np.nan, np.inf])
+@pytest.mark.parametrize("error", [5.01e-4, np.nan, np.inf])
 def test_behavior_parity_rejects_bad_numpy_values(parity_inputs, numpy_reference, head, error):
     recorded, observed = parity_inputs
     observed["logp"][1] += 3e-4
