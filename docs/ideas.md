@@ -36,8 +36,9 @@
 - **Distributional Critic (`HL-Gauss` / `C51`) & PopArt normalization:**
   - Intentionally deferred while winrate is low and scalar MSE is well-calibrated.
   - *Trigger:* Revisit when A10 winrate reaches **~15–40 %** and macro returns become strongly bimodal (Act 2 death vs `+5.0` win) or if `macro_continuation_mse` degrades.
-- **Act 3 seed replay and lower learning rate (active trial since 2026-12-07):**
+- **Act 3 seed replay and learning rate (2026-12-07):**
   - Raised `--seed-replay-min-act` from `2` to `3` and halved the learning rate from `2.5e-5` to `1.25e-5` after progress on the first Act 3 boss stalled.
+  - Restored `--lr 0.000025` with `--seed-replay-min-act 3` to adapt faster to the first Act 3 boss reward, the new card upgrade and X-cost observations, and the split macro entropy coefficients.
 - **Save-backed Act 3 boss PER.** Reserve for targeted boss training if Act 3 bosses stall despite high Act 2 clear and `seed_replay`. Write a map save before entering the boss room with `write_continue_save` and restore with `load_save` (plus room prefix when resuming mid-combat) in ~45–60 ms. Target under 1% of total wall time.
 
 ### D. Repository & Hygiene

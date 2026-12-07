@@ -61,6 +61,7 @@ class Episode:
         self.act1_name = None
         self.bosses = set()
         self.act3_boss1_paid = False
+        self.act3_boss1_pending = False
         self.steps = 0
         self.won = False
 
@@ -79,9 +80,10 @@ class Episode:
         self.act = act
         if room == "Boss" and game.phase == "combat_play":
             self.bosses.add((act, self.floors[act - 1]))
-        if act == 3 and not self.act3_boss1_paid and game.act3_boss1_cleared:
+        if act == 3 and not self.act3_boss1_paid and (self.act3_boss1_pending or game.act3_boss1_cleared):
             boss_units += ACT3_FIRST_BOSS_REWARD_UNITS
             self.act3_boss1_paid = True
+            self.act3_boss1_pending = False
         terminal = game.phase == "game_over"
         if terminal and (abandoned or type(victory) is not bool):
             raise ValueError("Unverified terminal")
@@ -93,12 +95,12 @@ class Episode:
     def restore_boss_credit(self, snapshot, game):
         if "act3_boss1_paid" in snapshot:
             self.act3_boss1_paid = snapshot["act3_boss1_paid"]
+            self.act3_boss1_pending = snapshot.get("act3_boss1_pending", False)
         else:
-            # Old lanes paid on entering boss two. The winning action has also
-            # already passed if a legacy lane resumes on the post-boss screen.
-            self.act3_boss1_paid = (
-                sum(act == 3 for act, _ in self.bosses) >= 2 or game.act3_boss1_cleared
-            )
+            # Legacy lanes paid on entering boss two. Keep any earlier clear
+            # until the next rollout step, even if its observation drops the signal.
+            self.act3_boss1_paid = sum(act == 3 for act, _ in self.bosses) >= 2
+            self.act3_boss1_pending = not self.act3_boss1_paid and game.act3_boss1_cleared
 
     def receipt(self, status):
         result = dict(

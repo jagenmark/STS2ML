@@ -21,6 +21,7 @@ certified_host = Path(manifest["native_host"])
 
 root = next(p.parent for p in certified_host.parents if p.name == "artifacts")
 PATCH_ASSEMBLY = "0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4"
+ACT3_BOSS1_CLEARED = "act3_boss1_cleared"
 if PATCH_RUNTIME:
     if numeric.SCHEMA < 10:
         raise ValueError("The v0.114.0 runtime requires schema 10 or later")
@@ -39,6 +40,14 @@ if (
     != "5a8543e3fae4dd4b96f9775504ebf71a2402adbe5bd7994d160b8128619ad3ce"
 ):
     raise RuntimeError("This adapter requires the digest-pinned November native bridge")
+
+
+def require_act3_boss1_signal(host_path):
+    # Older hosts share the same handshake version. The observation key is a
+    # UTF-16LE string literal in the managed host assembly that emits it.
+    if ACT3_BOSS1_CLEARED.encode("utf-16-le") not in host_path.read_bytes():
+        raise ValueError(f"Headless host {host_path} lacks the Act 3 boss #1 victory signal "
+                         f"({ACT3_BOSS1_CLEARED}). Use a runtime with the parity3 boss credit fix.")
 
 
 def simple_action(kind, fingerprint):
@@ -270,7 +279,7 @@ class Rollout:
 
     @property
     def act3_boss1_cleared(self):
-        return self._state.get("act3_boss1_cleared", False)
+        return self._state.get(ACT3_BOSS1_CLEARED, False)
 
     @property
     def phase(self):

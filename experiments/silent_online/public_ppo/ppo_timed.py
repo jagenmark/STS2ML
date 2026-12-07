@@ -17,7 +17,10 @@ from pipeline_state import (
     ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, EpisodeSteps, Rollout,
     actor_lanes, boundary_weights, sha,
 )
-from rollout import native, manifest, host, root, certified_host, materialize_encounter, restore_game, selected_cards, snapshot_game
+from rollout import (
+    native, manifest, host, root, certified_host, materialize_encounter, require_act3_boss1_signal,
+    restore_game, selected_cards, snapshot_game,
+)
 import numpy as np
 from behavior_weights import read_view
 
@@ -512,6 +515,7 @@ def run(
         raise ValueError("An EMA warm start requires a new schema 10 or 11 run")
     if previous_runtime and not (resume and PATCH_RUNTIME):
         raise ValueError("Changing runtimes requires a v0.114.0 checkpoint")
+    require_act3_boss1_signal(host)
     if PATCH_RUNTIME:
         runtime_identity = verify_runtime(PATCH_RUNTIME)
     else:

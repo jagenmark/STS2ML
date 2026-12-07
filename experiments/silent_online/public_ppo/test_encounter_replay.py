@@ -316,9 +316,10 @@ def test_boss_one_reward_screen_and_map_confirmation_do_not_pay_twice(make_actor
         (5, {16}, False, ((0, 8, 0, 0), 2.0)),
         (6, {16}, False, ((1, 0, 0, 0), pytest.approx(0.05))),
         (7, {16, 17}, False, ((0, 0, 0, 0), 0.0)),
+        (6, {16}, True, ((1, 8, 0, 0), pytest.approx(2.05))),
         (7, {16, 17}, True, ((0, 0, 0, 0), 0.0)),
     ],
-    ids=["before-kill", "between-bosses", "in-boss-two", "legacy-boss-two"],
+    ids=["before-kill", "between-bosses", "in-boss-two", "legacy-between-bosses", "legacy-boss-two"],
 )
 def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_states, steps, boss_floors, legacy,
                                                    expected_reward):
@@ -328,7 +329,9 @@ def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_stat
     lanes, _ = json.loads(json.dumps(checkpoint_snapshot(lambda _: [actor.snapshot()], actor.seed_pool)))
     assert {floor for act, floor in lanes[0]["lanes"][0]["ep"]["bosses"] if act == 3} == boss_floors
     if legacy:
-        del lanes[0]["lanes"][0]["ep"]["act3_boss1_paid"]
+        saved_episode = lanes[0]["lanes"][0]["ep"]
+        del saved_episode["act3_boss1_paid"]
+        del saved_episode["act3_boss1_pending"]
 
     resumed = make_actor(double_boss_states)
     resumed.recover(lanes[0])
