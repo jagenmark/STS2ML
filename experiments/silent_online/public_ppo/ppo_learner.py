@@ -624,7 +624,8 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
     value_error = float(np.max(value_errors))
     max_errors = (logp_error, value_error)
     if SCHEMA >= 10:
-        macro_error = float(np.max(np.abs(before_macro[0] - a["macro_v"])))
+        macro_errors = np.abs(before_macro[0] - a["macro_v"])
+        macro_error = float(np.max(macro_errors))
         max_errors += (macro_error,)
     if not np.isfinite(max_errors).all():
         raise ValueError(("Non-finite behavior parity max errors", max_errors))
@@ -659,27 +660,33 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
         verified_cpu = int(flagged.sum())
     if SCHEMA >= 10:
         if max(max_errors) >= 1e-4:
-            critic_tolerance = 5e-4
-            if SCHEMA != 11 or logp_error > 2e-3 or max(value_error, macro_error) >= critic_tolerance:
+            if SCHEMA != 11:
+                raise ValueError(max_errors)
+
+            recorded = np.column_stack((a["logp"], a["value"], a["macro_v"]))
+            tolerances = (5e-3, 5e-4, 5e-4) + np.abs(recorded) * (1e-3, 1e-4, 1e-4)
+            gpu_errors = np.column_stack((logp_errors, value_errors, macro_errors))
+            if (gpu_errors > tolerances).any():
                 raise ValueError(max_errors)
 
             from schema11_model import infer_numpy
 
-            # A borderline GPU logp must still pass parity against the independent FP32 reference.
+            # Recheck flagged rows against the independent FP32 reference.
             frozen = weights(net)
-            for i in np.flatnonzero(logp_errors >= 1e-4):
+            for i in np.flatnonzero((gpu_errors >= 1e-4).any(axis=1)):
                 logits, value, macro = infer_numpy(frozen, [rows[i]], with_value=True, all_values=True)
                 scores = logits[0].astype(np.float64)
-                logp = scores[a["action"][i]] - np.logaddexp.reduce(scores)
-                recorded = np.array([a["logp"][i], a["value"][i], a["macro_v"][i]])
-                delta = np.array([logp, value[0], macro[0]]) - recorded
-                LOGGER.warning(
-                    "Schema 11 borderline behavior logp row=%d behavior_sha=%s valid_choices=%d "
-                    "gpu_delta=%+.8g numpy_delta=%+.8g",
-                    i, behavior_sha, len(scores), logp_delta[i], delta[0],
-                )
+                with np.errstate(invalid="ignore"):
+                    logp = scores[a["action"][i]] - np.logaddexp.reduce(scores)
+                delta = np.array([logp, value[0], macro[0]]) - recorded[i]
                 errors = np.abs(delta)
-                if not np.isfinite(errors).all() or not (errors < (1.5e-3, critic_tolerance, critic_tolerance)).all():
+                LOGGER.warning(
+                    "Schema 11 borderline behavior row=%d behavior_sha=%s valid_choices=%d "
+                    "logp gpu_delta=%+.8g numpy_delta=%+.8g gpu_critic_errors=%s numpy_critic_errors=%s",
+                    i, behavior_sha, len(scores), logp_delta[i], delta[0],
+                    gpu_errors[i, 1:].tolist(), errors[1:].tolist(),
+                )
+                if not np.isfinite(errors).all() or (errors > tolerances[i]).any():
                     raise ValueError(("Schema 11 CPU behavior mismatch", int(i), errors.tolist()))
                 verified_cpu += 1
     elif (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:

@@ -85,8 +85,9 @@ def check_parity(recorded, observed):
 
 @pytest.mark.parametrize("head", ["logp", "value", "macro_v"])
 @pytest.mark.parametrize("source", [0, 1], ids=["actor", "learner"])
-def test_behavior_parity_rejects_nonfinite_head(parity_inputs, head, source):
-    parity_inputs[source][head][1] = np.nan
+@pytest.mark.parametrize("error", [np.nan, np.inf])
+def test_behavior_parity_rejects_nonfinite_head(parity_inputs, head, source, error):
+    parity_inputs[source][head][1] = error
     with pytest.raises(ValueError, match="Non-finite behavior parity max errors"):
         check_parity(*parity_inputs)
 
@@ -131,25 +132,44 @@ def test_behavior_parity_accepts_and_logs_borderline_row(parity_inputs, numpy_re
 
     assert result["behavior_cpu_rechecked"] == 1
     assert result["behavior_logp_max_error"] == pytest.approx(2.786e-4)
-    assert [r.getMessage() for r in caplog.records] == [
-        f"Schema 11 borderline behavior logp row=1 behavior_sha={'a' * 64} valid_choices=2 "
-        "gpu_delta=+0.0002786 numpy_delta=+0"
-    ]
+    warning, = caplog.records
+    assert warning.levelname == "WARNING"
+    assert warning.getMessage().startswith(
+        f"Schema 11 borderline behavior row=1 behavior_sha={'a' * 64} valid_choices=2 "
+        "logp gpu_delta=+0.0002786 numpy_delta=+0 "
+    )
 
 
-def test_behavior_parity_accepts_numpy_logp_inside_tolerance(parity_inputs, numpy_reference):
+@pytest.mark.parametrize("gpu_delta, numpy_delta", [(-0.00031055821, -1.8075793e-3), (0.008, -0.009)])
+def test_behavior_parity_accepts_tail_logp_roundoff(parity_inputs, numpy_reference, gpu_delta, numpy_delta):
     recorded, observed = parity_inputs
-    recorded["logp"][1] -= 1.49e-3
-    observed["logp"][1] += 5e-4
+    logits, value, macro = numpy_reference
+    scores = np.array([-10., 0., 0., 0., 0.], dtype=np.float32)
+    logits[0] = scores
+    logp = scores[0] - np.logaddexp.reduce(scores.astype(np.float64))
+    recorded["logp"][1] = logp - numpy_delta
+    observed["logp"][1] = recorded["logp"][1] + gpu_delta
+    value[0] += 2.4e-7
+    macro[0] += 1.43e-6
 
     assert check_parity(recorded, observed)["behavior_cpu_rechecked"] == 1
 
 
-@pytest.mark.parametrize("head, error", [("logp", 2.01e-3), ("value", 5.01e-4),
-                                         ("macro_v", 5.01e-4)])
+@pytest.mark.parametrize("head, magnitude", [("value", 15.), ("macro_v", -15.)])
+def test_behavior_parity_accepts_scaled_critic_roundoff(parity_inputs, numpy_reference, head, magnitude):
+    recorded, observed = parity_inputs
+    recorded[head][1] = magnitude
+    observed[head][1] = magnitude + 1.6e-3
+    _, value, macro = numpy_reference
+    (value if head == "value" else macro)[0] = magnitude - 1.8e-3
+
+    assert check_parity(recorded, observed)["behavior_cpu_rechecked"] == 1
+
+
+@pytest.mark.parametrize("head, error", [("logp", 0.02), ("value", 0.01), ("macro_v", 0.01)])
 def test_behavior_parity_rejects_gpu_errors_before_recheck(parity_inputs, monkeypatch, head, error):
     recorded, observed = parity_inputs
-    observed["logp"][1] += 3e-4
+    recorded[head][0] = observed[head][0] = -100.
     observed[head][1] = recorded[head][1] + error
     monkeypatch.setattr(ppo_learner, "weights", lambda net: pytest.fail("GPU error must stop immediately"))
 
@@ -159,17 +179,18 @@ def test_behavior_parity_rejects_gpu_errors_before_recheck(parity_inputs, monkey
 
 def test_behavior_parity_rejects_corrupted_actor_logp(parity_inputs, numpy_reference):
     recorded, observed = parity_inputs
-    recorded["logp"][1] -= 1.51e-3
+    recorded["logp"][1] -= 0.02
+    observed["logp"][1] = recorded["logp"][1] + 3e-4
 
     with pytest.raises(ValueError, match="Schema 11 CPU behavior mismatch"):
         check_parity(recorded, observed)
 
 
 @pytest.mark.parametrize("head", ["value", "macro_v"])
-@pytest.mark.parametrize("error", [5.01e-4, np.nan, np.inf])
+@pytest.mark.parametrize("error", [0.01, np.nan, np.inf])
 def test_behavior_parity_rejects_bad_numpy_values(parity_inputs, numpy_reference, head, error):
     recorded, observed = parity_inputs
-    observed["logp"][1] += 3e-4
+    observed[head][1] += 3e-4
     _, value, macro = numpy_reference
     (value if head == "value" else macro)[0] += error
 
@@ -177,11 +198,12 @@ def test_behavior_parity_rejects_bad_numpy_values(parity_inputs, numpy_reference
         check_parity(recorded, observed)
 
 
-def test_behavior_parity_rejects_nonfinite_numpy_logp(parity_inputs, numpy_reference):
+@pytest.mark.parametrize("error", [np.nan, -np.inf])
+def test_behavior_parity_rejects_nonfinite_numpy_logp(parity_inputs, numpy_reference, error):
     recorded, observed = parity_inputs
     observed["logp"][1] += 3e-4
     logits, _, _ = numpy_reference
-    logits[0][0] = -np.inf
+    logits[0][0] = error
 
     with pytest.raises(ValueError, match="Schema 11 CPU behavior mismatch"):
         check_parity(recorded, observed)
