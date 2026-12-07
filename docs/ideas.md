@@ -20,7 +20,7 @@
 ### B. Model Architecture & Representation
 - **Second Act 3 boss ID in the observation.** Trigger: Act 3 boss mortality falls below ~90%.
 - **Status-card counts in non-attack intents.** Export the number of status cards created by `StatusIntent`, especially for `Aeonglass`.
-- **Card features for Schema 12.** Separate `current_x_bonus` from `delta_x_bonus`, distinguish current upgraded-rule effects from next-upgrade previews (`upgrade_changes_rule` and `upgrades_card_variant` already exist in Schema 11 as preview flags), add an explicit `skills` count for `Burst`, and standardize the `deck` format in `evaluate.py`'s `card_values`.
+- **Card features for Schema 12.** Separate `current_x_bonus` from `delta_x_bonus`, distinguish current upgraded-rule effects from next-upgrade previews (`upgrade_changes_rule` and `upgrades_card_variant` already exist in Schema 11 as preview flags), add an explicit `skills` count for `Burst`, add explicit typed `is_curse` / `unplayable` features in `TYPED` (`schema10_features.py`) so rare curses generalize on `card_select` (`remove`) instead of relying only on per-card `model_id` and hashed `sketch`, and standardize the `deck` format in `evaluate.py`'s `card_values`.
 - **Auxiliary heads (GPU-learner only, ~0 % throughput cost):**
   - Add lightweight prediction heads trained only in `ppo_learner.py` (never executed in the CPU C-DLL actor): e.g. *HP loss in current combat*, *clear next boss*, *final run win*.
   - Forces sharper survival/scaling representations for `< 20 ms/gen` GPU overhead (hidden behind CPU actors).
