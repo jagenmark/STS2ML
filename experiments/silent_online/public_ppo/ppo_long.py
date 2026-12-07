@@ -319,8 +319,8 @@ def supervise_training(args):
         if args.resume_from:
             copy_boundary(args.resume_from, folder, generation)
     protocol = read(folder / "protocol.json") if generation else {}
-    replay = ReplayConfig.resolve(args, protocol.get("encounter_replay"))
     boundary = read(folder / f"boundary-{generation}.json") if generation else {}
+    replay = ReplayConfig.resolve(args, boundary.get("encounter_replay", protocol.get("encounter_replay")))
     seed_replay = SeedReplayConfig.resolve(args, boundary.get("seed_replay", protocol.get("seed_replay")))
     seed_replay.validate_mix(replay)
     requested_act_list = args.act_list or os.getenv("PUBLIC_ACT_LIST")

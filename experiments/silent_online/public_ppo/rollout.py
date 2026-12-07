@@ -1,10 +1,12 @@
 """Private rollout adapter. Only owned feature arrays and single-use tickets leave the actor."""
 
+import base64
 import hashlib
 import json
 import os
 import sys
 import types
+import zlib
 from copy import deepcopy
 from dataclasses import dataclass
 from math import comb
@@ -118,24 +120,52 @@ class ReplayPrefix:
                     history=deepcopy(self.commands[:self.length]), expected_digest=self.expected_digest)
 
 
-def snapshot_game(game, *, defer_prefix=False):
-    session = game._game
-    if defer_prefix and hasattr(session, "freeze_fork"):
-        fork = session.freeze_fork()
-    else:
-        fork = vars(session.fork())
-    memory = dict(
+def snapshot_memory(game):
+    return dict(
         history=game.observed_history.export(),
         macro=game.macro.snapshot(),
         selected=game.selected,
         cursor=game.cursor,
         previous=game.previous_choice,
     )
+
+
+def snapshot_game(game, *, defer_prefix=False):
+    session = game._game
+    if (origin := getattr(game, "save_replay_origin", None)) is not None:
+        return dict(
+            origin, commands=[*origin["commands"], *session.history],
+            expected_digest=session._observation_digest(), **snapshot_memory(game),
+        )
+    if defer_prefix and hasattr(session, "freeze_fork"):
+        fork = session.freeze_fork()
+    else:
+        fork = vars(session.fork())
+    memory = snapshot_memory(game)
     return dict(fork=fork, **(deepcopy(memory) if defer_prefix else memory))
 
 
+def capture_continue_save(game, path):
+    try:
+        result = game._game._request({"cmd": "write_continue_save", "path": str(path.resolve())})
+        if result.get("success") is not True:
+            raise native.NativeError(result.get("message") or "The host did not write the encounter save")
+        # ASCII keeps active lane checkpoints JSON-compatible. The host can load it
+        # directly from the decoded JSON, so only capture needs a scratch file.
+        return base64.b64encode(zlib.compress(path.read_bytes(), level=1)).decode("ascii")
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def snapshot_saved_encounter(game, save, start):
+    session = game._game
+    return dict(continue_save=save, specification=session.specification,
+                commands=session.history[start:], expected_digest=session._observation_digest(),
+                **deepcopy(snapshot_memory(game)))
+
+
 def materialize_encounter(candidate):
-    if candidate is None or not isinstance(candidate["game"]["fork"], ReplayPrefix):
+    if candidate is None or not isinstance(candidate["game"].get("fork"), ReplayPrefix):
         return candidate
     game = candidate["game"]
     return dict(candidate, game=dict(game, fork=game["fork"].materialize()))
@@ -143,7 +173,29 @@ def materialize_encounter(candidate):
 
 def restore_game(game, saved):
     game._pending = None
-    game._state = game._game.restore(native.ReplayFork(**saved["fork"]))
+    session = game._game
+    if "continue_save" in saved:
+        spec = saved["specification"]
+        if (spec.get("act_list", "default") != session.act_list
+                or spec.get("ascension", 10) != session.identity["ascension"]):
+            raise native.NativeError("Encounter save does not match the session act list or ascension")
+        try:
+            save_json = zlib.decompress(base64.b64decode(saved["continue_save"], validate=True)).decode("utf-8-sig")
+        except (TypeError, ValueError, zlib.error) as error:
+            raise native.NativeError("Invalid compressed encounter save") from error
+        state, fingerprint = session._request_observation(
+            dict(cmd="save_restore", load=dict(cmd="load_save", json=save_json),
+                 prefix=saved["commands"], act_list=session.act_list)
+        )
+        if fingerprint != saved["expected_digest"]:
+            raise native.NativeError("Encounter save restore diverged from the recorded observation")
+        session._install_observation(state, fingerprint)
+        session.specification, session.history, session.sampled = spec, [], False
+        game._state = state
+        game.save_replay_origin = {key: saved[key] for key in ("continue_save", "specification", "commands")}
+    else:
+        game._state = session.restore(native.ReplayFork(**saved["fork"]))
+        game.save_replay_origin = None
     game.observed_history = PublicHistory(saved["history"])
     game.macro = MacroMemory(game._state)
     game.macro.restore(saved["macro"])
@@ -153,12 +205,14 @@ def restore_game(game, saved):
 
 
 class Rollout:
-    def __init__(self, path, reference=False, host_path=host, *, act_list=None):
+    save_replay_origin = None
+
+    def __init__(self, path, reference=False, host_path=host, *, act_list=None, process_host=None):
         patched = PATCH_RUNTIME is not None and Path(host_path).resolve() == host
         asset_root = (patch_root if patched else
                       here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root)
         self._game = (PublicSession if reference else PrivateSession)(
-            asset_root, path, host_path=host_path, act_list=act_list_mode(act_list)
+            asset_root, path, host_path=process_host or host_path, act_list=act_list_mode(act_list)
         )
         if patched:
             self._game.identity["assembly_version"] = PATCH_ASSEMBLY
@@ -176,6 +230,7 @@ class Rollout:
 
     def reset(self, seed):
         self._pending = None
+        self.save_replay_origin = None
         self.selected = []
         self.cursor = 0
         self.previous_choice = None

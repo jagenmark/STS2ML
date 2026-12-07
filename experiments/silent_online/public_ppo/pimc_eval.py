@@ -33,8 +33,7 @@ DRAW_TEXT = re.compile(r"\bdraw\b(?!\s+pile\b)", re.IGNORECASE)
 
 # The stock host exits on quit and cannot load a second save into the same
 # RunManager. Reuse its exact command handlers in a temporary process that can
-# clean up between loads. Neither the staging sources nor binaries are copied
-# over or rebuilt. Only the clone's future shuffle RNG is replaced.
+# clean up between loads. The staging sources and binaries are used as-is.
 CLONE_HOST = r"""
 using System.Reflection;
 using System.Runtime.Loader;
@@ -44,7 +43,7 @@ using System.Text.Json.Serialization;
 
 var output = Console.OpenStandardOutput();
 Console.SetOut(Console.Error);
-var host = Environment.GetEnvironmentVariable("PIMC_STAGING_HOST")!;
+var host = /* staging host */;
 var hostDirectory = Path.GetDirectoryName(host)!;
 AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY", hostDirectory + Path.DirectorySeparatorChar);
 var directories = new[] { hostDirectory, Environment.GetEnvironmentVariable("STS2_LIB")! };
@@ -60,6 +59,7 @@ var simulator = assembly.GetType("Sts2Headless.RunSimulator", true)!;
 var handle = assembly.GetType("Sts2Headless.Program", true)!.GetMethod("HandleCommand",
     BindingFlags.Static | BindingFlags.NonPublic)!;
 var clean = simulator.GetMethod("CleanUp")!;
+var trainingRestore = simulator.GetMethod("TrainingRestore")!;
 var details = simulator.GetMethod("AddTrainingDecisionDetails")!;
 var identity = simulator.GetMethod("RuntimeIdentity")!;
 var actList = simulator.GetField("_actList", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -70,6 +70,10 @@ var opts = new JsonSerializerOptions {
     Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
 };
 object? sim = null;
+void ResetSimulator() {
+    if (sim != null) clean.Invoke(sim, null);
+    sim = Activator.CreateInstance(simulator)!;
+}
 Dictionary<string, object?> Command(JsonElement command) {
     var result = (Dictionary<string, object?>)handle.Invoke(null, new object?[] { sim, command })!;
     details.Invoke(sim, new object[] { result });
@@ -86,10 +90,22 @@ while (Console.ReadLine() is { } line) {
         using var request = JsonDocument.Parse(line);
         var command = request.RootElement;
         switch (command.GetProperty("cmd").GetString()) {
+            case "training_restore":
+                ResetSimulator();
+                result = (Dictionary<string, object?>)trainingRestore.Invoke(sim, new object[] { command })!;
+                details.Invoke(sim, new object[] { result });
+                break;
+            case "write_continue_save":
+                result = Command(command);
+                // A failed save does not alter the current decision or its action ticket.
+                if (Equals(result.GetValueOrDefault("type"), "error"))
+                    result = new() { ["type"] = "save_result", ["success"] = false,
+                        ["message"] = result.GetValueOrDefault("message") };
+                break;
+            case "save_restore":
             case "pimc_restore":
-                if (sim != null) clean.Invoke(sim, null);
-                sim = Activator.CreateInstance(simulator)!;
-                actList.SetValue(sim, "seeded");
+                ResetSimulator();
+                actList.SetValue(sim, command.TryGetProperty("act_list", out var mode) ? mode.GetString() : "seeded");
                 result = Command(command.GetProperty("load"));
                 foreach (var action in command.GetProperty("prefix").EnumerateArray()) {
                     if (Equals(result.GetValueOrDefault("type"), "error")) break;
@@ -134,9 +150,14 @@ def lower_priority():
         os.nice(10 - os.nice(0))
 
 
-def build_clone_host(work, staging_host):
+def build_clone_host(work, staging_host, *, runtime=None):
+    if runtime is None:
+        os.environ["PIMC_STAGING_HOST"] = str(staging_host)
+        host_expression = 'Environment.GetEnvironmentVariable("PIMC_STAGING_HOST")!'
+    else:
+        host_expression = json.dumps(str(staging_host.resolve()))
     source = work / "PimcClone.cs"
-    source.write_text(CLONE_HOST, encoding="utf-8")
+    source.write_text(CLONE_HOST.replace("/* staging host */", host_expression), encoding="utf-8")
     project = work / "PimcClone.csproj"
     project.write_text('''<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -147,8 +168,7 @@ def build_clone_host(work, staging_host):
     <UseSharedCompilation>false</UseSharedCompilation>
   </PropertyGroup>
 </Project>''', encoding="utf-8")
-    dotnet = RUNTIME / "client/artifacts/tools/dotnet" / ("dotnet.exe" if os.name == "nt" else "dotnet")
-    os.environ["PIMC_STAGING_HOST"] = str(staging_host)
+    dotnet = (runtime or RUNTIME) / "client/artifacts/tools/dotnet" / ("dotnet.exe" if os.name == "nt" else "dotnet")
     output = work / "host"
     subprocess.run([str(dotnet), "build", str(project), "-c", "Release", "-o", str(output),
                     "--nologo", "--disable-build-servers"], cwd=work, check=True)

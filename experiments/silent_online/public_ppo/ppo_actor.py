@@ -1,7 +1,10 @@
 """CPU actors for the Silent PPO pilot. No teacher labels enter the rollout."""
 
+import json
 import os
+import sys
 import time
+from collections import Counter
 from importlib import import_module
 from random import Random
 from numeric import SCHEMA, pack
@@ -13,8 +16,11 @@ from queue import Empty, SimpleQueue
 from settings import OUTPUT  # configure single-threaded BLAS before importing numpy
 import numpy as np
 from numeric import infer_np
-from encounter_replay import EncounterPool, ReplayConfig, SeedReplayConfig, SeedReplayPool
-from rollout import Rollout, materialize_encounter, native, restore_game, snapshot_game
+from encounter_replay import EncounterPool, ReplayConfig, SAVE_REPLAY_KIND, SeedReplayConfig, SeedReplayPool
+from rollout import (
+    Rollout, capture_continue_save, materialize_encounter, native, restore_game, snapshot_game,
+    snapshot_saved_encounter,
+)
 
 LANES = 2
 HORIZON = 128
@@ -22,6 +28,15 @@ GENERATIONS = 32
 EVAL_SEEDS = int(os.getenv("PUBLIC_EVAL_SEEDS", "192"))
 MAX_EPISODE = 3000
 INITIAL = OUTPUT / "weights.npz"
+SAVE_REPLAY_ERRORS = (native.NativeError, TimeoutError, OSError, json.JSONDecodeError)
+
+
+class EncounterCaptureError(native.NativeError):
+    """The optional save RPC failed and closed the current lane."""
+
+
+def combat_active(game):
+    return game.phase == "combat_play" or bool(game._state.get("in_combat", False))
 
 
 def evaluation_weights(path, mode):
@@ -102,6 +117,16 @@ class Episode:
             self.act3_boss1_paid = sum(act == 3 for act, _ in self.bosses) >= 2
             self.act3_boss1_pending = not self.act3_boss1_paid and game.act3_boss1_cleared
 
+    def replay_survived(self, game):
+        if game.progress()[:3] != (self.replay_act, self.replay_floor, self.replay_room):
+            return True
+        if combat_active(game):
+            return False
+        # Boss rewards can precede the signal awarding the act clear or A10 win.
+        if self.replay_room == "Boss":
+            return self.replay_act == 3 and not self.replay_boss2 and game.act3_boss1_cleared
+        return True
+
     def receipt(self, status):
         result = dict(
             seed=self.seed,
@@ -130,13 +155,15 @@ class Episode:
     active_fight = None
     replayed = False
     replay_candidate = None
+    replay_map_save = None
     replay_skip_encounter = None
 
 
 class Actor:
     lanes = LANES
 
-    def __init__(self, actor, work, folder, *, replay=None, replay_pool=None, seed_replay=None, seed_pool=None):
+    def __init__(self, actor, work, folder, *, replay=None, replay_pool=None, seed_replay=None, seed_pool=None,
+                 save_replay_host=None):
         self.i = actor
         self.work = Path(work)
         self.folder = folder
@@ -147,6 +174,8 @@ class Actor:
         self.pool = ThreadPoolExecutor(self.lanes)
         self.receipts = []
         self.replay_restore_seconds = [0.0] * self.lanes
+        self.save_replay_failures = [Counter() for _ in range(self.lanes)]
+        self.save_replay_host = save_replay_host
         self.replay = ReplayConfig.resolve() if replay is None else replay
         self.seed_replay = SeedReplayConfig.resolve() if seed_replay is None else seed_replay
         self.seed_replay.validate_mix(self.replay)
@@ -163,7 +192,8 @@ class Actor:
         if self.games[j] is not None:
             self.games[j].close()
         self.generations[j] += 1
-        self.games[j] = Rollout(self.work / f"game-{j}-{self.generations[j]}")
+        options = {"process_host": self.save_replay_host} if self.save_replay_host is not None else {}
+        self.games[j] = Rollout(self.work / f"game-{j}-{self.generations[j]}", **options)
         self.episodes[j] = None
 
     def reset(self, j, split, index):
@@ -223,18 +253,24 @@ class Actor:
         snapshot = self.replay_pool.take(rng.random())
         if snapshot is None:
             return False
+        saved = snapshot["game"]
+        save_backed = "continue_save" in saved
         started = time.perf_counter()
         try:
             try:
-                restore_game(self.games[j], snapshot["game"])
+                restore_game(self.games[j], saved)
             finally:
                 self.replay_restore_seconds[j] += time.perf_counter() - started
-        except (native.NativeError, TimeoutError):
-            # The native restore may have closed the game or left it partially reset.
-            self.replace(j)
+        except (SAVE_REPLAY_ERRORS if save_backed else (native.NativeError, TimeoutError)) as error:
+            if save_backed:
+                self.record_save_replay_failure(j, "restore", error)
+                self.replay_pool.discard(snapshot)
+            if not save_backed or self.games[j]._game.closed:
+                self.replace(j)
             return False
         # Keep the new lane seed and step counter for learner bookkeeping.
-        ep.source = snapshot["game"]["fork"]["specification"]["seed"]
+        spec = saved["specification"] if save_backed else saved["fork"]["specification"]
+        ep.source = spec["seed"]
         ep.act = ep.replay_act = snapshot["act"]
         ep.replay_floor = snapshot["floor"]
         ep.floors = snapshot["floors"]
@@ -242,7 +278,10 @@ class Actor:
         ep.bosses = set(map(tuple, snapshot["bosses"]))
         ep.restore_boss_credit(snapshot, self.games[j])
         ep.replayed = True
-        ep.replay_kind = "encounter"
+        ep.replay_kind = SAVE_REPLAY_KIND if save_backed else "encounter"
+        if save_backed:
+            ep.replay_room = snapshot["room"]
+            ep.replay_boss2 = ep.replay_room == "Boss" and ep.act == 3 and ep.act3_boss1_paid
         self.episodes[j] = ep
         return True
 
@@ -279,12 +318,39 @@ class Actor:
                                   if (enemy.get("id") or "").startswith("MONSTER."))
                 active["encounter"] = ident or "+".join(monsters) or None
 
-    def observe_encounter(self, game, ep, *, terminal=False, died=False):
+    def record_save_replay_failure(self, j, phase, error):
+        counts = self.save_replay_failures[j]
+        counts[phase] += 1
+        if counts[phase] == 1:
+            print(f"Encounter save {phase} failed on actor {self.i} lane {j}: {error}",
+                  file=sys.stderr, flush=True)
+
+    def capture_encounter(self, j, game, ep, action):
+        if (game.phase != "map_select" or ep.act < self.replay.min_act or ep.replayed
+                or getattr(ep, "source", ep.seed) != ep.seed):
+            return None
+        node = game._pending[1][action].args
+        room = next((choice["type"] for choice in game._state["choices"]
+                     if (choice["row"], choice["col"]) == (node["row"], node["col"])), None)
+        rooms = ("Boss",) if self.replay.boss_only else ("Boss", "Elite", "Monster", "Unknown")
+        if room not in rooms:
+            return None
+        session = game._game
+        try:
+            save = capture_continue_save(game, self.work / f"encounter-{j}.json")
+        except SAVE_REPLAY_ERRORS as error:
+            self.record_save_replay_failure(j, "capture", error)
+            if session.closed:
+                raise EncounterCaptureError(str(error)) from error
+            return None
+        return save, len(session.history), room
+
+    def observe_encounter(self, game, ep, *, terminal=False, died=False, captured=None):
         if ep.replayed or getattr(ep, "source", ep.seed) != ep.seed:
             return
         state = game._state
         act, floor = ep.act, ep.floors[ep.act - 1]
-        in_combat = not terminal and (game.phase == "combat_play" or state.get("in_combat", False))
+        in_combat = not terminal and combat_active(game)
         encounter = (act, floor) if in_combat else None
         snapshot = ep.replay_candidate
         if snapshot is not None and encounter != (snapshot["act"], snapshot["floor"]):
@@ -298,12 +364,31 @@ class Actor:
             if tuple(ep.replay_skip_encounter) == encounter:
                 return
             ep.replay_skip_encounter = None
-        if snapshot is None and game.phase == "combat_play" and act >= self.replay.min_act:
-            ep.replay_candidate = dict(
-                game=snapshot_game(game, defer_prefix=True), start_hp=state["player"]["hp"],
-                act=act, floor=floor, floors=ep.floors.copy(),
-                act1_name=ep.act1_name, bosses=list(ep.bosses), act3_boss1_paid=ep.act3_boss1_paid,
-            )
+        if snapshot is not None or act < self.replay.min_act:
+            return
+        room = game.progress()[2]
+        if self.replay.save_backed:
+            if captured is not None:
+                ep.replay_map_save = captured
+            pending = ep.replay_map_save
+            if pending is None:
+                return
+            if terminal or in_combat or game.phase == "map_select":
+                ep.replay_map_save = None
+            if not in_combat or pending[2] not in ("Unknown", room):
+                return
+            save, start, _ = pending
+            saved = snapshot_saved_encounter(game, save, start)
+            if room == "Boss":
+                ep.bosses.add((act, floor))
+        else:
+            if game.phase != "combat_play" or (self.replay.boss_only and room != "Boss"):
+                return
+            saved = snapshot_game(game, defer_prefix=True)
+        ep.replay_candidate = dict(
+            game=saved, start_hp=state["player"]["hp"], act=act, floor=floor, floors=ep.floors.copy(),
+            act1_name=ep.act1_name, bosses=list(ep.bosses), act3_boss1_paid=ep.act3_boss1_paid, room=room,
+        )
 
     def finish(self, j, status):
         receipt = self.episodes[j].receipt(status)
@@ -331,6 +416,7 @@ class Actor:
         def collect_lane(j):
             prepared = None
             replay_enabled = self.replay_pool is not None
+            save_enabled = replay_enabled and self.replay.save_backed
             while len(records[j]) < HORIZON:
                 if self.episodes[j] is None:
                     lane = self.lanes * self.i + j
@@ -348,10 +434,11 @@ class Actor:
                         self.replace(j)
                         continue
                 ep = self.episodes[j]
+                game = self.games[j]
                 rs = records[j]
                 bootstrap = None
                 try:
-                    ticket, row = prepared or self.games[j].features(
+                    ticket, row = prepared or game.features(
                         include_teacher=False, share_history=SCHEMA == 9
                     )
                     prepared = None
@@ -360,15 +447,17 @@ class Actor:
                     bootstrap = {"next_v": value}
                     if SCHEMA >= 10:
                         bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
-                    cmd, digest = self.games[j].step(ticket, action)
-                    if self.games[j].phase == "card_select":
-                        prepared = self.games[j].features(
+                    captured = self.capture_encounter(j, game, ep, action) if save_enabled else None
+                    cmd, digest = game.step(ticket, action)
+                    if game.phase == "card_select":
+                        prepared = game.features(
                             include_teacher=False, share_history=SCHEMA == 9
                         )
-                    terminal = self.games[j].phase == "game_over"
+                    terminal = game.phase == "game_over"
+                    truncated = not terminal and ep.replay_kind == SAVE_REPLAY_KIND and ep.replay_survived(game)
                     last = None
-                    if not terminal and (len(rs) + 1 == HORIZON or ep.steps + 1 == MAX_EPISODE):
-                        _, last = prepared or self.games[j].features(
+                    if not terminal and (truncated or len(rs) + 1 == HORIZON or ep.steps + 1 == MAX_EPISODE):
+                        _, last = prepared or game.features(
                             include_teacher=False, share_history=SCHEMA == 9
                         )
                 except (native.NativeError, TimeoutError) as error:
@@ -383,7 +472,7 @@ class Actor:
                         previous.update(cut=True, **bootstrap)
                     prepared = None
                     self.finish(j, "host_error")["error"] = str(error)
-                    if not (
+                    if not isinstance(error, EncounterCaptureError) and not (
                         getattr(self, "continue_selection_cuts", False)
                         and str(error)
                         == "Selection requires a sequential decoder; no truncation"
@@ -393,13 +482,14 @@ class Actor:
                     self.replace(j)
                     continue
                 ep.steps += 1
-                components = ep.observe(self.games[j])
-                self.observe_seed_fight(self.games[j], ep, terminal=terminal, died=bool(components[3]))
+                components = ep.observe(game)
+                self.observe_seed_fight(game, ep, terminal=terminal, died=bool(components[3]))
                 if replay_enabled:
-                    self.observe_encounter(self.games[j], ep, terminal=terminal, died=bool(components[3]))
+                    self.observe_encounter(game, ep, terminal=terminal, died=bool(components[3]), captured=captured)
                 if rs and not rs[-1]["cut"]:
                     rs[-1].update(bootstrap)
                 reward = float(np.dot(components, REWARD_WEIGHTS))
+                origin = "encounter" if ep.replay_kind == SAVE_REPLAY_KIND else ep.replay_kind
                 rec = dict(
                     row=row,
                     action=action,
@@ -411,7 +501,7 @@ class Actor:
                     cut=terminal,
                     next_v=0.0 if terminal else None,
                     seed=ep.seed,
-                    origin=(ep.replay_kind if ep.replayed else
+                    origin=(origin if ep.replayed else
                             "practice" if getattr(ep, "source", ep.seed) != ep.seed else "fresh"),
                     episode_step=ep.steps,
                     command=cmd.decode(),
@@ -428,9 +518,9 @@ class Actor:
                     rec.update(cut=True, next_v=next_v)
                     if SCHEMA >= 10:
                         rec.update(next_combat=bool(last[0][0]), next_macro_v=next_macro_v)
-                    if ep.steps == MAX_EPISODE:
+                    if truncated or ep.steps == MAX_EPISODE:
                         prepared = None
-                        self.finish(j, "step_limit")
+                        self.finish(j, "truncated" if truncated else "step_limit")
 
         def run_lane(j):
             try:

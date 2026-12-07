@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass, fields
 from multiprocessing.managers import BaseManager
 from threading import Lock
 
+SAVE_REPLAY_KIND = "encounter_replay"
+
 
 def parse_bool(value):
     value = value.strip().lower()
@@ -47,6 +49,8 @@ class ReplayConfig(ReplaySettings):
     min_act: int = 1
     max_uses: int = 3
     pool_size: int = 256
+    save_backed: bool = False
+    boss_only: bool = False
 
     def __post_init__(self):
         if not 0 <= self.fraction <= 1:
@@ -55,7 +59,13 @@ class ReplayConfig(ReplaySettings):
             raise ValueError("Replay HP loss must be nonnegative and act, uses and pool size must be positive")
 
     def metadata(self):
-        return {"encounter_replay": asdict(self)} if self.fraction else {}
+        if not (self.fraction or self.save_backed or self.boss_only):
+            return {}
+        values = asdict(self)
+        if not (self.save_backed or self.boss_only):
+            # Keep existing encounter protocols byte-for-byte compatible by default.
+            del values["save_backed"], values["boss_only"]
+        return {"encounter_replay": values}
 
 
 @dataclass(frozen=True)
@@ -163,11 +173,18 @@ class EncounterPool:
             snapshot = entry[0]
         return deepcopy(snapshot)
 
+    def discard(self, snapshot):
+        with self.lock:
+            for index, (candidate, _) in enumerate(self.entries):
+                if candidate == snapshot:
+                    del self.entries[index]
+                    break
+
 
 class ReplayManager(BaseManager):
     pass
 
 
-ReplayManager.register("EncounterPool", EncounterPool, exposed=("add", "take"))
+ReplayManager.register("EncounterPool", EncounterPool, exposed=("add", "take", "discard"))
 
 ReplayManager.register("SeedReplayPool", SeedReplayPool, exposed=("observe", "take", "invalidate", "snapshot"))

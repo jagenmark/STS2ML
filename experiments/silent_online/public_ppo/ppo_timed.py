@@ -10,7 +10,7 @@ from importlib import import_module
 from pathlib import Path
 
 from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode, positive_learning_rate, runtime_host
-from ppo_actor import Actor, Episode, EVAL_SEEDS
+from ppo_actor import Actor, Episode, EVAL_SEEDS, SAVE_REPLAY_ERRORS, combat_active
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import (
@@ -172,9 +172,27 @@ class TimedActor(Actor):
             if lane:
                 game = self.games[j]
                 d = lane["ep"].copy()
+                save_backed = "continue_save" in lane
+                if save_backed and (self.replay_pool is None or not self.replay.save_backed):
+                    continue
                 try:
                     restore_game(game, lane)
-                except (native.NativeError, TimeoutError) as error:
+                except (SAVE_REPLAY_ERRORS if save_backed else (native.NativeError, TimeoutError)) as error:
+                    if save_backed:
+                        self.record_save_replay_failure(j, "restore", error)
+                        if game._game.closed:
+                            self.replace(j)
+                        lane_id = self.lanes * self.i + j
+                        index = self.ordinal[j] * LANES + lane_id
+                        self.ordinal[j] += 1
+                        self.reset(j, "TRAIN", index, fresh=True)
+                        interrupted = Episode(d["seed"], None)
+                        interrupted.__dict__.update(d)
+                        self.recovery_receipts.append(dict(
+                            interrupted.receipt("host_error"), error=str(error), phase="recover",
+                            lane=lane_id, start_floor=d.get("start_floor"),
+                        ))
+                        continue
                     # The pinned bridge closes the session on RPC failure or digest divergence.
                     # Validation errors before the RPC and runtime identity mismatches are fatal.
                     if not game._game.closed or str(error) == "Native runtime identity mismatch":
@@ -207,11 +225,21 @@ class TimedActor(Actor):
                 if self.replay_pool is None:
                     d.pop("replay_candidate", None)
                     d.pop("replay_skip_encounter", None)
-                elif not d.get("replayed") and "replay_candidate" not in d:
-                    # A boundary written before replay was enabled may resume mid-fight.
-                    if game.phase == "combat_play" or game._state.get("in_combat", False):
+                elif not d.get("replayed"):
+                    candidate = d.get("replay_candidate")
+                    if candidate and (
+                        ("continue_save" in candidate["game"]) != self.replay.save_backed
+                        or self.replay.boss_only and game.progress()[2] != "Boss"
+                    ):
+                        d.pop("replay_candidate")
+                    # A boundary written with different replay settings may resume mid-fight.
+                    if "replay_candidate" not in d and combat_active(game):
                         d["replay_skip_encounter"] = (d["act"], d["floors"][d["act"] - 1])
-                    d["replay_candidate"] = None
+                    d.setdefault("replay_candidate", None)
+                pending = d.get("replay_map_save")
+                if pending and (self.replay_pool is None or not self.replay.save_backed
+                                or self.replay.boss_only and pending[2] != "Boss"):
+                    d.pop("replay_map_save")
                 rng = np.random.default_rng()
                 rng.bit_generator.state = d.pop("rng")
                 ep = Episode(d["seed"], rng)
@@ -228,14 +256,16 @@ class TimedActor(Actor):
         return [game._game.process.pid for game in self.games]
 
 
-def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool):
+def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool,
+           save_replay_host=None):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool,
-                               seed_replay=seed_replay, seed_pool=seed_pool)
+                               seed_replay=seed_replay, seed_pool=seed_pool, save_replay_host=save_replay_host)
             try:
                 actor.panel = panel
                 recovery_seconds = 0.0
+                reported_save_failures = dict(capture=0, restore=0)
                 if resumed:
                     started = time.perf_counter()
                     actor.recover(resumed, restore_budget)
@@ -257,6 +287,11 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                                       inference_batches=actor.inference_batches,
                                       replay_restore_seconds=sum(actor.replay_restore_seconds),
                                       recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
+                        if save_replay_host is not None:
+                            for phase, reported in reported_save_failures.items():
+                                total = sum(counter[phase] for counter in actor.save_replay_failures)
+                                result[f"replay_save_{phase}_failures"] = total - reported
+                                reported_save_failures[phase] = total
                         recovery_seconds = 0.0
                     elif mode == "snapshot":
                         result = actor.snapshot()
@@ -570,7 +605,7 @@ def run(
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
     saved_lr = protocol.pop("learning_rate", None)
     saved_replay = protocol.pop("encounter_replay", {})
-    replay = ReplayConfig.resolve(replay_args, saved_replay)
+    replay = ReplayConfig.resolve(replay_args, (saved or {}).get("encounter_replay", saved_replay))
     saved_seed_config = protocol.pop("seed_replay", {})
     seed_replay = SeedReplayConfig.resolve(replay_args, (saved or {}).get("seed_replay", saved_seed_config))
     seed_replay.validate_mix(replay)
@@ -593,6 +628,14 @@ def run(
     previous = (resume - 1, pins["previous"]["sha256"]) if pins else None
     with ExitStack() as stack:
         replay_pool = None
+        save_replay_host = None
+        if replay.fraction and replay.save_backed:
+            if PATCH_RUNTIME is None:
+                raise ValueError("Save-backed encounter replay requires the v0.114 runtime")
+            from pimc_eval import build_clone_host
+
+            helper_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="sts2-encounter-host-")))
+            save_replay_host = build_clone_host(helper_dir, host, runtime=PATCH_RUNTIME)
         manager = stack.enter_context(ReplayManager())
         runtime_key = [expected_protocol.get("host"), expected_protocol.get("runtime_sha256")]
         archived_pool = saved.get("seed_replay_state") if saved else None
@@ -660,7 +703,7 @@ def run(
             w = mp.Process(
                 target=worker,
                 args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
-                      restore_budget, replay, replay_pool, seed_replay, seed_pool),
+                      restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host),
             )
             w.start()
             child.close()
@@ -760,6 +803,10 @@ def run(
                 r = gpu("update", rollout_id=v, diagnostics=diagnostics)
                 if half_speed:
                     r["pacing_wait_seconds"] = pacing_wait
+                if save_replay_host is not None:
+                    for phase in ("capture", "restore"):
+                        field = f"replay_save_{phase}_failures"
+                        r[field] = sum(receipt[field] for receipt in receipts)
                 behavior_views[completed] = r.pop("behavior_view", None)
                 r.update(
                     dispatch=dispatch,

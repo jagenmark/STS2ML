@@ -1,8 +1,11 @@
 """CPU coverage of encounter replay through the public PPO actor and logs."""
 
 import argparse
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import BoundedSemaphore
+from pathlib import Path
+from statistics import median
 from threading import Barrier
 from unittest.mock import Mock, patch
 import json
@@ -13,7 +16,7 @@ import pytest
 import ppo_actor
 import rollout
 from encounter_replay import ReplayConfig, ReplayManager, SeedReplayConfig, SeedReplayPool, add_replay_arguments
-from pipeline_state import EpisodeSteps, LANES
+from pipeline_state import EpisodeSteps, LANES, REWARD_WEIGHTS
 from ppo_timed import MAX_SEGMENT_RESTORE_FAILURES, TimedActor, checkpoint_snapshot, write_episode_receipts
 from schema10_credit import split_advantages
 
@@ -58,11 +61,19 @@ def make_actor(tmp_path, monkeypatch):
                 self.restores = []
                 self.resets = []
                 self.actions = []
+                self.save_requests = []
+                self.save_restores = []
+                self.identity = {"ascension": 10}
+                self.act_list = "default"
                 self.closed = False
 
             def reset(self, seed):
                 self.seed = seed
                 self.position = 0
+                self.specification = dict(seed=seed, ascension=10)
+                self.history = []
+                self.save_replay_origin = None
+                self._pending = None
                 self.resets.append(seed)
                 self._state = states[0]
                 self.observed_history = rollout.PublicHistory()
@@ -74,7 +85,7 @@ def make_actor(tmp_path, monkeypatch):
 
             def fork(self):
                 self.forks.append(self.position)
-                return rollout.native.ReplayFork(dict(seed=self.seed), (), str(self.position))
+                return rollout.native.ReplayFork(self.specification, tuple(self.history), str(self.position))
 
             def restore(self, fork):
                 self.restores.append(fork)
@@ -82,17 +93,47 @@ def make_actor(tmp_path, monkeypatch):
                     self.close()
                     raise rollout.native.NativeError("Replay diverged from expected public state")
                 self.seed = fork.specification["seed"]
+                self.specification = fork.specification
+                self.history = list(fork.history)
                 self.position = int(fork.expected_digest)
                 return states[self.position]
 
+            def _request(self, command):
+                assert command["cmd"] == "write_continue_save" and self.phase == "map_select"
+                path = Path(command["path"])
+                self.save_requests.append(path)
+                path.write_text(json.dumps(dict(seed=self.seed, position=self.position)), encoding="utf-8")
+                return {"success": True}
+
+            def _request_observation(self, command):
+                assert command["cmd"] == "save_restore" and command["load"]["cmd"] == "load_save"
+                self.save_restores.append(command)
+                save = json.loads(command["load"]["json"])
+                self.position = save["position"] + len(command["prefix"])
+                self.seed = save["seed"]
+                state = states[self.position]
+                return state, json.dumps(state, sort_keys=True)
+
+            def _install_observation(self, state, fingerprint):
+                self._state = state
+
             def features(self, **_):
                 doc = np.array([self._state["in_combat"]], dtype=np.int16)
-                return None, (doc, [doc], np.zeros(1))
+                actions = [Mock(args=dict(col=n["col"], row=n["row"]))
+                           for n in self._state.get("choices", [])]
+                self._pending = (None, actions)
+                return None, (doc, [doc] * max(1, len(actions)), np.zeros(max(1, len(actions))))
 
             def step(self, ticket, action):
-                assert action == 0
                 self.actions.append(self.phase)
                 self.macro.visited.append(self.position)
+                choices = self._pending[1] if self._pending else []
+                command = (dict(cmd="action", action="select_map_node", args=choices[action].args)
+                           if choices else dict(cmd="action", action="end_turn", args={}))
+                self._pending = None
+                self.history.append(command)
+                self.observed_history.observe(self._state, command)
+                self.previous_choice = command
                 self.position += 1
                 self._state = states[self.position]
                 return b"action", str(self.position)
@@ -101,7 +142,7 @@ def make_actor(tmp_path, monkeypatch):
                 self.closed = True
 
         def inference(weights, rows, **kwargs):
-            return np.zeros((len(rows), 1)), np.zeros(len(rows)), np.zeros(len(rows))
+            return np.zeros((len(rows), max(len(row[1]) for row in rows))), np.zeros(len(rows)), np.zeros(len(rows))
 
         monkeypatch.setattr(ppo_actor, "Rollout", FakeGame)
         monkeypatch.setattr(ppo_actor, "SCHEMA", 10)
@@ -810,3 +851,349 @@ def test_empty_selected_encounter_pool_does_not_fall_through_to_seed(make_actor,
     actor.reset(0, "TRAIN", 0)
     assert not actor.episodes[0].replayed
     assert actor.seed_pool.take(0., 0.)["uses"] == 1
+
+
+def map_before(room, *, act=1, floor=4):
+    state = decision("map_select", 70, act=act, floor=floor, room="Map")
+    return dict(state, choices=[dict(row=floor, col=3, type=room)])
+
+
+@pytest.mark.parametrize(
+    "config,room,captures",
+    [
+        (ReplayConfig(), "Boss", False),
+        (ReplayConfig(save_backed=True, boss_only=True), "Boss", False),
+        (ReplayConfig(fraction=1, boss_only=True), "Boss", False),
+        (ReplayConfig(fraction=1, save_backed=True, boss_only=True), "Monster", False),
+        (ReplayConfig(fraction=1, save_backed=True, min_act=2), "Boss", False),
+        (ReplayConfig(fraction=1, save_backed=True), "Elite", True),
+        (ReplayConfig(fraction=1, save_backed=True, boss_only=True), "Boss", True),
+    ],
+)
+def test_save_capture_filters_selected_rooms_and_cleans_scratch(make_actor, config, room, captures):
+    actor = make_actor([map_before(room), decision("combat_play", 70, room=room),
+                        decision("game_over", 0, room=room)], config)
+    actor.collect(0, {})
+    game = actor.games[0]
+    assert len(game.save_requests) == int(captures)
+    assert all(not path.exists() for path in game.save_requests)
+    actor.collect(1, {})
+    if captures:
+        candidate = actor.replay_pool.take(0)
+        assert candidate["game"]["commands"] == [dict(cmd="action", action="select_map_node",
+                                                      args=dict(row=4, col=3))]
+        assert "continue_save" in candidate["game"] and "fork" not in candidate["game"]
+        assert game.forks == []
+    actor.reset(0, "EVAL", 0)
+    ticket, _ = game.features()
+    game.step(ticket, 0)
+    assert len(game.save_requests) == int(captures)
+
+
+def test_save_capture_checks_the_chosen_node_and_handles_a_failed_write(make_actor, monkeypatch, capsys):
+    start = map_before("Monster")
+    start["choices"].append(dict(row=4, col=4, type="Boss"))
+    cfg = ReplayConfig(fraction=1, save_backed=True, boss_only=True)
+    actor = make_actor([start, decision("combat_play", 70, room="Boss")], cfg)
+    actor.reset(0, "TRAIN", 0)
+    game, ep = actor.games[0], actor.episodes[0]
+    game.features()
+    assert actor.capture_encounter(0, game, ep, 0) is None
+    rpc = game._request
+
+    def failed_save(command):
+        rpc(command)  # Simulate the host leaving a partial file.
+        return dict(success=False, message="write failed")
+
+    monkeypatch.setattr(game, "_request", failed_save)
+    assert actor.capture_encounter(0, game, ep, 1) is None
+    assert actor.save_replay_failures[0]["capture"] == 1
+    assert "write failed" in capsys.readouterr().err and not game.closed
+    assert len(game.save_requests) == 1 and not game.save_requests[0].exists()
+
+
+def test_save_pool_eviction_only_keeps_the_latest_ram_entry(make_actor):
+    states = [map_before("Boss"), decision("combat_play", 70, room="Boss"),
+              decision("game_over", 0, room="Boss")]
+    actor = make_actor(states, ReplayConfig(fraction=1, pool_size=1, save_backed=True))
+    for version in range(2):
+        actor.collect(version, {})
+    actor.reset(0, "TRAIN", LANES, fresh=True)
+    for version in range(2, 4):
+        actor.collect(version, {})
+    game = actor.games[0]
+    assert game.save_requests[0] == game.save_requests[1]
+    assert not game.save_requests[0].exists()
+    assert actor.replay_pool.take(0)["game"]["specification"]["seed"] == game.resets[-1]
+
+
+def test_save_pending_event_fight_keeps_only_the_room_prefix_across_checkpoint(make_actor):
+    states = [decision("event_choice", 70, floor=1, room="Event"),
+              map_before("Unknown"), decision("event_choice", 70, room="Event"),
+              decision("combat_play", 70), decision("game_over", 0)]
+    cfg = ReplayConfig(fraction=1, save_backed=True)
+    actor = make_actor(states, cfg)
+    actor.collect(0, {})
+    actor.collect(1, {})
+    assert actor.episodes[0].replay_candidate is None
+    boundary = json.loads(json.dumps(actor.snapshot()))
+    resumed = make_actor(states, cfg)
+    resumed.recover(boundary)
+    resumed.collect(2, {})
+    battle = json.loads(json.dumps(resumed.snapshot()))
+    restarted = make_actor(states, cfg)
+    restarted.recover(battle)
+    restarted.collect(3, {})
+    candidate = restarted.replay_pool.take(0)
+    assert [cmd["action"] for cmd in candidate["game"]["commands"]] == ["select_map_node", "end_turn"]
+    assert restarted.games[0].save_requests == []
+
+
+@pytest.fixture
+def saved_boss_actor(make_actor, double_boss_states):
+    states = deepcopy(double_boss_states)
+    states[3] = map_before("Boss", act=3, floor=15)
+    states[6]["choices"] = [dict(row=16, col=3, type="Boss")]
+    cfg = ReplayConfig(fraction=1, min_act=3, min_hp_loss=0, max_uses=2, save_backed=True, boss_only=True)
+    actor = make_actor(states, cfg)
+    for version in range(len(states) - 1):
+        actor.collect(version, {})
+    assert len(actor.games[0].save_requests) == 2
+    return actor, states
+
+
+@pytest.mark.parametrize("boss,dies", [(1, False), (2, False), (1, True), (2, True)])
+def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, boss, dies):
+    actor, states = saved_boss_actor
+    draw = 0.1 if boss == 1 else 0.9
+    root = actor.replay_pool.take(draw)
+    game = actor.games[0]
+    if dies:
+        states[6 if boss == 1 else 9] = decision("game_over", 0, act=3, floor=15 + boss, room="Boss")
+    replay_rng = Mock()
+    replay_rng.random.side_effect = [0.0, draw]
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: replay_rng)
+    actor.reset(0, "TRAIN", LANES)
+    ep = actor.episodes[0]
+    assert ep.source == root["game"]["specification"]["seed"] != ep.seed
+    assert ep.steps == 0 and ep.act3_boss1_paid == (boss == 2)
+    assert game.macro.snapshot() == root["game"]["macro"]
+    assert game.observed_history.export() == root["game"]["history"]
+    assert game.previous_choice == root["game"]["previous"]
+    assert game.save_restores[0]["prefix"] == root["game"]["commands"]
+    assert len(game.save_restores[0]["prefix"]) == 1
+    assert all(not path.exists() for path in game.save_requests)
+
+    def inference(_, rows, **kwargs):
+        return np.zeros((len(rows), 1)), np.full(len(rows), 0.3), np.full(len(rows), 0.7)
+
+    monkeypatch.setattr(ppo_actor, "infer_np", inference)
+    assert collect_reward(actor, 10) == ((0, 0, 0, 0), 0.0)
+    row, = actor.collect(11, {})
+    won, truncated = boss == 2 and not dies, boss == 1 and not dies
+    reward = -1.0 if dies else 5.0 if won else 2.0
+    assert row["replayed"] and row["replay_kind"] == "encounter_replay" and row["steps"] == 2
+    assert row["status"] == ("truncated" if truncated else "terminal") and row["win"] == won
+    assert actor.episodes[0] is None
+    with np.load(actor.folder / "g011-actor00.npz") as shard:
+        assert (shard["reward"].item(), shard["done"].item(), shard["cut"].item()) == (
+            reward, not truncated, True)
+        assert shard["origin"].item() == "encounter"
+        assert shard["next_v"].item() == pytest.approx(0.3 if truncated else 0.0)
+        assert shard["next_macro_v"].item() == pytest.approx(0.7 if truncated else 0.0)
+        assert not shard["next_combat"].item()
+        adv, _ = split_advantages(
+            shard["reward"], shard["value"], shard["next_v"], shard["done"], shard["cut"],
+            shard["combat"], shard["next_combat"], shard["macro_v"], shard["next_macro_v"],
+            gamma=0.99, lam=0.95,
+        )
+        assert adv.item() == pytest.approx(reward - 0.3 + (0.99 * 0.7 if truncated else 0))
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_bad_save_restore_is_discarded_and_falls_back_to_fresh(saved_boss_actor, monkeypatch, closed):
+    actor, _ = saved_boss_actor
+    old_game = actor.games[0]
+
+    def fail(_):
+        if closed:
+            old_game.close()
+            raise TimeoutError("load timed out")
+        return {}, "different observation digest"
+
+    monkeypatch.setattr(old_game, "_request_observation", fail)
+    rng = Mock()
+    rng.random.side_effect = [0.0, 0.0]
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
+    actor.reset(0, "TRAIN", LANES)
+    ep = actor.episodes[0]
+    assert not ep.replayed and ep.seed == ep.source and ep.start_digest
+    assert actor.save_replay_failures[0]["restore"] == 1
+    assert (actor.games[0] is not old_game) == closed
+    assert actor.replay_pool.take(0)["floor"] == 17  # Only Boss 2's save remains.
+
+
+def test_checkpoint_round_trips_active_save_replay_and_can_disable_it(saved_boss_actor, make_actor, monkeypatch):
+    actor, states = saved_boss_actor
+    rng = Mock()
+    rng.random.side_effect = [0.0, 0.0]
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
+    actor.reset(0, "TRAIN", LANES)
+    actor.collect(10, {})
+    actor.ordinal[0] = 2
+    boundary = json.loads(json.dumps(actor.snapshot()))
+    lane, = boundary["lanes"]
+    assert len(lane["commands"]) == 2 and "fork" not in lane
+    resumed = make_actor(states, actor.replay)
+    resumed.recover(boundary)
+    assert resumed.games[0].save_restores[0]["prefix"] == lane["commands"]
+    assert resumed.episodes[0].rng.bit_generator.state == lane["ep"]["rng"]
+    assert collect_reward(resumed, 11) == ((0, 8, 0, 0), 2.0)
+
+    disabled = make_actor(states)
+    disabled.recover(boundary)
+    assert disabled.episodes == [None] and disabled.games[0].save_restores == []
+
+    failed = make_actor(states, actor.replay)
+    monkeypatch.setattr(failed.games[0], "_request_observation", Mock(side_effect=TimeoutError("load timed out")))
+    exhausted = Mock()
+    exhausted.acquire.return_value = False
+    failed.recover(boundary, exhausted)
+    exhausted.acquire.assert_not_called()
+    interrupted, = failed.recovery_receipts
+    assert interrupted["replayed"] and interrupted["replay_kind"] == "encounter_replay"
+    assert failed.save_replay_failures[0]["restore"] == 1
+    fresh = failed.episodes[0]
+    assert fresh.seed == fresh.source and fresh.seed.endswith(f"_{LANES * 2:07d}") and not fresh.replayed
+
+
+@pytest.mark.parametrize("boss", [1, 2])
+def test_save_replay_waits_for_boss_result_through_post_combat_choice(saved_boss_actor, monkeypatch, boss):
+    actor, states = saved_boss_actor
+    states.insert(6 if boss == 1 else 9, decision("card_reward", 35, act=3, floor=15 + boss, room="Boss"))
+    rng = Mock()
+    rng.random.side_effect = [0.0, 0.1 if boss == 1 else 0.9]
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
+    actor.reset(0, "TRAIN", LANES)
+    assert collect_reward(actor, 10) == ((0, 0, 0, 0), 0.0)
+    assert collect_reward(actor, 11) == ((0, 0, 0, 0), 0.0)
+    assert actor.episodes[0].replayed and actor.games[0].phase == "card_reward"
+    row, = actor.collect(12, {})
+    assert row["status"] == ("truncated" if boss == 1 else "terminal")
+    with np.load(actor.folder / "g012-actor00.npz") as shard:
+        assert shard["reward"].item() == (2 if boss == 1 else 5)
+
+
+def test_save_config_flags_round_trip_through_cli_env_and_metadata(monkeypatch):
+    parser = argparse.ArgumentParser()
+    add_replay_arguments(parser)
+    old = dict(fraction=0.1, min_act=3)
+    assert "save_backed" not in ReplayConfig.resolve(saved=old).metadata()["encounter_replay"]
+    enabled = ReplayConfig.resolve(parser.parse_args(["--replay-save-backed", "--replay-boss-only"]), old)
+    assert enabled.save_backed and enabled.boss_only
+    assert ReplayConfig.resolve(saved=enabled.metadata()["encounter_replay"]) == enabled
+    for name, value in enabled.environment().items():
+        monkeypatch.setenv(name, value)
+    assert ReplayConfig.resolve() == enabled
+    disabled = ReplayConfig.resolve(parser.parse_args(["--no-replay-save-backed", "--no-replay-boss-only"]))
+    assert not disabled.save_backed and not disabled.boss_only
+    assert ReplayConfig(save_backed=True).metadata()["encounter_replay"]["save_backed"]
+
+
+def test_native_save_backed_replay_of_both_act3_bosses(tmp_path, monkeypatch):
+    if rollout.PATCH_RUNTIME is None:
+        pytest.skip("Set PUBLIC_PATCH_RUNTIME to test the CPU game host")
+    from pimc_eval import build_clone_host
+
+    monkeypatch.setenv("PUBLIC_ACT_LIST", "seeded")
+    helper_dir = tmp_path / "helper"
+    helper_dir.mkdir()
+    helper = build_clone_host(helper_dir, rollout.host, runtime=rollout.PATCH_RUNTIME)
+    config = ReplayConfig(fraction=1, min_act=3, min_hp_loss=0, save_backed=True, boss_only=True, max_uses=6)
+    actor = OneLaneActor(0, tmp_path, tmp_path, replay=config, save_replay_host=helper)
+    try:
+        game = actor.games[0]
+        seed = "TIME1129_TRAIN_0000000"
+        game.reset(seed)
+        ep = ppo_actor.Episode(seed, np.random.default_rng(42))
+        checkpoint = tmp_path / "fixture.json"
+        game._game._request(dict(cmd="write_continue_save", path=str(checkpoint)))
+        fixture = json.loads(checkpoint.read_text(encoding="utf-8"))
+        checkpoint.unlink()
+        fixture["current_act_index"] = 2
+
+        def place_at_map(save):
+            state, fingerprint = game._game._request_observation(
+                dict(cmd="save_restore", load=dict(cmd="load_save", json=json.dumps(save)),
+                     prefix=[], act_list="seeded"))
+            game._game._install_observation(state, fingerprint)
+            game._state, game.macro = state, rollout.MacroMemory(state)
+
+        # Set up a real Act 3 map one move before Boss 1 using the stock
+        # late-act fixture technique. The replay saves are all unmodified.
+        place_at_map(fixture)
+        last_node = game.public_map_layout()["rows"][-1][0]
+        fixture["visited_map_coords"] = [{key: last_node[key] for key in ("col", "row")}]
+        place_at_map(fixture)
+        game._game._request(dict(cmd="set_player", hp=3000, max_hp=3000,
+                                 deck=["NOXIOUS_FUMES"] * 3 + ["HYPERBEAM"] * 5))
+        ep.act, ep.floors = 3, [17, 16, 0]
+        ep.observe(game)
+
+        roots = []
+        for boss, reward in ((1, 2.0), (2, 5.0)):
+            ticket, _ = game.features(include_teacher=False)
+            captured = actor.capture_encounter(0, game, ep, 0)
+            assert captured is not None
+            game.step(ticket, 0)
+            ep.observe(game)
+            actor.observe_encounter(game, ep, captured=captured)
+            assert ep.replay_candidate and game.phase == "combat_play"
+            commands = []
+            roots.append((game._state, game.features(include_teacher=False)[1], commands))
+            for _ in range(120):
+                ticket, _ = game.features(include_teacher=False)
+                action = next((i for i, choice in enumerate(game._pending[1]) if choice.kind in
+                               ("play_card", "skip_card_reward")), 0)
+                commands.append((action, game.step(ticket, action)))
+                parts = ep.observe(game)
+                assert not parts[3]
+                actor.observe_encounter(game, ep, terminal=game.phase == "game_over")
+                if game.phase in ("map_select", "game_over"):
+                    assert game.phase == ("map_select" if boss == 1 else "game_over")
+                    assert np.dot(parts, REWARD_WEIGHTS) == reward
+                    break
+            else:
+                pytest.fail(f"Fixture did not defeat Act 3 Boss {boss}")
+
+        latencies = [[], []]
+        for attempt in range(config.max_uses):
+            for boss, (state, before, commands) in enumerate(roots):
+                draw = 0.25 if boss == 0 or attempt == config.max_uses - 1 else 0.75
+                replay = ppo_actor.Episode(f"replay-{boss}-{attempt}", np.random.default_rng(attempt))
+                previous = actor.replay_restore_seconds[0]
+                assert actor.start_replay(0, replay, Mock(random=lambda: draw))
+                latencies[boss].append((actor.replay_restore_seconds[0] - previous) * 1000)
+                assert replay.replay_kind == "encounter_replay" and replay.act3_boss1_paid == bool(boss)
+                assert actor.games[0] is game and game._state == state
+                after = game.features(include_teacher=False)[1]
+                assert before[0] == after[0] and before[1] == after[1]
+                np.testing.assert_array_equal(before[2], after[2])
+                if attempt:
+                    continue
+                for action, expected in commands:
+                    ticket, _ = game.features(include_teacher=False)
+                    assert game.step(ticket, action) == expected
+                    parts = replay.observe(game)
+                    if game.phase == "game_over" or replay.replay_survived(game):
+                        assert np.dot(parts, REWARD_WEIGHTS) == (5.0 if boss else 2.0)
+                        break
+                else:
+                    pytest.fail(f"Replay did not reach the Boss {boss + 1} result")
+        assert not list(tmp_path.glob("encounter-*.json"))
+        assert actor.replay_pool.take(0) is None
+        for boss, times in enumerate(latencies, start=1):
+            print(f"Boss {boss} save replay: first {times[0]:.1f} ms, "
+                  f"warm median {median(times[1:]):.1f} ms ({len(times) - 1} restores)")
+    finally:
+        actor.close()
