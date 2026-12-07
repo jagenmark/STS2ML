@@ -7,8 +7,9 @@
 ## 1. Candidate Tracks to Explore (with Triggers)
 
 ### A. Inference & Search (PIMC / Expert Iteration)
+- **Save-backed PIMC roots:** Use `write_continue_save` + `load_save` as the start point for PIMC. Restoring a saved root takes ~45–60 ms, 15–20× faster than restoring from floor 1. Build on `pimc_eval.py` (`87989a4`): seed a C# Fisher–Yates shuffle to handle `ambiguous_duplicate`, uncap `max_roots_per_fight`, and set `rollout_turns = 2–3`.
 - **Test-time PIMC (1A — zero training cost):**
-  - Sample `K = 8–16` valid shuffles of `draw_pile` (and optionally next enemy intents) on hard combat decisions (bosses, elites, or close top-2 policy logits), run short 1–2 turn rollouts scored by `V_combat`/`V_macro`, and pick the action with highest mean value across determinizations.
+  - Sample `K = 8–16` valid shuffles of `draw_pile` (and optionally next enemy intents) on hard combat decisions (bosses, elites, or close top-2 policy logits), run short 2–3 turn rollouts scored by `V_combat`/`V_macro`, and pick the action with highest mean value across determinizations.
   - *Note:* Within a single turn with no card draw, Silent combat is deterministic (exact beam/DFS works); PIMC takes over whenever draw (`Acrobatics`, `Backflip`, `Prepared`) or multi-turn lookahead is involved.
   - *Trigger:* Once the `4×256×8` policy and value head (`Spearman ρ`) mature on A10.
 - **Training with PIMC / Expert Iteration (1B, then 1A on top):**
@@ -17,6 +18,9 @@
   - *Trigger:* After pure online PPO begins to plateau on Act 3 bosses / A10 winrate.
 
 ### B. Model Architecture & Representation
+- **Second Act 3 boss ID in the observation.** Trigger: Act 3 boss mortality falls below ~90%.
+- **Status-card counts in non-attack intents.** Export the number of status cards created by `StatusIntent`, especially for `Aeonglass`.
+- **Card features for Schema 12.** Separate `current_x_bonus` from `delta_x_bonus`, encode `upgrade_changes_rule` and an explicit `skills` count for `Burst`, and standardize the `deck` format in `evaluate.py`'s `card_values`.
 - **Auxiliary heads (GPU-learner only, ~0 % throughput cost):**
   - Add lightweight prediction heads trained only in `ppo_learner.py` (never executed in the CPU C-DLL actor): e.g. *HP loss in current combat*, *clear next boss*, *final run win*.
   - Forces sharper survival/scaling representations for `< 20 ms/gen` GPU overhead (hidden behind CPU actors).
@@ -34,8 +38,7 @@
   - *Trigger:* Revisit when A10 winrate reaches **~15–40 %** and macro returns become strongly bimodal (Act 2 death vs `+5.0` win) or if `macro_continuation_mse` degrades.
 - **Act 3 seed replay and lower learning rate (active trial since 2026-12-07):**
   - Raised `--seed-replay-min-act` from `2` to `3` and halved the learning rate from `2.5e-5` to `1.25e-5` after progress on the first Act 3 boss stalled.
-- **Targeted Act 3 Encounter-PER (`--replay-min-act 3`):**
-  - *Trigger:* Only if Act 3 bosses stall despite high Act 2 clear + `seed_replay`.
+- **Save-backed Act 3 boss PER.** Reserve for targeted boss training if Act 3 bosses stall despite high Act 2 clear and `seed_replay`. Write a boss-start save with `write_continue_save` and restore with `load_save` in ~45–60 ms. Target under 1% of total wall time.
 
 ### D. Repository & Hygiene
 - **C# host rule parity (Astra Max audit, Paket 2 complete).** The Release host covers treasure reward order, Slippery Bridge, Lasting Candy, Winged Boots, Miniature Tent, shop potion pricing, modified star costs, potion targeting and locks, and card selection and rest-site validation.

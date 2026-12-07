@@ -32,6 +32,48 @@ def test_ema_strength_counts_second_act3_boss_and_wins_across_panel(monkeypatch)
     assert strength["wins"]["count"] == 1
 
 
+def test_removals_include_unpicked_cards_and_deduplicate_curse_opportunities(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from observations import EpisodeTrace, summarize_removals, summarize_shop
+
+    strike = dict(id="CARD.STRIKE_SILENT", name="Strike", type="Attack")
+    decay = dict(id="CARD.DECAY", name="Decay", type="Curse")
+    regret = dict(id="CARD.REGRET", name="Regret", type="curse")
+    deck = [strike, strike, dict(strike, upgrades=1), decay, regret]
+
+    def select(trace, offers, selected="", *, source=None, kind=None, maximum=1):
+        state = dict(decision="card_select", max_select=maximum,
+                     cards=[dict(card, index=i) for i, card in enumerate(offers)],
+                     card_selection=dict(kind=kind))
+        action = SimpleNamespace(kind="select_cards" if selected else "skip_select", args={"indices": selected})
+        trace.removal_action(state, action, source)
+
+    first, second, third = (EpisodeTrace() for _ in range(3))
+    first.shop_action({}, SimpleNamespace(kind="remove_card"))
+    select(first, deck, "3", source=["remove_card", {}, {"price": 0}])
+    select(first, [strike, decay, regret], "1,2", kind="remove", maximum=2)
+    select(second, [strike, regret], source=["choose_option", {}, {"option": {"option_id": "REMOVE_CARD"}}])
+    select(third, [strike], "0", kind="remove")
+    select(third, [regret], "0", kind="transform")
+    select(third, [strike, regret], "1", kind="discard")
+
+    traces = first, second, third
+    rows, curses = summarize_removals(traces)
+    by_card = {(card["id"], card["upgrades"]): card for card in rows}
+    assert by_card["CARD.STRIKE_SILENT", 0] == dict(
+        id="CARD.STRIKE_SILENT", name="Strike", upgrades=0, is_curse=False, picked=1, offered=4, remove_rate_pct=25,
+    )
+    assert by_card["CARD.STRIKE_SILENT", 1]["picked"] == 0
+    assert by_card["CARD.STRIKE_SILENT", 1]["offered"] == 1
+    assert by_card["CARD.DECAY", 0]["remove_rate_pct"] == 100
+    assert by_card["CARD.REGRET", 0]["remove_rate_pct"] == 33.33333
+    assert curses == dict(runs_with_removable_curse=2, cards=[by_card["CARD.DECAY", 0], by_card["CARD.REGRET", 0]],
+                          picked=2, offered=3, opportunities=4, remove_rate_pct=66.66667, all_remove_rate_pct=50)
+    shop = summarize_shop(traces)
+    assert (shop["remove_card"], shop["removals"], shop["gold_spent"], shop["unknown_prices"]) == (1, 1, 0, 0)
+    assert summarize_removals([EpisodeTrace()])[1]["remove_rate_pct"] is None
+
+
 def test_campfire_bins_use_entry_hp_and_include_all_decisions():
     bins = telemetry.hp_bins([
         dict(hp=24, max_hp=100, chosen="HEAL"),

@@ -24,7 +24,8 @@ sys.path.insert(0, str(CODE))
 
 from observations import (
     EpisodeTrace, card_level_from_catalog, card_valuation_items, item_name, observed_cards,
-    potion_valuation_items, sample_states, summarize_encounters, summarize_shop, valuation_items, value_items,
+    potion_valuation_items, sample_states, summarize_encounters, summarize_removals, summarize_shop,
+    valuation_items, value_items,
 )
 from telemetry import hp_bins, percentage, summarize_telemetry, value_calibration
 
@@ -107,7 +108,10 @@ def evaluate_actor(index, work, checkpoint, cap, valuation):
     def dispatch(game, action):
         state = game._state
         trace = traces[actor.episodes[actor.games.index(game)].seed]
+        previous_choice = game.previous_choice
         result = dispatch_choice(game, action, trace)
+        if state["decision"] == "card_select":
+            trace.removal_action(state, action, previous_choice)
         trace.action(state, action, game._state)
         return result
 
@@ -115,9 +119,9 @@ def evaluate_actor(index, work, checkpoint, cap, valuation):
         phase = game.phase
         state = game._state
         episode = actor.episodes[actor.games.index(game)]
-        if phase == "shop" or (phase == "card_select" and trace.removal_pending):
+        if phase == "shop":
             result = original_dispatch(game, action)
-            trace.shop_action(state, action, game._state)
+            trace.shop_action(state, action)
             return result
         if phase == "card_reward":
             assert action.kind in ("select_card_reward", "skip_card_reward")
@@ -372,7 +376,8 @@ def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime, *
     else:
         shop = summarize_shop(traces)
         if any(shop.get(key) != value for key, value in report["shop"].items()
-               if key not in ("avg_first_shop_floor", "avg_entry_gold", "entry_gold_by_act", "exit_with_150_gold")):
+               if key not in ("avg_first_shop_floor", "avg_entry_gold", "entry_gold_by_act",
+                              "exit_with_150_gold", "card_removals")):
             raise ValueError("CPU replay diverged from archived shop statistics")
         if "potion_values" not in report:
             items = potion_valuation_items(traces)
@@ -383,6 +388,7 @@ def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime, *
             choice for row, trace in results if row["status"] == "terminal" for choice in trace.rest_site
         ])
         report["shop"].update(shop)
+        report["shop"]["card_removals"], report["curses"] = summarize_removals(traces)
     write(report_path, report)
     if latest_path.is_file():
         latest = json.loads(latest_path.read_bytes())
@@ -450,7 +456,7 @@ def main():
     write(output / "choices.json", {
         row["seed"]: dict(
             card_reward=trace.rewards, smith=trace.smith, rest_site=trace.rest_site, encounters=trace.encounters,
-            potions=trace.potion_actions, shop=list(trace.shop_visits.values()),
+            potions=trace.potion_actions, shop=list(trace.shop_visits.values()), removals=trace.removal_choices,
             events=[dict(visit, offered=sorted(visit["offered"]), chosen=sorted(visit["chosen"]))
                     for visit in trace.event_visits.values()],
         )
@@ -462,11 +468,13 @@ def main():
     items = valuation_items(traces, cards)
     write(output / "valuation-items.json", items)
     valuation = value_items(checkpoint, samples, items, args.workers)
+    shop = summarize_shop(traces)
+    shop["card_removals"], curses = summarize_removals(traces)
     summary = dict(checkpoint=checkpoint.stem, schema=schema, act_list=act_list,
                    weights="ema", seeds=N, panel="TIME1129_EVAL",
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    seconds=round(monotonic() - started, 2), runtime=runtime.name,
-                   **summarize(results), shop=summarize_shop(traces), **valuation,
+                   **summarize(results), shop=shop, curses=curses, **valuation,
                    **summarize_telemetry(results))
     write(args.output_dir / f"ema-eval-{evaluation_name}.json", summary)
     if (schema == 10 and act_list == "default") or (schema == 11 and act_list == "seeded"):

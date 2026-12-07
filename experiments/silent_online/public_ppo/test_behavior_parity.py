@@ -1,9 +1,68 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
+import torch
 
 import numeric
 import ppo_learner
+import schema10_features
 import schema11_model
+
+
+@pytest.fixture
+def empty_deck_encoding(monkeypatch):
+    # These decision-phase tests do not need the archived deck-role kernels.
+    monkeypatch.setattr(schema10_features, "deck_group", lambda _: [schema10_features.record("deck", {})])
+    monkeypatch.setattr(schema10_features, "deck_summary", lambda _: {})
+
+
+@pytest.mark.parametrize("schema", [10, 11])
+def test_entropy_uses_packed_decision_phase(monkeypatch, schema, empty_deck_encoding):
+    from schema10_credit import entropy_weights
+
+    monkeypatch.setattr(ppo_learner, "SCHEMA", schema)
+    phases = ("combat_play", "map_select", "card_reward", "shop", "card_select", "rest_site", "event_choice")
+    rows = [numeric.encode_fields(dict(decision=phase, player={}, map_rows=[]), [], schema=schema)
+            for phase in phases]
+    batch = ppo_learner.GenerationBatch10(rows, "cpu")
+    combat = np.array([row[0][0] for row in rows], dtype=bool)
+    np.testing.assert_array_equal(batch.map_select_mask(), [False, True, False, False, False, False, False])
+    np.testing.assert_allclose(entropy_weights(combat, batch.map_select_mask()),
+                               [0.01, 0.05, 0.02, 0.02, 0.02, 0.02, 0.02])
+
+
+def test_act3_boss_credit_signal_keeps_encoded_schema11_unchanged(empty_deck_encoding):
+    state = dict(decision="card_reward", player={})
+    state_with_signal = dict(state, act3_boss1_cleared=True)
+    actions = [SimpleNamespace(kind="skip_card_reward", args={})]
+    actual = numeric.encode_fields(state_with_signal, actions, schema=11)
+    expected = numeric.encode_fields(state, actions, schema=11)
+    assert actual[:2] == expected[:2]
+    np.testing.assert_array_equal(actual[2], expected[2])
+    assert state_with_signal["act3_boss1_cleared"]
+
+
+def test_preclip_loss_grad_norm_does_not_accumulate_gradients():
+    shared = torch.nn.Parameter(torch.tensor([2., 3.]))
+    critic = torch.nn.Parameter(torch.tensor([7.]))
+    parameters = (shared, critic)
+    terms = (shared @ torch.tensor([3., 4.]), 0.5 * critic.square().sum(), 0.5 * shared[0].square())
+    assert [ppo_learner.loss_grad_norm(term, parameters).item() for term in terms] == [5, 7, 2]
+    assert all(parameter.grad is None for parameter in parameters)
+    sum(terms).backward()
+    torch.testing.assert_close(shared.grad, torch.tensor([5., 4.]))
+    torch.testing.assert_close(critic.grad, torch.tensor([7.]))
+
+
+def test_macro_clip_fraction_uses_only_multichoice_actions():
+    delta = np.log([1.3, 1, 0.7, 1.3, 1])
+    combat = np.array([False, False, True, False, False])
+    multi = np.array([True, True, True, False, False])
+    diagnostics = ppo_learner.domain_diagnostics(delta, combat, multi)
+    assert diagnostics["macro_clip_fraction"] == 0.5
+    assert diagnostics["combat_clip_fraction"] == 1
+    assert ppo_learner.domain_diagnostics(delta, combat, ~multi & combat)["macro_clip_fraction"] is None
 
 
 @pytest.fixture

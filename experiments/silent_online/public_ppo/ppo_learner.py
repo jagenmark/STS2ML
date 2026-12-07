@@ -280,6 +280,11 @@ class GenerationBatch10:
         self.device = torch.device(device)
         self.packed_attention = packed_attention
 
+    def map_select_mask(self):
+        map_role = self.features.ROLE_IDS["phase/map_select"]
+        return np.fromiter((row[3]["ids"][0, 0] == map_role for row in self.rows),
+                           dtype=bool, count=len(self.rows))
+
     def collate(self, ix):
         arrays = self.features.collate([self.rows[i] for i in ix], decoded=True)
         if self.packed_attention:
@@ -350,9 +355,30 @@ def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
     g0 = gradient(no_reward)
     return dict(
         reward_ablation_gradient_l2=float((g - g0).norm().item()),
-        policy_grad_norm=float(g.norm().item()),
+        reward_ablation_policy_grad_norm=float(g.norm().item()),
         advantage_return_rms_difference=float(np.mean((adv - no_reward) ** 2) ** 0.5),
     )
+
+
+def loss_grad_norm(loss, parameters, *, foreach=None):
+    """Measure one weighted loss term without accumulating parameter gradients."""
+    gradients = torch.autograd.grad(loss, parameters, retain_graph=True, allow_unused=True)
+    return torch.nn.utils.get_total_norm(
+        [gradient for gradient in gradients if gradient is not None], foreach=foreach,
+    )
+
+
+def clip_fraction(delta):
+    return float(np.mean(abs(np.expm1(delta)) > 0.2)) if len(delta) else None
+
+
+def domain_diagnostics(delta, combat, multi):
+    result = {}
+    for name, mask in (("combat", combat), ("macro", ~combat)):
+        change = delta[mask]
+        result[f"{name}_approximate_kl"] = float(np.mean(np.expm1(change) - change)) if len(change) else None
+        result[f"{name}_clip_fraction"] = clip_fraction(delta[mask & multi] if name == "macro" else change)
+    return result
 
 
 def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
@@ -378,7 +404,6 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         from schema10_credit import entropy_weights, standardize
 
         combat = tensor(a["combat"])
-        entropy_weight = tensor(entropy_weights(a["combat"]))
         macro_target = tensor(a["macro_target"])
         assert ema is not None
     actions = tensor(a["action"]).long()
@@ -394,6 +419,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             and torch.cuda.get_device_properties(device).gcnArchName.split(":")[0] == "gfx1201"
         )
         batch = GenerationBatch10(rows, device, packed_attention=packed_attention)
+        entropy_weight = tensor(entropy_weights(a["combat"], batch.map_select_mask()))
     else:
         batch = GenerationBatch(rows) if SCHEMA >= 8 else None
 
@@ -443,11 +469,15 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     else:
         parity = {}
     extra = reward_diagnostics(net, probe, norm, tensor, adv, no_reward) if diagnostics else {}
+    if diagnostics and SCHEMA < 10:
+        extra["policy_grad_norm"] = extra.pop("reward_ablation_policy_grad_norm")
     entropy = []
     minibatch_metrics = []
     order_hash = hashlib.sha256()
     updates = 0
     parameters = tuple(net.parameters())
+    term_norms = None
+    final_update = 2 * (len(rows) // 256) - 1
     for epoch in range(2):
         order = rng.permutation(len(rows))
         assert np.array_equal(np.sort(order), np.arange(len(rows)))
@@ -464,15 +494,20 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 if SCHEMA >= 10:
                     is_combat = combat[ix_gpu]
                     auxiliary = ((result[3] - macro_target[ix_gpu]).square() * is_combat).mean()
-                    loss = (
-                        -obj.mean() + 0.5 * ((value - returns[ix_gpu]).square().mean() + auxiliary)
-                        - (entropy_weight[ix_gpu] * ent).mean()
-                    )
+                    surrogate = -obj.mean()
+                    value_mse = (value - returns[ix_gpu]).square().mean()
+                    entropy_bonus = (entropy_weight[ix_gpu] * ent).mean()
+                    loss = surrogate + 0.5 * (value_mse + auxiliary) - entropy_bonus
                 else:
                     loss = -obj.mean() + 0.5 * (value - returns[ix_gpu]).square().mean() - 0.01 * ent.mean()
                 if not gpu_batch and not torch.isfinite(loss):
                     raise ValueError("nonfinite loss")
                 opt.zero_grad(set_to_none=True)
+                if SCHEMA >= 10 and updates == final_update:
+                    term_norms = torch.stack(tuple(
+                        loss_grad_norm(term, parameters, foreach=True if gpu_batch else None)
+                        for term in (surrogate - entropy_bonus, 0.5 * value_mse, 0.5 * auxiliary)
+                    ))
                 loss.backward()
                 grad = torch.nn.utils.clip_grad_norm_(parameters, 0.5, error_if_nonfinite=not gpu_batch,
                                                       foreach=True if gpu_batch else None)
@@ -507,10 +542,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             advantage_logp_covariance=float(np.mean((adv[multi] - adv[multi].mean()) * delta[multi])),
         )
         if SCHEMA >= 10 and rollout:
-            for name, mask in (("combat", a["combat"]), ("macro", ~a["combat"])):
-                change = delta[mask]
-                extra[f"{name}_approximate_kl"] = float(np.mean(np.expm1(change) - change)) if len(change) else None
-                extra[f"{name}_clip_fraction"] = float(np.mean(abs(np.expm1(change)) > 0.2)) if len(change) else None
+            extra.update(domain_diagnostics(delta, a["combat"], multi))
     result = dict(
         version=gen,
         unique=len(rows),
@@ -535,11 +567,14 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         macro_count = len(rows) - combat_count
         measured = torch.stack(minibatch_metrics).cpu().numpy()
         summary = np.asarray([(len(r[1]), len(r[2])) for r in batch.rows])
+        policy_grad, value_grad, continuation_grad = term_norms.tolist()
         result.update(
             combat_decisions=combat_count, macro_decisions=macro_count,
             combat_entropy=float(measured[:, 3].sum() / (2 * combat_count)) if combat_count else None,
             macro_entropy=float(measured[:, 4].sum() / (2 * macro_count)) if macro_count else None,
             loss_mean=float(measured[:, 0].mean()), gradient_norm_max=float(measured[:, 1].max()),
+            policy_grad_norm=policy_grad, value_grad_norm=value_grad,
+            macro_continuation_grad_norm=continuation_grad,
             macro_continuation_mse=float(measured[:, 2].mean()),
             mean_board_tokens=float(summary[:, 0].mean()), mean_history_tokens=float(summary[:, 1].mean()),
             max_history_tokens=int(summary[:, 1].max()),

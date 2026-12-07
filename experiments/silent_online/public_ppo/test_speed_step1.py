@@ -141,7 +141,7 @@ class LearnerTests(unittest.TestCase):
         full, *expected = train(True)
         sparse, *actual = train(False)
         self.assertEqual(set(full) - set(sparse), {
-            "value_mse_after", "reward_ablation_gradient_l2", "policy_grad_norm",
+            "value_mse_after", "reward_ablation_gradient_l2", "reward_ablation_policy_grad_norm",
             "advantage_return_rms_difference", "clip_fraction", "approximate_kl",
             "policy_logp_change_rms", "advantage_logp_covariance",
         })

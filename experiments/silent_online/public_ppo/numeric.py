@@ -170,6 +170,10 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False,
     extra = {"map_boss"} if schema >= 10 else set()
     if schema == 11:
         extra.add("card_selection")
+    if "act3_boss1_cleared" in state:
+        # Episode credit uses this host signal outside the policy observation.
+        state = dict(state)
+        del state["act3_boss1_cleared"]
     unknown = state.keys() - PUBLIC - extra
     if unknown:
         raise ValueError(f"Unreviewed observation fields: {sorted(unknown)}")
