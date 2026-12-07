@@ -1,0 +1,178 @@
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+index a975c76..0af1714 100644
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1680,7 +1680,7 @@ public partial class RunSimulator
+                 var stats = new Dictionary<string, object?>();
+                 try { foreach (var dv in cr.Card.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+                 var rrkws = cr.Card.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+-                return new Dictionary<string, object?>
++                var info = new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
+                     ["id"] = cr.Card.Id.ToString(),
+@@ -1693,6 +1693,8 @@ public partial class RunSimulator
+                     ["keywords"] = rrkws?.Count > 0 ? rrkws : null,
+                     ["after_upgrade"] = GetUpgradedInfo(cr.Card),
+                 };
++                AddPublicCardDetails(cr.Card, info);
++                return info;
+             }).ToList();
+ 
+             return new Dictionary<string, object?>
+@@ -2213,8 +2215,21 @@ public partial class RunSimulator
+ 
+     private Dictionary<string, object?> DetectPostCombatState(Player player, CombatRoom combatRoom)
+     {
+-        Log($"Post-combat: RoomType={combatRoom.RoomType}, IsPreFinished={combatRoom.IsPreFinished}");
+         _syncCtx.Pump();
++        // The native victory continuation clears IsInProgress before marking the
++        // room finished. Wait for that confirmation on the same decision.
++        var deadline = Environment.TickCount64 + 1000;
++        while (!combatRoom.IsPreFinished && !player.Creature.IsDead && Environment.TickCount64 < deadline)
++        {
++            _syncCtx.Pump();
++            if (PendingSelectionState(player) is { } selection)
++                return selection;
++            if (!combatRoom.IsPreFinished && !player.Creature.IsDead)
++                Thread.Sleep(1);
++        }
++        if (player.Creature.IsDead)
++            return GameOverState(false);
++        Log($"Post-combat: RoomType={combatRoom.RoomType}, IsPreFinished={combatRoom.IsPreFinished}");
+         if (!combatRoom.IsPreFinished)
+             return Error($"Combat ended without a completed room: {combatRoom.RoomType}");
+ 
+@@ -2227,7 +2242,12 @@ public partial class RunSimulator
+         }
+ 
+         if (_pendingCardRewards.TryPeek(out var reward))
+-            return CardRewardState(player, reward);
++        {
++            var result = CardRewardState(player, reward);
++            if (combatRoom.RoomType == RoomType.Boss && IsAct3FirstBoss())
++                result["act3_boss1_cleared"] = true;
++            return result;
++        }
+ 
+         // Boss → next act, OR final victory after the last act's boss (#81). Act index is
+         // 0-based and STS2 has 3 acts (0/1/2); killing the Act-3 (index 2) boss has no next
+@@ -2304,10 +2324,8 @@ public partial class RunSimulator
+                 ["after_upgrade"] = GetUpgradedInfo(c),
+             };
+             if (reward is SpecialCardReward)
+-            {
+                 info["upgraded"] = c.IsUpgraded;
+-                AddPublicCardDetails(c, info);
+-            }
++            AddPublicCardDetails(c, info);
+             return info;
+         }).ToList();
+ 
+@@ -2323,16 +2341,23 @@ public partial class RunSimulator
+         };
+     }
+ 
++    private bool IsAct3FirstBoss() =>
++        _runState is { CurrentActIndex: 2, Map: { SecondBossMapPoint: not null } map } &&
++        _runState.CurrentMapCoord == map.BossMapPoint.coord;
++
+     private Dictionary<string, object?> FinalBossResult()
+     {
+         var state = _runState!;
+         var map = state.Map;
+         if (map?.SecondBossMapPoint is { } second)
+         {
+-            if (state.CurrentMapCoord == map.BossMapPoint.coord)
++            if (IsAct3FirstBoss())
+             {
+                 ForceToMap();
+-                return MapSelectState();
++                var result = MapSelectState();
++                if (result.GetValueOrDefault("decision") as string == "map_select")
++                    result["act3_boss1_cleared"] = true;
++                return result;
+             }
+             if (state.CurrentMapCoord != second.coord)
+                 return Error("Final boss room does not match either native boss coordinate");
+@@ -2595,7 +2620,7 @@ public partial class RunSimulator
+                 }
+                 catch { }
+                 var shopkws = card?.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+-                return new Dictionary<string, object?>
++                var info = new Dictionary<string, object?>
+                 {
+                     ["index"] = i,
+                     ["id"] = card?.Id.ToString(),
+@@ -2611,6 +2636,9 @@ public partial class RunSimulator
+                     ["is_stocked"] = e.IsStocked,
+                     ["on_sale"] = e.IsOnSale,
+                 };
++                if (card != null)
++                    AddPublicCardDetails(card, info);
++                return info;
+             }).ToList();
+ 
+         var relics = inv.RelicEntries.Select((e, i) => new Dictionary<string, object?>
+diff --git a/src/Sts2Headless/TrainingSupport.cs b/src/Sts2Headless/TrainingSupport.cs
+index 2c8f0ef..31bec03 100644
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -31,17 +31,19 @@ public partial class RunSimulator
+     public void AddTrainingDecisionDetails(Dictionary<string, object?> result)
+     {
+         if (_runState == null || result.GetValueOrDefault("type") as string == "error") return;
+-        result["in_combat"] = CombatManager.Instance.IsInProgress;
++        var decision = result.GetValueOrDefault("decision") as string;
++        var inCombat = decision != "game_over" && CombatManager.Instance.IsInProgress;
++        result["in_combat"] = inCombat;
+         if (_actList == "seeded") result["act_list"] = _actList;
+-        if (result.GetValueOrDefault("decision") as string is "card_select" or "card_reward" or "bundle_select")
++        if (decision is "card_select" or "card_reward" or "bundle_select")
+         {
+             result["prompt"] = _cardSelector.PendingPrompt;
+-            result["selection_source"] = result.GetValueOrDefault("decision") as string == "card_select"
++            result["selection_source"] = decision == "card_select"
+                 ? _cardSelector.PendingSource : null;
+-            if (CombatManager.Instance.IsInProgress)
++            if (inCombat)
+                 result["combat_state"] = CombatPlayState(_runState.Players[0]);
+         }
+-        if (CombatManager.Instance.IsInProgress)
++        if (inCombat)
+         {
+             var combat = CombatManager.Instance.DebugOnlyGetState();
+             if (!ReferenceEquals(_historyCombat, combat))
+@@ -57,7 +59,7 @@ public partial class RunSimulator
+             var models = cards.Select(c => c.Id.Entry).Concat(player.Relics.Select(r => r.Id.Entry))
+                 .Concat(player.Potions.Select(p => p.Id.Entry)).Concat(player.Creature.Powers.Select(p => p.Id.Entry));
+             foreach (var entry in models.Where(DrawKnowledgeModels.Contains)) _drawKnowledgeRisks.Add(entry);
+-            var view = result.GetValueOrDefault("decision") as string == "combat_play" ? result
++            var view = decision == "combat_play" ? result
+                 : result.GetValueOrDefault("combat_state") as Dictionary<string, object?>;
+             if (view != null && _publicCombatHistory.Count < 64
+                 && (_publicCombatHistory.Count == 0 || !Equals(_publicCombatHistory[^1]["round"], view["round"])))
+diff --git a/tests/test_event.py b/tests/test_event.py
+index 3076f19..fed9b25 100644
+--- a/tests/test_event.py
++++ b/tests/test_event.py
+@@ -103,7 +103,8 @@ class TestEventSelectionContinuation:
+         ("skip_card_reward", 0),
+     ])
+     def test_event_waits_through_consecutive_card_rewards(self, game, action, cards_added):
+-        state = game.start(seed="jester-2nd")
++        # v0.114 Neow rolls Kaleidoscope for this Silent A10 seed.
++        state = game.start(character="Silent", ascension=10, seed="V114-NEOW-1")
+         deck_before = state["player"]["deck_size"]
+         option = next(o for o in state["options"] if o["text_key"].endswith(".KALEIDOSCOPE"))
+         state = game.act("choose_option", option_index=option["index"])
+@@ -119,7 +120,8 @@ class TestEventSelectionContinuation:
+         assert state["player"]["deck_size"] == deck_before + cards_added
+ 
+     def test_event_finishes_after_bundle_selection(self, game):
+-        state = game.start(seed="run_5")
++        # v0.114 Neow rolls Scroll Boxes for this Silent A10 seed.
++        state = game.start(character="Silent", ascension=10, seed="V114-NEOW-13")
+         deck_before = state["player"]["deck_size"]
+         option = next(o for o in state["options"] if o["text_key"].endswith(".SCROLL_BOXES"))
+         state = game.act("choose_option", option_index=option["index"])

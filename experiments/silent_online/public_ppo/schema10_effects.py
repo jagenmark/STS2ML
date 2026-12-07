@@ -12,7 +12,11 @@ def entry(model):
 
 
 def powers(owner):
-    return {entry(p).removesuffix("_POWER"): p["amount"] for p in owner or ()}
+    return {
+        ("ADAPTABLE" if p.get("id") in ("AdaptablePower", "POWER.AdaptablePower")
+         else entry(p).removesuffix("_POWER")): p["amount"]
+        for p in owner or ()
+    }
 
 
 def sly(card):
@@ -303,7 +307,8 @@ class Effects:
                 damage, repeat = previews[idx]
                 after_hp, after_block, remaining = damage_after(hp, block, damage, repeat, active)
                 totals.update(preview_damage=damage, hits=repeat, net_damage=hp - after_hp,
-                              enemy_hp_after=after_hp, enemy_block_after=after_block, lethal=int(not after_hp))
+                              enemy_hp_after=after_hp, enemy_block_after=after_block,
+                              lethal=int(not after_hp and "ADAPTABLE" not in active))
             else:
                 after_hp, remaining = hp, active
                 complete = False
@@ -345,7 +350,8 @@ class Effects:
             amount = max(0, ep.get("POISON", 0))
             after = before_attack(enemy["hp"], amount, active.get("ACCELERANT", 0), ep)
             totals.update(poison_before_attack=enemy["hp"] - after, enemy_hp_after=after,
-                          enemy_block_after=enemy["block"] if ep.get("BURROWED") else 0, lethal=int(not after))
+                          enemy_block_after=enemy["block"] if ep.get("BURROWED") else 0,
+                          lethal=int(not after and "ADAPTABLE" not in ep))
             if not after:
                 continue
             attacks = [i for i in enemy.get("intents") or () if "damage" in i]

@@ -59,6 +59,8 @@ if ($Schema11) {
     if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 rule parity fixes' }
     git -C $runtime apply (Join-Path $PSScriptRoot 'headless-rule-parity2.patch')
     if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 Package 2 rule parity fixes' }
+    git -C $runtime apply (Join-Path $PSScriptRoot 'headless-rule-parity3.patch')
+    if ($LASTEXITCODE) { throw 'Could not apply the Schema 11 boss credit and card export fixes' }
 }
 
 $lib = Join-Path $runtime 'lib'

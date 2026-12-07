@@ -6,7 +6,7 @@ from importlib import import_module
 from random import Random
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
-from pipeline_state import GenerationFaults, LANES as TOTAL_LANES, REWARD_WEIGHTS
+from pipeline_state import ACT3_FIRST_BOSS_REWARD_UNITS, GenerationFaults, LANES as TOTAL_LANES, REWARD_WEIGHTS
 from pathlib import Path
 from queue import Empty, SimpleQueue
 
@@ -60,6 +60,7 @@ class Episode:
         self.act = 1
         self.act1_name = None
         self.bosses = set()
+        self.act3_boss1_paid = False
         self.steps = 0
         self.won = False
 
@@ -77,11 +78,10 @@ class Episode:
         boss_units = (2, 5)[act - 2] if act > self.act else 0
         self.act = act
         if room == "Boss" and game.phase == "combat_play":
-            boss = (act, self.floors[act - 1])
-            # Both encounter replay and checkpoint resume preserve the boss history.
-            if act == 3 and boss not in self.bosses and sum(a == 3 for a, _ in self.bosses) == 1:
-                boss_units += 8
-            self.bosses.add(boss)
+            self.bosses.add((act, self.floors[act - 1]))
+        if act == 3 and not self.act3_boss1_paid and game.act3_boss1_cleared:
+            boss_units += ACT3_FIRST_BOSS_REWARD_UNITS
+            self.act3_boss1_paid = True
         terminal = game.phase == "game_over"
         if terminal and (abandoned or type(victory) is not bool):
             raise ValueError("Unverified terminal")
@@ -89,6 +89,16 @@ class Episode:
         if self.won and len({f for a, f in self.bosses if a == 3}) < 2:
             raise ValueError("Missing A10 double boss proof")
         return (self.floors[act - 1] - old, boss_units, int(self.won), int(terminal and not victory))
+
+    def restore_boss_credit(self, snapshot, game):
+        if "act3_boss1_paid" in snapshot:
+            self.act3_boss1_paid = snapshot["act3_boss1_paid"]
+        else:
+            # Old lanes paid on entering boss two. The winning action has also
+            # already passed if a legacy lane resumes on the post-boss screen.
+            self.act3_boss1_paid = (
+                sum(act == 3 for act, _ in self.bosses) >= 2 or game.act3_boss1_cleared
+            )
 
     def receipt(self, status):
         result = dict(
@@ -228,6 +238,7 @@ class Actor:
         ep.floors = snapshot["floors"]
         ep.act1_name = snapshot["act1_name"]
         ep.bosses = set(map(tuple, snapshot["bosses"]))
+        ep.restore_boss_credit(snapshot, self.games[j])
         ep.replayed = True
         ep.replay_kind = "encounter"
         self.episodes[j] = ep
@@ -289,7 +300,7 @@ class Actor:
             ep.replay_candidate = dict(
                 game=snapshot_game(game, defer_prefix=True), start_hp=state["player"]["hp"],
                 act=act, floor=floor, floors=ep.floors.copy(),
-                act1_name=ep.act1_name, bosses=list(ep.bosses),
+                act1_name=ep.act1_name, bosses=list(ep.bosses), act3_boss1_paid=ep.act3_boss1_paid,
             )
 
     def finish(self, j, status):

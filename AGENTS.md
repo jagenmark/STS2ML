@@ -6,7 +6,7 @@
 
 - **Git branch:** `main`
 - **Training directory:** `artifacts/public-ppo-schema11-v114-main` (supervised by `experiments/silent_online/public_ppo/ppo_long.py` → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py`)
-- **Active C# headless runtime:** `artifacts/public-ppo-schema11-v114-parity2-staging` (`Release` / `FullOpts` with `DOTNET_TieredCompilation=0`, `v0.114.0`, Schema 11, Knowledge Demon and Packages 1 and 2 rule parity fixes)
+- **Active C# headless runtime:** `artifacts/public-ppo-schema11-v114-parity3-staging` (`Release` / `FullOpts` with `DOTNET_TieredCompilation=0`, `v0.114.0`, Schema 11, Knowledge Demon and Packages 1 and 2 rule parity fixes, Act 3 boss victory signal and reward/shop card details)
 - **Active native CPU actor DLL:** `artifacts/public-ppo-schema11-fp32/schema11_actor.dll` (`PUBLIC_SCHEMA11_INFERENCE=native`, static OpenBLAS AVX-512 + prepacked SGEMM)
 - **Topology & precision:** 6 actors × 4 lanes (`PUBLIC_ACTOR_LANES=4`, 24 lanes × horizon 128 = 3,072 decisions/gen), 1-step overlap (`PUBLIC_ROLLOUT_MODE=overlap`), FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`, 2 PPO epochs, minibatch 256, EMA decay `0.999`)
 - **Current key flags:** `--generations 200000 --seconds 86400 --schema 11 --layers 4 --width 256 --heads 8 --act-list seeded --lr 0.0000125 --replay-fraction 0.0 --seed-replay-fraction 0.10 --seed-replay-min-act 3 --seed-replay-max-uses 1 --seed-replay-window 8192 --seed-replay-min-visits 8` (full speed, Normal Windows priority)

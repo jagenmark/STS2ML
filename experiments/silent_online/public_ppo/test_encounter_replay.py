@@ -15,6 +15,7 @@ import rollout
 from encounter_replay import ReplayConfig, ReplayManager, SeedReplayConfig, SeedReplayPool, add_replay_arguments
 from pipeline_state import EpisodeSteps, LANES
 from ppo_timed import MAX_SEGMENT_RESTORE_FAILURES, TimedActor, checkpoint_snapshot, write_episode_receipts
+from schema10_credit import split_advantages
 
 
 class OneLaneActor(TimedActor):
@@ -48,6 +49,7 @@ def make_actor(tmp_path, monkeypatch):
         class FakeGame:
             phase = rollout.Rollout.phase
             progress = rollout.Rollout.progress
+            act3_boss1_cleared = rollout.Rollout.act3_boss1_cleared
             act_name = "Overgrowth"
 
             def __init__(self, _):
@@ -84,7 +86,7 @@ def make_actor(tmp_path, monkeypatch):
                 return states[self.position]
 
             def features(self, **_):
-                doc = np.zeros(1, dtype=np.int16)
+                doc = np.array([self._state["in_combat"]], dtype=np.int16)
                 return None, (doc, [doc], np.zeros(1))
 
             def step(self, ticket, action):
@@ -205,6 +207,8 @@ def test_segment_restore_validation_and_fresh_reset_failures_propagate(make_acto
 
 @pytest.fixture
 def double_boss_states():
+    cleared = decision("map_select", 70, act=3, floor=16, room="Map")
+    cleared["act3_boss1_cleared"] = True
     victory = decision("game_over", 35, act=3, floor=17, room="Boss")
     victory["victory"] = True
     return [
@@ -214,6 +218,7 @@ def double_boss_states():
         decision("map_select", 70, act=3, floor=0, room="Map"),
         decision("combat_play", 70, act=3, floor=16, room="Boss"),
         decision("combat_play", 70, act=3, floor=16, room="Boss"),
+        cleared,
         decision("combat_play", 70, act=3, floor=17, room="Boss"),
         decision("combat_play", 35, act=3, floor=17, room="Boss"),
         victory,
@@ -233,9 +238,28 @@ def test_double_boss_bonus_is_awarded_once(make_actor, double_boss_states):
     parts, rewards = zip(*steps, strict=True)
     assert parts == (
         (0, 2, 0, 0), (16, 0, 0, 0), (0, 5, 0, 0), (16, 0, 0, 0),
-        (0, 0, 0, 0), (1, 8, 0, 0), (0, 0, 0, 0), (0, 0, 1, 0),
+        (0, 0, 0, 0), (0, 8, 0, 0), (1, 0, 0, 0), (0, 0, 0, 0), (0, 0, 1, 0),
     )
-    assert rewards == pytest.approx((0.5, 0.8, 1.25, 0.8, 0.0, 2.05, 0.0, 5.0))
+    assert rewards == pytest.approx((0.5, 0.8, 1.25, 0.8, 0.0, 2.0, 0.05, 0.0, 5.0))
+
+
+def test_boss_one_combat_action_gets_direct_advantage(make_actor, double_boss_states, monkeypatch):
+    actor = make_actor(double_boss_states)
+    for version in range(5):
+        actor.collect(version, {})
+    monkeypatch.setattr(ppo_actor, "HORIZON", 2)
+    actor.collect(5, {})
+    with np.load(actor.folder / "g005-actor00.npz") as shard:
+        assert shard["combat"].tolist() == [True, False]
+        assert shard["next_combat"].tolist() == [False, True]
+        assert shard["parts"][:, 1].tolist() == [8, 0]
+        advantage, _ = split_advantages(
+            shard["reward"], shard["value"], shard["next_v"], shard["done"], shard["cut"],
+            shard["combat"], shard["next_combat"], shard["macro_v"], shard["next_macro_v"],
+            gamma=0.99, lam=0.95,
+        )
+    # Zero critic estimates isolate +2 on the kill and ordinary floor credit on the map action.
+    assert advantage == pytest.approx([2.0, 0.05])
 
 
 def test_death_reward(make_actor):
@@ -248,25 +272,63 @@ def test_double_boss_bonus_is_not_repeated_in_encounter_replay(make_actor, doubl
     for version in range(len(double_boss_states) - 1):
         actor.collect(version, {})
 
-    assert collect_reward(actor, 8) == ((0, 0, 0, 0), 0.0)
+    assert collect_reward(actor, 9) == ((0, 0, 0, 0), 0.0)
     ep = actor.episodes[0]
     assert ep.replayed and (ep.replay_act, ep.replay_floor) == (3, 17)
     assert ep.bosses >= {(3, 16), (3, 17)}
-    assert collect_reward(actor, 9) == ((0, 0, 1, 0), 5.0)
+    assert ep.act3_boss1_paid
+    assert collect_reward(actor, 10) == ((0, 0, 1, 0), 5.0)
+
+
+def test_double_boss_bonus_is_paid_once_in_seed_replay(make_actor, double_boss_states):
+    config = SeedReplayConfig(fraction=1, min_act=3, min_visits=1)
+    actor = make_actor(double_boss_states, seed_replay=config)
+    actor.games[0].reset("previous-seed")
+    actor.seed_pool.observe(
+        dict(act=3, floor=17, room="Boss", encounter="BOSS_TWO"),
+        "previous-seed", actor.games[0]._observation_digest(),
+    )
+    actor.reset(0, "TRAIN", LANES)
+    assert actor.episodes[0].replayed and actor.episodes[0].replay_kind == "seed"
+    assert [collect_reward(actor, version)[0][1] for version in range(len(double_boss_states) - 1)] == [
+        2, 0, 5, 0, 0, 8, 0, 0, 0,
+    ]
+
+
+def test_boss_one_reward_screen_and_map_confirmation_do_not_pay_twice(make_actor, double_boss_states):
+    reward = decision("card_reward", 70, act=3, floor=16, room="Boss")
+    reward["act3_boss1_cleared"] = True
+    states = double_boss_states[:6] + [reward] + double_boss_states[6:]
+    actor = make_actor(states)
+    for version in range(5):
+        actor.collect(version, {})
+    assert collect_reward(actor, 5) == ((0, 8, 0, 0), 2.0)
+    boundary = json.loads(json.dumps(actor.snapshot()))
+    resumed = make_actor(states)
+    resumed.recover(boundary)
+    assert collect_reward(resumed, 6) == ((0, 0, 0, 0), 0.0)
+    assert collect_reward(resumed, 7) == ((1, 0, 0, 0), pytest.approx(0.05))
 
 
 @pytest.mark.parametrize(
-    "steps,boss_floors,expected_reward",
-    [(5, {16}, ((1, 8, 0, 0), pytest.approx(2.05))), (6, {16, 17}, ((0, 0, 0, 0), 0.0))],
-    ids=["before-boss-two", "in-boss-two"],
+    "steps,boss_floors,legacy,expected_reward",
+    [
+        (5, {16}, False, ((0, 8, 0, 0), 2.0)),
+        (6, {16}, False, ((1, 0, 0, 0), pytest.approx(0.05))),
+        (7, {16, 17}, False, ((0, 0, 0, 0), 0.0)),
+        (7, {16, 17}, True, ((0, 0, 0, 0), 0.0)),
+    ],
+    ids=["before-kill", "between-bosses", "in-boss-two", "legacy-boss-two"],
 )
-def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_states, steps, boss_floors,
+def test_double_boss_bonus_across_checkpoint_resume(make_actor, double_boss_states, steps, boss_floors, legacy,
                                                    expected_reward):
     actor = make_actor(double_boss_states)
     for version in range(steps):
         actor.collect(version, {})
     lanes, _ = json.loads(json.dumps(checkpoint_snapshot(lambda _: [actor.snapshot()], actor.seed_pool)))
     assert {floor for act, floor in lanes[0]["lanes"][0]["ep"]["bosses"] if act == 3} == boss_floors
+    if legacy:
+        del lanes[0]["lanes"][0]["ep"]["act3_boss1_paid"]
 
     resumed = make_actor(double_boss_states)
     resumed.recover(lanes[0])

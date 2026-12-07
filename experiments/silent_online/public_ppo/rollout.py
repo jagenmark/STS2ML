@@ -269,6 +269,10 @@ class Rollout:
         return (state.get("context") or {}).get("act_name") or state.get("act_name")
 
     @property
+    def act3_boss1_cleared(self):
+        return self._state.get("act3_boss1_cleared", False)
+
+    @property
     def phase(self):
         return self._state["decision"]
 

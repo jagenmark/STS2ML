@@ -11,6 +11,7 @@ ACTORS = LANES // 2
 HORIZON = 128
 # Floor delta, boss progress in quarter-point units, victory, death.
 REWARD_WEIGHTS = (0.05, 0.25, 5.0, -1.0)
+ACT3_FIRST_BOSS_REWARD_UNITS = 8
 HALF_SPEED_DECISIONS_PER_SECOND = 675
 GENERATION_FAULT_LIMIT = 12
 

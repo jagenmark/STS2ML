@@ -214,6 +214,7 @@ class TimedActor(Actor):
                 ep = Episode(d["seed"], rng)
                 ep.__dict__.update(d)
                 ep.bosses = set(map(tuple, ep.bosses))
+                ep.restore_boss_credit(d, game)
                 self.episodes[j] = ep
 
     def recycle(self):
