@@ -1,6 +1,6 @@
 # Future Ideas & Backlog (`STS2ML`)
 
-> **Status: Backlog / Brainstorm only.** Nothing in this document is active or approved for implementation until explicitly requested by the user. For the active training setup and live flags, see [`AGENTS.md`](../AGENTS.md).
+> **Status: Backlog and experiment history.** For the active training setup and live flags, see [`AGENTS.md`](../AGENTS.md).
 
 ---
 
@@ -32,10 +32,8 @@
 - **Distributional Critic (`HL-Gauss` / `C51`) & PopArt normalization:**
   - Intentionally deferred while winrate is low and scalar MSE is well-calibrated.
   - *Trigger:* Revisit when A10 winrate reaches **~15–40 %** and macro returns become strongly bimodal (Act 2 death vs `+5.0` win) or if `macro_continuation_mse` degrades.
-- **Raise `--seed-replay-min-act` from `2 → 3`:**
-  - *Trigger:* Once Act 2 clear rate is stably above **~45–50 %** and Act 3 becomes the primary bottleneck.
-- **Next LR halving (`2.5e-5 → 1.25e-5`):**
-  - *Trigger:* Only if both the eval curve and value calibration (`Spearman ρ`) flatten for **30–40M+ decisions** while `ema_raw_l2` remains elevated.
+- **Act 3 seed replay and lower learning rate (active trial since 2026-12-07):**
+  - Raised `--seed-replay-min-act` from `2` to `3` and halved the learning rate from `2.5e-5` to `1.25e-5` after progress on the first Act 3 boss stalled.
 - **Targeted Act 3 Encounter-PER (`--replay-min-act 3`):**
   - *Trigger:* Only if Act 3 bosses stall despite high Act 2 clear + `seed_replay`.
 
