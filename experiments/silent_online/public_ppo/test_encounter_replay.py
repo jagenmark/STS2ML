@@ -912,6 +912,42 @@ def test_save_capture_checks_the_chosen_node_and_handles_a_failed_write(make_act
     assert len(game.save_requests) == 1 and not game.save_requests[0].exists()
 
 
+def test_capture_write_failure_keeps_fresh_boss_attempt(make_actor, monkeypatch):
+    cfg = ReplayConfig(fraction=1, save_backed=True, boss_only=True)
+    actor = make_actor([map_before("Boss"), decision("combat_play", 70, room="Boss"),
+                        decision("game_over", 0, room="Boss")], cfg)
+    game = actor.games[0]
+    monkeypatch.setattr(game, "_request", Mock(return_value=dict(success=False, message="write failed")))
+    assert actor.collect(0, {}) == []
+    row, = actor.collect(1, {})
+    assert row["status"] == "terminal" and not row.get("replayed")
+    assert row["seed"] == game.resets[0] and len(game.resets) == 1
+    assert game.actions == ["map_select", "combat_play"]
+    assert actor.save_replay_failures[0]["capture"] == 1
+    assert actor.replay_pool.take(0) is None
+
+
+def test_capture_timeout_on_closed_host_uses_generation_fault_budget(make_actor, monkeypatch):
+    import pipeline_state
+
+    cfg = ReplayConfig(fraction=1, save_backed=True, boss_only=True)
+    actor = make_actor([map_before("Boss"), decision("combat_play", 70, room="Boss")], cfg)
+    game = actor.games[0]
+
+    def timeout(_):
+        game.close()
+        raise TimeoutError("capture deadline exceeded")
+
+    monkeypatch.setattr(game, "_request", timeout)
+    monkeypatch.setattr(pipeline_state, "GENERATION_FAULT_LIMIT", 0)
+    with pytest.raises(TimeoutError, match="capture deadline exceeded"):
+        actor.collect(0, {})
+    row, = actor.receipts
+    assert row["status"] == "host_error" and row["seed"] == game.resets[0] and row["steps"] == 0
+    assert game.actions == []
+    assert actor.save_replay_failures[0]["capture"] == 1
+
+
 def test_save_pool_eviction_only_keeps_the_latest_ram_entry(make_actor):
     states = [map_before("Boss"), decision("combat_play", 70, room="Boss"),
               decision("game_over", 0, room="Boss")]
@@ -1033,6 +1069,38 @@ def test_bad_save_restore_is_discarded_and_falls_back_to_fresh(saved_boss_actor,
     assert actor.replay_pool.take(0)["floor"] == 17  # Only Boss 2's save remains.
 
 
+@pytest.mark.parametrize("field", ["continue_save", "commands", "macro", "cursor", "expected_digest"])
+@pytest.mark.parametrize("missing", [True, False])
+def test_malformed_save_restore_falls_back_before_or_after_rpc(saved_boss_actor, make_actor, monkeypatch,
+                                                               field, missing):
+    actor, states = saved_boss_actor
+    rng = Mock(random=lambda: 0.0)
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
+    actor.reset(0, "TRAIN", LANES)
+    boundary = json.loads(json.dumps(actor.snapshot()))
+    lane, = boundary["lanes"]
+    snapshot, _ = actor.replay_pool.entries[0]
+    for saved in (lane, snapshot["game"]):
+        if missing:
+            del saved[field]
+        else:
+            saved[field] = {"macro": {}}.get(field)
+
+    actor.reset(0, "TRAIN", 2 * LANES)
+    ep = actor.episodes[0]
+    assert not ep.replayed and ep.seed == ep.source and ep.start_digest
+    assert actor.games[0].phase == states[0]["decision"]
+    assert actor.save_replay_failures[0]["restore"] == 1
+    assert actor.replay_pool.take(0)["floor"] == 17
+
+    resumed = make_actor(states, actor.replay)
+    resumed.recover(boundary)
+    ep = resumed.episodes[0]
+    assert not ep.replayed and ep.seed == ep.source and ep.start_digest
+    assert resumed.games[0].phase == states[0]["decision"]
+    assert resumed.save_replay_failures[0]["restore"] == 1
+
+
 def test_checkpoint_round_trips_active_save_replay_and_can_disable_it(saved_boss_actor, make_actor, monkeypatch):
     actor, states = saved_boss_actor
     rng = Mock()
@@ -1076,12 +1144,31 @@ def test_save_replay_waits_for_boss_result_through_post_combat_choice(saved_boss
     monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
     actor.reset(0, "TRAIN", LANES)
     assert collect_reward(actor, 10) == ((0, 0, 0, 0), 0.0)
-    assert collect_reward(actor, 11) == ((0, 0, 0, 0), 0.0)
+    assert collect_reward(actor, 11) == (((0, 8, 0, 0), 2.0) if boss == 1 else ((0, 0, 0, 0), 0.0))
     assert actor.episodes[0].replayed and actor.games[0].phase == "card_reward"
+    with np.load(actor.folder / "g011-actor00.npz") as shard:
+        assert shard["combat"].item() and not shard["done"].item() and not shard["next_combat"].item()
     row, = actor.collect(12, {})
     assert row["status"] == ("truncated" if boss == 1 else "terminal")
     with np.load(actor.folder / "g012-actor00.npz") as shard:
-        assert shard["reward"].item() == (2 if boss == 1 else 5)
+        assert shard["reward"].item() == (0 if boss == 1 else 5)
+
+
+def test_save_replay_does_not_finish_on_unmarked_room_change(saved_boss_actor, monkeypatch):
+    actor, states = saved_boss_actor
+    unmarked_map = {key: value for key, value in states[6].items() if key != "act3_boss1_cleared"}
+    states[6:6] = [decision("card_reward", 35, act=3, floor=16, room="Boss"), unmarked_map]
+    rng = Mock(random=lambda: 0.0)
+    monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
+    actor.reset(0, "TRAIN", LANES)
+    assert actor.collect(10, {}) == []
+    assert collect_reward(actor, 11) == ((0, 8, 0, 0), 2.0)
+    assert actor.collect(12, {}) == []
+    assert actor.games[0].phase == "map_select" and actor.episodes[0].replayed
+    row, = actor.collect(13, {})
+    assert row["status"] == "truncated"
+    with np.load(actor.folder / "g013-actor00.npz") as shard:
+        assert shard["reward"].item() == 0.0
 
 
 def test_save_config_flags_round_trip_through_cli_env_and_metadata(monkeypatch):

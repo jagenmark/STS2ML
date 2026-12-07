@@ -176,6 +176,13 @@ def restore_game(game, saved):
     session = game._game
     if "continue_save" in saved:
         spec = saved["specification"]
+        commands, expected_digest = saved["commands"], saved["expected_digest"]
+        macro = saved["macro"]
+        memory = PublicHistory(saved["history"])
+        selected, cursor, previous = saved["selected"], saved["cursor"], saved["previous"]
+        if (not isinstance(spec["seed"], str) or not isinstance(commands, list)
+                or not isinstance(macro, dict) or not isinstance(selected, list) or type(cursor) is not int):
+            raise TypeError("Malformed encounter save snapshot")
         if (spec.get("act_list", "default") != session.act_list
                 or spec.get("ascension", 10) != session.identity["ascension"]):
             raise native.NativeError("Encounter save does not match the session act list or ascension")
@@ -185,17 +192,21 @@ def restore_game(game, saved):
             raise native.NativeError("Invalid compressed encounter save") from error
         state, fingerprint = session._request_observation(
             dict(cmd="save_restore", load=dict(cmd="load_save", json=save_json),
-                 prefix=saved["commands"], act_list=session.act_list)
+                 prefix=commands, act_list=session.act_list)
         )
-        if fingerprint != saved["expected_digest"]:
+        if fingerprint != expected_digest:
             raise native.NativeError("Encounter save restore diverged from the recorded observation")
+        restored_macro = MacroMemory(state)
+        restored_macro.restore(macro)
         session._install_observation(state, fingerprint)
         session.specification, session.history, session.sampled = spec, [], False
         game._state = state
-        game.save_replay_origin = {key: saved[key] for key in ("continue_save", "specification", "commands")}
-    else:
-        game._state = session.restore(native.ReplayFork(**saved["fork"]))
-        game.save_replay_origin = None
+        game.save_replay_origin = dict(continue_save=saved["continue_save"], specification=spec, commands=commands)
+        game.observed_history, game.macro = memory, restored_macro
+        game.selected, game.cursor, game.previous_choice = selected, cursor, previous
+        return
+    game._state = session.restore(native.ReplayFork(**saved["fork"]))
+    game.save_replay_origin = None
     game.observed_history = PublicHistory(saved["history"])
     game.macro = MacroMemory(game._state)
     game.macro.restore(saved["macro"])

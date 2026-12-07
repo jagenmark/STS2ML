@@ -10,8 +10,8 @@ from importlib import import_module
 from pathlib import Path
 
 from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode, positive_learning_rate, runtime_host
-from ppo_actor import Actor, Episode, EVAL_SEEDS, SAVE_REPLAY_ERRORS, combat_active
-from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, add_replay_arguments
+from ppo_actor import Actor, Episode, EVAL_SEEDS, SAVE_RESTORE_ERRORS, combat_active
+from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, SAVE_REPLAY_KIND, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import (
     ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, EpisodeSteps, Rollout,
@@ -172,12 +172,14 @@ class TimedActor(Actor):
             if lane:
                 game = self.games[j]
                 d = lane["ep"].copy()
-                save_backed = "continue_save" in lane
+                save_backed = "continue_save" in lane or d.get("replay_kind") == SAVE_REPLAY_KIND
                 if save_backed and (self.replay_pool is None or not self.replay.save_backed):
                     continue
                 try:
+                    if save_backed and "continue_save" not in lane:
+                        raise KeyError("continue_save")
                     restore_game(game, lane)
-                except (SAVE_REPLAY_ERRORS if save_backed else (native.NativeError, TimeoutError)) as error:
+                except (SAVE_RESTORE_ERRORS if save_backed else (native.NativeError, TimeoutError)) as error:
                     if save_backed:
                         self.record_save_replay_failure(j, "restore", error)
                         if game._game.closed:
