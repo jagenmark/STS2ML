@@ -48,9 +48,11 @@ def test_preclip_loss_grad_norm_does_not_accumulate_gradients():
     critic = torch.nn.Parameter(torch.tensor([7.]))
     parameters = (shared, critic)
     terms = (shared @ torch.tensor([3., 4.]), 0.5 * critic.square().sum(), 0.5 * shared[0].square())
-    assert [ppo_learner.loss_grad_norm(term, parameters).item() for term in terms] == [5, 7, 2]
+    value, continuation = [ppo_learner.loss_gradients(term, parameters) for term in terms[1:]]
     assert all(parameter.grad is None for parameter in parameters)
     sum(terms).backward()
+    norms = ppo_learner.term_grad_norms(parameters, value, continuation)
+    torch.testing.assert_close(norms, torch.tensor([5., 7., 2.]))
     torch.testing.assert_close(shared.grad, torch.tensor([5., 4.]))
     torch.testing.assert_close(critic.grad, torch.tensor([7.]))
 

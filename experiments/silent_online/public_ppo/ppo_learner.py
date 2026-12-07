@@ -360,12 +360,26 @@ def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
     )
 
 
-def loss_grad_norm(loss, parameters, *, foreach=None):
-    """Measure one weighted loss term without accumulating parameter gradients."""
-    gradients = torch.autograd.grad(loss, parameters, retain_graph=True, allow_unused=True)
-    return torch.nn.utils.get_total_norm(
-        [gradient for gradient in gradients if gradient is not None], foreach=foreach,
-    )
+def loss_gradients(loss, parameters):
+    return torch.autograd.grad(loss, parameters, retain_graph=True, allow_unused=True)
+
+
+def term_grad_norms(parameters, value_gradients, continuation_gradients, *, foreach=None):
+    """Recover the policy gradient from the combined backward and the two critic terms."""
+    policy_gradients = []
+    for parameter, value, continuation in zip(parameters, value_gradients, continuation_gradients, strict=True):
+        policy = parameter.grad
+        if policy is None:
+            continue
+        if value is not None:
+            policy = policy - value
+        if continuation is not None:
+            policy = policy - continuation
+        policy_gradients.append(policy)
+    return torch.stack(tuple(
+        torch.nn.utils.get_total_norm([gradient for gradient in gradients if gradient is not None], foreach=foreach)
+        for gradients in (policy_gradients, value_gradients, continuation_gradients)
+    ))
 
 
 def clip_fraction(delta):
@@ -503,12 +517,14 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 if not gpu_batch and not torch.isfinite(loss):
                     raise ValueError("nonfinite loss")
                 opt.zero_grad(set_to_none=True)
-                if SCHEMA >= 10 and updates == final_update:
-                    term_norms = torch.stack(tuple(
-                        loss_grad_norm(term, parameters, foreach=True if gpu_batch else None)
-                        for term in (surrogate - entropy_bonus, 0.5 * value_mse, 0.5 * auxiliary)
-                    ))
+                sample_terms = SCHEMA >= 10 and updates == final_update
+                if sample_terms:
+                    value_gradients = loss_gradients(0.5 * value_mse, parameters)
+                    continuation_gradients = loss_gradients(0.5 * auxiliary, parameters)
                 loss.backward()
+                if sample_terms:
+                    term_norms = term_grad_norms(parameters, value_gradients, continuation_gradients,
+                                                 foreach=True if gpu_batch else None)
                 grad = torch.nn.utils.clip_grad_norm_(parameters, 0.5, error_if_nonfinite=not gpu_batch,
                                                       foreach=True if gpu_batch else None)
                 if gpu_batch:
