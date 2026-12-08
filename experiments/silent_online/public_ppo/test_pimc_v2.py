@@ -108,14 +108,16 @@ def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEE
         game.step(game.features(include_teacher=False)[0], 0)
     assert game.phase == "map_select"
     path = game._game.folder / "before-room.json"
-    assert game._game._request(dict(cmd="write_continue_save", path=str(path)))["success"]
-    saved = json.loads(path.read_text(encoding="utf-8-sig"))
+    assert game._game._request(dict(cmd="pimc_v2_checkpoint", path=str(path)))["success"]
+    checkpoint = json.loads(path.read_text(encoding="utf-8"))
+    saved = json.loads(checkpoint["Save"])
     saved["players"][0]["deck"] = [
         dict(id=f"CARD.{card.removesuffix('+')}", current_upgrade_level=int(card.endswith("+")))
         for card in deck
     ]
-    path.write_text(json.dumps(saved), encoding="utf-8")
-    game._game._request(dict(cmd="load_save", path=str(path)))
+    checkpoint["Save"] = json.dumps(saved)
+    path.write_text(json.dumps(checkpoint), encoding="utf-8")
+    game._game._request(dict(cmd="load_save", json=checkpoint["Save"]))
     prefix = [dict(cmd="set_player", relics=list(relics), potions=list(potions)),
               dict(cmd="enter_room", type="monster", encounter=encounter)]
     if enemy_hp is not None:
@@ -133,6 +135,58 @@ def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEE
     _, row = game.features(include_teacher=False)
     root = Root.capture(game, row, episode, path, prefix)
     return (root, hidden) if read_hidden else root
+
+
+def test_trial_entrant_number_is_repeatable_across_resets(cpu_runtime):
+    work, _ = cpu_runtime
+    game = work.game_open()
+    try:
+        numbers = []
+        for _ in range(3):
+            game.reset("TIME1129_EVAL_0000105")
+            trial = game._game._request(dict(cmd="enter_room", type="event", event="TRIAL"))
+            assert trial["decision"] == "event_choice"
+            numbers.append([option["vars"]["EntrantNumber"] for option in trial["options"]])
+        assert numbers[0] == numbers[1] == numbers[2]
+        assert all(101 <= number < 999 for number in numbers[0])
+    finally:
+        game.close()
+
+
+def test_paired_search_restores_melted_relic_statuses(cpu_runtime):
+    work, _ = cpu_runtime
+    try:
+        # Toy Box melts both relics. Vajra remains Disabled while Happy Flower
+        # resets its status to Normal, so the melted flag alone is insufficient.
+        pair, _ = work.pair(78)
+        assert pair["retries"] == 0
+        assert not pair["skipped"]
+        assert any(root["step"] == 380 for root in pair["roots"])
+    finally:
+        work.close_lanes()
+        if work.game is not None:
+            work.game.close()
+            work.game = None
+
+
+def test_clone_rejects_relic_status_mismatch(cpu_runtime):
+    from rollout import native
+
+    work, _ = cpu_runtime
+    lane = Lane(work.game_open(), work.profile)
+    try:
+        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 10, relics=["VAJRA"])
+        lane.restore(root, 123)
+        assert lane.game._state == root.observation
+
+        wrong_observation = deepcopy(root.observation)
+        wrong_observation["player"]["relics"][0]["status"] = "Disabled"
+        with pytest.raises(native.NativeError, match=r"^PIMC root mismatch: player$"):
+            lane.restore(replace(root, observation=wrong_observation), 123)
+    finally:
+        lane.game.close()
+        work.game.close()
+        work.game = None
 
 
 @pytest.mark.parametrize("encounter, enemy_hp", [("BYRDONIS_ELITE", [1]), ("OVICOPTER_NORMAL", None)])

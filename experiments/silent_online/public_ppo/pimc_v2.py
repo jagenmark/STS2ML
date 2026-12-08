@@ -534,7 +534,7 @@ class Worker:
                     # The prior act's last map node may enter the next act
                     # directly. Saving these maps also supports that room.
                     if act in budget.acts or act + 1 in budget.acts:
-                        result = game._game._request({"cmd": "write_continue_save", "path": str(checkpoint)})
+                        result = game._game._request({"cmd": "pimc_v2_checkpoint", "path": str(checkpoint)})
                         if result.get("success"):
                             prefix_start = len(game._game.history)
                         else:
