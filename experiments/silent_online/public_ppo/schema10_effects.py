@@ -106,7 +106,7 @@ PLAYER_ACTION_POWERS = PREVIEW_POWERS | frozenset("""
 ENEMY_ACTION_POWERS = PREVIEW_POWERS | RECEIVE_DAMAGE_POWERS | {"ARTIFACT", "POISON"}
 PLAYER_TURN_POWERS = PREVIEW_POWERS | RECEIVE_DAMAGE_POWERS | frozenset("""
     ACCELERANT AFTERIMAGE BARRICADE BLOCK_NEXT_TURN BLUR CLARITY DRAW_CARDS_NEXT_TURN
-    ENERGY_NEXT_TURN INFINITE_BLADES MIND_ROT PLATING RADIANCE SHADOWMELD WELL_LAID_PLANS
+    ENERGY_NEXT_TURN INFINITE_BLADES MIND_ROT PLATING RADIANCE RETAIN_HAND SHADOWMELD WELL_LAID_PLANS
 """.split())
 ENEMY_TURN_POWERS = PREVIEW_POWERS | RECEIVE_DAMAGE_POWERS | {"ARTIFACT", "POISON"}
 # The exported Fuzzy Wurm Crawler Attack intent diverges from HP loss in v5118.
@@ -326,6 +326,10 @@ class Effects:
             totals.setdefault("poison_applied", 0)
         out.update(totals)
 
+    def retains_hand(self):
+        return ("WELL_LAID_PLANS" in self.active or "RETAIN_HAND" in self.active
+                or "RUNIC_PYRAMID" in self.relics)
+
     def end_turn(self):
         hp, block, active = self.player["hp"], self.player["block"], self.active
         hp_start = hp
@@ -342,7 +346,7 @@ class Effects:
         attacks_this_turn = ((self.state.get("root_signals") or {}).get("counts") or {}).get("attacks_this_turn")
         uncertain = self.has_unhandled_powers(PLAYER_TURN_POWERS, ENEMY_TURN_POWERS)
         uncertain |= bool(self.relics.keys() & TURN_RELICS_WITH_HOOKS)
-        uncertain |= "ART_OF_WAR" in self.relics and attacks_this_turn is None
+        uncertain |= "ART_OF_WAR" in self.relics and (attacks_this_turn is None or attacks_this_turn < 0)
         uncertain |= "SCREAMING_FLAGON" in self.relics and not hand
         uncertain |= any(c.get("type") in ("Curse", "Status") for c in hand)
         uncertain |= sum(entry(e) == "WRIGGLER" for e, _ in self.targets.values()) > 1
@@ -389,7 +393,7 @@ class Effects:
         out["discard_end_turn"] = sum(
             not ({"Retain", "Ethereal"} & set(c.get("keywords") or ())) and not c.get("retain_this_turn")
             for c in hand
-        ) if not active.get("WELL_LAID_PLANS") and "RUNIC_PYRAMID" not in self.relics else 0
+        ) if not self.retains_hand() else 0
         return out
 
     def next_turn_energy(self, active):

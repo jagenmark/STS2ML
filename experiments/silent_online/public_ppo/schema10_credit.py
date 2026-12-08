@@ -55,4 +55,4 @@ def standardize(values, combat):
 
 
 def entropy_weights(combat, map_select):
-    return np.where(combat, 0.01, 0.04).astype(np.float32)
+    return np.where(combat, 0.01, 0.02).astype(np.float32)

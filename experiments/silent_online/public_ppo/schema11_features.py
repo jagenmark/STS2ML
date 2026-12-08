@@ -288,10 +288,11 @@ class Effects(Effects10):
 
     def end_turn(self):
         out = super().end_turn()
-        # v0.114 WellLaidPlansPower.ShouldFlush returns false for its owner.
-        # CombatManager.FlushPlayerHand retains every card still in hand.
-        if "WELL_LAID_PLANS" in self.active or "RUNIC_PYRAMID" in self.relics:
-            out["discard_end_turn"] = 0
+        if self.retains_hand() and "draw" in out:
+            kept = sum("Ethereal" not in (card.get("keywords") or ())
+                       for card in self.board.get("hand", ()))
+            out["draw"] = min(out["draw"], max(0, 10 - kept - out["shivs"]))
+            out["draw_unknown"] = bool(out["draw"])
         return out
 
 

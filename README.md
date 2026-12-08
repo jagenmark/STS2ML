@@ -12,8 +12,8 @@ The active pipeline trains a **Schema 12** (`4` layers × `256` width × `8` hea
 | Supervisor & training loop | `ppo_long.py` (Windows job-object supervisor & segment recovery) → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py` |
 | Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, v0.114.0 `parity4` host with Schema 12 observations, verified via `runtime.json` and `EngineProbe`) |
 | Native CPU actor DLL | `schema12_actor.c` + `schema10_actor.c` compiled with static OpenBLAS AVX-512 + prepacked SGEMM (`PUBLIC_SCHEMA12_INFERENCE=native`, `PUBLIC_SCHEMA12_DLL=.../schema12_actor.dll`) |
-| Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, 24 total lanes × horizon 128 = **3,072 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
-| Active training run | `artifacts/public-ppo-schema12-v114-main` (warm-started from final Schema 11 EMA `v167769`) |
+| Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, `PUBLIC_HORIZON=512`, **12,288 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
+| Active training run | `artifacts/public-ppo-schema12-v114-main` (restored from `v9345` with refit HL-Gauss critics and original preview gates) |
 | Frozen 192-seed EMA eval | `artifacts/public-ppo-schema10-v114-main/ema-eval/evaluate.py` (`TIME1129_EVAL_0000000`–`0000191`, evaluated on EMA weights) |
 | Live dashboard | Sibling repo `../sts2notes` (`server.py` on loopback port **8845**, `/live`, `/api/live`, and lazy `/api/ema-eval?id=...`) |
 
@@ -21,15 +21,15 @@ The active pipeline trains a **Schema 12** (`4` layers × `256` width × `8` hea
 
 For the live single source of truth on current main-run flags, active runtime, DLL, and reward weights, see [`AGENTS.md`](AGENTS.md) (and [`docs/windows-workstation.md`](docs/windows-workstation.md) for resuming and `--half-speed` pacing):
 
-- **Optimizer & schedule:** FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`), `--lr 0.00005`, 2 PPO epochs, minibatch `256` (24 Adam steps/generation), EMA shadow weights (`decay = 0.999`) saved alongside raw behavior weights. The live supervisor runs at full speed with Normal Windows priority.
-- **Critics, auxiliary heads & entropy:** Both the value and macro continuation critics use 59 HL-Gauss bins over `[-2, 14]` (`critic_weight = 3 * VALUE_SIGMA**2 ≈ 0.183`). The GPU learner additionally trains five auxiliary heads (not executed in the CPU actor/DLL): end-of-combat HP (`0.06`), incoming damage over the next two turns (`0.03`), floors remaining (`0.015`), clearing the next boss (`0.03`), and winning the run (`0.03`). Entropy bonuses are `0.01` for combat and `0.04` for all macro decisions (including map selection).
-- **Act & replay mix:** `--act-list seeded`, encounter replay disabled (`--replay-fraction 0.0`), mortality-weighted F1 seed replay enabled (`--seed-replay-fraction 0.10 --seed-replay-min-act 3 --seed-replay-max-uses 1 --seed-replay-window 8192 --seed-replay-min-visits 8`).
-- **Reward weights (`fc49d4e`, `REWARD_WEIGHTS = (0.05, 0.25, 5.0, -1.0)` in `pipeline_state.py` / `ppo_actor.py`):**
-  - `+0.05` per floor advance
-  - `+0.50` Act 1 clear (entering Act 2, `2 × 0.25`)
-  - `+1.25` Act 2 clear (entering Act 3, `5 × 0.25`)
-  - `+2.00` first Act 3 boss clear (entering the A10 second Act 3 boss, `8 × 0.25`)
-  - `+5.00` full-run win (A10 double Act 3 boss clear)
+- **Optimizer & schedule** — FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`), `--lr 0.00005`, 2 PPO epochs, `PUBLIC_MINIBATCH=512` (48 Adam steps/generation), and EMA decay `0.999`. The live supervisor runs at full speed with Normal Windows priority. The code defaults to horizon `128` and minibatch `256`.
+- **Critics, auxiliary heads & entropy** — Both critics use 59 HL-Gauss bins over `[-2, 14]` (`critic_weight = 3 * VALUE_SIGMA**2 ≈ 0.183`). The GPU learner trains auxiliary heads for end-of-combat HP (`0.06`), incoming damage over the next two turns (`0.03`), floors remaining (`0.015`), clearing the next boss (`0.03`), and winning the run (`0.03`). Clean wins and deaths label sampled macro states from prior shards for the last three targets. Entropy bonuses are `0.01` for combat and `0.02` for macro decisions, including map selection.
+- **Act & replay mix** — `--act-list seeded` with 10% save-backed Act 3 boss replay and 5% mortality-weighted F1 seed replay. A Boss 1 save carries post-fight HP, potions and deck through Boss 2.
+- **Reward weights** in `pipeline_state.py` and `ppo_actor.py`
+  - `+0.02` per floor advance
+  - `+0.10` Act 1 clear
+  - `+0.50` Act 2 clear
+  - `+1.50` first Act 3 boss clear
+  - `+4.00` full A10 win
   - `-1.00` death
 
 ### Naming inheritance (Schema 10 → Schema 11 → Schema 12)
@@ -48,10 +48,13 @@ The repository uses two Python environments: system **Python 3.14** (`py -3.14`)
 ```powershell
 # Active public_ppo actor/replay/pipeline tests & frozen EMA telemetry (Python 3.14)
 $env:PYTHONPATH = "experiments/silent_online/public_ppo"
+$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path "artifacts/public-ppo-schema11-v114-parity4-staging").Path
+$env:PUBLIC_MODEL_SCHEMA = "11"
 py -3.14 -m pytest experiments/silent_online/public_ppo/test_encounter_replay.py experiments/silent_online/public_ppo/test_pipeline.py tests/test_ema_telemetry.py -q
 
 # PyTorch learner behavior-parity, Schema 12 & learning-rate tests (CPU PyTorch, no GPU)
-$env:PYTHONPATH = "experiments/silent_online/public_ppo"
+$env:PUBLIC_MODEL_SCHEMA = "12"
+$env:PUBLIC_SCHEMA12_DLL = (Resolve-Path "artifacts/public-ppo-schema12-fp32/schema12_actor.dll").Path
 .venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_behavior_parity.py experiments/silent_online/public_ppo/test_learning_rate.py experiments/silent_online/public_ppo/test_schema12.py -q
 
 # Legacy sts2rl package test suite under tests/

@@ -8,10 +8,16 @@ from threading import Lock
 
 LANES = 24
 ACTORS = LANES // 2
-HORIZON = 128
-# Floor delta, boss progress in quarter-point units, victory, death.
-REWARD_WEIGHTS = (0.05, 0.25, 5.0, -1.0)
-ACT3_FIRST_BOSS_REWARD_UNITS = 8
+DEFAULT_HORIZON = 128
+DEFAULT_MINIBATCH = 256
+HORIZON = int(os.getenv("PUBLIC_HORIZON", str(DEFAULT_HORIZON)))
+MINIBATCH = int(os.getenv("PUBLIC_MINIBATCH", str(DEFAULT_MINIBATCH)))
+if HORIZON < 1 or MINIBATCH < 1 or LANES * HORIZON % MINIBATCH:
+    raise ValueError("PUBLIC_HORIZON and PUBLIC_MINIBATCH must yield whole minibatches")
+# Floor delta, boss progress in 0.05-point units, victory, death.
+REWARD_WEIGHTS = (0.02, 0.05, 4.0, -1.0)
+ACT_CLEAR_REWARD_UNITS = (2, 10)
+ACT3_FIRST_BOSS_REWARD_UNITS = 30
 HALF_SPEED_DECISIONS_PER_SECOND = 675
 GENERATION_FAULT_LIMIT = 12
 

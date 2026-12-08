@@ -343,7 +343,7 @@ class Effects(Effects11):
         attacks = ((self.state.get("root_signals") or {}).get("counts") or {}).get("attacks_this_turn")
         uncertain = (self.has_unhandled_powers(base.PLAYER_TURN_POWERS, base.ENEMY_TURN_POWERS)
                      or bool(self.relics.keys() & base.TURN_RELICS_WITH_HOOKS)
-                     or ("ART_OF_WAR" in self.relics and attacks is None)
+                     or ("ART_OF_WAR" in self.relics and (attacks is None or attacks < 0))
                      or ("SCREAMING_FLAGON" in self.relics and not hand)
                      or ("CENTENNIAL_PUZZLE" in self.relics and bool(out["player_hp_loss"]))
                      or any(c.get("type") in ("Curse", "Status") for c in hand)
@@ -358,7 +358,7 @@ class Effects(Effects11):
         out.update(hits=hits, lethal=lethal, poison_before_attack=poison, enemy_hp_after=sum(survivors.values()),
                    enemy_block_after=sum(e["block"] for e, p in self.targets.values() if p.get("BURROWED")),
                    net_damage=poison, uncertain=bool(uncertain or not continues))
-        retain_all = "WELL_LAID_PLANS" in active or "RUNIC_PYRAMID" in self.relics
+        retain_all = self.retains_hand()
         kept = discarded = 0
         for card in hand:
             keywords = card.get("keywords") or ()

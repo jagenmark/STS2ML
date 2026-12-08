@@ -9,7 +9,10 @@ from importlib import import_module
 from random import Random
 from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
-from pipeline_state import ACT3_FIRST_BOSS_REWARD_UNITS, GenerationFaults, LANES as TOTAL_LANES, REWARD_WEIGHTS
+from pipeline_state import (
+    ACT3_FIRST_BOSS_REWARD_UNITS, ACT_CLEAR_REWARD_UNITS, GenerationFaults, HORIZON,
+    LANES as TOTAL_LANES, REWARD_WEIGHTS,
+)
 from pathlib import Path
 from queue import Empty, SimpleQueue
 
@@ -23,7 +26,6 @@ from rollout import (
 )
 
 LANES = 2
-HORIZON = 128
 GENERATIONS = 32
 EVAL_SEEDS = int(os.getenv("PUBLIC_EVAL_SEEDS", "192"))
 MAX_EPISODE = 3000
@@ -88,7 +90,7 @@ class Episode:
             raise ValueError("Act advance without observed boss")
         old = self.floors[act - 1]
         self.floors[act - 1] = max(old, floor or 0)
-        boss_units = (2, 5)[act - 2] if act > self.act else 0
+        boss_units = ACT_CLEAR_REWARD_UNITS[act - 2] if act > self.act else 0
         self.act = act
         if room == "Boss" and game.phase == "combat_play":
             self.bosses.add((act, self.floors[act - 1]))
@@ -131,7 +133,8 @@ class Episode:
 
     def replay_survived(self, game):
         if self.replay_room == "Boss" and self.replay_act == 3:
-            return self.replays_boss1 and not combat_active(game) and game.act3_boss1_cleared
+            # Both Act 3 boss starts play to the actual episode outcome.
+            return False
         if game.progress()[:3] != (self.replay_act, self.replay_floor, self.replay_room):
             return True
         return self.replay_room != "Boss" and not combat_active(game)
@@ -191,6 +194,10 @@ class Actor:
         self.seed_pool = seed_pool if seed_pool is not None else SeedReplayPool(self.seed_replay)
         self.recovery_receipts = []
         self.replay_pool = None
+        if SCHEMA == 12:
+            from schema12_aux import EpisodeBackfill
+
+            self.aux_backfill = [EpisodeBackfill() for _ in range(self.lanes)]
         if self.replay.fraction:
             self.replay_pool = (replay_pool if replay_pool is not None else
                                 EncounterPool(self.replay.pool_size, self.replay.max_uses))
@@ -421,7 +428,7 @@ class Actor:
         self.receipts, self.recovery_receipts = self.recovery_receipts, []
         generation_faults = GenerationFaults()
         if SCHEMA == 12:
-            from schema12_aux import observe_transition, targets_for_lane
+            from schema12_aux import observe_transition, pack_backfill, targets_for_lane
 
         ready = SimpleQueue()
         responses = [SimpleQueue() for _ in records]
@@ -486,15 +493,15 @@ class Actor:
                             include_teacher=False, share_history=SCHEMA == 9
                         )
                 except (native.NativeError, TimeoutError) as error:
-                    # Cut at the latest state for which inference succeeded.
+                    # Preserve a real successor if inference already saw it.
                     if rs and not rs[-1]["cut"] and rs[-1]["seed"] == ep.seed:
                         previous = rs[-1]
                         if bootstrap is None:
-                            bootstrap = {"next_v": previous["value"]}
+                            previous["done"] = True
+                            bootstrap = {"next_v": 0.0}
                             if SCHEMA >= 10:
-                                bootstrap.update(next_combat=previous["combat"],
-                                                 next_macro_v=previous["macro_v"])
-                        previous.update(cut=True, **bootstrap)
+                                bootstrap.update(next_combat=False, next_macro_v=0.0)
+                        previous.update(cut=True, interrupted=True, **bootstrap)
                     prepared = None
                     self.finish(j, "host_error")["error"] = str(error)
                     if not (
@@ -549,6 +556,7 @@ class Actor:
                     if SCHEMA >= 10:
                         rec.update(next_combat=bool(last[0][0]), next_macro_v=next_macro_v)
                     if truncated or ep.steps == MAX_EPISODE:
+                        rec["interrupted"] = True
                         prepared = None
                         self.finish(j, "truncated" if truncated else "step_limit")
 
@@ -601,6 +609,10 @@ class Actor:
         if SCHEMA == 12:
             targets, masks = zip(*(targets_for_lane(lane) for lane in records), strict=True)
             aux = dict(aux_target=np.concatenate(targets), aux_mask=np.concatenate(masks))
+            backfill = [entry for pending, lane, mask in zip(self.aux_backfill, records, masks, strict=True)
+                        for entry in pending.collect(lane, mask)]
+            if backfill:
+                aux.update(pack_backfill(backfill))
         np.savez(
             dest.with_suffix(".tmp.npz"),
             x=x,

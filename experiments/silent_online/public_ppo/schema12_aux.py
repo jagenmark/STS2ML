@@ -1,10 +1,16 @@
-"""Auxiliary targets visible by the end of one Schema 12 actor shard."""
+"""Schema 12 auxiliary targets from shard transitions and completed episodes."""
+
+from base64 import b64decode, b64encode
+from itertools import groupby
 
 import numpy as np
 
 
 AUX_FIELDS = ("aux_target", "aux_mask")
 AUX_OUTPUTS = 6
+MAX_BACKFILL_PER_LANE = 64
+BACKFILL_FIELDS = ("backfill_x", "backfill_xo", "backfill_a", "backfill_ao",
+                   "backfill_target", "backfill_mask")
 AUX_WEIGHTS = {
     "end_of_combat_hp": 0.06,
     "incoming_damage_next_2": 0.03,
@@ -60,7 +66,7 @@ def targets_for_lane(records):
             pending_damage = 0
             round_complete = False
             end_hp = final_floor = win_run = next_boss = None
-        if row["done"]:
+        if row["done"] and not row.get("interrupted"):
             final_floor, win_run = state["final_floor"], state["won"]
             next_boss = False
         if state["boss_clear"]:
@@ -88,3 +94,66 @@ def targets_for_lane(records):
         label(j, 5, win_run)
 
     return values, known
+
+
+class EpisodeBackfill:
+    """Keep one compact macro observation per floor for the active episode."""
+
+    def __init__(self):
+        self.seed = None
+        self.pending = []
+
+    def collect(self, records, known):
+        completed = []
+        for seed, group in groupby(enumerate(records), key=lambda item: item[1]["seed"]):
+            if seed != self.seed:
+                self.seed = seed
+                self.pending.clear()
+            shard = list(group)
+            last = shard[-1][1]
+            if last.get("interrupted"):
+                self.pending.clear()
+                continue
+            boss_cleared = any(rec["aux_transition"]["boss_clear"] for _, rec in shard)
+            if last["done"]:
+                outcome = last["aux_transition"]
+                for row, floor, needs_boss, cleared in self.pending:
+                    completed.append((
+                        row, (0, 0, 0, np.arcsinh(max(0, outcome["final_floor"] - floor)),
+                              cleared or boss_cleared, outcome["won"]),
+                        (False, False, False, True, needs_boss, True),
+                    ))
+                self.pending.clear()
+                continue
+            if boss_cleared:
+                self.pending = [(row, floor, needs_boss, True) for row, floor, needs_boss, _ in self.pending]
+            previous_floor = self.pending[-1][1] if self.pending else -1
+            for i, rec in shard:
+                if len(self.pending) == MAX_BACKFILL_PER_LANE:
+                    break
+                state, actions = rec["row"][:2]
+                floor = rec["aux_transition"]["floor"]
+                if not state[0] and floor > previous_floor:
+                    self.pending.append(((state, actions[0]), floor, not bool(known[i, 4]), False))
+                    previous_floor = floor
+        return completed
+
+    def snapshot(self):
+        return [[b64encode(state).decode("ascii"), b64encode(action).decode("ascii"), floor, needs_boss, cleared]
+                for (state, action), floor, needs_boss, cleared in self.pending]
+
+    def restore(self, seed, items):
+        self.seed = seed
+        self.pending = [((b64decode(state), b64decode(action)), floor, needs_boss, cleared)
+                        for state, action, floor, needs_boss, cleared in items]
+
+
+def pack_backfill(entries):
+    from numeric import pack
+
+    rows, target, mask = zip(*entries, strict=True)
+    state, action = zip(*rows, strict=True)
+    x, xo = pack(state)
+    a, ao = pack(action)
+    return dict(zip(BACKFILL_FIELDS, (x, xo, a, ao, np.asarray(target, np.float32), np.asarray(mask, bool)),
+                    strict=True))

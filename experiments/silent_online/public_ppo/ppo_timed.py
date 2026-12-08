@@ -14,7 +14,7 @@ from ppo_actor import Actor, Episode, EVAL_SEEDS, SAVE_RESTORE_ERRORS, combat_ac
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, SAVE_REPLAY_KIND, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import (
-    ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, EpisodeSteps, Rollout,
+    ACTORS, DEFAULT_MINIBATCH, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, MINIBATCH, EpisodeSteps, Rollout,
     actor_lanes, boundary_weights, sha,
 )
 from rollout import (
@@ -166,6 +166,8 @@ class TimedActor(Actor):
                     ep=data,
                 )
             )
+            if SCHEMA == 12:
+                lanes[-1]["aux_backfill"] = self.aux_backfill[j].snapshot()
         return dict(lanes=lanes, ordinal=self.ordinal)
 
     def recover(self, data, restore_budget=None):
@@ -251,6 +253,8 @@ class TimedActor(Actor):
                 ep.bosses = set(map(tuple, ep.bosses))
                 ep.restore_boss_credit(d, game)
                 self.episodes[j] = ep
+                if SCHEMA == 12:
+                    self.aux_backfill[j].restore(ep.seed, lane.get("aux_backfill", []))
 
     def recycle(self):
         state = self.snapshot()
@@ -347,9 +351,9 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     else:
         raise ValueError("Unsupported learner device or precision")
     if SCHEMA == 12:
-        from schema12_aux import AUX_FIELDS
+        from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
     else:
-        AUX_FIELDS = ()
+        AUX_FIELDS = BACKFILL_FIELDS = ()
     net = Net().to(device)
     checkpoint = None
     legacy_fields = False
@@ -372,8 +376,6 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                 load(net, model.ema_warm_start(archive, net.width, net.heads, net.layers,
                                               seed=1129 if TRAIN_SEED is None else TRAIN_SEED))
         ema = EMA(net, checkpoint)
-        if ema.steps != resume * 24:
-            raise ValueError("EMA step count does not match the checkpoint generation")
     else:
         ema = None
     lr = os.getenv("PUBLIC_LR")
@@ -386,6 +388,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     )
     gen = resume
     seen = EpisodeSteps()
+    decisions = 0
     if resume:
         if legacy_fields:
             field_state = opt.state[net.fields]
@@ -396,7 +399,11 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
         torch.set_rng_state(saved["cpu"])
         if device == "cuda":
             torch.cuda.set_rng_state(saved["gpu"])
-        assert saved["generation"] == gen and saved["decisions"] == gen * LANES * HORIZON
+        decisions = saved["decisions"]
+        if saved["generation"] != gen or decisions < gen * LANES or decisions % LANES:
+            raise ValueError("Invalid optimizer checkpoint generation or decision count")
+        if ema is not None and ema.steps != saved.get("ema_steps", resume * 24):
+            raise ValueError("EMA step count does not match the optimizer checkpoint")
         del saved, checkpoint
     start_view = None
     if resume:
@@ -459,6 +466,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                             "actor_id",
                             *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),
                             *AUX_FIELDS,
+                            *(key for key in BACKFILL_FIELDS if key in f),
                         )
                     }
 
@@ -473,7 +481,8 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                     cpu=torch.get_rng_state(),
                     gpu=torch.cuda.get_rng_state() if device == "cuda" else None,
                     generation=gen,
-                    decisions=gen * LANES * HORIZON,
+                    decisions=decisions,
+                    ema_steps=ema.steps if ema is not None else None,
                     episode_steps=seen.last,
                 ),
                 destination.with_suffix(".tmp"),
@@ -506,6 +515,8 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
             else:
                 result = update(prefetched, gen, net, opt, seen, rng, **args)
             result["learning_rate"] = opt.param_groups[0]["lr"]
+            result["horizon"], result["minibatch"] = HORIZON, MINIBATCH
+            decisions += result["unique"]
             if gpu_timing:
                 gpu_timing[1].record()
             gen += 1
@@ -611,6 +622,8 @@ def run(
     protocol = json.loads((folder / "protocol.json").read_text()) if resume else {}
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
     saved_lr = protocol.pop("learning_rate", None)
+    saved_minibatch = protocol.pop("minibatch", DEFAULT_MINIBATCH)
+    saved_horizon = protocol.get("horizon")
     saved_replay = protocol.pop("encounter_replay", {})
     replay = ReplayConfig.resolve(replay_args, (saved or {}).get("encounter_replay", saved_replay))
     saved_seed_config = protocol.pop("seed_replay", {})
@@ -622,6 +635,9 @@ def run(
             write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
         protocol = expected_protocol.copy()
     protocol.setdefault("act_list", "default")
+    # Batch sizing may change at a published generation boundary.
+    if saved_horizon is not None:
+        protocol["horizon"] = HORIZON
     migrate = protocol != expected_protocol
     if migrate and not (
         previous_runtime
@@ -765,10 +781,11 @@ def run(
             # Wait for lane recovery before rebinding the copy.
             request("snapshot")
         effective_lr = initialization["learning_rate"]
-        if (not resume or migrate or saved_lr != effective_lr
+        if (not resume or migrate or saved_lr != effective_lr or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
                 or saved_replay != metadata.get("encounter_replay", {})
                 or saved_seed_config != metadata["seed_replay"]):
-            write(folder / "protocol.json", {**expected_protocol, **metadata, "learning_rate": effective_lr})
+            write(folder / "protocol.json",
+                  {**expected_protocol, **metadata, "learning_rate": effective_lr, "minibatch": MINIBATCH})
         start = time.monotonic() - initial if wall_started is None else wall_started
         diagnostics_through = int(os.getenv("PUBLIC_FULL_DIAGNOSTICS_THROUGH", "0"))
         v = resume

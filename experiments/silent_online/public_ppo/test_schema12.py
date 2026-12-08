@@ -551,6 +551,27 @@ def test_retained_cards_cap_next_turn_draw(retainer):
     assert calc.end_turn()["draw"] == 2
 
 
+@pytest.mark.parametrize("effects_class", [s11.Effects, s12.Effects])
+def test_expertise_retain_hand_power_caps_draw(effects_class):
+    hand = [card("BACKFLIP", i) for i in range(8)]
+    state = effects([enemy("TEST_SUBJECT")], hand=hand, powers=[power("RETAIN_HAND", 2)]).state
+    preview = effects_class(state).end_turn()
+    assert preview["discard_end_turn"] == 0
+    assert preview["draw"] == 2
+    assert not preview["uncertain"]
+
+
+@pytest.mark.parametrize("effects_class", [s11.Effects, s12.Effects])
+@pytest.mark.parametrize("attacks,energy,uncertain", [(None, 3, True), (-1, 3, True), (0, 4, False), (1, 3, False)])
+def test_art_of_war_distinguishes_unknown_from_played(effects_class, attacks, energy, uncertain):
+    state = effects([enemy("TEST_SUBJECT")]).state
+    state["root_signals"] = {"counts": {"attacks_this_turn": attacks}}
+    preview = effects_class(state)
+    preview.relics["ART_OF_WAR"] = {}
+    result = preview.end_turn()
+    assert result["energy_after"] == energy and result["uncertain"] is uncertain
+
+
 def test_public_odds_uses_v114_prism_cycle_in_schema12_only():
     from public_odds import OddsMemory
 
@@ -723,6 +744,41 @@ def test_aux_ignores_self_damage_and_final_boss_reward_has_no_next_boss():
     assert targets_for_lane([dict(records[2], cut=True)])[1][0, 4]
 
 
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_episode_aux_backfills_early_acts_only_after_verified_finish(interrupted):
+    from schema12_aux import EpisodeBackfill, observe_transition, pack_backfill, targets_for_lane
+
+    def transition(floor, *, boss_clear=False, terminal=False, won=False, interrupted=False):
+        state = b"\x01boss" if boss_clear else b"\x00macro" + bytes([floor])
+        before = (dict(decision="combat_play", round=1, context=dict(room_type="Boss")) if boss_clear
+                  else dict(decision="map_select"))
+        aux = observe_transition(before, dict(decision="game_over" if terminal else "map_select"),
+                                 floor=floor, final_floor=51 if terminal else floor, terminal=terminal, won=won)
+        return dict(row=(state, [b"action"], np.zeros(1)), aux_transition=aux,
+                    cut=True, done=terminal, interrupted=interrupted, seed="same-run")
+
+    pending = EpisodeBackfill()
+    act1, act2 = [transition(3)], [transition(17, boss_clear=True), transition(24)]
+    act2[0]["cut"] = False
+    for shard in (act1, act2):
+        values, mask = targets_for_lane(shard)
+        assert not mask[:, 5].any()
+        assert pending.collect(shard, mask) == []
+    resumed = EpisodeBackfill()
+    resumed.restore("same-run", json.loads(json.dumps(pending.snapshot())))
+    final = [transition(51, boss_clear=not interrupted, terminal=True,
+                        won=not interrupted, interrupted=interrupted)]
+    result = resumed.collect(final, targets_for_lane(final)[1])
+    assert not resumed.pending
+    if interrupted:
+        assert not result and not targets_for_lane(final)[1][0, 5]
+    else:
+        batch = pack_backfill(result)
+        np.testing.assert_array_equal(batch["backfill_mask"], [[0, 0, 0, 1, 1, 1]] * 2)
+        np.testing.assert_allclose(batch["backfill_target"][:, 3:],
+                                   [[np.arcsinh(48), 1, 1], [np.arcsinh(27), 1, 1]])
+
+
 def test_distribution_loss_and_all_aux_column_masks():
     torch = pytest.importorskip("torch")
     from ppo_learner import schema12_aux_loss, schema12_critic_losses
@@ -801,6 +857,12 @@ finally:
         shard = dict(archive)
     assert shard["aux_mask"].any(axis=0).all()
     assert shard["aux_target"].dtype == np.float32
+    from schema12_aux import pack_backfill
+
+    i = int(np.flatnonzero(~shard["combat"])[0])
+    x = numeric.unpack(shard["x"], shard["xo"])[i]
+    doc = numeric.unpack(shard["a"], shard["ao"])[shard["offsets"][i]]
+    shard.update(pack_backfill([((x, doc), (0, 0, 0, 4, 1, 1), (False, False, False, True, True, True))]))
 
     net = Net12()
     net.load_state_dict({key: torch.from_numpy(weights[key]) for key in net.state_dict()})
@@ -810,6 +872,7 @@ finally:
     result = ppo_learner.update({0: ready}, 1, net, opt, EpisodeSteps(), np.random.default_rng(42),
                                 ema=ema, diagnostics=False)
     assert result["optimizer_steps"] == ema.steps == 2
+    assert result["aux_backfill_rows"] == 1 and result["unique"] == 256
     measured = {key: result[key] for key in ("hl_gauss_loss", "aux_loss", "policy_grad_norm", "value_grad_norm",
                                              "macro_continuation_grad_norm", "aux_grad_norm")}
     print(f"CPU update, auxiliary coverage={shard['aux_mask'].sum(0).tolist()}: {measured}")

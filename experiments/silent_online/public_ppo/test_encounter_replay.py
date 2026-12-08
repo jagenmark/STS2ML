@@ -278,10 +278,10 @@ def test_double_boss_bonus_is_awarded_once(make_actor, double_boss_states):
     steps = [collect_reward(actor, version) for version in range(len(double_boss_states) - 1)]
     parts, rewards = zip(*steps, strict=True)
     assert parts == (
-        (0, 2, 0, 0), (16, 0, 0, 0), (0, 5, 0, 0), (16, 0, 0, 0),
-        (0, 0, 0, 0), (0, 8, 0, 0), (1, 0, 0, 0), (0, 0, 0, 0), (0, 0, 1, 0),
+        (0, 2, 0, 0), (16, 0, 0, 0), (0, 10, 0, 0), (16, 0, 0, 0),
+        (0, 0, 0, 0), (0, 30, 0, 0), (1, 0, 0, 0), (0, 0, 0, 0), (0, 0, 1, 0),
     )
-    assert rewards == pytest.approx((0.5, 0.8, 1.25, 0.8, 0.0, 2.0, 0.05, 0.0, 5.0))
+    assert rewards == pytest.approx((0.10, 0.32, 0.50, 0.32, 0.0, 1.50, 0.02, 0.0, 4.0))
 
 
 def test_boss_one_combat_action_gets_direct_advantage(make_actor, double_boss_states, monkeypatch):
@@ -293,19 +293,42 @@ def test_boss_one_combat_action_gets_direct_advantage(make_actor, double_boss_st
     with np.load(actor.folder / "g005-actor00.npz") as shard:
         assert shard["combat"].tolist() == [True, False]
         assert shard["next_combat"].tolist() == [False, True]
-        assert shard["parts"][:, 1].tolist() == [8, 0]
+        assert shard["parts"][:, 1].tolist() == [30, 0]
         advantage, _ = split_advantages(
             shard["reward"], shard["value"], shard["next_v"], shard["done"], shard["cut"],
             shard["combat"], shard["next_combat"], shard["macro_v"], shard["next_macro_v"],
             gamma=0.99, lam=0.95,
         )
-    # Zero critic estimates isolate +2 on the kill and ordinary floor credit on the map action.
-    assert advantage == pytest.approx([2.0, 0.05])
+    assert advantage == pytest.approx([1.50, 0.02])
 
 
 def test_death_reward(make_actor):
     actor = make_actor([decision("combat_play", 70), decision("game_over", 0)])
     assert collect_reward(actor, 0) == ((0, 0, 0, 1), -1.0)
+
+
+def test_host_failure_before_successor_inference_zeroes_bootstrap(make_actor, monkeypatch):
+    states = [decision("combat_play", 70), decision("combat_play", 50), decision("combat_play", 40)]
+    actor = make_actor(states)
+    monkeypatch.setattr(ppo_actor, "HORIZON", 2)
+    monkeypatch.setattr(ppo_actor, "infer_np", lambda _, rows, **kw: (
+        np.zeros((len(rows), 1)), np.full(len(rows), 0.3), np.full(len(rows), 0.7)))
+    game = actor.games[0]
+    original = game.features
+
+    def features(**kwargs):
+        if game.position == 1:
+            raise rollout.native.NativeError("successor observation lost")
+        return original(**kwargs)
+
+    monkeypatch.setattr(game, "features", features)
+    receipt, = actor.collect(0, {})
+    assert receipt["status"] == "host_error"
+    with np.load(actor.folder / "g000-actor00.npz") as shard:
+        assert shard["seed"][0] != shard["seed"][1]
+        assert shard["done"][0] and shard["cut"][0] and not shard["next_combat"][0]
+        assert shard["value"][0] == 0.3 and shard["macro_v"][0] == 0.7
+        assert shard["next_v"][0] == shard["next_macro_v"][0] == shard["reward"][0] == 0
 
 
 def test_double_boss_bonus_is_not_repeated_in_encounter_replay(make_actor, double_boss_states):
@@ -318,7 +341,7 @@ def test_double_boss_bonus_is_not_repeated_in_encounter_replay(make_actor, doubl
     assert ep.replayed and (ep.replay_act, ep.replay_floor) == (3, 17)
     assert ep.bosses >= {(3, 16), (3, 17)}
     assert ep.act3_boss1_paid
-    assert collect_reward(actor, 10) == ((0, 0, 1, 0), 5.0)
+    assert collect_reward(actor, 10) == ((0, 0, 1, 0), 4.0)
 
 
 def test_double_boss_bonus_is_paid_once_in_seed_replay(make_actor, double_boss_states):
@@ -332,7 +355,7 @@ def test_double_boss_bonus_is_paid_once_in_seed_replay(make_actor, double_boss_s
     actor.reset(0, "TRAIN", LANES)
     assert actor.episodes[0].replayed and actor.episodes[0].replay_kind == "seed"
     assert [collect_reward(actor, version)[0][1] for version in range(len(double_boss_states) - 1)] == [
-        2, 0, 5, 0, 0, 8, 0, 0, 0,
+        2, 0, 10, 0, 0, 30, 0, 0, 0,
     ]
 
 
@@ -343,21 +366,21 @@ def test_boss_one_reward_screen_and_map_confirmation_do_not_pay_twice(make_actor
     actor = make_actor(states)
     for version in range(5):
         actor.collect(version, {})
-    assert collect_reward(actor, 5) == ((0, 8, 0, 0), 2.0)
+    assert collect_reward(actor, 5) == ((0, 30, 0, 0), 1.50)
     boundary = json.loads(json.dumps(actor.snapshot()))
     resumed = make_actor(states)
     resumed.recover(boundary)
     assert collect_reward(resumed, 6) == ((0, 0, 0, 0), 0.0)
-    assert collect_reward(resumed, 7) == ((1, 0, 0, 0), pytest.approx(0.05))
+    assert collect_reward(resumed, 7) == ((1, 0, 0, 0), pytest.approx(0.02))
 
 
 @pytest.mark.parametrize(
     "steps,boss_floors,legacy,expected_reward",
     [
-        (5, {16}, False, ((0, 8, 0, 0), 2.0)),
-        (6, {16}, False, ((1, 0, 0, 0), pytest.approx(0.05))),
+        (5, {16}, False, ((0, 30, 0, 0), 1.50)),
+        (6, {16}, False, ((1, 0, 0, 0), pytest.approx(0.02))),
         (7, {16, 17}, False, ((0, 0, 0, 0), 0.0)),
-        (6, {16}, True, ((1, 8, 0, 0), pytest.approx(2.05))),
+        (6, {16}, True, ((1, 30, 0, 0), pytest.approx(1.52))),
         (7, {16, 17}, True, ((0, 0, 0, 0), 0.0)),
     ],
     ids=["before-kill", "between-bosses", "in-boss-two", "legacy-between-bosses", "legacy-boss-two"],
@@ -998,14 +1021,14 @@ def saved_boss_actor(make_actor, double_boss_states):
     return actor, states
 
 
-@pytest.mark.parametrize("boss,dies", [(1, False), (2, False), (1, True), (2, True)])
-def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, boss, dies):
+@pytest.mark.parametrize("boss,death_at", [(1, None), (2, None), (1, 1), (2, 2), (1, 2)])
+def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, boss, death_at):
     actor, states = saved_boss_actor
     draw = 0.1 if boss == 1 else 0.9
     root = actor.replay_pool.take(draw)
     game = actor.games[0]
-    if dies:
-        states[6 if boss == 1 else 9] = decision("game_over", 0, act=3, floor=15 + boss, room="Boss")
+    if death_at is not None:
+        states[6 if death_at == 1 else 9] = decision("game_over", 0, act=3, floor=15 + death_at, room="Boss")
     replay_rng = Mock()
     replay_rng.random.side_effect = [0.0, draw]
     monkeypatch.setattr(ppo_actor, "Random", lambda _: replay_rng)
@@ -1025,25 +1048,36 @@ def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, b
 
     monkeypatch.setattr(ppo_actor, "infer_np", inference)
     assert collect_reward(actor, 10) == ((0, 0, 0, 0), 0.0)
-    row, = actor.collect(11, {})
-    won, truncated = boss == 2 and not dies, boss == 1 and not dies
-    reward = -1.0 if dies else 5.0 if won else 2.0
-    assert row["replayed"] and row["replay_kind"] == "encounter_replay" and row["steps"] == 2
-    assert row["status"] == ("truncated" if truncated else "terminal") and row["win"] == won
-    assert actor.episodes[0] is None
+    receipts = actor.collect(11, {})
+    continues = boss == 1 and death_at != 1
+    reward = -1.0 if death_at == boss else 1.50 if continues else 4.0
     with np.load(actor.folder / "g011-actor00.npz") as shard:
         assert (shard["reward"].item(), shard["done"].item(), shard["cut"].item()) == (
-            reward, not truncated, True)
+            reward, not continues, True)
         assert shard["origin"].item() == "encounter"
-        assert shard["next_v"].item() == pytest.approx(0.3 if truncated else 0.0)
-        assert shard["next_macro_v"].item() == pytest.approx(0.7 if truncated else 0.0)
+        assert shard["next_v"].item() == pytest.approx(0.3 if continues else 0.0)
+        assert shard["next_macro_v"].item() == pytest.approx(0.7 if continues else 0.0)
         assert not shard["next_combat"].item()
         adv, _ = split_advantages(
             shard["reward"], shard["value"], shard["next_v"], shard["done"], shard["cut"],
             shard["combat"], shard["next_combat"], shard["macro_v"], shard["next_macro_v"],
             gamma=0.99, lam=0.95,
         )
-        assert adv.item() == pytest.approx(reward - 0.3 + (0.99 * 0.7 if truncated else 0))
+        assert adv.item() == pytest.approx(reward - 0.3 + (0.99 * 0.7 if continues else 0))
+    if continues:
+        assert receipts == [] and actor.episodes[0] is ep
+        assert collect_reward(actor, 12) == ((1, 0, 0, 0), 0.02)
+        assert actor.games[0] is game and actor.episodes[0] is ep and len(game.save_restores) == 1
+        assert game._state["player"] == states[6]["player"]
+        assert actor.collect(13, {}) == []
+        receipts = actor.collect(14, {})
+        with np.load(actor.folder / "g014-actor00.npz") as shard:
+            assert shard["reward"].item() == (-1.0 if death_at else 4.0) and shard["done"].item()
+    row, = receipts
+    assert row["replayed"] and row["replay_kind"] == "encounter_replay"
+    assert row["steps"] == (5 if continues else 2)
+    assert row["status"] == "terminal" and row["win"] == (death_at is None)
+    assert actor.episodes[0] is None
 
 
 @pytest.mark.parametrize("closed", [False, True])
@@ -1116,7 +1150,7 @@ def test_checkpoint_round_trips_active_save_replay_and_can_disable_it(saved_boss
     resumed.recover(boundary)
     assert resumed.games[0].save_restores[0]["prefix"] == lane["commands"]
     assert resumed.episodes[0].rng.bit_generator.state == lane["ep"]["rng"]
-    assert collect_reward(resumed, 11) == ((0, 8, 0, 0), 2.0)
+    assert collect_reward(resumed, 11) == ((0, 30, 0, 0), 1.50)
 
     disabled = make_actor(states)
     disabled.recover(boundary)
@@ -1144,14 +1178,18 @@ def test_save_replay_waits_for_boss_result_through_post_combat_choice(saved_boss
     monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
     actor.reset(0, "TRAIN", LANES)
     assert collect_reward(actor, 10) == ((0, 0, 0, 0), 0.0)
-    assert collect_reward(actor, 11) == (((0, 8, 0, 0), 2.0) if boss == 1 else ((0, 0, 0, 0), 0.0))
+    assert collect_reward(actor, 11) == (((0, 30, 0, 0), 1.50) if boss == 1 else ((0, 0, 0, 0), 0.0))
     assert actor.episodes[0].replayed and actor.games[0].phase == "card_reward"
     with np.load(actor.folder / "g011-actor00.npz") as shard:
         assert shard["combat"].item() and not shard["done"].item() and not shard["next_combat"].item()
-    row, = actor.collect(12, {})
-    assert row["status"] == ("truncated" if boss == 1 else "terminal")
+    receipts = actor.collect(12, {})
+    if boss == 1:
+        assert receipts == [] and actor.games[0].phase == "map_select"
+    else:
+        row, = receipts
+        assert row["status"] == "terminal"
     with np.load(actor.folder / "g012-actor00.npz") as shard:
-        assert shard["reward"].item() == (0 if boss == 1 else 5)
+        assert shard["reward"].item() == (0 if boss == 1 else 4)
 
 
 def test_save_replay_does_not_finish_on_unmarked_room_change(saved_boss_actor, monkeypatch):
@@ -1162,11 +1200,10 @@ def test_save_replay_does_not_finish_on_unmarked_room_change(saved_boss_actor, m
     monkeypatch.setattr(ppo_actor, "Random", lambda _: rng)
     actor.reset(0, "TRAIN", LANES)
     assert actor.collect(10, {}) == []
-    assert collect_reward(actor, 11) == ((0, 8, 0, 0), 2.0)
+    assert collect_reward(actor, 11) == ((0, 30, 0, 0), 1.50)
     assert actor.collect(12, {}) == []
     assert actor.games[0].phase == "map_select" and actor.episodes[0].replayed
-    row, = actor.collect(13, {})
-    assert row["status"] == "truncated"
+    assert actor.collect(13, {}) == []
     with np.load(actor.folder / "g013-actor00.npz") as shard:
         assert shard["reward"].item() == 0.0
 
@@ -1228,7 +1265,7 @@ def test_native_save_backed_replay_of_both_act3_bosses(tmp_path, monkeypatch):
         ep.observe(game)
 
         roots = []
-        for boss, reward in ((1, 2.0), (2, 5.0)):
+        for boss, reward in ((1, 1.50), (2, 4.0)):
             ticket, _ = game.features(include_teacher=False)
             captured = actor.capture_encounter(0, game, ep, 0)
             assert captured is not None
@@ -1272,11 +1309,22 @@ def test_native_save_backed_replay_of_both_act3_bosses(tmp_path, monkeypatch):
                     ticket, _ = game.features(include_teacher=False)
                     assert game.step(ticket, action) == expected
                     parts = replay.observe(game)
-                    if game.phase == "game_over" or replay.replay_survived(game):
-                        assert np.dot(parts, REWARD_WEIGHTS) == (5.0 if boss else 2.0)
+                    if game.phase in ("map_select", "game_over"):
+                        assert np.dot(parts, REWARD_WEIGHTS) == (4.0 if boss else 1.50)
                         break
                 else:
                     pytest.fail(f"Replay did not reach the Boss {boss + 1} result")
+                if boss == 0:
+                    assert not replay.replay_survived(game) and game.phase == "map_select"
+                    ticket, _ = game.features(include_teacher=False)
+                    game.step(ticket, 0)
+                    replay.observe(game)
+                    assert game._state == roots[1][0]
+                    for action, expected in roots[1][2]:
+                        ticket, _ = game.features(include_teacher=False)
+                        assert game.step(ticket, action) == expected
+                        parts = replay.observe(game)
+                    assert game.phase == "game_over" and replay.won and np.dot(parts, REWARD_WEIGHTS) == 4.0
         assert not list(tmp_path.glob("encounter-*.json"))
         assert actor.replay_pool.take(0) is None
         for boss, times in enumerate(latencies, start=1):
