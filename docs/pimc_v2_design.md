@@ -1,0 +1,33 @@
+# PIMC v2 — Arkitektur- & Implementationsspec (Astra Max, 2026-12-08)
+
+> **Status:** Godkänd designspec för framtida CPU-implementation (Fas 1 MVP → Fas 2 ExIt) ovanpå `parity4` och Schema 12 (`schema12_actor.dll`).
+
+## 1. Sökning och lövvärde
+- **Läge 1 — Deterministisk in-turn beam:** Expandera lagliga instans- och målbundna handlingar på klonen. En kant är deterministisk först när även reliker, powers, fiendereaktioner och dödseffekter är godkända. Drag, slumpmål, kortgenerering och turövergång bildar gräns (då går rotkandidaterna till Läge 2).
+- **Transposition table (TT):** Nycklas på `(root, remaining_depth, canonical_rule_bytes)` med byte-likhet vid hashträff. Måste uttryckligen täcka ordningsberoende räknare (`Pen Nib`, `Kunai`, `Shuriken`, `Ornamental Fan`, `After Image`, `Burst`, `Finisher`, `Phantom Blades`, `Choke`, m.fl.). **Dela motorövergång separat från nätvärde** eftersom Schema 11/12 kodar senaste 16 kommandona.
+- **Läge 2 — Sequential Halving:** Samma nya världsfrön per omgång för alla kvarvarande rotkandidater; kasta nedre halvan efter medelretur. Fryst greedy-policy efter rotaktionen på publik observation. Horisont: 2–3 rundövergångar, första makrobeslut eller terminal. Retur: `G = Σ γᵗ rₜ + γᵈ V(löv)` (`γ = 0.995`, terminal bootstrap `0`), med `Episode.observe` + `REWARD_WEIGHTS` och Schema 12:s 59-bins HL-Gauss `E[V]` (combat-huvud i strid, macro-huvud vid makrolöv).
+
+## 2. Adaptiv trigger och budget
+- Trigger: `combat_play`, `>= 2` lagliga handlingar, Act 2–3: **Boss när `p1 < 0.90`**, **Elite när `p1 − p2 < 0.25`** (övriga beslut: `0 ms` passthrough).
+- **192-seed parad eval (4 CPU-arbetare, mål ≤ 15 min):** 1 rot/strid, max 3/seed; beam `4×4` (nodtak 24); Sequential Halving `4×2 + 2×4 = 16` rollouter; horisont 2 rundor / 48 beslut.
+- **Offline ExIt (10 000 unika rötter först):** max 1 rot/runda stratifierat per akt/rum; beam `8×8` (nodtak 96); Sequential Halving `8×4 + 4×8 + 2×16 = 96` rollouter; horisont 3 rundor / 80 beslut.
+
+## 3. Flaskhalsar & prestanda
+1. **Batchning (första fartlyftet):** Ersätt seriell `(kandidat, värld)`-loop med delad kö över 4–6 simulatorlanes som skickar `1..dll.max_batch` (normalt `4`) rader i varje native AVX-512 C-DLL-anrop, enkeltrådad BLAS, 1 packat viktset per inferensarbetare.
+2. **Profilstyrd Fas 2:** Mät separata p50/p95 för `load_save`, prefix, världssampling, motorsteg, JSON/IPC, featurekodning och DLL på `parity4`. Om restore dominerar → slå ihop `load_save → prefix → validering → värld` i ett host-anrop; om JSON dominerar → publik stridsdelta med verifierad byte-identitet.
+
+## 4. Körbart 0-fusk-kontrakt
+1. **Rot:** Verifiera publik observation, ordnade `(kind, args)` och minneskontext; sökfrö från `(experiment_salt, public_root_digest, world_index)`.
+2. **Dragpåse:** Kanonisera faktiska kortinstanser efter full publik variant **före** Fisher–Yates och fortsätt från förbrukad shuffle-ström.
+3. **Övrig slump:** Liten opt-in-sampler i evalklonen för `run`, `player`, `monster`, `encounter` och `Rng.Chaotic` (bevarar redan visad intent; nya framtida intents/kort/potions rullas fristående per värld).
+4. **Acceptanstest:** Håll publik rot och sökfrö fasta, permutera verklig dold påse och byt verkliga framtida RNG-tillstånd → kräv identiska världstrajektorier, sökpoäng och rotval.
+
+## 5. Expert Iteration (ExIt)-format (SQLite-shards per arbetare)
+- `obs`: Schema 12 `board:bytes`, packade `choices` + offsets, `prior:f32[A]`, legal mask, ordnade `(kind, args)`.
+- `pi_pimc`: `f32[A]` från 8 nya gemensamma världar på finalisterna via `softmax(log π₀ + Q / 0.15)` + separat `searched_mask`.
+- `v_pimc`: `mean:f32`, `hl:f32[59]` (head=`combat`) från ytterligare 8 oberoende världar viktade med `pi_pimc`, blandade med `Net12.gauss_labels(G)` per retur.
+- Destillera `KL(pi_pimc || π_student)` + cross-entropy mot `hl`, reservera hela 192-seed-panelen för eval utan sökning.
+
+## 6. Byggordning för Sol High
+- **Fas 1 (MVP):** Checkpointstyrd `configure_runtime`, trigger, batchad kö (`batch <= 4`), Sequential Halving, gemensam belöning, rotlokal bevisad TT-beam, och opt-in C#-världssampler i evalklonen + acceptanstest → kör 192-seed parad eval.
+- **Fas 2 (Bredd & ExIt):** Utöka TT/samplerprofilerna, profilstyrd restore-/deltaoptimering, samla 10 000 ExIt-rötter → destillera i Schema 12 → mät ren policy utan sökning.

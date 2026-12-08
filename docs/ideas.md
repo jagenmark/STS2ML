@@ -7,39 +7,26 @@
 ## 1. Candidate Tracks to Explore (with Triggers)
 
 ### A. Inference & Search (PIMC / Expert Iteration)
-- **Save-backed PIMC roots.** `pimc_eval.py` uses `write_continue_save` and `load_save` to restore the decision root. The parity4 staging host performs seeded Fisher–Yates on the actual draw pile, including distinct instances of the same model. Follow-ups include uncapping `max_roots_per_fight` and setting `rollout_turns = 2–3`.
-- **Test-time PIMC (1A — zero training cost):**
-  - Sample `K = 8–16` valid shuffles of `draw_pile` (and optionally next enemy intents) on hard combat decisions (bosses, elites, or close top-2 policy logits), run short 2–3 turn rollouts scored by `V_combat`/`V_macro`, and pick the action with highest mean value across determinizations.
-  - *Note:* Within a single turn with no card draw, Silent combat is deterministic (exact beam/DFS works); PIMC takes over whenever draw (`Acrobatics`, `Backflip`, `Prepared`) or multi-turn lookahead is involved.
-  - *Trigger:* Once the `4×256×8` policy and value head (`Spearman ρ`) mature on A10.
-- **Training with PIMC / Expert Iteration (1B, then 1A on top):**
-  - Inline PIMC inside PPO is too slow (~50–100× throughput drop from `0.2–0.4 ms/step` host cost).
-  - Instead, run **offline PIMC overnight on CPU** over `10k–30k` hard Act 2/3 boss & elite states → KL-distill PIMC's improved action distribution back into the policy network + continue PPO → optionally repeat 2–3 iterations and layer test-time PIMC (1A) on top.
-  - *Trigger:* After pure online PPO begins to plateau on Act 3 bosses / A10 winrate.
+- **PIMC v2 designspec (2026-12-08, Astra Max):** Fullständig arkitektur- och implementationsspec sparad i [`docs/pimc_v2_design.md`](pimc_v2_design.md) (Fas 1 MVP: batchad native C-DLL `<= 4`, deterministisk TT-beam + Sequential Halving, 0-fusk världssampler + permutationstest; Fas 2: profilstyrd restore-/deltaoptimering + SQLite ExIt-shards med 59-bins HL-Gauss-blandning).
+- **Save-backed PIMC roots (`parity4` klar):** `pimc_eval.py` uses `write_continue_save` and `load_save` (warm median **2.3–2.4 ms**, RAM leak fixed in `982ef76`). The `parity4` staging host performs seeded Fisher–Yates on the actual draw pile (`fd3bd42`).
+- **Training with PIMC / Expert Iteration:** Run offline CPU PIMC v2 (Phase 2, ~4k–7k labeled elite/boss roots/hour on 6 workers) → distill `KL(pi_pimc || π)` + 59-bin HL-Gauss mixture back into Schema 12.
 
 ### B. Model Architecture & Representation
-- **Second Act 3 boss ID in the observation.** Parity4 staging exports `context.second_boss_id` from Act 3 entry. Schema 12 can consume it alongside `context.boss.id`.
-- **Status-card counts in non-attack intents.** Parity4 staging exports `enemies[].intents[].status_count` from the engine's `StatusIntent.CardCount`.
-- **Card features for Schema 12.** Separate `current_x_bonus` from `delta_x_bonus`, distinguish current upgraded-rule effects from next-upgrade previews (`upgrade_changes_rule` and `upgrades_card_variant` already exist in Schema 11 as preview flags), add an explicit `skills` count for `Burst`, add explicit typed `is_curse` / `unplayable` features in `TYPED` (`schema10_features.py`) so rare curses generalize on `card_select` (`remove`) instead of relying only on per-card `model_id` and hashed `sketch`, and standardize the `deck` format in `evaluate.py`'s `card_values`.
-- **Auxiliary heads (GPU-learner only, ~0 % throughput cost):**
-  - Add lightweight prediction heads trained only in `ppo_learner.py` (never executed in the CPU C-DLL actor): e.g. *HP loss in current combat*, *clear next boss*, *final run win*.
-  - Forces sharper survival/scaling representations for `< 20 ms/gen` GPU overhead (hidden behind CPU actors).
-- **Larger Transformer (`6×256×8` or `4×384`, Schema 12) + Distillation:**
-  - Expected throughput impact: ~`-15 %` to `-25 %` (`dec/s`), justified once the current `4×256×8` (~3.05M params) clearly hits a capacity ceiling.
-  - Consider distilling from the mature Schema 11 checkpoint for a fast warm-start before resuming online PPO.
-  - Consider less aggressive token pooling in combat observations (giving attention full per-card / per-enemy-power resolution for complex `Acrobatics` / `Prepared` / `Finisher` / `Nightmare` lines).
-- **Layer looping (adaptive depth):**
-  - On our small model size (~12 MB FP32 weights), unique layers already fit comfortably in the 9800X3D's **96 MB L3 cache** and cost the same FLOPs as looping a shared layer while offering more capacity and cleaner PPO stability.
-  - Only revisit if we ever want *adaptive test-time compute* (1–2 loops on easy turns, 4–6 loops on hard boss turns).
+- **Schema 12 + `parity4-staging` (BUILT & CPU-VERIFIED 2026-12-08, `151c50b` / `e1fa2e2`, ready for live cutover):**
+  - Function-preserving **zero-init from S11** (`4×256×8`, `W_in` +12 columns: `current_x_bonus`, `is_curse`, `unplayable`, `skills`, `status_count`, `poison_lethal`, `second_boss_id`, etc.; `0` logit diff in NumPy and `3.24e-5` in `schema12_actor.dll` on 39 unedited `parity4` observations).
+  - **HL-Gauss critic (`59` bins over `[-2, 14]`, `value_loss_coef ≈ 0.06104`)** with analytic warm-start from S11 (`< 1.2e-5` max diff).
+  - **5 GPU-only auxiliary heads (~0 % CPU cost):** `end_of_combat_hp`, `incoming_damage_next_2` (`t+1, t+2`), `floors_remaining`, `clear_next_boss`, `win_run`.
+  - **Combat effects & parity fixes:** `Test Subject` revive, `Decimillipede` Reattach (`lethal=0`), `Queen`+`Amalgam`, `Wither`/`Burn`, `HitCount`/`CalculatedHits` (`Dagger Spray`/`Finisher`/`Flechettes`/`Dismantle`), `Leg Sweep`/`Malaise`/`Wraith Form`/`Vital Spark`/`Enrage`/`Burst`+`After Image`/`Shadow Step`, `Knife Trap`, `Envenom`, `Thorns` multi-hit, `v0.114 public_odds`, `Retain` hand-cap, and `REROLL`/`SACRIFICE`.
+- **Larger Transformer (`6×256×8` via zero-init of 2 extra residual layers):**
+  - Expected throughput impact: ~`-20 %` to `-25 %` (`dec/s`), justified only if Schema 12 (`4×256×8` + HL-Gauss + 5 aux) clearly hits a capacity ceiling.
+  - Can be zero-init expanded (`W_out = 0` on the 2 added layers) directly from a trained Schema 12 checkpoint with zero restart loss.
+- **Layer looping (adaptive depth):** Ruled out on ~12 MB model size in 9800X3D's 96 MB L3 cache and incompatible with 4-lane AVX-512 batching; use PIMC v2 for adaptive compute instead.
 
 ### C. Critic, Replay & Schedule Tuning
-- **Distributional Critic (`HL-Gauss` / `C51`) & PopArt normalization:**
-  - Intentionally deferred while winrate is low and scalar MSE is well-calibrated.
-  - *Trigger:* Revisit when A10 winrate reaches **~15–40 %** and macro returns become strongly bimodal (Act 2 death vs `+5.0` win) or if `macro_continuation_mse` degrades.
-- **Act 3 seed replay and learning rate (2026-12-07):**
-  - Raised `--seed-replay-min-act` from `2` to `3` and halved the learning rate from `2.5e-5` to `1.25e-5` after progress on the first Act 3 boss stalled.
-  - Restored `--lr 0.000025` with `--seed-replay-min-act 3` to adapt faster to the first Act 3 boss reward, the new card upgrade and X-cost observations, and the split macro entropy coefficients.
-- **Save-backed Act 3 boss PER.** Reserve for targeted boss training if Act 3 bosses stall despite high Act 2 clear and `seed_replay`. Write a map save before entering the boss room with `write_continue_save` and restore with `load_save` (plus room prefix when resuming mid-combat) in ~45–60 ms. Target under 1% of total wall time.
+- **Horizon `128 → 256` (`6 144` decisions/gen):** Optional late-stage polishing knob for Schema 12 (lower gradient variance + denser aux labels at 0 % CPU cost).
+- **Act 3 seed replay and learning rate (2026-12-07 / 2026-12-08):**
+  - Kept `--lr 0.000025` with `--seed-replay-min-act 3` through Act 3 breakthrough (`800–1000+` full A10 wins, `30.7 %` A3b, `9.4 %` A3b1); lowered `map_select` entropy to `0.02` (`044eb6d`).
+- **Save-backed Act 3 boss PER (BUILT & REVIEWED, `5e45a4b` / `257627c` / `982ef76`, off by default):** Uses `write_continue_save` + `load_save` (warm median **2.3–2.4 ms**, `< 1 %` wall time). Ready on `parity4` if Act 3 bosses ever stall; can pair with fresh `shuffle_seed` (AlphaDefect-style Practice Episodes).
 
 ### D. Repository & Hygiene
 - **C# host rule parity (Astra Max audit, Paket 2 complete).** The Release host covers treasure reward order, Slippery Bridge, Lasting Candy, Winged Boots, Miniature Tent, shop potion pricing, modified star costs, potion targeting and locks, and card selection and rest-site validation.
