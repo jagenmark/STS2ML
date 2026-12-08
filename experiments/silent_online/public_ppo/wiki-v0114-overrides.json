@@ -1,0 +1,1086 @@
+{
+  "version": "v0.114.0",
+  "dll_sha256": "ddceb87905b6096deb7be975922e24a53992453675df26df545b1c46b1826c5d",
+  "monsters": {
+    "AXEBOT": {
+      "min_hp": {
+        "asc_level": "ToughEnemies",
+        "a10": 80,
+        "a0": 70
+      },
+      "max_hp": {
+        "asc_level": "ToughEnemies",
+        "a10": 80,
+        "a0": 70
+      },
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/Axebot.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "CEREMONIAL_BEAST": {
+      "moves": [
+        {
+          "id": "STAMP_MOVE",
+          "method": "StampMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:PLOW({'asc_level': 'DeadlyEnemies', 'a10': 160, 'a0': 150} -> self/ally)"
+          ]
+        },
+        {
+          "id": "PLOW_MOVE",
+          "method": "PlowMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 20,
+                  "a0": 18
+                }
+              ]
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH(PlowStrength -> self/ally)"
+          ]
+        },
+        {
+          "id": "BEAST_CRY_MOVE",
+          "method": "BeastCryMove",
+          "intents": [
+            {
+              "kind": "Debuff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:RINGING(1 -> player)"
+          ]
+        },
+        {
+          "id": "STOMP_MOVE",
+          "method": "StompMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 17,
+                  "a0": 15
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "CRUSH_MOVE",
+          "method": "CrushMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 19,
+                  "a0": 17
+                }
+              ]
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH({'asc_level': 'DeadlyEnemies', 'a10': 4, 'a0': 3} -> self/ally)"
+          ]
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/CeremonialBeast.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "CRUSHER": {
+      "start_powers": [
+        {
+          "power": "BACK_ATTACK_LEFT",
+          "amount": "1"
+        },
+        {
+          "power": "CRAB_RAGE",
+          "amount": "1"
+        },
+        {
+          "power": "PLATING",
+          "amount": "PlatingAmount"
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/Crusher.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "DEVOTED_SCULPTOR": {
+      "moves": [
+        {
+          "id": "FORBIDDEN_INCANTATION_MOVE",
+          "method": "ForbiddenIncantationMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:RITUAL(9 -> self/ally)"
+          ]
+        },
+        {
+          "id": "SAVAGE_MOVE",
+          "method": "SavageMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 15,
+                  "a0": 12
+                }
+              ]
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/DevotedSculptor.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "INFESTED_PRISM": {
+      "moves": [
+        {
+          "id": "JAB_MOVE",
+          "method": "JabMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 17,
+                  "a0": 15
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "JAB_MOVE_2",
+          "method": "JabMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 17,
+                  "a0": 15
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "WHIRLWIND_MOVE",
+          "method": "WhirlwindMove",
+          "intents": [
+            {
+              "kind": "MultiAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 6,
+                  "a0": 5
+                },
+                {
+                  "a0": 3,
+                  "a10": 3
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "PULSATE_MOVE",
+          "method": "PulsateMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 10,
+                  "a0": 8
+                }
+              ]
+            },
+            {
+              "kind": "Debuff",
+              "args": []
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:VULNERABLE(1 -> player)",
+            "Power:VITAL_SPARK({'asc_level': 'DeadlyEnemies', 'a10': 3, 'a0': 2} -> self/ally)"
+          ]
+        }
+      ],
+      "transitions": [
+        "JAB_MOVE -> JAB_MOVE_2",
+        "JAB_MOVE_2 -> WHIRLWIND_MOVE",
+        "WHIRLWIND_MOVE -> PULSATE_MOVE",
+        "PULSATE_MOVE -> JAB_MOVE"
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/InfestedPrism.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "LAGAVULIN_MATRIARCH": {
+      "moves": [
+        {
+          "id": "SLEEP_MOVE",
+          "method": "SleepMove",
+          "intents": [
+            {
+              "kind": "Sleep",
+              "args": []
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "SLASH_MOVE",
+          "method": "SlashMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 21,
+                  "a0": 19
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "SLASH2_MOVE",
+          "method": "Slash2Move",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 14,
+                  "a0": 12
+                }
+              ]
+            },
+            {
+              "kind": "Defend",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Block:{'asc_level': 'ToughEnemies', 'a10': 14, 'a0': 12}"
+          ]
+        },
+        {
+          "id": "DISEMBOWEL_MOVE",
+          "method": "DisembowelMove",
+          "intents": [
+            {
+              "kind": "MultiAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 10,
+                  "a0": 9
+                },
+                {
+                  "a0": 2,
+                  "a10": 2
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "SOUL_SIPHON_MOVE",
+          "method": "SoulSiphonMove",
+          "intents": [
+            {
+              "kind": "Debuff",
+              "args": []
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH(DebuffAmount -> player)",
+            "Power:DEXTERITY(DebuffAmount -> player)",
+            "Power:STRENGTH(2 -> self/ally)"
+          ]
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/LagavulinMatriarch.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "QUEEN": {
+      "moves": [
+        {
+          "id": "PUPPET_STRINGS_MOVE",
+          "method": "PuppetStringsMove",
+          "intents": [
+            {
+              "kind": "CardDebuff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:CHAINS_OF_BINDING({'a0': 3, 'a10': 3} -> player)"
+          ]
+        },
+        {
+          "id": "YOU_ARE_MINE_MOVE",
+          "method": "YoureMineMove",
+          "intents": [
+            {
+              "kind": "Debuff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:FRAIL(99 -> player)",
+            "Power:WEAK(99 -> player)",
+            "Power:VULNERABLE(99 -> player)"
+          ]
+        },
+        {
+          "id": "DREAD_INITIAL_MOVE",
+          "method": "DreadInitialMove",
+          "intents": [
+            {
+              "kind": "CardDebuff",
+              "args": []
+            },
+            {
+              "kind": "Debuff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:CHAINS_OF_BINDING({'a0': 3, 'a10': 3} -> player)",
+            "Power:FRAIL(99 -> player)",
+            "Power:WEAK(99 -> player)",
+            "Power:VULNERABLE(99 -> player)"
+          ]
+        },
+        {
+          "id": "BURN_BRIGHT_FOR_ME_MOVE",
+          "method": "BurnBrightForMeMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            },
+            {
+              "kind": "Defend",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH(strengthAmount -> self/ally)",
+            "Block:20"
+          ]
+        },
+        {
+          "id": "OFF_WITH_YOUR_HEAD_MOVE",
+          "method": "OffWithYourHeadMove",
+          "intents": [
+            {
+              "kind": "MultiAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 4,
+                  "a0": 3
+                },
+                "5"
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "EXECUTION_MOVE",
+          "method": "ExecutionMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 18,
+                  "a0": 15
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "ENRAGE_MOVE",
+          "method": "EnrageMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH(2 -> self/ally)"
+          ]
+        }
+      ],
+      "transitions": [
+        "PUPPET_STRINGS_MOVE -> YOU_ARE_MINE_MOVE",
+        "YOU_ARE_MINE_MOVE -> conditionalBranchState",
+        "DREAD_INITIAL_MOVE -> conditionalBranchState",
+        "BURN_BRIGHT_FOR_ME_MOVE -> conditionalBranchState2",
+        "OFF_WITH_YOUR_HEAD_MOVE -> EXECUTION_MOVE",
+        "EXECUTION_MOVE -> ENRAGE_MOVE",
+        "ENRAGE_MOVE -> OFF_WITH_YOUR_HEAD_MOVE"
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/Queen.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "ROCKET": {
+      "start_powers": [
+        {
+          "power": "SURROUNDED",
+          "amount": "1"
+        },
+        {
+          "power": "BACK_ATTACK_RIGHT",
+          "amount": "1"
+        },
+        {
+          "power": "CRAB_RAGE",
+          "amount": "1"
+        },
+        {
+          "power": "PLATING",
+          "amount": "PlatingAmount"
+        }
+      ],
+      "moves": [
+        {
+          "id": "CALCULATING_MOVE",
+          "method": "CalculatingMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 4,
+                  "a0": 3
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "PRECISE_SMASH_MOVE",
+          "method": "PreciseSmashMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 20,
+                  "a0": 18
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "PRECISE_SMASH_MOVE_2",
+          "method": "PreciseSmashMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 20,
+                  "a0": 18
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "CHARGE_UP_MOVE",
+          "method": "ChargeUpMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH({'asc_level': 'DeadlyEnemies', 'a10': 3, 'a0': 2} -> self/ally)"
+          ]
+        },
+        {
+          "id": "ROCKET_CLAW_MOVE",
+          "method": "RocketClawMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 35,
+                  "a0": 31,
+                  "dread_bonus": 5
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "RECHARGE_MOVE",
+          "method": "RechargeMove",
+          "intents": [
+            {
+              "kind": "Sleep",
+              "args": []
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "transitions": [
+        "CALCULATING_MOVE -> PRECISE_SMASH_MOVE",
+        "PRECISE_SMASH_MOVE -> CHARGE_UP_MOVE",
+        "CHARGE_UP_MOVE -> ROCKET_CLAW_MOVE",
+        "ROCKET_CLAW_MOVE -> RECHARGE_MOVE",
+        "RECHARGE_MOVE -> CALCULATING_MOVE"
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/Rocket.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "SOUL_FYSH": {
+      "moves": [
+        {
+          "id": "BECKON_MOVE",
+          "method": "BeckonMove",
+          "intents": [
+            {
+              "kind": "Status",
+              "args": [
+                "BeckonMoveAmount"
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "DE_GAS_MOVE",
+          "method": "DeGasMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 18,
+                  "a0": 16
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "GAZE_MOVE",
+          "method": "GazeMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 8,
+                  "a0": 7
+                }
+              ]
+            },
+            {
+              "kind": "Status",
+              "args": [
+                {
+                  "a0": 1,
+                  "a10": 1
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "FADE_MOVE",
+          "method": "FadeMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:INTANGIBLE(2 -> self/ally)"
+          ]
+        },
+        {
+          "id": "SCREAM_MOVE",
+          "method": "ScreamMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 15,
+                  "a0": 13
+                }
+              ]
+            },
+            {
+              "kind": "Debuff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:VULNERABLE({'a0': 3, 'a10': 3} -> player)"
+          ]
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/SoulFysh.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "TUNNELER": {
+      "moves": [
+        {
+          "id": "BITE_MOVE",
+          "method": "BiteMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 15,
+                  "a0": 13
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "BURROW_MOVE",
+          "method": "BurrowMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            },
+            {
+              "kind": "Defend",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:BURROWED(1 -> self/ally)",
+            "Block:{'asc_level': 'ToughEnemies', 'a10': 37, 'a0': 32}"
+          ]
+        },
+        {
+          "id": "FROM_BELOW_MOVE",
+          "method": "FromBelowMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 28,
+                  "a0": 24
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "DIZZY_MOVE",
+          "method": "StillDizzyMove",
+          "intents": [
+            {
+              "kind": "Stun",
+              "args": []
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "transitions": [
+        "BITE_MOVE -> BURROW_MOVE",
+        "BURROW_MOVE -> FROM_BELOW_MOVE",
+        "FROM_BELOW_MOVE -> FROM_BELOW_MOVE",
+        "DIZZY_MOVE -> BITE_MOVE"
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/Tunneler.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "VANTOM": {
+      "moves": [
+        {
+          "id": "INK_BLOT_MOVE",
+          "method": "InkBlotMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 8,
+                  "a0": 7
+                }
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "INKY_LANCE_MOVE",
+          "method": "InkyLanceMove",
+          "intents": [
+            {
+              "kind": "MultiAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 7,
+                  "a0": 6
+                },
+                "2"
+              ]
+            }
+          ],
+          "effects": []
+        },
+        {
+          "id": "DISMEMBER_MOVE",
+          "method": "DismemberMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 30,
+                  "a0": 26
+                }
+              ]
+            },
+            {
+              "kind": "Status",
+              "args": [
+                "3"
+              ]
+            }
+          ],
+          "effects": [
+            "StatusCard:WOUND"
+          ]
+        },
+        {
+          "id": "PREPARE_MOVE",
+          "method": "PrepareMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STRENGTH(PrepareStrength -> self/ally)"
+          ]
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/Vantom.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    },
+    "WATERFALL_GIANT": {
+      "moves": [
+        {
+          "id": "PRESSURIZE_MOVE",
+          "method": "PressurizeMove",
+          "intents": [
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STEAM_ERUPTION({'asc_level': 'DeadlyEnemies', 'a10': 20, 'a0': 15} -> self/ally)"
+          ]
+        },
+        {
+          "id": "STOMP_MOVE",
+          "method": "StompMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 16,
+                  "a0": 15
+                }
+              ]
+            },
+            {
+              "kind": "Debuff",
+              "args": []
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:WEAK(1 -> player)",
+            "Power:STEAM_ERUPTION(SteamBoostAmount -> self/ally)"
+          ]
+        },
+        {
+          "id": "RAM_MOVE",
+          "method": "RamMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 11,
+                  "a0": 10
+                }
+              ]
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STEAM_ERUPTION(SteamBoostAmount -> self/ally)"
+          ]
+        },
+        {
+          "id": "SIPHON_MOVE",
+          "method": "SiphonMove",
+          "intents": [
+            {
+              "kind": "Heal",
+              "args": []
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STEAM_ERUPTION(SteamBoostAmount -> self/ally)",
+            "Heal:SiphonHeal * base.CombatState.Players.Count"
+          ]
+        },
+        {
+          "id": "PRESSURE_GUN_MOVE",
+          "method": "PressureGunMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                "("
+              ]
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STEAM_ERUPTION(SteamBoostAmount -> self/ally)"
+          ]
+        },
+        {
+          "id": "PRESSURE_UP_MOVE",
+          "method": "PressureUpMove",
+          "intents": [
+            {
+              "kind": "SingleAttack",
+              "args": [
+                {
+                  "asc_level": "DeadlyEnemies",
+                  "a10": 14,
+                  "a0": 13
+                }
+              ]
+            },
+            {
+              "kind": "Buff",
+              "args": []
+            }
+          ],
+          "effects": [
+            "Power:STEAM_ERUPTION(SteamBoostAmount -> self/ally)"
+          ]
+        },
+        {
+          "id": "EXPLODE_MOVE",
+          "method": "ExplodeMove",
+          "intents": [
+            {
+              "kind": "DeathBlow",
+              "args": [
+                "("
+              ]
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "source": "decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Monsters/WaterfallGiant.cs",
+      "modeled_in_combat_search_v2": false,
+      "modeled_module": null
+    }
+  },
+  "acts": {
+    "Underdocks": {
+      "act_events": [
+        "ABYSSAL_BATHS",
+        "DROWNING_BEACON",
+        "ENDLESS_CONVEYOR",
+        "PUNCH_OFF",
+        "SPIRALING_WHIRLPOOL",
+        "SUNKEN_STATUE",
+        "SUNKEN_TREASURY",
+        "DOORS_OF_LIGHT_AND_DARK",
+        "TRASH_HEAP",
+        "WATERFALL_OF_OBVIOUS_SECRETS",
+        "WATERLOGGED_SCRIPTORIUM",
+        "WUPPY_IN_TROUBLE"
+      ]
+    },
+    "Glory": {
+      "boss_encounters": [
+        "AEONGLASS_BOSS",
+        "QUEEN_BOSS",
+        "TEST_SUBJECT_BOSS"
+      ],
+      "act_events": [
+        "BATTLEWORN_DUMMY",
+        "GRAVE_OF_THE_FORGOTTEN",
+        "HUNGRY_FOR_MUSHROOMS",
+        "REFLECTIONS",
+        "ROUND_TEA_PARTY",
+        "SHRINE_OF_THE_WARLORD",
+        "THERMAE_NONUPEIPE",
+        "TINKER_TIME",
+        "TRIAL"
+      ]
+    }
+  },
+  "shared_events": [
+    "BRAIN_LEECH",
+    "CRYSTAL_SPHERE",
+    "DOLL_ROOM",
+    "FAKE_MERCHANT",
+    "MUSEUM_OF_TORTURE",
+    "POTION_COURIER",
+    "RANWID_THE_ELDER",
+    "RELIC_TRADER",
+    "ROOM_FULL_OF_CHEESE",
+    "SELF_HELP_BOOK",
+    "SLIPPERY_BRIDGE",
+    "STONE_OF_ALL_TIME",
+    "SYMBIOTE",
+    "TEA_MASTER",
+    "THE_FUTURE_OF_POTIONS",
+    "THE_LEGENDS_WERE_TRUE",
+    "THIS_OR_THAT",
+    "WAR_HISTORIAN_REPY",
+    "WELCOME_TO_WONGOS"
+  ],
+  "event_predicates": {
+    "COLORFUL_PHILOSOPHERS": "return runState.Players.All((Player p) => p.UnlockState.CharacterCardPools.Count((CardPoolModel c) => !(c is FoolCardPool)) > 1);",
+    "MUSEUM_OF_TORTURE": "return runState.CurrentActIndex == 1;",
+    "SHRINE_OF_THE_WARLORD": "return !(runState.Act.Ancient is Tanx);",
+    "THERMAE_NONUPEIPE": "if (runState.Players.All((Player p) => p.Gold > 175 && (decimal)p.Creature.CurrentHp <= (decimal)p.Creature.MaxHp * 0.75m)) { return !(runState.Act.Ancient is Nonupeipe); } return false;",
+    "WATERFALL_OF_OBVIOUS_SECRETS": null,
+    "WUPPY_IN_TROUBLE": "foreach (Player player in runState.Players) { if ((decimal)player.Creature.CurrentHp <= GetHpLoss(player)) { return false; } if (player.HasEventPet()) { return false; } } return true;"
+  }
+}

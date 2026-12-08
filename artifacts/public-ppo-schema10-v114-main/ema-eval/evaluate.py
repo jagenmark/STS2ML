@@ -28,6 +28,7 @@ from observations import (
     valuation_items, value_items,
 )
 from telemetry import hp_bins, percentage, summarize_telemetry, value_calibration
+from pipeline_state import LANES, actor_lanes
 
 
 def write(path, data):
@@ -44,10 +45,11 @@ def write(path, data):
             temporary.unlink(missing_ok=True)
 
 
-def evaluate_actor(index, work, checkpoint, cap, valuation):
+def evaluate_actor(assignment, work, checkpoint, cap, valuation):
     import ppo_actor
     from ppo_timed import TimedActor
     from rollout import Rollout
+    index, seed_indices = assignment
 
     class TracedActor(TimedActor):
         def finish(self, lane, status):
@@ -124,13 +126,15 @@ def evaluate_actor(index, work, checkpoint, cap, valuation):
             trace.shop_action(state, action)
             return result
         if phase == "card_reward":
-            assert action.kind in ("select_card_reward", "skip_card_reward")
+            assert action.kind in ("select_card_reward", "skip_card_reward", "choose_card_reward_alternative")
             chosen = action.args.get("card_index")
             cards = [dict(id=card["id"], name=item_name(card), picked=card["index"] == chosen)
                      for card in state["cards"]]
             assert sum(card["picked"] for card in cards) == (chosen is not None)
-            reward = dict(seed=episode.seed, act=episode.act, cards=cards, skip=chosen is None,
+            reward = dict(seed=episode.seed, act=episode.act, cards=cards, skip=action.kind == "skip_card_reward",
                           max_probability=game.eval_reward_confidence)
+            if action.kind == "choose_card_reward_alternative":
+                reward["alternative"] = action.args["option_id"]
             result = original_dispatch(game, action)
             trace.rewards.append(reward)
             return result
@@ -147,26 +151,35 @@ def evaluate_actor(index, work, checkpoint, cap, valuation):
     Rollout.features, Rollout.dispatch = features, dispatch
     ppo_actor.infer_np = infer
     try:
-        return actor.evaluate(ppo_actor.evaluation_weights(checkpoint, "ema")), dict(traces)
+        return actor.evaluate(ppo_actor.evaluation_weights(checkpoint, "ema"), seed_indices=seed_indices), dict(traces)
     finally:
         Rollout.features, Rollout.dispatch = original_features, original_dispatch
         ppo_actor.infer_np = original_infer
         actor.close()
 
 
+def panel_assignments(seeds, lanes):
+    by_actor = defaultdict(list)
+    for seed in sorted(seeds):
+        i = int(seed.rsplit("_", 1)[1])
+        by_actor[i % LANES // lanes].append(i)
+    return sorted(by_actor.items())
+
+
 def run_panel(checkpoint, workers, valuation):
     rows = {}
     affected = set(SEEDS)
+    lanes = actor_lanes(int(os.environ["PUBLIC_MODEL_SCHEMA"]))
     with TemporaryDirectory() as work:
         for cap in (3000, 30_000, 100_000, 300_000):
-            slots = sorted({int(seed.rsplit("_", 1)[1]) % 24 // 2 for seed in affected})
+            slots = panel_assignments(affected, lanes)
             if not slots:
                 break
             print(f"Starting {len(affected)} seeds at cap {cap} with up to {workers} workers", flush=True)
             with ProcessPoolExecutor(max_workers=min(len(slots), workers)) as pool:
                 results = pool.map(evaluate_actor, slots, repeat(Path(work) / str(cap)),
                                    repeat(checkpoint), repeat(cap), repeat(valuation))
-                for index, (receipts, traces) in zip(slots, results, strict=True):
+                for (index, _), (receipts, traces) in zip(slots, results, strict=True):
                     for receipt in receipts:
                         seed = receipt["seed"]
                         if seed in affected and receipt["status"] != "terminal":

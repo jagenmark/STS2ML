@@ -5,6 +5,7 @@ import torch.nn.functional as F
 
 from schema10_torch import PackedAttention
 from schema11_torch import Net11
+from schema12_features import CORRECTION_INDICES
 from schema12_model import (
     VALUE_BINS, VALUE_CENTERS, VALUE_EDGES, VALUE_SIGMA,
     configuration, layer_count, lift_values, shapes,
@@ -16,11 +17,13 @@ class Net12(Net11):
         self._initialize(*configuration(width, heads), layer_count(layers), shapes)
         self.register_buffer("value_centers", torch.from_numpy(VALUE_CENTERS.copy()), persistent=False)
         self.register_buffer("value_edges", torch.from_numpy(VALUE_EDGES[1:-1].copy()), persistent=False)
+        self.register_buffer("correction_indices", torch.tensor(CORRECTION_INDICES), persistent=False)
         weight, bias = lift_values((torch.randn(2, self.width) * 0.08).numpy(), torch.zeros(2).numpy())
         with torch.no_grad():
             self.value.copy_(torch.from_numpy(weight))
             self.value_bias.copy_(torch.from_numpy(bias))
             self.aux_weight.zero_()
+            self.preview_mix.fill_(1)
 
     def gauss_labels(self, target):
         # The edge bins absorb both Gaussian tails. This keeps extreme
@@ -37,10 +40,11 @@ class Net12(Net11):
     def _forward(self, bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
                 valid, combat, prior, board_offsets=None, *, all_values=False, board_plan=(), training_heads=False):
         packed = board_offsets is not None
+        fields = torch.cat((self.fields, self.preview_mix * self.fields.index_select(0, self.correction_indices)))
 
         def embed(ids, x):
             return (F.embedding(ids[..., 0], self.role) + F.embedding(ids[..., 1], self.identity)
-                    + x @ self.fields).tanh()
+                    + x @ fields).tanh()
 
         def pool(h, segments):
             root = h[segments[:-1]]

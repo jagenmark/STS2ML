@@ -24,21 +24,18 @@ def observe_transition(before, after, *, floor, final_floor, terminal, won):
     current_round, following_round = combat_round(before), combat_round(after)
     before_player, player = before.get("player") or {}, after.get("player") or {}
     fight_end = bool(current_round and not following_round)
-    end_hp = None
-    if fight_end and player.get("max_hp") and player.get("hp") is not None:
-        end_hp = player["hp"] / player["max_hp"]
+    end_hp = player.get("schema12_end_combat_hp") if fight_end else None
     damage = 0
     if current_round:
-        start_loss = before_player.get("schema12_combat_hp_loss")
-        end_loss = player.get("schema12_combat_hp_loss")
+        start_loss = before_player.get("schema12_enemy_hp_loss")
+        end_loss = player.get("schema12_enemy_hp_loss")
         if start_loss is not None and end_loss is not None and end_loss >= start_loss:
             damage = end_loss - start_loss
-        else:
-            damage = max(0, before_player.get("hp", 0) - player.get("hp", before_player.get("hp", 0)))
     boss = (before.get("context") or {}).get("room_type") == "Boss"
     return dict(round=current_round, round_end=current_round != following_round and bool(current_round),
                 fight_end=fight_end, end_hp=end_hp, damage=damage,
-                boss_clear=(fight_end and boss and (not terminal or won)) or won,
+                boss_clear=fight_end and boss and (not terminal or won),
+                no_next_boss=bool((before.get("context") or {}).get("schema12_final_boss_cleared")),
                 floor=floor, final_floor=final_floor, won=bool(won))
 
 
@@ -68,6 +65,8 @@ def targets_for_lane(records):
             next_boss = False
         if state["boss_clear"]:
             next_boss = True
+        if state["no_next_boss"]:
+            next_boss = False
         if state["fight_end"] or not turn:
             completed_rounds.clear()
             pending_damage = 0

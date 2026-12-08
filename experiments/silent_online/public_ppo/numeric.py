@@ -59,6 +59,8 @@ def candidate_fields(state, action):
         bound["relic"] = indexed(state["relics"], args["relic_index"])
     if "option_index" in args:
         bound["option"] = indexed(state["options"], args["option_index"])
+    if kind == "choose_card_reward_alternative":
+        bound["option"] = {"option_id": args["option_id"]}
     if "bundle_index" in args:
         bound["bundle"] = state["bundles"][args["bundle_index"]]
     if "indices" in args:

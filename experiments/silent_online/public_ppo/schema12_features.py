@@ -5,13 +5,15 @@ import sys
 from copy import deepcopy
 from functools import lru_cache, partial
 from threading import local
+from types import SimpleNamespace
 
 import numpy as np
 
 import schema10_features as base
 import schema11_features as previous
+from public_odds import patch_monster_rule, patch_odds
 from schema10_effects import entry, upgrades
-from schema12_effects import Effects
+from schema12_effects import Effects, segments
 from schema11_features import (
     ATTENTION_ROLES, ID_VERSION, MODEL_IDS, PILE_ATTENTION, ROLE_IDS, selection_fields,
 )
@@ -22,13 +24,28 @@ ADDED_TYPED = (
     "current_x_bonus", "is_curse", "unplayable", "skills", "status_count",
     "poison_lethal", "second_boss_id", *(f"second_boss_{boss}" for boss in SECOND_BOSSES),
     "skills_in_hand", "playable_skills", "is_reviving", "targetable",
+    "schema12_target_index", "reviving_segments",
 )
 TYPED = (*previous.TYPED, "delta_cards", *ADDED_TYPED)
 FIELD_INDEX = {**previous.FIELD_INDEX, **{name: i for i, name in enumerate(ADDED_TYPED, previous.FIELDS)}}
 FIELDS = previous.FIELDS + len(ADDED_TYPED)
-RECORD = struct.Struct(f"<HH{FIELDS}f")
+# Store preview differences separately. Their projection reuses the weights of
+# the corresponding S11 fields, with a trainable mix initialized to zero on conversion.
+CORRECTED_FIELDS = (
+    "hits", "preview_damage", "net_damage", "enemy_hp_after", "enemy_block_after", "lethal",
+    "poison_applied", "poison_before_attack", "discard", "sly", "energy_gain", "energy_after",
+    "draw", "draw_unknown", "block_gain", "player_block_after", "player_hp_after", "player_hp_loss",
+    "incoming_damage", "uncertain", "shivs", "discard_end_turn",
+    "probability",
+)
+CORRECTION_INDICES = tuple(previous.FIELD_INDEX[key] for key in CORRECTED_FIELDS) + tuple(
+    range(previous.SKETCH_OFFSET, previous.SKETCH_OFFSET + base.SKETCH)
+)
+WIRE_FIELDS = FIELDS + len(CORRECTION_INDICES)
+RECORD = struct.Struct(f"<HH{WIRE_FIELDS}f")
 SUFFIX = struct.Struct(f"<{len(ADDED_TYPED)}f")
-DTYPE = np.dtype([("ids", "<u2", 2), ("fields", "<f4", FIELDS)])
+CORRECTION = struct.Struct(f"<{len(CORRECTION_INDICES)}f")
+DTYPE = np.dtype([("ids", "<u2", 2), ("fields", "<f4", WIRE_FIELDS)])
 decode = partial(base.decode, dtype=DTYPE)
 decoded_rows = partial(base.decoded_rows, dtype=DTYPE)
 sizes = base.sizes
@@ -50,10 +67,22 @@ def model_payload(item):
     return payload
 
 
-def record(role, payload):
+def record(role, payload, event_odds=None):
+    overrides = payload.get("_schema12_overrides")
+    if role == "event_odds" and event_odds is not None:
+        probability = event_odds.get(payload["id"].removeprefix("EVENT."), 0.0)
+        if probability != payload["probability"]:
+            overrides = {"probability": probability}
+    if role.endswith("/choose_card_reward_alternative"):
+        role = role.replace("choose_card_reward_alternative", "choose_option")
+    if role == "enemy" and "target_index" in payload:
+        payload = dict(payload)
+        payload.setdefault("schema12_target_index", payload.pop("target_index"))
     # Burst's dynamic var was already hashed in Schema 11. Keep that hash and
     # expose its value again on the typed axis. Other new fields skip the sketch.
-    legacy = {key: value for key, value in payload.items() if key not in ADDED_TYPED or key == "skills"}
+    legacy = {key: value for key, value in payload.items()
+              if (key not in ADDED_TYPED or key == "skills") and not key.startswith("_schema12_")
+              and key != "schema12_final_boss_cleared"}
     extra = [0.0] * len(ADDED_TYPED)
     for key in ADDED_TYPED:
         value = payload.get(key)
@@ -63,7 +92,19 @@ def record(role, payload):
         extra[FIELD_INDEX["second_boss_id"] - previous.FIELDS] = 1.0
         if boss in SECOND_BOSSES:
             extra[FIELD_INDEX[f"second_boss_{boss}"] - previous.FIELDS] = 1.0
-    return previous.record(role, legacy) + SUFFIX.pack(*extra)
+    inherited = previous.record(role, legacy)
+    corrections = bytes(CORRECTION.size)
+    if overrides:
+        revised = legacy.copy()
+        for key, value in overrides.items():
+            if value is None:
+                revised.pop(key, None)
+            else:
+                revised[key] = value
+        old_fields = previous.RECORD.unpack(inherited)[2:]
+        new_fields = previous.RECORD.unpack(previous.record(role, revised))[2:]
+        corrections = CORRECTION.pack(*(new_fields[i] - old_fields[i] for i in CORRECTION_INDICES))
+    return inherited + SUFFIX.pack(*extra) + corrections
 
 
 @lru_cache(maxsize=16384)
@@ -123,6 +164,31 @@ def skill_counts(board):
     }
 
 
+def live_enemy_view(state):
+    # Reviving enemies belong to the combat rules. Summarize them on the
+    # phase token to preserve the trainable S11 attention and pooling layout.
+    view = state
+    for key in ("enemies", "public_combat_history", "combat_state"):
+        if not (value := state.get(key)):
+            continue
+        if key == "enemies":
+            filtered = [enemy for enemy in value if not enemy.get("is_reviving")]
+            if len(filtered) == len(value):
+                continue
+        elif key == "combat_state":
+            filtered = live_enemy_view(value)
+            if filtered is value:
+                continue
+        else:
+            filtered = [live_enemy_view(row) for row in value]
+            if all(a is b for a, b in zip(value, filtered, strict=True)):
+                continue
+        if view is state:
+            view = state.copy()
+        view[key] = filtered
+    return view
+
+
 def board_groups(state, routes, models=None):
     selection = selection_fields(state) if state["decision"] == "card_select" else None
     _, source = previous.selection_context(state)
@@ -132,8 +198,24 @@ def board_groups(state, routes, models=None):
     if "hand" in combat:
         signals = state.get("root_signals") or {}
         counts = {**signals.get("counts", {}), **skill_counts(combat)}
+        reviving = [enemy for enemy in combat["enemies"] if enemy.get("is_reviving")]
+        if reviving:
+            counts.update(is_reviving=len(reviving),
+                          reviving_segments=sum(segments(enemy, {}) for enemy in reviving))
         state = dict(state, root_signals=dict(signals, counts=counts))
-    groups, cards, targets = base.board_groups(state, routes, codec=sys.modules[__name__],
+    state = live_enemy_view(state)
+    codec = sys.modules[__name__]
+    if (macro := state.get("macro_context")) and (odds := macro.get("public_odds")):
+        current = macro.get("_schema12_public_odds") or patch_odds(odds)
+        if current is not odds:
+            summary = {k: v for k, v in current.items() if k not in ("hallway_odds", "elite_odds", "event_odds")}
+            if "event_odds" in current:
+                event_odds = current["event_odds"]
+                inherited = odds.get("event_odds") or {}
+                summary["added_event_odds"] = {k: v for k, v in event_odds.items() if k not in inherited}
+                codec = SimpleNamespace(record=partial(record, event_odds=event_odds), intent_record=intent_record)
+            state = dict(state, macro_context=dict(macro, _schema12_overrides={"public_odds": summary}))
+    groups, cards, targets = base.board_groups(state, routes, codec=codec,
                                                selection=selection, models=Models() if models is None else models)
     board, links = [], []
     summary = record("pile_attention", {})
@@ -158,8 +240,45 @@ def pack_history(history):
     return history.packed12()
 
 
+class PreviewCorrections:
+    def __init__(self, state):
+        self.inherited = previous.Effects(live_enemy_view(state))
+        self.current = Effects(state)
+
+    def action(self, kind, bound):
+        original = bound
+        if kind == "play_card":
+            card = bound["card"]
+            previews = card.get("damage_by_target")
+            hit = bound.get("damage_on_target") or {}
+
+            def legacy_repeat(row):
+                return dict(row, repeat=row["schema12_legacy_repeat"]) if "schema12_legacy_repeat" in row else row
+
+            if previews or hit:
+                original = {**bound, "card": dict(card, damage_by_target=[legacy_repeat(p) for p in previews or ()])}
+                if hit:
+                    original["damage_on_target"] = legacy_repeat(hit)
+        out = self.inherited.action(kind, original)
+        corrected = self.current.action(kind, bound)
+        delta = {key: corrected.get(key) for key in out.keys() | corrected.keys()
+                 if key != "poison_lethal" and out.get(key) != corrected.get(key)}
+        if (rule := bound.get("target_rule")) and (updated := patch_monster_rule(rule)) is not rule:
+            delta["target_rule"] = updated
+        if delta:
+            out["_schema12_overrides"] = delta
+        if "poison_lethal" in corrected:
+            out["poison_lethal"] = corrected["poison_lethal"]
+        return out
+
+
+_CODEC = SimpleNamespace(Effects=PreviewCorrections, RECORD=RECORD, record=record, model_record=model_record,
+                         model_payload=model_payload, board_groups=board_groups, pack_history=pack_history,
+                         selection_fields=selection_fields)
+
+
 def encode_board(state, actions, bounds):
-    return base.encode_board(state, actions, bounds, codec=sys.modules[__name__], models=Models())
+    return base.encode_board(state, actions, bounds, codec=_CODEC, models=Models())
 
 
 def collate(rows, *, decoded=False):

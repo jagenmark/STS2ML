@@ -7,6 +7,23 @@ from wiki_odds import event_is_allowed, grab_bag_next_odds
 
 WIKI = json.loads(Path(__file__).with_name("wiki-v0111.json").read_text(encoding="utf8"))
 SOURCE = "sts2notes/wiki v0.111.0 " + WIKI["dll_sha256"]
+PATCH = json.loads(Path(__file__).with_name("wiki-v0114-overrides.json").read_text(encoding="utf8"))
+PATCH_SOURCE = f"STS2 {PATCH['version']} {PATCH['dll_sha256']}"
+PATCH_MONSTERS = {key: {**WIKI["monsters"][key], **patch} for key, patch in PATCH["monsters"].items()}
+EVENT_PETS = {"RELIC.BYRDINE", "RELIC.BYRDPIP", "RELIC.PAELS_LEGION", "RELIC.WUPPY"}
+
+
+def patch_monster_rule(rule):
+    return PATCH_MONSTERS.get(rule.get("id"), rule)
+
+
+def patch_odds(odds):
+    if "monster_rules" not in odds:
+        return odds
+    rules = [patch_monster_rule(rule) for rule in odds["monster_rules"]]
+    if all(a is b for a, b in zip(rules, odds["monster_rules"], strict=True)):
+        return odds
+    return dict(odds, source=PATCH_SOURCE, monster_rules=rules)
 
 
 def ident(value):
@@ -82,7 +99,7 @@ class OddsMemory:
             "no_monster": any(r["id"] == "RELIC.JUZU_BRACELET" for r in p["relics"]),
         }
 
-    def inputs(self, board):
+    def inputs(self, board, *, schema=11):
         ctx = board["context"]
         biome = ctx["act_name"]
         act = WIKI["acts"].get(biome)
@@ -90,13 +107,20 @@ class OddsMemory:
             return {"source": SOURCE, "unknown_biome": biome}
         p = board["player"]
         if board["decision"] != "map_select":
-            return {
+            odds = {
                 "source": SOURCE,
                 "monster_rules": [
                     WIKI["monsters"].get(e["id"].removeprefix("MONSTER."), {"unlisted": e["id"]})
                     for e in board.get("enemies", [])
                 ],
             }
+            return patch_odds(odds) if schema >= 12 else odds
+        shared = WIKI["shared_events"]
+        event_rule = WIKI["encounter_rolling_rule"]
+        if schema >= 12:
+            act = {**act, **PATCH["acts"].get(biome, {}), "act_index": ctx["act"] - 1}
+            shared = PATCH["shared_events"]
+            event_rule = dict(event_rule, events=event_rule["events"].replace("(18)", f"({len(shared)})"))
         n = act["num_weak_encounters"]
         weak = len(self.rooms) < n
         pool = act["weak_encounters" if weak else "regular_encounters"]
@@ -116,7 +140,7 @@ class OddsMemory:
                 hallway = {eid: float(eid in eligible) / len(eligible) for eid in pool}
         eligible = []
         conditions = {}
-        for eid in dict.fromkeys(act["act_events"] + WIKI["shared_events"]):
+        for eid in dict.fromkeys(act["act_events"] + shared):
             allowed, reason = event_is_allowed(
                 eid,
                 act_index=act["act_index"],
@@ -135,6 +159,17 @@ class OddsMemory:
                     p["gold"] >= 100
                     or any(potion["id"] == "POTION.FOUL_POTION" for potion in p["potions"])
                 )
+            if schema >= 12:
+                predicate = PATCH["event_predicates"].get(eid, predicate)
+                if eid == "MUSEUM_OF_TORTURE":
+                    allowed = act["act_index"] == 1
+                elif eid == "WUPPY_IN_TROUBLE":
+                    allowed = (p["hp"] > 0 and not any(r["id"] in EVENT_PETS for r in p["relics"])
+                               and not any(c["id"] == "CARD.BYRDONIS_EGG" for c in p["deck"]))
+                elif eid == "SHRINE_OF_THE_WARLORD":
+                    allowed = "TANX" not in self.seen_events
+                elif eid == "THERMAE_NONUPEIPE":
+                    allowed = p["gold"] > 175 and p["hp"] <= p["max_hp"] * 0.75 and "NONUPEIPE" not in self.seen_events
             conditions[eid] = dict(
                 wiki_eligible=allowed, engine_predicate=predicate, seen=eid in self.seen_events
             )
@@ -163,8 +198,8 @@ class OddsMemory:
             event_method = "LanternKey.ModifyNextEvent in act 3"
             event_odds = {"WAR_HISTORIAN_REPY": 1.0}
         return dict(
-            source=SOURCE,
-            rules=WIKI["encounter_rolling_rule"],
+            source=PATCH_SOURCE if schema >= 12 else SOURCE,
+            rules=event_rule,
             unknown_rule=WIKI["unknown_room_odds"],
             unknown_choices=unknown,
             hallway_pool=pool,

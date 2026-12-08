@@ -34,11 +34,19 @@ if PATCH_RUNTIME:
 else:
     host = build()
 
+def require_schema12_observation(host_path):
+    fields = ("second_boss_id", "status_count", "is_reviving", "targetable", "schema12_target_index",
+              "calculatedhits", "schema12_legacy_repeat", "schema12_enemy_hp_loss",
+              "schema12_end_combat_hp", "schema12_final_boss_cleared")
+    assembly = host_path.read_bytes()
+    missing = [field for field in fields if field.encode("utf-16-le") not in assembly]
+    if missing:
+        raise ValueError(f"Schema 12 requires the final v0.114 parity4 observation host. "
+                         f"{host_path} is missing {', '.join(missing)}")
+
+
 if numeric.SCHEMA == 12:
-    assembly = host.read_bytes()
-    if any(field.encode("utf-16-le") not in assembly for field in ("second_boss_id", "status_count")):
-        raise ValueError("Schema 12 requires the v0.114 parity4 observation host")
-    del assembly
+    require_schema12_observation(host)
     os.environ["STS2_OBSERVATION_SCHEMA"] = "12"
 
 sys.path.insert(0, str(source()))
@@ -78,6 +86,12 @@ def legal_actions(state, fingerprint):
             actions.append(simple_action("leave_room", fingerprint))
     if state["decision"] == "card_select" and state["min_select"] > 0 and state.get("can_skip"):
         actions.append(simple_action("skip_select", fingerprint))
+    if numeric.SCHEMA == 12 and state["decision"] == "card_reward":
+        kind = "choose_card_reward_alternative"
+        for option in state.get("reward_alternatives") or ():
+            if option in ("REROLL", "SACRIFICE"):
+                args = {"option_id": option}
+                actions.append(native.Action(native.digest([kind, args])[:20], kind, args, fingerprint))
     return actions
 
 
@@ -228,7 +242,10 @@ class Rollout:
     save_replay_origin = None
 
     def __init__(self, path, reference=False, host_path=host, *, act_list=None, process_host=None):
-        patched = PATCH_RUNTIME is not None and Path(host_path).resolve() == host
+        resolved_host = Path(host_path).resolve()
+        if numeric.SCHEMA == 12 and resolved_host != host:
+            require_schema12_observation(resolved_host)
+        patched = PATCH_RUNTIME is not None and resolved_host == host
         asset_root = (patch_root if patched else
                       here / "map-assets" if os.getenv("STS2_EXPERIMENT_MAP") == "1" else root)
         self._game = (PublicSession if reference else PrivateSession)(
@@ -276,13 +293,20 @@ class Rollout:
                 view["map_rows"] = g.public_map()
         self._public_input = numeric.public_board(view)
         view = dict(self._public_input)
+        inherited_view = self._public_input
+        if numeric.SCHEMA == 12:
+            from schema12_features import live_enemy_view
+
+            inherited_view = live_enemy_view(inherited_view)
         view["macro_context"] = self.macro.inputs()
         if numeric.SCHEMA >= 8:
-            view["macro_context"]["public_odds"] = self.macro.odds.inputs(view)
+            view["macro_context"]["public_odds"] = self.macro.odds.inputs(inherited_view)
+            if numeric.SCHEMA == 12 and self.phase == "map_select":
+                view["macro_context"]["_schema12_public_odds"] = self.macro.odds.inputs(inherited_view, schema=12)
         view["observed_history"] = (self.observed_history if numeric.SCHEMA >= 8 else self.observed_history.export())
         from root_signals import root_signals
 
-        view["root_signals"] = root_signals(self._public_input)
+        view["root_signals"] = root_signals(inherited_view)
         if self.phase == "card_select":
             view["previous_choice"] = self.previous_choice
             if isinstance(legal[0], SubsetStep):

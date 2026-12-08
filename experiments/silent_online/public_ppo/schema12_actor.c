@@ -10,13 +10,19 @@
 #define schema11_pack_weights schema12_pack_weights
 #include "schema11_actor.c"
 
-#define VALUE_BINS 51
+#define VALUE_BINS 59
 #define VALUE_MIN (-2.0f)
-#define VALUE_STEP (14.0f / VALUE_BINS)
+#define VALUE_MAX 14.0f
+#define VALUE_STEP ((VALUE_MAX - VALUE_MIN) / VALUE_BINS)
 
 API int schema12_value_bins(void)
 {
     return VALUE_BINS;
+}
+
+API float schema12_value_max(void)
+{
+    return VALUE_MAX;
 }
 
 static float expected_value(const float *logits)

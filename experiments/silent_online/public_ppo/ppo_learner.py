@@ -465,7 +465,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         from schema12_aux import AUX_WEIGHTS
         from schema12_model import VALUE_SIGMA
 
-        # A Gaussian cross-entropy has local curvature 1/sigma² at
+        # A Gaussian cross-entropy has local curvature 1/sigma^2 at
         # warm-start. Match the scale of the previous half-MSE critic.
         critic_weight = VALUE_SIGMA**2
 

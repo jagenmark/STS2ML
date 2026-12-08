@@ -7,8 +7,8 @@ from pathlib import Path
 from threading import local
 
 from schema10_native import BASE, NativeForward as NativeForward10, open_library
-from schema12_features import ATTENTION_ROLES, FIELDS, ROLE_IDS
-from schema12_model import VALUE_BINS, actor_shapes, checkpoint_configuration, layer_count
+from schema12_features import ATTENTION_ROLES, ROLE_IDS, WIRE_FIELDS
+from schema12_model import VALUE_BINS, VALUE_MAX, actor_shapes, checkpoint_configuration, layer_count, projected_fields
 from settings import REPO
 
 
@@ -40,7 +40,8 @@ def library(runtime=None):
             dll.schema12_pack_weights.argtypes = [C.c_void_p, C.POINTER(C.c_void_p)]
             dll.schema12_pack_weights.restype = C.c_int
             dll.schema12_value_bins.argtypes, dll.schema12_value_bins.restype = [], C.c_int
-            if dll.schema12_value_bins() != VALUE_BINS:
+            dll.schema12_value_max.argtypes, dll.schema12_value_max.restype = [], C.c_float
+            if dll.schema12_value_bins() != VALUE_BINS or dll.schema12_value_max() != VALUE_MAX:
                 raise OSError("Incompatible Schema 12 critic ABI")
             dll.max_batch = dll.schema12_max_batch()
             return dll
@@ -53,7 +54,7 @@ def library(runtime=None):
 
 class NativeForward(NativeForward10):
     schema = 12
-    fields = FIELDS
+    fields = WIRE_FIELDS
     base = (*BASE, "pool_query")
 
     def __init__(self, dll, configuration, expected):
@@ -66,10 +67,12 @@ class NativeForward(NativeForward10):
         dll.schema12_pool_roles(self.handle, roles)
 
     def bind(self, weights, expected):
-        super().bind(weights, expected)
+        super().bind(dict(weights, fields=projected_fields(weights)),
+                     dict(expected, fields=(WIRE_FIELDS, self.configuration[0])))
         if not self.dll.schema12_pack_weights(self.handle, self.pointers):
             self.weights = None
             raise MemoryError("Could not prepack Schema 12 actor weights")
+        self.weights = weights
 
 
 def infer_native(dll, weights, rows, *, with_value=False, all_values=False, borrow=False):

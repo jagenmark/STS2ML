@@ -50,6 +50,7 @@ def convert_s11_to_s12(checkpoint):
             result[key] = array
         weight, bias = prefix + "value", prefix + "value_bias"
         result[weight], result[bias] = lift_values(result[weight], result[bias])
+        result[prefix + "preview_mix"] = np.zeros(1, np.float32)
         result[prefix + "aux_weight"] = np.zeros((AUX_OUTPUTS, width), np.float32)
         result[prefix + "aux_bias"] = np.zeros(AUX_OUTPUTS, np.float32)
     return result

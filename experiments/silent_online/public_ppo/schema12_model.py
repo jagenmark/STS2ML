@@ -7,7 +7,7 @@ import numpy as np
 import schema11_model as previous
 from schema10_model import norm
 from schema12_aux import AUX_OUTPUTS
-from schema12_features import FIELDS, ID_VERSION, collate
+from schema12_features import CORRECTION_INDICES, FIELDS, ID_VERSION, collate
 
 
 DEFAULT_LAYERS = previous.DEFAULT_LAYERS
@@ -15,12 +15,12 @@ DEFAULT_WIDTH = 256
 metadata = previous.metadata
 layer_count = previous.layer_count
 
-# 51 equal-width bins spanning the A10 reward stream, including floor and
-# boss bonuses. HL-Gauss integrates a Gaussian with sigma = 0.9 bin widths.
-VALUE_BINS = 51
-VALUE_MIN, VALUE_MAX = -2.0, 12.0
+# Preserve the calibrated HL-Gauss bandwidth and approximately the old bin
+# width while adding headroom for late-game bootstrap targets.
+VALUE_BINS = 59
+VALUE_MIN, VALUE_MAX = -2.0, 14.0
 VALUE_STEP = (VALUE_MAX - VALUE_MIN) / VALUE_BINS
-VALUE_SIGMA = 0.9 * VALUE_STEP
+VALUE_SIGMA = 0.9 * 14 / 51
 VALUE_EDGES = np.linspace(VALUE_MIN, VALUE_MAX, VALUE_BINS + 1, dtype=np.float32)
 VALUE_CENTERS = (VALUE_MIN + (np.arange(VALUE_BINS, dtype=np.float32) + 0.5) * np.float32(VALUE_STEP))
 
@@ -38,6 +38,7 @@ def checkpoint_configuration(weights):
 
 def actor_shapes(width, layers=DEFAULT_LAYERS):
     return {**previous.shapes(width, layers), "fields": (FIELDS, width),
+            "preview_mix": (1,),
             "value": (2 * VALUE_BINS, width), "value_bias": (2 * VALUE_BINS,)}
 
 
@@ -63,6 +64,7 @@ def initialize(seed, width=None, heads=None, layers=None):
     fields = rng.standard_normal((FIELDS - previous.FIELDS, width), dtype=np.float32) * np.float32(0.08)
     weight, bias = lift_values(weights["value"], weights["value_bias"])
     return dict(weights, schema=np.array(12), fields=np.concatenate((weights["fields"], fields)),
+                preview_mix=np.ones(1, np.float32),
                 value=weight, value_bias=bias, aux_weight=np.zeros((AUX_OUTPUTS, width), np.float32),
                 aux_bias=np.zeros(AUX_OUTPUTS, np.float32))
 
@@ -92,9 +94,10 @@ def infer_numpy(w, rows, *, with_value=False, all_values=False):
     arrays = collate(rows)
     (bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
      valid, combat, prior, *board_plan) = arrays
+    fields = projected_fields(w)
 
     def embed(ids, x):
-        return np.tanh(w["role"][ids[..., 0]] + w["identity"][ids[..., 1]] + x @ w["fields"])
+        return np.tanh(w["role"][ids[..., 0]] + w["identity"][ids[..., 1]] + x @ fields)
 
     def pool(h, segments):
         start = segments[:-1]
@@ -141,6 +144,11 @@ def infer_numpy(w, rows, *, with_value=False, all_values=False):
     values = (probabilities * VALUE_CENTERS).sum(-1) / probabilities.sum(-1)
     value = np.where(combat, values[:, 1], values[:, 0])
     return (logits, value, values[:, 0]) if all_values else (logits, value)
+
+
+def projected_fields(weights):
+    fields = weights["fields"]
+    return np.concatenate((fields, weights["preview_mix"] * fields[list(CORRECTION_INDICES)]))
 
 
 def infer(w, rows, *, with_value=False, all_values=False, borrow=False):

@@ -637,10 +637,20 @@ class Actor:
         dest.with_suffix(".tmp.npz").replace(dest)
         return self.receipts
 
-    def evaluate(self, w):
+    def evaluate(self, w, *, seed_indices=None):
         # The same independent game seeds and sampling uniforms are reused by every checkpoint.
         self.receipts = []
-        queues = [iter(range(self.lanes * self.i + j, EVAL_SEEDS, TOTAL_LANES)) for j in range(self.lanes)]
+        if seed_indices is None:
+            first = self.lanes * self.i
+            assigned = [range(first + j, EVAL_SEEDS, TOTAL_LANES) for j in range(self.lanes)]
+        else:
+            assigned = [[] for _ in range(self.lanes)]
+            for index in seed_indices:
+                owner, lane = divmod(index % TOTAL_LANES, self.lanes)
+                if owner != self.i or not 0 <= index < EVAL_SEEDS:
+                    raise ValueError(f"Eval seed {index} does not belong to actor {self.i}")
+                assigned[lane].append(index)
+        queues = list(map(iter, assigned))
         self.episodes = [None] * self.lanes
         exhausted = set()
         while len(exhausted) < self.lanes:
