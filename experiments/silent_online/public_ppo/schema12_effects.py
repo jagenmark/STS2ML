@@ -135,8 +135,9 @@ class Effects(Effects11):
         if not (predict_incoming or attack_poison or name in ("OUTBREAK", "DEADLY_POISON", "KNIFE_TRAP")):
             return out
         damage = self.previews(card, out)
-        if resolved_preview and "damage" in resolved_preview and name != "SKEWER":
-            damage[resolved_preview["target_index"]] = (resolved_preview["damage"], resolved_preview.get("repeat", 1))
+        if resolved_preview and "damage" in resolved_preview:
+            count = out.get("hits", resolved_preview.get("repeat", 1)) if name == "SKEWER" else resolved_preview.get("repeat", 1)
+            damage[resolved_preview["target_index"]] = (resolved_preview["damage"], count)
         if target is not None:
             damage = {i: hit for i, hit in damage.items() if i == target["index"]}
         elif card.get("target_type") != "AllEnemies":
@@ -202,7 +203,7 @@ class Effects(Effects11):
     def shiv_damage(self, shivs, enemy):
         counts = ((self.state.get("root_signals") or {}).get("counts") or {})
         phantom = self.active.get("PHANTOM_BLADES", 0) if not counts.get("shivs_this_turn") else 0
-        weak = (self.relic_var("PAPER_KRANE", "DamageMultiplier", 0.6) or 0.75) if self.active.get("WEAK") else 1
+        weak = 0.75 if self.active.get("WEAK") else 1
         vulnerable = 1.5 if enemy.get("VULNERABLE") else 1
         return tuple(max(0, int((damage + self.active.get("STRENGTH", 0) + (phantom if i == 0 else 0))
                                 * weak * vulnerable)) for i, damage in enumerate(shivs))
@@ -293,7 +294,8 @@ class Effects(Effects11):
             if not survivors[i]:
                 continue
             current = projected[i][2]
-            enemy_hp, enemy_block, enemy_powers = survivors[i], projected[i][1], current
+            enemy_block = projected[i][1] if (current.get("BARRICADE") or current.get("BLUR") or current.get("BURROWED")) else 0
+            enemy_hp, enemy_powers = survivors[i], current
             for intent in enemy.get("intents") or ():
                 if "damage" not in intent:
                     continue
@@ -380,8 +382,9 @@ class Effects(Effects11):
                 energy += self.relic_var("ART_OF_WAR", "Energy", 1)
             draw = max(0, 5 + remaining.get("DRAW_CARDS_NEXT_TURN", 0)
                        + bool(remaining.get("CLARITY")) - remaining.get("MIND_ROT", 0))
-            draw = min(draw, max(0, 10 - kept))
-            out.update(energy_after=energy, shivs=max(0, remaining.get("INFINITE_BLADES", 0)),
+            shivs = max(0, remaining.get("INFINITE_BLADES", 0))
+            draw = min(draw, max(0, 10 - kept - shivs))
+            out.update(energy_after=energy, shivs=shivs,
                        draw=draw, draw_unknown=bool(draw))
         out.update(player_block_after=block, discard_end_turn=discarded)
         return out

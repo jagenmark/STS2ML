@@ -522,9 +522,12 @@ def test_thorns_interrupts_multi_hit_and_respects_adaptable(adaptable):
     target = dict(enemy("TEST_SUBJECT", hp=3, damage=5, hits=4,
                         powers=[power("ADAPTABLE")] if adaptable else []), block=2)
     result = effects([target], powers=[power("THORNS", 3)], block=4).end_turn()
-    assert (result["hits"], result["incoming_damage"], result["player_hp_loss"]) == (2, 10, 6)
+    assert (result["hits"], result["incoming_damage"], result["player_hp_loss"]) == (1, 5, 1)
     assert result["lethal"] == int(not adaptable)
     assert result.get("draw", 0) == (5 if adaptable else 0)
+    barricaded = dict(target, powers=[*target["powers"], power("BARRICADE")])
+    kept = effects([barricaded], powers=[power("THORNS", 3)], block=4).end_turn()
+    assert (kept["hits"], kept["incoming_damage"], kept["player_hp_loss"]) == (2, 10, 6)
 
 
 @pytest.mark.parametrize("retainer", ["keyword", "temporary", "plans", "pyramid", "phantom"])
@@ -813,3 +816,37 @@ finally:
     assert .10 <= ratio <= .25
     assert (net.aux_weight.grad.norm(dim=-1) > 0).all()
     assert torch.isfinite(net.value.grad).all()
+
+
+def test_schema12_astra_recheck_four_effect_edge_cases():
+    # 1. Envenom + Skewer: 3 unblocked hits of 8 against 27 HP with Envenom 1 -> 3 HP left, 3 Poison -> poison_lethal=True
+    skewer = card("SKEWER", 0, type="Attack", cost=0, costs_x=True, stats={"damage": 8},
+                  damage_by_target=[dict(target_index=0, damage=8, repeat=1)])
+    calc = effects([enemy("TEST_SUBJECT", hp=27)], hand=[skewer], powers=[power("ENVENOM", 1)], energy=3)
+    out = calc.play(skewer, calc.targets[0][0])
+    assert out["hits"] == 3
+    assert out["poison_applied"] == 3
+    assert out["poison_lethal"] is True
+
+    # 2. Thorns vs multi-hit: normal enemy block clears before enemy attacks -> 3 HP, 2 block, Thorns 3 dies on hit 1
+    attacker = dict(enemy("TEST_SUBJECT", hp=3, damage=5, hits=3), block=2)
+    calc = effects([attacker], powers=[power("THORNS", 3)])
+    end = calc.end_turn()
+    assert end["hits"] == 1
+    assert end["incoming_damage"] == 5
+
+    # 3. Retain + Infinite Blades: 9 retained cards + 1 Shiv at start of turn fills 10-card hand -> draw=0
+    hand = [card("DEFEND_SILENT", i, keywords=["Retain"]) for i in range(9)]
+    calc = effects([enemy("TEST_SUBJECT")], hand=hand, powers=[power("INFINITE_BLADES", 1)])
+    end = calc.end_turn()
+    assert end["shivs"] == 1
+    assert end["draw"] == 0
+
+    # 4. Knife Trap + Paper Krane: Paper Krane only weakens enemy attacks, not player Weak Shivs (int(4*0.75)=3)
+    trap = card("KNIFE_TRAP", 0, type="Skill", stats={"calculatedshivs": 1})
+    calc = effects([enemy("TEST_SUBJECT", hp=20)], hand=[trap], powers=[power("WEAK", 1)])
+    calc.board["exhaust_pile"] = [card("SHIV", 1, type="Attack")]
+    calc.relics["PAPER_KRANE"] = {"vars": {"DamageMultiplier": 0.6}}
+    out = calc.play(trap, calc.targets[0][0])
+    assert out["preview_damage"] == 3
+
