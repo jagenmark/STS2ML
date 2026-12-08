@@ -29,10 +29,10 @@ DIAGNOSTICS_INTERVAL = 16
 MAX_SEGMENT_RESTORE_FAILURES = 2
 
 
-def full_diagnostics(version, resume, target, checkpoint_every, stopping):
+def full_diagnostics(version, resume, target, checkpoint_every, stopping, *, through=0):
     completed = version + 1
     return (
-        SCHEMA < 10 or version == resume or stopping or completed == target
+        SCHEMA < 10 or version == resume or stopping or completed <= through or completed == target
         or completed % checkpoint_every == 0 or completed % DIAGNOSTICS_INTERVAL == 0
     )
 
@@ -770,6 +770,7 @@ def run(
                 or saved_seed_config != metadata["seed_replay"]):
             write(folder / "protocol.json", {**expected_protocol, **metadata, "learning_rate": effective_lr})
         start = time.monotonic() - initial if wall_started is None else wall_started
+        diagnostics_through = int(os.getenv("PUBLIC_FULL_DIAGNOSTICS_THROUGH", "0"))
         v = resume
         pending = None
         learner_start = None
@@ -793,7 +794,8 @@ def run(
                         time.sleep(delay)
                     pacing_wait = time.perf_counter() - wait_start
                 stopping = boundary_stop is not None and boundary_stop()
-                diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping)
+                diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping,
+                                               through=diagnostics_through)
                 completed = v + 1
                 scheduled = completed == target or completed % checkpoint_every == 0
                 recycle = recycle_every and completed < target and completed % recycle_every == 0

@@ -815,7 +815,8 @@ finally:
     print(f"CPU update, auxiliary coverage={shard['aux_mask'].sum(0).tolist()}: {measured}")
     assert all(np.isfinite(value) and value > 0 for value in measured.values())
     ratio = result["aux_grad_norm"] / result["policy_grad_norm"]
-    assert .10 <= ratio <= .25
+    # The current auxiliary coefficients are three times the original calibration.
+    assert .30 <= ratio <= .75
     assert (net.aux_weight.grad.norm(dim=-1) > 0).all()
     assert torch.isfinite(net.value.grad).all()
 
