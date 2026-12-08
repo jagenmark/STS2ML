@@ -17,9 +17,9 @@ GENERATION_FAULT_LIMIT = 12
 
 
 def actor_lanes(schema):
-    lanes = int(os.getenv("PUBLIC_ACTOR_LANES", "2")) if schema == 11 else 2
+    lanes = int(os.getenv("PUBLIC_ACTOR_LANES", "2")) if schema >= 11 else 2
     if lanes not in (2, 3, 4):
-        raise ValueError("Schema 11 actors support 2, 3 or 4 lanes")
+        raise ValueError(f"Schema {schema} actors support 2, 3 or 4 lanes")
     return lanes
 
 

@@ -1,4 +1,4 @@
-"""Evaluate a frozen Schema 10 or 11 EMA checkpoint on TIME1129."""
+"""Evaluate a frozen Schema 10–12 EMA checkpoint on TIME1129."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -423,18 +423,18 @@ def main():
     assert configured_code == CODE
     with np.load(checkpoint) as weights:
         schema = int(weights["schema"])
-        if schema not in (10, 11):
-            parser.error("Expected a Schema 10 or 11 checkpoint")
+        if schema not in (10, 11, 12):
+            parser.error("Expected a Schema 10–12 checkpoint")
         os.environ["PUBLIC_MODEL_SCHEMA"] = str(schema)
         os.environ[f"PUBLIC_SCHEMA{schema}_INFERENCE"] = "native"
         os.environ.update(PUBLIC_MODEL_WIDTH=str(int(weights["width"])),
                           PUBLIC_MODEL_HEADS=str(int(weights["heads"])))
-        if schema == 11:
+        if schema >= 11:
             os.environ["PUBLIC_MODEL_LAYERS"] = str(int(weights["layers"]))
     args.output_dir = args.output_dir.resolve()
-    if schema == 11 and args.output_dir == HERE.parent:
-        parser.error("Specify --output-dir for a Schema 11 evaluation")
-    suffix = ("-overgrowth" if act_list == "default" else "") if schema == 11 else (
+    if schema >= 11 and args.output_dir == HERE.parent:
+        parser.error(f"Specify --output-dir for a Schema {schema} evaluation")
+    suffix = ("-overgrowth" if act_list == "default" else "") if schema >= 11 else (
         "-seeded" if act_list == "seeded" else "")
     evaluation_name = checkpoint.stem + suffix
     output = args.output_dir / "ema-eval" / evaluation_name
@@ -477,7 +477,7 @@ def main():
                    **summarize(results), shop=shop, curses=curses, **valuation,
                    **summarize_telemetry(results))
     write(args.output_dir / f"ema-eval-{evaluation_name}.json", summary)
-    if (schema == 10 and act_list == "default") or (schema == 11 and act_list == "seeded"):
+    if (schema == 10 and act_list == "default") or (schema >= 11 and act_list == "seeded"):
         write(args.output_dir / "ema-eval-latest.json", summary)
     print(f"Published {checkpoint.stem}: {summary['terminal_runs']}/{N} terminal runs", flush=True)
 

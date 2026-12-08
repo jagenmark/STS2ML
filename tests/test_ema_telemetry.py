@@ -32,6 +32,25 @@ def test_ema_strength_counts_second_act3_boss_and_wins_across_panel(monkeypatch)
     assert strength["wins"]["count"] == 1
 
 
+def test_burst_valuation_uses_deck_payload_for_both_levels(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from observations import card_valuation_items
+
+    burst = dict(id="CARD.BURST", name="Burst", type="Skill", cost=1, max_upgrades=1,
+                 stats={"skills": 1}, after_upgrade=dict(stats={"skills": 2}))
+    pile = dict(burst, stats={"Skills": 2}, rarity="Rare", target_type="Self",
+                stats_mode="base", keywords=[], can_play=True)
+    del pile["after_upgrade"]
+    items = list(card_valuation_items({(burst["id"], 0): (None, "deck", burst),
+                                      (burst["id"], 1): (None, "pile", pile)}))
+    base, upgraded = (item for _, _, item in items)
+    assert base.keys() == upgraded.keys()
+    assert {key for key in base if base[key] != upgraded[key]} == {
+        "stats", "after_upgrade", "upgrades", "upgraded",
+    }
+    assert upgraded["stats"] == {"skills": 2}
+
+
 def test_removals_include_unpicked_cards_and_deduplicate_curse_opportunities(monkeypatch):
     monkeypatch.syspath_prepend(str(path.parent))
     from observations import EpisodeTrace, summarize_removals, summarize_shop

@@ -96,7 +96,11 @@ class Net(torch.nn.Module):
         return logits, ctx @ self.value + self.value_bias
 
 
-if SCHEMA == 11:
+if SCHEMA == 12:
+    from schema12_torch import Net12
+
+    Net = Net12
+elif SCHEMA == 11:
     from schema11_torch import Net11
 
     Net = Net11
@@ -124,7 +128,7 @@ def load(net, w):
         if (model.checkpoint_configuration(w) != (net.width, net.heads)
                 or int(w.get("layers", model.DEFAULT_LAYERS)) != net.layers):
             raise ValueError(f"Incompatible schema {SCHEMA} architecture")
-        if SCHEMA == 11:
+        if SCHEMA >= 11:
             w = model.load_weights(w)
         net.load_state_dict({k: torch.from_numpy(w[k]) for k in net.state_dict()})
     else:

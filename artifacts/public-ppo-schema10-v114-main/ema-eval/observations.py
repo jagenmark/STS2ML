@@ -539,6 +539,21 @@ def upgraded_card(base):
     return "upgrade_preview", item
 
 
+def deck_card(item, level):
+    """Project offers, hand cards and upgrade previews onto PlayerSummary.deck."""
+    fields = ("id", "name", "cost", "type", "description", "max_upgrades", "costs_x",
+              "star_cost", "stars_x", "enchantment", "enchantment_amount", "enchantment_state",
+              "affliction", "affliction_amount", "affliction_state")
+    card = {key: item[key] for key in fields if key in item}
+    stats = {key.lower(): value for key, value in (item.get("stats") or {}).items()}
+    keywords = sorted(item.get("keywords") or ())
+    # At rest these instance flags have the deck defaults.
+    card.update(upgrades=level, upgraded=bool(level), stats=stats or None,
+                keywords=keywords or None, after_upgrade=item.get("after_upgrade"),
+                exhaust_on_next_play=False, sly_this_turn="Sly" in keywords, retain_this_turn="Retain" in keywords)
+    return card
+
+
 def card_level_from_catalog(card, base):
     if base["max_upgrades"] == 0:
         return 0
@@ -561,7 +576,7 @@ def card_valuation_items(cards):
     for (ident, level), (_, source, base) in cards.items():
         if level != 0:
             continue
-        yield "card", source, dict(base, upgrades=0)
+        yield "card", source, deck_card(base, 0)
         upgraded = cards.get((ident, 1))
         if upgraded is not None:
             _, upgraded_source, item = upgraded
@@ -569,7 +584,7 @@ def card_valuation_items(cards):
             upgraded_source, item = upgraded_card(base)
         else:
             continue
-        yield "card", upgraded_source, dict(item, upgrades=1)
+        yield "card", upgraded_source, deck_card(item, 1)
 
 
 def valuation_items(traces, cards):
@@ -652,6 +667,8 @@ def potion_baselines():
 def value_item(entry):
     kind, source, item = entry
     ident = item["id"]
+    if kind == "card":
+        item = deck_card(item, item["upgrades"])
     if kind == "potion":
         samples = _potion_states
     elif kind == "relic":

@@ -24,6 +24,8 @@ certified_host = Path(manifest["native_host"])
 root = next(p.parent for p in certified_host.parents if p.name == "artifacts")
 PATCH_ASSEMBLY = "0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4"
 ACT3_BOSS1_CLEARED = "act3_boss1_cleared"
+if numeric.SCHEMA == 12 and not PATCH_RUNTIME:
+    raise ValueError("Schema 12 requires PUBLIC_PATCH_RUNTIME to select the v0.114 parity4 host")
 if PATCH_RUNTIME:
     if numeric.SCHEMA < 10:
         raise ValueError("The v0.114.0 runtime requires schema 10 or later")
@@ -31,6 +33,13 @@ if PATCH_RUNTIME:
     patch_root = PATCH_RUNTIME / "client"
 else:
     host = build()
+
+if numeric.SCHEMA == 12:
+    assembly = host.read_bytes()
+    if any(field.encode("utf-16-le") not in assembly for field in ("second_boss_id", "status_count")):
+        raise ValueError("Schema 12 requires the v0.114 parity4 observation host")
+    del assembly
+    os.environ["STS2_OBSERVATION_SCHEMA"] = "12"
 
 sys.path.insert(0, str(source()))
 
@@ -320,7 +329,7 @@ class Rollout:
         self.cursor = 0
         self.selected = []
         self.previous_choice = json.loads(candidate(self._public_input, action))
-        if numeric.SCHEMA == 11 and action.kind == "choose_option" and "event_id" in self._public_input:
+        if numeric.SCHEMA >= 11 and action.kind == "choose_option" and "event_id" in self._public_input:
             self.previous_choice[2]["event_id"] = self._public_input["event_id"]
         self._state = self._game.step(action)
         self.observed_history.observe(self._public_input, action.command())

@@ -41,10 +41,10 @@ def evaluation_weights(path, mode):
         if mode == "raw":
             return {key: checkpoint[key] for key in checkpoint.files if not key.startswith("ema__")}
         schema = int(checkpoint.get("schema", 0))
-        if mode != "ema" or schema not in (10, 11) or "ema_steps" not in checkpoint:
-            raise ValueError("EMA evaluation requires a schema 10 or 11 checkpoint with EMA weights")
+        if mode != "ema" or schema not in (10, 11, 12) or "ema_steps" not in checkpoint:
+            raise ValueError("EMA evaluation requires a schema 10–12 checkpoint with EMA weights")
         model = import_module(f"schema{schema}_model")
-        if schema == 11:
+        if schema >= 11:
             return model.load_weights(checkpoint, ema=True)
         parameters = model.shapes(int(checkpoint["width"]), int(checkpoint.get("layers", model.DEFAULT_LAYERS)))
         result = {key: checkpoint[key] for key in checkpoint.files

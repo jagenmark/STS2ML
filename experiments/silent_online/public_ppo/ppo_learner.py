@@ -660,7 +660,7 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
         verified_cpu = int(flagged.sum())
     if SCHEMA >= 10:
         if max(max_errors) >= 1e-4:
-            if SCHEMA != 11:
+            if SCHEMA < 11:
                 raise ValueError(max_errors)
 
             recorded = np.column_stack((a["logp"], a["value"], a["macro_v"]))
@@ -669,7 +669,7 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
             if (gpu_errors > tolerances).any():
                 raise ValueError(max_errors)
 
-            from schema11_model import infer_numpy
+            infer_numpy = import_module(f"schema{SCHEMA}_model").infer_numpy
 
             # Recheck flagged rows against the independent FP32 reference.
             frozen = weights(net)
@@ -681,13 +681,13 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
                 delta = np.array([logp, value[0], macro[0]]) - recorded[i]
                 errors = np.abs(delta)
                 LOGGER.warning(
-                    "Schema 11 borderline behavior row=%d behavior_sha=%s valid_choices=%d "
+                    "Schema %d borderline behavior row=%d behavior_sha=%s valid_choices=%d "
                     "logp gpu_delta=%+.8g numpy_delta=%+.8g gpu_critic_errors=%s numpy_critic_errors=%s",
-                    i, behavior_sha, len(scores), logp_delta[i], delta[0],
+                    SCHEMA, i, behavior_sha, len(scores), logp_delta[i], delta[0],
                     gpu_errors[i, 1:].tolist(), errors[1:].tolist(),
                 )
                 if not np.isfinite(errors).all() or (errors > tolerances[i]).any():
-                    raise ValueError(("Schema 11 CPU behavior mismatch", int(i), errors.tolist()))
+                    raise ValueError((f"Schema {SCHEMA} CPU behavior mismatch", int(i), errors.tolist()))
                 verified_cpu += 1
     elif (logp_error > 1e-4 or value_error > 1e-4) and not verified_cpu:
         raise ValueError((logp_error, value_error))

@@ -6,7 +6,7 @@ import numpy as np
 
 import os
 SCHEMA = int(os.environ.get('PUBLIC_MODEL_SCHEMA', '9'))
-if SCHEMA not in (7, 8, 9, 10, 11):
+if SCHEMA not in (7, 8, 9, 10, 11, 12):
     raise ValueError(f'Unsupported public model schema {SCHEMA}')
 CHUNK = 64
 WIDTH = 64
@@ -168,8 +168,10 @@ def encode(state, actions, *, include_teacher=False, share_history=False, canoni
 def encode_fields(state, actions, *, include_teacher=False, share_history=False, canonical=False, schema=None):
     schema = SCHEMA if schema is None else schema
     extra = {"map_boss"} if schema >= 10 else set()
-    if schema == 11:
+    if schema >= 11:
         extra.add("card_selection")
+    if schema == 12:
+        extra.add("reward_alternatives")
     if "act3_boss1_cleared" in state:
         # Episode credit uses this host signal outside the policy observation.
         state = dict(state)

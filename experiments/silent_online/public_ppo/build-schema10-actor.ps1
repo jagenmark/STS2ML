@@ -2,14 +2,21 @@ param(
     [string]$Toolchain = 'C:/rtools45/x86_64-w64-mingw32.static.posix',
     [string]$Output,
     [string]$BuildDirectory = (Join-Path $PSScriptRoot '../../../artifacts/tools/schema10-actor-openblas'),
-    [ValidateSet(10,11)][int]$Schema = 10,
+    [ValidateSet(10,11,12)][int]$Schema = 10,
     [ValidateSet('ZEN','SKYLAKEX','COOPERLAKE')][string]$Target = 'ZEN',
     [int]$Jobs = 8,
     [switch]$Prepack,
     [switch]$ReuseOpenBLAS
 )
 $ErrorActionPreference = 'Stop'
-if (!$Output) { $Output = Join-Path $PSScriptRoot "schema${Schema}_actor.dll" }
+if (!$Output) {
+    if ($Schema -eq 12) {
+        $Output = Join-Path $PSScriptRoot '../../../artifacts/public-ppo-schema12-fp32/schema12_actor.dll'
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Output)
+    } else {
+        $Output = Join-Path $PSScriptRoot "schema${Schema}_actor.dll"
+    }
+}
 $directory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BuildDirectory)
 $null = New-Item -ItemType Directory -Force -Path $directory
 $version = '0.3.29'
@@ -43,8 +50,13 @@ if (!$ReuseOpenBLAS) {
 if (!(Test-Path -LiteralPath $openblas)) { throw "OpenBLAS static library missing: $openblas" }
 
 # MinGW otherwise derives the preferred PE image base from the output path.
-$base = if ($Schema -eq 11) { '0x1d6aa0000' } else { '0x1d69a0000' }
-if ($Prepack -and ($Schema -ne 11 -or $Target -eq 'ZEN')) { throw 'Prepack requires a Schema 11 AVX-512 build' }
+$base = switch ($Schema) {
+    12 { '0x1d6ba0000' }
+    11 { '0x1d6aa0000' }
+    10 { '0x1d69a0000' }
+}
+if ($Schema -eq 12 -and !$Prepack) { throw 'Schema 12 requires prepacked AVX-512 SGEMM' }
+if ($Prepack -and ($Schema -lt 11 -or $Target -eq 'ZEN')) { throw 'Prepack requires an AVX-512 build of Schema 11 or later' }
 $flags = @('-std=c17', '-O3', '-march=x86-64-v3', '-fno-math-errno', '-Wall', '-Wextra', '-Werror', '-s',
            '-I', (Join-Path $Toolchain 'include'), '-shared', '-static', "-Wl,--no-insert-timestamp,--image-base,$base")
 if ($Prepack) { $flags += '-DPREPACK_SGEMM' }

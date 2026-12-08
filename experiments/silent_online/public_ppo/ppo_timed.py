@@ -61,6 +61,8 @@ def verify_runtime(root):
     runtime = json.loads(record.read_text(encoding="utf-8-sig"))
     if SCHEMA == 11 and runtime.get("observation_schema") != 11:
         raise ValueError("Schema 11 requires a v0.114 runtime built with -Schema11")
+    if SCHEMA == 12 and runtime.get("observation_schema") not in (11, 12):
+        raise ValueError("Schema 12 requires a v0.114 parity4 runtime")
     if runtime["patch"] != "v0.114.0" or sha(root / "lib/sts2.dll") != PATCH_VOCAB["game_sha256"]:
         raise ValueError("The runtime game assembly does not match the model catalog")
     if not (root / "client/artifacts/upstreams/sts2-cli/lib").samefile(root / "lib"):
@@ -395,7 +397,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     start_view = None
     if resume:
         start_sha = sha(folder / f"v{gen:03d}.npz")
-    elif SCHEMA == 11:
+    elif SCHEMA >= 11:
         start_view = save_behavior(net, folder, 0, ema=ema)
         start_sha = start_view["sha"]
     else:
@@ -409,7 +411,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
 
     pool = ThreadPoolExecutor(4)
     prefetched = {}
-    gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA == 11 and device == "cuda" else None
+    gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA >= 11 and device == "cuda" else None
     for line in sys.stdin:
         command = json.loads(line)
         cmd = command["mode"]
@@ -503,7 +505,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                 gpu_timing[1].record()
             gen += 1
             checkpoint_started = time.perf_counter()
-            if SCHEMA == 11:
+            if SCHEMA >= 11:
                 view = save_behavior(net, folder, gen, ema=ema)
                 result.update(sha=view["sha"], behavior_view=view)
                 if gpu_timing:
@@ -544,12 +546,12 @@ def run(
         bf16 = os.getenv("PUBLIC_LEARNER_BF16", "0") == "1"
     if rollout_mode not in ("sync", "serial-lag", "overlap") or (SCHEMA < 10 and (rollout_mode != "sync" or bf16)):
         raise ValueError("Lagged rollouts and BF16 require schema 10")
-    if SCHEMA == 11 and bf16:
-        raise ValueError("Schema 11 requires FP32")
+    if SCHEMA >= 11 and bf16:
+        raise ValueError(f"Schema {SCHEMA} requires FP32")
     lagged = rollout_mode != "sync"
 
     if warm_start_ema and (resume or SCHEMA < 10):
-        raise ValueError("An EMA warm start requires a new schema 10 or 11 run")
+        raise ValueError("An EMA warm start requires a new schema 10–12 run")
     if previous_runtime and not (resume and PATCH_RUNTIME):
         raise ValueError("Changing runtimes requires a v0.114.0 checkpoint")
     require_act3_boss1_signal(host)
@@ -575,11 +577,9 @@ def run(
     lanes = TimedActor.lanes
     actor_count = LANES // lanes
     if lanes > 2:
-        from schema11_native import library
-
-        dll = library()
+        dll = import_module(f"schema{SCHEMA}_native").library()
         if dll is None or dll.max_batch < lanes:
-            raise ValueError(f"{lanes} lanes require a Schema 11 DLL with batch size {lanes} or larger")
+            raise ValueError(f"{lanes} lanes require a Schema {SCHEMA} DLL with batch size {lanes} or larger")
     if target <= resume:
         raise ValueError("Generation target must exceed resume boundary")
     expected_protocol = dict(
@@ -601,7 +601,7 @@ def run(
         model = import_module(f"schema{SCHEMA}_model")
         width, heads = model.configuration()
         expected_protocol.update(width=width, heads=heads, id_version=ID_VERSION)
-        if SCHEMA == 11:
+        if SCHEMA >= 11:
             expected_protocol["layers"] = model.layer_count()
     protocol = json.loads((folder / "protocol.json").read_text()) if resume else {}
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None

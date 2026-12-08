@@ -3,6 +3,7 @@
 import argparse
 import ctypes
 from ctypes import wintypes
+from importlib import import_module
 import json
 import msvcrt
 import os
@@ -279,8 +280,9 @@ def supervise(args):
 
 
 def checkpoint_architecture(args, protocol):
-    schema = protocol.get("schema", args.schema or (11 if os.getenv("PUBLIC_MODEL_SCHEMA") == "11" else 10))
-    if schema not in (10, 11) or args.schema not in (None, schema):
+    env_schema = {"11": 11, "12": 12}.get(os.getenv("PUBLIC_MODEL_SCHEMA"), 10)
+    schema = protocol.get("schema", args.schema or env_schema)
+    if schema not in (10, 11, 12) or args.schema not in (None, schema):
         raise ValueError("Incompatible PPO schema")
     saved = dict(protocol)
     if saved and schema == 10:
@@ -289,13 +291,12 @@ def checkpoint_architecture(args, protocol):
         requested = getattr(args, name)
         if requested is not None and name in saved and requested != saved[name]:
             raise ValueError(f"--{name}={requested} conflicts with checkpoint {name}={saved[name]}")
-    width = saved.get("width", args.width or 128)
-    heads = saved.get("heads", args.heads or (width // 32 if schema == 11 else 4))
-    if schema == 11:
-        from schema11_model import configuration, layer_count
-
-        configuration(width, heads)
-        layers = layer_count(saved.get("layers", args.layers))
+    width = saved.get("width", args.width or (256 if schema == 12 else 128))
+    heads = saved.get("heads", args.heads or (width // 32 if schema >= 11 else 4))
+    if schema >= 11:
+        model = import_module(f"schema{schema}_model")
+        model.configuration(width, heads)
+        layers = model.layer_count(saved.get("layers", args.layers))
     else:
         from schema10_model import DEFAULT_LAYERS, configuration
 
@@ -331,11 +332,11 @@ def supervise_training(args):
         import numpy as np
 
         with np.load(args.warm_start_ema, allow_pickle=False) as checkpoint:
-            if int(checkpoint["schema"]) == 11:
+            if int(checkpoint["schema"]) in (11, 12):
                 protocol = {key: int(checkpoint[key]) for key in ("schema", "width", "heads", "layers")}
     schema, layers, width, heads = checkpoint_architecture(args, protocol)
-    if args.half_speed and schema != 11:
-        raise ValueError("--half-speed requires PPO schema 11")
+    if args.half_speed and schema < 11:
+        raise ValueError("--half-speed requires PPO schema 11 or later")
     if args.half_speed:
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     if generation >= args.generations:
@@ -346,11 +347,9 @@ def supervise_training(args):
     if args.lr is not None:
         env["PUBLIC_LR"] = str(args.lr)
     env.update(replay.environment(), **seed_replay.environment())
-    if schema == 11:
-        from schema11_native import library
-
+    if schema >= 11:
         env["PUBLIC_MODEL_LAYERS"] = str(layers)
-        dll = library(args.runtime)
+        dll = import_module(f"schema{schema}_native").library(args.runtime)
     else:
         from schema10_native import library
 
@@ -424,9 +423,9 @@ def main():
     parser.add_argument("--available-gib", type=float, default=5)
     parser.add_argument("--grace-seconds", type=int, default=120)
     parser.add_argument("--max-restarts", type=int, default=24)
-    parser.add_argument("--schema", type=int, choices=(10, 11))
+    parser.add_argument("--schema", type=int, choices=(10, 11, 12))
     parser.add_argument("--half-speed", action="store_true",
-                        help=f"Schema 11: pace training at {HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s "
+                        help=f"Schema 11 and later: pace training at {HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s "
                              "with BelowNormal Windows priority (default: full speed)")
     parser.add_argument("--width", type=int, choices=(64, 96, 128, 192, 256))
     parser.add_argument("--heads", type=int)
