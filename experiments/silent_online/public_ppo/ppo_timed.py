@@ -346,6 +346,10 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
         torch.use_deterministic_algorithms(True)
     else:
         raise ValueError("Unsupported learner device or precision")
+    if SCHEMA == 12:
+        from schema12_aux import AUX_FIELDS
+    else:
+        AUX_FIELDS = ()
     net = Net().to(device)
     checkpoint = None
     legacy_fields = False
@@ -454,6 +458,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
                             "behavior_sha",
                             "actor_id",
                             *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),
+                            *AUX_FIELDS,
                         )
                     }
 

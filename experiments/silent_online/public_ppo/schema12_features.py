@@ -10,7 +10,8 @@ import numpy as np
 
 import schema10_features as base
 import schema11_features as previous
-from schema10_effects import before_attack, damage_after, entry, poison_hits, upgrades
+from schema10_effects import entry, upgrades
+from schema12_effects import Effects
 from schema11_features import (
     ATTENTION_ROLES, ID_VERSION, MODEL_IDS, PILE_ATTENTION, ROLE_IDS, selection_fields,
 )
@@ -20,7 +21,7 @@ SECOND_BOSSES = ("AEONGLASS_BOSS", "QUEEN_BOSS", "TEST_SUBJECT_BOSS")
 ADDED_TYPED = (
     "current_x_bonus", "is_curse", "unplayable", "skills", "status_count",
     "poison_lethal", "second_boss_id", *(f"second_boss_{boss}" for boss in SECOND_BOSSES),
-    "skills_in_hand", "playable_skills",
+    "skills_in_hand", "playable_skills", "is_reviving", "targetable",
 )
 TYPED = (*previous.TYPED, "delta_cards", *ADDED_TYPED)
 FIELD_INDEX = {**previous.FIELD_INDEX, **{name: i for i, name in enumerate(ADDED_TYPED, previous.FIELDS)}}
@@ -39,6 +40,8 @@ def unplayable(card):
 
 def model_payload(item):
     payload = previous.model_payload(item)
+    if "is_reviving" in item:
+        payload.update(is_reviving=item["is_reviving"], targetable=item["targetable"])
     if str(item.get("id", "")).startswith("CARD."):
         payload.update(is_curse=item.get("type") == "Curse", unplayable=unplayable(item))
         # These v0.114 cards add one to resolved X when currently upgraded.
@@ -73,6 +76,8 @@ def model_record(role, item):
 
 
 def intent_record(intent):
+    if "base_damage" in intent:
+        intent = {key: value for key, value in intent.items() if key != "base_damage"}
     if "damage" in intent:
         hits = intent.get("hits", 1)
         intent = dict(intent, hits=hits, total_damage=intent.get("total_damage", intent["damage"] * hits))
@@ -116,56 +121,6 @@ def skill_counts(board):
         "skills_in_hand": len(skills),
         "playable_skills": sum(bool(card.get("can_play")) for card in skills),
     }
-
-
-class Effects(previous.Effects):
-    def action(self, kind, bound):
-        out = super().action(kind, bound)
-        if kind in ("play_card", "use_potion"):
-            out.setdefault("poison_lethal", False)
-        return out
-
-    def poison_kills(self, idx, preview, applied, *, resolved=False, early_tick=False):
-        enemy, active = self.targets[idx]
-        if "ADAPTABLE" in active:
-            return False
-        hp, _, remaining = damage_after(enemy["hp"], enemy["block"], *preview, active)
-        poison = max(0, active.get("POISON", 0))
-        if resolved or not active.get("ARTIFACT"):
-            poison += applied
-        if not hp or not poison:
-            return False
-        accelerant = self.active.get("ACCELERANT", 0)
-        if early_tick:
-            ticks = poison_hits(poison, accelerant)
-            hp, _, remaining = damage_after(hp, 0, poison, ticks, remaining, poison=True)
-            poison -= ticks
-        return before_attack(hp, poison, accelerant, remaining) == 0
-
-    def target_effect(self, out, ids, previews, applied_poison, *, resolved_poison=False):
-        super().target_effect(out, ids, previews, applied_poison, resolved_poison=resolved_poison)
-        out["poison_lethal"] = any(
-            self.poison_kills(idx, previews.get(idx, (0, 0)), applied_poison, resolved=resolved_poison)
-            for idx in ids
-        )
-
-    def play(self, card, target, resolved_preview=None):
-        out = super().play(card, target, resolved_preview)
-        if entry(card) == "OUTBREAK":
-            # Outbreak triggers poison immediately and any remaining stacks
-            # tick again at the start of the enemy turn.
-            applied = (card.get("stats") or {}).get("poisonpower", 9 + 3 * upgrades(card))
-            out["poison_lethal"] = any(self.poison_kills(idx, (0, 0), applied, early_tick=True)
-                                       for idx in self.targets)
-        return out
-
-    def potion(self, potion, target):
-        out = super().potion(potion, target)
-        if target and entry(potion) == "POISON_POTION":
-            stats = {key.lower(): value for key, value in (potion.get("vars") or {}).items()}
-            applied = stats.get("poisonpower", 6) + self.relic_var("SNECKO_SKULL", "PoisonPower", 1)
-            out["poison_lethal"] = self.poison_kills(target["index"], (0, 0), applied)
-        return out
 
 
 def board_groups(state, routes, models=None):

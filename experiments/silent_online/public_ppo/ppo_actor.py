@@ -420,6 +420,8 @@ class Actor:
         records = [[] for _ in range(self.lanes)]
         self.receipts, self.recovery_receipts = self.recovery_receipts, []
         generation_faults = GenerationFaults()
+        if SCHEMA == 12:
+            from schema12_aux import observe_transition, targets_for_lane
 
         ready = SimpleQueue()
         responses = [SimpleQueue() for _ in records]
@@ -468,6 +470,9 @@ class Actor:
                         bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
                     captured = self.capture_encounter(j, game, ep, action) if save_enabled else None
                     was_in_combat = save_enabled and ep.replays_boss1 and combat_active(game)
+                    if SCHEMA == 12:
+                        before = game._state
+                        current_floor = sum(ep.floors)
                     cmd, digest = game.step(ticket, action)
                     if game.phase == "card_select":
                         prepared = game.features(
@@ -528,6 +533,11 @@ class Actor:
                     digest=digest,
                     **extra,
                 )
+                if SCHEMA == 12:
+                    rec["aux_transition"] = observe_transition(
+                        before, game._state, floor=current_floor, final_floor=sum(ep.floors),
+                        terminal=terminal, won=ep.won,
+                    )
                 rs.append(rec)
                 if terminal:
                     if SCHEMA >= 10:
@@ -587,6 +597,10 @@ class Actor:
         pack_state = pack_board_states if SCHEMA == 9 else pack_states if SCHEMA == 8 else pack
         x, xo = pack_state([r["row"][0] for r in recs])
         a, ao = pack([doc for r in recs for doc in r["row"][1]])
+        aux = {}
+        if SCHEMA == 12:
+            targets, masks = zip(*(targets_for_lane(lane) for lane in records), strict=True)
+            aux = dict(aux_target=np.concatenate(targets), aux_mask=np.concatenate(masks))
         np.savez(
             dest.with_suffix(".tmp.npz"),
             x=x,
@@ -599,6 +613,7 @@ class Actor:
             lane=np.repeat(range(self.lanes * self.i, self.lanes * (self.i + 1)), HORIZON),
             version=version,
             **(rollout.header(self.i) if rollout else {}),
+            **aux,
             **{
                 k: np.asarray([r[k] for r in recs])
                 for k in (

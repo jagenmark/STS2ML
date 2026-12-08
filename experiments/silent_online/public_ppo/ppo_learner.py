@@ -68,6 +68,10 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         )
         if SCHEMA >= 10:
             keys += ("combat", "macro_v", "next_combat", "next_macro_v")
+        if SCHEMA == 12:
+            from schema12_aux import AUX_FIELDS, AUX_OUTPUTS
+
+            keys += AUX_FIELDS
         arr = {k: data[k] for k in keys}
         if "origin" in data:
             arr["origin"] = data["origin"]
@@ -81,6 +85,12 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
                 or not np.array_equal(arr["lane"], np.repeat(range(lanes * actor, lanes * (actor + 1)), HORIZON))
                 or not arr["cut"][HORIZON - 1::HORIZON].all()):
             raise ValueError(f"Invalid shard schema, lane or horizon for rollout {gen}, actor {actor}")
+        if SCHEMA == 12 and (
+            arr["aux_target"].shape != (count, AUX_OUTPUTS) or arr["aux_target"].dtype != np.float32
+            or not np.isfinite(arr["aux_target"]).all()
+            or arr["aux_mask"].shape != (count, AUX_OUTPUTS) or arr["aux_mask"].dtype != np.bool_
+        ):
+            raise ValueError(f"Invalid Schema 12 auxiliary targets for rollout {gen}, actor {actor}")
         from entity import unpack_board_blocks, unpack_states
 
         decode = unpack_board_blocks if SCHEMA == 9 else unpack_states if SCHEMA == 8 else unpack
@@ -364,10 +374,13 @@ def loss_gradients(loss, parameters):
     return torch.autograd.grad(loss, parameters, retain_graph=True, allow_unused=True)
 
 
-def term_grad_norms(parameters, value_gradients, continuation_gradients, *, foreach=None):
-    """Recover the policy gradient from the combined backward and the two critic terms."""
+def term_grad_norms(parameters, value_gradients, continuation_gradients, *, aux_gradients=None, foreach=None):
+    """Recover the policy gradient from the combined backward and other loss terms."""
     policy_gradients = []
-    for parameter, value, continuation in zip(parameters, value_gradients, continuation_gradients, strict=True):
+    aux_terms = aux_gradients if aux_gradients is not None else (None,) * len(parameters)
+    for parameter, value, continuation, aux in zip(
+        parameters, value_gradients, continuation_gradients, aux_terms, strict=True
+    ):
         policy = parameter.grad
         if policy is None:
             continue
@@ -375,10 +388,15 @@ def term_grad_norms(parameters, value_gradients, continuation_gradients, *, fore
             policy = policy - value
         if continuation is not None:
             policy = policy - continuation
+        if aux is not None:
+            policy = policy - aux
         policy_gradients.append(policy)
+    groups = (policy_gradients, value_gradients, continuation_gradients)
+    if aux_gradients is not None:
+        groups += (aux_gradients,)
     return torch.stack(tuple(
         torch.nn.utils.get_total_norm([gradient for gradient in gradients if gradient is not None], foreach=foreach)
-        for gradients in (policy_gradients, value_gradients, continuation_gradients)
+        for gradients in groups
     ))
 
 
@@ -393,6 +411,24 @@ def domain_diagnostics(delta, combat, multi):
         result[f"{name}_approximate_kl"] = float(np.mean(np.expm1(change) - change)) if len(change) else None
         result[f"{name}_clip_fraction"] = clip_fraction(delta[mask & multi] if name == "macro" else change)
     return result
+
+
+def schema12_aux_loss(prediction, target, mask, weights):
+    import torch.nn.functional as F
+
+    regression = F.smooth_l1_loss(prediction[:, :4], target[:, :4], reduction="none")
+    binary = F.binary_cross_entropy_with_logits(prediction[:, 4:], target[:, 4:], reduction="none")
+    losses = torch.cat((regression, binary), dim=1)
+    per_output = torch.where(mask, losses, 0).sum(0) / mask.sum(0).clamp_min(1)
+    return per_output @ weights
+
+
+def schema12_critic_losses(distributions, combat, labels, continuation_labels):
+    logits = distributions.log_softmax(dim=-1)
+    domain = torch.where(combat[:, None], logits[:, 1], logits[:, 0])
+    value = -(labels * domain).sum(-1).mean()
+    continuation = (-(continuation_labels * logits[:, 0]).sum(-1) * combat).mean()
+    return value, continuation
 
 
 def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
@@ -424,6 +460,22 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     old = tensor(a["logp"]).float()
     advantage = tensor(norm(adv)).float()
     returns = tensor(target).float()
+    critic_weight = 0.5
+    if SCHEMA == 12:
+        from schema12_aux import AUX_WEIGHTS
+        from schema12_model import VALUE_SIGMA
+
+        # A Gaussian cross-entropy has local curvature 1/sigma² at
+        # warm-start. Match the scale of the previous half-MSE critic.
+        critic_weight = VALUE_SIGMA**2
+
+        hp_weight, incoming_weight, floor_weight, boss_weight, win_weight = AUX_WEIGHTS.values()
+        aux_weights = tensor(np.array([hp_weight, incoming_weight / 2, incoming_weight / 2, floor_weight,
+                                       boss_weight, win_weight], np.float32))
+        aux_target, aux_mask = tensor(a["aux_target"]), tensor(a["aux_mask"])
+        return_labels = net.gauss_labels(returns)
+        continuation_labels = net.gauss_labels(macro_target)
+        schema12_metrics = []
 
     collate = DeviceCollator()
     if SCHEMA >= 10:
@@ -437,17 +489,23 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     else:
         batch = GenerationBatch(rows) if SCHEMA >= 8 else None
 
-    def probe(ix, ix_gpu=None, *, model=net, mixed=False, inputs=None):
+    def probe(ix, ix_gpu=None, *, model=net, mixed=False, inputs=None, training_heads=False):
         if ix_gpu is None:
             ix_gpu = tensor(ix) if SCHEMA >= 9 else ix
         if inputs is None:
             inputs = batch.select(ix) if batch else collate([rows[i] for i in ix])
-        if SCHEMA >= 10:
+        if training_heads:
+            logits, value, macro_value, distributions, aux_prediction = model(
+                *inputs, all_values=True, bf16=mixed, training_heads=True
+            )
+        elif SCHEMA >= 10:
             logits, value, macro_value = model(*inputs, all_values=True, bf16=mixed)
         else:
             logits, value = net(*inputs, segment_offsets=True) if SCHEMA == 9 else net(*inputs)
         lp = logits.log_softmax(-1)
         result = lp.gather(1, actions[ix_gpu, None]).squeeze(1), value, -(lp.exp() * lp).sum(-1)
+        if training_heads:
+            return *result, macro_value, distributions, aux_prediction
         return (*result, macro_value) if SCHEMA >= 10 else result
 
     inspection_batches = []
@@ -500,7 +558,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         device_batches = tensor(order).view(-1, 256) if SCHEMA >= 9 else minibatches
         with batch.prefetch(minibatches) if gpu_batch else nullcontext([None] * len(minibatches)) as staged:
             for ix, ix_gpu, inputs in zip(minibatches, device_batches, staged, strict=True):
-                result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs)
+                result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs, training_heads=SCHEMA == 12)
                 logp, value, ent = result[:3]
                 ratio = (logp - old[ix_gpu]).exp()
                 ad = advantage[ix_gpu]
@@ -511,7 +569,17 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     surrogate = -obj.mean()
                     value_mse = (value - returns[ix_gpu]).square().mean()
                     entropy_bonus = (entropy_weight[ix_gpu] * ent).mean()
-                    loss = surrogate + 0.5 * (value_mse + auxiliary) - entropy_bonus
+                    if SCHEMA == 12:
+                        value_term, continuation_term = schema12_critic_losses(
+                            result[4], is_combat, return_labels[ix_gpu], continuation_labels[ix_gpu]
+                        )
+                        aux_loss = schema12_aux_loss(result[5], aux_target[ix_gpu], aux_mask[ix_gpu], aux_weights)
+                        schema12_metrics.append(torch.stack((value_term.detach(), continuation_term.detach(),
+                                                             aux_loss.detach())))
+                        loss = surrogate + critic_weight * (value_term + continuation_term) - entropy_bonus + aux_loss
+                    else:
+                        value_term, continuation_term = value_mse, auxiliary
+                        loss = surrogate + 0.5 * (value_term + continuation_term) - entropy_bonus
                 else:
                     loss = -obj.mean() + 0.5 * (value - returns[ix_gpu]).square().mean() - 0.01 * ent.mean()
                 if not gpu_batch and not torch.isfinite(loss):
@@ -519,11 +587,13 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 opt.zero_grad(set_to_none=True)
                 sample_terms = SCHEMA >= 10 and updates == final_update
                 if sample_terms:
-                    value_gradients = loss_gradients(0.5 * value_mse, parameters)
-                    continuation_gradients = loss_gradients(0.5 * auxiliary, parameters)
+                    value_gradients = loss_gradients(critic_weight * value_term, parameters)
+                    continuation_gradients = loss_gradients(critic_weight * continuation_term, parameters)
+                    aux_gradients = loss_gradients(aux_loss, parameters) if SCHEMA == 12 else None
                 loss.backward()
                 if sample_terms:
                     term_norms = term_grad_norms(parameters, value_gradients, continuation_gradients,
+                                                 aux_gradients=aux_gradients,
                                                  foreach=True if gpu_batch else None)
                 grad = torch.nn.utils.clip_grad_norm_(parameters, 0.5, error_if_nonfinite=not gpu_batch,
                                                       foreach=True if gpu_batch else None)
@@ -583,7 +653,11 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         macro_count = len(rows) - combat_count
         measured = torch.stack(minibatch_metrics).cpu().numpy()
         summary = np.asarray([(len(r[1]), len(r[2])) for r in batch.rows])
-        policy_grad, value_grad, continuation_grad = term_norms.tolist()
+        policy_grad, value_grad, continuation_grad, *aux_norm = term_norms.tolist()
+        if SCHEMA == 12:
+            distribution_loss, continuation_loss, auxiliary_loss = torch.stack(schema12_metrics).mean(0).tolist()
+            result.update(hl_gauss_loss=distribution_loss + continuation_loss,
+                          aux_loss=auxiliary_loss, aux_grad_norm=aux_norm[0])
         result.update(
             combat_decisions=combat_count, macro_decisions=macro_count,
             combat_entropy=float(measured[:, 3].sum() / (2 * combat_count)) if combat_count else None,

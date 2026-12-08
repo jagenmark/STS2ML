@@ -1,4 +1,4 @@
-"""Zero-initialize the appended Schema 12 projection rows in an S11 NPZ."""
+"""Convert S11 raw and EMA weights with unchanged policy and lifted critics."""
 
 import argparse
 import json
@@ -10,6 +10,8 @@ import numpy as np
 import schema11_model as previous
 from schema10_features import BASE_VOCAB, VOCAB_FILE
 from schema12_features import FIELDS
+from schema12_aux import AUX_OUTPUTS
+from schema12_model import lift_values
 
 
 def convert_s11_to_s12(checkpoint):
@@ -46,6 +48,10 @@ def convert_s11_to_s12(checkpoint):
             if name == "fields":
                 array = np.pad(array, ((0, FIELDS - previous.FIELDS), (0, 0)))
             result[key] = array
+        weight, bias = prefix + "value", prefix + "value_bias"
+        result[weight], result[bias] = lift_values(result[weight], result[bias])
+        result[prefix + "aux_weight"] = np.zeros((AUX_OUTPUTS, width), np.float32)
+        result[prefix + "aux_bias"] = np.zeros(AUX_OUTPUTS, np.float32)
     return result
 
 

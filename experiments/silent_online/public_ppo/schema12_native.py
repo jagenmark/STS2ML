@@ -8,7 +8,7 @@ from threading import local
 
 from schema10_native import BASE, NativeForward as NativeForward10, open_library
 from schema12_features import ATTENTION_ROLES, FIELDS, ROLE_IDS
-from schema12_model import checkpoint_configuration, layer_count, shapes
+from schema12_model import VALUE_BINS, actor_shapes, checkpoint_configuration, layer_count
 from settings import REPO
 
 
@@ -39,6 +39,9 @@ def library(runtime=None):
             dll.schema12_max_batch.argtypes, dll.schema12_max_batch.restype = [], C.c_int
             dll.schema12_pack_weights.argtypes = [C.c_void_p, C.POINTER(C.c_void_p)]
             dll.schema12_pack_weights.restype = C.c_int
+            dll.schema12_value_bins.argtypes, dll.schema12_value_bins.restype = [], C.c_int
+            if dll.schema12_value_bins() != VALUE_BINS:
+                raise OSError("Incompatible Schema 12 critic ABI")
             dll.max_batch = dll.schema12_max_batch()
             return dll
         except (OSError, AttributeError) as exc:
@@ -75,7 +78,7 @@ def infer_native(dll, weights, rows, *, with_value=False, all_values=False, borr
         width, heads = checkpoint_configuration(weights)
         layers = layer_count(weights["layers"])
         config = width, heads, layers
-        expected = shapes(width, layers)
+        expected = actor_shapes(width, layers)
         if workspace is None or workspace.dll is not dll or workspace.configuration != config:
             workspace = _local.workspace = NativeForward(dll, config, expected)
         workspace.bind(weights, expected)

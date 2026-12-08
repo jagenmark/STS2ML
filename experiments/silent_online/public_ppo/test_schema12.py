@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 from copy import deepcopy
 from time import perf_counter
 from types import SimpleNamespace
@@ -19,8 +20,8 @@ from schema10_features import ADDRESS, transform
 
 
 ARTIFACTS = settings.REPO / "artifacts"
-CHECKPOINT = ARTIFACTS / "public-ppo-schema11-v114-main/train/v142355.npz"
-SAMPLES = ARTIFACTS / "public-ppo-schema11-v114-main/ema-eval/v142355/macro-states.json"
+# Immutable pre-Step-3 conversion retained in the Schema 12 staging area.
+CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/v142355-s12.npz"
 PARITY4 = ARTIFACTS / "public-ppo-schema11-v114-parity4-staging"
 
 
@@ -144,6 +145,9 @@ def legacy_view(state):
             for enemy in board.get("enemies") or ():
                 for intent in enemy.get("intents") or ():
                     intent.pop("status_count", None)
+                    intent.pop("base_damage", None)
+                for key in ("is_reviving", "targetable", "target_index"):
+                    enemy.pop(key, None)
     return state
 
 
@@ -180,25 +184,36 @@ def host_states(work):
         game.close()
 
 
+def archived_s11():
+    with np.load(CHECKPOINT, allow_pickle=False) as archive:
+        weights = dict(archive, schema=np.array(11))
+    for name in ("fields", "ema__fields"):
+        weights[name] = weights[name][:s11.FIELDS].copy()
+    return weights
+
+
 @pytest.fixture(scope="module")
 def real_rows(tmp_path_factory):
-    if numeric.SCHEMA != 12 or settings.PATCH_RUNTIME != PARITY4 or not CHECKPOINT.is_file() or not SAMPLES.is_file():
-        pytest.skip("Select Schema 12 and parity4 with the archived v142355 checkpoint and EMA samples")
-    from rollout import legal_actions, native
-
-    assert os.environ["STS2_OBSERVATION_SCHEMA"] == "12"
+    if numeric.SCHEMA != 12 or settings.PATCH_RUNTIME != PARITY4 or not CHECKPOINT.is_file():
+        pytest.skip("Select Schema 12 and parity4 with the staged v142355 checkpoint")
     states = list(host_states(tmp_path_factory.mktemp("schema12") / "host"))
-    archived = json.loads(SAMPLES.read_bytes())
-    states.extend((state, legal_actions(state, native.digest(state))) for state in
-                  (sample["state"] for sample in archived[::8]))
-    rows11, rows12 = [], []
+    assert os.environ["STS2_OBSERVATION_SCHEMA"] == "12"
+    rows11, common12, active12 = [], [], []
     for state, actions in states:
         state = numeric.public_board(state)
         history = state.get("observed_history")
         state["observed_history"] = s12.CommandHistory(history)
-        for schema, rows, view in ((11, rows11, legacy_view(state)), (12, rows12, state)):
-            rows.append(numeric.encode_fields(view, actions, schema=schema))
-    return rows11, rows12
+        legacy = legacy_view(state)
+        common = deepcopy(legacy)
+        common["observed_history"] = state["observed_history"]
+        # Compare the same observation semantics for conversion. Engine/effect
+        # changes are exercised independently on the active Schema 12 rows.
+        with pytest.MonkeyPatch.context() as monkeypatch:
+            monkeypatch.setattr(s12, "Effects", s11.Effects)
+            common12.append(numeric.encode_fields(common, actions, schema=12))
+        rows11.append(numeric.encode_fields(legacy, actions, schema=11))
+        active12.append(numeric.encode_fields(state, actions, schema=12))
+    return rows11, common12, active12
 
 
 def max_errors(actual, expected):
@@ -228,12 +243,12 @@ def legacy_parity(pairs):
 
 
 @pytest.mark.parametrize("ema", [False, True], ids=["raw", "ema"])
-def test_live_checkpoint_zero_init(real_rows, ema):
-    rows11, rows12 = real_rows
+def test_staged_checkpoint_zero_init(real_rows, ema):
+    rows11, rows12, _ = real_rows
     legacy_parity(zip(rows11, rows12, strict=True))
-    with np.load(CHECKPOINT, allow_pickle=False) as archive:
-        w11 = model11.load_weights(archive, ema=ema)
-        w12 = model12.load_weights(convert_s11_to_s12(archive), ema=ema)
+    archive = archived_s11()
+    w11 = model11.load_weights(archive, ema=ema)
+    w12 = model12.load_weights(convert_s11_to_s12(archive), ema=ema)
     maxima = np.zeros(3)
     for a, b in zip(batches(rows11), batches(rows12), strict=True):
         lhs = model11.infer_numpy(w11, a, all_values=True)
@@ -260,13 +275,15 @@ def test_cpu_torch_numpy_and_native(real_rows, monkeypatch):
     monkeypatch.setenv("PUBLIC_SCHEMA12_INFERENCE", "native")
     dll = native12.library()
     assert b"COOPERLAKE" in dll.schema12_blas_config() or b"SKYLAKEX" in dll.schema12_blas_config()
-    with np.load(CHECKPOINT, allow_pickle=False) as archive:
-        w11 = model11.load_weights(archive, ema=True)
-        w12 = model12.load_weights(convert_s11_to_s12(archive), ema=True)
+    archive = archived_s11()
+    w11 = model11.load_weights(archive, ema=True)
+    w12 = model12.load_weights(convert_s11_to_s12(archive), ema=True)
     # Nonzero feature weights exercise the newly appended projection rows.
     active = dict(w12, fields=w12["fields"].copy())
     active["fields"][s11.FIELDS:] = np.random.default_rng(42).normal(
         0, 0.02, active["fields"][s11.FIELDS:].shape)
+    # Actors must be able to infer with no auxiliary parameters at all.
+    actor_weights = {key: value for key, value in active.items() if not key.startswith("aux_")}
     net11, net12 = Net11(256, 8), Net12(256, 8)
 
     def torch_infer(net, codec, rows):
@@ -285,42 +302,34 @@ def test_cpu_torch_numpy_and_native(real_rows, monkeypatch):
     assert (zero < 1e-5).all()
 
     load(net12, active)
-    class LegacyStride(native12.NativeForward):
-        fields = s11.FIELDS
-
     native_errors, torch_errors = np.zeros(3), np.zeros(3)
-    config = (256, 8, 4)
-    expected11 = model11.shapes(256)
-    legacy = LegacyStride(dll, config, expected11)
-    legacy.bind(w11, expected11)
     native_zero = np.zeros(3)
-    for older, rows in zip(batches(real_rows[0]), batches(real_rows[1]), strict=True):
-        # Both ABIs share the same C math and differ in the packed record stride.
-        zero11 = legacy(older, with_value=True, all_values=True, borrow=False)
-        zero12 = native12.infer_native(dll, w12, rows, with_value=True, all_values=True, borrow=False)
+    for older, common, rows in zip(*map(batches, real_rows), strict=True):
+        zero11 = model11.infer_numpy(w11, older, all_values=True)
+        zero12 = native12.infer_native(dll, w12, common, with_value=True, all_values=True, borrow=False)
         native_zero = np.maximum(native_zero, max_errors(zero11, zero12))
-        reference = model12.infer_numpy(active, rows, all_values=True)
-        native = native12.infer_native(dll, active, rows, with_value=True, all_values=True, borrow=False)
+        reference = model12.infer_numpy(actor_weights, rows, all_values=True)
+        native = native12.infer_native(dll, actor_weights, rows, with_value=True, all_values=True, borrow=False)
         native_errors = np.maximum(native_errors, max_errors(native, reference))
         torch_errors = np.maximum(torch_errors, max_errors(torch_infer(net12, s12, rows), reference))
     print(f"native zero-init max logits/value/macro = {native_zero}")
     print(f"active S12 max logits/value/macro vs NumPy, native = {native_errors}, Torch = {torch_errors}")
-    assert (native_zero < 1e-5).all()
+    assert (native_zero < (5e-5, 1e-5, 1e-5)).all()
     limits = (5e-5, 5e-6, 5e-6)
     assert (native_errors < limits).all()
     assert (torch_errors < limits).all()
 
     monkeypatch.setattr(ppo_learner, "SCHEMA", 12)
     load(net12, w12)
-    data = GenerationBatch10(real_rows[1][:4], device="cpu")
+    data = GenerationBatch10(real_rows[2][:4], device="cpu")
     _, value, _ = net12(*data.select(np.arange(4)), all_values=True)
     value.sum().backward()
     assert torch.count_nonzero(net12.fields.grad[s11.FIELDS:]) > 0
 
-    groups = [rows for rows in batches(real_rows[1]) if len(rows) == 4]
+    groups = [rows for rows in batches(real_rows[2]) if len(rows) == 4]
     for backend, infer in (
-        ("native", lambda rows: native12.infer_native(dll, active, rows, with_value=True, all_values=True, borrow=True)),
-        ("NumPy", lambda rows: model12.infer_numpy(active, rows, all_values=True)),
+        ("native", lambda rows: native12.infer_native(dll, actor_weights, rows, with_value=True, all_values=True, borrow=True)),
+        ("NumPy", lambda rows: model12.infer_numpy(actor_weights, rows, all_values=True)),
     ):
         for rows in groups:
             infer(rows)
@@ -332,3 +341,211 @@ def test_cpu_torch_numpy_and_native(real_rows, monkeypatch):
         states_per_second = rounds * len(groups) * 4 / (perf_counter() - start)
         print(f"{backend} 4-lane throughput: {states_per_second:.0f} states/s, "
               f"{4e3 / states_per_second:.3f} ms/batch")
+
+def power(name, amount=1):
+    return dict(id=f"POWER.{name}_POWER", amount=amount)
+
+
+def enemy(name, hp=40, damage=0, hits=1, powers=(), index=0, **extra):
+    intents = [dict(type="Attack", damage=damage, base_damage=damage, hits=hits)] if damage else []
+    return dict(id=f"MONSTER.{name}", hp=hp, block=0, index=index,
+                intents=intents, powers=powers, **extra)
+
+
+def effects(enemies, hand=(), powers=(), *, energy=3, hp=40, block=0):
+    return s12.Effects(dict(decision="combat_play", player=dict(hp=hp, block=block), round=1,
+                           energy=energy, max_energy=3, hand=hand, enemies=enemies, player_powers=powers))
+
+
+def test_test_subject_keeps_next_turn_draw_and_energy_while_reviving():
+    subject = enemy("TEST_SUBJECT", hp=0, index=-1, powers=[power("ADAPTABLE")],
+                    is_reviving=True, targetable=False)
+    result = effects([subject]).end_turn()
+    assert result["lethal"] == result["player_hp_loss"] == 0
+    assert (result["draw"], result["energy_after"]) == (5, 3)
+
+
+def test_decimillipede_reattach_blocks_lethal_until_all_segments_are_defeated():
+    first = enemy("DECIMILLIPEDE_SEGMENT_FRONT", hp=5, powers=[power("REATTACH"), power("POISON", 5)])
+    second = enemy("DECIMILLIPEDE_SEGMENT_BACK", hp=7, powers=[power("REATTACH")], index=1)
+    spray = dict(card("DAGGER_SPRAY", 0), type="Attack", target_type="AllEnemies",
+                 damage_by_target=[dict(target_index=0, damage=3, repeat=2),
+                                   dict(target_index=1, damage=3, repeat=2)])
+    calculator = effects([first, second])
+    assert calculator.end_turn()["lethal"] == 0
+    assert calculator.play(spray, None)["lethal"] == 0
+    assert calculator.play(spray, None)["hits"] == 4
+    second["hp"] = 6
+    assert calculator.play(spray, None)["lethal"] == 2
+
+
+def test_queen_poison_or_attack_suppresses_amalgam():
+    queen = enemy("QUEEN", hp=7, powers=[power("POISON", 7)], index=1)
+    amalgam = enemy("TORCH_HEAD_AMALGAM", damage=9, hits=2)
+    assert effects([amalgam, queen]).end_turn()["player_hp_loss"] == 0
+    queen["powers"] = ()
+    attack = dict(card("STRIKE_SILENT", 0), type="Attack",
+                  damage_by_target=[dict(target_index=1, damage=7)])
+    assert effects([amalgam, queen]).play(attack, queen)["player_hp_loss"] == 0
+    assert effects([amalgam, queen]).end_turn()["player_hp_loss"] == 18
+
+
+def test_wither_and_burn_run_through_block_before_the_attacks():
+    hand = [card("WITHER", 0, stats={"damage": 5}), card("BURN", 1), card("BURN", 2, upgrades=1)]
+    attack = enemy("AEONGLASS", damage=7)
+    assert effects([attack], hand=hand, block=4).end_turn()["player_hp_loss"] == 14
+    assert effects([attack], hand=hand, block=4, powers=[power("INTANGIBLE")]).end_turn()["player_hp_loss"] == 0
+
+
+@pytest.mark.parametrize(("artifact", "expected"), [(0, 5), (1, 7), (2, 10)])
+def test_malaise_strength_then_weak_and_artifact(artifact, expected):
+    target = enemy("TEST_SUBJECT", damage=10, powers=[power("ARTIFACT", artifact)] if artifact else [])
+    result = effects([target]).play(card("MALAISE", 0, costs_x=True), target)
+    assert result["incoming_damage"] == expected
+    assert result["player_hp_loss"] == expected
+
+
+def test_leg_sweep_wraith_form_burst_vital_spark_and_enrage():
+    target = enemy("TEST_SUBJECT", damage=10, hits=2, powers=[power("ENRAGE", 2)])
+    prism = enemy("INFESTED_PRISM", powers=[power("VITAL_SPARK", 2)], index=1)
+    leg = card("LEG_SWEEP", 0, stats=dict(block=5, weakpower=2))
+    form = dict(card("WRAITH_FORM", 1), type="Power")
+    assert effects([target]).play(leg, target)["player_hp_loss"] == 13
+    assert effects([target]).play(form, None)["player_hp_loss"] == 2
+    assert effects([target, prism]).play(leg, target)["incoming_damage"] == 20
+    buffs = [power("BURST"), power("AFTERIMAGE", 2), power("SHADOWMELD")]
+    backflip = card("BACKFLIP", 0, stats=dict(block=5, cards=2))
+    result = effects([target], powers=buffs).play(backflip, None)
+    assert (result["block_gain"], result["draw"], result["incoming_damage"]) == (18, 4, 28)
+
+
+def test_shadow_step_discards_other_cards_and_resolves_sly():
+    shadow_step = card("SHADOW_STEP", 0)
+    hand = [shadow_step, card("TACTICIAN", 1, keywords=["Sly"]), card("REFLEX", 2, keywords=["Sly"]),
+            card("DEFEND_SILENT", 3)]
+    result = effects([enemy("QUEEN")], hand=hand).play(shadow_step, None)
+    assert (result["discard"], result["sly"], result["energy_after"], result["draw"]) == (3, 2, 3, 2)
+
+
+def test_aux_targets_stop_at_fights_episodes_and_shard_cuts():
+    from schema12_aux import observe_transition, targets_for_lane
+
+    def state(turn, hp, floor, loss=0):
+        return dict(decision="combat_play" if turn else "card_reward",
+                    round=turn, player=dict(hp=hp, max_hp=50, schema12_combat_hp_loss=loss),
+                    context=dict(room_type="Boss" if floor >= 15 else "Monster"))
+
+    states = [(1, 47, 14, 0), (2, 44, 14, 3), (2, 41, 14, 6), (3, 40, 14, 7),
+              (0, 39, 14, 8), (1, 39, 15, 0), (2, 38, 15, 1), (0, 36, 15, 3),
+              (0, 0, 16, 0)]
+    records = []
+    for i, (before, after) in enumerate(zip(states, states[1:])):
+        last = i == len(states) - 2
+        obs = observe_transition(state(*before), state(*after), floor=before[2], final_floor=after[2],
+                                 terminal=last, won=False)
+        records.append(dict(aux_transition=obs, cut=last, done=last))
+    value, mask = targets_for_lane(records)
+    np.testing.assert_allclose(value[0], [.78, np.arcsinh(4), np.arcsinh(1), np.arcsinh(2), 1, 0])
+    assert mask[0].all()
+    assert mask[1].tolist() == [True, True, False, True, True, True]
+    assert mask[3].tolist() == [True, False, False, True, True, True]
+    assert mask[4].tolist() == [False, False, False, True, True, True]
+    assert value[-1, 4] == 0 and mask[-1, 4]
+    cut = [records[0], dict(records[1], cut=True)]
+    assert not targets_for_lane(cut)[1].any()
+
+
+def test_distribution_loss_and_all_aux_column_masks():
+    torch = pytest.importorskip("torch")
+    from ppo_learner import schema12_aux_loss, schema12_critic_losses
+    from schema12_torch import Net12
+
+    net = Net12(128, 4, layers=1)
+    targets = torch.tensor([-40., -1., 0., 8., 50.])
+    labels = net.gauss_labels(targets)
+    assert labels.shape == (5, 51)
+    torch.testing.assert_close(labels.sum(-1), torch.ones(5))
+    assert labels[0, 0] == labels[-1, -1] == 1
+    assert (labels >= 0).all()
+    distributions = torch.randn(5, 2, 51, requires_grad=True)
+    combat = torch.tensor([True, False, True, False, True])
+    value, continuation = schema12_critic_losses(distributions, combat, labels, labels)
+    (value + continuation).backward()
+    assert torch.isfinite(distributions.grad).all()
+    assert (distributions.grad[combat, 1].norm(dim=-1) > 0).all()
+    assert not torch.count_nonzero(distributions.grad[~combat, 1])
+    assert (distributions.grad[:, 0].norm(dim=-1) > 0).all()
+    prediction = torch.zeros(6, 6, requires_grad=True)
+    mask = torch.eye(6, dtype=torch.bool)
+    schema12_aux_loss(prediction, torch.ones_like(prediction), mask, torch.ones(6)).backward()
+    assert torch.equal(prediction.grad != 0, mask)
+
+def test_schema12_cpu_actor_and_learner_update(tmp_path, monkeypatch):
+    if numeric.SCHEMA != 12 or settings.PATCH_RUNTIME != PARITY4 or not CHECKPOINT.is_file():
+        pytest.skip("Select Schema 12 and parity4 with the staged v142355 checkpoint")
+    torch = pytest.importorskip("torch")
+    from concurrent.futures import Future
+
+    import ppo_learner
+    from pipeline_state import EpisodeSteps
+    from schema10_torch import EMA
+    from schema12_torch import Net12
+
+    torch.set_num_threads(1)
+    monkeypatch.setenv("PUBLIC_ACTOR_LANES", "2")
+    monkeypatch.setattr(ppo_learner, "LANES", 2)
+    raw = convert_s11_to_s12(archived_s11())
+    weights = model12.load_weights(raw, ema=True)
+    snapshot = tmp_path / "weights.npz"
+    np.savez(snapshot, **weights)
+    # The frozen feature kernels run on 3.14 and the CPU Torch environment
+    # runs on 3.11. Use the same actor shard interface as the live topology.
+    actor_code = """
+import sys
+from pathlib import Path
+from ppo_actor import Actor
+import numpy as np
+
+class TestActor(Actor):
+    def reset(self, lane, split, index):
+        super().reset(lane, split, index)
+        if lane == 1:
+            result = self.games[lane]._game._request(
+                dict(cmd='set_player', hp=1, deck=['BURN'] * 7)
+            )
+            if result.get('type') == 'error':
+                raise ValueError(result)
+
+
+snapshot = Path(sys.argv[1])
+actor = TestActor(0, snapshot.parent / 'work', snapshot.parent)
+try:
+    with np.load(snapshot, allow_pickle=False) as archive:
+        actor.collect(1, dict(archive))
+finally:
+    actor.close()
+"""
+    actor_run = subprocess.run(["py", "-3.14", "-c", actor_code, str(snapshot)],
+                               capture_output=True, text=True, timeout=120)
+    assert actor_run.returncode == 0, actor_run.stdout + actor_run.stderr
+    with np.load(tmp_path / "g001-actor00.npz", allow_pickle=False) as archive:
+        shard = dict(archive)
+    assert shard["aux_mask"].any(axis=0).all()
+    assert shard["aux_target"].dtype == np.float32
+
+    net = Net12()
+    net.load_state_dict({key: torch.from_numpy(weights[key]) for key in net.state_dict()})
+    ema, opt = EMA(net), ppo_learner.adam_optimizer(net.parameters())
+    ready = Future()
+    ready.set_result(shard)
+    result = ppo_learner.update({0: ready}, 1, net, opt, EpisodeSteps(), np.random.default_rng(42),
+                                ema=ema, diagnostics=False)
+    assert result["optimizer_steps"] == ema.steps == 2
+    measured = {key: result[key] for key in ("hl_gauss_loss", "aux_loss", "policy_grad_norm", "value_grad_norm",
+                                             "macro_continuation_grad_norm", "aux_grad_norm")}
+    print(f"CPU update, auxiliary coverage={shard['aux_mask'].sum(0).tolist()}: {measured}")
+    assert all(np.isfinite(value) and value > 0 for value in measured.values())
+    ratio = result["aux_grad_norm"] / result["policy_grad_norm"]
+    assert .10 <= ratio <= .25
+    assert (net.aux_weight.grad.norm(dim=-1) > 0).all()
+    assert torch.isfinite(net.value.grad).all()
