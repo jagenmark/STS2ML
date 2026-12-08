@@ -1,38 +1,38 @@
-from collections import Counter, defaultdict
+from collections import defaultdict
 from random import Random
 
 import pytest
 
 from pimc_eval import (PairDiverged, candidate_indices, check_pair_prefix, choose_action, eligible,
-                       public_draw_multiset, sample_worlds)
+                       public_draw_count, sample_worlds)
 
 
-def test_permutations_require_only_the_public_multiset():
+def test_seeded_worlds_accept_variants_in_the_public_pile():
     cards = [{"id": "CARD.DEFEND", "upgrades": 0}, {"id": "CARD.STRIKE", "upgrades": 0}]
     cards.append(cards[0].copy())
     obs = dict(pile_order="unordered", draw_pile_count=len(cards), draw_pile=cards)
-    multiset = public_draw_multiset(obs)
-    worlds = sample_worlds(multiset, Random(23))
-    assert worlds == sample_worlds(public_draw_multiset(dict(obs, draw_pile=cards[::-1])), Random(23))
-    assert len({world.shuffle_seed for world in worlds}) == 16
-    assert len({world.order for world in worlds}) > 1
-    assert all(Counter(world.order) == Counter(multiset) for world in worlds)
+    assert public_draw_count(obs) == 3
+    worlds = sample_worlds(Random(23))
+    assert worlds == sample_worlds(Random(23))
+    assert len(set(worlds)) == 16
 
     cards[-1]["upgrades"] = 1
-    assert public_draw_multiset(obs) is None
+    assert public_draw_count(obs) == 3
+    with pytest.raises(ValueError, match="Incomplete"):
+        public_draw_count(dict(obs, draw_pile_count=4))
     with pytest.raises(ValueError, match="unordered"):
-        public_draw_multiset(dict(obs, pile_order="known"))
+        public_draw_count(dict(obs, pile_order="known"))
 
 
 @pytest.mark.parametrize("gap,draw,expected", [(0.4, False, 8), (0.01, False, 16), (0.4, True, 16)])
 def test_selection_reuses_worlds_and_appends_eight_when_needed(gap, draw, expected):
-    worlds = sample_worlds(["A", "B"], Random(7))
+    worlds = sample_worlds(Random(7))
     seen = defaultdict(list)
 
     def evaluate(candidate, world):
         seen[candidate].append(world)
         # A world effect can dwarf the candidate gap. It cancels with CRN.
-        return int(world.order[0] == "A") * 2 + gap * int(candidate == 7)
+        return (world % 2) * 2 + gap * int(candidate == 7)
 
     assert choose_action([2, 7, 4], worlds, evaluate, draw) == (7, expected)
     assert dict(seen) == dict.fromkeys((2, 7, 4), worlds[:expected])
@@ -41,7 +41,7 @@ def test_selection_reuses_worlds_and_appends_eight_when_needed(gap, draw, expect
 def test_candidate_order_and_stable_value_tie():
     assert candidate_indices([0.03, 0.6, 0.02, 0.3, 0.05]) == [1, 3, 4]
     assert candidate_indices([0.96, 0.01, 0.03]) == [0, 2]
-    worlds = sample_worlds([], Random(7))
+    worlds = sample_worlds(Random(7))
     assert choose_action([3, 0], worlds, lambda *_: 1.0, False) == (3, 16)
 
 

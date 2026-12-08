@@ -23,7 +23,7 @@ from time import perf_counter
 REPO = Path(__file__).resolve().parents[3]
 ARTIFACTS = REPO / "artifacts"
 RUN = ARTIFACTS / "public-ppo-schema11-v114-main"
-RUNTIME = ARTIFACTS / "public-ppo-schema11-v114-parity2-staging"
+RUNTIME = ARTIFACTS / "public-ppo-schema11-v114-parity4-staging"
 ACTOR_DLL = ARTIFACTS / "public-ppo-schema11-fp32/schema11_actor.dll"
 GAMMA = 0.995
 NEAR_TIE = 0.03
@@ -31,9 +31,8 @@ MAX_EPISODE = 3000
 MAX_ROLLOUT = 80
 DRAW_TEXT = re.compile(r"\bdraw\b(?!\s+pile\b)", re.IGNORECASE)
 
-# The stock host exits on quit and cannot load a second save into the same
-# RunManager. Reuse its exact command handlers in a temporary process that can
-# clean up between loads. The staging sources and binaries are used as-is.
+# Reuse the stock host's command handlers in a temporary process that restores
+# the checkpoint and its room prefix in a single request.
 CLONE_HOST = r"""
 using System.Reflection;
 using System.Runtime.Loader;
@@ -63,7 +62,6 @@ var trainingRestore = simulator.GetMethod("TrainingRestore")!;
 var details = simulator.GetMethod("AddTrainingDecisionDetails")!;
 var identity = simulator.GetMethod("RuntimeIdentity")!;
 var actList = simulator.GetField("_actList", BindingFlags.Instance | BindingFlags.NonPublic)!;
-var runState = simulator.GetField("_runState", BindingFlags.Instance | BindingFlags.NonPublic)!;
 var opts = new JsonSerializerOptions {
     PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -111,19 +109,6 @@ while (Console.ReadLine() is { } line) {
                     if (Equals(result.GetValueOrDefault("type"), "error")) break;
                     result = Command(action);
                 }
-                break;
-            case "pimc_world":
-                var state = runState.GetValue(sim)!;
-                var rngSet = state.GetType().GetProperty("Rng")!.GetValue(state)!;
-                var shuffle = rngSet.GetType().GetProperty("Shuffle")!.GetValue(rngSet)!;
-                var rngType = shuffle.GetType();
-                var fresh = Activator.CreateInstance(rngType, command.GetProperty("shuffle_seed").GetUInt64())!;
-                var snapshot = rngType.GetMethod("ToSerializable")!.Invoke(fresh, null);
-                rngType.GetMethod("LoadFromSerializable")!.Invoke(shuffle, new[] { snapshot });
-                var shuffled = Command(command.GetProperty("order"));
-                result = new() { ["type"] = shuffled["type"],
-                    ["draw_pile_count"] = shuffled.GetValueOrDefault("draw_pile_count"),
-                    ["message"] = shuffled.GetValueOrDefault("message") };
                 break;
             default:
                 result = Command(command);
@@ -175,39 +160,18 @@ def build_clone_host(work, staging_host, *, runtime=None):
     return output / "PimcClone.dll"
 
 
-def card_entry(card):
-    return card["id"].split(".", 1)[-1]
-
-
-def public_draw_multiset(obs):
-    """Return canonical IDs, or None when ID-only commands cannot sample variants."""
+def public_draw_count(obs):
+    """Validate the public draw pile without merging distinct card instances."""
     if obs.get("pile_order") != "unordered" or "draw_pile" not in obs:
         raise ValueError("An explicitly unordered public draw pile is required")
     cards = obs["draw_pile"]
     if len(cards) != obs["draw_pile_count"]:
         raise ValueError("Incomplete public draw pile")
-    seen = {}
-    for card in cards:
-        entry = card_entry(card)
-        if seen.setdefault(entry, card) != card:
-            return None
-    return tuple(sorted(map(card_entry, cards)))
+    return len(cards)
 
 
-@dataclass(frozen=True)
-class World:
-    order: tuple
-    shuffle_seed: int
-
-
-def sample_worlds(multiset, rng, count=16):
-    canonical = sorted(multiset)
-    worlds = []
-    for _ in range(count):
-        order = canonical.copy()
-        rng.shuffle(order)
-        worlds.append(World(tuple(order), rng.getrandbits(64)))
-    return worlds
+def sample_worlds(rng, count=16):
+    return [rng.getrandbits(64) for _ in range(count)]
 
 
 def candidate_indices(probabilities, limit=3, threshold=0.03):
@@ -307,14 +271,13 @@ class Search:
         clone.selected, clone.cursor, clone.previous_choice = [], 0, root.previous_choice
         self.stats.restore_ms.append((perf_counter() - started) * 1000)
 
-    def evaluate(self, root, checkpoint, prefix, memory, history, candidate, world):
+    def evaluate(self, root, checkpoint, prefix, memory, history, draw_count, candidate, shuffle_seed):
         self.restore(root, checkpoint, prefix, memory, history)
         clone = self.clone
         result = clone._game._request({
-            "cmd": "pimc_world", "shuffle_seed": world.shuffle_seed,
-            "order": {"cmd": "set_draw_order", "cards": world.order},
+            "cmd": "pimc_world", "shuffle_seed": shuffle_seed,
         })
-        if result["draw_pile_count"] != len(world.order):
+        if result["draw_pile_count"] != draw_count:
             raise ValueError("The clone did not confirm the public draw pile size")
         # The host command changes only hidden order and future shuffle RNG.
         # Root action indices and public feature inputs are already validated.
@@ -353,16 +316,13 @@ class Search:
         if len(candidates) < 2:
             self.stats.skipped["one_candidate"] += 1
             return baseline
-        multiset = public_draw_multiset(root._public_input)
-        if multiset is None:
-            self.stats.skipped["ambiguous_duplicate"] += 1
-            return baseline
+        draw_count = public_draw_count(root._public_input)
         memory = root.macro.snapshot()
         history = root.observed_history.export()
-        evaluate = partial(self.evaluate, root, checkpoint, prefix, memory, history)
+        evaluate = partial(self.evaluate, root, checkpoint, prefix, memory, history, draw_count)
         has_draw = any(is_draw_action(root._pending[1][i], root._state) for i in candidates)
         try:
-            winner, count = choose_action(candidates, sample_worlds(multiset, rng), evaluate, has_draw)
+            winner, count = choose_action(candidates, sample_worlds(rng), evaluate, has_draw)
         except RestoreMismatch as error:
             self.stats.skipped[f"restore_mismatch:{error}"] += 1
             return baseline

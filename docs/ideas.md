@@ -7,7 +7,7 @@
 ## 1. Candidate Tracks to Explore (with Triggers)
 
 ### A. Inference & Search (PIMC / Expert Iteration)
-- **Save-backed PIMC roots:** Use `write_continue_save` + `load_save` as the start point for PIMC. Restoring a saved root takes ~45–60 ms, 15–20× faster than restoring from floor 1. Build on `pimc_eval.py` (`87989a4`): seed a C# Fisher–Yates shuffle to handle `ambiguous_duplicate`, uncap `max_roots_per_fight`, and set `rollout_turns = 2–3`.
+- **Save-backed PIMC roots.** `pimc_eval.py` uses `write_continue_save` and `load_save` to restore the decision root. The parity4 staging host performs seeded Fisher–Yates on the actual draw pile, including distinct instances of the same model. Follow-ups include uncapping `max_roots_per_fight` and setting `rollout_turns = 2–3`.
 - **Test-time PIMC (1A — zero training cost):**
   - Sample `K = 8–16` valid shuffles of `draw_pile` (and optionally next enemy intents) on hard combat decisions (bosses, elites, or close top-2 policy logits), run short 2–3 turn rollouts scored by `V_combat`/`V_macro`, and pick the action with highest mean value across determinizations.
   - *Note:* Within a single turn with no card draw, Silent combat is deterministic (exact beam/DFS works); PIMC takes over whenever draw (`Acrobatics`, `Backflip`, `Prepared`) or multi-turn lookahead is involved.
@@ -18,8 +18,8 @@
   - *Trigger:* After pure online PPO begins to plateau on Act 3 bosses / A10 winrate.
 
 ### B. Model Architecture & Representation
-- **Second Act 3 boss ID in the observation.** Trigger: Act 3 boss mortality falls below ~90%.
-- **Status-card counts in non-attack intents.** Export the number of status cards created by `StatusIntent`, especially for `Aeonglass`.
+- **Second Act 3 boss ID in the observation.** Parity4 staging exports `context.second_boss_id` from Act 3 entry. Schema 12 can consume it alongside `context.boss.id`.
+- **Status-card counts in non-attack intents.** Parity4 staging exports `enemies[].intents[].status_count` from the engine's `StatusIntent.CardCount`.
 - **Card features for Schema 12.** Separate `current_x_bonus` from `delta_x_bonus`, distinguish current upgraded-rule effects from next-upgrade previews (`upgrade_changes_rule` and `upgrades_card_variant` already exist in Schema 11 as preview flags), add an explicit `skills` count for `Burst`, add explicit typed `is_curse` / `unplayable` features in `TYPED` (`schema10_features.py`) so rare curses generalize on `card_select` (`remove`) instead of relying only on per-card `model_id` and hashed `sketch`, and standardize the `deck` format in `evaluate.py`'s `card_values`.
 - **Auxiliary heads (GPU-learner only, ~0 % throughput cost):**
   - Add lightweight prediction heads trained only in `ppo_learner.py` (never executed in the CPU C-DLL actor): e.g. *HP loss in current combat*, *clear next boss*, *final run win*.
@@ -43,7 +43,7 @@
 
 ### D. Repository & Hygiene
 - **C# host rule parity (Astra Max audit, Paket 2 complete).** The Release host covers treasure reward order, Slippery Bridge, Lasting Candy, Winged Boots, Miniature Tent, shop potion pricing, modified star costs, potion targeting and locks, and card selection and rest-site validation.
-- **Remaining audit follow-up.** Fake Merchant integration, Driftwood, and Pael's Wing.
+- **Remaining audit items implemented in parity4 staging.** Fake Merchant uses the native relic inventory and Foul Potion encounter. Driftwood exposes the native card reward reroll. Pael's Wing exposes the sacrifice and awards a relic every second sacrifice.
 
 ---
 
