@@ -4,16 +4,16 @@ Online reinforcement learning for **Slay the Spire 2** (**Silent, Ascension 10**
 
 ## Current active system
 
-The active pipeline trains a **Schema 12** (`4` layers × `256` width × `8` heads, ~`3.04M` parameters, FP32) entity-transformer policy/value model with **59-bin HL-Gauss critics** (`[-2, 14]`) and **5 GPU-only auxiliary heads**, using online PPO over whole Silent A10 runs on `act_list=seeded` (**Overgrowth** + **Underdocks**).
+The active pipeline trains a **Schema 13** (`4` layers × `256` width × `8` heads, ~`3.19M` parameters, FP32) entity-transformer policy/value model with **59-bin HL-Gauss critics** (`[-2, 14]`) and **5 GPU-only auxiliary heads**, using online PPO over whole Silent A10 runs on `act_list=seeded` (**Overgrowth** + **Underdocks**). Schema 13 adds option-conditioned deck attention for card rewards, shops, and rest sites, plus a normalized context residual.
 
 | Component | Active location / setting |
 | --- | --- |
 | Active PPO codebase | [`experiments/silent_online/public_ppo/`](experiments/silent_online/public_ppo/) |
 | Supervisor & training loop | `ppo_long.py` (Windows job-object supervisor & segment recovery) → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py` |
-| Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, v0.114.0 `parity4` host with Schema 12 observations, verified via `runtime.json` and `EngineProbe`) |
-| Native CPU actor DLL | `schema12_actor.c` + `schema10_actor.c` compiled with static OpenBLAS AVX-512 + prepacked SGEMM (`PUBLIC_SCHEMA12_INFERENCE=native`, `PUBLIC_SCHEMA12_DLL=.../schema12_actor.dll`) |
+| Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, v0.114.0 `parity4` host using the shared Schema 12/13 observation format) |
+| Native CPU actor DLL | `artifacts/public-ppo-schema13-fp32/schema13_actor.dll` with static OpenBLAS AVX-512 and prepacked SGEMM (`PUBLIC_SCHEMA13_INFERENCE=native`, `PUBLIC_SCHEMA13_DLL` set to the absolute DLL path) |
 | Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, `PUBLIC_HORIZON=512`, **12,288 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
-| Active training run | `artifacts/public-ppo-schema12-v114-main` (restored from `v9345` with refit HL-Gauss critics and original preview gates) |
+| Active training run | `artifacts/public-ppo-schema13-v114-main` (EMA warm-start from converted Schema 12 `v9516`) |
 | Frozen 192-seed EMA eval | `artifacts/public-ppo-schema10-v114-main/ema-eval/evaluate.py` (`TIME1129_EVAL_0000000`–`0000191`, evaluated on EMA weights) |
 | Live dashboard | Sibling repo `../sts2notes` (`server.py` on loopback port **8845**, `/live`, `/api/live`, and lazy `/api/ema-eval?id=...`) |
 
@@ -32,14 +32,15 @@ For the live single source of truth on current main-run flags, active runtime, D
   - `+4.00` full A10 win
   - `-1.00` death
 
-### Naming inheritance (Schema 10 → Schema 11 → Schema 12)
+### Naming inheritance (Schema 10 → Schema 11 → Schema 12 → Schema 13)
 
-Schema 11 and Schema 12 build directly on the Schema 10 modules rather than duplicating them:
+Schemas 11–13 share the Schema 10 base modules.
 
 - `schema10_features.py` defines the base versioned ID table (`schema10_ids.json` + `schema10_ids_v0114.json`), typed fields, and command history encoder imported and extended by `schema11_features.py` and `schema12_features.py` (which adds A10 second-boss context, intent status counts, and extra combat/enemy/hand features).
 - `schema10_effects.py` computes local combat/discard/preview effects extended by `schema12_effects.py` (multi-hit Thorns, Envenom, Knife Trap, Retain hand-cap, revive/poison/status lethality, and v0.114 public odds).
 - `schema10_actor.c` contains the core packed transformer and inference ABI; `schema12_actor.c` builds on it with Schema 12's input projection, attention-pooled board tokens, 59-bin HL-Gauss critic expectation, and prepacked OpenBLAS SGEMM path (`MAX_BATCH = 4`).
 - `schema10_torch.py` (`Net10`, `PackedAttention`, `EMA`) and `schema10_credit.py` (split combat/macro GAE) are shared directly by `schema11_torch.py` (`Net11`), `schema12_torch.py` (`Net12`), `schema12_aux.py`, and `ppo_learner.py`.
+- `schema13_features.py`, `schema13_torch.py`, and `schema13_actor.c` extend the Schema 12 stack with deck attention and the context residual. The migration folds the Schema 12 preview gate into the input fields.
 
 ## Running tests
 
@@ -57,6 +58,11 @@ $env:PUBLIC_MODEL_SCHEMA = "12"
 $env:PUBLIC_SCHEMA12_DLL = (Resolve-Path "artifacts/public-ppo-schema12-fp32/schema12_actor.dll").Path
 .venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_behavior_parity.py experiments/silent_online/public_ppo/test_learning_rate.py experiments/silent_online/public_ppo/test_schema12.py -q
 
+# Schema 13 CPU release gates
+$env:PUBLIC_MODEL_SCHEMA = "13"
+$env:PUBLIC_SCHEMA13_DLL = (Resolve-Path "artifacts/public-ppo-schema13-fp32/schema13_actor.dll").Path
+.venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_schema13.py -q
+
 # Legacy sts2rl package test suite under tests/
 .venv/cpu/Scripts/python.exe -m pytest tests --ignore=tests/test_ema_telemetry.py -q
 ```
@@ -73,7 +79,7 @@ Training telemetry is monitored by the sibling loopback web server in `../sts2no
 ../sts2notes/stop_server.ps1
 ```
 
-`sts2notes/live_training.py` tails `segments.jsonl`, `metrics-*.jsonl`, and `episodes-*.jsonl` from `artifacts/public-ppo-schema12-v114-main` (plus historical Schema 9/10/11 milestone runs) in read-only mode, serves live state at `GET /api/live` (rendered at `http://127.0.0.1:8845/live`), and lazily serves full frozen 192-seed EMA evaluation payloads via `GET /api/ema-eval?id=<eval_id>`.
+`sts2notes/live_training.py` tails `segments.jsonl`, `metrics-*.jsonl`, and `episodes-*.jsonl` from `artifacts/public-ppo-schema13-v114-main` in read-only mode. The dashboard includes Schema 9/10/11/12 history and retains Schema 12 decisions, wins, and EMA evaluations. Live state is available at `http://127.0.0.1:8845/sts2notes/api/live`, the dashboard at `/sts2notes/live`, and full frozen EMA evaluations at `/sts2notes/api/ema-eval?id=<eval_id>`.
 
 ## Documentation map
 
