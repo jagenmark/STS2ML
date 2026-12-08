@@ -458,6 +458,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                             "next_v",
                             "done",
                             "cut",
+                            *(("step_limit",) if "step_limit" in f else ()),
                             "lane",
                             "seed",
                             "episode_step",
@@ -674,7 +675,9 @@ def run(
                 raise ValueError("Save-backed encounter replay requires the v0.114 runtime")
             from pimc_eval import build_clone_host
 
-            helper_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="sts2-encounter-host-")))
+            helper_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(
+                prefix="sts2-encounter-host-", ignore_cleanup_errors=True
+            )))
             save_replay_host = build_clone_host(helper_dir, host, runtime=PATCH_RUNTIME)
         manager = stack.enter_context(ReplayManager())
         runtime_key = [expected_protocol.get("host"), expected_protocol.get("runtime_sha256")]
