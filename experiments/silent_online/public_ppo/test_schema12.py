@@ -1,6 +1,7 @@
 import json
 import os
 import pickle
+from pathlib import Path
 import subprocess
 import sys
 from time import perf_counter
@@ -23,7 +24,8 @@ from schema10_features import ADDRESS, transform
 ARTIFACTS = settings.REPO / "artifacts"
 # Immutable pre-Step-3 conversion retained in the Schema 12 staging area.
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/v142355-s12.npz"
-PARITY4 = ARTIFACTS / "public-ppo-schema11-v114-parity4-staging"
+PARITY4 = Path(os.getenv("STS2_SCHEMA12_TEST_RUNTIME",
+                         ARTIFACTS / "public-ppo-schema11-v114-parity4-staging")).resolve()
 
 
 def action(kind, **args):

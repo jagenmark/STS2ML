@@ -1,0 +1,231 @@
+from copy import deepcopy
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from pimc_v2 import (
+    Budget, CHECKPOINT, Inference, Lane, RUNTIME, Root, Worker, configure_runtime, drive,
+    eligible, install, rule_transition, search, sequential_halving, world_seed,
+)
+
+
+def test_common_worlds_are_fresh_after_each_elimination():
+    calls = []
+
+    def evaluate(jobs):
+        calls.append(jobs)
+        return [candidate * 10 + seed % 9 for candidate, seed in jobs]
+
+    winner, scores, rounds = sequential_halving([1, 2, 3, 4], ((4, 2), (2, 4)), "salt", "root", evaluate)
+    assert winner == 4
+    assert rounds == [dict(candidates=[1, 2, 3, 4], world_indices=[0, 1]),
+                      dict(candidates=[4, 3], world_indices=[2, 3, 4, 5])]
+    for jobs, stage in zip(calls, rounds, strict=True):
+        assert jobs == [(candidate, world_seed("salt", "root", index))
+                        for index in stage["world_indices"] for candidate in stage["candidates"]]
+    assert scores[4] > scores[3] > scores[2] > scores[1]
+    assert world_seed("other", "root", 0) != world_seed("salt", "root", 0)
+
+
+def test_triggers_use_room_specific_thresholds():
+    class Game:
+        phase = "combat_play"
+        act, room = 2, "Boss"
+
+        def progress(self):
+            return self.act, 16, self.room, None, False
+
+    game, budget = Game(), Budget()
+    assert eligible(game, [0.89, 0.11], budget)
+    assert not eligible(game, [0.9, 0.1], budget)
+    game.room = "Elite"
+    assert eligible(game, [0.62, 0.38], budget)
+    assert not eligible(game, [0.625, 0.375], budget)
+    game.act = 1
+    assert not eligible(game, [0.5, 0.5], budget)
+
+
+@pytest.mark.parametrize("counter", ["PEN_NIB", "KUNAI", "BURST_POWER", "PHANTOM_BLADES_POWER",
+                                     "SHURIKEN", "ORNAMENTAL_FAN", "AFTER_IMAGE_POWER", "CHOKE_POWER"])
+def test_table_keeps_counters_and_proven_order_but_ignores_network_memory(counter):
+    a = SimpleNamespace(args={"card_index": 0})
+    b = SimpleNamespace(args={"card_index": 1})
+    card = dict(id="CARD.DEFEND_SILENT", cost=1, stats={"block": 5})
+    observation = dict(hand=[dict(card, index=0), dict(card, index=1)],
+                       player=dict(relics=[{"id": counter, "counter": 1}]))
+    node = SimpleNamespace(observation=observation, proof=(), memory=["first action"])
+    key, proof = rule_transition("root", 2, node, a)
+    node.memory = ["second action"]
+    assert rule_transition("root", 2, node, b) == (key, proof)
+    node.observation = deepcopy(observation)
+    node.observation["player"]["relics"][0]["counter"] = 2
+    assert rule_transition("root", 2, node, b)[0] != key
+    node.observation = observation
+    assert rule_transition("other", 2, node, b)[0] != key
+    assert rule_transition("root", 1, node, b)[0] != key
+    node.proof = (("earlier skill", None), ("earlier attack", 1))
+    ordered = rule_transition("root", 2, node, b)[0]
+    node.proof = node.proof[::-1]
+    assert rule_transition("root", 2, node, b)[0] != ordered
+
+
+@pytest.fixture(scope="module")
+def cpu_runtime(tmp_path_factory):
+    if sys.version_info[:2] != (3, 14) or os.name != "nt":
+        pytest.skip("The native fixture requires the frozen Windows Python 3.14 feature kernels")
+    runtime = Path(os.getenv("PUBLIC_PATCH_RUNTIME", RUNTIME))
+    if not (runtime / "schema12_actor.dll").exists():
+        pytest.skip("Build the isolated PIMC eval host and native actor")
+    configure_runtime(CHECKPOINT, runtime)
+    from ppo_actor import evaluation_weights
+    with pytest.MonkeyPatch.context() as environment:
+        environment.setenv("STS2_PIMC_V2_TEST", "1")
+        work = Worker(CHECKPOINT, Budget(), tmp_path_factory.mktemp("pimc-v2"), "below_normal")
+        try:
+            yield work, evaluation_weights(CHECKPOINT, "ema")
+        finally:
+            work.close()
+
+
+def combat_fixture(work, *, deck, relics=(), potions=()):
+    import numpy as np
+    from ppo_actor import Episode
+    from rollout import snapshot_memory
+
+    game = work.game_open()
+    work.game = game
+    seed = "PIMC-V2-ACCEPTANCE"
+    game.reset(seed)
+    for _ in range(10):
+        if game.phase == "map_select":
+            break
+        game.step(game.features(include_teacher=False)[0], 0)
+    assert game.phase == "map_select"
+    path = game._game.folder / "before-room.json"
+    assert game._game._request(dict(cmd="write_continue_save", path=str(path)))["success"]
+    saved = json.loads(path.read_text(encoding="utf-8-sig"))
+    saved["players"][0]["deck"] = [
+        dict(id=f"CARD.{card.removesuffix('+')}", current_upgrade_level=int(card.endswith("+")))
+        for card in deck
+    ]
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    game._game._request(dict(cmd="load_save", path=str(path)))
+    prefix = [dict(cmd="set_player", relics=list(relics), potions=list(potions)),
+              dict(cmd="enter_room", type="monster", encounter="SHRINKER_BEETLE_WEAK")]
+    game._game._request(prefix[0])
+    observation = game._game._request(prefix[1])
+    install(game, observation, snapshot_memory(game))
+    assert game.phase == "combat_play"
+    episode = Episode(seed, np.random.default_rng(103))
+    episode.observe(game)
+    _, row = game.features(include_teacher=False)
+    return Root.capture(game, row, episode, path, prefix)
+
+
+def test_no_hidden_information_in_trajectories_scores_or_root_choice(cpu_runtime):
+    import numpy as np
+    from ppo_actor import distribution
+
+    work, weights = cpu_runtime
+    root = combat_fixture(work, deck=["DEFEND_SILENT", "DEFEND_SILENT+", "STRIKE_SILENT", "BACKFLIP", "SURVIVOR"] * 5,
+                          potions=["SKILL_POTION"])
+    assert "schema12_enemy_hp_loss" not in root.observation["player"]
+    assert len({card["id"] for card in root.public["draw_pile"]}) >= 2
+    assert {card["upgrades"] for card in root.public["draw_pile"] if card["id"] == "CARD.DEFEND_SILENT"} == {0, 1}
+    normal = [Lane(work.game_open(), work.profile, test_probe_rng=True) for _ in range(4)]
+    altered = [Lane(work.game_open(), work.profile, test_hidden_seed=i + 411, test_probe_rng=True)
+               for i in range(4)]
+    try:
+        budget = replace(work.budget, max_rollout_decisions=24)
+        inference = Inference(weights, 4, work.profile)
+        logits, combat, _ = inference.run([root.row])[0]
+        probabilities = distribution(logits)
+        actual, changed = {}, {}
+        assert search(root, probabilities, combat, budget, normal, inference, work.executor,
+                      work.profile, actual) == search(root, probabilities, combat, budget, altered,
+                                                      inference, work.executor, work.profile, changed)
+        assert actual == changed and actual
+        assert any(len(track) > 2 for track in actual.values())
+        assert all(lane.test_perturbed for lane in altered)
+        end_turn = next(i for i, action in enumerate(root.actions) if action.kind == "end_turn")
+        potion = next(i for i, action in enumerate(root.actions) if action.kind == "use_potion")
+        jobs = [(candidate, world_seed("acceptance", root.digest, i)) for i, candidate in
+                enumerate([end_turn, potion, end_turn, potion])]
+
+        rows = [root.row]
+        for lane, (candidate, seed) in zip(normal[:3], jobs[:3], strict=True):
+            ticket = lane.restore(root, seed)
+            lane.game.step(ticket, candidate)
+            rows.append(lane.features()[1])
+        batched = inference.run(rows)
+        singles = Inference(weights, 1, work.profile).run(rows)
+        for (logits4, combat4, macro4), (logits1, combat1, macro1) in zip(batched, singles, strict=True):
+            np.testing.assert_allclose(logits4, logits1, rtol=2e-5, atol=2e-5)
+            np.testing.assert_allclose([combat4, macro4], [combat1, macro1], rtol=2e-5, atol=2e-5)
+
+        def execute(batch_size, lanes):
+            trajectories = {}
+            infer = Inference(weights, batch_size, work.profile)
+            assert infer.dll.max_batch >= 4
+            scores = drive(lanes, jobs, infer, work.executor, lambda lane, candidate, seed:
+                           lane.rollout(root, candidate, seed, budget,
+                                        trajectories.setdefault((candidate, seed), [])))
+            return scores, trajectories, [lane.test_rng for lane in lanes]
+
+        reference, same_batch, single = execute(4, normal), execute(4, altered), execute(1, altered)
+        assert reference == same_batch
+        assert single[1:] == reference[1:]
+        np.testing.assert_allclose(single[0], reference[0], rtol=2e-5, atol=2e-5)
+        assert len(reference[2][0]) >= 8 and reference[2][0] != reference[2][1]
+        assert any(state.get("round", 0) > root.public["round"]
+                   for _, state in reference[1][jobs[0]])
+    finally:
+        for lane in normal + altered:
+            lane.game.close()
+        work.game.close()
+        work.game = None
+
+
+def test_actual_beam_proof_and_sensitive_effects(cpu_runtime):
+    from pimc_v2 import beam_search
+    from ppo_actor import distribution
+
+    work, weights = cpu_runtime
+    lanes = work.search_lanes()
+    try:
+        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 14, relics=["RING_OF_THE_SNAKE"])
+        inference = Inference(weights, 4, work.profile)
+        logits, combat, _ = inference.run([root.row])[0]
+        hits = len(work.profile.samples["beam_cache_hits"])
+        rank = beam_search(root, distribution(logits), combat, work.budget, lanes, inference,
+                           work.executor, work.profile)
+        assert sorted(rank) == list(range(len(root.actions)))
+        assert sum(work.profile.samples["beam_cache_hits"][hits:]) > 0
+        work.game.close()
+        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 14, relics=["PEN_NIB", "KUNAI"])
+        lanes[0].restore(root, 123, beam=True)
+        assert not lanes[0].rules
+        assert {"RELIC.PEN_NIB", "RELIC.KUNAI"} <= {r["id"] for r in root.public["player"]["relics"]}
+        work.game.close()
+        root = combat_fixture(work, deck=["BURST", "PHANTOM_BLADES"] * 4 + ["DEFEND_SILENT"] * 3,
+                              relics=["RING_OF_THE_SNAKE"])
+        lane = lanes[0]
+        ticket = lane.restore(root, 123, beam=True)
+        game = lane.game
+        for to_play in ("CARD.PHANTOM_BLADES", "CARD.BURST"):
+            index = next(i for i, action in enumerate(game._pending[1]) if action.kind == "play_card"
+                         and game._state["hand"][action.args["card_index"]]["id"] == to_play)
+            game.step(ticket, index)
+            ticket, _ = game.features(include_teacher=False)
+        assert {"POWER.BURST_POWER", "POWER.PHANTOM_BLADES_POWER"} <= {
+            power["id"] for power in game._state["player_powers"]
+        }
+        assert not lane.rules
+    finally:
+        work.game.close()
+        work.game = None

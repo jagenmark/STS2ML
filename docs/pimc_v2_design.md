@@ -31,3 +31,17 @@
 ## 6. Byggordning för Sol High
 - **Fas 1 (MVP):** Checkpointstyrd `configure_runtime`, trigger, batchad kö (`batch <= 4`), Sequential Halving, gemensam belöning, rotlokal bevisad TT-beam, och opt-in C#-världssampler i evalklonen + acceptanstest → kör 192-seed parad eval.
 - **Fas 2 (Bredd & ExIt):** Utöka TT/samplerprofilerna, profilstyrd restore-/deltaoptimering, samla 10 000 ExIt-rötter → destillera i Schema 12 → mät ren policy utan sökning.
+
+## Fas 1 – lokal kalibrering
+
+```powershell
+py -3.14 -B experiments/silent_online/public_ppo/pimc_v2.py --seeds 8 --workers 4 --priority below_normal --output artifacts/public-ppo-pimc-v2-staging/pimc-v2-calibration-8.json
+```
+
+Kommandot använder den isolerade Release-klonen och Schema 12-konverteringens EMA. Bygg vid behov CPU-aktorn i klonen med `build-schema10-actor.ps1 -Schema 12 -Target COOPERLAKE -Prepack -ReuseOpenBLAS -Output artifacts/public-ppo-pimc-v2-staging/schema12_actor.dll`. `--checkpoint` väljer observationsschema och arkitektur. `--actor-dll` väljer en kompatibel, separat CPU-DLL.
+
+Beamprofilerna omfattar fasta grundkort för block och icke-dödlig skada när motorns aktiva hooks är granskade för dessa övergångar. Tabellen återanvänder motorresultat för utbytbara kortinstanser när resterande hand, regelstatus och följden av spelade varianter är lika. Nätet värderar varje faktisk kommandohistorik. Rötter med känd dragordning hoppas över tills samplern kan bevara den kunskapen.
+
+Rapporten innehåller profiler för sökanropen och en 192-parsprognos från den uppmätta arbetartiden. Prognosen antar oförändrad genomsnittskostnad per par och samma antal arbetare.
+
+Prefixkontrollen jämför spelobservationen och det samplade policyvalet till och med den första interventionen. PIMC-läget utelämnar Schema 12:s träningsmått för inkommande skada och slut-HP från evalprotokollet.
