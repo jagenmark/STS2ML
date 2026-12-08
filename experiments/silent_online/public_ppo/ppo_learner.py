@@ -466,8 +466,9 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         from schema12_model import VALUE_SIGMA
 
         # A Gaussian cross-entropy has local curvature 1/sigma^2 at
-        # warm-start. Match the scale of the previous half-MSE critic.
-        critic_weight = VALUE_SIGMA**2
+        # warm-start, but broadens over the 59 bins during training.
+        # Scale 3x so live critic grad norms stay near S11's ~20-25% of policy.
+        critic_weight = 3.0 * VALUE_SIGMA**2
 
         hp_weight, incoming_weight, floor_weight, boss_weight, win_weight = AUX_WEIGHTS.values()
         aux_weights = tensor(np.array([hp_weight, incoming_weight / 2, incoming_weight / 2, floor_weight,

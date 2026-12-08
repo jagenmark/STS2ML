@@ -6,11 +6,11 @@ import numpy as np
 AUX_FIELDS = ("aux_target", "aux_mask")
 AUX_OUTPUTS = 6
 AUX_WEIGHTS = {
-    "end_of_combat_hp": 0.02,
-    "incoming_damage_next_2": 0.01,
-    "floors_remaining": 0.005,
-    "clear_next_boss": 0.01,
-    "win_run": 0.01,
+    "end_of_combat_hp": 0.06,
+    "incoming_damage_next_2": 0.03,
+    "floors_remaining": 0.015,
+    "clear_next_boss": 0.03,
+    "win_run": 0.03,
 }
 
 
