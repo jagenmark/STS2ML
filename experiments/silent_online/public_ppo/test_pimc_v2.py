@@ -92,7 +92,8 @@ def cpu_runtime(tmp_path_factory):
             work.close()
 
 
-def combat_fixture(work, *, deck, relics=(), potions=()):
+def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEETLE_WEAK",
+                   enemy_hp=None, hidden_seed=None, read_hidden=False):
     import numpy as np
     from ppo_actor import Episode
     from rollout import snapshot_memory
@@ -116,49 +117,74 @@ def combat_fixture(work, *, deck, relics=(), potions=()):
     path.write_text(json.dumps(saved), encoding="utf-8")
     game._game._request(dict(cmd="load_save", path=str(path)))
     prefix = [dict(cmd="set_player", relics=list(relics), potions=list(potions)),
-              dict(cmd="enter_room", type="monster", encounter="SHRINKER_BEETLE_WEAK")]
-    game._game._request(prefix[0])
-    observation = game._game._request(prefix[1])
+              dict(cmd="enter_room", type="monster", encounter=encounter)]
+    if enemy_hp is not None:
+        prefix.append(dict(cmd="pimc_v2_test_enemy_hp", hp=enemy_hp))
+    if hidden_seed is not None:
+        prefix.append(dict(cmd="pimc_v2_test_perturb", seed=hidden_seed))
+    for command in prefix:
+        observation = game._game._request(command)
+    if read_hidden:
+        hidden = game._game._request(dict(cmd="pimc_v2_test_state"))
     install(game, observation, snapshot_memory(game))
     assert game.phase == "combat_play"
     episode = Episode(seed, np.random.default_rng(103))
     episode.observe(game)
     _, row = game.features(include_teacher=False)
-    return Root.capture(game, row, episode, path, prefix)
+    root = Root.capture(game, row, episode, path, prefix)
+    return (root, hidden) if read_hidden else root
 
 
-def test_no_hidden_information_in_trajectories_scores_or_root_choice(cpu_runtime):
+@pytest.mark.parametrize("encounter, enemy_hp", [("BYRDONIS_ELITE", [1]), ("OVICOPTER_NORMAL", None)])
+def test_no_hidden_information_in_trajectories_scores_or_root_choice(cpu_runtime, encounter, enemy_hp):
     import numpy as np
+    from pimc_v2 import actions_signature
     from ppo_actor import distribution
 
     work, weights = cpu_runtime
-    root = combat_fixture(work, deck=["DEFEND_SILENT", "DEFEND_SILENT+", "STRIKE_SILENT", "BACKFLIP", "SURVIVOR"] * 5,
-                          potions=["SKILL_POTION"])
+    options = dict(deck=["DEFEND_SILENT", "DEFEND_SILENT+", "STRIKE_SILENT", "BACKFLIP", "SURVIVOR"] * 5,
+                   relics=["LANTERN"], potions=["SKILL_POTION"], encounter=encounter,
+                   enemy_hp=enemy_hp, read_hidden=True)
+    root, hidden = combat_fixture(work, **options)
+    work.game.close()
+    changed_root, changed_hidden = combat_fixture(work, **options, hidden_seed=411)
+    work.game.close()
+    work.game = None
+    assert root.path != changed_root.path
+    assert root.observation == changed_root.observation
+    assert root.public == changed_root.public and root.digest == changed_root.digest
+    assert actions_signature(root.actions) == actions_signature(changed_root.actions)
+    for key in ("draw", "relic_bag", "shared_relic_bag", "run_seed"):
+        assert hidden[key] != changed_hidden[key], key
+    assert changed_hidden["run_seed"] == 411
     assert "schema12_enemy_hp_loss" not in root.observation["player"]
     assert len({card["id"] for card in root.public["draw_pile"]}) >= 2
     assert {card["upgrades"] for card in root.public["draw_pile"] if card["id"] == "CARD.DEFEND_SILENT"} == {0, 1}
-    normal = [Lane(work.game_open(), work.profile, test_probe_rng=True) for _ in range(4)]
-    altered = [Lane(work.game_open(), work.profile, test_hidden_seed=i + 411, test_probe_rng=True)
-               for i in range(4)]
+    lanes = [Lane(work.game_open(), work.profile, test_probe_rng=True) for _ in range(4)]
     try:
         budget = replace(work.budget, max_rollout_decisions=24)
         inference = Inference(weights, 4, work.profile)
         logits, combat, _ = inference.run([root.row])[0]
         probabilities = distribution(logits)
-        actual, changed = {}, {}
-        assert search(root, probabilities, combat, budget, normal, inference, work.executor,
-                      work.profile, actual) == search(root, probabilities, combat, budget, altered,
-                                                      inference, work.executor, work.profile, changed)
-        assert actual == changed and actual
-        assert any(len(track) > 2 for track in actual.values())
-        assert all(lane.test_perturbed for lane in altered)
         end_turn = next(i for i, action in enumerate(root.actions) if action.kind == "end_turn")
         potion = next(i for i, action in enumerate(root.actions) if action.kind == "use_potion")
+        first = end_turn
+        if enemy_hp is not None:
+            first = next(i for i, action in enumerate(root.actions) if action.kind == "play_card"
+                         and root.observation["hand"][action.args["card_index"]]["id"] == "CARD.STRIKE_SILENT")
+        # Ensure halving visits the branch that exercises the leak even if the
+        # frozen policy gives this action a low prior in the artificial fixture.
+        probabilities[first] = probabilities.max() + 1
+        actual, changed = {}, {}
+        assert search(root, probabilities, combat, budget, lanes, inference, work.executor,
+                      work.profile, actual) == search(changed_root, probabilities, combat, budget, lanes, inference,
+                                                       work.executor, work.profile, changed)
+        assert actual == changed and actual
         jobs = [(candidate, world_seed("acceptance", root.digest, i)) for i, candidate in
-                enumerate([end_turn, potion, end_turn, potion])]
+                enumerate([first, potion, end_turn, potion])]
 
         rows = [root.row]
-        for lane, (candidate, seed) in zip(normal[:3], jobs[:3], strict=True):
+        for lane, (candidate, seed) in zip(lanes[:3], jobs[:3], strict=True):
             ticket = lane.restore(root, seed)
             lane.game.step(ticket, candidate)
             rows.append(lane.features()[1])
@@ -168,7 +194,7 @@ def test_no_hidden_information_in_trajectories_scores_or_root_choice(cpu_runtime
             np.testing.assert_allclose(logits4, logits1, rtol=2e-5, atol=2e-5)
             np.testing.assert_allclose([combat4, macro4], [combat1, macro1], rtol=2e-5, atol=2e-5)
 
-        def execute(batch_size, lanes):
+        def execute(batch_size, root):
             trajectories = {}
             infer = Inference(weights, batch_size, work.profile)
             assert infer.dll.max_batch >= 4
@@ -177,18 +203,37 @@ def test_no_hidden_information_in_trajectories_scores_or_root_choice(cpu_runtime
                                         trajectories.setdefault((candidate, seed), [])))
             return scores, trajectories, [lane.test_rng for lane in lanes]
 
-        reference, same_batch, single = execute(4, normal), execute(4, altered), execute(1, altered)
+        reference, same_batch, single = execute(4, root), execute(4, changed_root), execute(1, changed_root)
         assert reference == same_batch
         assert single[1:] == reference[1:]
         np.testing.assert_allclose(single[0], reference[0], rtol=2e-5, atol=2e-5)
         assert len(reference[2][0]) >= 8 and reference[2][0] != reference[2][1]
-        assert any(state.get("round", 0) > root.public["round"]
-                   for _, state in reference[1][jobs[0]])
+        if enemy_hp is not None:
+            assert root.public["context"]["room_type"] == "Elite"
+            for trace in (actual, reference[1]):
+                leaves = [track[-1][1] for (action, _), track in trace.items() if action == first]
+                assert leaves
+                assert all(leaf["decision"] == "card_reward" for leaf in leaves)
+                assert all(len(leaf["player"]["relics"]) == len(options["relics"]) + 1 for leaf in leaves)
+                assert all(leaf["player"]["relics"][-1]["id"] != "RELIC.CIRCLET" for leaf in leaves)
+        else:
+            assert len(root.public["enemies"]) == 1
+            assert any(len(state.get("enemies", ())) > 1 for _, state in reference[1][jobs[0]])
+            assert any(len(state.get("enemies", ())) > 1 for (action, _), track in actual.items()
+                       if action == first for _, state in track)
+            spawned = []
+            seed = jobs[0][1]
+            for lane, variant in zip(lanes[:2], (root, changed_root), strict=True):
+                ticket = lane.restore(variant, seed)
+                lane.game.step(ticket, end_turn)
+                state = lane.rpc(dict(cmd="pimc_v2_test_state"))
+                assert state["run_seed"] == seed
+                assert len(state["enemy_rng"]) > 1
+                spawned.append(state["enemy_rng"])
+            assert spawned[0] == spawned[1]
     finally:
-        for lane in normal + altered:
+        for lane in lanes:
             lane.game.close()
-        work.game.close()
-        work.game = None
 
 
 def test_actual_beam_proof_and_sensitive_effects(cpu_runtime):
@@ -198,18 +243,28 @@ def test_actual_beam_proof_and_sensitive_effects(cpu_runtime):
     work, weights = cpu_runtime
     lanes = work.search_lanes()
     try:
-        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 14, relics=["RING_OF_THE_SNAKE"])
+        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 14, relics=["LANTERN"])
         inference = Inference(weights, 4, work.profile)
         logits, combat, _ = inference.run([root.row])[0]
         hits = len(work.profile.samples["beam_cache_hits"])
+        report = {}
         rank = beam_search(root, distribution(logits), combat, work.budget, lanes, inference,
-                           work.executor, work.profile)
+                           work.executor, work.profile, report)
         assert sorted(rank) == list(range(len(root.actions)))
         assert sum(work.profile.samples["beam_cache_hits"][hits:]) > 0
+        assert report["expanded_edges"] >= report["root_edges"] > 0
+        assert report["blocker"] is None
+        work.game.close()
+        root = combat_fixture(work, deck=["STRIKE_SILENT"] * 14,
+                              encounter="SLIMES_WEAK", enemy_hp=[1, 25, 11])
+        lanes[0].restore(root, 123, beam=True)
+        assert {target for _, target in lanes[0].rules} == {1, 2}
+        assert "STRIKE_SILENT[0]: possible lethal damage" == lanes[0].beam_blocker
         work.game.close()
         root = combat_fixture(work, deck=["DEFEND_SILENT"] * 14, relics=["PEN_NIB", "KUNAI"])
         lanes[0].restore(root, 123, beam=True)
         assert not lanes[0].rules
+        assert "Kunai." in lanes[0].beam_blocker or "PenNib." in lanes[0].beam_blocker
         assert {"RELIC.PEN_NIB", "RELIC.KUNAI"} <= {r["id"] for r in root.public["player"]["relics"]}
         work.game.close()
         root = combat_fixture(work, deck=["BURST", "PHANTOM_BLADES"] * 4 + ["DEFEND_SILENT"] * 3,

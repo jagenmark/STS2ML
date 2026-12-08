@@ -203,13 +203,12 @@ def install(game, observation, memory):
 
 
 class Lane:
-    def __init__(self, game, profile, *, test_hidden_seed=None, test_probe_rng=False):
+    def __init__(self, game, profile, *, test_probe_rng=False):
         self.game, self.profile = game, profile
         self.cached_root = None
-        self.test_hidden_seed = test_hidden_seed
         self.test_probe_rng = test_probe_rng
-        self.rules = []
-        self.test_perturbed = False
+        self.rules = set()
+        self.beam_blocker = None
         self.test_rng = None
         self.collect_rules = False
         self.rpc = self.game._game._request
@@ -223,9 +222,8 @@ class Lane:
         result = self.rpc(command)
         decorated = "_pimc_profile" in result
         self.profile.host(result, started)
-        self.rules = result.pop("_pimc_rules", [])
-        if "_pimc_test_perturbed" in result:
-            self.test_perturbed = result.pop("_pimc_test_perturbed")
+        self.rules = {(edge["card_index"], edge.get("target_index")) for edge in result.pop("_pimc_rules", [])}
+        self.beam_blocker = result.pop("_pimc_beam_blocker", None)
         if "_pimc_test_rng" in result:
             self.test_rng = result.pop("_pimc_test_rng")
         if decorated:
@@ -238,8 +236,6 @@ class Lane:
         command = dict(cmd="pimc_v2_restore", root_id=root.digest, world_seed=seed, beam=beam)
         if root is not self.cached_root:
             command["root"] = dict(path=str(root.path), observation=root.observation, prefix=root.prefix, act_list="seeded")
-        if self.test_hidden_seed is not None:
-            command["test_hidden_seed"] = self.test_hidden_seed
         if self.test_probe_rng:
             command["test_probe_rng"] = True
         observation = self.request(command)
@@ -333,7 +329,7 @@ class BeamNode:
     memory: dict
     actions: list
     ranked: list
-    rules: list
+    rules: set[tuple[int, int | None]]
     commands: tuple = ()
     proof: tuple = ()
     root_action: int | None = None
@@ -356,17 +352,30 @@ def rule_transition(root_digest, remaining, node, action):
     return (root_digest, remaining, canonical([state, proof])), proof
 
 
-def beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile):
+def beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, report=None):
     from numeric import candidate, public_board
     from rollout import snapshot_memory
 
     rank = sorted(range(len(root.actions)), key=lambda index: -probabilities[index])
     if not budget.beam_depth or not budget.beam_node_cap:
+        if report is not None:
+            report.update(root_edges=0, expanded_edges=0, blocker="beam disabled by budget")
         return rank
     # Certified edges neither inspect the sampled order nor advance any RNG.
     seed = world_seed(budget.experiment_salt, root.digest, -1)
     lanes[0].restore(root, seed, beam=True)
-    frontier = [BeamNode(root.observation, root.public, root.memory, root.actions, rank, lanes[0].rules)]
+    root_rules = lanes[0].rules
+    blocker = lanes[0].beam_blocker
+    root_edges = sum(action.kind == "play_card" and
+                     (action.args["card_index"], action.args.get("target_index")) in root_rules
+                     for action in root.actions)
+    if not root_edges and blocker is None:
+        blocker = "no certified edge matches a legal action"
+    if report is not None:
+        report.update(root_edges=root_edges, expanded_edges=0, blocker=blocker)
+    if root_edges == 0:
+        return rank
+    frontier = [BeamNode(root.observation, root.public, root.memory, root.actions, rank, root_rules)]
     best, transitions = {}, {}
     expanded = 0
     for depth in range(budget.beam_depth):
@@ -375,7 +384,8 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
         for node in frontier:
             for index in node.ranked:
                 action = node.actions[index]
-                if action.kind != "play_card" or action.args["card_index"] not in node.rules:
+                if (action.kind != "play_card" or
+                        (action.args["card_index"], action.args.get("target_index")) not in node.rules):
                     continue
                 first = index if node.root_action is None else node.root_action
                 key, proof = rule_transition(root.digest, budget.beam_depth - depth - 1, node, action)
@@ -433,11 +443,13 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
         frontier = [node for _, node in ranked_nodes[:budget.beam_width]]
         if expanded >= budget.beam_node_cap:
             break
+    if report is not None:
+        report["expanded_edges"] = expanded
     return sorted(rank, key=lambda index: best.get(index, root_value), reverse=True)
 
 
-def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None):
-    ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile)
+def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None, *, beam_report=None):
+    ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
 
     def rollout(lane, candidate, seed):
         trace = None if traces is None else traces.setdefault((candidate, seed), [])
@@ -538,16 +550,17 @@ class Worker:
                         attempts[fight] += 1
                         public_draw_count(game._public_input)
                         root = Root.capture(game, row, episode, checkpoint, game._game.history[prefix_start:])
+                        beam = {}
                         try:
                             choice, scores, rounds = search(root, probabilities, combat, budget,
                                                             self.search_lanes(), self.inference,
-                                                            self.executor, self.profile)
+                                                            self.executor, self.profile, beam_report=beam)
                         except (native.NativeError, TimeoutError, json.JSONDecodeError) as error:
                             skipped[f"clone:{error}"] += 1
                             self.close_lanes()
                         else:
                             roots.append(dict(step=episode.steps, digest=root.digest, fight=fight, baseline=baseline,
-                                              choice=choice, scores=scores, rounds=rounds))
+                                              choice=choice, scores=scores, rounds=rounds, beam=beam))
             switched |= choice != baseline
             was_in_combat = combat_active(game)
             game.step(ticket, choice)
@@ -671,9 +684,11 @@ def main(argv=None):
     pimc = [pair["pimc"] for pair in results]
     roots = [root for pair in results for root in pair["roots"]]
     worker_seconds = sum(pair["seconds"] for pair in results)
+    profile.samples["pair_ms"].extend(pair["seconds"] * 1000 for pair in results)
     skipped = Counter()
     for pair in results:
         skipped.update(pair["skipped"])
+    beam_blockers = Counter(root["beam"]["blocker"] for root in roots if not root["beam"]["root_edges"])
     summary = dict(schema=schema, checkpoint=checkpoint.name,
                    checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                    runtime=args.runtime.name, runtime_sha256=hashlib.sha256(host.read_bytes()).hexdigest(),
@@ -684,6 +699,10 @@ def main(argv=None):
                    profile=profile.summary(), baseline=metrics(baseline), pimc=metrics(pimc),
                    paired_progress=paired_progress(baseline, pimc), pair_retries=sum(r["retries"] for r in results),
                    roots=len(roots), switches=sum(root["choice"] != root["baseline"] for root in roots),
+                   beam_roots=sum(bool(root["beam"]["root_edges"]) for root in roots),
+                   beam_root_edges=sum(root["beam"]["root_edges"] for root in roots),
+                   beam_expanded_edges=sum(root["beam"]["expanded_edges"] for root in roots),
+                   beam_blockers=dict(beam_blockers),
                    skipped=dict(skipped))
     write_result(args.output.resolve(), dict(summary, pairs=results))
     print(json.dumps(summary, allow_nan=False), flush=True)
