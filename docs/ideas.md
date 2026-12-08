@@ -12,7 +12,12 @@
 - **Training with PIMC / Expert Iteration:** Run offline CPU PIMC v2 (Phase 2, ~4k–7k labeled elite/boss roots/hour on 6 workers) → distill `KL(pi_pimc || π)` + 59-bin HL-Gauss mixture back into Schema 12.
 
 ### B. Model Architecture & Representation
-- **Schema 12 + `parity4-staging` (BUILT & CPU-VERIFIED 2026-12-08, `151c50b` / `e1fa2e2`, ready for live cutover):**
+- **Schema 13 (DESIGN IN PROGRESS 2026-12-08, Astra Max spec → `docs/schema13_design.md`):**
+  - Function-preserving **zero-init residual upgrade from Schema 12** (no training from scratch; preserves 100 % of the 700M-decision policy at `v0`), directly targeting the two architectural bottlenecks proven by Astra Max's audit on `v9119`:
+    1. **Deck-conditioned candidate scoring (solving the `0.0045` TV deck-blindness):** Keeps the legacy `mean + 1 query` deck summary intact and adds a zero-init residual cross-attention / deck-token path so macro candidates (`card_reward`, `shop`, `smith`, `card_select`, `map_select`) can attend directly over individual deck cards (like AlphaDefect's entity-record transformer) rather than playing a static tier list.
+    2. **Breaking `tanh` context saturation (`60.4 %` > `|0.99|`, 47/256 frozen dims):** Adds a zero-init residual skip path (with LayerNorm) bypassing the `tanh` bottleneck so gradients flow freely without changing `v0` outputs.
+    3. **Clean warm-start discipline & P2 macro context:** Compact map/upcoming-elites/boss context for `card_reward`/`shop`/`rest_site`, fixing large-subset `0.015 × candidate_index` prior domination, and strict `O(1)` parameter scales (no `-1573` biases, no frozen `0.0` scalar gates).
+- **Schema 12 + `parity4-staging` (LIVE 2026-12-08):**
   - Function-preserving **zero-init from S11** (`4×256×8`, `W_in` +12 columns: `current_x_bonus`, `is_curse`, `unplayable`, `skills`, `status_count`, `poison_lethal`, `second_boss_id`, etc.; `0` logit diff in NumPy and `3.24e-5` in `schema12_actor.dll` on 39 unedited `parity4` observations).
   - **HL-Gauss critic (`59` bins over `[-2, 14]`, `value_loss_coef ≈ 0.06104`)** with analytic warm-start from S11 (`< 1.2e-5` max diff).
   - **5 GPU-only auxiliary heads (~0 % CPU cost):** `end_of_combat_hp`, `incoming_damage_next_2` (`t+1, t+2`), `floors_remaining`, `clear_next_boss`, `win_run`.
