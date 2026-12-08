@@ -4,16 +4,16 @@ Online reinforcement learning for **Slay the Spire 2** (**Silent, Ascension 10**
 
 ## Current active system
 
-The active pipeline trains a **Schema 11** (`4` layers × `256` width × `8` heads, ~`3.05M` parameters, FP32) entity-transformer policy/value model using online PPO over whole Silent A10 runs on `act_list=seeded` (**Overgrowth** + **Underdocks**).
+The active pipeline trains a **Schema 12** (`4` layers × `256` width × `8` heads, ~`3.04M` parameters, FP32) entity-transformer policy/value model with **59-bin HL-Gauss critics** (`[-2, 14]`) and **5 GPU-only auxiliary heads**, using online PPO over whole Silent A10 runs on `act_list=seeded` (**Overgrowth** + **Underdocks**).
 
 | Component | Active location / setting |
 | --- | --- |
 | Active PPO codebase | [`experiments/silent_online/public_ppo/`](experiments/silent_online/public_ppo/) |
 | Supervisor & training loop | `ppo_long.py` (Windows job-object supervisor & segment recovery) → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py` |
-| Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, verified via `runtime.json` and `EngineProbe`) |
-| Native CPU actor DLL | `schema11_actor.c` + `schema10_actor.c` compiled with static OpenBLAS AVX-512 + prepacked SGEMM (`PUBLIC_SCHEMA11_INFERENCE=native`, `PUBLIC_SCHEMA11_DLL=.../schema11_actor.dll`) |
+| Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, v0.114.0 `parity4` host with Schema 12 observations, verified via `runtime.json` and `EngineProbe`) |
+| Native CPU actor DLL | `schema12_actor.c` + `schema10_actor.c` compiled with static OpenBLAS AVX-512 + prepacked SGEMM (`PUBLIC_SCHEMA12_INFERENCE=native`, `PUBLIC_SCHEMA12_DLL=.../schema12_actor.dll`) |
 | Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, 24 total lanes × horizon 128 = **3,072 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
-| Active training run | `artifacts/public-ppo-schema11-v114-main` |
+| Active training run | `artifacts/public-ppo-schema12-v114-main` (warm-started from final Schema 11 EMA `v167769`) |
 | Frozen 192-seed EMA eval | `artifacts/public-ppo-schema10-v114-main/ema-eval/evaluate.py` (`TIME1129_EVAL_0000000`–`0000191`, evaluated on EMA weights) |
 | Live dashboard | Sibling repo `../sts2notes` (`server.py` on loopback port **8845**, `/live`, `/api/live`, and lazy `/api/ema-eval?id=...`) |
 
@@ -22,7 +22,8 @@ The active pipeline trains a **Schema 11** (`4` layers × `256` width × `8` hea
 For the live single source of truth on current main-run flags, active runtime, DLL, and reward weights, see [`AGENTS.md`](AGENTS.md) (and [`docs/windows-workstation.md`](docs/windows-workstation.md) for resuming and `--half-speed` pacing):
 
 - **Optimizer & schedule:** FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`), `--lr 0.000025`, 2 PPO epochs, minibatch `256` (24 Adam steps/generation), EMA shadow weights (`decay = 0.999`) saved alongside raw behavior weights.
-- **Act & replay mix:** `--act-list seeded`, encounter replay disabled (`--replay-fraction 0.0`), mortality-weighted F1 seed replay enabled (`--seed-replay-fraction 0.10 --seed-replay-min-act 2 --seed-replay-max-uses 1 --seed-replay-window 8192 --seed-replay-min-visits 8`).
+- **Critics, auxiliary heads & entropy:** Both the value and macro continuation critics use 59 HL-Gauss bins over `[-2, 14]` (`critic_weight = 3 * VALUE_SIGMA**2 ≈ 0.183`). The GPU learner additionally trains five auxiliary heads (not executed in the CPU actor/DLL): end-of-combat HP (`0.06`), incoming damage over the next two turns (`0.03`), floors remaining (`0.015`), clearing the next boss (`0.03`), and winning the run (`0.03`). Entropy bonuses are `0.01` for combat and `0.02` for all macro decisions (including map selection).
+- **Act & replay mix:** `--act-list seeded`, encounter replay disabled (`--replay-fraction 0.0`), mortality-weighted F1 seed replay enabled (`--seed-replay-fraction 0.10 --seed-replay-min-act 3 --seed-replay-max-uses 1 --seed-replay-window 8192 --seed-replay-min-visits 8`).
 - **Reward weights (`fc49d4e`, `REWARD_WEIGHTS = (0.05, 0.25, 5.0, -1.0)` in `pipeline_state.py` / `ppo_actor.py`):**
   - `+0.05` per floor advance
   - `+0.50` Act 1 clear (entering Act 2, `2 × 0.25`)
@@ -31,14 +32,14 @@ For the live single source of truth on current main-run flags, active runtime, D
   - `+5.00` full-run win (A10 double Act 3 boss clear)
   - `-1.00` death
 
-### Naming inheritance (Schema 10 → Schema 11)
+### Naming inheritance (Schema 10 → Schema 11 → Schema 12)
 
-Schema 11 builds directly on the Schema 10 modules rather than duplicating them:
+Schema 11 and Schema 12 build directly on the Schema 10 modules rather than duplicating them:
 
-- `schema10_features.py` defines the base versioned ID table (`schema10_ids.json` + `schema10_ids_v0114.json`), typed fields, and command history encoder imported and extended by `schema11_features.py`.
-- `schema10_effects.py` computes local combat/discard/preview effects used by both Schema 10 and Schema 11.
-- `schema10_actor.c` contains the core packed transformer and inference ABI; `schema11_actor.c` sets `#define SCHEMA11`, `#define MAX_BATCH 4`, `#include "schema10_actor.c"`, and adds Schema 11's attention-pooled board tokens and prepacked OpenBLAS SGEMM path.
-- `schema10_torch.py` (`Net10`, `PackedAttention`, `EMA`) and `schema10_credit.py` (split combat/macro GAE) are shared directly by `schema11_torch.py` (`Net11`) and `ppo_learner.py`.
+- `schema10_features.py` defines the base versioned ID table (`schema10_ids.json` + `schema10_ids_v0114.json`), typed fields, and command history encoder imported and extended by `schema11_features.py` and `schema12_features.py` (which adds A10 second-boss context, intent status counts, and extra combat/enemy/hand features).
+- `schema10_effects.py` computes local combat/discard/preview effects extended by `schema12_effects.py` (multi-hit Thorns, Envenom, Knife Trap, Retain hand-cap, revive/poison/status lethality, and v0.114 public odds).
+- `schema10_actor.c` contains the core packed transformer and inference ABI; `schema12_actor.c` builds on it with Schema 12's input projection, attention-pooled board tokens, 59-bin HL-Gauss critic expectation, and prepacked OpenBLAS SGEMM path (`MAX_BATCH = 4`).
+- `schema10_torch.py` (`Net10`, `PackedAttention`, `EMA`) and `schema10_credit.py` (split combat/macro GAE) are shared directly by `schema11_torch.py` (`Net11`), `schema12_torch.py` (`Net12`), `schema12_aux.py`, and `ppo_learner.py`.
 
 ## Running tests
 
@@ -49,9 +50,9 @@ The repository uses two Python environments: system **Python 3.14** (`py -3.14`)
 $env:PYTHONPATH = "experiments/silent_online/public_ppo"
 py -3.14 -m pytest experiments/silent_online/public_ppo/test_encounter_replay.py experiments/silent_online/public_ppo/test_pipeline.py tests/test_ema_telemetry.py -q
 
-# PyTorch learner behavior-parity & learning-rate tests (CPU PyTorch, no GPU)
+# PyTorch learner behavior-parity, Schema 12 & learning-rate tests (CPU PyTorch, no GPU)
 $env:PYTHONPATH = "experiments/silent_online/public_ppo"
-.venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_behavior_parity.py experiments/silent_online/public_ppo/test_learning_rate.py -q
+.venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_behavior_parity.py experiments/silent_online/public_ppo/test_learning_rate.py experiments/silent_online/public_ppo/test_schema12.py -q
 
 # Legacy sts2rl package test suite under tests/
 .venv/cpu/Scripts/python.exe -m pytest tests --ignore=tests/test_ema_telemetry.py -q
@@ -69,12 +70,13 @@ Training telemetry is monitored by the sibling loopback web server in `../sts2no
 ../sts2notes/stop_server.ps1
 ```
 
-`sts2notes/live_training.py` tails `segments.jsonl`, `metrics-*.jsonl`, and `episodes-*.jsonl` from `artifacts/public-ppo-schema11-v114-main` (plus historical Schema 9/10 milestone runs) in read-only mode, serves live state at `GET /api/live` (rendered at `http://127.0.0.1:8845/live`), and lazily serves full frozen 192-seed EMA evaluation payloads via `GET /api/ema-eval?id=<eval_id>`.
+`sts2notes/live_training.py` tails `segments.jsonl`, `metrics-*.jsonl`, and `episodes-*.jsonl` from `artifacts/public-ppo-schema12-v114-main` (plus historical Schema 9/10/11 milestone runs) in read-only mode, serves live state at `GET /api/live` (rendered at `http://127.0.0.1:8845/live`), and lazily serves full frozen 192-seed EMA evaluation payloads via `GET /api/ema-eval?id=<eval_id>`.
 
 ## Documentation map
 
 - [`AGENTS.md`](AGENTS.md) — Live single source of truth for the active main run (flags, runtime, DLL, reward weights, test commands, and safety/maintenance rules).
-- [`docs/architecture.md`](docs/architecture.md) — End-to-end architecture of the active Schema 11 online PPO stack, C# host, native actor, ROCm learner, parity checks, seed replay, EMA eval, and `sts2notes` integration.
+- [`docs/architecture.md`](docs/architecture.md) — End-to-end architecture of the online PPO stack, C# host, native actor, ROCm learner, parity checks, seed replay, EMA eval, and `sts2notes` integration.
+- [`docs/pimc_v2_design.md`](docs/pimc_v2_design.md) — Design specification for the zero-cheat PIMC v2 combat search evaluator (batched native DLL, Sequential Halving, world sampler, and paired A/B evaluation).
 - [`docs/windows-workstation.md`](docs/windows-workstation.md) — Windows RX 9070 XT environment setup, ROCm profile, `--half-speed` supervision, and workstation history.
 - [`docs/ideas.md`](docs/ideas.md) — Future ideas & backlog (PIMC, auxiliary heads, larger models, HL-Gauss, and previously ruled-out optimizations).
 - [`experiments/silent_online/public_ppo/README.md`](experiments/silent_online/public_ppo/README.md) — Detailed historical notes on the Schema 7 → 8 → 9 → 10 public observation evolution and throughput benchmarks.
