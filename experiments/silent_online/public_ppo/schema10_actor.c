@@ -48,6 +48,14 @@ typedef struct {
     float *embedding_values;
     unsigned char cached[EMBEDDING_SLOTS];
     int cache_embeddings;
+#ifdef SCHEMA13
+    int deck_roles[6];
+    struct {
+        size_t capacity;
+        float *buffer, *decks, *candidates, *kv, *q, *attention, *deltas;
+        int deck_start[MAX_BATCH + 1], choice_start[MAX_BATCH + 1], cursor, capture;
+    } extra;
+#endif
 #ifdef SCHEMA11
     int pool_roles[13];
 #endif
@@ -60,6 +68,12 @@ typedef struct {
 #ifdef SCHEMA11
 static int schema11_board(Actor *actor, const float *const *weights, const Board *board,
                           float *tokens, float *child, float *sum, float *secondary);
+#endif
+
+#ifdef SCHEMA13
+static int prepare_decks(Actor *, const Board *, const Row *, int, size_t);
+static void context_skip(Actor *, const float *const *, float *, float *, int);
+static void deck_scores(Actor *, const float *const *, const Row *, int, const int *, const float *);
 #endif
 
 API void schema10_init(void)
@@ -95,6 +109,9 @@ API Actor *schema10_create(int width, int heads, int layers, int fields, int rol
 
 API void schema10_destroy(Actor *actor)
 {
+#ifdef SCHEMA13
+    _aligned_free(actor->extra.buffer);
+#endif
 #ifdef PREPACK_SGEMM
     _aligned_free(actor->packed);
     _aligned_free(actor->packed_input);
@@ -415,6 +432,10 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
             max_tokens = boards[i].length;
         if (rows[i].choice_count > max_choices)
             max_choices = rows[i].choice_count;
+#ifdef SCHEMA13
+        if (rows[i].choice_count > INT_MAX - policy_counts[0] - policy_counts[1])
+            return 1;
+#endif
         policy_counts[boards[i].domain] += rows[i].choice_count;
     }
 
@@ -458,11 +479,20 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     float *secondary = features;
     features += width;
 #endif
+#ifdef SCHEMA13
+    int error = prepare_decks(actor, boards, rows, batch, choices);
+    if (error)
+        return error;
+#endif
     float *policy_hidden = features + choices * 4 * width;
 
     for (int i = 0; i < batch; ++i) {
         const Board *board = boards + i;
 #ifdef SCHEMA11
+#ifdef SCHEMA13
+        actor->extra.capture = actor->extra.deck_start[i + 1] > actor->extra.deck_start[i];
+        actor->extra.cursor = actor->extra.deck_start[i];
+#endif
         if (!schema11_board(actor, weights, board, tokens + (size_t)board->first_token * width,
                             child, sum, secondary))
             return 1;
@@ -511,8 +541,12 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
                    weights[QUERY], board_sum + (size_t)b * width);
     matmul(batch, width, width, board_sum, weights[STATE], 0.0f, context);
     matmul(batch, width, width, history_sum, weights[PAST], 1.0f, context);
+#ifdef SCHEMA13
+    context_skip(actor, layer, context, board_sum, batch);
+#else
     for (size_t i = 0; i < batch_floats; ++i)
         context[i] = tanhf(context[i]);
+#endif
 
     int first[2] = {0, policy_counts[0]};
     int row_start[MAX_BATCH];
@@ -548,6 +582,9 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
         }
     }
 
+#ifdef SCHEMA13
+    deck_scores(actor, layer, rows, batch, row_start, features);
+#endif
     for (int domain = 0, offset = 0; domain < 2; offset += policy_counts[domain], ++domain) {
         int count = policy_counts[domain];
         if (count == 0)
@@ -569,8 +606,14 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
                 float x = in[k] + bias[k];
                 score += (x > 0.0f ? x : 0.0f) * out[k];
             }
+#ifdef SCHEMA13
+            float base = score + weights[POLICY_OFFSET][domain];
+            dst[j] = row->prior[j] > PADDING ? row->prior[j] + (base + actor->extra.deltas[row_start[b] + j])
+                                             : row->prior[j];
+#else
             dst[j] = row->prior[j] > PADDING ? row->prior[j] + (score + weights[POLICY_OFFSET][domain])
                                              : row->prior[j];
+#endif
         }
         for (int j = row->choice_count; j < max_choices; ++j)
             dst[j] = PADDING;

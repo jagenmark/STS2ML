@@ -43,8 +43,8 @@ def evaluation_weights(path, mode):
         if mode == "raw":
             return {key: checkpoint[key] for key in checkpoint.files if not key.startswith("ema__")}
         schema = int(checkpoint.get("schema", 0))
-        if mode != "ema" or schema not in (10, 11, 12) or "ema_steps" not in checkpoint:
-            raise ValueError("EMA evaluation requires a schema 10–12 checkpoint with EMA weights")
+        if mode != "ema" or schema not in (10, 11, 12, 13) or "ema_steps" not in checkpoint:
+            raise ValueError("EMA evaluation requires a schema 10–13 checkpoint with EMA weights")
         model = import_module(f"schema{schema}_model")
         if schema >= 11:
             return model.load_weights(checkpoint, ema=True)
@@ -194,7 +194,7 @@ class Actor:
         self.seed_pool = seed_pool if seed_pool is not None else SeedReplayPool(self.seed_replay)
         self.recovery_receipts = []
         self.replay_pool = None
-        if SCHEMA == 12:
+        if SCHEMA >= 12:
             from schema12_aux import EpisodeBackfill
 
             self.aux_backfill = [EpisodeBackfill() for _ in range(self.lanes)]
@@ -427,7 +427,7 @@ class Actor:
         records = [[] for _ in range(self.lanes)]
         self.receipts, self.recovery_receipts = self.recovery_receipts, []
         generation_faults = GenerationFaults()
-        if SCHEMA == 12:
+        if SCHEMA >= 12:
             from schema12_aux import observe_transition, pack_backfill, targets_for_lane
 
         ready = SimpleQueue()
@@ -477,7 +477,7 @@ class Actor:
                         bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
                     captured = self.capture_encounter(j, game, ep, action) if save_enabled else None
                     was_in_combat = save_enabled and ep.replays_boss1 and combat_active(game)
-                    if SCHEMA == 12:
+                    if SCHEMA >= 12:
                         before = game._state
                         current_floor = sum(ep.floors)
                     cmd, digest = game.step(ticket, action)
@@ -540,7 +540,7 @@ class Actor:
                     digest=digest,
                     **extra,
                 )
-                if SCHEMA == 12:
+                if SCHEMA >= 12:
                     rec["aux_transition"] = observe_transition(
                         before, game._state, floor=current_floor, final_floor=sum(ep.floors),
                         terminal=terminal, won=ep.won,
@@ -606,7 +606,7 @@ class Actor:
         x, xo = pack_state([r["row"][0] for r in recs])
         a, ao = pack([doc for r in recs for doc in r["row"][1]])
         aux = {}
-        if SCHEMA == 12:
+        if SCHEMA >= 12:
             targets, masks = zip(*(targets_for_lane(lane) for lane in records), strict=True)
             aux = dict(aux_target=np.concatenate(targets), aux_mask=np.concatenate(masks))
             backfill = [entry for pending, lane, mask in zip(self.aux_backfill, records, masks, strict=True)

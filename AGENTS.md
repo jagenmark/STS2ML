@@ -32,6 +32,12 @@ $env:PUBLIC_MODEL_SCHEMA = "12"
 $env:PUBLIC_SCHEMA12_DLL = (Resolve-Path "artifacts/public-ppo-schema12-fp32/schema12_actor.dll").Path
 .venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_behavior_parity.py experiments/silent_online/public_ppo/test_learning_rate.py experiments/silent_online/public_ppo/test_schema12.py -q
 
+# Staged Schema 13 only. Rebuild the isolated DLL, then verify both archived policies.
+& ./experiments/silent_online/public_ppo/build-schema10-actor.ps1 -Schema 13 -Target SKYLAKEX -Prepack -ReuseOpenBLAS
+$env:PUBLIC_MODEL_SCHEMA = "13"
+$env:PUBLIC_SCHEMA13_DLL = (Resolve-Path "artifacts/public-ppo-schema13-fp32/schema13_actor.dll").Path
+.venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_schema13.py -q
+
 # Legacy sts2rl suite
 .venv/cpu/Scripts/python.exe -m pytest tests --ignore=tests/test_ema_telemetry.py -q
 ```

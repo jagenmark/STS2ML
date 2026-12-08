@@ -96,7 +96,9 @@ class Net(torch.nn.Module):
         return logits, ctx @ self.value + self.value_bias
 
 
-if SCHEMA == 12:
+if SCHEMA == 13:
+    from schema13_torch import Net13 as Net
+elif SCHEMA == 12:
     from schema12_torch import Net12
 
     Net = Net12

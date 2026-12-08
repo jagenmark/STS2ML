@@ -37,10 +37,20 @@ class Net12(Net11):
         return self._forward(*inputs[:16], *inputs[23:], board_plan=inputs[16:23],
                              all_values=all_values, training_heads=training_heads)
 
+    def field_projection(self):
+        return torch.cat((self.fields, self.preview_mix * self.fields.index_select(0, self.correction_indices)))
+
+    def context(self, z, stats=None):
+        return z.tanh()
+
+    def packed_attention(self, qkv, offsets, length):
+        return PackedAttention.apply(qkv, offsets, length)
+
     def _forward(self, bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
-                valid, combat, prior, board_offsets=None, *, all_values=False, board_plan=(), training_heads=False):
+                valid, combat, prior, board_offsets=None, *, all_values=False, board_plan=(),
+                 training_heads=False, deck_plan=None, context_stats=None):
         packed = board_offsets is not None
-        fields = torch.cat((self.fields, self.preview_mix * self.fields.index_select(0, self.correction_indices)))
+        fields = self.field_projection()
 
         def embed(ids, x):
             return (F.embedding(ids[..., 0], self.role) + F.embedding(ids[..., 1], self.identity)
@@ -51,7 +61,8 @@ class Net12(Net11):
             sums = torch.segment_reduce(h, "sum", offsets=segments)
             return root + (sums - root) / (segments.diff() - 1).clamp_min(1)[:, None]
 
-        tokens = self.board_tokens(embed(bi, bf), bg, pool, board_plan)
+        embedded = embed(bi, bf)
+        tokens = self.board_tokens(embedded, bg, pool, board_plan)
         if not packed:
             tokens = tokens[b_index]
         width, heads = self.width, self.heads
@@ -61,7 +72,7 @@ class Net12(Net11):
                              getattr(self, f"attention_bias{i}"))
             qkv = x @ getattr(self, f"qkv{i}")
             if packed:
-                attn = PackedAttention.apply(qkv.view(1, -1, 3, heads, width // heads),
+                attn = self.packed_attention(qkv.view(1, -1, 3, heads, width // heads),
                                              board_offsets, length).view_as(tokens)
             else:
                 qkv = qkv.view(batch, length, 3, heads, width // heads)
@@ -86,7 +97,7 @@ class Net12(Net11):
             gate = (tokens @ self.query).tanh().exp() * b_mask
             board = (tokens * gate[..., None]).sum(1) / gate.sum(1, keepdim=True)
         history = (embed(hi, hf) * h_mask[..., None]).sum(1) / h_mask.sum(1, keepdim=True).clamp_min(1)
-        ctx = (board @ self.state + history @ self.past).tanh()
+        ctx = self.context(board @ self.state + history @ self.past, context_stats)
         owner, card, target = refs.unbind(1)
         candidate = pool(embed(ci, cf), cg)
         if packed:
@@ -101,6 +112,8 @@ class Net12(Net11):
         hidden = (x @ self.policy_in + self.policy_bias[:, None]).relu()
         scores = (hidden * self.policy_out[:, None]).sum(-1) + self.policy_offset[:, None]
         scores = torch.where(combat[owner], scores[1], scores[0])
+        if deck_plan is not None and deck_plan[0].numel():
+            scores = scores + self.deck_scores(embedded, candidate, *deck_plan)
         logits = torch.where(valid, scores[c_index] + prior, prior)
         distributions = (ctx @ self.value.T + self.value_bias).reshape(batch, 2, VALUE_BINS)
         values = (distributions.softmax(-1) * self.value_centers).sum(-1)

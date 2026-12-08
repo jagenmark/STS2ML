@@ -194,7 +194,7 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram, *, rep
         sys.executable, "-u", "-B", __file__, "_segment", str(folder), str(generation),
         str(args.checkpoint_every), str(stop_file), ident,
         str(args.previous_runtime or "-"), str(args.warm_start_ema or "-"),
-        str(int(args.half_speed)),
+        str(int(args.half_speed)), str(args.warm_start_pair or "-"), args.learner_device,
     ]
     started = time.monotonic()
     reason = None
@@ -252,7 +252,8 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram, *, rep
     return generation_after, reason
 
 
-def child_segment(folder, generation, checkpoint_every, stop_file, ident, previous_runtime, warm_start, half_speed="0"):
+def child_segment(folder, generation, checkpoint_every, stop_file, ident, previous_runtime, warm_start, half_speed="0",
+                  warm_pair="-", learner_device="cuda"):
     if sys.stdin.buffer.readline() != START_COMMAND:
         raise SystemExit("Training segment requires a supervisor")
     from ppo_timed import run
@@ -261,6 +262,8 @@ def child_segment(folder, generation, checkpoint_every, stop_file, ident, previo
         half_speed=bool(int(half_speed)),
         boundary_stop=Path(stop_file).exists, log_suffix=f"-{ident}",
         previous_runtime=Path(previous_runtime) if previous_runtime != "-" else None,
+        warm_start_pair=Path(warm_pair) if warm_pair != "-" and generation == "0" else None,
+        learner_device=learner_device,
         warm_start_ema=Path(warm_start) if warm_start != "-" and generation == "0" else None)
 
 
@@ -280,9 +283,9 @@ def supervise(args):
 
 
 def checkpoint_architecture(args, protocol):
-    env_schema = {"11": 11, "12": 12}.get(os.getenv("PUBLIC_MODEL_SCHEMA"), 10)
+    env_schema = {"11": 11, "12": 12, "13": 13}.get(os.getenv("PUBLIC_MODEL_SCHEMA"), 10)
     schema = protocol.get("schema", args.schema or env_schema)
-    if schema not in (10, 11, 12) or args.schema not in (None, schema):
+    if schema not in (10, 11, 12, 13) or args.schema not in (None, schema):
         raise ValueError("Incompatible PPO schema")
     saved = dict(protocol)
     if saved and schema == 10:
@@ -291,7 +294,7 @@ def checkpoint_architecture(args, protocol):
         requested = getattr(args, name)
         if requested is not None and name in saved and requested != saved[name]:
             raise ValueError(f"--{name}={requested} conflicts with checkpoint {name}={saved[name]}")
-    width = saved.get("width", args.width or (256 if schema == 12 else 128))
+    width = saved.get("width", args.width or (256 if schema >= 12 else 128))
     heads = saved.get("heads", args.heads or (width // 32 if schema >= 11 else 4))
     if schema >= 11:
         model = import_module(f"schema{schema}_model")
@@ -328,11 +331,13 @@ def supervise_training(args):
     act_list = act_list_mode(protocol.get("act_list", "default") if generation else requested_act_list)
     if generation and requested_act_list not in (None, act_list):
         raise ValueError(f"Requested act list {requested_act_list!r} conflicts with checkpoint {act_list!r}")
-    if not generation and args.warm_start_ema:
+    if not generation and (args.warm_start_ema or args.warm_start_pair):
         import numpy as np
 
-        with np.load(args.warm_start_ema, allow_pickle=False) as checkpoint:
-            if int(checkpoint["schema"]) in (11, 12):
+        with np.load(args.warm_start_ema or args.warm_start_pair, allow_pickle=False) as checkpoint:
+            if args.warm_start_pair and int(checkpoint["schema"]) != 13:
+                raise ValueError("--warm-start-pair requires a Schema 13 pair")
+            if int(checkpoint["schema"]) in (11, 12, 13):
                 protocol = {key: int(checkpoint[key]) for key in ("schema", "width", "heads", "layers")}
     schema, layers, width, heads = checkpoint_architecture(args, protocol)
     if args.half_speed and schema < 11:
@@ -356,6 +361,8 @@ def supervise_training(args):
         dll = library()
     inference = "native" if dll is not None else "numpy"
     inference_library = str(dll._name) if dll is not None else None
+    if schema == 13 and inference_library:
+        env.update(PUBLIC_SCHEMA13_INFERENCE="native", PUBLIC_SCHEMA13_DLL=str(Path(inference_library).resolve()))
     speed = f"half ({HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s, BelowNormal)" if args.half_speed else "full"
     print(f"Schema {schema}: {layers} layers, width {width}, {heads} heads, inference={inference}, speed={speed}",
           flush=True)
@@ -423,7 +430,7 @@ def main():
     parser.add_argument("--available-gib", type=float, default=5)
     parser.add_argument("--grace-seconds", type=int, default=120)
     parser.add_argument("--max-restarts", type=int, default=24)
-    parser.add_argument("--schema", type=int, choices=(10, 11, 12))
+    parser.add_argument("--schema", type=int, choices=(10, 11, 12, 13))
     parser.add_argument("--half-speed", action="store_true",
                         help=f"Schema 11 and later: pace training at {HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s "
                              "with BelowNormal Windows priority (default: full speed)")
@@ -435,7 +442,10 @@ def main():
     parser.add_argument("--lr", type=positive_learning_rate, default=os.getenv("PUBLIC_LR"),
                         help="override Adam's learning rate, including on resume (env: PUBLIC_LR)")
     add_replay_arguments(parser)
-    parser.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
+    parser.add_argument("--learner-device", choices=("cpu", "cuda"), default="cuda")
+    warm = parser.add_mutually_exclusive_group()
+    warm.add_argument("--warm-start-pair", type=lambda p: Path(p).resolve())
+    warm.add_argument("--warm-start-ema", type=lambda p: Path(p).resolve())
     recovery = parser.add_mutually_exclusive_group()
     recovery.add_argument("--resume-from", type=lambda p: Path(p).resolve())
     recovery.add_argument("--continue", dest="continue_run", action="store_true")
@@ -454,8 +464,8 @@ def main():
         parser.error("--resume-from requires a positive --resume-generation")
     if args.previous_runtime and not (args.resume_from or args.continue_run):
         parser.error("--previous-runtime requires recovery")
-    if args.warm_start_ema and (args.resume_from or args.continue_run):
-        parser.error("--warm-start-ema requires a new run")
+    if (args.warm_start_ema or args.warm_start_pair) and (args.resume_from or args.continue_run):
+        parser.error("Warm starts require a new run")
     if args.train_seed is not None and not 0 <= args.train_seed < 2**32:
         parser.error("Training seed must be a 32-bit unsigned integer")
     supervise(args)

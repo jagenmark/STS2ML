@@ -69,7 +69,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         )
         if SCHEMA >= 10:
             keys += ("combat", "macro_v", "next_combat", "next_macro_v")
-        if SCHEMA == 12:
+        if SCHEMA >= 12:
             from schema12_aux import AUX_FIELDS, AUX_OUTPUTS, BACKFILL_FIELDS, MAX_BACKFILL_PER_LANE
 
             keys += AUX_FIELDS
@@ -86,7 +86,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
                 or not np.array_equal(arr["lane"], np.repeat(range(lanes * actor, lanes * (actor + 1)), HORIZON))
                 or not arr["cut"][HORIZON - 1::HORIZON].all()):
             raise ValueError(f"Invalid shard schema, lane or horizon for rollout {gen}, actor {actor}")
-        if SCHEMA == 12 and (
+        if SCHEMA >= 12 and (
             arr["aux_target"].shape != (count, AUX_OUTPUTS) or arr["aux_target"].dtype != np.float32
             or not np.isfinite(arr["aux_target"]).all()
             or arr["aux_mask"].shape != (count, AUX_OUTPUTS) or arr["aux_mask"].dtype != np.bool_
@@ -117,7 +117,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
             assert np.all(abs(arr["next_macro_v"][linked] - arr["macro_v"][following]) < 1e-6)
         rows.extend((state, a[start:end], p[start:end])
                     for state, start, end in zip(x, off[:-1], off[1:], strict=True))
-        if SCHEMA == 12 and any(key in data for key in BACKFILL_FIELDS):
+        if SCHEMA >= 12 and any(key in data for key in BACKFILL_FIELDS):
             bx, bxo, ba, bao, targets, masks = (data[key] for key in BACKFILL_FIELDS)
             states, actions = unpack(bx, bxo), unpack(ba, bao)
             if (not 0 < len(states) <= lanes * MAX_BACKFILL_PER_LANE or len(states) != len(actions)
@@ -476,7 +476,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     returns = tensor(target).float()
     critic_weight = 0.5
     aux_rows = ()
-    if SCHEMA == 12:
+    if SCHEMA >= 12:
         from schema12_aux import AUX_WEIGHTS
         from schema12_model import VALUE_SIGMA
 
@@ -509,14 +509,15 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     else:
         batch = GenerationBatch(rows) if SCHEMA >= 8 else None
 
-    def probe(ix, ix_gpu=None, *, model=net, mixed=False, inputs=None, training_heads=False):
+    def probe(ix, ix_gpu=None, *, model=net, mixed=False, inputs=None, training_heads=False, context_stats=None):
         if ix_gpu is None:
             ix_gpu = tensor(ix) if SCHEMA >= 9 else ix
         if inputs is None:
             inputs = batch.select(ix) if batch else collate([rows[i] for i in ix])
         if training_heads:
             logits, value, macro_value, distributions, aux_prediction = model(
-                *inputs, all_values=True, bf16=mixed, training_heads=True
+                *inputs, all_values=True, bf16=mixed, training_heads=True,
+                **({"context_stats": context_stats} if context_stats is not None else {}),
             )
             # Auxiliary observations share the forward pass. Only live rows enter PPO.
             n = len(ix)
@@ -586,7 +587,10 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             for ix, ix_gpu, training_ix, inputs in zip(minibatches, device_batches, training_batches, staged, strict=True):
                 if aux_rows and inputs is None:
                     inputs = batch.select(training_ix)
-                result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs, training_heads=SCHEMA == 12)
+                sample_terms = SCHEMA >= 10 and updates == final_update
+                context_stats = {} if SCHEMA == 13 and diagnostics and sample_terms else None
+                result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs, training_heads=SCHEMA >= 12,
+                               context_stats=context_stats)
                 logp, value, ent = result[:3]
                 ratio = (logp - old[ix_gpu]).exp()
                 ad = advantage[ix_gpu]
@@ -597,7 +601,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     surrogate = -obj.mean()
                     value_mse = (value - returns[ix_gpu]).square().mean()
                     entropy_bonus = (entropy_weight[ix_gpu] * ent).mean()
-                    if SCHEMA == 12:
+                    if SCHEMA >= 12:
                         value_term, continuation_term = schema12_critic_losses(
                             result[4], is_combat, return_labels[ix_gpu], continuation_labels[ix_gpu]
                         )
@@ -614,12 +618,14 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 if not gpu_batch and not torch.isfinite(loss):
                     raise ValueError("nonfinite loss")
                 opt.zero_grad(set_to_none=True)
-                sample_terms = SCHEMA >= 10 and updates == final_update
                 if sample_terms:
                     value_gradients = loss_gradients(critic_weight * value_term, parameters)
                     continuation_gradients = loss_gradients(critic_weight * continuation_term, parameters)
-                    aux_gradients = loss_gradients(aux_loss, parameters) if SCHEMA == 12 else None
+                    aux_gradients = loss_gradients(aux_loss, parameters) if SCHEMA >= 12 else None
                 loss.backward()
+                if context_stats is not None:
+                    context_stats["ctx_skip_grad_norm_by_channel"] = net.ctx_skip.grad.detach().norm(dim=0)
+                    extra.update(zip(context_stats, torch.stack(tuple(context_stats.values())).tolist(), strict=True))
                 if sample_terms:
                     term_norms = term_grad_norms(parameters, value_gradients, continuation_gradients,
                                                  aux_gradients=aux_gradients,
@@ -683,7 +689,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         measured = torch.stack(minibatch_metrics).cpu().numpy()
         summary = np.asarray([(len(r[1]), len(r[2])) for r in batch.rows[:len(rows)]])
         policy_grad, value_grad, continuation_grad, *aux_norm = term_norms.tolist()
-        if SCHEMA == 12:
+        if SCHEMA >= 12:
             distribution_loss, continuation_loss, auxiliary_loss = torch.stack(schema12_metrics).mean(0).tolist()
             result.update(hl_gauss_loss=distribution_loss + continuation_loss,
                           aux_loss=auxiliary_loss, aux_grad_norm=aux_norm[0], aux_backfill_rows=len(aux_rows))

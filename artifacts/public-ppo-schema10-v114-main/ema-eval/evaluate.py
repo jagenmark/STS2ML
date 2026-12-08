@@ -1,4 +1,4 @@
-"""Evaluate a frozen Schema 10–12 EMA checkpoint on TIME1129."""
+"""Evaluate a frozen Schema 10–13 EMA checkpoint on TIME1129."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -436,8 +436,8 @@ def main():
     assert configured_code == CODE
     with np.load(checkpoint) as weights:
         schema = int(weights["schema"])
-        if schema not in (10, 11, 12):
-            parser.error("Expected a Schema 10–12 checkpoint")
+        if schema not in (10, 11, 12, 13):
+            parser.error("Expected a Schema 10–13 checkpoint")
         os.environ["PUBLIC_MODEL_SCHEMA"] = str(schema)
         os.environ[f"PUBLIC_SCHEMA{schema}_INFERENCE"] = "native"
         os.environ.update(PUBLIC_MODEL_WIDTH=str(int(weights["width"])),

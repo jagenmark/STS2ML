@@ -61,7 +61,7 @@ def verify_runtime(root):
     runtime = json.loads(record.read_text(encoding="utf-8-sig"))
     if SCHEMA == 11 and runtime.get("observation_schema") != 11:
         raise ValueError("Schema 11 requires a v0.114 runtime built with -Schema11")
-    if SCHEMA == 12 and runtime.get("observation_schema") not in (11, 12):
+    if SCHEMA >= 12 and runtime.get("observation_schema") not in (11, 12):
         raise ValueError("Schema 12 requires a v0.114 parity4 runtime")
     if runtime["patch"] != "v0.114.0" or sha(root / "lib/sts2.dll") != PATCH_VOCAB["game_sha256"]:
         raise ValueError("The runtime game assembly does not match the model catalog")
@@ -166,7 +166,7 @@ class TimedActor(Actor):
                     ep=data,
                 )
             )
-            if SCHEMA == 12:
+            if SCHEMA >= 12:
                 lanes[-1]["aux_backfill"] = self.aux_backfill[j].snapshot()
         return dict(lanes=lanes, ordinal=self.ordinal)
 
@@ -253,7 +253,7 @@ class TimedActor(Actor):
                 ep.bosses = set(map(tuple, ep.bosses))
                 ep.restore_boss_credit(d, game)
                 self.episodes[j] = ep
-                if SCHEMA == 12:
+                if SCHEMA >= 12:
                     self.aux_backfill[j].restore(ep.seed, lane.get("aux_backfill", []))
 
     def recycle(self):
@@ -332,7 +332,7 @@ def regroup_actors(actors, lanes):
             for i in range(0, LANES, lanes)]
 
 
-def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, device="cuda"):
+def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged=False, bf16=False, device="cuda"):
     import torch
     from ppo_learner import adam_optimizer, save, save_behavior, update
     from service import Net, load
@@ -350,7 +350,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
         torch.use_deterministic_algorithms(True)
     else:
         raise ValueError("Unsupported learner device or precision")
-    if SCHEMA == 12:
+    if SCHEMA >= 12:
         from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
     else:
         AUX_FIELDS = BACKFILL_FIELDS = ()
@@ -370,12 +370,23 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
     if SCHEMA >= 10:
         from schema10_torch import EMA
 
-        if warm_start_ema:
+        if warm_start_pair:
+            from schema13_model import load_weights
+
+            if resume or warm_start_ema or SCHEMA != 13:
+                raise ValueError("A paired warm start requires a new Schema 13 run")
+            with np.load(warm_start_pair, allow_pickle=False) as archive:
+                load(net, archive)
+                shadow = load_weights(archive, ema=True)
+                checkpoint = dict(ema_steps=0, **{f"ema__{key}": shadow[key] for key, _ in net.named_parameters()})
+        elif warm_start_ema:
             model = import_module(f"schema{SCHEMA}_model")
             with np.load(warm_start_ema, allow_pickle=False) as archive:
                 load(net, model.ema_warm_start(archive, net.width, net.heads, net.layers,
                                               seed=1129 if TRAIN_SEED is None else TRAIN_SEED))
         ema = EMA(net, checkpoint)
+        if warm_start_pair:
+            del shadow, checkpoint
     else:
         ema = None
     lr = os.getenv("PUBLIC_LR")
@@ -547,7 +558,7 @@ def learner(folder, resume, warm_start_ema=None, *, lagged=False, bf16=False, de
 
 def run(
     folder, panel_file=None, resume=0, checkpoint_every=128, *,
-    warm_start_ema=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
+    warm_start_ema=None, warm_start_pair=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
     previous_runtime=None, rollout_mode=None, bf16=None, learner_device="cuda", replay_args=None,
     half_speed=False,
 ):
@@ -566,8 +577,10 @@ def run(
         raise ValueError(f"Schema {SCHEMA} requires FP32")
     lagged = rollout_mode != "sync"
 
+    if warm_start_pair and (resume or SCHEMA != 13 or warm_start_ema):
+        raise ValueError("A paired warm start requires a new Schema 13 run")
     if warm_start_ema and (resume or SCHEMA < 10):
-        raise ValueError("An EMA warm start requires a new schema 10–12 run")
+        raise ValueError("An EMA warm start requires a new schema 10–13 run")
     if previous_runtime and not (resume and PATCH_RUNTIME):
         raise ValueError("Changing runtimes requires a v0.114.0 checkpoint")
     require_act3_boss1_signal(host)
@@ -631,7 +644,11 @@ def run(
     seed_replay.validate_mix(replay)
     metadata = {**replay.metadata(), **seed_replay.metadata()}
     if not resume:
-        if warm_start_ema:
+        if warm_start_pair:
+            with np.load(warm_start_pair, allow_pickle=False) as archive:
+                provenance = json.loads(str(archive["schema13_provenance"]))
+            write(folder / "warm-start.json", dict(pair_sha256=sha(warm_start_pair), **provenance))
+        elif warm_start_ema:
             write(folder / "warm-start.json", dict(source_sha256=sha(warm_start_ema)))
         protocol = expected_protocol.copy()
     protocol.setdefault("act_list", "default")
@@ -681,7 +698,7 @@ def run(
             learner_flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS
         proc = subprocess.Popen(
             [
-                str(REPO / ".venv/rocm/Scripts/python.exe"),
+                str(REPO / ".venv" / ("cpu" if learner_device == "cpu" else "rocm") / "Scripts/python.exe"),
                 __file__,
                 "learner",
                 str(folder),
@@ -690,6 +707,7 @@ def run(
                 str(int(lagged)),
                 str(int(bf16)),
                 learner_device,
+                str(warm_start_pair.resolve()) if warm_start_pair else "-",
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -714,7 +732,7 @@ def run(
         initialization = gpu()
         h = initialization["sha"]
         behavior_views = {resume: initialization.pop("behavior_view")}
-        if not resume and warm_start_ema:
+        if not resume and (warm_start_ema or warm_start_pair):
             if initialization["adam_states"] != 0 or initialization["ema_steps"] != 0:
                 raise RuntimeError("EMA warm start inherited optimizer state")
             write(folder / "initialization.json", initialization)
@@ -910,8 +928,9 @@ def run(
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["learner"]:
-        folder, resume, warm_start, lagged, bf16, device = sys.argv[2:]
+        folder, resume, warm_start, lagged, bf16, device, *pair = sys.argv[2:]
         learner(Path(folder), int(resume), Path(warm_start) if warm_start != "-" else None,
+                warm_start_pair=Path(pair[0]) if pair and pair[0] != "-" else None,
                 lagged=lagged == "1", bf16=bf16 == "1", device=device)
     else:
         import argparse

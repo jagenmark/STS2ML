@@ -128,6 +128,10 @@ static int schema11_board(Actor *actor, const float *const *weights, const Board
         for (int i = 1; i < count; ++i, record += actor->record_bytes) {
             if (!embed(actor, weights, record, child))
                 return 0;
+#ifdef SCHEMA13
+            if (actor->extra.capture && pool == DECK && u16(record) == actor->deck_roles[0])
+                memcpy(actor->extra.decks + (size_t)actor->extra.cursor++ * width, child, bytes);
+#endif
             if (query)
                 add_attention(child, query, width, scale, weighted, &maximum, &total);
             if (pool == PLAYER)

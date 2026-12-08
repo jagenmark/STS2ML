@@ -91,10 +91,14 @@ def ema_warm_start(checkpoint, width, heads, layers, *, seed):
 def infer_numpy(w, rows, *, with_value=False, all_values=False):
     width, heads = checkpoint_configuration(w)
     layers = layer_count(w["layers"])
-    arrays = collate(rows)
+    return _infer_arrays(w, width, heads, layers, collate(rows), projected_fields(w),
+                        with_value=with_value, all_values=all_values)
+
+
+def _infer_arrays(w, width, heads, layers, arrays, fields, *, with_value, all_values,
+                 context=np.tanh, deck_score=None):
     (bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
      valid, combat, prior, *board_plan) = arrays
-    fields = projected_fields(w)
 
     def embed(ids, x):
         return np.tanh(w["role"][ids[..., 0]] + w["identity"][ids[..., 1]] + x @ fields)
@@ -126,7 +130,7 @@ def infer_numpy(w, rows, *, with_value=False, all_values=False):
     board = (tokens * gate[..., None]).sum(1) / gate.sum(1, keepdims=True)
     h = embed(hi, hf) * h_mask[..., None]
     history = h.sum(1) / np.maximum(1, h_mask.sum(1, keepdims=True)).astype(np.float32)
-    ctx = np.tanh(board @ w["state"] + history @ w["past"])
+    ctx = context(board @ w["state"] + history @ w["past"])
     owner, card, target = refs.T
     candidate = pool(embed(ci, cf), cg)
     x = np.concatenate((candidate, tokens[owner, np.maximum(card, 0)] * (card >= 0)[:, None],
@@ -136,6 +140,8 @@ def infer_numpy(w, rows, *, with_value=False, all_values=False):
         take = combat[owner] == domain
         h = np.maximum(x[take] @ w["policy_in"][int(domain)] + w["policy_bias"][int(domain)], 0)
         scores[take] = h @ w["policy_out"][int(domain)] + w["policy_offset"][int(domain)]
+    if deck_score is not None:
+        scores += deck_score(embedded, candidate)
     logits = np.where(valid, scores[c_index] + prior, prior)
     if not (with_value or all_values):
         return logits

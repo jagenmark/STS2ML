@@ -24,7 +24,7 @@ certified_host = Path(manifest["native_host"])
 root = next(p.parent for p in certified_host.parents if p.name == "artifacts")
 PATCH_ASSEMBLY = "0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4"
 ACT3_BOSS1_CLEARED = "act3_boss1_cleared"
-if numeric.SCHEMA == 12 and not PATCH_RUNTIME:
+if numeric.SCHEMA >= 12 and not PATCH_RUNTIME:
     raise ValueError("Schema 12 requires PUBLIC_PATCH_RUNTIME to select the v0.114 parity4 host")
 if PATCH_RUNTIME:
     if numeric.SCHEMA < 10:
@@ -45,7 +45,7 @@ def require_schema12_observation(host_path):
                          f"{host_path} is missing {', '.join(missing)}")
 
 
-if numeric.SCHEMA == 12:
+if numeric.SCHEMA >= 12:
     require_schema12_observation(host)
     os.environ["STS2_OBSERVATION_SCHEMA"] = "12"
 
@@ -86,7 +86,7 @@ def legal_actions(state, fingerprint):
             actions.append(simple_action("leave_room", fingerprint))
     if state["decision"] == "card_select" and state["min_select"] > 0 and state.get("can_skip"):
         actions.append(simple_action("skip_select", fingerprint))
-    if numeric.SCHEMA == 12 and state["decision"] == "card_reward":
+    if numeric.SCHEMA >= 12 and state["decision"] == "card_reward":
         kind = "choose_card_reward_alternative"
         for option in state.get("reward_alternatives") or ():
             if option in ("REROLL", "SACRIFICE"):
@@ -243,7 +243,7 @@ class Rollout:
 
     def __init__(self, path, reference=False, host_path=host, *, act_list=None, process_host=None):
         resolved_host = Path(host_path).resolve()
-        if numeric.SCHEMA == 12 and resolved_host != host:
+        if numeric.SCHEMA >= 12 and resolved_host != host:
             require_schema12_observation(resolved_host)
         patched = PATCH_RUNTIME is not None and resolved_host == host
         asset_root = (patch_root if patched else
@@ -294,14 +294,14 @@ class Rollout:
         self._public_input = numeric.public_board(view)
         view = dict(self._public_input)
         inherited_view = self._public_input
-        if numeric.SCHEMA == 12:
+        if numeric.SCHEMA >= 12:
             from schema12_features import live_enemy_view
 
             inherited_view = live_enemy_view(inherited_view)
         view["macro_context"] = self.macro.inputs()
         if numeric.SCHEMA >= 8:
             view["macro_context"]["public_odds"] = self.macro.odds.inputs(inherited_view)
-            if numeric.SCHEMA == 12 and self.phase == "map_select":
+            if numeric.SCHEMA >= 12 and self.phase == "map_select":
                 view["macro_context"]["_schema12_public_odds"] = self.macro.odds.inputs(inherited_view, schema=12)
         view["observed_history"] = (self.observed_history if numeric.SCHEMA >= 8 else self.observed_history.export())
         from root_signals import root_signals

@@ -2,7 +2,7 @@ param(
     [string]$Toolchain = 'C:/rtools45/x86_64-w64-mingw32.static.posix',
     [string]$Output,
     [string]$BuildDirectory = (Join-Path $PSScriptRoot '../../../artifacts/tools/schema10-actor-openblas'),
-    [ValidateSet(10,11,12)][int]$Schema = 10,
+    [ValidateSet(10,11,12,13)][int]$Schema = 10,
     [ValidateSet('ZEN','SKYLAKEX','COOPERLAKE')][string]$Target = 'ZEN',
     [int]$Jobs = 8,
     [switch]$Prepack,
@@ -10,8 +10,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (!$Output) {
-    if ($Schema -eq 12) {
-        $Output = Join-Path $PSScriptRoot '../../../artifacts/public-ppo-schema12-fp32/schema12_actor.dll'
+    if ($Schema -ge 12) {
+        $Output = Join-Path $PSScriptRoot "../../../artifacts/public-ppo-schema${Schema}-fp32/schema${Schema}_actor.dll"
         $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Output)
     } else {
         $Output = Join-Path $PSScriptRoot "schema${Schema}_actor.dll"
@@ -51,11 +51,12 @@ if (!(Test-Path -LiteralPath $openblas)) { throw "OpenBLAS static library missin
 
 # MinGW otherwise derives the preferred PE image base from the output path.
 $base = switch ($Schema) {
+    13 { '0x1d6ca0000' }
     12 { '0x1d6ba0000' }
     11 { '0x1d6aa0000' }
     10 { '0x1d69a0000' }
 }
-if ($Schema -eq 12 -and !$Prepack) { throw 'Schema 12 requires prepacked AVX-512 SGEMM' }
+if ($Schema -ge 12 -and !$Prepack) { throw "Schema $Schema requires prepacked AVX-512 SGEMM" }
 if ($Prepack -and ($Schema -lt 11 -or $Target -eq 'ZEN')) { throw 'Prepack requires an AVX-512 build of Schema 11 or later' }
 $flags = @('-std=c17', '-O3', '-march=x86-64-v3', '-fno-math-errno', '-Wall', '-Wextra', '-Werror', '-s',
            '-I', (Join-Path $Toolchain 'include'), '-shared', '-static', "-Wl,--no-insert-timestamp,--image-base,$base")
