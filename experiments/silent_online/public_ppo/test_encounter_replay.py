@@ -15,7 +15,9 @@ import pytest
 
 import ppo_actor
 import rollout
-from encounter_replay import ReplayConfig, ReplayManager, SeedReplayConfig, SeedReplayPool, add_replay_arguments
+from encounter_replay import (
+    ReplayConfig, ReplayManager, SAVE_REPLAY_KIND, SeedReplayConfig, SeedReplayPool, add_replay_arguments,
+)
 from pipeline_state import EpisodeSteps, LANES, REWARD_WEIGHTS
 from ppo_timed import MAX_SEGMENT_RESTORE_FAILURES, TimedActor, checkpoint_snapshot, write_episode_receipts
 from schema10_credit import split_advantages
@@ -302,9 +304,29 @@ def test_boss_one_combat_action_gets_direct_advantage(make_actor, double_boss_st
     assert advantage == pytest.approx([1.50, 0.02])
 
 
-def test_death_reward(make_actor):
-    actor = make_actor([decision("combat_play", 70), decision("game_over", 0)])
-    assert collect_reward(actor, 0) == ((0, 0, 0, 1), -1.0)
+@pytest.mark.parametrize("outcome,reward", [("terminal", 0.0), ("step_limit", -1.0), ("truncated", 0.0)])
+def test_episode_end_reward_and_bootstrap(make_actor, monkeypatch, outcome, reward):
+    final = decision("game_over", 0) if outcome == "terminal" else decision("card_reward", 70)
+    actor = make_actor([decision("combat_play", 70), final])
+    actor.reset(0, "TRAIN", 0)
+    ep = actor.episodes[0]
+    if outcome == "truncated":
+        ep.replay_kind = SAVE_REPLAY_KIND
+        ep.replay_act, ep.replay_floor, ep.replay_room = 1, 5, "Monster"
+    monkeypatch.setattr(ppo_actor, "MAX_EPISODE", 1)
+    monkeypatch.setattr(ppo_actor, "infer_np", lambda _, rows, **kw: (
+        np.zeros((len(rows), 1)), np.full(len(rows), 0.3), np.full(len(rows), 0.7)))
+
+    receipt, = actor.collect(0, {})
+    terminal = outcome != "truncated"
+    assert receipt["status"] == outcome
+    with np.load(actor.folder / "g000-actor00.npz") as shard:
+        assert shard["parts"][0].tolist() == [0, 0, 0, int(outcome == "terminal")]
+        assert shard["reward"].item() == reward
+        assert shard["step_limit"].item() == (outcome == "step_limit")
+        assert shard["done"].item() == terminal and shard["cut"].item()
+        assert shard["next_v"].item() == (0.0 if terminal else 0.3)
+        assert shard["next_macro_v"].item() == (0.0 if terminal else 0.7)
 
 
 def test_host_failure_before_successor_inference_zeroes_bootstrap(make_actor, monkeypatch):
@@ -1050,7 +1072,7 @@ def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, b
     assert collect_reward(actor, 10) == ((0, 0, 0, 0), 0.0)
     receipts = actor.collect(11, {})
     continues = boss == 1 and death_at != 1
-    reward = -1.0 if death_at == boss else 1.50 if continues else 4.0
+    reward = 0.0 if death_at == boss else 1.50 if continues else 4.0
     with np.load(actor.folder / "g011-actor00.npz") as shard:
         assert (shard["reward"].item(), shard["done"].item(), shard["cut"].item()) == (
             reward, not continues, True)
@@ -1072,7 +1094,7 @@ def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, b
         assert actor.collect(13, {}) == []
         receipts = actor.collect(14, {})
         with np.load(actor.folder / "g014-actor00.npz") as shard:
-            assert shard["reward"].item() == (-1.0 if death_at else 4.0) and shard["done"].item()
+            assert shard["reward"].item() == (0.0 if death_at else 4.0) and shard["done"].item()
     row, = receipts
     assert row["replayed"] and row["replay_kind"] == "encounter_replay"
     assert row["steps"] == (5 if continues else 2)

@@ -13,7 +13,7 @@ The active pipeline trains a **Schema 13** (`4` layers × `256` width × `8` hea
 | Active C# headless runtime | [Active Main Run](AGENTS.md#active-main-run) (`Sts2Headless.dll`, v0.114.0 `parity4` host using the shared Schema 12/13 observation format) |
 | Native CPU actor DLL | `artifacts/public-ppo-schema13-fp32/schema13_actor.dll` with static OpenBLAS AVX-512 and prepacked SGEMM (`PUBLIC_SCHEMA13_INFERENCE=native`, `PUBLIC_SCHEMA13_DLL` set to the absolute DLL path) |
 | Topology & rollout mode | **6 actor processes × 4 lanes** (`PUBLIC_ACTOR_LANES=4`, `PUBLIC_HORIZON=512`, **12,288 decisions/generation**) with **1-step overlap** (`PUBLIC_ROLLOUT_MODE=overlap`) between CPU rollouts and the PyTorch ROCm GPU learner |
-| Active training run | `artifacts/public-ppo-schema13-v114-main` (EMA warm-start from converted Schema 12 `v9516`) |
+| Active training run | `artifacts/public-ppo-schema13-v114-main` (EMA warm-start from clean Schema 12 `v9345`) |
 | Frozen 192-seed EMA eval | `artifacts/public-ppo-schema10-v114-main/ema-eval/evaluate.py` (`TIME1129_EVAL_0000000`–`0000191`, evaluated on EMA weights) |
 | Live dashboard | Sibling repo `../sts2notes` (`server.py` on loopback port **8845**, `/live`, `/api/live`, and lazy `/api/ema-eval?id=...`) |
 
@@ -24,13 +24,14 @@ For the live single source of truth on current main-run flags, active runtime, D
 - **Optimizer & schedule** — FP32 Adam (`PUBLIC_LEARNER_BF16=0`, `PUBLIC_LINEAR_BF16=0`), `--lr 0.00005`, 2 PPO epochs, `PUBLIC_MINIBATCH=512` (48 Adam steps/generation), and EMA decay `0.999`. The live supervisor runs at full speed with Normal Windows priority. The code defaults to horizon `128` and minibatch `256`.
 - **Critics, auxiliary heads & entropy** — Both critics use 59 HL-Gauss bins over `[-2, 14]` (`critic_weight = 3 * VALUE_SIGMA**2 ≈ 0.183`). The GPU learner trains auxiliary heads for end-of-combat HP (`0.06`), incoming damage over the next two turns (`0.03`), floors remaining (`0.015`), clearing the next boss (`0.03`), and winning the run (`0.03`). Clean wins and deaths label sampled macro states from prior shards for the last three targets. Entropy bonuses are `0.01` for combat and `0.02` for macro decisions, including map selection.
 - **Act & replay mix** — `--act-list seeded` with 10% save-backed Act 3 boss replay and 5% mortality-weighted F1 seed replay. A Boss 1 save carries post-fight HP, potions and deck through Boss 2.
-- **Reward weights** in `pipeline_state.py` and `ppo_actor.py`
+- **Reward weights** in `pipeline_state.py` and `ppo_actor.py` use `REWARD_WEIGHTS = (0.02, 0.05, 4.0, 0.0)`.
   - `+0.02` per floor advance
   - `+0.10` Act 1 clear
   - `+0.50` Act 2 clear
   - `+1.50` first Act 3 boss clear
   - `+4.00` full A10 win
-  - `-1.00` death
+  - `0.00` death
+  - `-1.00` penalty at the 3,000-decision `step_limit`, with zero bootstrap. Ordinary replay truncations retain their bootstrap.
 
 ### Naming inheritance (Schema 10 → Schema 11 → Schema 12 → Schema 13)
 

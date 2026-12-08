@@ -11,7 +11,7 @@ from numeric import SCHEMA, pack
 from concurrent.futures import ThreadPoolExecutor
 from pipeline_state import (
     ACT3_FIRST_BOSS_REWARD_UNITS, ACT_CLEAR_REWARD_UNITS, GenerationFaults, HORIZON,
-    LANES as TOTAL_LANES, REWARD_WEIGHTS,
+    LANES as TOTAL_LANES, REWARD_WEIGHTS, STEP_LIMIT_PENALTY,
 )
 from pathlib import Path
 from queue import Empty, SimpleQueue
@@ -481,14 +481,16 @@ class Actor:
                         before = game._state
                         current_floor = sum(ep.floors)
                     cmd, digest = game.step(ticket, action)
-                    if game.phase == "card_select":
+                    game_over = game.phase == "game_over"
+                    truncated = not game_over and ep.replay_kind == SAVE_REPLAY_KIND and ep.replay_survived(game)
+                    step_limit = not (game_over or truncated) and ep.steps + 1 >= MAX_EPISODE
+                    terminal = game_over or step_limit
+                    if not terminal and game.phase == "card_select":
                         prepared = game.features(
                             include_teacher=False, share_history=SCHEMA == 9
                         )
-                    terminal = game.phase == "game_over"
-                    truncated = not terminal and ep.replay_kind == SAVE_REPLAY_KIND and ep.replay_survived(game)
                     last = None
-                    if not terminal and (truncated or len(rs) + 1 == HORIZON or ep.steps + 1 == MAX_EPISODE):
+                    if not terminal and (truncated or len(rs) + 1 == HORIZON):
                         _, last = prepared or game.features(
                             include_teacher=False, share_history=SCHEMA == 9
                         )
@@ -515,12 +517,14 @@ class Actor:
                     continue
                 ep.steps += 1
                 components = ep.observe(game, was_in_combat=was_in_combat)
-                self.observe_seed_fight(game, ep, terminal=terminal, died=bool(components[3]))
+                self.observe_seed_fight(game, ep, terminal=game_over, died=bool(components[3]))
                 if replay_enabled:
-                    self.observe_encounter(game, ep, terminal=terminal, died=bool(components[3]), captured=captured)
+                    self.observe_encounter(game, ep, terminal=game_over, died=bool(components[3]), captured=captured)
                 if rs and not rs[-1]["cut"]:
                     rs[-1].update(bootstrap)
                 reward = float(np.dot(components, REWARD_WEIGHTS))
+                if step_limit:
+                    reward += STEP_LIMIT_PENALTY
                 origin = "encounter" if ep.replay_kind == SAVE_REPLAY_KIND else ep.replay_kind
                 rec = dict(
                     row=row,
@@ -531,6 +535,7 @@ class Actor:
                     parts=components,
                     done=terminal,
                     cut=terminal,
+                    step_limit=step_limit,
                     next_v=0.0 if terminal else None,
                     seed=ep.seed,
                     origin=(origin if ep.replayed else
@@ -543,22 +548,25 @@ class Actor:
                 if SCHEMA >= 12:
                     rec["aux_transition"] = observe_transition(
                         before, game._state, floor=current_floor, final_floor=sum(ep.floors),
-                        terminal=terminal, won=ep.won,
+                        terminal=game_over, won=ep.won,
                     )
                 rs.append(rec)
                 if terminal:
                     if SCHEMA >= 10:
                         rec.update(next_combat=False, next_macro_v=0.0)
-                    self.finish(j, "terminal")
+                    if step_limit:
+                        rec["interrupted"] = True  # No observed win or death for auxiliary labels.
+                    prepared = None
+                    self.finish(j, "step_limit" if step_limit else "terminal")
                 elif last is not None:
                     next_v, next_macro_v = request(j, last, bootstrap=True)
                     rec.update(cut=True, next_v=next_v)
                     if SCHEMA >= 10:
                         rec.update(next_combat=bool(last[0][0]), next_macro_v=next_macro_v)
-                    if truncated or ep.steps == MAX_EPISODE:
+                    if truncated:
                         rec["interrupted"] = True
                         prepared = None
-                        self.finish(j, "truncated" if truncated else "step_limit")
+                        self.finish(j, "truncated")
 
         def run_lane(j):
             try:
@@ -636,6 +644,7 @@ class Actor:
                     "parts",
                     "done",
                     "cut",
+                    "step_limit",
                     "next_v",
                     "seed",
                     "episode_step",
@@ -696,7 +705,7 @@ class Actor:
             for j, f in zip(ids, futures):
                 try:
                     f.result()
-                    if self.games[j].phase == "card_select":
+                    if self.episodes[j].steps + 1 < MAX_EPISODE and self.games[j].phase == "card_select":
                         self.games[j].features(include_teacher=False)
                 except (native.NativeError, TimeoutError) as e:
                     self.finish(j, "host_error")["error"] = str(e)
@@ -707,7 +716,7 @@ class Actor:
                 ep.observe(self.games[j])
                 if self.games[j].phase == "game_over":
                     self.finish(j, "terminal")
-                elif ep.steps == MAX_EPISODE:
+                elif ep.steps >= MAX_EPISODE:
                     self.finish(j, "step_limit")
         return self.receipts
 

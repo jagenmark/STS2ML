@@ -15,7 +15,8 @@ MINIBATCH = int(os.getenv("PUBLIC_MINIBATCH", str(DEFAULT_MINIBATCH)))
 if HORIZON < 1 or MINIBATCH < 1 or LANES * HORIZON % MINIBATCH:
     raise ValueError("PUBLIC_HORIZON and PUBLIC_MINIBATCH must yield whole minibatches")
 # Floor delta, boss progress in 0.05-point units, victory, death.
-REWARD_WEIGHTS = (0.02, 0.05, 4.0, -1.0)
+REWARD_WEIGHTS = (0.02, 0.05, 4.0, 0.0)
+STEP_LIMIT_PENALTY = -1.0
 ACT_CLEAR_REWARD_UNITS = (2, 10)
 ACT3_FIRST_BOSS_REWARD_UNITS = 30
 HALF_SPEED_DECISIONS_PER_SECOND = 675

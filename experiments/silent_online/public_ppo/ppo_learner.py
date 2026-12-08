@@ -14,7 +14,7 @@ import numpy as np
 import torch
 from service import weights
 from numeric import chunk_layout, positions, unpack, SCHEMA
-from pipeline_state import DEFAULT_MINIBATCH, HORIZON, LANES, MINIBATCH, REWARD_WEIGHTS, actor_lanes
+from pipeline_state import DEFAULT_MINIBATCH, HORIZON, LANES, MINIBATCH, REWARD_WEIGHTS, STEP_LIMIT_PENALTY, actor_lanes
 
 GAMMA = 0.995
 LAMBDA = 0.95
@@ -78,6 +78,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
             arr["origin"] = data["origin"]
         off = data["offsets"]
         count = lanes * HORIZON
+        arr["step_limit"] = data["step_limit"] if "step_limit" in data else np.zeros(count, dtype=bool)
         if rollout:
             rollout.validate(data, actor)
         if (int(data["schema"]) != SCHEMA or data["version"] != gen
@@ -101,7 +102,12 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         if len(x) != count or off[0] != 0 or off[-1] != len(a) or len(p) != len(a):
             raise ValueError(f"Invalid shard offsets for rollout {gen}, actor {actor}")
         assert np.all(arr["next_v"][arr["done"]] == 0) and np.all(arr["cut"][arr["done"]])
-        assert np.allclose(arr["reward"], np.dot(arr["parts"], REWARD_WEIGHTS))
+        limited = arr["step_limit"]
+        assert limited.shape == (count,) and limited.dtype == np.bool_
+        assert np.all(arr["done"][limited]) and not arr["parts"][limited, 2:].any()
+        expected_reward = np.dot(arr["parts"], REWARD_WEIGHTS)
+        expected_reward[limited] += STEP_LIMIT_PENALTY
+        assert np.allclose(arr["reward"], expected_reward)
         for lane, seed, step in zip(arr["lane"].tolist(), arr["seed"].tolist(),
                                     arr["episode_step"].tolist(), strict=True):
             seen.record(lane, seed, step)
@@ -671,7 +677,8 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         epochs=2,
         reward=float(a["reward"].sum()),
         components=a["parts"].sum(0).tolist(),
-        terminal=int(a["done"].sum()),
+        terminal=int((a["done"] & ~a["step_limit"]).sum()),
+        step_limits=int(a["step_limit"].sum()),
         nonterminal_cuts=int((a["cut"] & ~a["done"]).sum()),
         bootstrap_nonzero=int((a["cut"] & ~a["done"] & (a["next_v"] != 0)).sum()),
         minibatch_order_sha256=order_hash.hexdigest(),
