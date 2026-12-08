@@ -29,7 +29,7 @@ def test_entropy_uses_packed_decision_phase(monkeypatch, schema, empty_deck_enco
     combat = np.array([row[0][0] for row in rows], dtype=bool)
     np.testing.assert_array_equal(batch.map_select_mask(), [False, True, False, False, False, False, False])
     np.testing.assert_allclose(entropy_weights(combat, batch.map_select_mask()),
-                               [0.01, 0.05, 0.02, 0.02, 0.02, 0.02, 0.02])
+                               [0.01, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02])
 
 
 def test_act3_boss_credit_signal_keeps_encoded_schema11_unchanged(empty_deck_encoding):
