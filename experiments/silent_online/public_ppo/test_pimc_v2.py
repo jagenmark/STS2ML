@@ -3,14 +3,15 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
 
 from pimc_v2 import (
-    Budget, CHECKPOINT, Inference, Lane, RUNTIME, Root, Worker, configure_runtime, drive,
-    eligible, install, rule_transition, search, sequential_halving, world_seed,
+    Budget, CHECKPOINT, GAMMA, Inference, Lane, RUNTIME, Root, Worker, configure_runtime, drive,
+    eligible, install, resume, rule_transition, search, sequential_halving, world_seed,
 )
 
 
@@ -48,6 +49,34 @@ def test_triggers_use_room_specific_thresholds():
     assert not eligible(game, [0.625, 0.375], budget)
     game.act = 1
     assert not eligible(game, [0.5, 0.5], budget)
+
+
+def test_schema13_paired_native_search(tmp_path):
+    checkpoint = CHECKPOINT.parents[1] / "public-ppo-schema13-fp32/warm-start-s13-from-s12.npz"
+    if sys.version_info[:2] != (3, 14) or os.name != "nt":
+        pytest.skip("The native fixture requires the frozen Windows Python 3.14 feature kernels")
+    if not (RUNTIME / "schema13_actor.dll").is_file() or not checkpoint.is_file():
+        pytest.skip("Stage the isolated Schema 13 actor and warm-start checkpoint")
+    output = tmp_path / "schema13-pair.json"
+    # Schema selection is process-wide. The CLI starts fresh and uses the default isolated DLL.
+    env = os.environ.copy()
+    env.pop("STS2_PIMC_V2_TEST", None)
+    result = subprocess.run(
+        [sys.executable, str(Path(__file__).with_name("pimc_v2.py")),
+         "--checkpoint", str(checkpoint), "--output", str(output), "--seeds", "1", "--workers", "1",
+         "--acts", "1", "--rooms", "Monster", "--max-roots-per-seed", "1", "--halving-schedule", "4x1",
+         "--batch-size", "8"],
+        env=env, capture_output=True, text=True, timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["schema"] == 13
+    assert report["roots"] == report["profile"]["search_ms"]["count"] == 1
+    assert 1 < report["profile"]["batch_size"]["mean"] <= 4
+    assert report["pair_retries"] == 0 and not report["skipped"]
+    pair, = report["pairs"]
+    assert pair["baseline"]["seed"] == pair["pimc"]["seed"]
+    assert pair["baseline"]["status"] == pair["pimc"]["status"] == "terminal"
 
 
 @pytest.mark.parametrize("counter", ["PEN_NIB", "KUNAI", "BURST_POWER", "PHANTOM_BLADES_POWER",
@@ -90,6 +119,34 @@ def cpu_runtime(tmp_path_factory):
             yield work, evaluation_weights(CHECKPOINT, "ema")
         finally:
             work.close()
+
+
+@pytest.mark.parametrize("phase,steps_before_limit,expected", [
+    ("card_reward", 2, 1.52 + GAMMA * 0.6),
+    ("card_reward", 1, 0.52),
+    ("game_over", 1, 0.02),
+])
+def test_rollout_transition_credit_and_step_limit(cpu_runtime, phase, steps_before_limit, expected):
+    from ppo_actor import MAX_EPISODE, Episode
+
+    episode = Episode("reward-test", None)
+    episode.act, episode.steps = 3, MAX_EPISODE - steps_before_limit
+    game = SimpleNamespace(phase="combat_play", _state={"round": 1})
+
+    def step(ticket, candidate):
+        game.phase = phase
+        game.act3_boss1_cleared = phase == "card_reward"
+        game.progress = lambda: (3, 1, "Boss", False, False)
+
+    game.step = step
+    lane = SimpleNamespace(game=game, restore=lambda root, seed: None, features=lambda: (None, "leaf"))
+    rollout = Lane.rollout(lane, SimpleNamespace(episode=episode), 0, 0, Budget())
+    done, value = resume(rollout, None)
+    if steps_before_limit == 2:
+        assert (done, value) == (False, "leaf")
+        done, value = resume(rollout, (None, 42, 0.6))
+    assert done and value == pytest.approx(expected)
+    assert episode.steps == MAX_EPISODE - steps_before_limit
 
 
 def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEETLE_WEAK",

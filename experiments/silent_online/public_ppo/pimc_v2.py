@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from pimc_eval import (
-    ARTIFACTS, GAMMA, MAX_EPISODE, PairDiverged, check_pair_prefix, lower_priority,
+    ARTIFACTS, GAMMA, PairDiverged, check_pair_prefix, lower_priority,
     metrics, paired_progress, public_draw_count, write_result,
 )
 
@@ -48,18 +48,21 @@ def configure_runtime(checkpoint, runtime=RUNTIME, dll=None, priority="below_nor
 
     with np.load(checkpoint, allow_pickle=False) as archive:
         schema = int(archive["schema"])
-        if schema not in (11, 12):
-            raise ValueError("PIMC requires a Schema 11 or Schema 12 checkpoint")
+        if schema not in (11, 12, 13):
+            raise ValueError("PIMC requires a Schema 11, 12 or 13 checkpoint")
         for key in ("width", "heads", "layers"):
             os.environ[f"PUBLIC_MODEL_{key.upper()}"] = str(int(archive[key]))
     if "numeric" in sys.modules and sys.modules["numeric"].SCHEMA != schema:
         raise ValueError("Configure PIMC before importing numeric or rollout")
+    name = f"schema{schema}_actor.dll"
+    training_dll = ARTIFACTS / f"public-ppo-schema{schema}-fp32" / name
     if dll is None:
-        dll = (runtime if schema == 12 else ARTIFACTS / "public-ppo-schema11-fp32") / f"schema{schema}_actor.dll"
+        dll = runtime / name if schema >= 12 else training_dll
     dll = dll.resolve(strict=True)
-    if dll == ARTIFACTS / "public-ppo-schema12-fp32/schema12_actor.dll":
-        raise ValueError("Use a separate Schema 12 actor DLL for PIMC")
-    os.environ.update(PUBLIC_MODEL_SCHEMA=str(schema), STS2_OBSERVATION_SCHEMA=str(schema))
+    if schema >= 12 and training_dll.exists() and dll.samefile(training_dll):
+        raise ValueError(f"Use a separate Schema {schema} actor DLL for PIMC")
+    # Schema 13 uses the same host observations as Schema 12.
+    os.environ.update(PUBLIC_MODEL_SCHEMA=str(schema), STS2_OBSERVATION_SCHEMA=str(min(schema, 12)))
     os.environ[f"PUBLIC_SCHEMA{schema}_DLL"] = str(dll)
     os.environ[f"PUBLIC_SCHEMA{schema}_INFERENCE"] = "native"
     return schema, dll
@@ -259,8 +262,8 @@ class Lane:
         return result
 
     def rollout(self, root, candidate, seed, budget, trace=None):
-        from pipeline_state import REWARD_WEIGHTS
-        from ppo_actor import combat_active
+        from pipeline_state import REWARD_WEIGHTS, STEP_LIMIT_PENALTY
+        from ppo_actor import MAX_EPISODE, combat_active
 
         game = self.game
         episode = copy(root.episode)
@@ -273,12 +276,17 @@ class Lane:
             game.step(ticket, candidate)
             episode.steps += 1
             event = episode.observe(game, was_in_combat=True)
-            total += discount * sum(weight * count for weight, count in zip(REWARD_WEIGHTS, event, strict=True))
+            terminal = game.phase == "game_over"
+            step_limit = not terminal and episode.steps >= MAX_EPISODE
+            reward = sum(weight * count for weight, count in zip(REWARD_WEIGHTS, event, strict=True))
+            if step_limit:
+                reward += STEP_LIMIT_PENALTY
+            total += discount * reward
             discount *= GAMMA
             if trace is not None:
                 from numeric import public_board
                 trace.append((candidate, public_board(game._state)))
-            if game.phase == "game_over":
+            if terminal or step_limit:
                 return total
             ticket, row = self.features()
             logits, combat, macro = yield row
@@ -354,12 +362,18 @@ def rule_transition(root_digest, remaining, node, action):
 
 def beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, report=None):
     from numeric import candidate, public_board
+    from ppo_actor import MAX_EPISODE
     from rollout import snapshot_memory
 
     rank = sorted(range(len(root.actions)), key=lambda index: -probabilities[index])
     if not budget.beam_depth or not budget.beam_node_cap:
         if report is not None:
             report.update(root_edges=0, expanded_edges=0, blocker="beam disabled by budget")
+        return rank
+    depth_limit = min(budget.beam_depth, MAX_EPISODE - root.episode.steps - 1)
+    if depth_limit < 1:
+        if report is not None:
+            report.update(root_edges=0, expanded_edges=0, blocker="episode step limit")
         return rank
     # Certified edges neither inspect the sampled order nor advance any RNG.
     seed = world_seed(budget.experiment_salt, root.digest, -1)
@@ -378,7 +392,7 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
     frontier = [BeamNode(root.observation, root.public, root.memory, root.actions, rank, root_rules)]
     best, transitions = {}, {}
     expanded = 0
-    for depth in range(budget.beam_depth):
+    for depth in range(depth_limit):
         branches = []
         needed = {}
         for node in frontier:
@@ -388,7 +402,7 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
                         (action.args["card_index"], action.args.get("target_index")) not in node.rules):
                     continue
                 first = index if node.root_action is None else node.root_action
-                key, proof = rule_transition(root.digest, budget.beam_depth - depth - 1, node, action)
+                key, proof = rule_transition(root.digest, depth_limit - depth - 1, node, action)
                 commands = (*node.commands, action.command())
                 branches.append((node, action, first, key, proof, commands))
                 if key not in transitions:
@@ -449,14 +463,17 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
 
 
 def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None, *, beam_report=None):
+    started = perf_counter()
     ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
 
     def rollout(lane, candidate, seed):
         trace = None if traces is None else traces.setdefault((candidate, seed), [])
         return lane.rollout(root, candidate, seed, budget, trace)
 
-    return sequential_halving(ranked, budget.halving_schedule, budget.experiment_salt, root.digest,
-                              lambda jobs: drive(lanes, jobs, inference, executor, rollout))
+    result = sequential_halving(ranked, budget.halving_schedule, budget.experiment_salt, root.digest,
+                                lambda jobs: drive(lanes, jobs, inference, executor, rollout))
+    profile.add("search_ms", started)
+    return result
 
 
 class Worker:
@@ -502,7 +519,7 @@ class Worker:
 
     def episode(self, index, *, record=None, match=None):
         import numpy as np
-        from ppo_actor import Episode, combat_active, distribution
+        from ppo_actor import MAX_EPISODE, Episode, combat_active, distribution
         from rollout import native
 
         budget = self.budget
@@ -566,13 +583,14 @@ class Worker:
             game.step(ticket, choice)
             episode.steps += 1
             episode.observe(game, was_in_combat=was_in_combat)
-            if game.phase == "game_over":
-                terminal = game._game._observation_digest(), None
+            terminal = game.phase == "game_over"
+            if terminal or episode.steps >= MAX_EPISODE:
+                entry = game._game._observation_digest(), None
                 if record is not None:
-                    record.append(terminal)
+                    record.append(entry)
                 if match is not None and not switched:
-                    check_pair_prefix(seed, episode.steps, terminal, match)
-                receipt = episode.receipt("terminal")
+                    check_pair_prefix(seed, episode.steps, entry, match)
+                receipt = episode.receipt("terminal" if terminal else "step_limit")
                 receipt.update(reached_a2_boss=any(a == 2 for a, _ in episode.bosses),
                                reached_a3_boss=any(a == 3 for a, _ in episode.bosses),
                                act3_boss1_clear=episode.act3_boss1_paid)
