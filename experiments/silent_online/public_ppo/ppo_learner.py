@@ -41,7 +41,7 @@ def advantages(rewards, values, next_values, terminal, cuts):
     return result
 
 
-def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
+def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None, act1_elite_bonus=0.0):
     rows = []
     arrays = []
     advs = []
@@ -106,6 +106,14 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None):
         assert limited.shape == (count,) and limited.dtype == np.bool_
         assert np.all(arr["done"][limited]) and not arr["parts"][limited, 2:].any()
         expected_reward = np.dot(arr["parts"], REWARD_WEIGHTS)
+        if act1_elite_bonus:
+            elite_clear = data.get("act1_elite_clear")
+            if (elite_clear is None or elite_clear.shape != (count,) or elite_clear.dtype != np.bool_
+                    or "origin" not in arr or np.any(elite_clear & (arr["origin"] != "fresh"))
+                    or np.any(elite_clear & arr["done"] & ~limited)):
+                raise ValueError(f"Invalid Act 1 elite clear flags for rollout {gen}, actor {actor}")
+            arr["act1_elite_clear"] = elite_clear
+            expected_reward[elite_clear] += act1_elite_bonus
         expected_reward[limited] += STEP_LIMIT_PENALTY
         assert np.allclose(arr["reward"], expected_reward)
         for lane, seed, step in zip(arr["lane"].tolist(), arr["seed"].tolist(),
@@ -452,12 +460,13 @@ def schema12_critic_losses(distributions, combat, labels, continuation_labels):
 
 
 def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
-           rollout=None, behavior_net=None, bf16=False):
+           rollout=None, behavior_net=None, bf16=False, act1_elite_bonus=0.0):
     from copy import copy
 
     next_seen = copy(seen)
     next_seen.last = seen.last.copy()
-    rows, a, adv, no_reward = prepare(prefetched, gen, next_seen, diagnostics=diagnostics, rollout=rollout)
+    rows, a, adv, no_reward = prepare(prefetched, gen, next_seen, diagnostics=diagnostics, rollout=rollout,
+                                      act1_elite_bonus=act1_elite_bonus)
     target = adv + a["value"].astype(np.float32, copy=False) if SCHEMA >= 10 else adv + a["value"]
     device = next(net.parameters()).device
     gpu_batch = SCHEMA >= 10 and device.type == "cuda"
@@ -677,6 +686,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         epochs=2,
         reward=float(a["reward"].sum()),
         components=a["parts"].sum(0).tolist(),
+        **({"act1_elite_bonus_triggers": int(a["act1_elite_clear"].sum())} if act1_elite_bonus else {}),
         terminal=int((a["done"] & ~a["step_limit"]).sum()),
         step_limits=int(a["step_limit"].sum()),
         nonterminal_cuts=int((a["cut"] & ~a["done"]).sum()),

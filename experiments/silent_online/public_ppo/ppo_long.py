@@ -18,7 +18,9 @@ from uuid import uuid4
 
 import psutil
 from encounter_replay import ReplayConfig, SeedReplayConfig, add_replay_arguments
-from pipeline_state import ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, boundary_weights
+from pipeline_state import (
+    ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, act1_elite_bonus_value, boundary_weights, resolve_act1_elite_bonus,
+)
 
 
 GIB = 1024**3
@@ -187,14 +189,14 @@ def stop_reason(user_stop, elapsed, seconds, segment_elapsed, restart_seconds, m
     return None
 
 
-def segment(args, folder, generation, env, origin, stopped, journal, ram, *, replay, seed_replay):
+def segment(args, folder, generation, env, origin, stopped, journal, ram, *, replay, seed_replay, act1_elite_bonus):
     ident = uuid4().hex
     stop_file = args.output / f"segment-{ident}.stop"
     command = [
         sys.executable, "-u", "-B", __file__, "_segment", str(folder), str(generation),
         str(args.checkpoint_every), str(stop_file), ident,
         str(args.previous_runtime or "-"), str(args.warm_start_ema or "-"),
-        str(int(args.half_speed)), str(args.warm_start_pair or "-"), args.learner_device,
+        str(int(args.half_speed)), str(args.warm_start_pair or "-"), args.learner_device, str(act1_elite_bonus),
     ]
     started = time.monotonic()
     reason = None
@@ -253,7 +255,7 @@ def segment(args, folder, generation, env, origin, stopped, journal, ram, *, rep
 
 
 def child_segment(folder, generation, checkpoint_every, stop_file, ident, previous_runtime, warm_start, half_speed="0",
-                  warm_pair="-", learner_device="cuda"):
+                  warm_pair="-", learner_device="cuda", act1_elite_bonus=None):
     if sys.stdin.buffer.readline() != START_COMMAND:
         raise SystemExit("Training segment requires a supervisor")
     from ppo_timed import run
@@ -264,6 +266,7 @@ def child_segment(folder, generation, checkpoint_every, stop_file, ident, previo
         previous_runtime=Path(previous_runtime) if previous_runtime != "-" else None,
         warm_start_pair=Path(warm_pair) if warm_pair != "-" and generation == "0" else None,
         learner_device=learner_device,
+        act1_elite_bonus=act1_elite_bonus,
         warm_start_ema=Path(warm_start) if warm_start != "-" and generation == "0" else None)
 
 
@@ -323,6 +326,7 @@ def supervise_training(args):
         if args.resume_from:
             copy_boundary(args.resume_from, folder, generation)
     protocol = read(folder / "protocol.json") if generation else {}
+    act1_elite_bonus = resolve_act1_elite_bonus(args.act1_elite_bonus, protocol)
     boundary = read(folder / f"boundary-{generation}.json") if generation else {}
     replay = ReplayConfig.resolve(args, boundary.get("encounter_replay", protocol.get("encounter_replay")))
     seed_replay = SeedReplayConfig.resolve(args, boundary.get("seed_replay", protocol.get("seed_replay")))
@@ -390,7 +394,8 @@ def supervise_training(args):
                    schema=schema, layers=layers, width=width, heads=heads, inference=inference,
                    inference_library=inference_library, act_list=act_list,
                    restart_seconds=args.restart_seconds, available_gib=args.available_gib,
-                   private_gib=args.private_gib, runtime=str(args.runtime), **replay.metadata(), **seed_replay.metadata())
+                   private_gib=args.private_gib, runtime=str(args.runtime), act1_elite_bonus=act1_elite_bonus,
+                   **replay.metadata(), **seed_replay.metadata())
             for attempt in range(args.max_restarts + 1):
                 if stopped() or time.monotonic() - origin >= args.seconds:
                     return
@@ -400,7 +405,7 @@ def supervise_training(args):
                 if shutil.disk_usage(args.output).free < 2 * GIB:
                     raise RuntimeError("Less than 2 GiB free for training checkpoints")
                 generation, reason = segment(args, folder, generation, env, origin, stopped, journal, ram,
-                                             replay=replay, seed_replay=seed_replay)
+                                             replay=replay, seed_replay=seed_replay, act1_elite_bonus=act1_elite_bonus)
                 if generation >= args.generations or reason in {"user", "duration"}:
                     return
                 if not generation:
@@ -441,6 +446,8 @@ def main():
     parser.add_argument("--act-list", choices=ACT_LISTS)
     parser.add_argument("--lr", type=positive_learning_rate, default=os.getenv("PUBLIC_LR"),
                         help="override Adam's learning rate, including on resume (env: PUBLIC_LR)")
+    parser.add_argument("--act1-elite-bonus", type=act1_elite_bonus_value,
+                        help="reward per Act 1 elite cleared in a fresh run (default: 0.0, resume: saved value)")
     add_replay_arguments(parser)
     parser.add_argument("--learner-device", choices=("cpu", "cuda"), default="cuda")
     warm = parser.add_mutually_exclusive_group()

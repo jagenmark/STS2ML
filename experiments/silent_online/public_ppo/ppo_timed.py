@@ -15,7 +15,7 @@ from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, SAVE
 from numeric import SCHEMA
 from pipeline_state import (
     ACTORS, DEFAULT_MINIBATCH, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, MINIBATCH, EpisodeSteps, Rollout,
-    actor_lanes, boundary_weights, sha,
+    act1_elite_bonus_value, actor_lanes, boundary_weights, resolve_act1_elite_bonus, sha,
 )
 from rollout import (
     native, manifest, host, root, certified_host, materialize_encounter, require_act3_boss1_signal,
@@ -246,6 +246,8 @@ class TimedActor(Actor):
                 if pending and (self.replay_pool is None or not self.replay.save_backed
                                 or self.replay.boss_only and pending[2] != "Boss"):
                     d.pop("replay_map_save")
+                if not self.act1_elite_bonus:
+                    d.pop("act1_elite_floor", None)
                 rng = np.random.default_rng()
                 rng.bit_generator.state = d.pop("rng")
                 ep = Episode(d["seed"], rng)
@@ -265,11 +267,12 @@ class TimedActor(Actor):
 
 
 def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool,
-           save_replay_host=None):
+           save_replay_host=None, act1_elite_bonus=0.0):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool,
-                               seed_replay=seed_replay, seed_pool=seed_pool, save_replay_host=save_replay_host)
+                               seed_replay=seed_replay, seed_pool=seed_pool, save_replay_host=save_replay_host,
+                               act1_elite_bonus=act1_elite_bonus)
             try:
                 actor.panel = panel
                 recovery_seconds = 0.0
@@ -332,7 +335,25 @@ def regroup_actors(actors, lanes):
             for i in range(0, LANES, lanes)]
 
 
-def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged=False, bf16=False, device="cuda"):
+def read_rollout_shard(path):
+    if SCHEMA >= 12:
+        from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
+    else:
+        AUX_FIELDS = BACKFILL_FIELDS = ()
+    keys = (
+        "action", "logp", "value", "reward", "next_v", "done", "cut", "lane", "seed", "episode_step", "parts",
+        "offsets", "x", "a", "xo", "ao", "schema", "p", "version", "rollout_id", "behavior_version",
+        "behavior_sha", "actor_id",
+    )
+    if SCHEMA >= 10:
+        keys += ("combat", "macro_v", "next_combat", "next_macro_v")
+    with np.load(path) as shard:
+        optional = ("step_limit", "origin", "act1_elite_clear", *BACKFILL_FIELDS)
+        return {key: shard[key] for key in (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))}
+
+
+def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged=False, bf16=False, device="cuda",
+            act1_elite_bonus=0.0):
     import torch
     from ppo_learner import adam_optimizer, save, save_behavior, update
     from service import Net, load
@@ -350,10 +371,6 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
         torch.use_deterministic_algorithms(True)
     else:
         raise ValueError("Unsupported learner device or precision")
-    if SCHEMA >= 12:
-        from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
-    else:
-        AUX_FIELDS = BACKFILL_FIELDS = ()
     net = Net().to(device)
     checkpoint = None
     legacy_fields = False
@@ -446,43 +463,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                 raise ValueError(f"Unexpected or duplicate shard for rollout {gen}, actor {index}")
             expected.validate(command, index)
 
-            def read_one(path):
-                with np.load(path) as f:
-                    return {
-                        k: f[k]
-                        for k in (
-                            "action",
-                            "logp",
-                            "value",
-                            "reward",
-                            "next_v",
-                            "done",
-                            "cut",
-                            *(("step_limit",) if "step_limit" in f else ()),
-                            "lane",
-                            "seed",
-                            "episode_step",
-                            *(("origin",) if "origin" in f else ()),
-                            "parts",
-                            "offsets",
-                            "x",
-                            "a",
-                            "xo",
-                            "ao",
-                            "schema",
-                            "p",
-                            "version",
-                            "rollout_id",
-                            "behavior_version",
-                            "behavior_sha",
-                            "actor_id",
-                            *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),
-                            *AUX_FIELDS,
-                            *(key for key in BACKFILL_FIELDS if key in f),
-                        )
-                    }
-
-            prefetched[index] = pool.submit(read_one, folder / f"g{gen:03d}-actor{index:02d}.npz")
+            prefetched[index] = pool.submit(read_rollout_shard, folder / f"g{gen:03d}-actor{index:02d}.npz")
             result = {}
         elif cmd == "save":
             destination = folder / f"opt-{gen}.pt"
@@ -514,7 +495,8 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
 
                 behavior_net = deepcopy(net).requires_grad_(False)
                 load(behavior_net, read_weights(folder, expected.behavior_version, expected.behavior_sha))
-            args = dict(ema=ema, diagnostics=diagnostics, rollout=expected, behavior_net=behavior_net, bf16=bf16)
+            args = dict(ema=ema, diagnostics=diagnostics, rollout=expected, behavior_net=behavior_net, bf16=bf16,
+                        act1_elite_bonus=act1_elite_bonus)
             if gpu_timing:
                 gpu_timing[0].record()
             if os.environ.get("PUBLIC_PROFILE") and gen == int(os.environ["PUBLIC_PROFILE"]):
@@ -561,7 +543,7 @@ def run(
     folder, panel_file=None, resume=0, checkpoint_every=128, *,
     warm_start_ema=None, warm_start_pair=None, recycle_every=0, boundary_stop=None, wall_started=None, log_suffix="",
     previous_runtime=None, rollout_mode=None, bf16=None, learner_device="cuda", replay_args=None,
-    half_speed=False,
+    half_speed=False, act1_elite_bonus=None,
 ):
     import multiprocessing as mp
     import subprocess
@@ -634,6 +616,8 @@ def run(
         if SCHEMA >= 11:
             expected_protocol["layers"] = model.layer_count()
     protocol = json.loads((folder / "protocol.json").read_text()) if resume else {}
+    act1_elite_bonus = resolve_act1_elite_bonus(act1_elite_bonus, protocol)
+    saved_elite_bonus = protocol.pop("act1_elite_bonus", None)
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
     saved_lr = protocol.pop("learning_rate", None)
     saved_minibatch = protocol.pop("minibatch", DEFAULT_MINIBATCH)
@@ -711,6 +695,7 @@ def run(
                 str(int(bf16)),
                 learner_device,
                 str(warm_start_pair.resolve()) if warm_start_pair else "-",
+                str(act1_elite_bonus),
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -747,7 +732,7 @@ def run(
             w = mp.Process(
                 target=worker,
                 args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
-                      restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host),
+                      restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host, act1_elite_bonus),
             )
             w.start()
             child.close()
@@ -804,9 +789,10 @@ def run(
         effective_lr = initialization["learning_rate"]
         if (not resume or migrate or saved_lr != effective_lr or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
                 or saved_replay != metadata.get("encounter_replay", {})
-                or saved_seed_config != metadata["seed_replay"]):
+                or saved_seed_config != metadata["seed_replay"] or saved_elite_bonus != act1_elite_bonus):
             write(folder / "protocol.json",
-                  {**expected_protocol, **metadata, "learning_rate": effective_lr, "minibatch": MINIBATCH})
+                  {**expected_protocol, **metadata, "learning_rate": effective_lr, "minibatch": MINIBATCH,
+                   "act1_elite_bonus": act1_elite_bonus})
         start = time.monotonic() - initial if wall_started is None else wall_started
         diagnostics_through = int(os.getenv("PUBLIC_FULL_DIAGNOSTICS_THROUGH", "0"))
         v = resume
@@ -931,10 +917,11 @@ def run(
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["learner"]:
-        folder, resume, warm_start, lagged, bf16, device, *pair = sys.argv[2:]
+        folder, resume, warm_start, lagged, bf16, device, *options = sys.argv[2:]
         learner(Path(folder), int(resume), Path(warm_start) if warm_start != "-" else None,
-                warm_start_pair=Path(pair[0]) if pair and pair[0] != "-" else None,
-                lagged=lagged == "1", bf16=bf16 == "1", device=device)
+                warm_start_pair=Path(options[0]) if options and options[0] != "-" else None,
+                lagged=lagged == "1", bf16=bf16 == "1", device=device,
+                act1_elite_bonus=act1_elite_bonus_value(options[1]) if len(options) > 1 else 0.0)
     else:
         import argparse
 
@@ -945,11 +932,13 @@ if __name__ == "__main__":
         parser.add_argument("--act-list", choices=ACT_LISTS)
         parser.add_argument("--lr", type=positive_learning_rate, default=os.getenv("PUBLIC_LR"),
                             help="override Adam's learning rate, including on resume (env: PUBLIC_LR)")
+        parser.add_argument("--act1-elite-bonus", type=act1_elite_bonus_value,
+                            help="reward per Act 1 elite cleared in a fresh run (default: 0.0, resume: saved value)")
         add_replay_arguments(parser)
         args = parser.parse_args()
         os.environ["PUBLIC_ACT_LIST"] = act_list_mode(args.act_list)
         if args.lr is not None:
             os.environ["PUBLIC_LR"] = str(args.lr)
         run(args.folder.resolve(), Path(args.panel) if args.panel != "-" else None, args.resume,
-            replay_args=args)
+            replay_args=args, act1_elite_bonus=args.act1_elite_bonus)
 

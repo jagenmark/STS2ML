@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass
 import hashlib
+import math
 import os
 from threading import Lock
 
@@ -21,6 +22,17 @@ ACT_CLEAR_REWARD_UNITS = (2, 10)
 ACT3_FIRST_BOSS_REWARD_UNITS = 30
 HALF_SPEED_DECISIONS_PER_SECOND = 675
 GENERATION_FAULT_LIMIT = 12
+
+
+def act1_elite_bonus_value(value):
+    bonus = float(value)
+    if not math.isfinite(bonus) or bonus < 0:
+        raise ValueError("Act 1 elite bonus must be finite and nonnegative")
+    return bonus
+
+
+def resolve_act1_elite_bonus(override, protocol):
+    return act1_elite_bonus_value(protocol.get("act1_elite_bonus", 0.0) if override is None else override)
 
 
 def actor_lanes(schema):

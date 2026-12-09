@@ -119,6 +119,27 @@ class Episode:
             self.act3_boss1_paid = sum(act == 3 for act, _ in self.bosses) >= 2
             self.act3_boss1_pending = not self.act3_boss1_paid and game.act3_boss1_cleared
 
+    def observe_act1_elite(self, game, combat_floor):
+        if combat_floor is not None:
+            self.act1_elite_floor = combat_floor
+        pending = self.act1_elite_floor
+        if pending is None:
+            return False
+        act, floor, room, _, abandoned = game.progress()
+        same_floor = (act, floor) == (1, pending)
+        phase = game.phase
+        if abandoned or phase == "game_over" or not same_floor:
+            self.act1_elite_floor = None
+            return False
+        if not combat_active(game) and (
+            phase == "map_select" or (phase == "card_reward" and room == "Elite" and not game._state.get("from_event"))
+        ):
+            # The host publishes the combat reward or returns to the map after a win.
+            # Keep the pending floor across selection prompts until one of those arrives.
+            self.act1_elite_floor = None
+            return True
+        return False
+
     @property
     def replays_boss1(self):
         return (self.replay_kind == SAVE_REPLAY_KIND and self.replay_act == 3
@@ -165,6 +186,7 @@ class Episode:
     replay_kind = "encounter"  # Legacy active replay lanes are encounter restores.
     start_digest = None
     active_fight = None
+    act1_elite_floor = None
     replayed = False
     replay_candidate = None
     replay_map_save = None
@@ -175,7 +197,7 @@ class Actor:
     lanes = LANES
 
     def __init__(self, actor, work, folder, *, replay=None, replay_pool=None, seed_replay=None, seed_pool=None,
-                 save_replay_host=None):
+                 save_replay_host=None, act1_elite_bonus=0.0):
         self.i = actor
         self.work = Path(work)
         self.folder = folder
@@ -188,6 +210,7 @@ class Actor:
         self.replay_restore_seconds = [0.0] * self.lanes
         self.save_replay_failures = [Counter() for _ in range(self.lanes)]
         self.save_replay_host = save_replay_host
+        self.act1_elite_bonus = act1_elite_bonus
         self.replay = ReplayConfig.resolve() if replay is None else replay
         self.seed_replay = SeedReplayConfig.resolve() if seed_replay is None else seed_replay
         self.seed_replay.validate_mix(self.replay)
@@ -477,6 +500,13 @@ class Actor:
                         bootstrap.update(next_combat=extra["combat"], next_macro_v=extra["macro_v"])
                     captured = self.capture_encounter(j, game, ep, action) if save_enabled else None
                     was_in_combat = save_enabled and ep.replays_boss1 and combat_active(game)
+                    bonus_eligible = (self.act1_elite_bonus > 0 and ep.act == 1 and not ep.replayed
+                                      and getattr(ep, "source", ep.seed) == ep.seed)
+                    elite_floor = None
+                    if bonus_eligible and combat_active(game):
+                        act, floor, room, _, _ = game.progress()
+                        if act == 1 and room == "Elite":
+                            elite_floor = floor
                     if SCHEMA >= 12:
                         before = game._state
                         current_floor = sum(ep.floors)
@@ -523,6 +553,9 @@ class Actor:
                 if rs and not rs[-1]["cut"]:
                     rs[-1].update(bootstrap)
                 reward = float(np.dot(components, REWARD_WEIGHTS))
+                elite_clear = bonus_eligible and ep.observe_act1_elite(game, elite_floor)
+                if elite_clear:
+                    reward += self.act1_elite_bonus
                 if step_limit:
                     reward += STEP_LIMIT_PENALTY
                 origin = "encounter" if ep.replay_kind == SAVE_REPLAY_KIND else ep.replay_kind
@@ -545,6 +578,8 @@ class Actor:
                     digest=digest,
                     **extra,
                 )
+                if self.act1_elite_bonus:
+                    rec["act1_elite_clear"] = elite_clear
                 if SCHEMA >= 12:
                     rec["aux_transition"] = observe_transition(
                         before, game._state, floor=current_floor, final_floor=sum(ep.floors),
@@ -651,6 +686,7 @@ class Actor:
                     "origin",
                     "command",
                     "digest",
+                    *(("act1_elite_clear",) if self.act1_elite_bonus else ()),
                     *(("combat", "macro_v", "next_combat", "next_macro_v") if SCHEMA >= 10 else ()),
                 )
             },
