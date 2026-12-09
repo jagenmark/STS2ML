@@ -41,7 +41,9 @@
     - **Act 3:** Mostly `Mecha Knight` (`34.6 %` death, `38.7 HP`), now actively trained by `--replay-fraction 0.10 --replay-save-backed --replay-min-act 3` (`7c9dad0`).
   - **Next knobs if needed:**
     1. Lower `--replay-min-act 3 → 2` to crush `Decimillipede` (`25.6 % → ~10 %`) so Act 2 elites flip clearly `+EV`.
-    2. Optional **temporary** exploration nudge: `+0.03` to `+0.05` per **cleared** elite (Act 1–2 only, never on entry) for ~24h to break the on-policy lock on 2–3-elite Act 1 routes, then reset to `0.0` so the pure win objective is preserved.
+    2. **Temporary Act 1 elite-clear bonus** (frozen S13 `v227`–`v6878` took the elite at `2/18` sampled Act 1 forks with an immediate alternative). Start from a saved checkpoint and pay `+0.02` (one floor reward) once per defeated Act 1 elite in ordinary runs. An early relic may make the next elite worth taking.
+       - **Measure exploration** by how often actors choose the elite at eligible Act 1 forks, grouped by HP before the choice. Compare Act 1 and Act 2 clear rates across **all starts** on the same frozen eval seeds.
+       - **Escalate or remove** based on route choices. Try `+0.04` only if elite choices stay flat across several hundred comparable forks. Once elite choices rise and Act 2 clear holds up, return the bonus to `0.0` (via `+0.02` if raised) and check whether the policy keeps the routes and clear rate under the original reward.
 - **Horizon `512` & Minibatch `512` (LIVE 2026-12-08, `70dd36e`):** `12,288` decisions/gen (`48` Adam steps/gen), ~`3.0–3.4 GiB` VRAM, ~`1,600–1,660 dec/s`, paired with cross-shard uncensored aux backfill (`floors_remaining`, `clear_next_boss`, `win_run`) and AlphaDefect reward balance `(0.02, 0.05, 4.0, 0.0)` + `step_limit = -1.0`.
 - **Save-backed Act 3 boss+elite PER (LIVE 2026-12-09, `70dd36e` / `7c9dad0`):** `--replay-fraction 0.10 --replay-save-backed --replay-min-act 3` (Boss 1 continues into Boss 2 on the same host state; also captures Act 3 elites/encounters with death or `≥ 35 HP` loss).
 
