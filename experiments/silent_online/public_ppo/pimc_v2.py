@@ -4,9 +4,10 @@ import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from copy import copy, deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import partial
 import hashlib
+from itertools import count
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,9 @@ from pimc_eval import (
 
 RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
+BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
+STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
+SWITCH_NOISE_FLOOR = 0.001
 
 
 def canonical(value):
@@ -76,10 +80,16 @@ class Budget:
     elite_margin_threshold: float = 0.25
     max_roots_per_fight: int = 1
     max_roots_per_seed: int = 3
+    reserve_act3_bosses: int = 1
+    boss_per_round: bool = False
     beam_width: int = 4
-    beam_depth: int = 4
+    beam_depth: int = 0
     beam_node_cap: int = 24
     halving_schedule: tuple = ((4, 2), (2, 4))
+    close_gap: float = 0.02
+    extra_worlds: int = 4
+    min_switch_gain: float = 0.005
+    boss_extra_turns: int = 1
     rollout_turns: int = 2
     max_rollout_decisions: int = 48
     lanes: int = 4
@@ -96,25 +106,102 @@ def eligible(game, probabilities, budget):
             p1 - p2 < budget.elite_margin_threshold if room == "Elite" else True)
 
 
-def sequential_halving(candidates, schedule, salt, digest, evaluate):
+def boss_stage(act, room, episode):
+    if act == 3 and room == "Boss":
+        return "act3_boss2" if episode.act3_boss1_paid else "act3_boss1"
+    return "other"
+
+
+class RootBudget:
+    def __init__(self, budget):
+        self.budget = budget
+        self.attempts = Counter()
+        self.spent = Counter()
+        self.by_stage = {stage: dict.fromkeys(STAGE_COUNTS, 0) for stage in BOSS_STAGES}
+        reserve = budget.reserve_act3_bosses if 3 in budget.acts and "Boss" in budget.rooms else 0
+        first = min(reserve, budget.max_roots_per_seed)
+        self.reserved = dict(act3_boss1=first, act3_boss2=min(reserve, budget.max_roots_per_seed - first))
+
+    def consider(self, stage, fight, round_number):
+        self.by_stage[stage]["eligible"] += 1
+        if stage != "other" and self.budget.boss_per_round:
+            return self._allows(stage, (*fight, round_number), 1)
+        return self._allows(stage, fight, self.budget.max_roots_per_fight)
+
+    def _allows(self, stage, key, limit):
+        protected = sum(max(0, slots - self.spent[boss]) for boss, slots in self.reserved.items()
+                        if boss != stage and (stage != "act3_boss2" or boss != "act3_boss1"))
+        if self.attempts[key] < limit and sum(self.spent.values()) < self.budget.max_roots_per_seed - protected:
+            return key
+        self.by_stage[stage]["budget_blocked"] += 1
+        return None
+
+    def charge(self, stage, key):
+        self.attempts[key] += 1
+        self.spent[stage] += 1
+
+
+def paired_boss_summary(pairs):
+    stages = {stage: dict.fromkeys(STAGE_COUNTS, 0) for stage in BOSS_STAGES}
+    for pair in pairs:
+        for stage, counts in pair["boss_stages"].items():
+            for name, value in counts.items():
+                stages[stage][name] += value
+    outcomes = {}
+    for name in ("act3_boss1_clear", "win"):
+        counts = Counter((pair["baseline"][name], pair["pimc"][name]) for pair in pairs)
+        outcomes[name] = dict(both=counts[True, True], baseline_only=counts[True, False],
+                              pimc_only=counts[False, True], neither=counts[False, False])
+    return stages, outcomes
+
+
+def sequential_halving(candidates, budget, digest, evaluate, *, baseline, act3_boss=False):
+    schedule = budget.halving_schedule
     survivors = list(candidates[:schedule[0][0]])
-    scores = {candidate: [] for candidate in survivors}
-    rounds = []
+    if baseline not in survivors:
+        survivors[-1] = baseline
+    scores, rounds = {}, []
     world_index = 0
-    for stage, (_, count) in enumerate(schedule):
-        if len(survivors) == 1:
-            break
-        indices = range(world_index, world_index + count)
-        worlds = [world_seed(salt, digest, index) for index in indices]
-        jobs = [(candidate, world) for world in worlds for candidate in survivors]
-        for (candidate, _), score in zip(jobs, evaluate(jobs), strict=True):
-            scores[candidate].append(score)
-        rounds.append(dict(candidates=survivors, world_indices=list(indices)))
-        world_index += count
-        ranked = sorted(survivors, key=lambda candidate: mean(scores[candidate]), reverse=True)
-        keep = min((len(ranked) + 1) // 2, schedule[stage + 1][0]) if stage + 1 < len(schedule) else 1
-        survivors = ranked[:keep]
-    return survivors[0], {action: mean(values) for action, values in scores.items() if values}, rounds
+
+    def sample(contenders, indices, extra_turns=0):
+        actions = list(dict.fromkeys([*contenders, baseline]))
+        worlds = [world_seed(budget.experiment_salt, digest, index) for index in indices]
+        jobs = [(action, world) for world in worlds for action in actions]
+        returns = {action: [] for action in actions}
+        for (action, _), value in zip(jobs, evaluate(jobs, extra_turns), strict=True):
+            returns[action].append(value)
+        deltas = {action: [value - reference for value, reference in zip(values, returns[baseline], strict=True)]
+                  for action, values in returns.items() if action != baseline}
+        rounds.append(dict(candidates=actions, world_indices=list(indices), extra_turns=extra_turns,
+                           paired_deltas=deltas))
+        return returns
+
+    if len(survivors) == 1:
+        return baseline, {}, rounds, dict(reason="baseline_best")
+    for stage, (_, worlds) in enumerate(schedule):
+        indices = range(world_index, world_index + worlds)
+        for action, values in sample(survivors, indices).items():
+            scores.setdefault(action, []).extend(values)
+        world_index += worlds
+        ranked = sorted(survivors, key=lambda action: mean(scores[action]), reverse=True)
+        if stage + 1 < len(schedule):
+            keep = min(max(2, (len(ranked) + 1) // 2), schedule[stage + 1][0])
+            survivors = ranked[:keep]
+    finalists = ranked[:2]
+    gap = mean(scores[finalists[0]]) - mean(scores[finalists[1]])
+    if gap < budget.close_gap:
+        extra_turns = budget.boss_extra_turns if act3_boss else 0
+        if budget.extra_worlds or extra_turns:
+            extra_indices = range(world_index, world_index + budget.extra_worlds) if budget.extra_worlds else indices
+            for action, values in sample(finalists, extra_indices, extra_turns).items():
+                # Compare finalists on the same horizons as the baseline.
+                scores[action] = values if extra_turns else scores[action] + values
+    challenger = max((action for action in finalists if action != baseline), key=lambda action: mean(scores[action]))
+    gain = mean(value - reference for value, reference in zip(scores[challenger], scores[baseline], strict=True))
+    switch = gain >= max(SWITCH_NOISE_FLOOR, budget.min_switch_gain)
+    reason = "switch" if switch else "insufficient_gain" if gain > 0 else "baseline_best"
+    return (challenger if switch else baseline, {action: mean(values) for action, values in scores.items()}, rounds,
+            dict(challenger=challenger, paired_mean_gain=gain, finalist_gap=gap, reason=reason))
 
 
 class Profile:
@@ -183,6 +270,11 @@ class Root:
     path: Path
     prefix: list
     digest: str
+
+    @property
+    def stage(self):
+        context = self.observation.get("context") or {}
+        return boss_stage(context.get("act"), context.get("room_type"), self.episode)
 
     @classmethod
     def capture(cls, game, row, episode, path, prefix):
@@ -272,10 +364,12 @@ class Lane:
         ticket = self.restore(root, seed)
         stop_round = game._state["round"] + budget.rollout_turns
         total, discount = 0.0, 1.0
-        for depth in range(1, budget.max_rollout_decisions + 1):
+        resolving_final_boss = False
+        is_combat = True
+        for depth in count(1):
             game.step(ticket, candidate)
             episode.steps += 1
-            event = episode.observe(game, was_in_combat=True)
+            event = episode.observe(game, was_in_combat=is_combat)
             terminal = game.phase == "game_over"
             step_limit = not terminal and episode.steps >= MAX_EPISODE
             reward = sum(weight * count for weight, count in zip(REWARD_WEIGHTS, event, strict=True))
@@ -288,12 +382,19 @@ class Lane:
                 trace.append((candidate, public_board(game._state)))
             if terminal or step_limit:
                 return total
+            is_combat = combat_active(game)
+            context = game._state.get("context") or {}
+            # The host can offer a card reward before reporting A10 victory.
+            # A reward in this boss room also identifies the clear in Schema 11.
+            if root.stage == "act3_boss2" and not is_combat:
+                resolving_final_boss |= bool(context.get("schema12_final_boss_cleared")) or (
+                    game.phase == "card_reward" and context.get("room_type") == "Boss")
             ticket, row = self.features()
             logits, combat, macro = yield row
-            is_combat = combat_active(game)
             round_number = (game._state.get("combat_state") or game._state).get("round", 0)
-            if (not is_combat or depth == budget.max_rollout_decisions or
-                    round_number >= stop_round):
+            if not resolving_final_boss and (
+                not is_combat or depth >= budget.max_rollout_decisions or round_number >= stop_round
+            ):
                 return total + discount * (combat if is_combat else macro)
             candidate = int(logits.argmax())
 
@@ -462,16 +563,22 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
     return sorted(rank, key=lambda index: best.get(index, root_value), reverse=True)
 
 
-def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None, *, beam_report=None):
+def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None,
+           *, baseline, beam_report=None):
     started = perf_counter()
     ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
 
-    def rollout(lane, candidate, seed):
-        trace = None if traces is None else traces.setdefault((candidate, seed), [])
-        return lane.rollout(root, candidate, seed, budget, trace)
+    def evaluate(jobs, extra_turns):
+        horizon = replace(budget, rollout_turns=budget.rollout_turns + extra_turns) if extra_turns else budget
 
-    result = sequential_halving(ranked, budget.halving_schedule, budget.experiment_salt, root.digest,
-                                lambda jobs: drive(lanes, jobs, inference, executor, rollout))
+        def rollout(lane, candidate, seed):
+            trace = None if traces is None else traces.setdefault((candidate, seed), [])
+            return lane.rollout(root, candidate, seed, horizon, trace)
+
+        return drive(lanes, jobs, inference, executor, rollout)
+
+    result = sequential_halving(ranked, budget, root.digest, evaluate, baseline=baseline,
+                                act3_boss=root.stage != "other")
     profile.add("search_ms", started)
     return result
 
@@ -482,15 +589,15 @@ class Worker:
         self.profile = Profile()
         self.inference = Inference(evaluation_weights(checkpoint, "ema"), budget.batch_size, self.profile)
         self.budget, self.directory, self.priority = budget, directory, priority
-        self.serial = 0
+        self.serial = count(1)
         self.executor = ThreadPoolExecutor(max_workers=budget.lanes)
         self.lanes = []
+        self.warming = []
         self.game = None
 
     def game_open(self):
         from rollout import Rollout
-        self.serial += 1
-        game = Rollout(self.directory / str(self.serial), act_list="seeded")
+        game = Rollout(self.directory / str(next(self.serial)), act_list="seeded")
         if self.priority == "below_normal" and os.name == "nt":
             import ctypes
             get_priority = ctypes.WinDLL("kernel32", use_last_error=True).GetPriorityClass
@@ -501,12 +608,68 @@ class Worker:
                 raise RuntimeError("The evaluation host did not inherit BelowNormal priority")
         return game
 
+    def warm_lane(self):
+        # Exercise the actual load-save, replay and world-sampling paths on a
+        # deterministic probe before any measured root arrives.
+        started = perf_counter()
+        game = self.game_open()
+        lane = Lane(game, Profile())
+        try:
+            game.reset("PIMC-V2-WARMUP")
+            for _ in range(10):
+                if game.phase == "map_select":
+                    break
+                game.step(game.features(include_teacher=False)[0], 0)
+            if game.phase != "map_select":
+                raise RuntimeError("The lane warmup did not reach the starting map")
+            path = game._game.folder / "warmup.json"
+            result = game._game._request(dict(cmd="pimc_v2_checkpoint", path=str(path)))
+            if not result.get("success"):
+                raise RuntimeError("The lane warmup could not save the starting map")
+            prefix_start = len(game._game.history)
+            game.step(game.features(include_teacher=False)[0], 0)
+            if game.phase != "combat_play":
+                raise RuntimeError("The lane warmup did not enter the starting combat")
+            _, row = lane.features()
+            root = Root.capture(game, row, None, path, game._game.history[prefix_start:])
+            game.step(lane.restore(root, seed=0), 0)
+        except BaseException:
+            game.close()
+            raise
+        lane.cached_root = None
+        lane.profile = self.profile
+        return lane, (perf_counter() - started) * 1000
+
+    def start_lanes(self):
+        if not self.lanes and not self.warming:
+            self.warming = [self.executor.submit(self.warm_lane) for _ in range(self.budget.lanes)]
+
     def search_lanes(self):
-        while len(self.lanes) < self.budget.lanes:
-            self.lanes.append(Lane(self.game_open(), self.profile))
+        if not self.lanes:
+            self.start_lanes()
+            started = perf_counter()
+            wait(self.warming)
+            self.profile.add("lane_wait_ms", started)
+            futures, self.warming = self.warming, []
+            try:
+                for future in futures:
+                    if future.exception() is None:
+                        lane, elapsed = future.result()
+                        self.lanes.append(lane)
+                        self.profile.samples["lane_warmup_ms"].append(elapsed)
+                for future in futures:
+                    future.result()
+            except BaseException:
+                self.close_lanes()
+                raise
         return self.lanes
 
     def close_lanes(self):
+        wait(self.warming)
+        for future in self.warming:
+            if future.exception() is None:
+                self.lanes.append(future.result()[0])
+        self.warming.clear()
         for lane in self.lanes:
             lane.game.close()
         self.lanes.clear()
@@ -528,7 +691,8 @@ class Worker:
         episode = Episode(seed, np.random.default_rng(np.random.SeedSequence([21129, 2, index])))
         game.reset(seed)
         episode.observe(game)
-        attempts, skipped, roots = Counter(), Counter(), []
+        limits = RootBudget(budget)
+        skipped, roots = Counter(), []
         checkpoint = self.directory / "pre-room.json"
         prefix_start, switched = None, False
         for _ in range(MAX_EPISODE):
@@ -545,12 +709,13 @@ class Worker:
                     check_pair_prefix(seed, episode.steps, entry, match)
             choice = baseline
             act, floor, room, *_ = game.progress()
-            if match is not None and sum(attempts.values()) < budget.max_roots_per_seed:
+            if match is not None:
                 if game.phase == "map_select":
                     prefix_start = None
                     # The prior act's last map node may enter the next act
                     # directly. Saving these maps also supports that room.
-                    if act in budget.acts or act + 1 in budget.acts:
+                    if (sum(limits.spent.values()) < budget.max_roots_per_seed and
+                            (act in budget.acts or act + 1 in budget.acts)):
                         result = game._game._request({"cmd": "pimc_v2_checkpoint", "path": str(checkpoint)})
                         if result.get("success"):
                             prefix_start = len(game._game.history)
@@ -558,26 +723,33 @@ class Worker:
                             skipped["save_unavailable"] += 1
                 if eligible(game, probabilities, budget):
                     fight = act, floor, room
+                    stage = boss_stage(act, room, episode)
+                    round_number = game._state["round"]
+                    key = limits.consider(stage, fight, round_number)
                     support = game._state.get("act1_search_support", {})
-                    if prefix_start is None:
+                    if key is None:
+                        pass  # The eligible decision was counted as budget-blocked.
+                    elif prefix_start is None:
                         skipped["no_map_checkpoint"] += 1
                     elif support.get("draw_knowledge_risks"):
                         skipped["remembered_draw_order"] += 1
-                    elif attempts[fight] < budget.max_roots_per_fight:
-                        attempts[fight] += 1
+                    else:
+                        limits.charge(stage, key)
                         public_draw_count(game._public_input)
                         root = Root.capture(game, row, episode, checkpoint, game._game.history[prefix_start:])
                         beam = {}
                         try:
-                            choice, scores, rounds = search(root, probabilities, combat, budget,
-                                                            self.search_lanes(), self.inference,
-                                                            self.executor, self.profile, beam_report=beam)
+                            choice, scores, rounds, gate = search(
+                                root, probabilities, combat, budget, self.search_lanes(), self.inference,
+                                self.executor, self.profile, baseline=baseline, beam_report=beam)
                         except (native.NativeError, TimeoutError, json.JSONDecodeError) as error:
                             skipped[f"clone:{error}"] += 1
                             self.close_lanes()
                         else:
+                            limits.by_stage[stage]["searched"] += 1
                             roots.append(dict(step=episode.steps, digest=root.digest, fight=fight, baseline=baseline,
-                                              choice=choice, scores=scores, rounds=rounds, beam=beam))
+                                              round=round_number, boss_stage=stage, choice=choice, scores=scores,
+                                              rounds=rounds, switch_gate=gate, beam=beam))
             switched |= choice != baseline
             was_in_combat = combat_active(game)
             game.step(ticket, choice)
@@ -594,23 +766,28 @@ class Worker:
                 receipt.update(reached_a2_boss=any(a == 2 for a, _ in episode.bosses),
                                reached_a3_boss=any(a == 3 for a, _ in episode.bosses),
                                act3_boss1_clear=episode.act3_boss1_paid)
-                return receipt, roots, dict(skipped)
+                return receipt, roots, dict(skipped), limits.by_stage
         raise RuntimeError(f"{seed}: exceeded {MAX_EPISODE} decisions")
 
     def pair(self, index):
         from rollout import native
-        self.profile.samples.clear()
         started = perf_counter()
         retry_errors = []
         for attempt in range(3):
+            self.profile.samples.clear()
+            attempt_started = perf_counter()
+            if self.budget.max_roots_per_seed and (self.budget.max_roots_per_fight or self.budget.boss_per_round):
+                self.start_lanes()
             if self.game is None:
                 self.game = self.game_open()
             prefix = []
             try:
-                baseline, _, _ = self.episode(index, record=prefix)
-                pimc, roots, skipped = self.episode(index, match=prefix)
+                baseline, _, _, _ = self.episode(index, record=prefix)
+                pimc, roots, skipped, stages = self.episode(index, match=prefix)
+                finished = perf_counter()
                 return (dict(baseline=baseline, pimc=pimc, roots=roots, skipped=skipped, retries=attempt,
-                             retry_errors=retry_errors, seconds=perf_counter() - started),
+                             boss_stages=stages, retry_errors=retry_errors, seconds=finished - started,
+                             attempt_seconds=finished - attempt_started, retry_seconds=attempt_started - started),
                         dict(self.profile.samples))
             except (native.NativeError, TimeoutError, json.JSONDecodeError, PairDiverged) as error:
                 self.game.close()
@@ -661,11 +838,15 @@ def main(argv=None):
     parser.add_argument("--rooms", nargs="+", choices=("Boss", "Elite", "Monster"), default=defaults.rooms)
     parser.add_argument("--halving-schedule", type=parse_schedule, default=defaults.halving_schedule)
     parser.add_argument("--experiment-salt", default=defaults.experiment_salt)
-    for name in ("boss_p1_threshold", "elite_margin_threshold"):
+    for name in ("boss_p1_threshold", "elite_margin_threshold", "close_gap", "min_switch_gain"):
         parser.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(defaults, name))
     for name in ("max_roots_per_fight", "max_roots_per_seed", "beam_width", "beam_depth", "beam_node_cap",
-                 "rollout_turns", "max_rollout_decisions", "lanes", "batch_size"):
+                 "rollout_turns", "max_rollout_decisions", "lanes", "batch_size", "extra_worlds", "boss_extra_turns"):
         parser.add_argument("--" + name.replace("_", "-"), type=int, default=getattr(defaults, name))
+    parser.add_argument("--reserve-act3-bosses", type=int, nargs="?", const=1, default=defaults.reserve_act3_bosses,
+                        help="Reserve this many slots per Act 3 boss within the seed cap (0 disables)")
+    parser.add_argument("--boss-per-round", action="store_true", default=defaults.boss_per_round,
+                        help="Allow one root per round for Act 3 bosses within the seed cap")
     args = parser.parse_args(argv)
     budget = Budget(**{key: getattr(args, key) for key in asdict(defaults)})
     if not 0 <= args.seed_start < args.seed_start + args.seeds <= 192:
@@ -673,10 +854,13 @@ def main(argv=None):
     if min(args.workers, budget.lanes, budget.batch_size, budget.beam_width,
            budget.rollout_turns, budget.max_rollout_decisions) < 1:
         parser.error("Worker, lane, batch, width and rollout limits must be positive")
-    if min(budget.max_roots_per_fight, budget.max_roots_per_seed, budget.beam_depth, budget.beam_node_cap) < 0:
+    if min(budget.max_roots_per_fight, budget.max_roots_per_seed, budget.beam_depth, budget.beam_node_cap,
+           budget.reserve_act3_bosses, budget.extra_worlds, budget.boss_extra_turns) < 0:
         parser.error("Search limits must be nonnegative")
     if any(not 0 <= value <= 1 for value in (budget.boss_p1_threshold, budget.elite_margin_threshold)):
         parser.error("Trigger thresholds must be within [0, 1]")
+    if any(not 0 <= value < float("inf") for value in (budget.close_gap, budget.min_switch_gain)):
+        parser.error("Close gap and minimum switch gain must be finite and nonnegative")
     checkpoint = args.checkpoint.resolve(strict=True)
     schema, dll = configure_runtime(checkpoint, args.runtime, args.actor_dll, args.priority)
     from settings import runtime_host
@@ -702,10 +886,15 @@ def main(argv=None):
     pimc = [pair["pimc"] for pair in results]
     roots = [root for pair in results for root in pair["roots"]]
     worker_seconds = sum(pair["seconds"] for pair in results)
-    profile.samples["pair_ms"].extend(pair["seconds"] * 1000 for pair in results)
+    profile.samples["pair_ms"].extend(pair["attempt_seconds"] * 1000 for pair in results)
     skipped = Counter()
     for pair in results:
         skipped.update(pair["skipped"])
+        if pair["retries"]:
+            profile.samples["retry_ms"].append(pair["retry_seconds"] * 1000)
+    stages, outcomes = paired_boss_summary(results)
+    switches = sum(root["choice"] != root["baseline"] for root in roots)
+    retries = sum(pair["retries"] for pair in results)
     beam_blockers = Counter(root["beam"]["blocker"] for root in roots if not root["beam"]["root_edges"])
     summary = dict(schema=schema, checkpoint=checkpoint.name,
                    checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
@@ -715,8 +904,10 @@ def main(argv=None):
                    wall_seconds=wall, worker_seconds=worker_seconds,
                    estimate_192_seconds=worker_seconds * 192 / (len(results) * args.workers),
                    profile=profile.summary(), baseline=metrics(baseline), pimc=metrics(pimc),
-                   paired_progress=paired_progress(baseline, pimc), pair_retries=sum(r["retries"] for r in results),
-                   roots=len(roots), switches=sum(root["choice"] != root["baseline"] for root in roots),
+                   paired_progress=paired_progress(baseline, pimc), pair_retries=retries,
+                   boss_stages=stages, paired_boss_outcomes=outcomes,
+                   roots=len(roots), switches=switches, fallbacks=len(roots) - switches,
+                   errors=retries + sum(count for key, count in skipped.items() if key.startswith("clone:")),
                    beam_roots=sum(bool(root["beam"]["root_edges"]) for root in roots),
                    beam_root_edges=sum(root["beam"]["root_edges"] for root in roots),
                    beam_expanded_edges=sum(root["beam"]["expanded_edges"] for root in roots),

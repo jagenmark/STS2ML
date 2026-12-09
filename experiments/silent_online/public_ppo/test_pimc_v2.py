@@ -10,27 +10,88 @@ from types import SimpleNamespace
 import pytest
 
 from pimc_v2 import (
-    Budget, CHECKPOINT, GAMMA, Inference, Lane, RUNTIME, Root, Worker, configure_runtime, drive,
-    eligible, install, resume, rule_transition, search, sequential_halving, world_seed,
+    Budget, CHECKPOINT, GAMMA, Inference, Lane, Profile, RUNTIME, Root, RootBudget, Worker, boss_stage,
+    configure_runtime, drive, eligible, install, paired_boss_summary, resume, rule_transition, search,
+    sequential_halving, world_seed,
 )
 
 
 def test_common_worlds_are_fresh_after_each_elimination():
     calls = []
 
-    def evaluate(jobs):
+    def evaluate(jobs, extra_turns):
+        assert extra_turns == 0
         calls.append(jobs)
         return [candidate * 10 + seed % 9 for candidate, seed in jobs]
 
-    winner, scores, rounds = sequential_halving([1, 2, 3, 4], ((4, 2), (2, 4)), "salt", "root", evaluate)
+    budget = Budget(experiment_salt="salt")
+    winner, scores, rounds, gate = sequential_halving([1, 2, 3, 4, 5], budget, "root", evaluate, baseline=1)
     assert winner == 4
-    assert rounds == [dict(candidates=[1, 2, 3, 4], world_indices=[0, 1]),
-                      dict(candidates=[4, 3], world_indices=[2, 3, 4, 5])]
+    assert [stage["candidates"] for stage in rounds] == [[1, 2, 3, 4], [4, 3, 1]]
+    assert [stage["world_indices"] for stage in rounds] == [[0, 1], [2, 3, 4, 5]]
+    assert rounds[-1]["paired_deltas"] == {4: [30] * 4, 3: [20] * 4}
+    assert gate["paired_mean_gain"] == 30
     for jobs, stage in zip(calls, rounds, strict=True):
         assert jobs == [(candidate, world_seed("salt", "root", index))
                         for index in stage["world_indices"] for candidate in stage["candidates"]]
     assert scores[4] > scores[3] > scores[2] > scores[1]
     assert world_seed("other", "root", 0) != world_seed("salt", "root", 0)
+
+
+@pytest.mark.parametrize("act3_boss", [False, True])
+def test_close_finalists_include_the_sampled_baseline_and_reject_noise(act3_boss):
+    def evaluate(jobs, extra_turns):
+        return [float(seed % 9) + (0.0005 if action == 1 else 0) for action, seed in jobs]
+
+    budget = Budget(halving_schedule=((2, 2),))
+    winner, _, rounds, gate = sequential_halving([1, 2, 3], budget, "root", evaluate,
+                                                baseline=3, act3_boss=act3_boss)
+    assert winner == 3
+    assert [stage["candidates"] for stage in rounds] == [[1, 3], [1, 3]]
+    assert rounds[-1]["world_indices"] == [2, 3, 4, 5]
+    assert rounds[-1]["extra_turns"] == int(act3_boss)
+    assert rounds[-1]["paired_deltas"][1] == pytest.approx([0.0005] * 4)
+    assert gate["paired_mean_gain"] == pytest.approx(0.0005)
+    assert gate["reason"] == "insufficient_gain"
+
+
+def test_act3_boss_slots_are_protected_and_reported():
+    limits = RootBudget(Budget(boss_per_round=True))
+
+    def attempt(stage, fight, round_number):
+        key = limits.consider(stage, fight, round_number)
+        if key is None:
+            return False
+        limits.charge(stage, key)
+        limits.by_stage[stage]["searched"] += 1
+        return True
+
+    assert attempt("other", (2, 1, "Elite"), 1)
+    assert not attempt("other", (2, 2, "Elite"), 1)
+    episode = SimpleNamespace(act3_boss1_paid=False)
+    first = boss_stage(3, "Boss", episode)
+    assert first == "act3_boss1"
+    assert attempt(first, (3, 14, "Boss"), 1)
+    assert not attempt(first, (3, 14, "Boss"), 2)
+    episode.act3_boss1_paid = True
+    second = boss_stage(3, "Boss", episode)
+    assert second == "act3_boss2"
+    assert attempt(second, (3, 15, "Boss"), 1)
+    assert not attempt(second, (3, 15, "Boss"), 2)
+
+    pure_boss = RootBudget(Budget(acts=(3,), rooms=("Boss",), boss_per_round=True))
+    fight = (3, 14, "Boss")
+    pure_boss.charge(first, pure_boss.consider(first, fight, 1))
+    assert pure_boss.consider(first, fight, 1) is None
+    assert pure_boss.consider(first, fight, 2)
+    assert pure_boss.consider(second, (3, 15, "Boss"), 1)
+
+    pairs = [dict(baseline=dict(act3_boss1_clear=True, win=False), pimc=dict(act3_boss1_clear=True, win=True),
+                  boss_stages=limits.by_stage)]
+    stages, outcomes = paired_boss_summary(pairs)
+    assert stages == {stage: dict(eligible=2, searched=1, budget_blocked=1) for stage in (first, second, "other")}
+    assert outcomes == dict(act3_boss1_clear=dict(both=1, baseline_only=0, pimc_only=0, neither=0),
+                            win=dict(both=0, baseline_only=0, pimc_only=1, neither=0))
 
 
 def test_triggers_use_room_specific_thresholds():
@@ -72,6 +133,8 @@ def test_schema13_paired_native_search(tmp_path):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["schema"] == 13
     assert report["roots"] == report["profile"]["search_ms"]["count"] == 1
+    assert report["boss_stages"]["other"]["searched"] == 1
+    assert report["beam_roots"] == report["errors"] == 0
     assert 1 < report["profile"]["batch_size"]["mean"] <= 4
     assert report["pair_retries"] == 0 and not report["skipped"]
     pair, = report["pairs"]
@@ -140,13 +203,72 @@ def test_rollout_transition_credit_and_step_limit(cpu_runtime, phase, steps_befo
 
     game.step = step
     lane = SimpleNamespace(game=game, restore=lambda root, seed: None, features=lambda: (None, "leaf"))
-    rollout = Lane.rollout(lane, SimpleNamespace(episode=episode), 0, 0, Budget())
+    rollout = Lane.rollout(lane, SimpleNamespace(episode=episode, stage="act3_boss1"), 0, 0, Budget())
     done, value = resume(rollout, None)
     if steps_before_limit == 2:
         assert (done, value) == (False, "leaf")
         done, value = resume(rollout, (None, 42, 0.6))
     assert done and value == pytest.approx(expected)
     assert episode.steps == MAX_EPISODE - steps_before_limit
+
+
+def test_boss_two_rolls_through_rewards_to_verified_win(cpu_runtime):
+    import numpy as np
+    from ppo_actor import Episode
+
+    episode = Episode("boss-two", None)
+    episode.act, episode.floors[2] = 3, 15
+    episode.bosses = {(3, 14), (3, 15)}
+    episode.act3_boss1_paid = True
+    game = SimpleNamespace(phase="combat_play", _state={"round": 1}, act3_boss1_cleared=False)
+    context = dict(room_type="Boss", schema12_final_boss_cleared=True)
+    transitions = iter([
+        ("card_reward", {"context": context}, False),
+        ("card_select", {"context": {}}, False),
+        ("game_over", {"context": context}, True),
+    ])
+    actions = []
+
+    def step(ticket, candidate):
+        actions.append(candidate)
+        game.phase, game._state, victory = next(transitions)
+        game.progress = lambda: (3, 15, "Boss", victory, False)
+
+    game.step = step
+    lane = SimpleNamespace(game=game, restore=lambda root, seed: None, features=lambda: (None, game.phase))
+    budget = Budget(max_rollout_decisions=1)
+    rollout = Lane.rollout(lane, SimpleNamespace(episode=episode, stage="act3_boss2"), 0, 0, budget)
+    greedy = (np.array([0., 1.]), -99., -99.)
+    assert resume(rollout, None) == (False, "card_reward")
+    assert resume(rollout, greedy) == (False, "card_select")
+    assert resume(rollout, greedy) == (True, pytest.approx(GAMMA ** 2 * 4))
+    assert actions == [0, 1, 1]
+    assert not episode.won and episode.steps == 0
+
+
+def test_retry_profiles_only_the_final_attempt(cpu_runtime):
+    from rollout import native
+
+    worker = Worker.__new__(Worker)
+    worker.profile = Profile()
+    worker.budget = Budget(max_roots_per_seed=0)
+    worker.game = worker.game_open = lambda: SimpleNamespace(close=lambda: None)
+    worker.game = worker.game_open()
+    counts = iter([8, 3])
+
+    def episode(index, *, record=None, match=None):
+        if match is not None:
+            duration = next(counts)
+            worker.profile.samples["search_ms"].append(duration)
+            if duration == 8:
+                raise native.NativeError("retry")
+        return {}, [], {}, {}
+
+    worker.episode = episode
+    result, samples = worker.pair(0)
+    assert result["retries"] == 1
+    assert result["seconds"] == pytest.approx(result["retry_seconds"] + result["attempt_seconds"])
+    assert samples == {"search_ms": [3]}
 
 
 def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEETLE_WEAK",
@@ -288,8 +410,9 @@ def test_no_hidden_information_in_trajectories_scores_or_root_choice(cpu_runtime
         probabilities[first] = probabilities.max() + 1
         actual, changed = {}, {}
         assert search(root, probabilities, combat, budget, lanes, inference, work.executor,
-                      work.profile, actual) == search(changed_root, probabilities, combat, budget, lanes, inference,
-                                                       work.executor, work.profile, changed)
+                      work.profile, actual, baseline=first) == search(
+                          changed_root, probabilities, combat, budget, lanes, inference,
+                          work.executor, work.profile, changed, baseline=first)
         assert actual == changed and actual
         jobs = [(candidate, world_seed("acceptance", root.digest, i)) for i, candidate in
                 enumerate([first, potion, end_turn, potion])]
@@ -359,7 +482,7 @@ def test_actual_beam_proof_and_sensitive_effects(cpu_runtime):
         logits, combat, _ = inference.run([root.row])[0]
         hits = len(work.profile.samples["beam_cache_hits"])
         report = {}
-        rank = beam_search(root, distribution(logits), combat, work.budget, lanes, inference,
+        rank = beam_search(root, distribution(logits), combat, replace(work.budget, beam_depth=4), lanes, inference,
                            work.executor, work.profile, report)
         assert sorted(rank) == list(range(len(root.actions)))
         assert sum(work.profile.samples["beam_cache_hits"][hits:]) > 0
@@ -395,3 +518,35 @@ def test_actual_beam_proof_and_sensitive_effects(cpu_runtime):
     finally:
         work.game.close()
         work.game = None
+
+
+def test_schema13_dll_cache_follows_backend_and_path(tmp_path, monkeypatch):
+    import schema13_native as native
+
+    paths = [tmp_path / filename for filename in ("first.dll", "second.dll")]
+
+    def fake_dll():
+        return SimpleNamespace(schema13_abi_version=lambda: 0x000D0001, schema13_deck_roles=lambda: None,
+                               schema13_pool_roles=lambda: None, schema13_max_batch=lambda: 4,
+                               schema13_pack_weights=lambda: None, schema13_value_bins=lambda: native.VALUE_BINS,
+                               schema13_value_max=lambda: native.VALUE_MAX)
+
+    handles = {path: fake_dll() for path in paths}
+    calls = []
+
+    def open_library(schema, path):
+        assert schema == 13
+        calls.append(path)
+        return handles[path]
+
+    monkeypatch.setattr(native, "open_library", open_library)
+    monkeypatch.setenv("PUBLIC_SCHEMA13_DLL", str(paths[0]))
+    monkeypatch.setenv("PUBLIC_SCHEMA13_INFERENCE", "numpy")
+    assert native.library() is None
+    monkeypatch.setenv("PUBLIC_SCHEMA13_INFERENCE", "native")
+    assert native.library() is native.library() is handles[paths[0]]
+    monkeypatch.setenv("PUBLIC_SCHEMA13_DLL", str(paths[1]))
+    assert native.library() is handles[paths[1]]
+    monkeypatch.setenv("PUBLIC_SCHEMA13_INFERENCE", "numpy")
+    assert native.library() is None
+    assert calls == paths

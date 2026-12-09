@@ -17,7 +17,6 @@ DLL = REPO / "artifacts/public-ppo-schema13-fp32/schema13_actor.dll"
 _local = local()
 
 
-@lru_cache(maxsize=1)
 def library(runtime=None):
     mode = os.getenv("PUBLIC_SCHEMA13_INFERENCE", "auto")
     if mode == "numpy":
@@ -29,6 +28,11 @@ def library(runtime=None):
     candidates = [Path(override)] if override else [DLL]
     if not override and runtime:
         candidates.insert(0, Path(runtime) / DLL.name)
+    return _library(mode, tuple(path.resolve() for path in candidates))
+
+
+@lru_cache(maxsize=1)
+def _library(mode, candidates):
     errors = []
     for path in candidates:
         try:
