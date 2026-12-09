@@ -1,5 +1,7 @@
 # PIMC v2 — Arkitektur- & Implementationsspec (Astra Max, 2026-12-08)
 
+Den körbara offlinepiloten för Schema 13 använder den utvärderade Act 3-budgeten och tränar enbart stridspolicyn. [Körinstruktioner och målformat](pimc_expert_iteration.md)
+
 > **Status:** Godkänd designspec för framtida CPU-implementation (Fas 1 MVP → Fas 2 ExIt) ovanpå `parity4` och Schema 12 (`schema12_actor.dll`).
 
 ## 1. Sökning och lövvärde

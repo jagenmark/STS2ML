@@ -680,15 +680,19 @@ class Worker:
         if self.game is not None:
             self.game.close()
 
-    def episode(self, index, *, record=None, match=None):
+    def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None):
         import numpy as np
         from ppo_actor import MAX_EPISODE, Episode, combat_active, distribution
         from rollout import native
 
         budget = self.budget
         game = self.game
-        seed = f"TIME1129_EVAL_{index:07d}"
-        episode = Episode(seed, np.random.default_rng(np.random.SeedSequence([21129, 2, index])))
+        if (collection_seed is None) != (on_root is None):
+            raise ValueError("Offline collection requires a seed and root sink together")
+        seed = collection_seed or f"TIME1129_EVAL_{index:07d}"
+        entropy = ([21129, 2, index] if collection_seed is None
+                   else world_seed("offline-episode-policy", collection_seed, index))
+        episode = Episode(seed, np.random.default_rng(np.random.SeedSequence(entropy)))
         game.reset(seed)
         episode.observe(game)
         limits = RootBudget(budget)
@@ -698,7 +702,7 @@ class Worker:
         for _ in range(MAX_EPISODE):
             ticket, row = game.features(include_teacher=False)
             # Keep the paired-policy work in the worker's same packed workspace.
-            logits, combat, _ = self.inference.run([row], profile=False)[0]
+            logits, combat, macro = self.inference.run([row], profile=False)[0]
             probabilities = distribution(logits)
             baseline = int(episode.rng.choice(len(probabilities), p=probabilities))
             if record is not None or (match is not None and not switched):
@@ -709,7 +713,7 @@ class Worker:
                     check_pair_prefix(seed, episode.steps, entry, match)
             choice = baseline
             act, floor, room, *_ = game.progress()
-            if match is not None:
+            if match is not None or on_root is not None:
                 if game.phase == "map_select":
                     prefix_start = None
                     # The prior act's last map node may enter the next act
@@ -747,9 +751,12 @@ class Worker:
                             self.close_lanes()
                         else:
                             limits.by_stage[stage]["searched"] += 1
-                            roots.append(dict(step=episode.steps, digest=root.digest, fight=fight, baseline=baseline,
-                                              round=round_number, boss_stage=stage, choice=choice, scores=scores,
-                                              rounds=rounds, switch_gate=gate, beam=beam))
+                            evidence = dict(step=episode.steps, digest=root.digest, fight=fight, baseline=baseline,
+                                            round=round_number, boss_stage=stage, choice=choice, scores=scores,
+                                            rounds=rounds, switch_gate=gate, beam=beam)
+                            roots.append(evidence)
+                            if on_root is not None:
+                                on_root(root, evidence, probabilities, combat, macro)
             switched |= choice != baseline
             was_in_combat = combat_active(game)
             game.step(ticket, choice)
