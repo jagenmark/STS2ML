@@ -1,0 +1,19 @@
+{
+  "match_field": "id",
+  "blocked_card_ids": [
+    "CARD.ACCELERANT",
+    "CARD.BOUNCING_FLASK",
+    "CARD.BUBBLE_BUBBLE",
+    "CARD.CORROSIVE_WAVE",
+    "CARD.DEADLY_POISON",
+    "CARD.HAZE",
+    "CARD.OUTBREAK",
+    "CARD.POISONED_STAB",
+    "CARD.SNAKEBITE"
+  ],
+  "explicitly_allowed_card_ids": [
+    "CARD.ENVENOM",
+    "CARD.MIRAGE",
+    "CARD.NOXIOUS_FUMES"
+  ]
+}
