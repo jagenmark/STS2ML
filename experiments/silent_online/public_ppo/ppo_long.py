@@ -353,6 +353,8 @@ def supervise_training(args):
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
                PUBLIC_GENERATIONS=str(args.generations), PUBLIC_EVAL_SEEDS="0", PYTHONUTF8="1",
                PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads), PUBLIC_ACT_LIST=act_list)
+    if "poison_card_mask" in protocol:
+        env.setdefault("PUBLIC_POISON_MASK", protocol["poison_card_mask"]["mode"])
     if args.lr is not None:
         env["PUBLIC_LR"] = str(args.lr)
     env.update(replay.environment(), **seed_replay.environment())

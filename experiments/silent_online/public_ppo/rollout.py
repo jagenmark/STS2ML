@@ -239,6 +239,8 @@ def restore_game(game, saved):
 
 
 class Rollout:
+    poison_mask = False
+    poison_filtered = 0
     save_replay_origin = None
 
     def __init__(self, path, reference=False, host_path=host, *, act_list=None, process_host=None):
@@ -284,6 +286,11 @@ class Rollout:
             legal = [
                 a for a in legal if self.macro.purchases.corrected_view(self._state, a) is None
             ]
+        if self.poison_mask and self.phase in ("card_reward", "shop"):
+            from poison_mask import filter_acquisitions
+            filtered = filter_acquisitions(self._state, legal)
+            self._poison_removed = len(legal) - len(filtered)
+            legal = filtered
         view = dict(self._state)
         if self.phase == "map_select":
             if numeric.SCHEMA >= 10:
@@ -334,6 +341,8 @@ class Rollout:
         if not 0 <= index < len(self._pending[1]):
             raise ValueError("Invalid candidate")
         action = self._pending[1][index]
+        if self.poison_mask and self.phase in ("card_reward", "shop"):
+            self.poison_filtered += self._poison_removed
         self._pending = None
         if isinstance(action, SubsetStep):
             if action.kind == "include_card":

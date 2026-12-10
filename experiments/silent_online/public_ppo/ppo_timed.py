@@ -134,6 +134,8 @@ class TimedActor(Actor):
             )
         )
         ep = Episode(seed, rng)
+        if getattr(self.games[j], "poison_mask", False):
+            self.games[j].poison_mask = False
         if practice:
             item = self.panel[(index // 24 * 6 + lane // 4) % len(self.panel)]
             replay_public(self.games[j], item["fork"])
@@ -144,11 +146,20 @@ class TimedActor(Actor):
             ep.source = seed
             self.reset_game(j, ep, split, fresh=fresh)
         ep.start_floor = ep.floors[0]
+        mode = os.getenv("PUBLIC_POISON_MASK")
+        if mode:
+            from poison_mask import assigned
+            game = self.games[j]
+            game.poison_mask = assigned(mode, split, seed, not (ep.replayed or practice))
+            game.poison_filtered = 0
 
     def finish(self, j, status):
         ep = self.episodes[j]
         r = super().finish(j, status)
         r.update(source=ep.source, start_floor=ep.start_floor)
+        if os.getenv("PUBLIC_POISON_MASK"):
+            game = self.games[j]
+            r.update(poison_mask=game.poison_mask, poison_filtered=game.poison_filtered)
         return r
 
     def snapshot(self):
@@ -158,6 +169,8 @@ class TimedActor(Actor):
                 lanes.append(None)
                 continue
             data = {**vars(ep), "bosses": list(ep.bosses), "rng": ep.rng.bit_generator.state}
+            if os.getenv("PUBLIC_POISON_MASK"):
+                data.update(poison_mask=self.games[j].poison_mask, poison_filtered=self.games[j].poison_filtered)
             if "replay_candidate" in data:
                 data["replay_candidate"] = materialize_encounter(data["replay_candidate"])
             lanes.append(
@@ -254,6 +267,9 @@ class TimedActor(Actor):
                 ep.__dict__.update(d)
                 ep.bosses = set(map(tuple, ep.bosses))
                 ep.restore_boss_credit(d, game)
+                if os.getenv("PUBLIC_POISON_MASK"):
+                    game.poison_mask = d.get("poison_mask", False)
+                    game.poison_filtered = d.get("poison_filtered", 0)
                 self.episodes[j] = ep
                 if SCHEMA >= 12:
                     self.aux_backfill[j].restore(ep.seed, lane.get("aux_backfill", []))
@@ -619,6 +635,15 @@ def run(
     act1_elite_bonus = resolve_act1_elite_bonus(act1_elite_bonus, protocol)
     saved_elite_bonus = protocol.pop("act1_elite_bonus", None)
     saved = json.loads((folder / f"boundary-{resume}.json").read_text()) if resume else None
+    saved_mask = protocol.pop("poison_card_mask", None)
+    mask_mode = os.getenv("PUBLIC_POISON_MASK")
+    mask_config = None
+    if mask_mode:
+        if mask_mode != "half":
+            raise ValueError("Training supports the half-episode poison mask only")
+        mask_config = dict(mode=mask_mode, sha256=sha(Path(__file__).with_name("poison_card_mask_v114.json")))
+    if saved_mask and mask_config != saved_mask:
+        raise ValueError("Poison acquisition constraint differs from the training checkpoint")
     saved_lr = protocol.pop("learning_rate", None)
     saved_minibatch = protocol.pop("minibatch", DEFAULT_MINIBATCH)
     saved_horizon = protocol.get("horizon")
@@ -628,6 +653,8 @@ def run(
     seed_replay = SeedReplayConfig.resolve(replay_args, (saved or {}).get("seed_replay", saved_seed_config))
     seed_replay.validate_mix(replay)
     metadata = {**replay.metadata(), **seed_replay.metadata()}
+    if mask_config:
+        metadata["poison_card_mask"] = mask_config
     if not resume:
         if warm_start_pair:
             with np.load(warm_start_pair, allow_pickle=False) as archive:
@@ -788,7 +815,7 @@ def run(
             request("snapshot")
         effective_lr = initialization["learning_rate"]
         if (not resume or migrate or saved_lr != effective_lr or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
-                or saved_replay != metadata.get("encounter_replay", {})
+                or saved_mask != mask_config or saved_replay != metadata.get("encounter_replay", {})
                 or saved_seed_config != metadata["seed_replay"] or saved_elite_bonus != act1_elite_bonus):
             write(folder / "protocol.json",
                   {**expected_protocol, **metadata, "learning_rate": effective_lr, "minibatch": MINIBATCH,
