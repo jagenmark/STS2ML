@@ -5,6 +5,7 @@
 ## Active Main Run
 
 - **Git branch:** `main`
+- **Temporary elite-bonus A/B from v10941:** While `artifacts/elite-bonus-ab-v10941/gpu-reserved.json` exists, the remainder of the +0.02 control runs at full speed in the main folder to v11197. The isolated 0.00 arm then runs at full speed from v10941 to the same target. Both use `--available-gib 3`. After the paired evaluation the supervisor resumes the regular +0.02 main run with `--half-speed`.
 - **Training directory:** `artifacts/public-ppo-schema13-v114-main` (supervised by `experiments/silent_online/public_ppo/ppo_long.py` → `ppo_timed.py` → `ppo_actor.py` + `ppo_learner.py`)
 - **Active C# headless runtime:** `artifacts/public-ppo-schema11-v114-parity4-staging` (`Release` / `FullOpts` with `DOTNET_TieredCompilation=0`, `v0.114.0`, parity4 host using the shared Schema 12/13 observation format)
 - **Active native CPU actor DLL:** `artifacts/public-ppo-schema13-fp32/schema13_actor.dll` (`PUBLIC_SCHEMA13_INFERENCE=native`, `PUBLIC_SCHEMA13_DLL` set to the absolute DLL path)
