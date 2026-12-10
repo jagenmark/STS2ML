@@ -15,8 +15,9 @@ import torch
 from service import weights
 from numeric import chunk_layout, positions, unpack, SCHEMA
 from pipeline_state import DEFAULT_MINIBATCH, HORIZON, LANES, MINIBATCH, REWARD_WEIGHTS, STEP_LIMIT_PENALTY, actor_lanes
+from settings import DEFAULT_GAMMA, discount_factor
 
-GAMMA = 0.995
+GAMMA = discount_factor(os.getenv("PUBLIC_GAMMA", DEFAULT_GAMMA))
 LAMBDA = 0.95
 LOGGER = logging.getLogger(__name__)
 
@@ -683,6 +684,8 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         version=gen,
         unique=len(rows),
         optimizer_steps=updates,
+        gamma=GAMMA,
+        gae_lambda=LAMBDA,
         epochs=2,
         reward=float(a["reward"].sum()),
         components=a["parts"].sum(0).tolist(),

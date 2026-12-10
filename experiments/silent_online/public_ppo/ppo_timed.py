@@ -9,7 +9,9 @@ import traceback
 from importlib import import_module
 from pathlib import Path
 
-from settings import ACT_LISTS, PATCH_RUNTIME, REPO, act_list_mode, positive_learning_rate, runtime_host
+from settings import (
+    ACT_LISTS, DEFAULT_GAMMA, PATCH_RUNTIME, REPO, act_list_mode, discount_factor, positive_learning_rate, runtime_host,
+)
 from ppo_actor import Actor, Episode, EVAL_SEEDS, SAVE_RESTORE_ERRORS, combat_active
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, SAVE_REPLAY_KIND, add_replay_arguments
 from numeric import SCHEMA
@@ -645,6 +647,8 @@ def run(
     if saved_mask and mask_config != saved_mask:
         raise ValueError("Poison acquisition constraint differs from the training checkpoint")
     saved_lr = protocol.pop("learning_rate", None)
+    saved_gamma = protocol.pop("gamma", None)
+    gamma = discount_factor(os.getenv("PUBLIC_GAMMA", DEFAULT_GAMMA if saved_gamma is None else saved_gamma))
     saved_minibatch = protocol.pop("minibatch", DEFAULT_MINIBATCH)
     saved_horizon = protocol.get("horizon")
     saved_replay = protocol.pop("encounter_replay", {})
@@ -729,6 +733,7 @@ def run(
             stderr=log,
             text=True,
             creationflags=learner_flags,
+            env={**os.environ, "PUBLIC_GAMMA": str(gamma)},
         )
         stack.callback(lambda: proc.kill() if proc.poll() is None else None)
 
@@ -815,11 +820,11 @@ def run(
             request("snapshot")
         effective_lr = initialization["learning_rate"]
         if (not resume or migrate or saved_lr != effective_lr or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
-                or saved_mask != mask_config or saved_replay != metadata.get("encounter_replay", {})
+                or saved_gamma != gamma or saved_mask != mask_config or saved_replay != metadata.get("encounter_replay", {})
                 or saved_seed_config != metadata["seed_replay"] or saved_elite_bonus != act1_elite_bonus):
             write(folder / "protocol.json",
                   {**expected_protocol, **metadata, "learning_rate": effective_lr, "minibatch": MINIBATCH,
-                   "act1_elite_bonus": act1_elite_bonus})
+                   "act1_elite_bonus": act1_elite_bonus, "gamma": gamma})
         start = time.monotonic() - initial if wall_started is None else wall_started
         diagnostics_through = int(os.getenv("PUBLIC_FULL_DIAGNOSTICS_THROUGH", "0"))
         v = resume

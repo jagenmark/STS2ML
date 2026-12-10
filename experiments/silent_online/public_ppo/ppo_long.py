@@ -357,6 +357,8 @@ def supervise_training(args):
         env.setdefault("PUBLIC_POISON_MASK", protocol["poison_card_mask"]["mode"])
     if args.lr is not None:
         env["PUBLIC_LR"] = str(args.lr)
+    if args.gamma is not None:
+        env["PUBLIC_GAMMA"] = str(args.gamma)
     env.update(replay.environment(), **seed_replay.environment())
     if schema >= 11:
         env["PUBLIC_MODEL_LAYERS"] = str(layers)
@@ -421,7 +423,7 @@ def main():
     if sys.argv[1:2] == ["_segment"]:
         child_segment(*sys.argv[2:])
         return
-    from settings import ACT_LISTS, positive_learning_rate
+    from settings import ACT_LISTS, discount_factor, positive_learning_rate
 
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -446,6 +448,8 @@ def main():
     parser.add_argument("--layers", type=int)
     parser.add_argument("--train-seed", type=int)
     parser.add_argument("--act-list", choices=ACT_LISTS)
+    parser.add_argument("--gamma", type=discount_factor,
+                        help="discount factor for combat and macro decisions (resume: saved value)")
     parser.add_argument("--lr", type=positive_learning_rate, default=os.getenv("PUBLIC_LR"),
                         help="override Adam's learning rate, including on resume (env: PUBLIC_LR)")
     parser.add_argument("--act1-elite-bonus", type=act1_elite_bonus_value,

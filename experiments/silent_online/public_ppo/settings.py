@@ -12,6 +12,14 @@ OUTPUT = REPO / "artifacts/transformer-helmer-1129"
 PATCH_RUNTIME = Path(runtime).resolve() if (runtime := os.getenv("PUBLIC_PATCH_RUNTIME")) else None
 
 ACT_LISTS = ("default", "seeded")
+DEFAULT_GAMMA = 0.995
+
+
+def discount_factor(value):
+    gamma = float(value)
+    if not 0 <= gamma <= 1:
+        raise ArgumentTypeError("gamma must be between 0 and 1")
+    return gamma
 
 
 def runtime_host(root, manifest=None):
