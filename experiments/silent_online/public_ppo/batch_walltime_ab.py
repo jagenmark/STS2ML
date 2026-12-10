@@ -128,7 +128,7 @@ def main_pause(run, main_proc, main_cmd, main_env):
                     stdout=out,
                     stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL,
-                    creationflags=subprocess.CREATE_NO_WINDOW,
+                    creationflags=subprocess.CREATE_NO_WINDOW | subprocess.NORMAL_PRIORITY_CLASS,
                 )
             (MAIN / "supervisor.pid").write_text(str(p.pid))
             event(run, "main_restarted", pid=p.pid)
@@ -266,9 +266,12 @@ def train_arm(run, name, cmd, env, start):
         if (protocol["horizon"], protocol["minibatch"]) != (h, m):
             raise RuntimeError("Batch settings differ from plan")
         ck = folder / f"v{v}.npz"
+        pinned = run / f"{name}-{hour}h-v{v}.npz"
+        if ck.exists():
+            pinned.hardlink_to(ck)
         point = dict(
             version=v,
-            path=str(ck),
+            path=str(pinned),
             sha256=sha(ck),
             wall_seconds=elapsed,
             **measured_work(arm, start, v, h, m),
@@ -374,6 +377,38 @@ def evaluate_run(run):
     save(run / "report.json", results)
 
 
+def promote(run, start, env):
+    from ppo_long import check_boundary
+
+    report = read(run / "report.json")["2"]
+    winner = "large" if report["paired"]["win"]["paired_ci95"][0] > 0 else "control"
+    source = run / winner / "train"
+    target = MAIN / "train"
+    end = report[winner]["version"]
+    if latest(target) != start or latest(source) != end:
+        raise RuntimeError("Promotion boundaries changed")
+    check_boundary(source, end)
+    if sha(source / f"v{end}.npz") != report[winner]["sha256"]:
+        raise RuntimeError("Winner identity changed")
+    # Keep the main history and append only the selected branch's training receipts.
+    marker = f"boundary-{end}.json"
+    files = [source / f"v{end-1}.npz", source / f"v{end}.npz", source / f"opt-{end}.pt",
+             *source.glob("metrics-*.jsonl"), *source.glob("episodes-*.jsonl")]
+    for path in files:
+        dest = target / path.name
+        if dest.exists():
+            if sha(dest) != sha(path):
+                raise RuntimeError(f"Different main file already exists: {dest}")
+        else:
+            dest.hardlink_to(path)
+    save(target / "protocol.json", read(source / "protocol.json"))
+    (target / marker).hardlink_to(source / marker)
+    check_boundary(target, end)
+    h, m = ARMS[winner]
+    env.update(PUBLIC_HORIZON=str(h), PUBLIC_MINIBATCH=str(m))
+    event(run, "winner_promoted", arm=winner, version=end)
+
+
 def run_experiment():
     from ppo_long import copy_boundary
 
@@ -381,6 +416,11 @@ def run_experiment():
     if info["reservations"]:
         raise RuntimeError("GPU is reserved")
     main_proc, cmd = inspect_main()
+    cmd = [arg for arg in cmd if arg != "--half-speed"]
+    if "--private-gib" in cmd:
+        cmd[cmd.index("--private-gib") + 1] = "16"
+    else:
+        cmd.extend(["--private-gib", "16"])
     env = main_proc.environ()
     if env.get("PUBLIC_POISON_MASK"):
         raise RuntimeError("Unexpected main training mask")
@@ -434,6 +474,7 @@ def run_experiment():
             train_arm(run, arm, cmd, train_env, start)
         evaluate_run(run)
         event(run, "report_complete")
+        promote(run, start, env)
 
 
 if __name__ == "__main__":
