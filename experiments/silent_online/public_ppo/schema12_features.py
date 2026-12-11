@@ -1,6 +1,7 @@
 """Append-only Schema 12 observations on the Schema 11 token layout."""
 
 import marshal
+import os
 import struct
 import sys
 from functools import lru_cache, partial
@@ -147,6 +148,13 @@ def _record(role, payload, event_odds=None):
         new_fields = previous.RECORD.unpack(previous.record(role, revised))[2:]
         corrections = CORRECTION.pack(*(new_fields[i] - old_fields[i] for i in CORRECTION_INDICES))
     return inherited + (_EMPTY_SUFFIX if extra is None else SUFFIX.pack(*extra)) + corrections
+
+
+# The learner uses a different interpreter and reads the already packed wire.
+_record_python = _record
+if (sys.version_info[:2] == (3, 14) and os.getenv("PUBLIC_MODEL_SCHEMA") == "13"
+        and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
+    from _schema12_wire import pack as _record
 
 
 @lru_cache(maxsize=16384)

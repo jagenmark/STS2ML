@@ -488,6 +488,26 @@ def schema12_critic_losses(distributions, combat, labels, continuation_labels):
     return value, continuation
 
 
+def epoch_indices(minibatches, extra_count, tensor):
+    """Keep live rows first, and upload all live and auxiliary indices in one copy."""
+    live_count = minibatches.size
+    if not extra_count:
+        return minibatches, tensor(minibatches)
+    extra = np.arange(live_count, live_count + extra_count)
+    batches = [np.concatenate((live, part)) for live, part in zip(
+        minibatches, np.array_split(extra, len(minibatches)), strict=True)]
+    return batches, tensor(np.concatenate(batches)).split([len(b) for b in batches])
+
+
+def fight_slices(indices, live_count, fight_start):
+    """Backfill rows precede the contiguous pre-fight suffix in each training batch."""
+    last = int(indices[-1]) + 1
+    count = min(last - fight_start, len(indices) - live_count)
+    if count <= 0:
+        return None
+    return slice(-count, None), slice(last - fight_start - count, last - fight_start)
+
+
 def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
            rollout=None, behavior_net=None, bf16=False, act1_elite_bonus=0.0):
     from copy import copy
@@ -629,16 +649,14 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         assert np.array_equal(np.sort(order), np.arange(len(rows)))
         order_hash.update(order.astype("<i4", copy=False).tobytes())
         minibatches = order.reshape(-1, MINIBATCH)
-        device_batches = tensor(order).view(-1, MINIBATCH) if SCHEMA >= 9 else minibatches
-        training_batches = minibatches
-        if aux_rows:
-            # Spread every completed sample across the on-policy minibatches once per epoch.
-            aux_indices = np.arange(len(rows), len(rows) + len(aux_rows))
-            training_batches = [np.concatenate((live, extra)) for live, extra in zip(
-                minibatches, np.array_split(aux_indices, len(minibatches)), strict=True)]
+        if SCHEMA >= 9:
+            training_batches, device_batches = epoch_indices(minibatches, len(aux_rows), tensor)
+        else:
+            training_batches = device_batches = minibatches
         context = batch.prefetch(training_batches) if gpu_batch else nullcontext([None] * len(minibatches))
         with context as staged:
-            for ix, ix_gpu, training_ix, inputs in zip(minibatches, device_batches, training_batches, staged, strict=True):
+            for ix, aux_ix, training_ix, inputs in zip(minibatches, device_batches, training_batches, staged, strict=True):
+                ix_gpu = aux_ix[:len(ix)] if len(aux_ix) != len(ix) else aux_ix
                 if aux_rows and inputs is None:
                     inputs = batch.select(training_ix)
                 sample_terms = SCHEMA >= 10 and updates == final_update
@@ -659,14 +677,12 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                         value_term, continuation_term = schema12_critic_losses(
                             result[4], is_combat, return_labels[ix_gpu], continuation_labels[ix_gpu]
                         )
-                        aux_ix = tensor(training_ix) if len(training_ix) != len(ix) else ix_gpu
                         aux_loss = schema12_aux_loss(result[5], aux_target[aux_ix], aux_mask[aux_ix], aux_weights)
                         if fight_labels:
                             from online_prefight import head_loss
-                            positions = np.flatnonzero(training_ix >= fight_start)
-                            if len(positions):
-                                fi = tensor(training_ix[positions] - fight_start)
-                                aux_loss = aux_loss + head_loss(opt.prefight, result[6][tensor(positions)],
+                            if spans := fight_slices(training_ix, len(ix), fight_start):
+                                positions, fi = spans
+                                aux_loss = aux_loss + head_loss(opt.prefight, result[6][positions],
                                     net.identity[fight_ids[fi]], fight_deaths[fi], fight_hp[fi])
                         schema12_metrics.append(torch.stack((value_term.detach(), continuation_term.detach(),
                                                              aux_loss.detach())))
