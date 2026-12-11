@@ -422,6 +422,8 @@ class Actor:
                 or getattr(ep, "source", ep.seed) != ep.seed):
             return None
         node = game._pending[1][action].args
+        if "row" not in node or "col" not in node:
+            return None  # Using a potion on the map does not enter a room.
         room = next((choice["type"] for choice in game._state["choices"]
                      if (choice["row"], choice["col"]) == (node["row"], node["col"])), None)
         rooms = ("Boss",) if self.replay.boss_only else ("Boss", "Elite", "Monster", "Unknown")
@@ -563,7 +565,8 @@ class Actor:
                         current_floor = sum(ep.floors)
                     supervised = prefight_enabled and not ep.replayed and getattr(ep, "source", ep.seed) == ep.seed
                     room = None
-                    if supervised and before["decision"] == "map_select":
+                    if (supervised and before["decision"] == "map_select"
+                            and "row" in game._pending[1][action].args):
                         dest_args = game._pending[1][action].args
                         room = next(c["type"] for c in before["choices"] if all(
                             c[k] == dest_args[k] for k in ("row", "col")))
@@ -646,6 +649,7 @@ class Actor:
                 if SCHEMA >= 12:
                     if ep.isolated_encounter:
                         rec["isolated_encounter"] = True
+                        rec["practice_boss"] = ep.replay_room == "Boss"
                     rec["aux_transition"] = observe_transition(
                         before, game._state, floor=current_floor, final_floor=sum(ep.floors),
                         terminal=game_over, won=ep.won,

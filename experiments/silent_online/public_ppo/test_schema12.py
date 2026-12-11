@@ -777,12 +777,17 @@ def test_isolated_encounter_aux_across_shards_and_resume():
     start = dict(end, done=False, cut=False, aux_transition=dict(step, fight_end=False, end_hp=None))
     records = [start, end, dict(end, seed="fresh", isolated_encounter=False)]
     _, mask = targets_for_lane(records)
-    assert mask[:, [0, 3, 4, 5]].tolist() == [[1, 0, 1, 0], [1, 0, 1, 0], [1, 1, 1, 1]]
-    entry, = pending.collect(records, mask)
+    assert mask[:, [0, 3, 4, 5]].tolist() == [[1, 0, 0, 0], [1, 0, 0, 0], [1, 1, 1, 1]]
+    assert pending.collect(records, mask) == []
+    assert not pending.pending
+    pending.restore("practice", [["AA==", "AQ==", 5, True, False], ["AA==", "AQ==", 6, False, False]])
+    boss = [dict(end, practice_boss=True)]
+    entry, = pending.collect(boss, targets_for_lane(boss)[1])
     assert entry[2] == (False, False, False, False, True, False)
     assert not pending.pending
-    survived = dict(end, done=False, aux_transition=dict(step, boss_clear=True))
+    survived = dict(end, done=False, practice_boss=True, aux_transition=dict(step, boss_clear=True))
     assert targets_for_lane([survived])[1][0].tolist() == [1, 0, 0, 0, 1, 0]
+    assert targets_for_lane([dict(end, done=False)])[1][0].tolist() == [1, 0, 0, 0, 0, 0]
 
 
 @pytest.mark.parametrize("interrupted", [False, True])

@@ -93,7 +93,8 @@ def targets_for_lane(records):
             label(j, 2, completed_rounds.get(turn + 2))
         if final_floor is not None:
             label(j, 3, np.arcsinh(max(0, final_floor - state["floor"])))
-        label(j, 4, next_boss)
+        if not row.get("isolated_encounter") or row.get("practice_boss"):
+            label(j, 4, next_boss)
         label(j, 5, win_run)
 
     return values, known
@@ -114,7 +115,9 @@ class EpisodeBackfill:
                 self.pending.clear()
             shard = list(group)
             last = shard[-1][1]
-            if last.get("interrupted"):
+            if last.get("interrupted") or (last.get("isolated_encounter") and not last.get("practice_boss")):
+                # All three long-term targets are censored for non-boss practice.
+                # Also discard rows buffered before upgrading a running checkpoint.
                 self.pending.clear()
                 continue
             boss_cleared = any(rec["aux_transition"]["boss_clear"] for _, rec in shard)

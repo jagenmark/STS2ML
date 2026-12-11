@@ -328,7 +328,9 @@ def test_encounter_death_run_targets(make_actor, kind, act, room, isolated):
     actor.collect(0, {})
     with np.load(actor.folder / "g000-actor00.npz") as shard:
         assert shard["done"].item() and shard["next_v"].item() == 0
-        assert shard["aux_mask"][0].tolist() == [True, False, False, not isolated, True, not isolated]
+        assert shard["aux_mask"][0].tolist() == [
+            True, False, False, not isolated, not isolated or room == "Boss", not isolated
+        ]
 
 
 @pytest.mark.parametrize("outcome,reward", [("terminal", 0.0), ("step_limit", -1.0), ("truncated", 0.0)])
