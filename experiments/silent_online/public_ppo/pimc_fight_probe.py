@@ -80,6 +80,7 @@ def run(folder, checkpoint, count):
     pimc.configure_runtime(frozen)
     receipts = folder / "pairs"
     receipts.mkdir(exist_ok=True)
+    unmatched = folder / "unmatched"
     reached = Counter()
     seen = set()
     for path in receipts.glob("*.json"):
@@ -92,7 +93,8 @@ def run(folder, checkpoint, count):
         index = 0
         while min(reached[g] for g in GROUPS) < count:
             for group, (act, room) in GROUPS.items():
-                if reached[group] >= count or (group, index) in seen:
+                excluded = unmatched / f"{group}-{index:04}.json"
+                if reached[group] >= count or (group, index) in seen or excluded.exists():
                     continue
                 while reason := yield_reason():
                     if worker:
@@ -107,7 +109,14 @@ def run(folder, checkpoint, count):
                     work = TemporaryDirectory(prefix="host-", dir=folder)
                     worker = Worker(frozen, budget, Path(work.name), "below_normal")
                 worker.budget, worker.group = budget, group
-                result, _ = worker.pair(index)
+                try:
+                    result, _ = worker.pair(index)
+                except pimc.PairDiverged as error:
+                    # The normal pair runner already retried in fresh hosts.
+                    # Keep an audit record and continue with the next panel seed.
+                    pimc.write_result(excluded, dict(group=group, index=index, error=str(error)))
+                    print("Unmatched pair", group, index, error, flush=True)
+                    continue
                 a, b = [result[k]["probe"] for k in ("baseline", "pimc")]
                 if (a is None) != (b is None) or (a and
                         (a["digest"] != b["digest"] or a["hp_in"] != b["hp_in"] or not a["encounter"])):
