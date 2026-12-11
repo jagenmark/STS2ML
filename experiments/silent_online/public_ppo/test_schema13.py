@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 import pickle
 import struct
 import subprocess
@@ -27,7 +28,7 @@ from schema13_torch import Net13
 
 ARCHIVE = settings.REPO / "artifacts/public-ppo-schema12-v114-main/unblock-v9345"
 SOURCE = ARCHIVE / "v9345.migrated.npz"
-RUNTIME = settings.REPO / "artifacts/public-ppo-schema11-v114-parity4-staging"
+RUNTIME = Path(os.getenv("PUBLIC_PATCH_RUNTIME") or settings.REPO / "artifacts/public-ppo-schema11-v114-parity4-staging")
 
 
 @pytest.fixture(scope="module")
@@ -276,6 +277,27 @@ def test_deck_permutation_and_learning():
 
 
 
+def test_token_panels_match_prepacked_actor(initial, rows):
+    candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
+    if candidate.name != "schema13_tokens.dll":
+        pytest.skip("Set PUBLIC_SCHEMA13_DLL to the Schema 13 token panel build")
+    with np.load(initial) as checkpoint:
+        weights = activated(m13.load_weights(checkpoint, ema=True))
+    shapes = m13.actor_shapes(256, 4)
+    engines = []
+    for path in (n13.DLL, candidate):
+        dll = n13._library("native", (path.resolve(),))
+        engine = n13.NativeForward(dll, (256, 8, 4), shapes)
+        engine.bind(weights, shapes)
+        engines.append(engine)
+    for size in range(1, 5):
+        for start in range(0, len(rows), size):
+            batch = rows[start:start + size]
+            old, new = (engine(batch, with_value=True, all_values=True, borrow=True) for engine in engines)
+            for a, b in zip(old, new, strict=True):
+                np.testing.assert_array_equal(a.view(np.uint32), b.view(np.uint32))
+
+
 def test_supervised_cpu_resume(pair, tmp_path):
     # The release machine also runs the main learner. Restrict only these test
     # processes to a single four-lane actor while exercising real hosts and IPC.
@@ -283,7 +305,8 @@ def test_supervised_cpu_resume(pair, tmp_path):
         "import pipeline_state\npipeline_state.LANES = 4\npipeline_state.ACTORS = 2\n")
     output = tmp_path / "supervised"
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (tmp_path, settings.CODE))),
-               PUBLIC_MODEL_SCHEMA="13", PUBLIC_SCHEMA13_INFERENCE="native", PUBLIC_SCHEMA13_DLL=str(n13.DLL),
+               PUBLIC_MODEL_SCHEMA="13", PUBLIC_SCHEMA13_INFERENCE="native",
+               PUBLIC_SCHEMA13_DLL=os.getenv("PUBLIC_SCHEMA13_DLL") or str(n13.DLL),
                PUBLIC_ACTOR_LANES="4", PUBLIC_HORIZON="8", PUBLIC_MINIBATCH="8",
                PUBLIC_LEARNER_BF16="0", PUBLIC_LINEAR_BF16="0", PUBLIC_ROLLOUT_MODE="overlap")
     for generation, start in ((1, ["--warm-start-pair", str(pair)]), (2, ["--continue"])):

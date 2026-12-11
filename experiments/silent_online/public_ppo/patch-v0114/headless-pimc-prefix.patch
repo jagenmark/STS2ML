@@ -1,7 +1,7 @@
 Apply only to a separate copy of the isolated PIMC eval host at
-e20b9b1f4e2dfc9a7dd69c29edf39ab8352b542f, then rebuild Release and
-refresh the files in runtime.json. The base training host lacks PIMC.
-For automatic selection, use artifacts/pimc-restore-opt with pimc_v2=1
+e20b9b1f4e2dfc9a7dd69c29edf39ab8352b542f, then apply headless-player-turn-wait.patch
+before rebuilding Release and refreshing runtime.json. The base training host lacks PIMC.
+For automatic selection, use artifacts/pimc-restore-opt-safe with pimc_v2=1
 and pimc_prefix=1 in runtime.json and isolated copies of the actor DLLs.
 Pass --runtime artifacts/public-ppo-pimc-v2-staging for the original host.
 
@@ -41,18 +41,6 @@ diff --git a/src/Sts2Headless/Program.cs b/src/Sts2Headless/Program.cs
 diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
 --- a/src/Sts2Headless/RunSimulator.cs
 +++ b/src/Sts2Headless/RunSimulator.cs
-@@ -1220,7 +1220,10 @@
-                     break;
-                 if (_turnStarted.IsSet && IsPlayPhase()) break;
-                 if (Environment.TickCount64 >= deadline) break;
--                Thread.Sleep(5);
-+                // Wake early on a turn signal without polling or resubmitting EndTurn.
-+                // The normal pump and play-phase checks above still decide readiness.
-+                if (PimcIntermediate && !_turnStarted.IsSet) _turnStarted.Wait(5);
-+                else Thread.Sleep(5);
-             }
-         }
-         finally
 @@ -2031,12 +2034,22 @@
          if (player.Creature != null && player.Creature.CurrentHp > 0)
              _lastKnownHp = player.Creature.CurrentHp;

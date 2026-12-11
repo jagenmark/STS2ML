@@ -10,6 +10,10 @@
 #include "schema10_actor.c"
 
 #ifdef PREPACK_SGEMM
+#ifdef SCHEMA13_TOKEN_PANELS
+#include "schema13_token_panels.h"
+#endif
+
 /* These are the static LP64 OpenBLAS 0.3.29 kernel and packers used by row-major SGEMM.
    Row-major (tokens * weights) is evaluated as column-major (weights^T * tokens^T). */
 extern int64_t sgemm_q;
@@ -42,7 +46,13 @@ API int schema11_pack_weights(Actor *actor, const float *const *weights)
             int cols = columns[j];
             for (int k = 0, block; k < depth[j]; k += block) {
                 block = depth_block(depth[j] - k);
-                sgemm_itcopy(block, cols, layer[j] + (size_t)k * cols, cols, packed);
+                const float *src = layer[j] + (size_t)k * cols;
+#ifdef SCHEMA13_TOKEN_PANELS
+                if (width == 256)
+                    pack_token_weights(block, cols, src, packed);
+                else
+#endif
+                    sgemm_itcopy(block, cols, src, cols, packed);
                 packed += (size_t)block * cols;
             }
         }
@@ -59,6 +69,16 @@ static void transformer_matmul(Actor *actor, int layer, int index, int rows, int
     }
     const int offsets[] = {0, 3, 4, 6};
     const float *packed = actor->packed + (size_t)(8 * layer + offsets[index]) * actor->width * actor->width;
+#ifdef SCHEMA13_TOKEN_PANELS
+    if (actor->width == 256) {
+        for (int k = 0, block; k < inner; k += block) {
+            block = depth_block(inner - k);
+            token_gemm(rows, cols, block, a + k, inner, packed, out, k || beta != 0.0f);
+            packed += (size_t)block * cols;
+        }
+        return;
+    }
+#endif
     if (beta == 0.0f)
         memset(out, 0, (size_t)rows * cols * sizeof(float));
     for (int k = 0, block; k < inner; k += block) {

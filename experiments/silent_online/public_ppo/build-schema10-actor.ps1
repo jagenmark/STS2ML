@@ -6,9 +6,13 @@ param(
     [ValidateSet('ZEN','SKYLAKEX','COOPERLAKE')][string]$Target = 'ZEN',
     [int]$Jobs = 8,
     [switch]$Prepack,
+    [switch]$TokenPanels,
     [switch]$ReuseOpenBLAS
 )
 $ErrorActionPreference = 'Stop'
+if ($TokenPanels -and ($Schema -ne 13 -or !$Prepack -or $Target -ne 'SKYLAKEX' -or !$Output)) {
+    throw 'TokenPanels requires -Schema 13 -Prepack -Target SKYLAKEX and an explicit -Output'
+}
 if (!$Output) {
     if ($Schema -ge 12) {
         $Output = Join-Path $PSScriptRoot "../../../artifacts/public-ppo-schema${Schema}-fp32/schema${Schema}_actor.dll"
@@ -61,5 +65,6 @@ if ($Prepack -and ($Schema -lt 11 -or $Target -eq 'ZEN')) { throw 'Prepack requi
 $flags = @('-std=c17', '-O3', '-march=x86-64-v3', '-fno-math-errno', '-Wall', '-Wextra', '-Werror', '-s',
            '-I', (Join-Path $Toolchain 'include'), '-shared', '-static', "-Wl,--no-insert-timestamp,--image-base,$base")
 if ($Prepack) { $flags += '-DPREPACK_SGEMM' }
+if ($TokenPanels) { $flags += '-DSCHEMA13_TOKEN_PANELS' }
 & $gcc @flags -o $Output (Join-Path $PSScriptRoot "schema${Schema}_actor.c") $openblas
 if ($LASTEXITCODE) { throw "Schema $Schema actor DLL build failed" }

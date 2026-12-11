@@ -1,0 +1,45 @@
+Apply to an isolated copy of the parity4 training host after the mock-save
+history patch. Rebuild Release and refresh the runtime manifest. This patch
+does not require or enable PIMC.
+
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1211,11 +1211,21 @@
+             while (true)
+             {
+                 _syncCtx.Pump();
+-                if (!CombatManager.Instance.IsInProgress || player.Creature.IsDead || HasPendingSelection)
+-                    break;
++                if (player.Creature.IsDead || HasPendingSelection) break;
++                if (!CombatManager.Instance.IsInProgress)
++                {
++                    // IsPreFinished can precede CombatEnded while progress is saved.
++                    // Wait for the final HP callback before exporting the reward.
++                    if (_combatEnded.IsSet || Environment.TickCount64 >= deadline) break;
++                    _combatEnded.Wait(5);
++                    continue;
++                }
+                 if (_turnStarted.IsSet && IsPlayPhase()) break;
+                 if (Environment.TickCount64 >= deadline) break;
+-                Thread.Sleep(5);
++                // Keep pumping for prompts and combat completion on timeout.
++                // A signaled event without Play must not become a busy wait.
++                if (!_turnStarted.IsSet) _turnStarted.Wait(5);
++                else Thread.Sleep(5);
+             }
+         }
+         finally
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -56,6 +56,10 @@
+         "SHINING_STRIKE", "THINKING_AHEAD", "DISTILLED_CHAOS", "MAYHEM_POWER",
+         "NOSTALGIA_POWER", "REBOUND_POWER"
+     };
+-    private void OnHeadlessTurn(CombatState state) => _turnStarted.Set();
++    private void OnHeadlessTurn(CombatState state)
++    {
++        // The same event also fires before enemies act, while combat is unsettled.
++        if (state.CurrentSide == CombatSide.Player) _turnStarted.Set();
++    }
+     private void OnHeadlessCombatEnd(CombatRoom room)
+     {

@@ -28,7 +28,9 @@ def library(runtime=None):
     candidates = [Path(override)] if override else [DLL]
     if not override and runtime:
         candidates.insert(0, Path(runtime) / DLL.name)
-    return _library(mode, tuple(path.resolve() for path in candidates))
+    # open_library resolves the DLL once on a cache miss. On Windows,
+    # resolving it here would open the file for every inference batch.
+    return _library(mode, tuple(path.absolute() for path in candidates))
 
 
 @lru_cache(maxsize=1)
