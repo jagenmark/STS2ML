@@ -1,5 +1,5 @@
 from copy import deepcopy
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from threading import Event
 from dataclasses import replace
 import json
@@ -16,6 +16,39 @@ from pimc_v2 import (
     configure_runtime, drive, eligible, install, paired_boss_summary, resume, rule_transition, search,
     sequential_halving, world_seed,
 )
+
+
+def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
+    from pimc_v2 import BASE_RUNTIME, preferred_runtime
+
+    assert preferred_runtime(tmp_path) == BASE_RUNTIME
+    manifest = tmp_path / "runtime.json"
+    manifest.write_text('{"pimc_v2": 1}')
+    assert preferred_runtime(tmp_path) == BASE_RUNTIME
+    manifest.write_text('{"pimc_v2": 1, "pimc_prefix": 1}')
+    assert preferred_runtime(tmp_path) == tmp_path
+
+
+def test_streaming_batches_all_ready_rows_in_one_call():
+    class Immediate:
+        def submit(self, fn, *args):
+            future = Future()
+            future.set_result(fn(*args))
+            return future
+
+    batches = []
+
+    def run(rows):
+        batches.append(rows)
+        return rows
+
+    def path(lane, action, seed):
+        return (yield action + seed)
+
+    jobs = [(i, 10) for i in range(5)]
+    result = drive(range(4), jobs, SimpleNamespace(run=run), Immediate(), path)
+    assert batches == [[10, 11, 12, 13], [14]]
+    assert result == [10, 11, 12, 13, 14]
 
 
 def test_streaming_reuses_first_idle_host_but_keeps_world_order():
@@ -405,6 +438,43 @@ def test_paired_search_restores_melted_relic_statuses(cpu_runtime):
         if work.game is not None:
             work.game.close()
             work.game = None
+
+
+def test_prefix_reuses_only_in_turn_policy_and_keeps_fresh_leaf(cpu_runtime):
+    from rollout import native
+
+    work, _ = cpu_runtime
+    profile, prefixes = Profile(), {}
+    lane = Lane(work.game_open(), profile, test_probe_rng=True)
+    try:
+        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 10)
+        action = next(i for i, a in enumerate(root.actions) if a.kind == "play_card")
+        budget = replace(work.budget, max_rollout_decisions=2)
+
+        def play(seed, cache):
+            trace = []
+            path = lane.rollout(root, action, seed, budget, trace, prefixes=cache)
+            response = None
+            calls = 0
+            while True:
+                finished, value = resume(path, response)
+                session = lane.game._game
+                assert session._observation_digest() == native.digest(lane.game._state)
+                if finished:
+                    return value, trace, calls
+                response, = work.inference.run([value])
+                calls += 1
+
+        reference = play(456, None)
+        assert play(123, prefixes)[2] == reference[2] == 2
+        score, trace, calls = play(456, prefixes)
+        assert (score, trace) == reference[:2]
+        assert calls == 1 and len(trace) == 2
+        assert profile.samples["cached_prefix_moves"] == [1]
+    finally:
+        lane.game.close()
+        work.game.close()
+        work.game = None
 
 
 def test_clone_rejects_relic_status_mismatch(cpu_runtime):

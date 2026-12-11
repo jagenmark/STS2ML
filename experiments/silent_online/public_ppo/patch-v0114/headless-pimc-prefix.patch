@@ -1,0 +1,118 @@
+Apply only to a separate copy of the isolated PIMC eval host at
+e20b9b1f4e2dfc9a7dd69c29edf39ab8352b542f, then rebuild Release and
+refresh the files in runtime.json. The base training host lacks PIMC.
+For automatic selection, use artifacts/pimc-restore-opt with pimc_v2=1
+and pimc_prefix=1 in runtime.json and isolated copies of the actor DLLs.
+Pass --runtime artifacts/public-ppo-pimc-v2-staging for the original host.
+
+diff --git a/src/Sts2Headless/Program.cs b/src/Sts2Headless/Program.cs
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -191,14 +191,27 @@
+         var load = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+         Decorate(sim, result);
+         var testEnabled = Environment.GetEnvironmentVariable("STS2_PIMC_V2_TEST") == "1";
++        var fullPrefix = testEnabled && cmd.TryGetProperty("test_full_prefix", out var full) && full.GetBoolean();
++        int remaining = root.Prefix.GetArrayLength();
+         var prefixStart = Stopwatch.GetTimestamp();
+         foreach (var action in root.Prefix.EnumerateArray())
+         {
+             if (Equals(result.GetValueOrDefault("type"), "error")) break;
+             if (action.GetProperty("cmd").GetString() != "action" && !testEnabled)
+                 throw new InvalidOperationException("PIMC prefix must contain game actions");
+-            result = DispatchCommand(ref sim, action)!;
+-            Decorate(sim, result);
++            // Replay every transition, but only the last observation goes on the wire.
++            // Keep the flag scoped to this simulator even if a test command replaces it.
++            var replay = sim;
++            replay.PimcIntermediate = --remaining > 0 && !fullPrefix;
++            try
++            {
++                result = DispatchCommand(ref sim, action)!;
++                if (replay.PimcIntermediate && !Equals(result.GetValueOrDefault("type"), "error"))
++                    sim.AddTrainingDecisionDetails(result);
++                else
++                    Decorate(sim, result);
++            }
++            finally { replay.PimcIntermediate = false; }
+         }
+         var prefix = Stopwatch.GetElapsedTime(prefixStart).TotalMilliseconds;
+         if (Equals(result.GetValueOrDefault("type"), "error")) return result;
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1220,7 +1220,10 @@
+                     break;
+                 if (_turnStarted.IsSet && IsPlayPhase()) break;
+                 if (Environment.TickCount64 >= deadline) break;
+-                Thread.Sleep(5);
++                // Wake early on a turn signal without polling or resubmitting EndTurn.
++                // The normal pump and play-phase checks above still decide readiness.
++                if (PimcIntermediate && !_turnStarted.IsSet) _turnStarted.Wait(5);
++                else Thread.Sleep(5);
+             }
+         }
+         finally
+@@ -2031,12 +2034,22 @@
+         if (player.Creature != null && player.Creature.CurrentHp > 0)
+             _lastKnownHp = player.Creature.CurrentHp;
+ 
++        // Intermediate PIMC observations are consumed only by AddTrainingDecisionDetails.
++        // Preserve the first enemy view of each round and scan live draw risks on every action.
++        Dictionary<string, object?>? intermediate = null;
++        if (PimcIntermediate)
++        {
++            int round = combatState?.RoundNumber ?? 0;
++            intermediate = new() { ["type"] = "decision", ["decision"] = "combat_play", ["round"] = round };
++            if (!NeedsPublicEnemies(combatState, round)) return intermediate;
++        }
++
+         // Alive enemies in the same order play_card's AnyEnemy targeting uses, so
+         // damage_by_target[i].target_index aligns with the target_index clients pass.
+         var aliveEnemiesForTargeting = combatState?.Enemies?
+             .Where(e => e != null && e.IsAlive).ToList() ?? new();
+ 
+-        var hand = pcs?.Hand?.Cards?.Select((c, i) =>
++        var hand = PimcIntermediate ? null : pcs?.Hand?.Cards?.Select((c, i) =>
+         {
+             // Export the *currently resolved* stat values, not the card base: refresh the
+             // DynamicVar previews (mirrors NCard.UpdateVisuals) so damage reflects Strength/Weak,
+@@ -2254,6 +2267,12 @@
+                 }
+                 return enemyInfo;
+             }).ToList() ?? new();
++
++        if (intermediate != null)
++        {
++            intermediate["enemies"] = enemies;
++            return intermediate;
++        }
+ 
+         // Player powers/buffs
+         var playerPowers = player.Creature?.Powers?.Where(pw => pw.IsVisible).Select(pw => new Dictionary<string, object?>
+diff --git a/src/Sts2Headless/TrainingSupport.cs b/src/Sts2Headless/TrainingSupport.cs
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -49,6 +49,10 @@
+         }
+     }
+     private readonly List<Dictionary<string, object?>> _publicCombatHistory = new();
++    internal bool PimcIntermediate { get; set; }
++    private bool NeedsPublicEnemies(object? combat, object? round) =>
++        !ReferenceEquals(_historyCombat, combat) || (_publicCombatHistory.Count < 64 &&
++            (_publicCombatHistory.Count == 0 || !Equals(_publicCombatHistory[^1]["round"], round)));
+     private readonly HashSet<string> _drawKnowledgeRisks = new();
+     private Dictionary<string, object?> _publicSelectionSource = new();
+     // These effects can establish remembered draw order. Until a public belief
+@@ -106,9 +110,9 @@
+             foreach (var entry in models.Where(DrawKnowledgeModels.Contains)) _drawKnowledgeRisks.Add(entry);
+             var view = decision == "combat_play" ? result
+                 : result.GetValueOrDefault("combat_state") as Dictionary<string, object?>;
+-            if (view != null && _publicCombatHistory.Count < 64
+-                && (_publicCombatHistory.Count == 0 || !Equals(_publicCombatHistory[^1]["round"], view["round"])))
++            if (view != null && NeedsPublicEnemies(combat, view["round"]))
+                 _publicCombatHistory.Add(new() { ["round"] = view["round"], ["enemies"] = view["enemies"] });
++            if (PimcIntermediate) return;
+             result["public_combat_history"] = _publicCombatHistory.ToList();
+             result["act1_search_support"] = new Dictionary<string, object?> {
+                 ["supported"] = _drawKnowledgeRisks.Count == 0 && _publicCombatHistory.Count < 64,

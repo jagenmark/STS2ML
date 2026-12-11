@@ -2,7 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from copy import copy, deepcopy
 from dataclasses import asdict, dataclass, replace
 from functools import partial
@@ -11,6 +11,7 @@ from itertools import count
 import json
 import os
 from pathlib import Path
+from queue import Empty, SimpleQueue
 from statistics import mean, stdev
 import sys
 from tempfile import TemporaryDirectory
@@ -22,7 +23,21 @@ from pimc_eval import (
 )
 
 
-RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
+BASE_RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
+PREFIX_RUNTIME = ARTIFACTS / "pimc-restore-opt"
+
+
+def preferred_runtime(candidate):
+    """Use the isolated fast prefix build when staged. --runtime still pins either host."""
+    manifest = candidate / "runtime.json"
+    if manifest.is_file():
+        flags = json.loads(manifest.read_text(encoding="utf-8-sig"))
+        if flags.get("pimc_v2") == 1 and flags.get("pimc_prefix") == 1:
+            return candidate
+    return BASE_RUNTIME
+
+
+RUNTIME = preferred_runtime(PREFIX_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
@@ -241,8 +256,7 @@ class Profile:
     def add(self, name, started):
         self.samples[name].append((perf_counter() - started) * 1000)
 
-    def host(self, result, started):
-        fields = result.pop("_pimc_profile", None)
+    def host(self, fields, started):
         if fields is None:
             return
         for key, value in fields.items():
@@ -315,12 +329,13 @@ class Root:
         return cls(game._state, game._public_input, actions, row, memory, episode, path, prefix, digest)
 
 
-def install(game, observation, memory):
+def install(game, observation, memory, *, fingerprint=None):
     from rollout import MacroMemory, PublicHistory, native
     session = game._game
-    session._install_observation(observation, native.digest(observation))
+    session._install_observation(observation, fingerprint or native.digest(observation))
     game._state, game._pending = observation, None
-    game.observed_history = PublicHistory(deepcopy(memory["history"]))
+    # PublicHistory already copies each restored entry.
+    game.observed_history = PublicHistory(memory["history"])
     game.macro = MacroMemory(observation)
     game.macro.restore(deepcopy(memory["macro"]))
     game.selected, game.cursor = list(memory["selected"]), memory["cursor"]
@@ -337,22 +352,27 @@ class Lane:
         self.test_rng = None
         self.collect_rules = False
         self.rpc = self.game._game._request
+        self.read = self.game._game._read
         self.game._game._request = self.request
+        self.game._game._read = self.read_response
 
     def request(self, command):
-        from rollout import native
         if command["cmd"] == "action":
             command = dict(command, _pimc=self.collect_rules)
         started = perf_counter()
         result = self.rpc(command)
-        decorated = "_pimc_profile" in result
-        self.profile.host(result, started)
+        self.profile.host(self.host_fields, started)
+        return result
+
+    def read_response(self):
+        # Remove host telemetry before NativeSession fingerprints the response.
+        # Actions must only depend on the public observation, never host timings.
+        result = self.read()
+        self.host_fields = result.pop("_pimc_profile", None)
         self.rules = {(edge["card_index"], edge.get("target_index")) for edge in result.pop("_pimc_rules", [])}
         self.beam_blocker = result.pop("_pimc_beam_blocker", None)
         if "_pimc_test_rng" in result:
             self.test_rng = result.pop("_pimc_test_rng")
-        if decorated:
-            self.game._game._response_digest = native.digest(result)
         return result
 
     def restore(self, root, seed, *, beam=False):
@@ -366,7 +386,7 @@ class Lane:
         observation = self.request(command)
         self.cached_root = root
         game, session = self.game, self.game._game
-        install(game, observation, root.memory)
+        install(game, observation, root.memory, fingerprint=session._response_digest)
         session.history, session.sampled = [], True
         ordered = legal_view(session, observation, game.selected, game.cursor)
         if (observation != root.observation or actions_signature(ordered) != actions_signature(root.actions)
@@ -383,16 +403,19 @@ class Lane:
         self.profile.add("features_ms", started)
         return result
 
-    def rollout(self, root, candidate, seed, budget, trace=None):
+    def rollout(self, root, candidate, seed, budget, trace=None, *, prefixes=None):
         from pipeline_state import REWARD_WEIGHTS, STEP_LIMIT_PENALTY
         from ppo_actor import MAX_EPISODE, combat_active
+        from rollout import legal_view, numeric
 
         game = self.game
         episode = copy(root.episode)
         episode.floors = root.episode.floors.copy()
         episode.bosses = root.episode.bosses.copy()
         ticket = self.restore(root, seed)
-        stop_round = game._state["round"] + budget.rollout_turns
+        first_round = game._state["round"]
+        stop_round = first_round + budget.rollout_turns
+        final_boss = root.stage == "act3_boss2"
         total, discount = 0.0, 1.0
         resolving_final_boss = False
         is_combat = True
@@ -408,30 +431,45 @@ class Lane:
             total += discount * reward
             discount *= budget.gamma
             if trace is not None:
-                from numeric import public_board
-                trace.append((candidate, public_board(game._state)))
+                trace.append((candidate, numeric.public_board(game._state)))
             if terminal or step_limit:
                 return total
             is_combat = combat_active(game)
             context = game._state.get("context") or {}
             # The host can offer a card reward before reporting A10 victory.
             # A reward in this boss room also identifies the clear in Schema 11.
-            if root.stage == "act3_boss2" and not is_combat:
+            if final_boss and not is_combat:
                 resolving_final_boss |= bool(context.get("schema12_final_boss_cleared")) or (
                     game.phase == "card_reward" and context.get("room_type") == "Boss")
-            ticket, row = self.features()
             round_number = (game._state.get("combat_state") or game._state).get("round", 0)
             leaf = not resolving_final_boss and (
                 not is_combat or depth >= budget.max_rollout_decisions or round_number >= stop_round
             )
+            # Share only the greedy choice along an identical public prefix.
+            # Each sampled world still executes every command on its own host.
+            if leaf or game.phase != "combat_play" or round_number != first_round:
+                prefixes = None
+            if prefixes is not None:
+                key = candidate, game._game._observation_digest()
+                hit = prefixes.get(key)
+                if hit is not None:
+                    candidate, prefixes = hit
+                    ticket = object()
+                    game._public_input = numeric.public_board(game._state)
+                    game._pending = ticket, legal_view(game._game, game._state, game.selected, game.cursor)
+                    self.profile.samples["cached_prefix_moves"].append(1)
+                    continue
+            ticket, row = self.features()
             # Forced moves need no policy evaluation. Leaves still need their value.
             if is_combat and not leaf and len(row[1]) == 1:
                 candidate = 0
-                continue
-            logits, combat, macro = yield row
-            if leaf:
-                return total + discount * (combat if is_combat else macro)
-            candidate = int(logits.argmax())
+            else:
+                logits, combat, macro = yield row
+                if leaf:
+                    return total + discount * (combat if is_combat else macro)
+                candidate = int(logits.argmax())
+            if prefixes is not None:
+                _, prefixes = prefixes.setdefault(key, (candidate, {}))
 
 
 def resume(generator, response):
@@ -473,21 +511,27 @@ def drive_ready(lanes, jobs, inference, executor, make_rollout):
     pending = iter(enumerate(jobs))
     scores = [None] * len(jobs)
     live = {}
+    completed = SimpleQueue()
+
+    def submit(task, response):
+        future = executor.submit(resume, task[2], response)
+        live[future] = task
+        future.add_done_callback(completed.put)
 
     def start(lane):
         job = next(pending, None)
         if job is not None:
             index, (candidate, seed) = job
             path = make_rollout(lane, candidate, seed)
-            live[executor.submit(resume, path, None)] = (index, lane, path)
+            submit((index, lane, path), None)
 
     try:
         for lane in lanes:
             start(lane)
         while live:
-            done, _ = wait(live, return_when=FIRST_COMPLETED)
+            future = completed.get()
             ready, rows = [], []
-            for future in sorted(done, key=lambda f: live[f][0]):
+            while True:
                 index, lane, path = live.pop(future)
                 finished, value = future.result()
                 if finished:
@@ -496,9 +540,13 @@ def drive_ready(lanes, jobs, inference, executor, make_rollout):
                 else:
                     ready.append((index, lane, path))
                     rows.append(value)
+                try:
+                    future = completed.get_nowait()
+                except Empty:
+                    break
             if ready:
                 for task, result in zip(ready, inference.run(rows), strict=True):
-                    live[executor.submit(resume, task[2], result)] = task
+                    submit(task, result)
     finally:
         # A failed RPC invalidates the search. No host may still be stepping
         # when Worker closes/recycles its lanes or retries the pair.
@@ -643,13 +691,14 @@ def search(root, probabilities, root_value, budget, lanes, inference, executor, 
            *, baseline, beam_report=None):
     started = perf_counter()
     ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
+    prefixes = {} if budget.stream_lanes else None
 
     def evaluate(jobs, extra_turns):
         horizon = replace(budget, rollout_turns=budget.rollout_turns + extra_turns) if extra_turns else budget
 
         def rollout(lane, candidate, seed):
             trace = None if traces is None else traces.setdefault((candidate, seed), [])
-            return lane.rollout(root, candidate, seed, horizon, trace)
+            return lane.rollout(root, candidate, seed, horizon, trace, prefixes=prefixes)
 
         return drive(lanes, jobs, inference, executor, rollout, stream=budget.stream_lanes)
 
@@ -918,7 +967,7 @@ def main(argv=None):
     parser.add_argument("--checkpoint", type=Path, default=CHECKPOINT)
     parser.add_argument("--runtime", type=Path, default=RUNTIME)
     parser.add_argument("--actor-dll", type=Path)
-    parser.add_argument("--output", type=Path, default=RUNTIME / "pimc-v2-eval.json")
+    parser.add_argument("--output", type=Path, default=BASE_RUNTIME / "pimc-v2-eval.json")
     parser.add_argument("--seed-start", type=int, default=0)
     parser.add_argument("--seeds", type=int, default=192)
     parser.add_argument("--workers", type=int, default=4)
