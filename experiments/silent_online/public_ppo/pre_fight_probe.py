@@ -30,19 +30,6 @@ def map_features(state, room):
     return features
 
 
-def current_encounter(state, biome, room):
-    from public_odds import WIKI, PATCH
-    board = state.get("combat_state") or state
-    for part in (board, state, board.get("context", {}), state["context"]):
-        if ident := part.get("encounter_id"):
-            return ident.removeprefix("ENCOUNTER.")
-    monsters = {e["id"].removeprefix("MONSTER.") for e in board.get("enemies", [])}
-    act = {**WIKI["acts"][biome], **PATCH["acts"].get(biome, {})}
-    pool = act["elite_encounters"] if room == "Elite" else act["weak_encounters"] + act["regular_encounters"]
-    matches = {i for i in pool if monsters and monsters <= set(WIKI["encounters"][i]["monsters"])}
-    return matches.pop() if len(matches) == 1 else None
-
-
 class Probe:
     def __init__(self):
         self.result = []
@@ -71,10 +58,10 @@ class Probe:
             return
         if combat_active(game):
             if row["encounter"] is None:
-                row["encounter"] = current_encounter(game._state, row["biome"], row["room"])
-                if row["encounter"] is None:
-                    self.skips["unidentified_at_entry"] += 1
-                    self.pending = None
+                reply = game._game._request({"cmd": "pimc_v2_encounter_label"})
+                if not reply.get("encounter_id"):
+                    raise RuntimeError(f"Eval host did not return the active encounter: {reply}")
+                row["encounter"] = reply["encounter_id"]
             return
         if row["encounter"]:
             dead = game.phase == "game_over" and not game._state.get("victory")
@@ -90,9 +77,13 @@ def collect(checkpoint, directory, seeds):
         fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
     directory.mkdir(parents=True, exist_ok=True)
     identity = directory / "checkpoint.json"
-    if identity.exists() and json.loads(identity.read_bytes())["sha256"] != fingerprint:
-        raise ValueError("Choose a separate output directory for each checkpoint")
-    runner.write_result(identity, dict(sha256=fingerprint, source=str(checkpoint.resolve()), weights="ema"))
+    label_source = "combat_room_encounter_id"
+    if identity.exists():
+        saved = json.loads(identity.read_bytes())
+        if saved["sha256"] != fingerprint or saved.get("label_source") != label_source:
+            raise ValueError("Choose a separate output directory for this checkpoint and label source")
+    runner.write_result(identity, dict(sha256=fingerprint, source=str(checkpoint.resolve()),
+                                      weights="ema", label_source=label_source))
     runner.configure_runtime(checkpoint)
     with TemporaryDirectory(dir=directory) as work:
         worker = runner.Worker(checkpoint, runner.Budget(lanes=1, batch_size=1), Path(work), "below_normal")
