@@ -50,7 +50,7 @@ def decision(phase, hp, *, act=1, floor=5, room="Monster", in_combat=None):
 def make_actor(tmp_path, monkeypatch):
     actors = []
 
-    def create(states, replay=ReplayConfig(), *, restore_error=False, seed_replay=None, seed_pool=None):
+    def create(states, replay=ReplayConfig(), *, restore_error=False, seed_replay=None, seed_pool=None, schema=10):
         class FakeGame:
             phase = rollout.Rollout.phase
             progress = rollout.Rollout.progress
@@ -147,7 +147,9 @@ def make_actor(tmp_path, monkeypatch):
             return np.zeros((len(rows), max(len(row[1]) for row in rows))), np.zeros(len(rows)), np.zeros(len(rows))
 
         monkeypatch.setattr(ppo_actor, "Rollout", FakeGame)
-        monkeypatch.setattr(ppo_actor, "SCHEMA", 10)
+        # Actor construction and TimedActor snapshot/restore must use the same schema.
+        monkeypatch.setattr(ppo_actor, "SCHEMA", schema)
+        monkeypatch.setattr("ppo_timed.SCHEMA", schema)
         monkeypatch.setattr(ppo_actor, "HORIZON", 1)
         monkeypatch.setattr(ppo_actor, "infer_np", inference)
         monkeypatch.setattr(rollout, "MacroMemory", FakeMemory)
@@ -312,16 +314,12 @@ def test_boss_one_combat_action_gets_direct_advantage(make_actor, double_boss_st
     ("seed", 3, "Monster", False),
     ("encounter", 1, "Monster", False),  # legacy replay continues beyond combat
 ])
-def test_encounter_death_run_targets(make_actor, monkeypatch, kind, act, room, isolated):
+def test_encounter_death_run_targets(make_actor, kind, act, room, isolated):
     start = decision("combat_play", 5, room=room)
     start.update(round=1)
     final = decision("game_over", 0, act=act, room=room)
     final["player"]["schema12_end_combat_hp"] = 0.0
-    actor = make_actor([start, final])
-    from schema12_aux import EpisodeBackfill
-
-    monkeypatch.setattr(ppo_actor, "SCHEMA", 12)
-    actor.aux_backfill = [EpisodeBackfill()]
+    actor = make_actor([start, final], schema=12)
     actor.reset(0, "TRAIN", 0)
     ep = actor.episodes[0]
     start["context"]["act"] = ep.act = act
