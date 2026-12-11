@@ -20,6 +20,8 @@
 - **Naming inheritance:** `schema10_features.py`, `schema10_effects.py`, `schema10_actor.c`, `schema10_torch.py`, and `schema10_credit.py` are shared base modules for Schemas 11–13. Keep these names stable while training runs.
 - **Live dashboard:** Sibling repo `../sts2notes` (`server.py`, port `8845`, `http://127.0.0.1:8845/sts2notes/api/live` & `/live`). Do not remove the historical runs it reads (`public-ppo-schema9-curve320`, `public-ppo-schema9-night1201`, `public-ppo-schema10-128-2h`, `public-ppo-schema10-v114-10h`, `public-ppo-schema10-v114-main`, `public-ppo-schema11-v114-main`, `public-ppo-schema12-v114-main`) or `data/v0.111.0/sts2.fun/` + `data/v0.111.0/silent-a10/sts2-fun-*.json`.
 
+- **Data transfer from v17331:** Both speeds keep the same flags and binaries. Actors with `PUBLIC_SCHEMA13_FASTWIRE=1` use the local optional msgspec 0.23.0 wheel for engine replies, falling back to standard JSON for incompatible encodings. The learner assembles board fields directly in pinned memory and reuses each diagnostic input for both pre-update models. No changes to training order, diagnostics frequency, PPO or precision.
+
 ## Verification & Test Commands
 
 Run CPU-only tests without touching the GPU learner:
@@ -38,12 +40,13 @@ $env:PUBLIC_SCHEMA12_DLL = (Resolve-Path "artifacts/public-ppo-schema12-fp32/sch
 
 # Schema 13 CPU release gates with the active host and native DLL.
 # On a new machine build the extension once with build-schema12-wire.ps1
+py -3.14 -m pip install --no-deps --only-binary=:all: --target artifacts/public-ppo-schema13-wire-deps msgspec==0.23.0
 # (Cython on CPython 3.14 and Rtools45). Do not rebuild a loaded extension.
 $env:PUBLIC_PATCH_RUNTIME = (Resolve-Path "artifacts/public-ppo-schema13-v114-fast").Path
 $env:PUBLIC_MODEL_SCHEMA = "13"
 $env:PUBLIC_SCHEMA13_DLL = (Resolve-Path "artifacts/public-ppo-schema13-fp32/schema13_tokens.dll").Path
 $env:PUBLIC_SCHEMA13_FASTWIRE = "1"
-py -3.14 -m pytest experiments/silent_online/public_ppo/test_schema12_wire.py experiments/silent_online/public_ppo/test_public_cache.py -q
+py -3.14 -m pytest experiments/silent_online/public_ppo/test_schema12_wire.py experiments/silent_online/public_ppo/test_public_cache.py experiments/silent_online/public_ppo/test_response_wire.py -q
 .venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_schema13.py experiments/silent_online/public_ppo/test_epoch_indices.py experiments/silent_online/public_ppo/test_online_prefight.py -q
 
 # Legacy sts2rl suite

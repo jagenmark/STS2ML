@@ -24,6 +24,10 @@ def library(runtime=None):
     if mode not in ("auto", "native"):
         raise ValueError(f"Unknown Schema 13 inference backend {mode!r}")
     override = os.getenv("PUBLIC_SCHEMA13_DLL")
+    # The live actors pin an absolute DLL. Cache on that string directly;
+    # open_library constructs and resolves its Path only on a cache miss.
+    if override and os.path.isabs(override):
+        return _library(mode, (override,))
     runtime = runtime or os.getenv("PUBLIC_PATCH_RUNTIME")
     candidates = [Path(override)] if override else [DLL]
     if not override and runtime:

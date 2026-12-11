@@ -118,6 +118,16 @@ class PrivateSession(PublicSession):
     reset = with_session_globals(native.NativeSession.reset, deepcopy=lambda value: value)
     step = with_session_globals(PublicSession.step, deepcopy=lambda value: value)
 
+    if (sys.version_info[:2] == (3, 14) and numeric.SCHEMA == 13
+            and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
+        from response_wire import ResponseWire, load_msgspec
+
+        _msgspec = load_msgspec(here.parent / "public-ppo-schema13-wire-deps")
+        if _msgspec is not None:
+            _wire = ResponseWire(_msgspec, native.digest)
+            _read = with_session_globals(native.NativeSession._read, json=_wire)
+            _request = with_session_globals(native.NativeSession._request, digest=_wire.digest)
+
     def freeze_fork(self):
         if self.sampled:
             raise native.NativeError("Cannot replay-fork a sampled world without its chance history")

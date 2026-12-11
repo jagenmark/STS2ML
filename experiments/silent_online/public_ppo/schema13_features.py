@@ -15,8 +15,8 @@ DECK_ROLES = ("deck_card", "phase/card_reward", "phase/shop", "phase/rest_site",
 PHASE_IDS = frozenset(ROLE_IDS[name] for name in DECK_ROLES[1:])
 
 
-def collate(rows, *, decoded=False):
-    arrays = wire.collate(rows, decoded=decoded)
+def collate(rows, *, decoded=False, board_fields=np.concatenate):
+    arrays = wire.collate(rows, decoded=decoded, board_fields=board_fields)
     ids, _, groups, board_index, board_mask = arrays[:5]
     refs, choice_index, valid, combat = arrays[11:15]
     roles = ids[:, 0]

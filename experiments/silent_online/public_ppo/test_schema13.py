@@ -142,7 +142,7 @@ def synthetic(phase="card_reward", cards=(1, 1, 3), choices=4, combat=False, mas
 
 
 def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows):
-    from ppo_learner import GenerationBatch10
+    from ppo_learner import GenerationBatch10, pack_transfer
     from rollout_shard import TrainingBoard, expand_row
     from ppo_timed import defer_rollout
 
@@ -157,8 +157,37 @@ def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows):
         np.testing.assert_array_equal(baseline.map_select_mask(), actual.map_select_mask())
         np.testing.assert_array_equal(baseline.token_counts(len(rows)), actual.token_counts(len(rows)))
         indices = [len(rows), 7, 0, len(rows) - 1, 2, 7]
-        for expected, result in zip(baseline.collate(indices), actual.collate(indices), strict=True):
+        expected_arrays = baseline.collate(indices)
+        for expected, result in zip(expected_arrays, actual.collate(indices), strict=True):
             np.testing.assert_array_equal(expected, result)
+        for batch in (actual, baseline):
+            packed_cpu, views = pack_transfer(batch.collate(indices, transfer=True), pin_memory=False)
+            for expected, (start, size, dtype, shape) in zip(expected_arrays, views, strict=True):
+                assert start % 256 == 0
+                staged = packed_cpu[start:start + size].view(dtype).view(shape).numpy()
+                assert staged.dtype == expected.dtype and staged.shape == expected.shape
+                assert staged.tobytes() == expected.tobytes()
+
+
+def test_paired_diagnostic_uses_current_value_and_behavior_predictions(initial):
+    from copy import deepcopy
+    from ppo_learner import inspect_partition
+
+    with np.load(initial) as archive:
+        behavior = load_net(Net13, m13.load_weights(archive))
+    current = deepcopy(behavior)
+    batch = inputs(f13, [synthetic("shop"), synthetic("card_reward", choices=3)])
+    selected = torch.tensor([2, 1])
+    with torch.no_grad():
+        current.value_bias[..., 0] += 5
+        logits, value, macro = behavior(*batch, all_values=True)
+        expected = logits.log_softmax(-1)[torch.arange(2), selected], value, macro
+        baseline = current(*batch, all_values=True)[1]
+        assert not torch.equal(value, baseline)
+        for other, results in ((None, expected), (current, (*expected, baseline))):
+            actual = inspect_partition(behavior, batch, selected, current=other)
+            for a, b in zip(actual, results, strict=True):
+                assert torch.equal(a, b)
 
 
 def test_sparse_plan():
@@ -275,6 +304,20 @@ def test_deck_permutation_and_learning():
     assert ablated == 0.5
     print("held-out deck-dependent accuracy", accuracy, "ablated", ablated)
 
+
+
+def test_native_library_tracks_overrides_and_relative_paths(monkeypatch, tmp_path):
+    monkeypatch.setattr(n13, "_library", lambda mode, paths: tuple(map(Path, paths)))
+    monkeypatch.setenv("PUBLIC_SCHEMA13_INFERENCE", "native")
+    pinned = tmp_path / "pinned.dll"
+    monkeypatch.setenv("PUBLIC_SCHEMA13_DLL", str(pinned))
+    assert n13.library() == (pinned,)
+    monkeypatch.setenv("PUBLIC_SCHEMA13_DLL", "local.dll")
+    for folder in (tmp_path, tmp_path.parent):
+        monkeypatch.chdir(folder)
+        assert n13.library() == (folder / "local.dll",)
+    monkeypatch.setenv("PUBLIC_SCHEMA13_INFERENCE", "numpy")
+    assert n13.library() is None
 
 
 def test_token_panels_match_prepacked_actor(initial, rows):

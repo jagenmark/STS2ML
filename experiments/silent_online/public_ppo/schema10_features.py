@@ -571,12 +571,15 @@ def decoded_rows(rows, *, dtype=DTYPE):
         yield (*decode(raw, dtype=dtype), refs, candidates, prior)
 
 
-def collate(rows, *, decoded=False, dtype=DTYPE):
+def collate(rows, *, decoded=False, dtype=DTYPE, board_fields=np.concatenate):
     if not decoded:
         rows = list(decoded_rows(rows, dtype=dtype))
     combat, counts, past, boards, refs, choices, priors = zip(*rows, strict=True)
     groups = np.concatenate(counts).astype(np.int64)
-    records = np.concatenate(boards)
+    # Split the wire records directly. The GPU learner can concatenate the
+    # large float payload straight into its pinned transfer buffer.
+    ids = np.concatenate([board["ids"] for board in boards], dtype=np.int64)
+    fields = board_fields([board["fields"] for board in boards])
     board_index = np.zeros((len(rows), max(map(len, counts))), np.int64)
     board_mask = np.zeros(board_index.shape, bool)
     history = np.zeros((len(rows), max(1, max(map(len, past)))), dtype)
@@ -601,7 +604,7 @@ def collate(rows, *, decoded=False, dtype=DTYPE):
     candidates = np.concatenate(flat)
     valid = prior > -1e6
     return (
-        records["ids"].astype(np.int64), records["fields"].copy(), offsets(groups),
+        ids, fields, offsets(groups),
         board_index, board_mask, history["ids"].astype(np.int64), history["fields"].copy(),
         history_mask, candidates["ids"].astype(np.int64), candidates["fields"].copy(),
         offsets(candidate_groups), np.asarray(addresses), candidate_index, valid,

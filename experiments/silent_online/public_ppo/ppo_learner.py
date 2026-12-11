@@ -323,6 +323,34 @@ def transfer_stream(device):
     return torch.cuda.Stream(device=device)
 
 
+class BoardFields:
+    """Keep row views until we know the aligned address of the transfer buffer."""
+
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.dtype = chunks[0].dtype
+        self.shape = (sum(map(len, chunks)), chunks[0].shape[1])
+        self.nbytes = self.shape[0] * self.shape[1] * self.dtype.itemsize
+
+
+def pack_transfer(arrays, *, pin_memory=True):
+    # Keep each view aligned for the GEMM and attention kernels.
+    starts = [0]
+    for a in arrays:
+        starts.append(starts[-1] + (a.nbytes + 255) // 256 * 256)
+    cpu = torch.empty(starts[-1], dtype=torch.uint8, pin_memory=pin_memory)
+    packed = cpu.numpy()
+    views = []
+    for a, start in zip(arrays, starts):
+        dest = packed[start:start + a.nbytes].view(a.dtype).reshape(a.shape)
+        if isinstance(a, BoardFields):
+            np.concatenate(a.chunks, out=dest)
+        else:
+            np.copyto(dest, a, casting="no")
+        views.append((start, a.nbytes, torch.from_numpy(dest).dtype, a.shape))
+    return cpu, views
+
+
 class GenerationBatch10:
     """Decode once at full speed or expand just the selected rows when RAM is tight."""
 
@@ -349,11 +377,12 @@ class GenerationBatch10:
             return np.asarray([r[0].counts for r in self.rows[:live]])
         return np.asarray([(len(r[1]), len(r[2])) for r in self.rows[:live]])
 
-    def collate(self, ix):
+    def collate(self, ix, *, transfer=False):
+        options = {"board_fields": BoardFields} if transfer and SCHEMA == 13 else {}
         if self.compact:
-            arrays = self.features.collate([expand_row(self.rows[i]) for i in ix])
+            arrays = self.features.collate([expand_row(self.rows[i]) for i in ix], **options)
         else:
-            arrays = self.features.collate([self.rows[i] for i in ix], decoded=True)
+            arrays = self.features.collate([self.rows[i] for i in ix], decoded=True, **options)
         if self.packed_attention:
             board_mask = arrays[4]
             offsets = np.empty(len(board_mask) + 1, dtype=np.int32)
@@ -372,20 +401,12 @@ class GenerationBatch10:
         transfer = transfer_stream(consumer.device)
 
         def stage(ix):
-            arrays = self.collate(ix)
-            # Keep each view aligned for the GEMM and attention kernels.
-            starts = [0]
-            for a in arrays:
-                starts.append(starts[-1] + (a.nbytes + 255) // 256 * 256)
-            cpu = torch.empty(starts[-1], dtype=torch.uint8, pin_memory=True)
-            packed = cpu.numpy()
-            for a, start in zip(arrays, starts):
-                packed[start : start + a.nbytes] = a.ravel().view(np.uint8)
+            cpu, views = pack_transfer(self.collate(ix, transfer=True))
             with torch.cuda.stream(transfer):
                 gpu = cpu.to(self.device, non_blocking=True)
                 ready = transfer.record_event()
-            inputs = tuple(gpu[start : start + a.nbytes].view(torch.from_numpy(a).dtype).view(a.shape)
-                           for a, start in zip(arrays, starts))
+            inputs = tuple(gpu[start:start + size].view(dtype).view(shape)
+                           for start, size, dtype, shape in views)
             return ready, gpu, inputs
 
         def consume():
@@ -405,6 +426,15 @@ class GenerationBatch10:
         batches = iter(batches)
         with ThreadPoolExecutor(max_workers=1) as pool:
             yield consume()
+
+
+def inspect_partition(model, inputs, actions, *, current=None):
+    """Run both pre-update diagnostics on one contiguous, unshuffled input batch."""
+    logits, value, macro = model(*inputs, all_values=True, bf16=False)
+    lp = logits.log_softmax(-1).gather(1, actions[:, None]).squeeze(1)
+    if current is None:
+        return lp, value, macro
+    return lp, value, macro, current(*inputs, all_values=True, bf16=False)[1]
 
 
 def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
@@ -606,18 +636,19 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             return *result, macro_value, distributions, aux_prediction, *state_context
         return (*result, macro_value) if SCHEMA >= 10 else result
 
-    def inspect(model=net):
+    def inspect(model=net, *, paired=False):
         outputs = (0, 1, 3) if SCHEMA >= 10 else (0, 1)
         with torch.no_grad():
             partitions = np.array_split(np.arange(len(rows)), max(1, len(rows) // DEFAULT_MINIBATCH) if gpu_batch else 24)
             if gpu_batch:
-                probes = []
+                out = []
                 with batch.prefetch(partitions) as staged:
                     for ix, inputs in zip(partitions, staged, strict=True):
-                        probes.append(probe(ix, model=model, inputs=inputs))
+                        selected = actions[int(ix[0]):int(ix[-1]) + 1]
+                        out.append(inspect_partition(model, inputs, selected, current=net if paired else None))
             else:
                 probes = [probe(ix, model=model) for ix in partitions]
-            out = [tuple(probe_result[k] for k in outputs) for probe_result in probes]
+                out = [tuple(probe_result[k] for k in outputs) for probe_result in probes]
             return [torch.cat(seq).cpu().numpy() for seq in zip(*out)]
 
     lagged = rollout is not None and rollout.behavior_version != gen
@@ -626,12 +657,16 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         if lagged and behavior_net is None:
             raise ValueError("Lagged behavior parity requires frozen weights")
         behavior = behavior_net if lagged else net
-        behavior_lp, behavior_v, *behavior_macro = inspect(behavior)
+        paired = lagged and gpu_batch
+        behavior_lp, behavior_v, *behavior_macro = inspect(behavior, paired=paired)
+        if paired:
+            before_v = behavior_macro.pop()
         parity = behavior_parity(
             behavior, a, rows, actions, behavior_lp, behavior_v, behavior_macro,
             behavior_sha=rollout.behavior_sha if rollout else None, compact=SCHEMA == 13 and batch.compact,
         )
-        before_v = inspect()[1] if lagged else behavior_v
+        if not paired:
+            before_v = inspect()[1] if lagged else behavior_v
     else:
         parity = {}
     extra = reward_diagnostics(net, probe, norm, tensor, adv, no_reward) if diagnostics else {}

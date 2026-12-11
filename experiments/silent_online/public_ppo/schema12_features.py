@@ -342,6 +342,6 @@ def encode_board(state, actions, bounds):
     return base.encode_board(state, actions, bounds, codec=_CODEC, models=Models())
 
 
-def collate(rows, *, decoded=False):
-    arrays = base.collate(rows, decoded=decoded, dtype=DTYPE)
+def collate(rows, *, decoded=False, board_fields=np.concatenate):
+    arrays = base.collate(rows, decoded=decoded, dtype=DTYPE, board_fields=board_fields)
     return (*arrays, *previous.pooling_plan(arrays[0][:, 0], arrays[2]))
