@@ -1,6 +1,6 @@
 from copy import deepcopy
 from concurrent.futures import Future, ThreadPoolExecutor
-from threading import Event
+from threading import Event, get_ident
 from dataclasses import replace
 import json
 import os
@@ -16,6 +16,24 @@ from pimc_v2 import (
     configure_runtime, drive, eligible, install, paired_boss_summary, resume, rule_transition, search,
     sequential_halving, world_seed,
 )
+
+
+@pytest.mark.parametrize("filename", ["schema13_actor.dll", "schema13_tokens.dll"])
+def test_isolated_search_rejects_training_dll(tmp_path, monkeypatch, filename):
+    import numpy as np
+    import pimc_v2
+
+    monkeypatch.setattr(pimc_v2, "ARTIFACTS", tmp_path)
+    monkeypatch.setattr(pimc_v2, "os", SimpleNamespace(environ=dict(os.environ)))
+    monkeypatch.setitem(sys.modules, "numeric", SimpleNamespace(SCHEMA=13))
+    (tmp_path / "runtime.json").write_text('{"pimc_v2": 1}')
+    model = tmp_path / "model.npz"
+    np.savez(model, schema=13, width=256, heads=8, layers=4)
+    dll = tmp_path / "public-ppo-schema13-fp32" / filename
+    dll.parent.mkdir()
+    dll.touch()
+    with pytest.raises(ValueError, match="separate Schema 13"):
+        configure_runtime(model, tmp_path, dll, priority="normal")
 
 
 def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
@@ -51,7 +69,8 @@ def test_streaming_batches_all_ready_rows_in_one_call():
     assert result == [10, 11, 12, 13, 14]
 
 
-def test_streaming_reuses_first_idle_host_but_keeps_world_order():
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_streaming_reuses_first_idle_host_but_keeps_world_order(batch_size):
     next_started = Event()
 
     def path(lane, action, seed):
@@ -64,24 +83,46 @@ def test_streaming_reuses_first_idle_host_but_keeps_world_order():
         return answer * 2
 
     with ThreadPoolExecutor(2) as pool:
-        result = drive([0, 1], [(0, 10), (1, 20), (2, 30)], SimpleNamespace(run=list), pool, path)
+        inference = SimpleNamespace(run=list, batch_size=batch_size)
+        result = drive([0, 1], [(0, 10), (1, 20), (2, 30)], inference, pool, path)
     assert result == [20, 42, 64]
 
 
-def test_streaming_drains_other_hosts_after_failure():
-    failed, finished = Event(), Event()
+def test_unbatched_inference_stays_on_lane_thread():
+    def path(lane, action, seed):
+        thread = get_ident()
+        answer = yield (thread, action)
+        assert thread == get_ident()
+        return answer
+
+    def run(rows):
+        (thread, action), = rows
+        assert thread == get_ident()
+        return [action]
+
+    with ThreadPoolExecutor(2) as pool:
+        inference = SimpleNamespace(run=run, batch_size=1)
+        assert drive([0, 1], [(i, 42) for i in range(6)], inference, pool, path) == list(range(6))
+
+
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_streaming_drains_other_hosts_after_failure(batch_size):
+    started, failed, finished = Event(), Event(), Event()
 
     def path(lane, action, seed):
         if lane == 0:
+            assert started.wait(5)
             failed.set()
             raise RuntimeError("RPC failure")
+        started.set()
         assert failed.wait(5)
         finished.set()
         yield action
 
     with ThreadPoolExecutor(2) as pool:
         with pytest.raises(RuntimeError, match="RPC failure"):
-            drive([0, 1], [(0, 1), (1, 1)], SimpleNamespace(run=list), pool, path)
+            inference = SimpleNamespace(run=list, batch_size=batch_size)
+            drive([0, 1], [(0, 1), (1, 1)], inference, pool, path)
         assert finished.is_set()
 
 

@@ -1,0 +1,238 @@
+{
+  "training": {
+    "method": "Full-speed Schema 13 on Windows. First 22 updates in each segment, 20 overlapping intervals after initialization. For interval n, compare dispatch to barrier for rollout n with learner start to end for update n-1. Rate is sum of decisions over elapsed learner-start intervals. GPU event includes host waits. Counters and batch sizes cover all 22 updates. No concurrent CPU benchmarks in these windows. Different seeds and system loads, seed replay pool reset at host migration. Excludes restart downtime.",
+    "windows": {
+      "17111": {
+        "intervals": 20,
+        "first": 17113,
+        "last": 17132,
+        "actors_slower": 19,
+        "medians_s": {
+          "actor": 14.717,
+          "learner": 10.549,
+          "gpu_event": 9.886,
+          "learner_wait": 4.242,
+          "actor_wait": 0.0,
+          "interval": 14.718
+        },
+        "decisions_per_second": 1646.9,
+        "diagnostics": 1,
+        "resets": 0,
+        "episodes": 1147,
+        "host_errors": 0,
+        "captured_failed": 0,
+        "restore_failed": 9,
+        "mean_batch": 1.4118191753808913,
+        "mean_board_tokens": 17.481088349313445,
+        "mean_history_tokens": 14.744762073863637,
+        "seed_decision_fraction": 0.04588734019886364,
+        "encounter_decision_fraction": 0.00979891690340909,
+        "learning_rate": 5e-05,
+        "optimizer_steps": 48,
+        "checkpoint": 17111,
+        "host_sha256": "f76f521305939b4ef35cd7f35d01d86e5060ee1406edeea7fdd66ddd1663f27e",
+        "ram_70_175s": {
+          "samples": 52,
+          "median_learner_private_gib": 3.16,
+          "peak_job_private_gib": 9.69,
+          "end_dotnet_private_gib": 2.8
+        },
+        "actor_dll_sha256": "e704205bab84e58023ae5032219420a73bb665b68383923ef96e75e063530990",
+        "total_prefight_rows": 11153,
+        "mean_prefight_rows": 506.95454545454544,
+        "single_row_batch_fraction": 0.6848767662118489,
+        "inference_batch_counts_1_to_4": [
+          262566,
+          83939,
+          36673,
+          199
+        ],
+        "mean_slowest_actor_minus_median_s": 0.34335287726505404
+      },
+      "17174": {
+        "intervals": 20,
+        "first": 17176,
+        "last": 17195,
+        "actors_slower": 19,
+        "medians_s": {
+          "actor": 13.009,
+          "learner": 11.442,
+          "gpu_event": 10.66,
+          "learner_wait": 1.788,
+          "actor_wait": 0.0,
+          "interval": 13.01
+        },
+        "decisions_per_second": 1830.1,
+        "diagnostics": 1,
+        "resets": 0,
+        "episodes": 1191,
+        "host_errors": 0,
+        "captured_failed": 0,
+        "restore_failed": 0,
+        "mean_batch": 1.246616073793429,
+        "mean_board_tokens": 17.448262532552082,
+        "mean_history_tokens": 14.738758433948863,
+        "seed_decision_fraction": 0.059662790009469696,
+        "encounter_decision_fraction": 0.012153394294507576,
+        "learning_rate": 5e-05,
+        "optimizer_steps": 48,
+        "checkpoint": 17174,
+        "host_sha256": "4d80b24f16802cbc7d4bf581dcc2f8da3e5b37482356d34f593befaf866eab93",
+        "ram_70_175s": {
+          "samples": 52,
+          "median_learner_private_gib": 2.86,
+          "peak_job_private_gib": 9.95,
+          "end_dotnet_private_gib": 2.82
+        },
+        "actor_dll_sha256": "73386ffd0d46759cf2fd125d8f000f6bf7c81845010897a766a7488cfed2382a",
+        "total_prefight_rows": 10885,
+        "mean_prefight_rows": 494.77272727272725,
+        "single_row_batch_fraction": 0.7931434757073598,
+        "inference_batch_counts_1_to_4": [
+          344371,
+          73906,
+          14553,
+          1355
+        ],
+        "mean_slowest_actor_minus_median_s": 0.2945926181485199
+      }
+    },
+    "segments": [
+      "91cdc325a7ea490c81c4925964ca662f",
+      "fc62165190f04dbeb878ab0466a58f68"
+    ]
+  },
+  "actor_fp32": {
+    "checkpoint": "EMA v16916",
+    "frozen_rows": 500,
+    "batch_sizes": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "mismatched_batches": 0,
+    "outputs": [
+      "logits",
+      "combat",
+      "macro"
+    ]
+  },
+  "headless": {
+    "commands": 4619,
+    "sha256": "678971dd7d9d727da101dc13d71494caa73adf71aff04a83db5b0559ddf5cccb"
+  },
+  "encounters": {
+    "available": 521,
+    "rechecked": 84,
+    "matched": 84,
+    "prior_relic_failures": 29,
+    "prior_unknown_odds_failures": 19,
+    "controls": 36
+  },
+  "pimc": {
+    "method": "ABBA, one fresh process per pass, one warmup each. 12 saved decisions on EMA v16916 in two passes each, CPU only, one worker four lanes, batch 4, during full training. Compare staged prefix host and original DLL with updated prefix host and token DLL.",
+    "pairs": 24,
+    "exact": 24,
+    "same_action": 24,
+    "old": {
+      "seconds": 27.13437580037862,
+      "median_seconds": 1.0491152999456972,
+      "searches_per_second": 0.8844869023913613,
+      "restore_ms": {
+        "count": 572,
+        "mean": 19.675041433566435
+      },
+      "prefix_ms": {
+        "count": 572,
+        "mean": 13.826354545454546
+      },
+      "load_ms": {
+        "count": 572,
+        "mean": 4.799949125874126
+      },
+      "engine_ms": {
+        "count": 5858,
+        "mean": 5.552759354728576
+      },
+      "dll_ms": {
+        "count": 3564,
+        "mean": 2.728318405158893
+      },
+      "batch_size": {
+        "count": 3564,
+        "mean": 1.2132435465768798
+      },
+      "features_ms": {
+        "count": 4882,
+        "mean": 1.9840813992660995
+      },
+      "json_ipc_ms": {
+        "count": 6430,
+        "mean": 4.05994524065605
+      }
+    },
+    "new": {
+      "seconds": 23.715824299724773,
+      "median_seconds": 0.80325060011819,
+      "searches_per_second": 1.0119825352340177,
+      "restore_ms": {
+        "count": 572,
+        "mean": 21.508164335664336
+      },
+      "prefix_ms": {
+        "count": 572,
+        "mean": 15.722291433566435
+      },
+      "load_ms": {
+        "count": 572,
+        "mean": 4.874053496503496
+      },
+      "engine_ms": {
+        "count": 5858,
+        "mean": 3.6058365824513485
+      },
+      "dll_ms": {
+        "count": 3625,
+        "mean": 2.438810178817346
+      },
+      "batch_size": {
+        "count": 3625,
+        "mean": 1.1928275862068967
+      },
+      "features_ms": {
+        "count": 4882,
+        "mean": 1.806335046521889
+      },
+      "json_ipc_ms": {
+        "count": 6430,
+        "mean": 3.945795301588053
+      }
+    },
+    "passes": [
+      13.88804000033997,
+      11.766132300253958,
+      11.949691999470815,
+      13.24633580003865
+    ],
+    "rate_gain": 0.1441464339358225,
+    "run_order": [
+      "old",
+      "new",
+      "new",
+      "old"
+    ],
+    "before": "pimc-restore-opt",
+    "after": "pimc-restore-opt-safe"
+  },
+  "cpu_sample": {
+    "seconds": 75.00447959988378,
+    "physical_cores": 8,
+    "logical_cores": 16,
+    "mean_logical_cores": {
+      "host": 4.371405571361474,
+      "actor": 5.999433332521878,
+      "learner": 0.9722335970998857
+    }
+  }
+}

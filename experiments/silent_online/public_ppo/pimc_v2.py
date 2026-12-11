@@ -15,6 +15,7 @@ from queue import Empty, SimpleQueue
 from statistics import mean, stdev
 import sys
 from tempfile import TemporaryDirectory
+from threading import Event
 from time import perf_counter
 
 from pimc_eval import (
@@ -24,7 +25,7 @@ from pimc_eval import (
 
 
 BASE_RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
-PREFIX_RUNTIME = ARTIFACTS / "pimc-restore-opt"
+PREFIX_RUNTIME = ARTIFACTS / "pimc-restore-opt-safe"
 
 
 def preferred_runtime(candidate):
@@ -79,7 +80,10 @@ def configure_runtime(checkpoint, runtime=RUNTIME, dll=None, priority="below_nor
     if dll is None:
         dll = runtime / name if schema >= 12 else training_dll
     dll = dll.resolve(strict=True)
-    if schema >= 12 and training_dll.exists() and dll.samefile(training_dll):
+    protected = [training_dll]
+    if schema == 13:
+        protected.append(training_dll.with_name("schema13_tokens.dll"))
+    if schema >= 12 and any(path.exists() and dll.samefile(path) for path in protected):
         raise ValueError(f"Use a separate Schema {schema} actor DLL for PIMC")
     # Schema 13 uses the same host observations as Schema 12.
     os.environ.update(PUBLIC_MODEL_SCHEMA=str(schema), STS2_OBSERVATION_SCHEMA=str(min(schema, 12)))
@@ -275,7 +279,7 @@ class Profile:
 
 
 class Inference:
-    """Owns the borrowed native workspace on the worker's main thread."""
+    """Share read-only weights. Native workspaces are local to the calling thread."""
 
     def __init__(self, weights, batch_size, profile):
         from importlib import import_module
@@ -482,6 +486,8 @@ def resume(generator, response):
 def drive(lanes, jobs, inference, executor, make_rollout, *, stream=True):
     """Advance the ready simulator lanes and drain their encoded rows in batches."""
     if stream:
+        if getattr(inference, "batch_size", None) == 1:
+            return drive_unbatched(lanes, jobs, inference, executor, make_rollout)
         return drive_ready(lanes, jobs, inference, executor, make_rollout)
     scores = []
     for start in range(0, len(jobs), len(lanes)):
@@ -503,6 +509,36 @@ def drive(lanes, jobs, inference, executor, make_rollout, *, stream=True):
             live = {index: (path, executor.submit(resume, path, result))
                     for (index, path), result in zip(ready, inference.run(rows), strict=True)}
         scores.extend(completed[index] for index in sorted(completed))
+    return scores
+
+
+def drive_unbatched(lanes, jobs, inference, executor, make_rollout):
+    """For single-row inference, keep the rollout on its host thread between steps."""
+    pending = count(len(lanes))
+    scores = [None] * len(jobs)
+    stopping = Event()
+
+    def run(lane, index):
+        while index < len(jobs) and not stopping.is_set():
+            path = make_rollout(lane, *jobs[index])
+            response = None
+            while not stopping.is_set():
+                done, value = resume(path, response)
+                if done:
+                    scores[index] = value
+                    index = next(pending)
+                    break
+                response, = inference.run([value])
+
+    live = []
+    try:
+        for index, lane in enumerate(lanes[:len(jobs)]):
+            live.append(executor.submit(run, lane, index))
+        for future in as_completed(live):
+            future.result()
+    finally:
+        stopping.set()
+        wait(live)
     return scores
 
 
@@ -979,13 +1015,15 @@ def main(argv=None):
     parser.add_argument("--experiment-salt", default=defaults.experiment_salt)
     parser.add_argument("--gamma", type=float, help="Override the discount, e.g. 0.995 for archived policies")
     parser.add_argument("--stream-lanes", action=argparse.BooleanOptionalAction, default=defaults.stream_lanes)
+    parser.add_argument("--batch-size", type=int, default=defaults.batch_size,
+                        help="Maximum inference batch. With streaming, 1 uses a native workspace per lane thread.")
     parser.add_argument("--greedy", action="store_true", help="Use greedy actions in both arms outside search")
     parser.add_argument("--switch-se", type=float, default=defaults.switch_se,
                         help="Subtract this many paired standard errors before switching (0 disables)")
     for name in ("boss_p1_threshold", "elite_margin_threshold", "close_gap", "min_switch_gain"):
         parser.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(defaults, name))
     for name in ("max_roots_per_fight", "max_roots_per_seed", "beam_width", "beam_depth", "beam_node_cap",
-                 "rollout_turns", "max_rollout_decisions", "lanes", "batch_size", "extra_worlds", "boss_extra_turns"):
+                 "rollout_turns", "max_rollout_decisions", "lanes", "extra_worlds", "boss_extra_turns"):
         parser.add_argument("--" + name.replace("_", "-"), type=int, default=getattr(defaults, name))
     parser.add_argument("--reserve-act3-bosses", type=int, nargs="?", const=1, default=defaults.reserve_act3_bosses,
                         help="Reserve this many slots per Act 3 boss within the seed cap (0 disables)")
