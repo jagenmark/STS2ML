@@ -93,15 +93,32 @@ def test_removals_include_unpicked_cards_and_deduplicate_curse_opportunities(mon
     assert summarize_removals([EpisodeTrace()])[1]["remove_rate_pct"] is None
 
 
-def test_campfire_bins_use_entry_hp_and_include_all_decisions():
+def test_campfire_retries_count_once_per_visit_and_card_offers_require_a_completed_smith(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from evaluate import summarize_rest_site, summarize_smith
+
+    choice = dict(act=1, floor=5, hp=40, max_hp=70, offered=["HEAL", "SMITH"], chosen="SMITH")
+    skip = dict(act=1, floor=5, max_select=1, cards=[dict(id="a", name="A", picked=False)])
+    pick = dict(skip, cards=[dict(id="a", name="A", picked=True)])
+    first = SimpleNamespace(rest_site=[choice, choice, dict(choice, chosen="HEAL")], smith=[skip, skip])
+    second = SimpleNamespace(rest_site=[choice, dict(choice, hp=65, chosen="HEAL")], smith=[pick])
+    result = summarize_rest_site([first, second])
+    assert (result["smith_offered"], result["smith_chosen"], result["smith_cancelled"]) == (2, 1, 2)
+    assert result["heal_chosen"] == 2 and result["smith_rate_pct"] == 50
+    row = next(r for r in result["hp_bins"] if r["decisions"])
+    assert row["decisions"] == 2 and row["smith"]["pct"] == 50 and row["heal"]["pct"] == 100
+    assert summarize_smith([skip, skip, pick])[0]["offered"] == 1
+
+
+def test_campfire_bins_use_entry_hp_and_include_all_visits():
     bins = telemetry.hp_bins([
-        dict(hp=24, max_hp=100, chosen="HEAL"),
-        dict(hp=25, max_hp=100, chosen="SMITH"),
-        dict(hp=39, max_hp=100, chosen="LIFT"),
-        dict(hp=94, max_hp=100, chosen="DIG"),
-        dict(hp=95, max_hp=100, chosen="HEAL"),
-        dict(hp=100, max_hp=100, chosen="SMITH"),
-        dict(chosen="SMITH"),
+        dict(hp=24, max_hp=100, completed={"HEAL"}),
+        dict(hp=25, max_hp=100, completed={"SMITH"}),
+        dict(hp=39, max_hp=100, completed={"LIFT"}),
+        dict(hp=94, max_hp=100, completed={"DIG"}),
+        dict(hp=95, max_hp=100, completed={"HEAL"}),
+        dict(hp=100, max_hp=100, completed={"SMITH"}),
+        dict(completed={"SMITH"}),
     ])
     assert [row["decisions"] for row in bins] == [1, 2, 0, 0, 0, 1, 2]
     assert bins[0]["heal"] == {"count": 1, "pct": 100}

@@ -8,18 +8,18 @@ def test_unknown_room_keeps_its_map_symbol_and_separates_combat_from_room_hp():
     route = EvalRoute()
     ctx = dict(act=1, floor=1, act_name="Overgrowth", room_type="Event")
     start = dict(context=ctx, decision="event_choice", event_name="Neow", event_id="EVENT.NEOW",
-                 player=dict(hp=56), options=[dict(title="Golden Pearl")])
+                 player=dict(hp=56, gold=99, potions=[]), options=[dict(title="Golden Pearl")])
     route.observe_opening(start)
     point = dict(row=1, col=2, type="Unknown")
     view = dict(context=ctx, decision="map_select", map_rows=[[dict(point, children=[])]],
                 choices=[point], map_boss=dict(row=16, col=3),
-                player=dict(hp=56, max_hp=70, gold=200))
+                player=dict(hp=56, max_hp=70, gold=200, potions=[dict(id="POTION.FIRE", name="Fire Potion")]))
     route.after(start, SimpleNamespace(kind="choose_option", args=dict(option_index=0)), view)
     action = SimpleNamespace(kind="select_map_node", args=dict(row=1, col=2))
     route.enter(view, [action], [1.0], action)
-    fight = dict(context=dict(ctx, floor=2, room_type="Monster"), decision="combat_play", player=dict(hp=56))
+    fight = dict(context=dict(ctx, floor=2, room_type="Monster"), decision="combat_play", player=view["player"])
     route.after(view, action, fight)
-    after = dict(fight, decision="map_select", player=dict(hp=52))
+    after = dict(fight, decision="map_select", player=dict(hp=52, gold=200, potions=[]))
     route.after(fight, SimpleNamespace(kind="end_turn", args={}), after)
     act = route.export(SimpleNamespace(encounters=[
         dict(act=1, floor=2, name="Nibbit", start_hp=56, end_hp=49)]))[1]
@@ -27,6 +27,8 @@ def test_unknown_room_keeps_its_map_symbol_and_separates_combat_from_room_hp():
     assert act["nodes"]["0,3"]["children"] == ["1,2"]
     assert act["nodes"]["1,2"]["type"] == "Unknown"
     assert opening["actions"] == ["Golden Pearl"]
+    assert opening["inventory"] == [dict(gold=99, potions=[]), dict(gold=200, potions=["Fire Potion"])]
+    assert visit["inventory"] == [opening["inventory"][-1], dict(gold=200, potions=[])]
     assert opening["next"]["options"] == [dict(node="1,2", p=1.0)]
     assert (visit["hp_in"], visit["hp_out"], visit["fights"][0]["end_hp"]) == (56, 52, 49)
 

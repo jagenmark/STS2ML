@@ -5,6 +5,10 @@ def coord(point):
     return f"{point['row']},{point['col']}"
 
 
+def inventory(player):
+    return dict(gold=player["gold"], potions=[p.get("name") or p["id"] for p in player["potions"] or ()])
+
+
 def attach_choices(acts, choices):
     """Bind the frozen evaluator's choice records to their actual rooms."""
     for number, act in acts.items():
@@ -60,7 +64,8 @@ class EvalRoute:
         if number not in self.opening:
             player = state["player"]
             self.opening[number] = dict(floor=ctx["floor"], room=ctx.get("room_type"),
-                                        hp_in=player["hp"], hp_out=player["hp"], actions=[])
+                                        hp_in=player["hp"], hp_out=player["hp"], actions=[],
+                                        inventory=[inventory(player)])
         self.visit = self.opening[number]
 
     def enter(self, view, legal, probabilities, action):
@@ -89,13 +94,13 @@ class EvalRoute:
         if previous and nodes[previous["node"]]["type"] == "Ancient" and not nodes[previous["node"]]["children"]:
             nodes[previous["node"]]["children"] = [coord(p) for p in view["choices"]]
         selected = coord(action.args)
-        decision = dict(hp=player["hp"], max_hp=player["max_hp"], gold=player["gold"],
-                        potions=[p.get("name") or p["id"] for p in player.get("potions") or ()],
+        carried = inventory(player)
+        decision = dict(hp=player["hp"], max_hp=player["max_hp"], **carried,
                         chosen=selected, options=[dict(node=coord(a.args), p=float(p))
                                                   for a, p in zip(legal, probabilities, strict=True)])
         if previous:
             previous["next"] = decision
-        self.visit = dict(node=selected, hp_in=player["hp"], hp_out=None, actions=[])
+        self.visit = dict(node=selected, hp_in=player["hp"], hp_out=None, actions=[], inventory=[carried])
         act["visits"].append(self.visit)
 
     def after(self, before, action, state):
@@ -104,6 +109,9 @@ class EvalRoute:
             return
         ctx = state["context"]
         hp = state["player"]["hp"]
+        carried = inventory(state["player"])
+        if visit["inventory"][-1] != carried:
+            visit["inventory"].append(carried)
         visit["hp_out"] = 0 if state["decision"] == "game_over" and state.get("victory") is False else hp
         if action.kind == "select_map_node":
             visit.update(floor=ctx["floor"], room=ctx.get("room_type"))

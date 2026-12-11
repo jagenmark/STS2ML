@@ -256,7 +256,10 @@ def backfill_routes(output, checkpoint, workers, seed_indices):
             print(f"{seed}: receipt mismatch, archive {receipts[seed]}, replay {row}", flush=True)
             continue
         for key, actual in (("encounters", trace.encounters), ("rest_site", trace.rest_site),
-                            ("card_reward", trace.rewards), ("smith", trace.smith)):
+                            ("card_reward", trace.rewards), ("smith", trace.smith),
+                            ("potions", trace.potion_actions), ("shop", list(trace.shop_visits.values()))):
+            if key in ("potions", "shop") and key not in choices[seed]:
+                continue
             expected = choices[seed][key]
             if len(actual) != len(expected) or any(
                 new.get(k) != v for old, new in zip(expected, actual) for k, v in old.items()
@@ -287,6 +290,8 @@ def summarize_smith(choices):
     picked = Counter()
     names = {}
     for choice in choices:
+        if not any(card["picked"] for card in choice["cards"]):
+            continue
         copies = Counter(card["id"] for card in choice["cards"])
         # Duplicate copies share one opportunity when Smith can upgrade only one card.
         for key, count in copies.items():
@@ -300,15 +305,33 @@ def summarize_smith(choices):
             for key in sorted(offered, key=lambda key: (-picked[key], key)) if offered[key]]
 
 
-def summarize_rest_site(choices):
-    chosen_when_smith_offered = Counter(choice["chosen"] for choice in choices if "SMITH" in choice["offered"])
-    smith_offered = sum(chosen_when_smith_offered.values())
-    smith_chosen = chosen_when_smith_offered["SMITH"]
-    totals = Counter(choice["chosen"] for choice in choices)
-    return dict(special_chosen={key.lower(): n for key, n in sorted(totals.items()) if key not in ("SMITH", "HEAL")},
-                decisions=len(choices), smith_offered=smith_offered, smith_chosen=smith_chosen,
-                heal_chosen=totals["HEAL"], other_chosen=len(choices) - totals["SMITH"] - totals["HEAL"],
-                smith_rate_pct=percentage(smith_chosen, smith_offered), hp_bins=hp_bins(choices))
+def summarize_rest_site(traces):
+    visits = []
+    smith_menus = 0
+    skipped = 0
+    for trace in traces:
+        rooms = {}
+        for choice in trace.rest_site:
+            key = choice["act"], choice["floor"]
+            visit = rooms.setdefault(key, dict(hp=choice.get("hp"), max_hp=choice.get("max_hp"),
+                                               offered=set(), completed=set()))
+            visit["offered"].update(choice["offered"])
+            if choice["chosen"] != "SMITH" and choice["chosen"] in choice["offered"]:
+                visit["completed"].add(choice["chosen"])
+        for menu in trace.smith:
+            smith_menus += 1
+            if any(card["picked"] for card in menu["cards"]):
+                rooms[menu["act"], menu["floor"]]["completed"].add("SMITH")
+            elif menu["cards"] and all(card["picked"] is False for card in menu["cards"]):
+                skipped += 1
+        visits.extend(rooms.values())
+    totals = Counter(kind for v in visits for kind in v["completed"])
+    specials = {key.lower(): n for key, n in sorted(totals.items()) if key not in ("SMITH", "HEAL")}
+    smith_offered = sum("SMITH" in v["offered"] for v in visits)
+    return dict(unit="visit", decisions=len(visits), smith_offered=smith_offered, smith_chosen=totals["SMITH"],
+                heal_chosen=totals["HEAL"], other_chosen=sum(specials.values()), special_chosen=specials,
+                smith_menus=smith_menus, smith_cancelled=skipped,
+                smith_rate_pct=percentage(totals["SMITH"], smith_offered), hp_bins=hp_bins(visits))
 
 
 def act3_boss1_clear_count(terminal):
@@ -370,7 +393,7 @@ def summarize(results):
                                 key=lambda row: (row["pick_rate_pct"], -row["offered"], row["id"]))[:10],
         ),
         smith_upgrades=summarize_smith(choice for trace in traces for choice in trace.smith),
-        rest_site=summarize_rest_site([choice for trace in traces for choice in trace.rest_site]),
+        rest_site=summarize_rest_site(traces),
         encounters=summarize_encounters(trace for _, trace in results),
         deck_size=dict(overall=deck_size(terminal), act2=deck_size(terminal, 2), act3=deck_size(terminal, 3)),
     )
@@ -476,9 +499,9 @@ def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime, *
             valued = value_items(checkpoint, samples, items, workers, numpy_only=True)
             report.update(potion_values=valued["potion_values"], potion_valuation=valued["potion_valuation"])
         report.update(summarize_telemetry(results))
-        report["rest_site"] = summarize_rest_site([
-            choice for row, trace in results if row["status"] == "terminal" for choice in trace.rest_site
-        ])
+        terminal = [trace for row, trace in results if row["status"] == "terminal"]
+        report["rest_site"] = summarize_rest_site(terminal)
+        report["smith_upgrades"] = summarize_smith(choice for trace in terminal for choice in trace.smith)
         report["shop"].update(shop)
         report["shop"]["card_removals"], report["curses"] = summarize_removals(traces)
     write(report_path, report)

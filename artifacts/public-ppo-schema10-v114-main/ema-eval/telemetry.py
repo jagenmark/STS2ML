@@ -30,25 +30,26 @@ def percentage(count, total):
     return round(100 * count / total, 5) if total else None
 
 
-def hp_bins(choices):
+def hp_bins(visits):
     bins = [Counter() for _ in range(len(HP_BOUNDARIES) + 1)]
-    for choice in choices:
-        if choice.get("hp") is None or not choice.get("max_hp"):
+    visits_per_bin = Counter()
+    for visit in visits:
+        if visit.get("hp") is None or not visit.get("max_hp"):
             continue
-        index = bisect_right(HP_BOUNDARIES, 100 * choice["hp"] / choice["max_hp"])
-        kind = choice["chosen"].lower()
-        bins[index][kind] += 1
+        index = bisect_right(HP_BOUNDARIES, 100 * visit["hp"] / visit["max_hp"])
+        visits_per_bin[index] += 1
+        bins[index].update(kind.lower() for kind in visit["completed"])
     bounds = (0, *HP_BOUNDARIES, 100)
     rows = []
     for index, counts in enumerate(bins):
-        total = counts.total()
+        total = visits_per_bin[index]
         def share(n):
             return dict(count=n, pct=percentage(n, total))
 
         special = {key: share(n) for key, n in sorted(counts.items()) if key not in ("smith", "heal")}
         rows.append(dict(min_pct=bounds[index], max_pct=bounds[index + 1], decisions=total,
                          smith=share(counts["smith"]), heal=share(counts["heal"]), special=special,
-                         other=share(total - counts["smith"] - counts["heal"])))
+                         other=share(sum(v["count"] for v in special.values()))))
     return rows
 
 
