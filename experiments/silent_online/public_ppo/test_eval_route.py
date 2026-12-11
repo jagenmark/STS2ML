@@ -1,0 +1,40 @@
+from types import SimpleNamespace
+
+from eval_route import EvalRoute, attach_choices
+
+
+def test_unknown_room_keeps_its_map_symbol_and_separates_combat_from_room_hp():
+    route = EvalRoute()
+    ctx = dict(act=1, floor=1, act_name="Overgrowth", room_type="Event")
+    start = dict(context=ctx, decision="event_choice", event_name="Neow", event_id="EVENT.NEOW",
+                 player=dict(hp=56), options=[dict(title="Golden Pearl")])
+    route.observe_opening(start)
+    point = dict(row=1, col=2, type="Unknown")
+    view = dict(context=ctx, decision="map_select", map_rows=[[dict(point, children=[])]],
+                choices=[point], map_boss=dict(row=16, col=3),
+                player=dict(hp=56, max_hp=70, gold=200))
+    route.after(start, SimpleNamespace(kind="choose_option", args=dict(option_index=0)), view)
+    action = SimpleNamespace(kind="select_map_node", args=dict(row=1, col=2))
+    route.enter(view, [action], [1.0], action)
+    fight = dict(context=dict(ctx, floor=2, room_type="Monster"), decision="combat_play", player=dict(hp=56))
+    route.after(view, action, fight)
+    after = dict(fight, decision="map_select", player=dict(hp=52))
+    route.after(fight, SimpleNamespace(kind="end_turn", args={}), after)
+    act = route.export(SimpleNamespace(encounters=[
+        dict(act=1, floor=2, name="Nibbit", start_hp=56, end_hp=49)]))[1]
+    opening, visit = act["visits"]
+    assert act["nodes"]["0,3"]["children"] == ["1,2"]
+    assert act["nodes"]["1,2"]["type"] == "Unknown"
+    assert opening["actions"] == ["Golden Pearl"]
+    assert opening["next"]["options"] == [dict(node="1,2", p=1.0)]
+    assert (visit["hp_in"], visit["hp_out"], visit["fights"][0]["end_hp"]) == (56, 52, 49)
+
+
+def test_archived_event_alternatives_preserve_observed_delta_only_for_chosen_option():
+    act = dict(visits=[dict(floor=1, actions=["Golden Pearl"], event_id="EVENT.NEOW")])
+    event = dict(id="EVENT.NEOW", act=1, ancient=True, options={"a": "Golden Pearl", "b": "Silken Tress"},
+                 offered=["a", "b"], chosen=["a"], option_deltas=[["a", -0.058]])
+    attach_choices({"1": act}, dict(events=[event], rest_site=[], card_reward=[]))
+    chosen, other = act["visits"][0]["decisions"][0]["options"]
+    assert chosen["chosen"] and chosen["observed"] == [-0.058]
+    assert not other["chosen"] and other["observed"] == []

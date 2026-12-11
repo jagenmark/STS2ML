@@ -29,6 +29,7 @@ from observations import (
 )
 from telemetry import hp_bins, percentage, summarize_telemetry, value_calibration
 from pipeline_state import LANES, actor_lanes
+from eval_route import EvalRoute, attach_choices
 
 
 def write(path, data):
@@ -74,6 +75,9 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
     def features(game, **options):
         episode = actor.episodes[actor.games.index(game)]
         trace = traces[episode.seed]
+        if not hasattr(trace, "route"):
+            trace.route = EvalRoute()
+        trace.route.observe_opening(game._state)
         trace.observe(game._state)
         rank = trace.sample_rank(episode.seed, episode.act, episode.steps, game._state) if valuation else None
         if rank is None:
@@ -105,13 +109,19 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
             if game.phase == "card_reward":
                 count = len(row[1])
                 game.eval_reward_confidence = float(ppo_actor.distribution(logits[offset, :count]).max())
+            if game.phase == "map_select":
+                game.eval_map_options = game._pending[1], ppo_actor.distribution(logits[offset, :len(row[1])])
         return logits
 
     def dispatch(game, action):
         state = game._state
         trace = traces[actor.episodes[actor.games.index(game)].seed]
         previous_choice = game.previous_choice
+        map_view = game._public_input if action.kind == "select_map_node" else None
         result = dispatch_choice(game, action, trace)
+        if map_view is not None:
+            trace.route.enter(map_view, *game.eval_map_options, action)
+        trace.route.after(state, action, game._state)
         if state["decision"] == "card_select":
             trace.removal_action(state, action, previous_choice)
         trace.action(state, action, game._state)
@@ -166,9 +176,10 @@ def panel_assignments(seeds, lanes):
     return sorted(by_actor.items())
 
 
-def run_panel(checkpoint, workers, valuation):
+def run_panel(checkpoint, workers, valuation, seeds=None):
     rows = {}
-    affected = set(SEEDS)
+    requested = SEEDS if seeds is None else seeds
+    affected = set(requested)
     lanes = actor_lanes(int(os.environ["PUBLIC_MODEL_SCHEMA"]))
     with TemporaryDirectory() as work:
         for cap in (3000, 30_000, 100_000, 300_000):
@@ -188,9 +199,49 @@ def run_panel(checkpoint, workers, valuation):
                                                  or receipt["steps"] >= rows[seed][0]["steps"]):
                             rows[seed] = receipt, traces.get(seed, EpisodeTrace())
                     print(f"Actor {index}: {Counter(r['status'] for r in receipts)}", flush=True)
-            assert set(rows) == set(SEEDS)
+            assert set(rows) == set(requested)
             affected = {seed for seed, (receipt, _) in rows.items() if receipt["status"] != "terminal"}
-    return [rows[seed] for seed in SEEDS]
+    return [rows[seed] for seed in requested]
+
+
+def publish_routes(output, results):
+    directory = output / "routes"
+    directory.mkdir(exist_ok=True)
+    for row, trace in results:
+        if hasattr(trace, "route"):
+            acts = trace.route.export(trace)
+            attach_choices(acts, dict(events=list(trace.event_visits.values()), rest_site=trace.rest_site,
+                                      card_reward=trace.rewards))
+            write(directory / (row["seed"] + ".json"),
+                  dict(seed=row["seed"], checkpoint=output.name, receipt=row, acts=acts))
+
+
+def backfill_routes(output, checkpoint, workers, seed_indices):
+    receipts = {r["seed"]: r for r in json.loads((output / "receipts.json").read_bytes())}
+    choices = json.loads((output / "choices.json").read_bytes())
+    seeds = [SEEDS[i] for i in seed_indices] if seed_indices else list(receipts)
+    results = run_panel(checkpoint, workers, False, seeds)
+    verified = []
+    for row, trace in results:
+        seed = row["seed"]
+        if row != receipts[seed]:
+            print(f"{seed}: receipt mismatch, archive {receipts[seed]}, replay {row}", flush=True)
+            continue
+        for key, actual in (("encounters", trace.encounters), ("rest_site", trace.rest_site),
+                            ("card_reward", trace.rewards), ("smith", trace.smith)):
+            expected = choices[seed][key]
+            if len(actual) != len(expected) or any(
+                new.get(k) != v for old, new in zip(expected, actual) for k, v in old.items()
+                if k != "max_probability"
+            ):
+                print(f"{seed}: {key} mismatch ({len(expected)} archived, {len(actual)} replayed)", flush=True)
+                break
+        else:
+            verified.append((row, trace))
+    publish_routes(output, verified)
+    print(f"Published {len(verified)}/{len(results)} verified seed routes for {output.name}", flush=True)
+    if len(verified) != len(results):
+        raise ValueError("Unverified seed routes were excluded")
 
 
 def rate(rows):
@@ -416,6 +467,8 @@ def main():
     parser.add_argument("runtime", type=Path)
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13))
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--backfill-routes", action="store_true")
+    parser.add_argument("--route-seeds", type=int, nargs="+", choices=range(N), metavar="INDEX")
     mode.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
     mode.add_argument("--backfill-telemetry", action="store_true", help="Verify a CPU replay and extend its archived report")
     mode.add_argument("--backfill-calibration", action="store_true", help="Update only value calibration from a verified CPU replay")
@@ -451,6 +504,11 @@ def main():
         "-seeded" if act_list == "seeded" else "")
     evaluation_name = checkpoint.stem + suffix
     output = args.output_dir / "ema-eval" / evaluation_name
+    if args.route_seeds and not args.backfill_routes:
+        parser.error("--route-seeds requires --backfill-routes")
+    if args.backfill_routes:
+        backfill_routes(output, checkpoint, args.workers, args.route_seeds)
+        return
     if args.revalue_cards:
         if schema != 10 or act_list != "default" or args.output_dir != HERE.parent:
             parser.error("--revalue-cards requires the archived default Schema 10 evaluation")
@@ -466,6 +524,7 @@ def main():
     samples = sample_states(traces)
     output.mkdir(parents=True, exist_ok=True)
     write(output / "receipts.json", [row for row, _ in results])
+    publish_routes(output, results)
     write(output / "choices.json", {
         row["seed"]: dict(
             card_reward=trace.rewards, smith=trace.smith, rest_site=trace.rest_site, encounters=trace.encounters,
