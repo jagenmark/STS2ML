@@ -51,7 +51,12 @@ class Worker(pimc.Worker):
 
 
 def yield_reason():
-    if (MAIN / "STOP").exists() or any(pimc.ARTIFACTS.glob("*/gpu-reserved.json")):
+    stop = MAIN / "STOP"
+    try:
+        handoff = not stop.read_bytes().startswith(b"Manual pause requested")
+    except FileNotFoundError:
+        handoff = False
+    if handoff or any(pimc.ARTIFACTS.glob("*/gpu-reserved.json")):
         return "training/eval handoff"
     if psutil.virtual_memory().available < 4 * 2**30 or shutil.disk_usage(MAIN).free < 2 * 2**30:
         return "waiting for RAM or disk"
