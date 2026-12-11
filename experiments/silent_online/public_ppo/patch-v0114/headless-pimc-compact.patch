@@ -1,0 +1,158 @@
+Apply to an isolated copy of the safe PIMC prefix host after
+headless-pimc-prefix.patch and headless-player-turn-wait.patch. Rebuild
+Release and refresh runtime.json with pimc_v2=1, pimc_prefix=1 and
+pimc_compact=1. Use artifacts/pimc-restore-fast for automatic selection.
+Each restore still reloads the immutable save and executes every action.
+Clients that omit compact receive the full verified public observation.
+
+diff --git a/src/Sts2Headless/PimcSupport.cs b/src/Sts2Headless/PimcSupport.cs
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -17,7 +17,12 @@
+ namespace Sts2Headless;
+
+ internal sealed record PimcRelicState(string Id, RelicStatus Status);
+-internal sealed record PimcCheckpoint(string Save, PimcRelicState[][] Relics);
++internal sealed record PimcCheckpoint(string Save, PimcRelicState[][] Relics)
++{
++    // Both checks depend only on this immutable save string and the pinned schema.
++    internal bool SchemaValidated { get; set; }
++    internal bool? ResumeNeow { get; set; }
++}
+
+ public partial class RunSimulator
+ {
+diff --git a/src/Sts2Headless/Program.cs b/src/Sts2Headless/Program.cs
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -166,7 +166,10 @@
+             throw new InvalidOperationException("PIMC v2 controls disabled");
+     }
+
+-    private sealed record PimcRoot(string Id, PimcCheckpoint Checkpoint, string ActList, JsonElement Prefix, JsonElement Expected);
++    private sealed record PimcRoot(string Id, PimcCheckpoint Checkpoint, string ActList, JsonElement Prefix, JsonElement Expected)
++    {
++        internal byte[]? Verified { get; set; }
++    }
+
+     private static Dictionary<string, object?> RestorePimc(
+         ref RunSimulator sim, ref PimcRoot? root, JsonElement cmd)
+@@ -187,7 +190,7 @@
+
+         var started = Stopwatch.GetTimestamp();
+         sim.SetPimcActList(root.ActList);
+-        var result = RunSimulator.LoadSave(ref sim, root.Checkpoint.Save, "en", root.Checkpoint.Relics);
++        var result = RunSimulator.LoadSave(ref sim, root.Checkpoint.Save, "en", root.Checkpoint);
+         var load = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+         Decorate(sim, result);
+         var testEnabled = Environment.GetEnvironmentVariable("STS2_PIMC_V2_TEST") == "1";
+@@ -216,15 +219,24 @@
+         var prefix = Stopwatch.GetElapsedTime(prefixStart).TotalMilliseconds;
+         if (Equals(result.GetValueOrDefault("type"), "error")) return result;
+
+-        var actual = JsonSerializer.SerializeToElement(result, FastJsonOpts);
+-        var expected = root.Expected;
+-        if (!JsonElement.DeepEquals(expected, actual))
+-        {
+-            var keys = actual.EnumerateObject().Where(p => !expected.TryGetProperty(p.Name, out var value)
+-                || !JsonElement.DeepEquals(p.Value, value)).Select(p => p.Name)
+-                .Concat(expected.EnumerateObject().Where(p => !actual.TryGetProperty(p.Name, out _)).Select(p => p.Name));
+-            return new() { ["type"] = "error", ["message"] = "PIMC root mismatch: " + string.Join(",", keys),
+-                ["runtime_identity"] = sim.RuntimeIdentity() };
++        // Verify every replay. A previously checked byte-for-byte match can
++        // skip parsing and transmitting the identical public observation.
++        var bytes = JsonSerializer.SerializeToUtf8Bytes(result, FastJsonOpts);
++        var identical = root.Verified != null && bytes.AsSpan().SequenceEqual(root.Verified);
++        if (!identical)
++        {
++            using var document = JsonDocument.Parse(bytes);
++            var actual = document.RootElement;
++            var expected = root.Expected;
++            if (!JsonElement.DeepEquals(expected, actual))
++            {
++                var keys = actual.EnumerateObject().Where(p => !expected.TryGetProperty(p.Name, out var value)
++                    || !JsonElement.DeepEquals(p.Value, value)).Select(p => p.Name)
++                    .Concat(expected.EnumerateObject().Where(p => !actual.TryGetProperty(p.Name, out _)).Select(p => p.Name));
++                return new() { ["type"] = "error", ["message"] = "PIMC root mismatch: " + string.Join(",", keys),
++                    ["runtime_identity"] = sim.RuntimeIdentity() };
++            }
++            root.Verified = bytes;
+         }
+
+         var sampleStart = Stopwatch.GetTimestamp();
+@@ -234,6 +246,9 @@
+         var world = Stopwatch.GetElapsedTime(sampleStart).TotalMilliseconds;
+         var restore = Stopwatch.GetElapsedTime(started).TotalMilliseconds - world;
+         if (cmd.GetProperty("beam").GetBoolean()) sim.PimcAddRules(result);
++        else if (identical && cmd.TryGetProperty("compact", out var compact) && compact.GetBoolean())
++            result = new() { ["type"] = "pimc_restored", ["root_id"] = id,
++                ["runtime_identity"] = result["runtime_identity"] };
+         result["_pimc_profile"] = new { load_ms = load, prefix_ms = prefix, restore_ms = restore, world_ms = world };
+         if (probeRandom) result["_pimc_test_rng"] = sim.PimcProbeRandomStreams();
+         return result;
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -549,7 +549,7 @@
+         LoadSave(ref sim, saveJson, lang, null);
+
+     internal static Dictionary<string, object?> LoadSave(ref RunSimulator sim, string saveJson, string lang,
+-        PimcRelicState[][]? pimcRelics)
++        PimcCheckpoint? checkpoint)
+     {
+         try
+         {
+@@ -557,8 +557,14 @@
+
+             Log("Loading save file...");
+
+-            if (!ValidateSaveSchemaVersion(saveJson, out var schemaError))
+-                return Error($"Save schema mismatch: {schemaError}");
++            if (checkpoint != null && !ReferenceEquals(checkpoint.Save, saveJson))
++                throw new InvalidOperationException("Mismatched PIMC checkpoint");
++            if (checkpoint?.SchemaValidated != true)
++            {
++                if (!ValidateSaveSchemaVersion(saveJson, out var schemaError))
++                    return Error($"Save schema mismatch: {schemaError}");
++                if (checkpoint != null) checkpoint.SchemaValidated = true;
++            }
+
+             var readResult = SaveManager.FromJson<SerializableRun>(saveJson);
+             if (!readResult.Success || readResult.SaveData == null)
+@@ -570,13 +576,13 @@
+                 sim.CleanUp();
+                 sim = new RunSimulator { _actList = actList };
+             }
+-            return sim.RestoreSave(saveJson, readResult.SaveData, lang, pimcRelics);
++            return sim.RestoreSave(saveJson, readResult.SaveData, lang, checkpoint);
+         }
+         catch (Exception ex) { return ErrorWithTrace("LoadSave failed", ex); }
+     }
+
+     private Dictionary<string, object?> RestoreSave(string saveJson, SerializableRun save, string lang,
+-        PimcRelicState[][]? pimcRelics)
++        PimcCheckpoint? checkpoint)
+     {
+         try
+         {
+@@ -592,8 +598,8 @@
+             _runState = RunState.FromSerializable(save);
+             if (_runState == null)
+                 return Error("Failed to create RunState from save");
+-            if (pimcRelics is not null)
+-                RestorePimcRelicState(pimcRelics);
++            if (checkpoint is not null)
++                RestorePimcRelicState(checkpoint.Relics);
+             _combatTurnTimedOut = false;
+
+             Log($"RunState created, players={_runState.Players?.Count}");
+@@ -617,7 +623,8 @@
+
+             // Save visited coords before Launch (EnterAct will clear them)
+             var savedVisitedCoords = _runState.VisitedMapCoords?.ToList() ?? new List<MapCoord>();
+-            var shouldResumeInitialNeow = IsInitialNeowSave(saveJson);
++            var shouldResumeInitialNeow = checkpoint?.ResumeNeow ?? IsInitialNeowSave(saveJson);
++            if (checkpoint != null) checkpoint.ResumeNeow = shouldResumeInitialNeow;
+             Log($"Save has {savedVisitedCoords.Count} visited coords");
+
+             RunManager.Instance.Launch();

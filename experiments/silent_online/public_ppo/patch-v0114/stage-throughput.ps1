@@ -1,11 +1,15 @@
 # Build in a new directory. No files in the running hosts are replaced.
 param(
     [Parameter(Mandatory)][ValidateSet('Training','Pimc')][string]$Mode,
-    [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]+$')][string]$Name
+    [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]+$')][string]$Name,
+    [switch]$CompactRestore,
+    [switch]$PublicPile
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
+if ($PublicPile -and $pimc) { throw 'PublicPile was verified on the training host only' }
 if ($pimc) {
     $base = "$repo/artifacts/public-ppo-pimc-v2-staging"
     $pin = 'e20b9b1f4e2dfc9a7dd69c29edf39ab8352b542f'
@@ -34,6 +38,8 @@ foreach ($folder in 'lib','localization_eng','localization_zhs') {
 $patches = @('headless-mock-save-history.patch')
 if ($pimc) { $patches += 'headless-pimc-prefix.patch' }
 $patches += 'headless-player-turn-wait.patch'
+if ($CompactRestore) { $patches += 'headless-pimc-compact.patch' }
+if ($PublicPile) { $patches += 'headless-public-pile.patch' }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
     if ($LASTEXITCODE) { throw "Could not apply $patch" }
@@ -52,5 +58,6 @@ if ($pimc) {
     Copy-Item -LiteralPath "$base/schema12_actor.dll" -Destination "$runtime/schema12_actor.dll"
     Copy-Item -LiteralPath "$repo/artifacts/public-ppo-schema13-fp32/schema13_tokens.dll" -Destination "$runtime/schema13_actor.dll"
     $manifest['pimc_prefix'] = 1
+    if ($CompactRestore) { $manifest['pimc_compact'] = 1 }
 }
 [IO.File]::WriteAllText("$runtime/runtime.json", ($manifest | ConvertTo-Json -Depth 4).Replace("`r`n", "`n") + "`n")

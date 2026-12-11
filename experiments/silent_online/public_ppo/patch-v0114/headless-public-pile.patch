@@ -1,0 +1,72 @@
+Apply to an isolated copy of the parity4 host and rebuild Release. Compatible
+with the separate mock-save and player-turn patches. Refresh runtime.json
+after building. No change to the observation schema or wire format.
+
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -140,6 +140,7 @@
+     /// <summary>Strip BBCode tags like [gold], [/blue], [b], [sine], etc.</summary>
+     private static string StripBBCode(string text)
+     {
++        if (!text.Contains('[')) return text;
+         return System.Text.RegularExpressions.Regex.Replace(text, @"\[/?[a-zA-Z_][a-zA-Z0-9_=]*\]", "");
+     }
+ 
+@@ -3128,7 +3129,7 @@
+                 var dstats = new Dictionary<string, object?>();
+                 try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+                 var dkws = c.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+-                var dcard = new Dictionary<string, object?>
++                var dcard = new Dictionary<string, object?>(17)
+                 {
+                     ["id"] = c.Id.ToString(),
+                     ["name"] = _loc.Card(c.Id.Entry),
+--- a/src/Sts2Headless/ObservationExport.cs
++++ b/src/Sts2Headless/ObservationExport.cs
+@@ -104,9 +104,9 @@
+     {
+         // Canonical multiset: sort the entire public representation, including
+         // modifiers on duplicate cards. No draw order or underlying pile index.
+-        return (cards ?? Enumerable.Empty<CardModel>()).Select(card =>
++        var pile = (cards ?? Enumerable.Empty<CardModel>()).Select(card =>
+         {
+-            var result = new Dictionary<string, object?>
++            var result = new Dictionary<string, object?>(18)
+             {
+                 ["id"] = card.Id.ToString(),
+                 ["name"] = _loc.Card(card.Id.Entry),
+@@ -124,6 +124,33 @@
+             };
+             AddPublicCardDetails(card, result);
+             return result;
+-        }).OrderBy(card => JsonSerializer.Serialize(card), StringComparer.Ordinal).ToList();
++        }).ToList();
++        if (pile.Count < 2) return pile;
++
++        // "id" is always the first field. The JSON string including quotes is
++        // a complete sort key between distinct IDs, even with escaping or a
++        // shared prefix. Only equal IDs need the full canonical representation.
++        var rows = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(pile);
++        var keys = new string[rows.Length];
++        for (int i = 0; i < rows.Length; i++)
++        {
++            var id = (string)rows[i]["id"]!;
++            if (!_pileIdKeys.TryGetValue(id, out var key))
++                _pileIdKeys[id] = key = JsonSerializer.Serialize(id);
++            keys[i] = key;
++        }
++        keys.AsSpan().Sort(rows, StringComparer.Ordinal);
++        for (int start = 0, end; start < keys.Length; start = end)
++        {
++            end = start + 1;
++            while (end < keys.Length && keys[end] == keys[start]) end++;
++            if (end == start + 1) continue;
++            for (int i = start; i < end; i++)
++                keys[i] = JsonSerializer.Serialize(rows[i]);
++            keys.AsSpan(start, end - start).Sort(rows[start..end], StringComparer.Ordinal);
++        }
++        return pile;
+     }
++
++    private readonly Dictionary<string, string> _pileIdKeys = new(StringComparer.Ordinal);
+ }

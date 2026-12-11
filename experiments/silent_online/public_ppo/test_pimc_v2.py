@@ -45,6 +45,12 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     assert preferred_runtime(tmp_path) == BASE_RUNTIME
     manifest.write_text('{"pimc_v2": 1, "pimc_prefix": 1}')
     assert preferred_runtime(tmp_path) == tmp_path
+    compact = tmp_path / "compact"
+    compact.mkdir()
+    (compact / "runtime.json").write_text(manifest.read_text())
+    assert preferred_runtime(tmp_path, compact) == tmp_path
+    (compact / "runtime.json").write_text('{"pimc_v2": 1, "pimc_prefix": 1, "pimc_compact": 1}')
+    assert preferred_runtime(tmp_path, compact) == compact
 
 
 def test_streaming_batches_all_ready_rows_in_one_call():

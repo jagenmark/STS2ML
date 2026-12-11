@@ -4,13 +4,15 @@ Set PUBLIC_PATCH_RUNTIME to the patched host and run with Windows Python 3.14.
 """
 
 from copy import deepcopy
+from dataclasses import replace
+import json
 import os
 from pathlib import Path
 import sys
 
 import pytest
 
-from pimc_v2 import Budget, CHECKPOINT, RUNTIME, Worker, configure_runtime
+from pimc_v2 import Budget, CHECKPOINT, Lane, RUNTIME, Worker, actions_signature, configure_runtime
 from test_pimc_v2 import combat_fixture
 
 
@@ -83,3 +85,37 @@ def test_intermediate_draw_risk_still_blocks_world_sampling(prefix_worker):
     risky = dict(path=str(root.path), act_list="seeded", prefix=root.prefix + extra, observation=observation)
     with pytest.raises(native.NativeError, match="does not sample remembered draw order"):
         rpc(dict(cmd="pimc_v2_restore", root_id="risky", world_seed=17, beam=False, root=risky))
+
+
+def test_compact_restore_checks_public_root_and_resamples_the_world(prefix_worker):
+    from rollout import native
+
+    runtime = Path(os.environ.get("PUBLIC_PATCH_RUNTIME", RUNTIME))
+    if json.loads((runtime / "runtime.json").read_text(encoding="utf-8-sig")).get("pimc_compact") != 1:
+        pytest.skip("Select the isolated host with headless-pimc-compact.patch")
+    root = combat_fixture(prefix_worker, deck=["DEFEND_SILENT", "STRIKE_SILENT"] * 10)
+    game = prefix_worker.game
+    lane = Lane(game, prefix_worker.profile, test_probe_rng=True)
+    worlds = []
+    for seed in (17, 91):
+        samples = []
+        for beam in (True, False):
+            ticket = lane.restore(root, seed, beam=beam)
+            if beam:
+                # Beam rules require the complete reply.
+                full = game._state
+            else:
+                assert game._state is full
+            assert game._game._observation_digest() == native.digest(root.observation)
+            choices = game._pending[1]
+            hidden = lane.rpc(dict(cmd="pimc_v2_test_state"))
+            game.step(ticket, next(i for i, action in enumerate(choices) if action.kind == "end_turn"))
+            samples.append((actions_signature(choices), hidden, lane.test_rng, game._state))
+        assert samples[0] == samples[1]
+        worlds.append(samples[0][1])
+    assert worlds[0]["run_seed"] != worlds[1]["run_seed"]
+
+    # Even a definition reusing the root id must invalidate its verified bytes.
+    wrong = dict(root.observation, round=root.observation["round"] + 1)
+    with pytest.raises(native.NativeError, match="PIMC root mismatch: round"):
+        lane.restore(replace(root, observation=wrong), 17)

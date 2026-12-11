@@ -26,19 +26,22 @@ from pimc_eval import (
 
 BASE_RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
 PREFIX_RUNTIME = ARTIFACTS / "pimc-restore-opt-safe"
+COMPACT_RUNTIME = ARTIFACTS / "pimc-restore-fast"
 
 
-def preferred_runtime(candidate):
-    """Use the isolated fast prefix build when staged. --runtime still pins either host."""
-    manifest = candidate / "runtime.json"
-    if manifest.is_file():
-        flags = json.loads(manifest.read_text(encoding="utf-8-sig"))
+def preferred_runtime(candidate, compact=None):
+    """Prefer verified compact replies, then the safe prefix build. --runtime still pins a host."""
+    for path in (compact, candidate):
+        if path is None or not (path / "runtime.json").is_file():
+            continue
+        flags = json.loads((path / "runtime.json").read_text(encoding="utf-8-sig"))
         if flags.get("pimc_v2") == 1 and flags.get("pimc_prefix") == 1:
-            return candidate
+            if path != compact or flags.get("pimc_compact") == 1:
+                return path
     return BASE_RUNTIME
 
 
-RUNTIME = preferred_runtime(PREFIX_RUNTIME)
+RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
@@ -350,6 +353,7 @@ class Lane:
     def __init__(self, game, profile, *, test_probe_rng=False):
         self.game, self.profile = game, profile
         self.cached_root = None
+        self.cached_observation = None
         self.test_probe_rng = test_probe_rng
         self.rules = set()
         self.beam_blocker = None
@@ -385,17 +389,27 @@ class Lane:
         command = dict(cmd="pimc_v2_restore", root_id=root.digest, world_seed=seed, beam=beam)
         if root is not self.cached_root:
             command["root"] = dict(path=str(root.path), observation=root.observation, prefix=root.prefix, act_list="seeded")
+        elif not beam:
+            command["compact"] = True
         if self.test_probe_rng:
             command["test_probe_rng"] = True
         observation = self.request(command)
-        self.cached_root = root
         game, session = self.game, self.game._game
-        install(game, observation, root.memory, fingerprint=session._response_digest)
+        if observation.get("type") == "pimc_restored":
+            # Only the owning host may acknowledge an identical verified root.
+            if not command.get("compact") or observation.get("root_id") != root.digest:
+                raise ValueError("Unexpected PIMC restore acknowledgement")
+            observation, fingerprint = self.cached_observation
+        else:
+            fingerprint = session._response_digest
+        install(game, observation, root.memory, fingerprint=fingerprint)
         session.history, session.sampled = [], True
         ordered = legal_view(session, observation, game.selected, game.cursor)
         if (observation != root.observation or actions_signature(ordered) != actions_signature(root.actions)
                 or canonical(snapshot_memory(game)) != canonical(root.memory)):
             raise ValueError("PIMC restore did not reproduce the public root, ordered actions and memory")
+        self.cached_root = root
+        self.cached_observation = observation, fingerprint
         game._public_input = root.public
         ticket = object()
         game._pending = ticket, ordered
