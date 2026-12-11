@@ -21,7 +21,7 @@ from pipeline_state import (
 )
 from rollout import (
     native, manifest, host, root, certified_host, materialize_encounter, require_act3_boss1_signal,
-    restore_game, selected_cards, snapshot_game,
+    direct_smith_enabled, restore_game, selected_cards, snapshot_game,
 )
 import numpy as np
 from behavior_weights import read_view
@@ -100,7 +100,8 @@ def replay_public(game, fork):
     """Reconstruct observation memory for an archived practice start."""
     game.reset(fork["specification"]["seed"])
     for command in fork["history"]:
-        game.features()
+        # Archived forks contain individual engine commands, including opening SMITH.
+        game.features(native_menu=True)
         if game.phase == "card_select":
             indices = command["args"].get("indices", "")
             action = selected_cards(game._state, [int(i) for i in indices.split(",") if i],
@@ -662,6 +663,8 @@ def run(
     )
     if TRAIN_SEED is not None:
         expected_protocol["train_seed"] = TRAIN_SEED
+    if direct_smith_enabled():
+        expected_protocol["direct_smith"] = True
     if PATCH_RUNTIME:
         expected_protocol.update(runtime_identity)
     if SCHEMA >= 10:

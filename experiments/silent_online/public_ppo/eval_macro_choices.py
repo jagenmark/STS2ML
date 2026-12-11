@@ -14,6 +14,10 @@ def describe(state, action):
         item = bound["option"]
         option.update(name=item.get("title") or item.get("option_id") or item.get("name"),
                       id=item.get("text_key") or item.get("option_id"))
+        if "deck_index" in args:
+            card, = bound["selected"]
+            option.update(name=f"SMITH {card.get('name') or card['id']}", card_id=card["id"],
+                          upgrades=card["upgrades"])
     elif "node" in bound:
         node = bound["node"]
         option.update(name=node["type"], col=node["col"], row=node["row"])

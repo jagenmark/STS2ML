@@ -243,12 +243,54 @@ def restore_game(game, saved):
     game.previous_choice = saved["previous"]
 
 
+def direct_smith_enabled():
+    mode = os.getenv("PUBLIC_DIRECT_SMITH", "0")
+    if mode not in ("0", "1") or (mode == "1" and numeric.SCHEMA != 13):
+        raise ValueError("PUBLIC_DIRECT_SMITH requires 0 or 1 and Schema 13 when enabled")
+    return mode == "1"
+
+
+@dataclass(frozen=True)
+class SmithChoice:
+    """One policy choice, backed by two independently validated host commands."""
+    option: object
+    deck_index: int
+    kind = "choose_option"
+
+    @property
+    def args(self):
+        return dict(self.option.args, deck_index=self.deck_index)
+
+
+def smith_targets(state):
+    # The host publishes after_upgrade for upgradable cards, including repeat upgrades.
+    return [dict(card, index=i) for i, card in enumerate(state["player"]["deck"])
+            if card.get("after_upgrade") is not None]
+
+
+def direct_rest_menu(view, legal):
+    choices = []
+    for action in legal:
+        if (action.kind == "choose_option"
+                and numeric.indexed(view["options"], action.args["option_index"])["option_id"] == "SMITH"):
+            cards = smith_targets(view)
+            if not cards:
+                raise native.NativeError("Enabled SMITH without public upgrade targets")
+            view["cards"] = cards
+            choices.extend(SmithChoice(action, c["index"]) for c in cards)
+        else:
+            choices.append(action)
+    return choices
+
+
 class Rollout:
+    direct_smith = False
     poison_mask = False
     poison_filtered = 0
     save_replay_origin = None
 
     def __init__(self, path, reference=False, host_path=host, *, act_list=None, process_host=None):
+        self.direct_smith = direct_smith_enabled()
         resolved_host = Path(host_path).resolve()
         if numeric.SCHEMA >= 12 and resolved_host != host:
             require_schema12_observation(resolved_host)
@@ -282,7 +324,7 @@ class Rollout:
         self._state = self._game.reset(seed)
         self.macro = MacroMemory(self._state)
 
-    def features(self, *, include_teacher=True, share_history=False, schema10_pair=False):
+    def features(self, *, include_teacher=True, share_history=False, schema10_pair=False, native_menu=False):
         g = self._game
         if self._state is None or g.closed:
             raise ValueError("A live reset observation is required")
@@ -323,11 +365,17 @@ class Rollout:
             view["previous_choice"] = self.previous_choice
             if isinstance(legal[0], SubsetStep):
                 view["subset_progress"] = dict(selected=self.selected, cursor=self.cursor)
+        direct = self.direct_smith and self.phase == "rest_site" and not native_menu
+        if direct:
+            legal = direct_rest_menu(view, legal)
         token = object()
         self._pending = (token, legal)
         row = self._encode(
             view, legal, include_teacher=include_teacher, share_history=share_history, canonical=True
         )
+        if direct:
+            # Expanding SMITH must not penalize later cards or relic actions by position.
+            row[2].fill(0)
         if schema10_pair:
             if numeric.SCHEMA != 11:
                 raise ValueError("Paired encoding requires schema 11")
@@ -349,6 +397,8 @@ class Rollout:
         if self.poison_mask and self.phase in ("card_reward", "shop"):
             self.poison_filtered += self._poison_removed
         self._pending = None
+        if isinstance(action, SmithChoice):
+            return self._smith(action)
         if isinstance(action, SubsetStep):
             if action.kind == "include_card":
                 self.selected.append(action.args["card_index"])
@@ -361,6 +411,25 @@ class Rollout:
                 self._state, self.selected, self._game._observation_digest()
             )
         return self.dispatch(action)
+
+    def _smith(self, choice):
+        targets = smith_targets(self._state)
+        first, _ = self.dispatch(choice.option)
+        prompt = self._state
+        cards = prompt.get("cards") or ()
+        # Deck indices and the host's filtered selection indices need not match.
+        # Check the whole ordered list before touching any card, including duplicates.
+        if (self.phase != "card_select" or (prompt.get("card_selection") or {}).get("kind") != "smith"
+                or prompt.get("min_select") != 1 or prompt.get("max_select") != 1
+                or len(cards) != len(targets)
+                or any((a["id"], a["upgrades"]) != (b["id"], b["upgrades"])
+                       for a, b in zip(targets, cards))):
+            raise native.NativeError("SMITH prompt differs from public upgrade targets")
+        index = next(card["index"] for target, card in zip(targets, cards)
+                     if target["index"] == choice.deck_index)
+        self._public_input = numeric.public_board(prompt)
+        second, digest = self.dispatch(selected_cards(prompt, [index], self._game._observation_digest()))
+        return native.canonical_json([json.loads(first), json.loads(second)]), digest
 
     def dispatch(self, action):
         self._pending = None
