@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 from eval_route import EvalRoute, attach_choices
+from eval_macro_choices import MacroChoices
 
 
 def test_unknown_room_keeps_its_map_symbol_and_separates_combat_from_room_hp():
@@ -38,3 +39,17 @@ def test_archived_event_alternatives_preserve_observed_delta_only_for_chosen_opt
     chosen, other = act["visits"][0]["decisions"][0]["options"]
     assert chosen["chosen"] and chosen["observed"] == [-0.058]
     assert not other["chosen"] and other["observed"] == []
+
+
+def test_macro_menus_preserve_sampled_option_and_each_successive_decision():
+    recorder = MacroChoices()
+    room = {}
+    shop = dict(decision="shop", card_removal_cost=75)
+    actions = [SimpleNamespace(kind=k, args={}) for k in ("remove_card", "leave_room")]
+    for selected, value, after in [(0, 0.7, 0.6), (0, 0.7, 0.6), (1, 0.6, None)]:
+        recorder.record(room, shop, actions, [0.2, 0.8], selected, value, None)
+        recorder.finish(after)
+    assert len(recorder.menus) == 1
+    assert recorder.menus[0]["options"][0]["price"] == 75
+    assert room["steps"] == [dict(menu=0, pick=0, p=[0.2, 0.8], delta=-0.1, count=2),
+                             dict(menu=0, pick=1, p=[0.2, 0.8])]

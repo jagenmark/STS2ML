@@ -30,15 +30,17 @@ from observations import (
 from telemetry import hp_bins, percentage, summarize_telemetry, value_calibration
 from pipeline_state import LANES, actor_lanes
 from eval_route import EvalRoute, attach_choices
+from eval_macro_choices import MacroChoices
 
 
-def write(path, data):
+def write(path, data, *, compact=False):
     temporary = None
     try:
         with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False,
                                 mode="w", encoding="utf-8", newline="\n") as stream:
             temporary = Path(stream.name)
-            json.dump(data, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            json.dump(data, stream, ensure_ascii=False, indent=None if compact else 2, allow_nan=False,
+                      separators=(",", ":") if compact else None)
             stream.write("\n")
         temporary.replace(path)
     finally:
@@ -57,6 +59,9 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
             state = self.games[lane]._state
             episode = self.episodes[lane]
             receipt = super().finish(lane, status)
+            if hasattr(traces[episode.seed], "macro_choices"):
+                traces[episode.seed].macro_choices.finish()
+                traces[episode.seed].macro_choices.lookup.clear()
             if status == "terminal":
                 traces[episode.seed].observe(state)
                 receipt["deck_size"] = state["player"]["deck_size"]
@@ -68,6 +73,7 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
     actor = TracedActor(index, work / str(index), work)
     actor.panel = []
     original_features, original_dispatch = Rollout.features, Rollout.dispatch
+    original_step = Rollout.step
     original_infer = ppo_actor.infer_np
     pending = {}
     traces = defaultdict(EpisodeTrace)
@@ -77,6 +83,7 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
         trace = traces[episode.seed]
         if not hasattr(trace, "route"):
             trace.route = EvalRoute()
+            trace.macro_choices = MacroChoices()
         trace.route.observe_opening(game._state)
         trace.observe(game._state)
         rank = trace.sample_rank(episode.seed, episode.act, episode.steps, game._state) if valuation else None
@@ -106,12 +113,30 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
             trace.decision_value(game._state, float(values[offset]), bool(row[0][0]))
             if rank is not None:
                 trace.samples[rank[0]]["base_macro_value"] = float(values[offset])
+            game.eval_choice = None
+            if row[0][0] and game.phase != "card_reward":
+                continue
+            probabilities = ppo_actor.distribution(logits[offset, :len(row[1])])
             if game.phase == "card_reward":
-                count = len(row[1])
-                game.eval_reward_confidence = float(ppo_actor.distribution(logits[offset, :count]).max())
-            if game.phase == "map_select":
-                game.eval_map_options = game._pending[1], ppo_actor.distribution(logits[offset, :len(row[1])])
+                game.eval_reward_confidence = float(probabilities.max())
+            if not row[0][0]:
+                value = float(values[offset])
+                trace.macro_choices.finish(value)
+                game.eval_choice = trace, probabilities, value
+                if game.phase == "map_select":
+                    game.eval_map_options = game._pending[1], probabilities
         return logits
+
+    def step(game, ticket, picked):
+        if game.eval_choice is None:
+            return original_step(game, ticket, picked)
+        trace, probabilities, value = game.eval_choice
+        state, actions, previous = game._public_input, game._pending[1], game.previous_choice
+        act = state["context"]["act"]
+        visit = trace.route.visit if act in trace.route.acts else trace.route.opening.get(act)
+        result = original_step(game, ticket, picked)
+        trace.macro_choices.record(visit or trace.route.visit, state, actions, probabilities, picked, value, previous)
+        return result
 
     def dispatch(game, action):
         state = game._state
@@ -159,11 +184,13 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
         return original_dispatch(game, action)
 
     Rollout.features, Rollout.dispatch = features, dispatch
+    Rollout.step = step
     ppo_actor.infer_np = infer
     try:
         return actor.evaluate(ppo_actor.evaluation_weights(checkpoint, "ema"), seed_indices=seed_indices), dict(traces)
     finally:
         Rollout.features, Rollout.dispatch = original_features, original_dispatch
+        Rollout.step = original_step
         ppo_actor.infer_np = original_infer
         actor.close()
 
@@ -213,7 +240,8 @@ def publish_routes(output, results):
             attach_choices(acts, dict(events=list(trace.event_visits.values()), rest_site=trace.rest_site,
                                       card_reward=trace.rewards))
             write(directory / (row["seed"] + ".json"),
-                  dict(seed=row["seed"], checkpoint=output.name, receipt=row, acts=acts))
+                  dict(seed=row["seed"], checkpoint=output.name, receipt=row, acts=acts,
+                       menus=trace.macro_choices.menus), compact=True)
 
 
 def backfill_routes(output, checkpoint, workers, seed_indices):
