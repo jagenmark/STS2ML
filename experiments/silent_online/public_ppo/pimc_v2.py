@@ -680,7 +680,7 @@ class Worker:
         if self.game is not None:
             self.game.close()
 
-    def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None):
+    def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None, fight_probe=None):
         import numpy as np
         from ppo_actor import MAX_EPISODE, Episode, combat_active, distribution
         from rollout import native
@@ -713,6 +713,7 @@ class Worker:
                     check_pair_prefix(seed, episode.steps, entry, match)
             choice = baseline
             act, floor, room, *_ = game.progress()
+            in_target = fight_probe.enter(game) if fight_probe is not None else True
             if match is not None or on_root is not None:
                 if game.phase == "map_select":
                     prefix_start = None
@@ -725,7 +726,7 @@ class Worker:
                             prefix_start = len(game._game.history)
                         else:
                             skipped["save_unavailable"] += 1
-                if eligible(game, probabilities, budget):
+                if in_target and eligible(game, probabilities, budget):
                     fight = act, floor, room
                     stage = boss_stage(act, room, episode)
                     round_number = game._state["round"]
@@ -759,7 +760,11 @@ class Worker:
                                 on_root(root, evidence, probabilities, combat, macro)
             switched |= choice != baseline
             was_in_combat = combat_active(game)
+            if fight_probe is not None and in_target:
+                fight_probe.action(game._pending[1][choice])
             game.step(ticket, choice)
+            if fight_probe is not None and in_target:
+                fight_probe.after(game)
             episode.steps += 1
             episode.observe(game, was_in_combat=was_in_combat)
             terminal = game.phase == "game_over"
@@ -773,6 +778,8 @@ class Worker:
                 receipt.update(reached_a2_boss=any(a == 2 for a, _ in episode.bosses),
                                reached_a3_boss=any(a == 3 for a, _ in episode.bosses),
                                act3_boss1_clear=episode.act3_boss1_paid)
+                if fight_probe is not None:
+                    receipt["probe"] = fight_probe.result
                 return receipt, roots, dict(skipped), limits.by_stage
         raise RuntimeError(f"{seed}: exceeded {MAX_EPISODE} decisions")
 

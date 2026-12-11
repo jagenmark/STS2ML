@@ -1,0 +1,124 @@
+"""One-worker, paired full-run evaluation with search restricted to one encounter."""
+
+import argparse
+from collections import Counter
+from dataclasses import replace
+import json
+from pathlib import Path
+import shutil
+import time
+
+import psutil
+
+import pimc_v2 as pimc
+from pimc_expert import BUDGET, owner, sha
+
+
+GROUPS = {"elite": (1, "Elite"), "boss": (3, "Boss")}
+MAIN = pimc.ARTIFACTS / "public-ppo-schema13-v114-main"
+
+
+class FightProbe:
+    def __init__(self, group):
+        self.act, self.room = GROUPS[group]
+        self.result = None
+
+    def enter(self, game):
+        from ppo_actor import encounter_identity
+
+        act, floor, room, *_ = game.progress()
+        if self.result is None and (act, room, game.phase) == (self.act, self.room, "combat_play"):
+            self.result = dict(floor=floor, encounter=encounter_identity(game._state),
+                               digest=game._game._observation_digest(), hp_in=game._state["player"]["hp"],
+                               hp_out=None, survived=None, potions_used=0)
+        return bool(self.result and self.result["hp_out"] is None
+                    and (act, floor, room) == (self.act, self.result["floor"], self.room))
+
+    def action(self, action):
+        self.result["potions_used"] += int(action.kind == "use_potion")
+
+    def after(self, game):
+        state = game._state
+        terminal = game.phase == "game_over"
+        if terminal or (game.phase != "combat_play" and not state.get("combat_state") and not state.get("in_combat")):
+            self.result.update(hp_out=state["player"]["hp"], survived=not terminal or bool(state.get("victory")))
+
+
+class Worker(pimc.Worker):
+    def episode(self, index, **kwargs):
+        return super().episode(index, fight_probe=FightProbe(self.group), **kwargs)
+
+
+def yield_reason():
+    if (MAIN / "STOP").exists() or any(pimc.ARTIFACTS.glob("*/gpu-reserved.json")):
+        return "training/eval handoff"
+    if psutil.virtual_memory().available < 4 * 2**30 or shutil.disk_usage(MAIN).free < 2 * 2**30:
+        return "waiting for RAM or disk"
+    for process in psutil.process_iter(["name", "cmdline"]):
+        if (process.info["name"] or "").lower() == "python.exe" and any(
+                Path(arg).name == "evaluate.py" for arg in process.info["cmdline"] or []):
+            return "other evaluation running"
+    return None
+
+
+def run(folder, checkpoint, count):
+    frozen = folder / "ema-source.npz"
+    manifest_path = folder / "manifest.json"
+    if not manifest_path.exists():
+        shutil.copyfile(checkpoint, frozen)
+        pimc.write_result(manifest_path, dict(source=str(checkpoint.resolve()), sha256=sha(frozen), pairs=count))
+    manifest = json.loads(manifest_path.read_bytes())
+    if manifest["sha256"] != sha(frozen) or count != manifest["pairs"]:
+        raise ValueError("Frozen experiment identity changed")
+    pimc.configure_runtime(frozen)
+    receipts = folder / "pairs"
+    receipts.mkdir(exist_ok=True)
+    reached = Counter()
+    seen = set()
+    for path in receipts.glob("*.json"):
+        row = json.loads(path.read_bytes())
+        seen.add((row["group"], row["index"]))
+        reached[row["group"]] += int(row["baseline"]["probe"] is not None)
+    worker = None
+    try:
+        index = 0
+        while min(reached[g] for g in GROUPS) < count:
+            for group, (act, room) in GROUPS.items():
+                if reached[group] >= count or (group, index) in seen:
+                    continue
+                while reason := yield_reason():
+                    if worker:
+                        worker.close()
+                        worker = None
+                    print(reason, flush=True)
+                    time.sleep(20)
+                budget = replace(BUDGET, acts=(act,), rooms=(room,), max_roots_per_seed=4, reserve_act3_bosses=0)
+                if worker is None:
+                    worker = Worker(frozen, budget, folder / "host-work", "below_normal")
+                worker.budget, worker.group = budget, group
+                result, _ = worker.pair(index)
+                a, b = [result[k]["probe"] for k in ("baseline", "pimc")]
+                if (a is None) != (b is None) or (a and
+                        (a["digest"] != b["digest"] or a["hp_in"] != b["hp_in"] or not a["encounter"])):
+                    raise ValueError(f"Unmatched encounter at {group} seed {index}")
+                roots = result.pop("roots")
+                result.update(group=group, index=index, searches=len(roots),
+                              switches=sum(r["choice"] != r["baseline"] for r in roots))
+                pimc.write_result(receipts / f"{group}-{index:04}.json", result)
+                reached[group] += int(a is not None)
+                print(index, group, dict(reached), result["searches"], flush=True)
+            index += 1
+    finally:
+        if worker:
+            worker.close()
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("checkpoint", type=Path)
+    cli.add_argument("--pairs", type=int, default=50)
+    args = cli.parse_args()
+    args.folder.mkdir(exist_ok=True, parents=True)
+    with owner(args.folder):
+        run(args.folder.resolve(), args.checkpoint, args.pairs)
