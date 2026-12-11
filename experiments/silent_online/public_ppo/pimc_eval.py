@@ -93,6 +93,13 @@ while (Console.ReadLine() is { } line) {
                 result = (Dictionary<string, object?>)trainingRestore.Invoke(sim, new object[] { command })!;
                 details.Invoke(sim, new object[] { result });
                 break;
+            case "training_encounter_label":
+                var run = simulator.GetField("_runState", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+                var room = run.GetType().GetProperty("CurrentRoom")!.GetValue(run)!;
+                var encounter = room.GetType().GetProperty("Encounter")!.GetValue(room)!;
+                var id = encounter.GetType().GetProperty("Id")!.GetValue(encounter)!;
+                result = new() { ["encounter_id"] = id.GetType().GetProperty("Entry")!.GetValue(id) };
+                break;
             case "write_continue_save":
                 result = Command(command);
                 // A failed save does not alter the current decision or its action ticket.

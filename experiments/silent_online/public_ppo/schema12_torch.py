@@ -120,5 +120,7 @@ class Net12(Net11):
         value = torch.where(combat, values[:, 1], values[:, 0])
         if training_heads:
             aux = ctx @ self.aux_weight.T + self.aux_bias
+            if training_heads == "prefight":
+                return logits, value, values[:, 0], distributions, aux, ctx
             return logits, value, values[:, 0], distributions, aux
         return (logits, value, values[:, 0]) if all_values else (logits, value)

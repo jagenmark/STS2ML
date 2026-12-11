@@ -366,7 +366,8 @@ def read_rollout_shard(path):
     if SCHEMA >= 10:
         keys += ("combat", "macro_v", "next_combat", "next_macro_v")
     with np.load(path) as shard:
-        optional = ("step_limit", "origin", "act1_elite_clear", *BACKFILL_FIELDS)
+        optional = ("step_limit", "origin", "act1_elite_clear", *BACKFILL_FIELDS,
+                    "pf_x", "pf_xo", "pf_a", "pf_ao", "pf_id", "pf_dead", "pf_hp")
         return {key: shard[key] for key in (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))}
 
 
@@ -428,6 +429,11 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
     saved = torch.load(folder / f"opt-{resume}.pt", map_location="cpu", weights_only=False) if resume else None
     opt = adam_optimizer(net.parameters(), saved["adam"] if resume else None,
                          learning_rate=positive_learning_rate(lr) if lr is not None else None)
+    from online_prefight import ENABLED as prefight_enabled, setup_head
+    if prefight_enabled:
+        setup_head(net, opt, saved)
+    elif saved and "prefight" in saved:
+        raise ValueError("This checkpoint requires PUBLIC_PREFIGHT_HEAD=1")
     rng = np.random.default_rng(
         (18041 if os.getenv("SILENT_REPLICA") else 8041)
         if TRAIN_SEED is None else np.random.SeedSequence([TRAIN_SEED, 8041])
@@ -488,6 +494,8 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
             torch.save(
                 dict(
                     adam=opt.state_dict(),
+                    **(dict(prefight=opt.prefight.state_dict(), prefight_adam=opt.prefight_adam.state_dict())
+                       if prefight_enabled else {}),
                     numpy=rng.bit_generator.state,
                     cpu=torch.get_rng_state(),
                     gpu=torch.cuda.get_rng_state() if device == "cuda" else None,
@@ -653,6 +661,10 @@ def run(
     saved_horizon = protocol.get("horizon")
     saved_replay = protocol.pop("encounter_replay", {})
     replay = ReplayConfig.resolve(replay_args, (saved or {}).get("encounter_replay", saved_replay))
+    if os.getenv("PUBLIC_PREFIGHT_HEAD") == "1" and (
+        SCHEMA != 13 or not replay.fraction or not replay.save_backed
+    ):
+        raise ValueError("The pre-fight head requires Schema 13 with the save-backed replay host")
     saved_seed_config = protocol.pop("seed_replay", {})
     seed_replay = SeedReplayConfig.resolve(replay_args, (saved or {}).get("seed_replay", saved_seed_config))
     seed_replay.validate_mix(replay)

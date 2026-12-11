@@ -475,6 +475,8 @@ class Actor:
 
     def collect(self, version, w, *, rollout=None):
         self.replay_restore_seconds = [0.0] * self.lanes
+        from online_prefight import ENABLED as prefight_enabled, observe as observe_prefight, pack_labels
+        fight_labels = [[] for _ in range(self.lanes)]
         records = [[] for _ in range(self.lanes)]
         self.receipts, self.recovery_receipts = self.recovery_receipts, []
         generation_faults = GenerationFaults()
@@ -540,8 +542,18 @@ class Actor:
                     if SCHEMA >= 12:
                         before = game._state
                         current_floor = sum(ep.floors)
+                    supervised = prefight_enabled and not ep.replayed and getattr(ep, "source", ep.seed) == ep.seed
+                    room = None
+                    if supervised and before["decision"] == "map_select":
+                        dest_args = game._pending[1][action].args
+                        room = next(c["type"] for c in before["choices"] if all(
+                            c[k] == dest_args[k] for k in ("row", "col")))
                     cmd, digest = game.step(ticket, action)
                     game_over = game.phase == "game_over"
+                    if supervised:
+                        label = observe_prefight(ep, game, row, action, before, room, game_over)
+                        if label is not None:
+                            fight_labels[j].append(label)
                     truncated = not game_over and ep.replay_kind == SAVE_REPLAY_KIND and ep.replay_survived(game)
                     step_limit = not (game_over or truncated) and ep.steps + 1 >= MAX_EPISODE
                     terminal = game_over or step_limit
@@ -686,6 +698,8 @@ class Actor:
                         for entry in pending.collect(lane, mask)]
             if backfill:
                 aux.update(pack_backfill(backfill))
+            if prefight_enabled and any(fight_labels):
+                aux.update(pack_labels([label for lane in fight_labels for label in lane]))
         np.savez(
             dest.with_suffix(".tmp.npz"),
             x=x,
