@@ -44,6 +44,27 @@ def encoded_record(role, item):
     return np.frombuffer(s12.model_record(role, item), dtype=s12.DTYPE)[0]
 
 
+def test_packed_history_only_replaces_the_age_field():
+    history = s12.CommandHistory()
+    assert history.packed12() == (b"", b"")
+    for i in range(s12.base.HISTORY_LIMIT + 3):
+        history._append("play_card", dict(round=i // 3, card_index=i, phase="combat_play", age=-1))
+        length = len(history._commands)
+        expected = [s12.cached_record(f"history/{kind}", key | {("age", length - j)})
+                    for j, (kind, _, key) in enumerate(history._commands)]
+        assert history.packed12() == (b"".join(expected[:-1]), expected[-1])
+
+
+def test_repeated_public_record_preserves_nested_mutations_and_type():
+    payload = dict(hp=10, public_odds={"unknown": [0.2, 0.3]})
+    before = s12.record("player", payload)
+    assert s12.record("player", payload) == before
+    payload["public_odds"]["unknown"][0] = 0.8
+    assert s12.record("player", payload) == s12._record("player", payload) != before
+    payload["hp"] = "10"
+    assert s12.record("player", payload) == s12._record("player", payload)
+
+
 def test_append_only_index_layout():
     assert {key: s12.FIELD_INDEX[key] for key in s11.FIELD_INDEX} == s11.FIELD_INDEX
     assert tuple(s12.FIELD_INDEX[key] for key in s12.ADDED_TYPED) == tuple(range(s11.FIELDS, s12.FIELDS))

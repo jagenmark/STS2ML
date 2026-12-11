@@ -226,6 +226,7 @@ class Episode:
 
 class Actor:
     lanes = LANES
+    compress_combat = False
 
     def __init__(self, actor, work, folder, *, replay=None, replay_pool=None, seed_replay=None, seed_pool=None,
                  save_replay_host=None, act1_elite_bonus=0.0):
@@ -480,6 +481,8 @@ class Actor:
         records = [[] for _ in range(self.lanes)]
         self.receipts, self.recovery_receipts = self.recovery_receipts, []
         generation_faults = GenerationFaults()
+        if self.compress_combat:
+            from rollout_shard import CompressedBoard
         if SCHEMA >= 12:
             from schema12_aux import observe_transition, pack_backfill, targets_for_lane
 
@@ -601,6 +604,8 @@ class Actor:
                 if step_limit:
                     reward += STEP_LIMIT_PENALTY
                 origin = "encounter" if ep.replay_kind == SAVE_REPLAY_KIND else ep.replay_kind
+                if self.compress_combat and extra["combat"]:
+                    row = (CompressedBoard.pack(row[0]), *row[1:])
                 rec = dict(
                     row=row,
                     action=action,
@@ -687,9 +692,16 @@ class Actor:
         dest = self.folder / f"g{version:03d}-actor{self.i:02d}.npz"
         from entity import pack_board_states, pack_states
 
-        pack_state = pack_board_states if SCHEMA == 9 else pack_states if SCHEMA == 8 else pack
-        x, xo = pack_state([r["row"][0] for r in recs])
-        a, ao = pack([doc for r in recs for doc in r["row"][1]])
+        if SCHEMA == 13:
+            from rollout_shard import save_shard
+
+            payload = dict(rows=[r["row"] for r in recs])
+        else:
+            pack_state = pack_board_states if SCHEMA == 9 else pack_states if SCHEMA == 8 else pack
+            x, xo = pack_state([r["row"][0] for r in recs])
+            a, ao = pack([doc for r in recs for doc in r["row"][1]])
+            payload = dict(x=x, xo=xo, a=a, ao=ao)
+            save_shard = np.savez
         aux = {}
         if SCHEMA >= 12:
             targets, masks = zip(*(targets_for_lane(lane) for lane in records), strict=True)
@@ -700,13 +712,10 @@ class Actor:
                 aux.update(pack_backfill(backfill))
             if prefight_enabled and any(fight_labels):
                 aux.update(pack_labels([label for lane in fight_labels for label in lane]))
-        np.savez(
+        save_shard(
             dest.with_suffix(".tmp.npz"),
-            x=x,
-            xo=xo,
+            **payload,
             schema=SCHEMA,
-            a=a,
-            ao=ao,
             p=np.concatenate([r["row"][2] for r in recs]),
             offsets=np.cumsum([0] + [len(r["row"][1]) for r in recs]),
             lane=np.repeat(range(self.lanes * self.i, self.lanes * (self.i + 1)), HORIZON),

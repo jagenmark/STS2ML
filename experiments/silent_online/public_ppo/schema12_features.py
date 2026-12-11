@@ -1,5 +1,6 @@
 """Append-only Schema 12 observations on the Schema 11 token layout."""
 
+import marshal
 import struct
 import sys
 from copy import deepcopy
@@ -45,6 +46,11 @@ WIRE_FIELDS = FIELDS + len(CORRECTION_INDICES)
 RECORD = struct.Struct(f"<HH{WIRE_FIELDS}f")
 SUFFIX = struct.Struct(f"<{len(ADDED_TYPED)}f")
 CORRECTION = struct.Struct(f"<{len(CORRECTION_INDICES)}f")
+_EMPTY_CORRECTION = bytes(CORRECTION.size)
+_EMPTY_SUFFIX = bytes(SUFFIX.size)
+_EXTRA_INDEX = {key: i for i, key in enumerate(ADDED_TYPED)}
+_AGE_OFFSET = struct.calcsize("<HH") + 4 * FIELD_INDEX["age"]
+_AGES = tuple(struct.pack("<f", base.transform(i)) for i in range(base.HISTORY_LIMIT + 1))
 DTYPE = np.dtype([("ids", "<u2", 2), ("fields", "<f4", WIRE_FIELDS)])
 decode = partial(base.decode, dtype=DTYPE)
 decoded_rows = partial(base.decoded_rows, dtype=DTYPE)
@@ -67,7 +73,36 @@ def model_payload(item):
     return payload
 
 
+_repeated = local()
+_REUSED_ROLES = frozenset((
+    "macro", "player", "equipment", "enemy", "action/select_cards", "action/use_potion",
+    "pile_attention", *base.PILES,
+))
+
+
+def _reuse(role, payload, encode):
+    # These are JSON-like public fields. Preserve insertion order (including
+    # nested fields) and numeric types: both can matter to the sketch. Use
+    # the complete bytes as a short-lived key, never deserialize them.
+    if not hasattr(_repeated, "records"):
+        _repeated.records = {}
+    cache = _repeated.records
+    key = encode, role, marshal.dumps(payload, 2)
+    if (packed := cache.get(key)) is None:
+        packed = encode(role, payload)
+        if len(cache) >= 512:
+            cache.clear()
+        cache[key] = packed
+    return packed
+
+
 def record(role, payload, event_odds=None):
+    if role in _REUSED_ROLES:
+        return _reuse(role, payload, _record)
+    return _record(role, payload, event_odds)
+
+
+def _record(role, payload, event_odds=None):
     overrides = payload.get("_schema12_overrides")
     if role == "event_odds" and event_odds is not None:
         probability = event_odds.get(payload["id"].removeprefix("EVENT."), 0.0)
@@ -80,20 +115,28 @@ def record(role, payload, event_odds=None):
         payload.setdefault("schema12_target_index", payload.pop("target_index"))
     # Burst's dynamic var was already hashed in Schema 11. Keep that hash and
     # expose its value again on the typed axis. Other new fields skip the sketch.
-    legacy = {key: value for key, value in payload.items()
-              if (key not in ADDED_TYPED or key == "skills") and not key.startswith("_schema12_")
-              and key != "schema12_final_boss_cleared"}
-    extra = [0.0] * len(ADDED_TYPED)
-    for key in ADDED_TYPED:
-        value = payload.get(key)
-        if isinstance(value, (int, float)):
-            extra[FIELD_INDEX[key] - previous.FIELDS] = base.transform(value)
+    legacy = payload
+    extra = None
+    for key, value in payload.items():
+        index = _EXTRA_INDEX.get(key)
+        if index is not None:
+            if extra is None:
+                extra = [0.0] * len(ADDED_TYPED)
+            if isinstance(value, (int, float)):
+                extra[index] = base.transform(value)
+            if key == "skills":
+                continue
+        elif key != "schema12_final_boss_cleared" and not key.startswith("_schema12_"):
+            continue
+        if legacy is payload:
+            legacy = payload.copy()
+        del legacy[key]
     if boss := payload.get("second_boss_id"):
         extra[FIELD_INDEX["second_boss_id"] - previous.FIELDS] = 1.0
         if boss in SECOND_BOSSES:
             extra[FIELD_INDEX[f"second_boss_{boss}"] - previous.FIELDS] = 1.0
     inherited = previous.record(role, legacy)
-    corrections = bytes(CORRECTION.size)
+    corrections = _EMPTY_CORRECTION
     if overrides:
         revised = legacy.copy()
         for key, value in overrides.items():
@@ -104,7 +147,7 @@ def record(role, payload, event_odds=None):
         old_fields = previous.RECORD.unpack(inherited)[2:]
         new_fields = previous.RECORD.unpack(previous.record(role, revised))[2:]
         corrections = CORRECTION.pack(*(new_fields[i] - old_fields[i] for i in CORRECTION_INDICES))
-    return inherited + SUFFIX.pack(*extra) + corrections
+    return inherited + (_EMPTY_SUFFIX if extra is None else SUFFIX.pack(*extra)) + corrections
 
 
 @lru_cache(maxsize=16384)
@@ -142,13 +185,13 @@ class Models:
         return self.payloads[key][1]
 
     def record(self, role, item):
-        return cached_record(role, base.freeze(self.payload(item)))
+        return _reuse(role, item, model_record)
 
     def group(self, name, cards):
         if (cached := self.groups.get(name)) is not None and cards == cached[0]:
             return cached[1]
         role = "deck_card" if name == "deck" else "pile_card"
-        packed = b"".join(model_record(role, card) for card in cards)
+        packed = b"".join(self.record(role, card) for card in cards)
         if name == "deck":
             packed = record("deck", base.deck_summary(cards)) + packed
         if cards and all(map(previous.distinct_stats, cards)):
@@ -229,9 +272,19 @@ def board_groups(state, routes, models=None):
 
 class CommandHistory(previous.CommandHistory):
     def packed12(self):
-        records = [cached_record(f"history/{kind}", key | {("age", len(self._commands) - i)})
-                   for i, (kind, _, key) in enumerate(self._commands)]
-        return b"".join(records[:-1]), records[-1] if records else b""
+        # Age occupies a dedicated float, outside the sketch. Reuse the same
+        # encoded command across successive decisions instead of caching up
+        # to HISTORY_LIMIT copies of its payload under different ages.
+        n = len(self._commands)
+        if not n:
+            return b"", b""
+        records = [cached_record(f"history/{kind}", key) for kind, _, key in self._commands]
+        prefix = bytearray().join(records[:-1])
+        for i in range(n - 1):
+            offset = i * RECORD.size + _AGE_OFFSET
+            prefix[offset:offset + 4] = _AGES[n - i]
+        latest = records[-1]
+        return bytes(prefix), latest[:_AGE_OFFSET] + _AGES[1] + latest[_AGE_OFFSET + 4:]
 
 
 def pack_history(history):

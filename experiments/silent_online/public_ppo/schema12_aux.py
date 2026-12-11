@@ -131,6 +131,10 @@ class EpisodeBackfill:
             for i, rec in shard:
                 if len(self.pending) == MAX_BACKFILL_PER_LANE:
                     break
+                # Only macro rows can be backfilled. Combat boards can be
+                # compressed while waiting for the actor to publish the shard.
+                if rec.get("combat"):
+                    continue
                 state, actions = rec["row"][:2]
                 floor = rec["aux_transition"]["floor"]
                 if not state[0] and floor > previous_floor:

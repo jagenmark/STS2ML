@@ -189,6 +189,24 @@ def stop_reason(user_stop, elapsed, seconds, segment_elapsed, restart_seconds, m
     return None
 
 
+def wait_for_restart(available_gib, stalls, deadline, stopped, journal):
+    """Wait outside the job so the 24 hosts do not keep taking RAM back."""
+    backoff = min(300, 15 * 2**min(5, stalls)) if stalls else 0
+    earliest = time.monotonic() + backoff
+    ready = 0
+    record(journal, event="memory_wait", backoff_seconds=backoff, stalls=stalls)
+    while not stopped() and (now := time.monotonic()) < deadline:
+        memory = system_memory()
+        # A little headroom above the stop limits avoids restarting at the
+        # same threshold. Repeated failures without a checkpoint back off.
+        ok = memory["available"] >= (available_gib + 1) * GIB and memory["commit_free"] >= 6 * GIB
+        ready = ready + 1 if ok else 0
+        if ready >= 3 and now >= earliest:
+            return True
+        time.sleep(min(SAMPLE_SECONDS, deadline - now))
+    return False
+
+
 def segment(args, folder, generation, env, origin, stopped, journal, ram, *, replay, seed_replay, act1_elite_bonus):
     ident = uuid4().hex
     stop_file = args.output / f"segment-{ident}.stop"
@@ -348,6 +366,9 @@ def supervise_training(args):
         raise ValueError("--half-speed requires PPO schema 11 or later")
     if args.half_speed:
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    elif schema == 13 and psutil.Process().nice() == psutil.BELOW_NORMAL_PRIORITY_CLASS:
+        # A launcher running below normal passes that class on to all actors.
+        psutil.Process().nice(psutil.NORMAL_PRIORITY_CLASS)
     if generation >= args.generations:
         raise ValueError("Generation target must exceed the checkpoint generation")
     env = dict(os.environ, PUBLIC_PATCH_RUNTIME=str(args.runtime), PUBLIC_MODEL_SCHEMA=str(schema),
@@ -400,7 +421,11 @@ def supervise_training(args):
                    restart_seconds=args.restart_seconds, available_gib=args.available_gib,
                    private_gib=args.private_gib, runtime=str(args.runtime), act1_elite_bonus=act1_elite_bonus,
                    **replay.metadata(), **seed_replay.metadata())
+            reason, stalls = None, 0
             for attempt in range(args.max_restarts + 1):
+                if reason == "memory" and args.half_speed:
+                    if not wait_for_restart(args.available_gib, stalls, origin + args.seconds, stopped, journal):
+                        return
                 if stopped() or time.monotonic() - origin >= args.seconds:
                     return
                 memory = system_memory()
@@ -408,8 +433,10 @@ def supervise_training(args):
                     raise RuntimeError(f"Insufficient system memory to start safely: {memory}")
                 if shutil.disk_usage(args.output).free < 2 * GIB:
                     raise RuntimeError("Less than 2 GiB free for training checkpoints")
+                previous = generation
                 generation, reason = segment(args, folder, generation, env, origin, stopped, journal, ram,
                                              replay=replay, seed_replay=seed_replay, act1_elite_bonus=act1_elite_bonus)
+                stalls = stalls + 1 if reason == "memory" and generation == previous else 0
                 if generation >= args.generations or reason in {"user", "duration"}:
                     return
                 if not generation:

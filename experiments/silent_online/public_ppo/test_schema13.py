@@ -140,6 +140,26 @@ def synthetic(phase="card_reward", cards=(1, 1, 3), choices=4, combat=False, mas
     return raw, docs, prior
 
 
+def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows):
+    from ppo_learner import GenerationBatch10
+    from rollout_shard import TrainingBoard, expand_row
+    from ppo_timed import defer_rollout
+
+    assert defer_rollout(6 * 2**30, 2 * 2**30)
+    assert not defer_rollout(8 * 2**30, 2 * 2**30)
+    compact = [(TrainingBoard.pack(row[0]), *row[1:]) for row in rows]
+    assert all(expand_row(c)[0] == r[0] for c, r in zip(compact, rows, strict=True))
+    for packed in (False, True):
+        baseline = GenerationBatch10([*rows, rows[0]], "cpu", packed_attention=packed)
+        actual = GenerationBatch10([*compact, rows[0]], "cpu", packed_attention=packed)
+        assert actual.compact
+        np.testing.assert_array_equal(baseline.map_select_mask(), actual.map_select_mask())
+        np.testing.assert_array_equal(baseline.token_counts(len(rows)), actual.token_counts(len(rows)))
+        indices = [len(rows), 7, 0, len(rows) - 1, 2, 7]
+        for expected, result in zip(baseline.collate(indices), actual.collate(indices), strict=True):
+            np.testing.assert_array_equal(expected, result)
+
+
 def test_sparse_plan():
     batch = [synthetic("shop", choices=34, masked=(0, 17)), synthetic(cards=()),
              synthetic("rest_site", cards=(2,), choices=2), synthetic(combat=True)]

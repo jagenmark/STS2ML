@@ -16,6 +16,7 @@ from service import weights
 from numeric import chunk_layout, positions, unpack, SCHEMA
 from pipeline_state import DEFAULT_MINIBATCH, HORIZON, LANES, MINIBATCH, REWARD_WEIGHTS, STEP_LIMIT_PENALTY, actor_lanes
 from settings import DEFAULT_GAMMA, discount_factor
+from rollout_shard import TrainingBoard, expand_row
 
 GAMMA = discount_factor(os.getenv("PUBLIC_GAMMA", DEFAULT_GAMMA))
 LAMBDA = 0.95
@@ -97,9 +98,15 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None, act1_elite
             raise ValueError(f"Invalid Schema 12 auxiliary targets for rollout {gen}, actor {actor}")
         from entity import unpack_board_blocks, unpack_states
 
-        decode = unpack_board_blocks if SCHEMA == 9 else unpack_states if SCHEMA == 8 else unpack
-        x = decode(data["x"], data["xo"])
-        a = unpack(data["a"], data["ao"])
+        if SCHEMA == 13:
+            from rollout_shard import document_views
+
+            decode = decode_actions = document_views
+        else:
+            decode = unpack_board_blocks if SCHEMA == 9 else unpack_states if SCHEMA == 8 else unpack
+            decode_actions = unpack
+        x = data["compact_x"] if "compact_x" in data else decode(data["x"], data["xo"])
+        a = decode_actions(data["a"], data["ao"])
         p = data["p"]
         if len(x) != count or off[0] != 0 or off[-1] != len(a) or len(p) != len(a):
             raise ValueError(f"Invalid shard offsets for rollout {gen}, actor {actor}")
@@ -317,21 +324,36 @@ def transfer_stream(device):
 
 
 class GenerationBatch10:
-    """Decode each shard once and collate only the records selected for a minibatch."""
+    """Decode once at full speed or expand just the selected rows when RAM is tight."""
 
     def __init__(self, rows, device="cuda", *, packed_attention=False):
         self.features = import_module(f"schema{SCHEMA}_features")
-        self.rows = list(self.features.decoded_rows(rows))
+        self.compact = SCHEMA == 13 and bool(rows) and isinstance(rows[0][0], TrainingBoard)
+        self.rows = rows if self.compact else list(self.features.decoded_rows(rows))
         self.device = torch.device(device)
         self.packed_attention = packed_attention
 
     def map_select_mask(self):
         map_role = self.features.ROLE_IDS["phase/map_select"]
+        if self.compact:
+            # Auxiliary rows are already uncompressed. Only live rows are
+            # used for entropy weights, but keep the mask aligned with both.
+            return np.fromiter(
+                ((r[0].phase if isinstance(r[0], TrainingBoard) else self.features.decode(r[0])[3]["ids"][0, 0])
+                 == map_role for r in self.rows), dtype=bool, count=len(self.rows))
         return np.fromiter((row[3]["ids"][0, 0] == map_role for row in self.rows),
                            dtype=bool, count=len(self.rows))
 
+    def token_counts(self, live):
+        if self.compact:
+            return np.asarray([r[0].counts for r in self.rows[:live]])
+        return np.asarray([(len(r[1]), len(r[2])) for r in self.rows[:live]])
+
     def collate(self, ix):
-        arrays = self.features.collate([self.rows[i] for i in ix], decoded=True)
+        if self.compact:
+            arrays = self.features.collate([expand_row(self.rows[i]) for i in ix])
+        else:
+            arrays = self.features.collate([self.rows[i] for i in ix], decoded=True)
         if self.packed_attention:
             board_mask = arrays[4]
             offsets = np.empty(len(board_mask) + 1, dtype=np.int32)
@@ -587,7 +609,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         behavior_lp, behavior_v, *behavior_macro = inspect(behavior)
         parity = behavior_parity(
             behavior, a, rows, actions, behavior_lp, behavior_v, behavior_macro,
-            behavior_sha=rollout.behavior_sha if rollout else None,
+            behavior_sha=rollout.behavior_sha if rollout else None, compact=SCHEMA == 13 and batch.compact,
         )
         before_v = inspect()[1] if lagged else behavior_v
     else:
@@ -734,7 +756,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         combat_count = int(a["combat"].sum())
         macro_count = len(rows) - combat_count
         measured = torch.stack(minibatch_metrics).cpu().numpy()
-        summary = np.asarray([(len(r[1]), len(r[2])) for r in batch.rows[:len(rows)]])
+        summary = batch.token_counts(len(rows))
         policy_grad, value_grad, continuation_grad, *aux_norm = term_norms.tolist()
         if SCHEMA >= 12:
             if hasattr(opt, "prefight"):
@@ -774,7 +796,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     return result
 
 
-def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *, behavior_sha=None):
+def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *, behavior_sha=None, compact=False):
     logp_delta = before_lp - a["logp"]
     logp_errors = np.abs(logp_delta)
     value_errors = np.abs(before_v - a["value"])
@@ -832,7 +854,8 @@ def behavior_parity(net, a, rows, actions, before_lp, before_v, before_macro, *,
             # Recheck flagged rows against the independent FP32 reference.
             frozen = weights(net)
             for i in np.flatnonzero((gpu_errors >= 1e-4).any(axis=1)):
-                logits, value, macro = infer_numpy(frozen, [rows[i]], with_value=True, all_values=True)
+                row = expand_row(rows[i]) if compact else rows[i]
+                logits, value, macro = infer_numpy(frozen, [row], with_value=True, all_values=True)
                 scores = logits[0].astype(np.float64)
                 with np.errstate(invalid="ignore"):
                     logp = scores[a["action"][i]] - np.logaddexp.reduce(scores)

@@ -31,6 +31,13 @@ DIAGNOSTICS_INTERVAL = 16
 MAX_SEGMENT_RESTORE_FAILURES = 2
 
 
+def defer_rollout(available, shard_bytes):
+    # Allow for the incoming batch, minibatch staging and desktop applications.
+    # Under pressure we can spend part of the 675 decisions/s pacing interval
+    # on sequential work without changing which policy generates the rollout.
+    return available < shard_bytes + 5 * 2**30
+
+
 def full_diagnostics(version, resume, target, checkpoint_every, stopping, *, through=0):
     completed = version + 1
     return (
@@ -285,7 +292,7 @@ class TimedActor(Actor):
 
 
 def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool,
-           save_replay_host=None, act1_elite_bonus=0.0):
+           save_replay_host=None, act1_elite_bonus=0.0, half_speed=False):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool,
@@ -293,6 +300,7 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                                act1_elite_bonus=act1_elite_bonus)
             try:
                 actor.panel = panel
+                actor.compress_combat = half_speed and SCHEMA == 13
                 recovery_seconds = 0.0
                 reported_save_failures = dict(capture=0, restore=0)
                 if resumed:
@@ -353,7 +361,7 @@ def regroup_actors(actors, lanes):
             for i in range(0, LANES, lanes)]
 
 
-def read_rollout_shard(path):
+def read_rollout_shard(path, *, compact=False):
     if SCHEMA >= 12:
         from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
     else:
@@ -368,7 +376,12 @@ def read_rollout_shard(path):
     with np.load(path) as shard:
         optional = ("step_limit", "origin", "act1_elite_clear", *BACKFILL_FIELDS,
                     "pf_x", "pf_xo", "pf_a", "pf_ao", "pf_id", "pf_dead", "pf_hp")
-        return {key: shard[key] for key in (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))}
+        data = {key: shard[key] for key in (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))}
+    if compact:
+        from rollout_shard import TrainingBoard, document_views
+
+        data["compact_x"] = [TrainingBoard.pack(doc) for doc in document_views(data.pop("x"), data["xo"])]
+    return data
 
 
 def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged=False, bf16=False, device="cuda",
@@ -471,8 +484,19 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
     print(json.dumps(dict(sha=start_sha, behavior_view=start_view, adam_states=len(opt.state),
                           ema_steps=ema.steps if ema else None, learning_rate=opt.param_groups[0]["lr"])), flush=True)
     from concurrent.futures import ThreadPoolExecutor
+    from threading import BoundedSemaphore
 
     pool = ThreadPoolExecutor(4)
+    compact_reads = BoundedSemaphore(2)
+
+    def prefetch(path, compact):
+        if compact:
+            # Each np.load materializes another roughly 400 MiB member before
+            # compression. Keep that peak bounded when RAM is already tight.
+            with compact_reads:
+                return read_rollout_shard(path, compact=True)
+        return read_rollout_shard(path)
+
     prefetched = {}
     gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA >= 11 and device == "cuda" else None
     for line in sys.stdin:
@@ -487,7 +511,8 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                 raise ValueError(f"Unexpected or duplicate shard for rollout {gen}, actor {index}")
             expected.validate(command, index)
 
-            prefetched[index] = pool.submit(read_rollout_shard, folder / f"g{gen:03d}-actor{index:02d}.npz")
+            prefetched[index] = pool.submit(prefetch, folder / f"g{gen:03d}-actor{index:02d}.npz",
+                                             command.get("compact", False))
             result = {}
         elif cmd == "save":
             destination = folder / f"opt-{gen}.pt"
@@ -776,7 +801,8 @@ def run(
             w = mp.Process(
                 target=worker,
                 args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
-                      restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host, act1_elite_bonus),
+                      restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host, act1_elite_bonus,
+                      half_speed),
             )
             w.start()
             child.close()
@@ -805,6 +831,8 @@ def run(
                 pipe.send(("train", rollout.header(actor), view))
             return rollout, started
 
+        paced_shards = half_speed and SCHEMA == 13
+
         def finish_rollout(rollout):
             active = {pipe: actor for actor, pipe in enumerate(pipes)}
             receipts = [None] * actor_count
@@ -818,7 +846,8 @@ def run(
                     if not ok:
                         raise RuntimeError(receipt)
                     rollout.validate(receipt, actor)
-                    gpu("prefetch", **rollout.header(actor))
+                    if not paced_shards:
+                        gpu("prefetch", **rollout.header(actor))
                     receipts[actor] = receipt
             return receipts
 
@@ -852,6 +881,7 @@ def run(
                 receipts = finish_rollout(rollout)
                 barrier = max(receipt["completed"] for receipt in receipts)
                 write_episode_receipts(episodes, v, receipts)
+                defer = False
                 if half_speed:
                     # The prior GPU update has returned and all actor lanes are idle.
                     # Gate the next rollout AND learner update. A slow cycle earns no credit.
@@ -861,6 +891,14 @@ def run(
                     if delay > 0:
                         time.sleep(delay)
                     pacing_wait = time.perf_counter() - wait_start
+                if paced_shards:
+                    import psutil
+
+                    # Keep the published shards on disk during the idle wait.
+                    size = sum((folder / f"g{v:03d}-actor{i:02d}.npz").stat().st_size for i in range(actor_count))
+                    defer = rollout_mode == "overlap" and defer_rollout(psutil.virtual_memory().available, size)
+                    for actor in range(actor_count):
+                        gpu("prefetch", compact=defer, **rollout.header(actor))
                 stopping = boundary_stop is not None and boundary_stop()
                 diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping,
                                                through=diagnostics_through)
@@ -870,7 +908,7 @@ def run(
                 pending = None
                 actors = None
                 snapshot_seconds = 0.0
-                if rollout_mode == "overlap" and not stopping and completed < target and not recycle:
+                if rollout_mode == "overlap" and not defer and not stopping and completed < target and not recycle:
                     if scheduled:
                         snapshot_started = time.perf_counter()
                         actors, seed_state = checkpoint_snapshot(request, seed_pool)
@@ -880,6 +918,7 @@ def run(
                 r = gpu("update", rollout_id=v, diagnostics=diagnostics)
                 if half_speed:
                     r["pacing_wait_seconds"] = pacing_wait
+                    r["memory_deferred_rollout"] = defer
                 if save_replay_host is not None:
                     for phase in ("capture", "restore"):
                         field = f"replay_save_{phase}_failures"

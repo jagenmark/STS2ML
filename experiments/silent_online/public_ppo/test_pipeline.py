@@ -15,6 +15,24 @@ from pipeline_state import EpisodeSteps, GenerationFaults, LANES
 from ppo_long import boundary_files, copy_boundary, latest_boundary, process_job, stop_reason
 
 
+class RestartTests(unittest.TestCase):
+    def test_wait_for_stable_headroom_and_back_off_when_stalled(self):
+        import io
+        import ppo_long as supervisor
+
+        free = dict(available=5 * supervisor.GIB, commit_free=7 * supervisor.GIB)
+        low = dict(free, available=3 * supervisor.GIB)
+        for stalls, elapsed in ((0, 8), (1, 30), (2, 60)):
+            clock = [0]
+            with patch.object(supervisor, "system_memory", side_effect=[free, low] + [free] * 40), \
+                    patch.object(supervisor.time, "monotonic", lambda: clock[0]), \
+                    patch.object(supervisor.time, "sleep", lambda dt: clock.__setitem__(0, clock[0] + dt)):
+                self.assertTrue(supervisor.wait_for_restart(3, stalls, 70, lambda: False, io.StringIO()))
+                self.assertEqual(clock[0], elapsed)
+                self.assertFalse(supervisor.wait_for_restart(3, stalls, 70, lambda: True, io.StringIO()))
+                self.assertFalse(supervisor.wait_for_restart(3, stalls, elapsed, lambda: False, io.StringIO()))
+
+
 class BehaviorViewTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows volume serial formats")
     def test_windows_learner_and_actor_compare_the_same_volume_serial(self):
