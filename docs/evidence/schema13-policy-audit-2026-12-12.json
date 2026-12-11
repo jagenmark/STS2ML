@@ -1,0 +1,360 @@
+{
+  "16265": {
+    "counts": {
+      "card_reward": 86,
+      "card_reward_with_map": 0,
+      "map_select": 85,
+      "map_select_with_map": 85,
+      "shop": 85,
+      "shop_with_map": 0,
+      "normal_flips": 3,
+      "normal_mean_tv": 0.021163498035721037,
+      "no_position_flips": 3,
+      "no_position_mean_tv": 0.02152254866368791,
+      "kept_index_no_position_flips": 0,
+      "kept_index_no_position_mean_tv": 4.1802831528984705e-8
+    },
+    "reversed_offers": 82,
+    "runs": 192,
+    "logged": {
+      "by_phase": {
+        "event_choice": {
+          "decisions": 1530,
+          "max_size": 4,
+          "flips": 1
+        },
+        "card_select": {
+          "decisions": 30447,
+          "max_size": 816,
+          "flips": 59,
+          "large": 14,
+          "large_flips": 4
+        },
+        "map_select": {
+          "decisions": 2455,
+          "max_size": 6,
+          "flips": 2
+        },
+        "card_reward": {
+          "decisions": 2853,
+          "max_size": 5,
+          "flips": 5
+        },
+        "shop": {
+          "decisions": 1814,
+          "max_size": 18,
+          "flips": 7
+        },
+        "rest_site": {
+          "decisions": 30566,
+          "max_size": 3,
+          "flips": 3
+        },
+        "bundle_select": {
+          "decisions": 1,
+          "max_size": 2
+        }
+      },
+      "largest_change": [
+        816,
+        "TIME1129_EVAL_0000184",
+        1,
+        "transform",
+        0,
+        1
+      ],
+      "total_steps": 155339,
+      "smith_cancels": 29154,
+      "repeated_cancels": 28940,
+      "repeated_seeds": 65,
+      "worst_visit": [
+        7858,
+        "TIME1129_EVAL_0000174",
+        15
+      ]
+    },
+    "past_cap": 9,
+    "wins_past_cap": 0
+  },
+  "16421": {
+    "counts": {
+      "card_reward": 86,
+      "card_reward_with_map": 0,
+      "map_select": 85,
+      "map_select_with_map": 85,
+      "shop": 85,
+      "shop_with_map": 0,
+      "card_reward_usable_but_absent": 1,
+      "map_select_usable_but_absent": 2,
+      "normal_flips": 4,
+      "normal_mean_tv": 0.034741255225519845,
+      "no_position_flips": 4,
+      "no_position_mean_tv": 0.03426859637496326,
+      "kept_index_no_position_flips": 0,
+      "kept_index_no_position_mean_tv": 7.282316086792216e-8
+    },
+    "reversed_offers": 84,
+    "runs": 192,
+    "logged": {
+      "by_phase": {
+        "event_choice": {
+          "decisions": 1432,
+          "max_size": 4
+        },
+        "card_select": {
+          "decisions": 5663,
+          "max_size": 1001,
+          "large": 9,
+          "flips": 17,
+          "large_flips": 2
+        },
+        "map_select": {
+          "decisions": 2350,
+          "max_size": 6,
+          "flips": 2
+        },
+        "card_reward": {
+          "decisions": 2755,
+          "max_size": 5,
+          "flips": 3
+        },
+        "shop": {
+          "decisions": 1628,
+          "max_size": 16,
+          "flips": 4
+        },
+        "rest_site": {
+          "decisions": 5657,
+          "max_size": 3,
+          "flips": 1
+        },
+        "bundle_select": {
+          "decisions": 1,
+          "max_size": 2
+        }
+      },
+      "largest_change": [
+        1001,
+        "TIME1129_EVAL_0000029",
+        1,
+        "smith",
+        63,
+        995
+      ],
+      "total_steps": 105212,
+      "smith_cancels": 4311,
+      "repeated_cancels": 4224,
+      "repeated_seeds": 27,
+      "worst_visit": [
+        2189,
+        "TIME1129_EVAL_0000160",
+        6
+      ]
+    },
+    "past_cap": 1,
+    "wins_past_cap": 0
+  },
+  "16698": {
+    "counts": {
+      "card_reward": 86,
+      "card_reward_with_map": 0,
+      "map_select": 85,
+      "map_select_with_map": 85,
+      "shop": 85,
+      "shop_with_map": 0,
+      "map_select_usable_but_absent": 1,
+      "card_reward_usable_but_absent": 2,
+      "normal_flips": 5,
+      "normal_mean_tv": 0.02982704937661849,
+      "no_position_flips": 4,
+      "no_position_mean_tv": 0.02945100322432401,
+      "kept_index_no_position_flips": 0,
+      "kept_index_no_position_mean_tv": 5.071295235428391e-8
+    },
+    "reversed_offers": 86,
+    "runs": 192,
+    "logged": {
+      "by_phase": {
+        "event_choice": {
+          "decisions": 1481,
+          "max_size": 4,
+          "flips": 1
+        },
+        "card_select": {
+          "decisions": 4469,
+          "max_size": 1001,
+          "flips": 25,
+          "large": 17,
+          "large_flips": 3
+        },
+        "map_select": {
+          "decisions": 2479,
+          "max_size": 6,
+          "flips": 1
+        },
+        "card_reward": {
+          "decisions": 2818,
+          "max_size": 5,
+          "flips": 4
+        },
+        "shop": {
+          "decisions": 1629,
+          "max_size": 17,
+          "flips": 3
+        },
+        "rest_site": {
+          "decisions": 4508,
+          "max_size": 3,
+          "flips": 1
+        },
+        "bundle_select": {
+          "decisions": 1,
+          "max_size": 2
+        }
+      },
+      "largest_change": [
+        1001,
+        "TIME1129_EVAL_0000005",
+        1,
+        "smith",
+        282,
+        1000
+      ],
+      "total_steps": 104351,
+      "smith_cancels": 3118,
+      "repeated_cancels": 3047,
+      "repeated_seeds": 28,
+      "worst_visit": [
+        720,
+        "TIME1129_EVAL_0000045",
+        15
+      ]
+    },
+    "past_cap": 1,
+    "wins_past_cap": 0
+  },
+  "16916": {
+    "counts": {
+      "card_reward": 86,
+      "card_reward_with_map": 0,
+      "map_select": 85,
+      "map_select_with_map": 85,
+      "shop": 85,
+      "shop_with_map": 0,
+      "map_select_usable_but_absent": 3,
+      "card_reward_usable_but_absent": 2,
+      "normal_flips": 2,
+      "normal_mean_tv": 0.04747028264360183,
+      "no_position_flips": 2,
+      "no_position_mean_tv": 0.04718982297158391,
+      "kept_index_no_position_flips": 0,
+      "kept_index_no_position_mean_tv": 1.0461674280727769e-7
+    },
+    "reversed_offers": 83,
+    "runs": 192,
+    "logged": {
+      "by_phase": {
+        "event_choice": {
+          "decisions": 1433,
+          "max_size": 4,
+          "uncertain": 1
+        },
+        "card_select": {
+          "decisions": 1785,
+          "max_size": 816,
+          "large": 10,
+          "flips": 33,
+          "large_flips": 4
+        },
+        "map_select": {
+          "decisions": 2397,
+          "max_size": 7
+        },
+        "card_reward": {
+          "decisions": 2709,
+          "max_size": 5,
+          "flips": 3
+        },
+        "shop": {
+          "decisions": 1561,
+          "max_size": 16,
+          "flips": 10
+        },
+        "rest_site": {
+          "decisions": 1870,
+          "max_size": 3,
+          "flips": 3
+        },
+        "bundle_select": {
+          "decisions": 1,
+          "max_size": 2
+        }
+      },
+      "largest_change": [
+        715,
+        "TIME1129_EVAL_0000029",
+        1,
+        "smith",
+        156,
+        713
+      ],
+      "total_steps": 96016,
+      "smith_cancels": 549,
+      "repeated_cancels": 518,
+      "repeated_seeds": 8,
+      "worst_visit": [
+        281,
+        "TIME1129_EVAL_0000160",
+        14
+      ]
+    },
+    "past_cap": 0,
+    "wins_past_cap": 0
+  },
+  "training": {
+    "reward": 2930.46,
+    "ordinary_replay_ends": {
+      "truncated": 94,
+      "terminal": 54
+    },
+    "encounter_decisions": 8149,
+    "unique": 860160,
+    "nonterminal_cuts": 930,
+    "bootstrap_nonzero": 930,
+    "step_limits": 1,
+    "replay_save_restore_failures": 14
+  },
+  "trajectory": {
+    "multi_combat": 358,
+    "changed_top_action": {
+      "no_kind": {
+        "play_card -> end_turn": 25,
+        "play_card -> use_potion": 5,
+        "use_potion -> end_turn": 1
+      },
+      "no_position": {
+        "play_card -> play_card": 5
+      },
+      "neither": {
+        "play_card -> play_card": 3,
+        "play_card -> end_turn": 27,
+        "play_card -> use_potion": 6,
+        "use_potion -> end_turn": 1
+      }
+    },
+    "max_menu_all_phases": 24,
+    "route": {
+      "min_monsters_before": [
+        2,
+        3,
+        2
+      ],
+      "min_monsters_after": [
+        2,
+        3,
+        3
+      ],
+      "same_model_input": true
+    }
+  }
+}
