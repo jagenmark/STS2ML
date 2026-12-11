@@ -435,9 +435,10 @@ def legal_view(session, state, selected, cursor):
             return choices
     actions = legal_actions(state, fingerprint)
     if state["decision"] == "shop":
+        has_free_slot = -1 in state["player"].get("potion_slots", ())
         for potion in state["player"]["potions"]:
             idx = potion["index"]
-            if potion.get("can_discard", True):
+            if not has_free_slot and potion.get("can_discard", True):
                 actions.append(discard_potion(state, idx, fingerprint))
             if potion["can_use"]:
                 actions.append(native._use_shop_potion(state, idx, fingerprint))
