@@ -1,7 +1,36 @@
 import numpy as np
 import pytest
 
-from rollout_shard import CompressedBoard, document_views, save_shard
+from rollout_shard import CompressedBoard, document_views, read_boards, save_shard
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_read_boards_keeps_crc_and_releases_file_after_last_row(tmp_path, compressed):
+    path = tmp_path / "test.npz"
+    docs = [b"a" * 2048, b"z" * 31]
+    if compressed:
+        np.savez_compressed(path, x=np.frombuffer(b"".join(docs), np.uint8), xo=[0, 2048, 2079])
+    else:
+        save_shard(path, [(x, [b"end"]) for x in docs])
+    with path.open("rb") as source, np.load(source) as archive:
+        offsets = archive["xo"]
+        data = read_boards(source, archive)
+        assert isinstance(data, np.memmap) == (not compressed)
+        rows = document_views(data, offsets)
+    del data
+    assert list(map(bytes, rows)) == docs
+    del rows
+    path.unlink()  # Windows forbids unlinking a file with a live mapping.
+
+
+def test_mapped_boards_reject_payload_corruption(tmp_path):
+    from zipfile import BadZipFile
+
+    path = tmp_path / "broken.npz"
+    save_shard(path, [(b"sentinel" * 2048, [b"end"])])
+    path.write_bytes(path.read_bytes().replace(b"sentinel", b"modified", 1))
+    with path.open("rb") as source, np.load(source) as archive, pytest.raises(BadZipFile):
+        read_boards(source, archive)
 
 
 @pytest.mark.parametrize("compact", [False, True])

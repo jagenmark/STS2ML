@@ -6,7 +6,12 @@ from pathlib import Path
 from settings import REPO
 from sts2rl.combat_search_v2 import _kernels
 from sts2rl.combat_search_v2.planner import Config
-from sts2rl.combat_search_v2.state import Unsupported, project
+from sts2rl.combat_search_v2.state import Unsupported, project as _project, _variant
+from public_cache import reuse_public, with_session_globals
+
+# Cache frozen card variants, including every projection flag and living
+# target slot. Keep the certified module and its original globals intact.
+project = with_session_globals(_project, _variant=reuse_public(_variant))
 
 CERT = REPO / "artifacts/csv44dev-v92-certification"
 cfg_path = CERT / "bundles/candidate/combat_search_v2_config.json"

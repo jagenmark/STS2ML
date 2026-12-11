@@ -361,7 +361,7 @@ def regroup_actors(actors, lanes):
             for i in range(0, LANES, lanes)]
 
 
-def read_rollout_shard(path, *, compact=False):
+def read_rollout_shard(path, *, compact=False, map_boards=False):
     if SCHEMA >= 12:
         from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
     else:
@@ -373,10 +373,17 @@ def read_rollout_shard(path, *, compact=False):
     )
     if SCHEMA >= 10:
         keys += ("combat", "macro_v", "next_combat", "next_macro_v")
-    with np.load(path) as shard:
+    with open(path, "rb") as source, np.load(source) as shard:
         optional = ("step_limit", "origin", "act1_elite_clear", *BACKFILL_FIELDS,
                     "pf_x", "pf_xo", "pf_a", "pf_ao", "pf_id", "pf_dead", "pf_hp")
-        data = {key: shard[key] for key in (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))}
+        fields = (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))
+        if map_boards and SCHEMA == 13:
+            from rollout_shard import read_boards
+
+            data = {key: shard[key] for key in fields if key != "x"}
+            data["x"] = read_boards(source, shard)
+        else:
+            data = {key: shard[key] for key in fields}
     if compact:
         from rollout_shard import TrainingBoard, document_views
 
@@ -491,11 +498,10 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
 
     def prefetch(path, compact):
         if compact:
-            # Each np.load materializes another roughly 400 MiB member before
-            # compression. Keep that peak bounded when RAM is already tight.
+            # Limit concurrent scans and temporary allocations under pressure.
             with compact_reads:
-                return read_rollout_shard(path, compact=True)
-        return read_rollout_shard(path)
+                return read_rollout_shard(path, compact=True, map_boards=True)
+        return read_rollout_shard(path, map_boards=True)
 
     prefetched = {}
     gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA >= 11 and device == "cuda" else None

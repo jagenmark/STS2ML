@@ -3,6 +3,7 @@
 import json
 from importlib import import_module
 import numpy as np
+from public_cache import reuse_public
 
 import os
 SCHEMA = int(os.environ.get('PUBLIC_MODEL_SCHEMA', '9'))
@@ -27,6 +28,9 @@ def wire(obj):
     return json.dumps(
         obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode()
+
+
+_repeated_wire = reuse_public(wire)
 
 
 def indexed(items, index):
@@ -125,7 +129,7 @@ def public_board(state):
         raise ValueError("Unreviewed pile visibility")
     if state.get("pile_order") == "unordered":
         for key in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
-            state[key] = sorted(state[key], key=wire)
+            state[key] = sorted(state[key], key=_repeated_wire)
     return state
 
 
@@ -185,7 +189,7 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False,
         state = public_board(state)
     if schema >= 10:
         bounds = [candidate_fields(state, a) for a in actions]
-        unique = {wire([a.kind, a.args]) for a in actions}
+        unique = {_repeated_wire([a.kind, a.args]) for a in actions}
     else:
         choices = [candidate(state, a) for a in actions]
         unique = set(choices)

@@ -3,7 +3,6 @@
 import marshal
 import struct
 import sys
-from copy import deepcopy
 from functools import lru_cache, partial
 from threading import local
 from types import SimpleNamespace
@@ -188,14 +187,15 @@ class Models:
         return _reuse(role, item, model_record)
 
     def group(self, name, cards):
-        if (cached := self.groups.get(name)) is not None and cards == cached[0]:
+        key = marshal.dumps(cards, 2)
+        if (cached := self.groups.get(name)) is not None and key == cached[0]:
             return cached[1]
         role = "deck_card" if name == "deck" else "pile_card"
         packed = b"".join(self.record(role, card) for card in cards)
         if name == "deck":
             packed = record("deck", base.deck_summary(cards)) + packed
-        if cards and all(map(previous.distinct_stats, cards)):
-            self.groups[name] = (deepcopy(cards), packed)
+        if cards:
+            self.groups[name] = (key, packed)
         return packed
 
 

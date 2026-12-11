@@ -1,7 +1,8 @@
 """Write Schema 13 byte documents without joining an entire lane group in RAM."""
 
 from dataclasses import dataclass
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile, ZIP_STORED
+from zlib import crc32
 
 try:
     from compression import zstd as codec
@@ -83,6 +84,28 @@ def save_shard(path, rows, **arrays):
         for name, value in dict(xo=xo, ao=ao, **arrays).items():
             with archive.open(name + ".npy", "w", force_zip64=True) as fp:
                 np.lib.format.write_array(fp, np.asanyarray(value), allow_pickle=False)
+
+
+def read_boards(source, archive):
+    """Map the actor's uncompressed x.npy until the last training row is released."""
+    info = archive.zip.getinfo("x.npy")
+    if info.compress_type != ZIP_STORED or info.flag_bits & 1:
+        return archive["x"]
+    # ZipFile validates the local header (including ZIP64 extras) on open.
+    # The caller owns this file exclusively. Before any buffered member reads,
+    # the underlying file position is the start of the NPY member.
+    with archive.zip.open(info) as member:
+        offset = source.tell()
+        if np.lib.format.read_magic(member) != (1, 0):
+            return archive["x"]
+        shape, _, dtype = np.lib.format.read_array_header_1_0(member)
+        header = member.tell()
+    if dtype != np.uint8 or shape != (info.file_size - header,) or not shape[0]:
+        return archive["x"]
+    raw = np.memmap(source, dtype=np.uint8, mode="r", offset=offset, shape=(info.file_size,))
+    if crc32(raw) != info.CRC:
+        raise BadZipFile("Bad CRC-32 for x.npy")
+    return raw[header:]
 
 
 def document_views(data, offsets):

@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import sys
-import types
 import zlib
 from copy import deepcopy
 from dataclasses import dataclass
@@ -14,6 +13,7 @@ from bridge import build
 from certified import source
 from numeric import candidate
 from history import PublicHistory
+from public_cache import reuse_public, with_session_globals
 from pathlib import Path
 import numeric
 from settings import OUTPUT as here, PATCH_RUNTIME, act_list_mode, runtime_host
@@ -80,7 +80,7 @@ def selected_cards(state, indices, fingerprint):
 
 
 def legal_actions(state, fingerprint):
-    actions = native._legal_actions(state, fingerprint)
+    actions = _native_legal_actions(state, fingerprint)
     if state["decision"] == "rest_site" and state.get("can_leave"):
         if all(action.kind != "leave_room" for action in actions):
             actions.append(simple_action("leave_room", fingerprint))
@@ -103,16 +103,9 @@ def discard_potion(state, index, fingerprint):
     return action
 
 
-def with_session_globals(fn, **overrides):
-    # The pinned step/reset each call deepcopy only on the returned public observation.
-    clone = types.FunctionType(
-        fn.__code__,
-        {**fn.__globals__, **overrides},
-        fn.__name__,
-        fn.__defaults__,
-    )
-    clone.__kwdefaults__ = fn.__kwdefaults__
-    return clone
+# The pinned helper hashes only [kind, args]. Rebuild the legal list and
+# snapshot bindings every time, including the independent step validation.
+_native_legal_actions = with_session_globals(native._legal_actions, digest=reuse_public(native.digest))
 
 
 class PublicSession(native.NativeSession):
@@ -121,6 +114,7 @@ class PublicSession(native.NativeSession):
 
 
 class PrivateSession(PublicSession):
+    # The pinned step/reset each call deepcopy only on the returned public observation.
     reset = with_session_globals(native.NativeSession.reset, deepcopy=lambda value: value)
     step = with_session_globals(PublicSession.step, deepcopy=lambda value: value)
 

@@ -1,0 +1,15 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -265,6 +265,12 @@
+             _loc.Lang = lang;
+             EnsureModelDbInitialized();
+ 
++            // The test store records every write, including the full progress JSON.
++            // Drop diagnostic history between fresh runs, leaving saved files intact.
++            if (AccessTools.Field(typeof(SaveManager), "_saveStore")?.GetValue(SaveManager.Instance)
++                is MegaCrit.Sts2.Core.Saves.Test.MockGodotFileIo fileIo)
++                fileIo.Calls.Clear();
++
+             var player = CreatePlayer(character);
+             if (player == null)
+                 return Error($"Unknown character: {character}");
