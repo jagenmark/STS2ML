@@ -347,7 +347,7 @@ class Actor:
             restore_game(self.games[j], saved)
         except (SAVE_RESTORE_ERRORS if save_backed else (native.NativeError, TimeoutError)) as error:
             if save_backed:
-                self.record_save_replay_failure(j, "restore", error)
+                self.record_save_replay_failure(j, "restore", error, snapshot=snapshot, seed=ep.seed)
                 self.replay_pool.discard(snapshot)
             if not save_backed or self.games[j]._game.closed:
                 self.replace(j)
@@ -400,11 +400,21 @@ class Actor:
             if active["encounter"] is None:
                 active["encounter"] = encounter_identity(state)
 
-    def record_save_replay_failure(self, j, phase, error):
+    def record_save_replay_failure(self, j, phase, error, *, snapshot=None, seed=None):
         counts = self.save_replay_failures[j]
         counts[phase] += 1
         if counts[phase] == 1:
-            print(f"Encounter save {phase} failed on actor {self.i} lane {j}: {error}",
+            detail = ""
+            if isinstance(snapshot, dict):
+                # The pool drops rejected entries and temporary engine logs do not
+                # survive shutdown. Keep provenance even for malformed snapshots.
+                saved = snapshot.get("game")
+                spec = saved.get("specification") if isinstance(saved, dict) else None
+                source = spec.get("seed") if isinstance(spec, dict) else None
+                detail = (f" source={source} seed={seed} act={snapshot.get('act')}"
+                          f" floor={snapshot.get('floor')} room={snapshot.get('room')}"
+                          f" boss1_paid={snapshot.get('act3_boss1_paid')}")
+            print(f"Encounter save {phase} failed on actor {self.i} lane {j}: {error}{detail}",
                   file=sys.stderr, flush=True)
 
     def capture_encounter(self, j, game, ep, action):

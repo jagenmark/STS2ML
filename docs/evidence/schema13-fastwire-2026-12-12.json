@@ -1,0 +1,290 @@
+{
+  "description": "First full-speed overlapping intervals after startup. Actor n paired to learner n-1, throughput per elapsed learner start, including diagnostics. Excludes cold start and downtime. Different training seeds, sequential windows. Memory window 70 to 175 s. Total replay and error counters include the two initial rows. Routine rate omits the single full diagnostic interval per arm. The final configuration also saved a scheduled checkpoint during that interval. First arm uses the original v17174 learner. Unrelated change to isolated encounter supervision in 4892aa0 also loaded from v17256. Only the last arm stages auxiliary indices. These are operating measurements, not matched-seed causal estimates.",
+  "windows": {
+    "17174": {
+      "intervals": 12,
+      "first": 17176,
+      "last": 17187,
+      "actors_slower": 11,
+      "medians_s": {
+        "actor": 12.827,
+        "learner": 11.03,
+        "gpu_event": 10.322,
+        "learner_wait": 1.684,
+        "actor_wait": 0.0,
+        "interval": 12.827
+      },
+      "decisions_per_second": 1861.7,
+      "diagnostics": 1,
+      "prefight_rows": 6906,
+      "replay_save_capture_failures": 0,
+      "replay_save_restore_failures": 0,
+      "segment_restore_resets": 0,
+      "mean_history_tokens": 14.73897,
+      "mean_board_tokens": 17.44724,
+      "seed_decision_fraction": 0.05951,
+      "encounter_decision_fraction": 0.01212,
+      "inference_batches": [
+        224975,
+        46089,
+        8286,
+        607
+      ],
+      "mean_batch": 1.23,
+      "actor_processes": 6,
+      "ordinary_intervals": 11,
+      "ordinary_decisions_per_second": 1913.1,
+      "intervals_s": [
+        13.0279,
+        12.8421,
+        12.4631,
+        12.6003,
+        12.6092,
+        12.8148,
+        12.7501,
+        12.8398,
+        17.1073,
+        13.6796,
+        12.6853,
+        12.9922
+      ],
+      "full_diagnostics_after": [
+        17184
+      ],
+      "checkpoint_in_window": false,
+      "actor_lanes": 4,
+      "fastwire": false,
+      "epoch_indices": false,
+      "segment": "fc62165190f0"
+    },
+    "17256": {
+      "intervals": 12,
+      "first": 17258,
+      "last": 17269,
+      "actors_slower": 1,
+      "medians_s": {
+        "actor": 12.558,
+        "learner": 13.189,
+        "gpu_event": 12.269,
+        "learner_wait": 0.0,
+        "actor_wait": 0.793,
+        "interval": 13.372
+      },
+      "decisions_per_second": 1785.5,
+      "diagnostics": 1,
+      "prefight_rows": 6787,
+      "replay_save_capture_failures": 0,
+      "replay_save_restore_failures": 1,
+      "segment_restore_resets": 0,
+      "mean_history_tokens": 14.74823,
+      "mean_board_tokens": 17.43665,
+      "seed_decision_fraction": 0.0591,
+      "encounter_decision_fraction": 0.01047,
+      "inference_batches": [
+        247113,
+        41553,
+        4740
+      ],
+      "mean_batch": 1.174,
+      "actor_processes": 8,
+      "ordinary_intervals": 11,
+      "ordinary_decisions_per_second": 1834.8,
+      "intervals_s": [
+        13.3764,
+        13.3554,
+        12.8674,
+        13.3875,
+        13.7574,
+        13.3214,
+        17.8275,
+        13.8118,
+        13.681,
+        13.3669,
+        13.0856,
+        13.331
+      ],
+      "full_diagnostics_after": [
+        17264
+      ],
+      "checkpoint_in_window": false,
+      "actor_lanes": 3,
+      "fastwire": true,
+      "epoch_indices": false,
+      "segment": "f7a96ddd7551"
+    },
+    "17275": {
+      "intervals": 12,
+      "first": 17277,
+      "last": 17288,
+      "actors_slower": 11,
+      "medians_s": {
+        "actor": 12.191,
+        "learner": 9.286,
+        "gpu_event": 8.367,
+        "learner_wait": 2.941,
+        "actor_wait": 0.0,
+        "interval": 12.192
+      },
+      "decisions_per_second": 1950.6,
+      "diagnostics": 1,
+      "prefight_rows": 6818,
+      "replay_save_capture_failures": 0,
+      "replay_save_restore_failures": 0,
+      "segment_restore_resets": 0,
+      "mean_history_tokens": 14.74549,
+      "mean_board_tokens": 17.43801,
+      "seed_decision_fraction": 0.06045,
+      "encounter_decision_fraction": 0.01105,
+      "inference_batches": [
+        230855,
+        44352,
+        7573,
+        541
+      ],
+      "mean_batch": 1.216,
+      "actor_processes": 6,
+      "ordinary_intervals": 11,
+      "ordinary_decisions_per_second": 1985.7,
+      "intervals_s": [
+        13.6354,
+        12.2509,
+        13.1359,
+        15.0482,
+        12.1279,
+        12.0933,
+        12.241,
+        12.142,
+        12.0242,
+        12.0825,
+        12.0709,
+        12.337
+      ],
+      "full_diagnostics_after": [
+        17280
+      ],
+      "checkpoint_in_window": true,
+      "actor_lanes": 4,
+      "fastwire": true,
+      "epoch_indices": true,
+      "segment": "cd5a7989aaa5"
+    }
+  },
+  "ram": {
+    "17174": {
+      "samples": 52,
+      "median_learner_private_gib": 2.86,
+      "peak_job_private_gib": 9.95,
+      "end_dotnet_private_gib": 2.82
+    },
+    "17256": {
+      "samples": 52,
+      "median_learner_private_gib": 3.18,
+      "peak_job_private_gib": 10.27,
+      "end_dotnet_private_gib": 2.79
+    },
+    "17275": {
+      "samples": 52,
+      "median_learner_private_gib": 3.17,
+      "peak_job_private_gib": 9.84,
+      "end_dotnet_private_gib": 2.79
+    }
+  },
+  "pimc": {
+    "checkpoint": "EMA v16916",
+    "control": "pimc-restore-opt-safe",
+    "experimental": "pimc-restore-fast",
+    "method": "Concurrent live PPO, CPU BelowNormal. Restore uses alternating old/new, one engine per version. Search uses four engines on one worker per arm in ABBA order. Search timer excludes host startup and evaluation outside search. Both use the same isolated FP32 DLL and game assembly.",
+    "restore_pairs": 156,
+    "checks": "Every paired restore compared observation, ordered actions, hidden state and RNG probes, then public result after a policy action and hidden state if still in combat. Abort before recording on mismatch.",
+    "roots": 12,
+    "results_matching_reference": 48,
+    "old": {
+      "known_restores": 144,
+      "compact_replies": 0,
+      "restore_wall_ms": 1293.655001791194,
+      "median_ms": 7.550699985586107,
+      "load_ms": 310.1616,
+      "prefix_ms": 555.5048,
+      "search_s": 28.822312200441957,
+      "trials": [
+        14.29658249951899,
+        14.525729700922966
+      ],
+      "search_restores": 572,
+      "engine_steps": 5858,
+      "inference_rows": 4326
+    },
+    "new": {
+      "known_restores": 144,
+      "compact_replies": 144,
+      "restore_wall_ms": 1054.1728003881872,
+      "median_ms": 5.6281499564647675,
+      "load_ms": 220.9993,
+      "prefix_ms": 549.905,
+      "search_s": 26.66432869900018,
+      "trials": [
+        13.689602199709043,
+        12.974726499291137
+      ],
+      "search_restores": 572,
+      "engine_steps": 5858,
+      "inference_rows": 4324
+    },
+    "search_faster_roots": 5,
+    "repeated_restore_saving": 0.18512060871825953,
+    "search_rate_gain": 0.08093147687317148
+  },
+  "wire": {
+    "measure": "Median thread cycles per observation. Three passes per codec on the same 500 frozen observations, opposite order on alternating passes.",
+    "before": 5658004,
+    "after": 5204279,
+    "matches": 500
+  },
+  "replay_followup": {
+    "17257": "Reproduced from v17256. A melted Letter Opener counter changed from 2 to 0 at the second Act 3 boss. Three restores diverged before the metadata fix. All three restored exactly after it, including all 22 subsequent observations per trial. This fix was not active in the timing windows.",
+    "17290": "One Act 1 boss restore rejected in the extended window. The actor fell back to a fresh episode. Cause unresolved. Added snapshot provenance and digest logging for future incidents."
+  },
+  "extended_20_intervals": {
+    "17174": {
+      "intervals": 20,
+      "first": 17176,
+      "last": 17195,
+      "actors_slower": 19,
+      "medians_s": {
+        "actor": 13.009,
+        "learner": 11.442,
+        "gpu_event": 10.66,
+        "learner_wait": 1.788,
+        "actor_wait": 0.0,
+        "interval": 13.01
+      },
+      "decisions_per_second": 1830.1,
+      "diagnostics": 1,
+      "restore_failures": 0,
+      "full_diagnostics_after": [
+        17184
+      ]
+    },
+    "17275": {
+      "intervals": 20,
+      "first": 17277,
+      "last": 17296,
+      "actors_slower": 18,
+      "medians_s": {
+        "actor": 12.342,
+        "learner": 9.286,
+        "gpu_event": 8.452,
+        "learner_wait": 3.179,
+        "actor_wait": 0.0,
+        "interval": 12.345
+      },
+      "decisions_per_second": 1923.8,
+      "diagnostics": 2,
+      "restore_failures": 1,
+      "full_diagnostics_after": [
+        17280,
+        17296
+      ]
+    }
+  }
+}

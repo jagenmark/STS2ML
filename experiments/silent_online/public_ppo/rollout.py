@@ -164,7 +164,11 @@ def snapshot_game(game, *, defer_prefix=False):
 
 def capture_continue_save(game, path):
     try:
-        result = game._game._request({"cmd": "write_continue_save", "path": str(path.resolve())})
+        relics = game._state["player"].get("relics")
+        request = {"cmd": "write_continue_save", "path": str(path.resolve())}
+        if any(r["id"] == "RELIC.LETTER_OPENER" for r in relics or ()):
+            request["capture_letter_opener"] = True
+        result = game._game._request(request)
         if result.get("success") is not True:
             raise native.NativeError(result.get("message") or "The host did not write the encounter save")
         # ASCII keeps active lane checkpoints JSON-compatible. The host can load it
@@ -172,10 +176,19 @@ def capture_continue_save(game, path):
         encoded = base64.b64encode(zlib.compress(path.read_bytes(), level=1)).decode("ascii")
         # A continue save omits relic UI status. Capture the ordered public
         # values at the map, before encounter hooks have a chance to change them.
-        relics = game._state["player"].get("relics")
         if relics is None:
             return encoded
-        return dict(continue_save=encoded, map_relics=[[r["id"], r["status"]] for r in relics])
+        states = [[r["id"], r["status"]] for r in relics]
+        if "letter_counters" in result:
+            counters = result["letter_counters"]
+            if not isinstance(counters, list) or len(states) != len(counters):
+                raise native.NativeError("Encounter map relic count mismatch")
+            for entry, counter in zip(states, counters, strict=True):
+                if counter is not None:
+                    if entry[0] != "RELIC.LETTER_OPENER" or type(counter) is not int or counter < 0:
+                        raise native.NativeError("Invalid melted Letter Opener counter")
+                    entry.append(counter)
+        return dict(continue_save=encoded, map_relics=states)
     finally:
         path.unlink(missing_ok=True)
 
@@ -221,7 +234,10 @@ def restore_game(game, saved):
             request["map_relics"] = saved["map_relics"]
         state, fingerprint = session._request_observation(request)
         if fingerprint != expected_digest:
-            raise native.NativeError("Encounter save restore diverged from the recorded observation")
+            raise native.NativeError(
+                f"Encounter save restore diverged from the recorded observation "
+                f"expected_digest={expected_digest} actual_digest={fingerprint}"
+            )
         restored_macro = MacroMemory(state)
         restored_macro.restore(macro)
         session._install_observation(state, fingerprint)

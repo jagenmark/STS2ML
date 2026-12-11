@@ -989,6 +989,29 @@ def test_map_relics_survive_pending_capture_and_replay_checkpoint(make_actor):
     assert "map_relics" not in rollout.snapshot_game(game)
 
 
+def test_melted_letter_counter_is_replay_metadata_only(tmp_path):
+    game = Mock()
+    game._state = map_before("Boss")
+    game._state["player"]["relics"] = [
+        dict(id="RELIC.TOY_BOX", status="Normal"),
+        dict(id="RELIC.LETTER_OPENER", status="Normal", counter=None),
+    ]
+    before = deepcopy(game._state)
+    path = tmp_path / "capture.json"
+    path.write_text("{}")
+    game._game._request.return_value = dict(success=True, letter_counters=[None, 5])
+    saved = rollout.capture_continue_save(game, path)
+    game._game._request.assert_called_once()
+    assert saved["map_relics"] == [["RELIC.TOY_BOX", "Normal"], ["RELIC.LETTER_OPENER", "Normal", 5]]
+    assert game._state == before and not path.exists()
+    for counters in ([5, None], [None, -1], [None, True], [None], None):
+        path.write_text("{}")
+        game._game._request.return_value = dict(success=True, letter_counters=counters)
+        with pytest.raises(rollout.native.NativeError, match="counter|count mismatch"):
+            rollout.capture_continue_save(game, path)
+        assert not path.exists()
+
+
 def test_save_capture_checks_the_chosen_node_and_handles_a_failed_write(make_actor, monkeypatch, capsys):
     start = map_before("Monster")
     start["choices"].append(dict(row=4, col=4, type="Boss"))
@@ -1165,7 +1188,7 @@ def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, b
 
 
 @pytest.mark.parametrize("closed", [False, True])
-def test_bad_save_restore_is_discarded_and_falls_back_to_fresh(saved_boss_actor, monkeypatch, closed):
+def test_bad_save_restore_is_discarded_and_falls_back_to_fresh(saved_boss_actor, monkeypatch, closed, capsys):
     actor, _ = saved_boss_actor
     old_game = actor.games[0]
 
@@ -1184,6 +1207,10 @@ def test_bad_save_restore_is_discarded_and_falls_back_to_fresh(saved_boss_actor,
     assert not ep.replayed and ep.seed == ep.source and ep.start_digest
     assert actor.save_replay_failures[0]["restore"] == 1
     assert (actor.games[0] is not old_game) == closed
+    if not closed:
+        message = capsys.readouterr().err
+        assert "expected_digest=" in message and "actual_digest=different observation digest" in message
+        assert f"seed={ep.seed}" in message and "source=" in message and "room=Boss" in message
     assert actor.replay_pool.take(0)["floor"] == 17  # Only Boss 2's save remains.
 
 
