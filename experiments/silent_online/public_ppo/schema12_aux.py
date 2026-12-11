@@ -67,7 +67,10 @@ def targets_for_lane(records):
             round_complete = False
             end_hp = final_floor = win_run = next_boss = None
         if row["done"] and not row.get("interrupted"):
-            final_floor, win_run = state["final_floor"], state["won"]
+            # Isolated encounters stop on survival, so only deaths would
+            # otherwise teach the model how a full run ends.
+            if not row.get("isolated_encounter"):
+                final_floor, win_run = state["final_floor"], state["won"]
             next_boss = False
         if state["boss_clear"]:
             next_boss = True
@@ -117,11 +120,14 @@ class EpisodeBackfill:
             boss_cleared = any(rec["aux_transition"]["boss_clear"] for _, rec in shard)
             if last["done"]:
                 outcome = last["aux_transition"]
+                full_run = not last.get("isolated_encounter")
                 for row, floor, needs_boss, cleared in self.pending:
+                    if not full_run and not needs_boss:
+                        continue
                     completed.append((
                         row, (0, 0, 0, np.arcsinh(max(0, outcome["final_floor"] - floor)),
                               cleared or boss_cleared, outcome["won"]),
-                        (False, False, False, True, needs_boss, True),
+                        (False, False, False, full_run, needs_boss, full_run),
                     ))
                 self.pending.clear()
                 continue

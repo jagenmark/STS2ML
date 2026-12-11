@@ -161,9 +161,15 @@ class Episode:
         return (was_in_combat and self.replays_boss1 and (floor, room) == (self.replay_floor, "Boss")
                 and game.phase == "card_reward" and not combat_active(game))
 
+    @property
+    def isolated_encounter(self):
+        # Both Act 3 boss starts play to the actual episode outcome.
+        return self.replay_kind == SAVE_REPLAY_KIND and not (
+            self.replay_room == "Boss" and self.replay_act == 3
+        )
+
     def replay_survived(self, game):
-        if self.replay_room == "Boss" and self.replay_act == 3:
-            # Both Act 3 boss starts play to the actual episode outcome.
+        if not self.isolated_encounter:
             return False
         if game.progress()[:3] != (self.replay_act, self.replay_floor, self.replay_room):
             return True
@@ -557,7 +563,7 @@ class Actor:
                         label = observe_prefight(ep, game, row, action, before, room, game_over)
                         if label is not None:
                             fight_labels[j].append(label)
-                    truncated = not game_over and ep.replay_kind == SAVE_REPLAY_KIND and ep.replay_survived(game)
+                    truncated = not game_over and ep.replay_survived(game)
                     step_limit = not (game_over or truncated) and ep.steps + 1 >= MAX_EPISODE
                     terminal = game_over or step_limit
                     if not terminal and game.phase == "card_select":
@@ -628,6 +634,8 @@ class Actor:
                 if self.act1_elite_bonus:
                     rec["act1_elite_clear"] = elite_clear
                 if SCHEMA >= 12:
+                    if ep.isolated_encounter:
+                        rec["isolated_encounter"] = True
                     rec["aux_transition"] = observe_transition(
                         before, game._state, floor=current_floor, final_floor=sum(ep.floors),
                         terminal=game_over, won=ep.won,

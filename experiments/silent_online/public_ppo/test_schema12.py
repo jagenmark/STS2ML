@@ -765,6 +765,26 @@ def test_aux_ignores_self_damage_and_final_boss_reward_has_no_next_boss():
     assert targets_for_lane([dict(records[2], cut=True)])[1][0, 4]
 
 
+def test_isolated_encounter_aux_across_shards_and_resume():
+    from schema12_aux import EpisodeBackfill, observe_transition, targets_for_lane
+
+    pending = EpisodeBackfill()
+    pending.restore("practice", [["AA==", "AQ==", 5, True, False], ["AA==", "AQ==", 6, False, False]])
+    combat = dict(decision="combat_play", round=1)
+    over = dict(decision="game_over", player={"schema12_end_combat_hp": 0.0})
+    step = observe_transition(combat, over, floor=7, final_floor=7, terminal=True, won=False)
+    end = dict(aux_transition=step, done=True, cut=True, seed="practice", isolated_encounter=True)
+    start = dict(end, done=False, cut=False, aux_transition=dict(step, fight_end=False, end_hp=None))
+    records = [start, end, dict(end, seed="fresh", isolated_encounter=False)]
+    _, mask = targets_for_lane(records)
+    assert mask[:, [0, 3, 4, 5]].tolist() == [[1, 0, 1, 0], [1, 0, 1, 0], [1, 1, 1, 1]]
+    entry, = pending.collect(records, mask)
+    assert entry[2] == (False, False, False, False, True, False)
+    assert not pending.pending
+    survived = dict(end, done=False, aux_transition=dict(step, boss_clear=True))
+    assert targets_for_lane([survived])[1][0].tolist() == [1, 0, 0, 0, 1, 0]
+
+
 @pytest.mark.parametrize("interrupted", [False, True])
 def test_episode_aux_backfills_early_acts_only_after_verified_finish(interrupted):
     from schema12_aux import EpisodeBackfill, observe_transition, pack_backfill, targets_for_lane

@@ -304,6 +304,35 @@ def test_boss_one_combat_action_gets_direct_advantage(make_actor, double_boss_st
     assert advantage == pytest.approx([1.50, 0.02])
 
 
+@pytest.mark.parametrize("kind,act,room,isolated", [
+    (SAVE_REPLAY_KIND, 1, "Monster", True),
+    (SAVE_REPLAY_KIND, 2, "Boss", True),
+    (SAVE_REPLAY_KIND, 3, "Elite", True),
+    (SAVE_REPLAY_KIND, 3, "Boss", False),
+    ("seed", 3, "Monster", False),
+    ("encounter", 1, "Monster", False),  # legacy replay continues beyond combat
+])
+def test_encounter_death_run_targets(make_actor, monkeypatch, kind, act, room, isolated):
+    start = decision("combat_play", 5, room=room)
+    start.update(round=1)
+    final = decision("game_over", 0, act=act, room=room)
+    final["player"]["schema12_end_combat_hp"] = 0.0
+    actor = make_actor([start, final])
+    from schema12_aux import EpisodeBackfill
+
+    monkeypatch.setattr(ppo_actor, "SCHEMA", 12)
+    actor.aux_backfill = [EpisodeBackfill()]
+    actor.reset(0, "TRAIN", 0)
+    ep = actor.episodes[0]
+    start["context"]["act"] = ep.act = act
+    ep.replay_kind, ep.replay_act, ep.replay_room = kind, act, room
+    ep.replay_floor, ep.replay_boss2 = 5, True
+    actor.collect(0, {})
+    with np.load(actor.folder / "g000-actor00.npz") as shard:
+        assert shard["done"].item() and shard["next_v"].item() == 0
+        assert shard["aux_mask"][0].tolist() == [True, False, False, not isolated, True, not isolated]
+
+
 @pytest.mark.parametrize("outcome,reward", [("terminal", 0.0), ("step_limit", -1.0), ("truncated", 0.0)])
 def test_episode_end_reward_and_bootstrap(make_actor, monkeypatch, outcome, reward):
     final = decision("game_over", 0) if outcome == "terminal" else decision("card_reward", 70)
