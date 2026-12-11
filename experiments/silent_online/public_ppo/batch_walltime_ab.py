@@ -312,7 +312,9 @@ def panel(checkpoint, dest, workers=3):
         with ProcessPoolExecutor(max_workers=min(workers, len(tasks))) as pool:
             for batch in pool.map(evaluate_batch, tasks):
                 for row in batch:
-                    if row["status"] == "terminal":
+                    if row["status"] == "terminal" or (
+                        row["status"] == "step_limit" and row["steps"] == 3000 and not row["win"]
+                    ):
                         rows[row["seed"]] = row
                 save(dest, data)
     if set(rows) != {f"TIME1129_EVAL_{i:07d}" for i in range(PANEL)}:
@@ -377,7 +379,7 @@ def evaluate_run(run):
     save(run / "report.json", results)
 
 
-def promote(run, start, env):
+def promote(run, start, env, *, paused_generation=None):
     from ppo_long import check_boundary
 
     report = read(run / "report.json")["2"]
@@ -385,7 +387,8 @@ def promote(run, start, env):
     source = run / winner / "train"
     target = MAIN / "train"
     end = report[winner]["version"]
-    if latest(target) != start or latest(source) != end:
+    expected_main = start if paused_generation is None else paused_generation
+    if latest(target) != expected_main or expected_main >= end or latest(source) != end:
         raise RuntimeError("Promotion boundaries changed")
     check_boundary(source, end)
     if sha(source / f"v{end}.npz") != report[winner]["sha256"]:
@@ -407,6 +410,27 @@ def promote(run, start, env):
     h, m = ARMS[winner]
     env.update(PUBLIC_HORIZON=str(h), PUBLIC_MINIBATCH=str(m))
     event(run, "winner_promoted", arm=winner, version=end)
+
+
+def recover_evaluation(run):
+    manifest = read(run / "manifest.json")
+    start = manifest["start"]
+    supervisor, cmd = inspect_main()
+    env = supervisor.environ()
+    with main_pause(run, supervisor, cmd, env):
+        paused = latest(MAIN / "train")
+        evaluate_run(run)
+        promote(run, start, env, paused_generation=paused)
+        # Preserve the temporary fallback branch without double-counting its
+        # episodes/updates on the live dashboard.
+        journal = list(json_lines(MAIN / "segments.jsonl"))
+        ids = {row["segment"] for row in journal if row["event"] == "start" and row["generation"] >= start}
+        archive = run / "fallback-history"
+        archive.mkdir(exist_ok=True)
+        for segment in ids:
+            for path in (MAIN / "train").glob(f"*-{segment}.jsonl"):
+                path.rename(archive / path.name)
+        event(run, "report_complete", archived_fallback_through=paused)
 
 
 def run_experiment():
@@ -479,14 +503,17 @@ def run_experiment():
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("action", nargs="?", choices=("preflight", "run", "evaluate"), default="preflight")
+    cli.add_argument("action", nargs="?", choices=("preflight", "run", "evaluate", "recover"), default="preflight")
     cli.add_argument("--folder", type=Path, help="Existing experiment folder for resuming eval")
     args = cli.parse_args()
     if args.action == "run":
         run_experiment()
-    elif args.action == "evaluate":
+    elif args.action in ("evaluate", "recover"):
         if args.folder is None:
             cli.error("evaluate requires --folder")
-        evaluate_run(args.folder)
+        if args.action == "recover":
+            recover_evaluation(args.folder)
+        else:
+            evaluate_run(args.folder)
     else:
         print(json.dumps(settings(), indent=2))
