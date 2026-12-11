@@ -1033,6 +1033,9 @@ def test_save_pending_event_fight_keeps_only_the_room_prefix_across_checkpoint(m
 @pytest.fixture
 def saved_boss_actor(make_actor, double_boss_states):
     states = deepcopy(double_boss_states)
+    states[4]["enemies"] = [dict(id="MONSTER.FIRST")]
+    states[5]["enemies"] = [dict(id="MONSTER.REINFORCEMENT")]
+    states[7]["encounter_id"] = "SECOND_BOSS"
     states[3] = map_before("Boss", act=3, floor=15)
     states[6]["choices"] = [dict(row=16, col=3, type="Boss")]
     cfg = ReplayConfig(fraction=1, min_act=3, min_hp_loss=0, max_uses=2, save_backed=True, boss_only=True)
@@ -1097,6 +1100,11 @@ def test_save_replay_boss_rewards_and_bootstrap(saved_boss_actor, monkeypatch, b
             assert shard["reward"].item() == (0.0 if death_at else 4.0) and shard["done"].item()
     row, = receipts
     assert row["replayed"] and row["replay_kind"] == "encounter_replay"
+    expected = ["MONSTER.FIRST"] if boss == 1 else ["SECOND_BOSS"]
+    if continues:
+        expected.append("SECOND_BOSS")
+    assert row["encounter_id"] == expected[0]
+    assert [f["encounter_id"] for f in row["replay_fights"]] == expected
     assert row["steps"] == (5 if continues else 2)
     assert row["status"] == "terminal" and row["win"] == (death_at is None)
     assert actor.episodes[0] is None
@@ -1173,6 +1181,7 @@ def test_checkpoint_round_trips_active_save_replay_and_can_disable_it(saved_boss
     assert resumed.games[0].save_restores[0]["prefix"] == lane["commands"]
     assert resumed.episodes[0].rng.bit_generator.state == lane["ep"]["rng"]
     assert collect_reward(resumed, 11) == ((0, 30, 0, 0), 1.50)
+    assert resumed.episodes[0].receipt("in_progress")["encounter_id"] == "MONSTER.FIRST"
 
     disabled = make_actor(states)
     disabled.recover(boundary)

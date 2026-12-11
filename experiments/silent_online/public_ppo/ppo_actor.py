@@ -38,6 +38,15 @@ def combat_active(game):
     return game.phase == "combat_play" or bool(game._state.get("in_combat", False))
 
 
+def encounter_identity(state):
+    board = state.get("combat_state") or state
+    ident = (board.get("encounter_id") or state.get("encounter_id")
+             or (board.get("context") or {}).get("encounter_id") or (state.get("context") or {}).get("encounter_id"))
+    monsters = sorted(enemy["id"] for enemy in board.get("enemies") or ()
+                      if (enemy.get("id") or "").startswith("MONSTER."))
+    return ident or "+".join(monsters) or None
+
+
 def evaluation_weights(path, mode):
     with np.load(path) as checkpoint:
         if mode == "raw":
@@ -181,7 +190,29 @@ class Episode:
             if self.replay_kind == "seed":
                 result.update(target_act=self.target["act"], target_floor=self.target["floor"],
                               target_encounter=self.target["encounter"], target_outcome=self.target_outcome)
+            else:
+                fights = self.replay_fights or []
+                result["encounter_id"] = next((f["encounter_id"] for f in fights
+                                               if (f["act"], f["floor"]) == (self.replay_act, self.replay_floor)), None)
+                result["replay_fights"] = fights
         return result
+
+    replay_fights = None
+
+    def observe_replay_fight(self, game):
+        state = game._state
+        if not (game.phase == "combat_play" or state.get("combat_state") or state.get("in_combat")):
+            return
+        act, floor, room, _, _ = game.progress()
+        if act is None or floor is None:
+            return
+        if self.replay_fights is None:
+            self.replay_fights = []
+        if not self.replay_fights or (self.replay_fights[-1]["act"], self.replay_fights[-1]["floor"]) != (act, floor):
+            self.replay_fights.append(dict(act=act, floor=floor, room=room, encounter_id=None))
+        fight = self.replay_fights[-1]
+        if fight["encounter_id"] is None:
+            fight["encounter_id"] = encounter_identity(state)
 
     replay_kind = "encounter"  # Legacy active replay lanes are encounter restores.
     start_digest = None
@@ -360,10 +391,7 @@ class Actor:
             if active is None:
                 active = ep.active_fight = dict(act=position[0], floor=position[1], room=room, encounter=None)
             if active["encounter"] is None:
-                ident = board.get("encounter_id") or state.get("encounter_id") or context.get("encounter_id")
-                monsters = sorted(enemy["id"] for enemy in board.get("enemies") or ()
-                                  if (enemy.get("id") or "").startswith("MONSTER."))
-                active["encounter"] = ident or "+".join(monsters) or None
+                active["encounter"] = encounter_identity(state)
 
     def record_save_replay_failure(self, j, phase, error):
         counts = self.save_replay_failures[j]
@@ -493,6 +521,8 @@ class Actor:
                         include_teacher=False, share_history=SCHEMA == 9
                     )
                     prepared = None
+                    if ep.replayed and ep.replay_kind != "seed":
+                        ep.observe_replay_fight(game)
                     action, prob, value, macro_value = request(j, row)
                     extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA >= 10 else {}
                     bootstrap = {"next_v": value}
