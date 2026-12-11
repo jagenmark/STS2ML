@@ -6,6 +6,7 @@ from dataclasses import replace
 import json
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
 import time
 
 import psutil
@@ -55,8 +56,9 @@ def yield_reason():
     if psutil.virtual_memory().available < 4 * 2**30 or shutil.disk_usage(MAIN).free < 2 * 2**30:
         return "waiting for RAM or disk"
     for process in psutil.process_iter(["name", "cmdline"]):
-        if (process.info["name"] or "").lower() == "python.exe" and any(
-                Path(arg).name == "evaluate.py" for arg in process.info["cmdline"] or []):
+        args = process.info["cmdline"] or []
+        if (process.info["name"] or "").lower() == "python.exe" and "--backfill-routes" not in args and any(
+                Path(arg).name == "evaluate.py" for arg in args):
             return "other evaluation running"
     return None
 
@@ -80,6 +82,7 @@ def run(folder, checkpoint, count):
         seen.add((row["group"], row["index"]))
         reached[row["group"]] += int(row["baseline"]["probe"] is not None)
     worker = None
+    work = None
     try:
         index = 0
         while min(reached[g] for g in GROUPS) < count:
@@ -90,11 +93,14 @@ def run(folder, checkpoint, count):
                     if worker:
                         worker.close()
                         worker = None
+                        work.cleanup()
+                        work = None
                     print(reason, flush=True)
                     time.sleep(20)
                 budget = replace(BUDGET, acts=(act,), rooms=(room,), max_roots_per_seed=4, reserve_act3_bosses=0)
                 if worker is None:
-                    worker = Worker(frozen, budget, folder / "host-work", "below_normal")
+                    work = TemporaryDirectory(prefix="host-", dir=folder)
+                    worker = Worker(frozen, budget, Path(work.name), "below_normal")
                 worker.budget, worker.group = budget, group
                 result, _ = worker.pair(index)
                 a, b = [result[k]["probe"] for k in ("baseline", "pimc")]
@@ -111,6 +117,8 @@ def run(folder, checkpoint, count):
     finally:
         if worker:
             worker.close()
+        if work:
+            work.cleanup()
 
 
 if __name__ == "__main__":
