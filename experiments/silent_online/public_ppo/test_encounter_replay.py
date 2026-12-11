@@ -935,6 +935,33 @@ def test_save_capture_filters_selected_rooms_and_cleans_scratch(make_actor, conf
     assert len(game.save_requests) == int(captures)
 
 
+def test_map_relics_survive_pending_capture_and_replay_checkpoint(make_actor):
+    start = map_before("Monster")
+    start["player"]["relics"] = [dict(id="RELIC.LAVA_ROCK", status="Disabled")]
+    combat = decision("combat_play", 70)
+    combat["player"]["relics"] = [dict(id="RELIC.LAVA_ROCK", status="Normal")]
+    actor = make_actor([start, combat], ReplayConfig(fraction=1, save_backed=True))
+    actor.reset(0, "TRAIN", 0)
+    game = actor.games[0]
+    ticket, _ = game.features()
+    captured = actor.capture_encounter(0, game, actor.episodes[0], 0)
+    save, start_index, _ = json.loads(json.dumps(captured))
+    game.step(ticket, 0)
+    saved = rollout.snapshot_saved_encounter(game, save, start_index)
+    expected = [["RELIC.LAVA_ROCK", "Disabled"]]
+    assert saved["map_relics"] == expected
+    rollout.restore_game(game, saved)
+    assert game.save_restores[-1]["map_relics"] == expected
+    assert rollout.snapshot_game(game)["map_relics"] == expected
+
+    # A pending capture in a pre-fix boundary was just a base64 string.
+    legacy = rollout.snapshot_saved_encounter(game, save["continue_save"], start_index)
+    assert "map_relics" not in legacy
+    rollout.restore_game(game, {k: v for k, v in saved.items() if k != "map_relics"})
+    assert "map_relics" not in game.save_restores[-1]
+    assert "map_relics" not in rollout.snapshot_game(game)
+
+
 def test_save_capture_checks_the_chosen_node_and_handles_a_failed_write(make_actor, monkeypatch, capsys):
     start = map_before("Monster")
     start["choices"].append(dict(row=4, col=4, type="Boss"))
@@ -1304,6 +1331,8 @@ def test_native_save_backed_replay_of_both_act3_bosses(tmp_path, monkeypatch):
             ep.observe(game)
             actor.observe_encounter(game, ep, captured=captured)
             assert ep.replay_candidate and game.phase == "combat_play"
+            saved = ep.replay_candidate["game"]
+            assert saved["map_relics"]
             commands = []
             roots.append((game._state, game.features(include_teacher=False)[1], commands))
             for _ in range(120):
@@ -1361,5 +1390,9 @@ def test_native_save_backed_replay_of_both_act3_bosses(tmp_path, monkeypatch):
         for boss, times in enumerate(latencies, start=1):
             print(f"Boss {boss} save replay: first {times[0]:.1f} ms, "
                   f"warm median {median(times[1:]):.1f} ms ({len(times) - 1} restores)")
+        wrong = deepcopy(saved)
+        wrong["map_relics"][0][0] = "RELIC.WRONG_ID"
+        with pytest.raises(rollout.native.NativeError, match="Encounter map relic identity or status mismatch"):
+            rollout.restore_game(game, wrong)
     finally:
         actor.close()

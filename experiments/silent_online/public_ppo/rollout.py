@@ -169,14 +169,22 @@ def capture_continue_save(game, path):
             raise native.NativeError(result.get("message") or "The host did not write the encounter save")
         # ASCII keeps active lane checkpoints JSON-compatible. The host can load it
         # directly from the decoded JSON, so only capture needs a scratch file.
-        return base64.b64encode(zlib.compress(path.read_bytes(), level=1)).decode("ascii")
+        encoded = base64.b64encode(zlib.compress(path.read_bytes(), level=1)).decode("ascii")
+        # A continue save omits relic UI status. Capture the ordered public
+        # values at the map, before encounter hooks have a chance to change them.
+        relics = game._state["player"].get("relics")
+        if relics is None:
+            return encoded
+        return dict(continue_save=encoded, map_relics=[[r["id"], r["status"]] for r in relics])
     finally:
         path.unlink(missing_ok=True)
 
 
 def snapshot_saved_encounter(game, save, start):
     session = game._game
-    return dict(continue_save=save, specification=session.specification,
+    # Old boundaries can have a pending map capture containing just the save.
+    capture = save if isinstance(save, dict) else dict(continue_save=save)
+    return dict(capture, specification=session.specification,
                 commands=session.history[start:], expected_digest=session._observation_digest(),
                 **deepcopy(snapshot_memory(game)))
 
@@ -207,10 +215,11 @@ def restore_game(game, saved):
             save_json = zlib.decompress(base64.b64decode(saved["continue_save"], validate=True)).decode("utf-8-sig")
         except (TypeError, ValueError, zlib.error) as error:
             raise native.NativeError("Invalid compressed encounter save") from error
-        state, fingerprint = session._request_observation(
-            dict(cmd="save_restore", load=dict(cmd="load_save", json=save_json),
-                 prefix=commands, act_list=session.act_list)
-        )
+        request = dict(cmd="save_restore", load=dict(cmd="load_save", json=save_json),
+                       prefix=commands, act_list=session.act_list)
+        if "map_relics" in saved:
+            request["map_relics"] = saved["map_relics"]
+        state, fingerprint = session._request_observation(request)
         if fingerprint != expected_digest:
             raise native.NativeError("Encounter save restore diverged from the recorded observation")
         restored_macro = MacroMemory(state)
@@ -219,6 +228,8 @@ def restore_game(game, saved):
         session.specification, session.history, session.sampled = spec, [], False
         game._state = state
         game.save_replay_origin = dict(continue_save=saved["continue_save"], specification=spec, commands=commands)
+        if "map_relics" in saved:
+            game.save_replay_origin["map_relics"] = saved["map_relics"]
         game.observed_history, game.macro = memory, restored_macro
         game.selected, game.cursor, game.previous_choice = selected, cursor, previous
         return

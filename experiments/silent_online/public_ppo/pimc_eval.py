@@ -77,6 +77,35 @@ Dictionary<string, object?> Command(JsonElement command) {
     details.Invoke(sim, new object[] { result });
     return result;
 }
+void RestoreMapState(JsonElement load, JsonElement savedRelics) {
+    // The pinned host re-enters the act to regenerate the map. This resets
+    // unknown-room odds even though the continue save contains their exact values.
+    // Relic status, on the other hand, is absent from the game's save entirely.
+    var run = simulator.GetField("_runState", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+    object Property(object target, string name) => target.GetType().GetProperty(name)!.GetValue(target)!;
+    var player = ((System.Collections.IEnumerable)Property(run, "Players")).Cast<object>().Single();
+    var relics = ((System.Collections.IEnumerable)Property(player, "Relics")).Cast<object>().ToArray();
+    if (relics.Length != savedRelics.GetArrayLength())
+        throw new InvalidOperationException("Encounter map relic count mismatch");
+    var updates = new List<(object Relic, PropertyInfo Property, object Value)>();
+    for (int i = 0; i < relics.Length; i++) {
+        var saved = savedRelics[i];
+        var status = relics[i].GetType().GetProperty("Status")!;
+        if (saved.GetArrayLength() != 2 || Property(relics[i], "Id").ToString() != saved[0].GetString()
+            || !Enum.TryParse(status.PropertyType, saved[1].GetString(), out var value)
+            || !Enum.IsDefined(status.PropertyType, value!) || value!.ToString() != saved[1].GetString())
+            throw new InvalidOperationException("Encounter map relic identity or status mismatch");
+        if (!Equals(status.GetValue(relics[i]), value)) updates.Add((relics[i], status, value));
+    }
+    foreach (var update in updates) update.Property.SetValue(update.Relic, update.Value);
+    using var save = JsonDocument.Parse(load.GetProperty("json").GetString()!);
+    var odds = save.RootElement.GetProperty("odds");
+    var unknown = Property(Property(run, "Odds"), "UnknownMapPoint");
+    foreach (var kind in new[] { "Monster", "Elite", "Treasure", "Shop" }) {
+        var key = "unknown_map_point_" + kind.ToLowerInvariant() + "_odds_value";
+        unknown.GetType().GetProperty(kind + "Odds")!.SetValue(unknown, odds.GetProperty(key).GetSingle());
+    }
+}
 void Write(string json) {
     output.Write(Encoding.UTF8.GetBytes(json + "\n"));
     output.Flush();
@@ -112,6 +141,16 @@ while (Console.ReadLine() is { } line) {
                 ResetSimulator();
                 actList.SetValue(sim, command.TryGetProperty("act_list", out var mode) ? mode.GetString() : "seeded");
                 result = Command(command.GetProperty("load"));
+                // Legacy saves lack map_relics and keep their original restore path.
+                if (command.TryGetProperty("map_relics", out var relics)
+                    && !Equals(result.GetValueOrDefault("type"), "error")) {
+                    var first = command.GetProperty("prefix")[0];
+                    if (!Equals(result.GetValueOrDefault("decision"), "map_select")
+                        || first.GetProperty("cmd").GetString() != "action"
+                        || first.GetProperty("action").GetString() != "select_map_node")
+                        throw new InvalidOperationException("Encounter save must start at a map choice");
+                    RestoreMapState(command.GetProperty("load"), relics);
+                }
                 foreach (var action in command.GetProperty("prefix").EnumerateArray()) {
                     if (Equals(result.GetValueOrDefault("type"), "error")) break;
                     result = Command(action);
