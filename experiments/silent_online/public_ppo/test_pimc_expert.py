@@ -131,7 +131,7 @@ def test_collection_resumes_and_publishes_first_200_only_once(tmp_path, monkeypa
             return future
 
     monkeypatch.setattr(pilot, "ProcessPoolExecutor", LocalPool)
-    manifest = dict(goals=dict(train=200, validation=16))
+    manifest = dict(goals=dict(train=200, validation=16), original=str(tmp_path / "source.npz"))
     (tmp_path / "manifest.json").write_text(json.dumps(manifest))
     args = SimpleNamespace(run=tmp_path, workers=2, max_waves=1)
     collect(args, manifest)

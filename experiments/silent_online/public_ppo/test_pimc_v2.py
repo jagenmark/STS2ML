@@ -1,4 +1,6 @@
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from dataclasses import replace
 import json
 import os
@@ -14,6 +16,63 @@ from pimc_v2 import (
     configure_runtime, drive, eligible, install, paired_boss_summary, resume, rule_transition, search,
     sequential_halving, world_seed,
 )
+
+
+def test_streaming_reuses_first_idle_host_but_keeps_world_order():
+    next_started = Event()
+
+    def path(lane, action, seed):
+        if action == 0:
+            assert next_started.wait(5)
+        if action == 2:
+            assert lane == 1
+            next_started.set()
+        answer = yield action + seed
+        return answer * 2
+
+    with ThreadPoolExecutor(2) as pool:
+        result = drive([0, 1], [(0, 10), (1, 20), (2, 30)], SimpleNamespace(run=list), pool, path)
+    assert result == [20, 42, 64]
+
+
+def test_streaming_drains_other_hosts_after_failure():
+    failed, finished = Event(), Event()
+
+    def path(lane, action, seed):
+        if lane == 0:
+            failed.set()
+            raise RuntimeError("RPC failure")
+        assert failed.wait(5)
+        finished.set()
+        yield action
+
+    with ThreadPoolExecutor(2) as pool:
+        with pytest.raises(RuntimeError, match="RPC failure"):
+            drive([0, 1], [(0, 1), (1, 1)], SimpleNamespace(run=list), pool, path)
+        assert finished.is_set()
+
+
+def test_gamma_tracks_training_transition():
+    from pimc_v2 import ARTIFACTS, checkpoint_gamma
+
+    train = ARTIFACTS / "public-ppo-schema13-v114-main/train"
+    assert checkpoint_gamma(train / "v11800.npz", 13) == 0.995
+    assert checkpoint_gamma(train / "v11801.npz", 13) == 1
+    assert checkpoint_gamma(CHECKPOINT, 12) == 0.995
+    with pytest.raises(ValueError):
+        Budget(gamma=1.1)
+
+
+@pytest.mark.parametrize("gains,expected", [([0.03], 0), ([0.01, 0.01], 1), ([-0.1, 0.2], 0)])
+def test_paired_switch_margin(gains, expected):
+    def evaluate(jobs, extra_turns):
+        return [gains[i // 2] if act else 0 for i, (act, _) in enumerate(jobs)]
+
+    budget = Budget(switch_se=1.0, halving_schedule=((2, len(gains)),), extra_worlds=0)
+    winner, _, _, gate = sequential_halving([1, 0], budget, "root", evaluate, baseline=0)
+    assert winner == expected
+    assert gate["paired_worlds"] == len(gains)
+    assert (gate["paired_se"] is None) == (len(gains) == 1)
 
 
 def test_common_worlds_are_fresh_after_each_elimination():

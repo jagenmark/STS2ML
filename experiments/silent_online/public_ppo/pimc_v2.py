@@ -2,7 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from copy import copy, deepcopy
 from dataclasses import asdict, dataclass, replace
 from functools import partial
@@ -11,13 +11,13 @@ from itertools import count
 import json
 import os
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from pimc_eval import (
-    ARTIFACTS, GAMMA, PairDiverged, check_pair_prefix, lower_priority,
+    ARTIFACTS, GAMMA as LEGACY_GAMMA, PairDiverged, check_pair_prefix, lower_priority,
     metrics, paired_progress, public_draw_count, write_result,
 )
 
@@ -27,6 +27,7 @@ CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
 SWITCH_NOISE_FLOOR = 0.001
+GAMMA = 1.0  # Current Schema 13 main. Older checkpoints use --gamma 0.995.
 
 
 def canonical(value):
@@ -89,12 +90,32 @@ class Budget:
     close_gap: float = 0.02
     extra_worlds: int = 4
     min_switch_gain: float = 0.005
+    switch_se: float = 0.0
     boss_extra_turns: int = 1
     rollout_turns: int = 2
     max_rollout_decisions: int = 48
     lanes: int = 4
     batch_size: int = 4
     experiment_salt: str = "PIMC-v2"
+    gamma: float = GAMMA
+    stream_lanes: bool = True
+    greedy: bool = False
+
+    def __post_init__(self):
+        if not 0 < self.gamma <= 1:
+            raise ValueError("PIMC gamma must be in (0, 1]")
+        if not 0 <= self.switch_se < float("inf"):
+            raise ValueError("Switch SE must be finite and nonnegative")
+
+
+def checkpoint_gamma(checkpoint, schema):
+    if schema < 13:
+        return LEGACY_GAMMA
+    if checkpoint.parent == ARTIFACTS / "public-ppo-schema13-v114-main/train":
+        version = checkpoint.stem.removeprefix("v")
+        if version.isdecimal() and int(version) < 11801:
+            return LEGACY_GAMMA
+    return GAMMA
 
 
 def eligible(game, probabilities, budget):
@@ -197,11 +218,20 @@ def sequential_halving(candidates, budget, digest, evaluate, *, baseline, act3_b
                 # Compare finalists on the same horizons as the baseline.
                 scores[action] = values if extra_turns else scores[action] + values
     challenger = max((action for action in finalists if action != baseline), key=lambda action: mean(scores[action]))
-    gain = mean(value - reference for value, reference in zip(scores[challenger], scores[baseline], strict=True))
-    switch = gain >= max(SWITCH_NOISE_FLOOR, budget.min_switch_gain)
+    differences = [value - reference for value, reference in zip(scores[challenger], scores[baseline], strict=True)]
+    gain = mean(differences)
+    threshold = max(SWITCH_NOISE_FLOOR, budget.min_switch_gain)
+    switch = gain >= threshold
+    detail = {}
+    if budget.switch_se:
+        # A conservative heuristic, not a confidence interval. The challenger
+        # was selected using these worlds. Only compare matching horizons.
+        se = stdev(differences) / len(differences)**0.5 if len(differences) > 1 else None
+        switch = se is not None and gain - budget.switch_se * se >= threshold
+        detail = dict(paired_se=se, paired_worlds=len(differences))
     reason = "switch" if switch else "insufficient_gain" if gain > 0 else "baseline_best"
     return (challenger if switch else baseline, {action: mean(values) for action, values in scores.items()}, rounds,
-            dict(challenger=challenger, paired_mean_gain=gain, finalist_gap=gap, reason=reason))
+            dict(challenger=challenger, paired_mean_gain=gain, finalist_gap=gap, reason=reason, **detail))
 
 
 class Profile:
@@ -376,7 +406,7 @@ class Lane:
             if step_limit:
                 reward += STEP_LIMIT_PENALTY
             total += discount * reward
-            discount *= GAMMA
+            discount *= budget.gamma
             if trace is not None:
                 from numeric import public_board
                 trace.append((candidate, public_board(game._state)))
@@ -390,11 +420,16 @@ class Lane:
                 resolving_final_boss |= bool(context.get("schema12_final_boss_cleared")) or (
                     game.phase == "card_reward" and context.get("room_type") == "Boss")
             ticket, row = self.features()
-            logits, combat, macro = yield row
             round_number = (game._state.get("combat_state") or game._state).get("round", 0)
-            if not resolving_final_boss and (
+            leaf = not resolving_final_boss and (
                 not is_combat or depth >= budget.max_rollout_decisions or round_number >= stop_round
-            ):
+            )
+            # Forced moves need no policy evaluation. Leaves still need their value.
+            if is_combat and not leaf and len(row[1]) == 1:
+                candidate = 0
+                continue
+            logits, combat, macro = yield row
+            if leaf:
                 return total + discount * (combat if is_combat else macro)
             candidate = int(logits.argmax())
 
@@ -406,8 +441,10 @@ def resume(generator, response):
         return True, finished.value
 
 
-def drive(lanes, jobs, inference, executor, make_rollout):
+def drive(lanes, jobs, inference, executor, make_rollout, *, stream=True):
     """Advance the ready simulator lanes and drain their encoded rows in batches."""
+    if stream:
+        return drive_ready(lanes, jobs, inference, executor, make_rollout)
     scores = []
     for start in range(0, len(jobs), len(lanes)):
         live = {}
@@ -428,6 +465,45 @@ def drive(lanes, jobs, inference, executor, make_rollout):
             live = {index: (path, executor.submit(resume, path, result))
                     for (index, path), result in zip(ready, inference.run(rows), strict=True)}
         scores.extend(completed[index] for index in sorted(completed))
+    return scores
+
+
+def drive_ready(lanes, jobs, inference, executor, make_rollout):
+    """Keep one task per host in flight and return scores in world/action order."""
+    pending = iter(enumerate(jobs))
+    scores = [None] * len(jobs)
+    live = {}
+
+    def start(lane):
+        job = next(pending, None)
+        if job is not None:
+            index, (candidate, seed) = job
+            path = make_rollout(lane, candidate, seed)
+            live[executor.submit(resume, path, None)] = (index, lane, path)
+
+    try:
+        for lane in lanes:
+            start(lane)
+        while live:
+            done, _ = wait(live, return_when=FIRST_COMPLETED)
+            ready, rows = [], []
+            for future in sorted(done, key=lambda f: live[f][0]):
+                index, lane, path = live.pop(future)
+                finished, value = future.result()
+                if finished:
+                    scores[index] = value
+                    start(lane)
+                else:
+                    ready.append((index, lane, path))
+                    rows.append(value)
+            if ready:
+                for task, result in zip(ready, inference.run(rows), strict=True):
+                    live[executor.submit(resume, task[2], result)] = task
+    finally:
+        # A failed RPC invalidates the search. No host may still be stepping
+        # when Worker closes/recycles its lanes or retries the pair.
+        if live:
+            wait(live)
     return scores
 
 
@@ -550,7 +626,7 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
                                      game._pending[1], [], rules, commands, proof, first))
         ranked_nodes = []
         for node, (logits, value, _) in zip(children, inference.run(rows), strict=True):
-            score = GAMMA ** (depth + 1) * value
+            score = budget.gamma ** (depth + 1) * value
             best[node.root_action] = max(score, best.get(node.root_action, -float("inf")))
             node.ranked = sorted(range(len(node.actions)), key=lambda index: -logits[index])
             ranked_nodes.append((score, node))
@@ -575,7 +651,7 @@ def search(root, probabilities, root_value, budget, lanes, inference, executor, 
             trace = None if traces is None else traces.setdefault((candidate, seed), [])
             return lane.rollout(root, candidate, seed, horizon, trace)
 
-        return drive(lanes, jobs, inference, executor, rollout)
+        return drive(lanes, jobs, inference, executor, rollout, stream=budget.stream_lanes)
 
     result = sequential_halving(ranked, budget, root.digest, evaluate, baseline=baseline,
                                 act3_boss=root.stage != "other")
@@ -704,7 +780,7 @@ class Worker:
             # Keep the paired-policy work in the worker's same packed workspace.
             logits, combat, macro = self.inference.run([row], profile=False)[0]
             probabilities = distribution(logits)
-            baseline = int(episode.rng.choice(len(probabilities), p=probabilities))
+            baseline = int(logits.argmax() if budget.greedy else episode.rng.choice(len(probabilities), p=probabilities))
             if record is not None or (match is not None and not switched):
                 entry = game._game._observation_digest(), baseline
                 if record is not None:
@@ -852,6 +928,11 @@ def main(argv=None):
     parser.add_argument("--rooms", nargs="+", choices=("Boss", "Elite", "Monster"), default=defaults.rooms)
     parser.add_argument("--halving-schedule", type=parse_schedule, default=defaults.halving_schedule)
     parser.add_argument("--experiment-salt", default=defaults.experiment_salt)
+    parser.add_argument("--gamma", type=float, help="Override the discount, e.g. 0.995 for archived policies")
+    parser.add_argument("--stream-lanes", action=argparse.BooleanOptionalAction, default=defaults.stream_lanes)
+    parser.add_argument("--greedy", action="store_true", help="Use greedy actions in both arms outside search")
+    parser.add_argument("--switch-se", type=float, default=defaults.switch_se,
+                        help="Subtract this many paired standard errors before switching (0 disables)")
     for name in ("boss_p1_threshold", "elite_margin_threshold", "close_gap", "min_switch_gain"):
         parser.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(defaults, name))
     for name in ("max_roots_per_fight", "max_roots_per_seed", "beam_width", "beam_depth", "beam_node_cap",
@@ -862,7 +943,14 @@ def main(argv=None):
     parser.add_argument("--boss-per-round", action="store_true", default=defaults.boss_per_round,
                         help="Allow one root per round for Act 3 bosses within the seed cap")
     args = parser.parse_args(argv)
-    budget = Budget(**{key: getattr(args, key) for key in asdict(defaults)})
+    checkpoint = args.checkpoint.resolve(strict=True)
+    schema, dll = configure_runtime(checkpoint, args.runtime, args.actor_dll, args.priority)
+    if args.gamma is None:
+        args.gamma = checkpoint_gamma(checkpoint, schema)
+    try:
+        budget = Budget(**{key: getattr(args, key) for key in asdict(defaults)})
+    except ValueError as error:
+        parser.error(str(error))
     if not 0 <= args.seed_start < args.seed_start + args.seeds <= 192:
         parser.error("Choose a nonempty seed range within the 192-seed frozen panel")
     if min(args.workers, budget.lanes, budget.batch_size, budget.beam_width,
@@ -875,8 +963,6 @@ def main(argv=None):
         parser.error("Trigger thresholds must be within [0, 1]")
     if any(not 0 <= value < float("inf") for value in (budget.close_gap, budget.min_switch_gain)):
         parser.error("Close gap and minimum switch gain must be finite and nonnegative")
-    checkpoint = args.checkpoint.resolve(strict=True)
-    schema, dll = configure_runtime(checkpoint, args.runtime, args.actor_dll, args.priority)
     from settings import runtime_host
     host = runtime_host(args.runtime)
     started = perf_counter()

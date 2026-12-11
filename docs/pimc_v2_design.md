@@ -2,6 +2,22 @@
 
 Den körbara offlinepiloten för Schema 13 använder den utvärderade Act 3-budgeten och tränar enbart stridspolicyn. [Körinstruktioner och målformat](pimc_expert_iteration.md)
 
+## Aktuell CPU-körning i Schema 13
+
+I `pimc_v2.py` tar varje ledig simulator nästa kandidat och värld direkt. Resultaten återförs i ursprunglig ordning. Mellansteg med ett enda lagligt stridsval hoppar över inferens. Löv värderas fortfarande. Använd `--no-stream-lanes` för att isolera skillnaden mellan köerna.
+
+Sökningen använder gamma 1,0 för den aktuella huvudmodellen och 0,995 för Schema 11–12 och huvudmodellens checkpoints före v11801. Ange `--gamma 0.995` för äldre kopior av Schema 13 utanför huvudkatalogen. Det gäller även `pimc_fight_probe.py` och `pimc_expert.py init`.
+
+Standardutvärderingen samplar från policyn. Med `--greedy` väljer båda armarna högsta logit utanför sökningen. Kontrollera `step_limit` i resultaten eftersom deterministiska val kan fastna. `--switch-se 1` drar av ett standardfel från medelvinsten över parade världar med samma horisont innan draget får bytas. Det är en experimentell tumregel. Standardvärdet 0 behåller det fasta byteskravet. Ett påbörjat stridsprov behöver samma budget vid återstart. Äldre prov utan sparad budget lämnas i sin egen katalog.
+
+Följande korta CPU-test använder en fryst kopia av vikterna. Välj ett nytt filnamn per försök och jämför samma seeds.
+
+```powershell
+py -3.14 -B experiments/silent_online/public_ppo/pimc_v2.py --checkpoint $checkpoint --output $output --seeds 6 --workers 1 --lanes 2 --greedy --acts 1 3 --rooms Elite Boss --boss-per-round --max-roots-per-seed 4 --reserve-act3-bosses 1
+```
+
+## Ursprunglig specifikation för Schema 12
+
 > **Status:** Godkänd designspec för framtida CPU-implementation (Fas 1 MVP → Fas 2 ExIt) ovanpå `parity4` och Schema 12 (`schema12_actor.dll`).
 
 ## 1. Sökning och lövvärde

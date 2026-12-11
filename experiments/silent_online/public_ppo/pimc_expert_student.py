@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from pimc_expert import CHECKPOINT, BUDGET, SPLITS, open_shard, pimc, sha, read, write_result
+from pimc_expert import CHECKPOINT, SPLITS, open_shard, pilot_budget, pimc, sha, read, write_result
 from pimc_eval import metrics, paired_progress
 
 TRAINABLE = ("policy_in", "policy_bias", "policy_out")
@@ -124,10 +124,10 @@ def fit_student(args, manifest):
         print(json.dumps(report), flush=True)
 
 
-def initialize_eval(original, student, work):
+def initialize_eval(original, student, work, budget):
     from ppo_actor import evaluation_weights
     global STUDENT
-    pimc.initialize_worker(original, BUDGET, work, "below_normal")
+    pimc.initialize_worker(original, budget, work, "below_normal")
     STUDENT = pimc.Inference(evaluation_weights(student, "ema"), 1, pimc.Profile())
 
 
@@ -182,7 +182,7 @@ def evaluate_student(args, manifest):
     pairs = []
     started = perf_counter()
     with TemporaryDirectory(prefix="exit13-eval-") as work, ProcessPoolExecutor(
-        args.workers, initializer=initialize_eval, initargs=(run / CHECKPOINT, student, Path(work))
+        args.workers, initializer=initialize_eval, initargs=(run / CHECKPOINT, student, Path(work), pilot_budget(manifest))
     ) as pool:
         futures = {i: pool.submit(triplet, i) for i in indices if not (out / f"{i:03}.json").exists()}
         for i in indices:

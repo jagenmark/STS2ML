@@ -2,7 +2,7 @@
 
 import argparse
 from collections import Counter
-from dataclasses import replace
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 import shutil
@@ -68,16 +68,24 @@ def yield_reason():
     return None
 
 
-def run(folder, checkpoint, count):
+def run(folder, checkpoint, count, *, greedy=False, gamma=None, switch_se=0.0):
     frozen = folder / "ema-source.npz"
     manifest_path = folder / "manifest.json"
-    if not manifest_path.exists():
+    fresh = not manifest_path.exists()
+    if fresh:
         shutil.copyfile(checkpoint, frozen)
-        pimc.write_result(manifest_path, dict(source=str(checkpoint.resolve()), sha256=sha(frozen), pairs=count))
-    manifest = json.loads(manifest_path.read_bytes())
-    if manifest["sha256"] != sha(frozen) or count != manifest["pairs"]:
+    schema, _ = pimc.configure_runtime(frozen)
+    if gamma is None:
+        gamma = pimc.checkpoint_gamma(checkpoint.resolve(), schema)
+    budgets = {group: replace(BUDGET, acts=(act,), rooms=(room,), max_roots_per_seed=4,
+                              reserve_act3_bosses=0, greedy=greedy, gamma=gamma, switch_se=switch_se)
+               for group, (act, room) in GROUPS.items()}
+    experiment = dict(source=str(checkpoint.resolve()), sha256=sha(frozen), pairs=count,
+                      budgets={group: asdict(budget) for group, budget in budgets.items()})
+    if fresh:
+        pimc.write_result(manifest_path, experiment)
+    elif pimc.canonical(json.loads(manifest_path.read_bytes())) != pimc.canonical(experiment):
         raise ValueError("Frozen experiment identity changed")
-    pimc.configure_runtime(frozen)
     receipts = folder / "pairs"
     receipts.mkdir(exist_ok=True)
     unmatched = folder / "unmatched"
@@ -92,7 +100,7 @@ def run(folder, checkpoint, count):
     try:
         index = 0
         while min(reached[g] for g in GROUPS) < count:
-            for group, (act, room) in GROUPS.items():
+            for group, budget in budgets.items():
                 excluded = unmatched / f"{group}-{index:04}.json"
                 if reached[group] >= count or (group, index) in seen or excluded.exists():
                     continue
@@ -104,7 +112,6 @@ def run(folder, checkpoint, count):
                         work = None
                     print(reason, flush=True)
                     time.sleep(20)
-                budget = replace(BUDGET, acts=(act,), rooms=(room,), max_roots_per_seed=4, reserve_act3_bosses=0)
                 if worker is None:
                     work = TemporaryDirectory(prefix="host-", dir=folder)
                     worker = Worker(frozen, budget, Path(work.name), "below_normal")
@@ -122,7 +129,7 @@ def run(folder, checkpoint, count):
                         (a["digest"] != b["digest"] or a["hp_in"] != b["hp_in"] or not a["encounter"])):
                     raise ValueError(f"Unmatched encounter at {group} seed {index}")
                 roots = result.pop("roots")
-                result.update(group=group, index=index, searches=len(roots),
+                result.update(group=group, index=index, searches=len(roots), profile=worker.profile.summary(),
                               switches=sum(r["choice"] != r["baseline"] for r in roots))
                 pimc.write_result(receipts / f"{group}-{index:04}.json", result)
                 reached[group] += int(a is not None)
@@ -140,7 +147,11 @@ if __name__ == "__main__":
     cli.add_argument("folder", type=Path)
     cli.add_argument("checkpoint", type=Path)
     cli.add_argument("--pairs", type=int, default=50)
+    cli.add_argument("--gamma", type=float)
+    cli.add_argument("--greedy", action="store_true")
+    cli.add_argument("--switch-se", type=float, default=0.0)
     args = cli.parse_args()
     args.folder.mkdir(exist_ok=True, parents=True)
     with owner(args.folder):
-        run(args.folder.resolve(), args.checkpoint, args.pairs)
+        run(args.folder.resolve(), args.checkpoint, args.pairs, greedy=args.greedy, gamma=args.gamma,
+            switch_se=args.switch_se)

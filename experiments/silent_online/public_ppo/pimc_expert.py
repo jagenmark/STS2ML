@@ -4,7 +4,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack, closing, contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import hashlib
 from itertools import count
 import json
@@ -56,6 +56,12 @@ def identity(checkpoint, runtime, dll):
                 runtime_manifest_sha256=sha(runtime / "runtime.json"), code_sha256=source_hash())
 
 
+def pilot_budget(manifest):
+    source = Path(manifest["original"])
+    gamma = manifest.get("gamma_override")
+    return replace(BUDGET, gamma=pimc.checkpoint_gamma(source, 13) if gamma is None else gamma)
+
+
 def initialize(args):
     import numpy as np
     if not 0 < args.validation_roots < args.roots:
@@ -76,9 +82,10 @@ def initialize(args):
         with np.load(frozen, allow_pickle=False) as archive:
             load_weights(archive, ema=True)
             meta = {k: int(archive[k]) for k in ("width", "heads", "layers", "ema_steps", "id_version")}
-        manifest = dict(format=FORMAT, original=str(source), **ids, **meta, budget=asdict(BUDGET),
+        manifest = dict(format=FORMAT, original=str(source), **ids, **meta, gamma_override=args.gamma,
                         goals=dict(train=args.roots - args.validation_roots, validation=args.validation_roots),
                         target=dict(temperature=TEMPERATURE, anchor=ANCHOR), seed_namespace="EXIT13_V1")
+        manifest["budget"] = asdict(pilot_budget(manifest))
         write_result(stage / "manifest.json", manifest)
         stage.rename(run)
 
@@ -87,7 +94,7 @@ def verify(run):
     manifest = read(run / "manifest.json")
     ids = identity(run / CHECKPOINT, Path(manifest["runtime"]), Path(manifest["actor_dll"]))
     if (manifest["format"] != FORMAT or any(manifest[k] != v for k, v in ids.items())
-            or pimc.canonical(manifest["budget"]) != pimc.canonical(asdict(BUDGET))):
+            or pimc.canonical(manifest["budget"]) != pimc.canonical(asdict(pilot_budget(manifest)))):
         raise ValueError("Frozen checkpoint, pilot code, budget or runtime differs from this pilot")
     return manifest
 
@@ -301,7 +308,7 @@ def collect(args, manifest):
         start = perf_counter() - current["collection_wall_seconds"]
         work = Path(stack.enter_context(TemporaryDirectory(prefix="exit13-collect-")))
         pool = stack.enter_context(ProcessPoolExecutor(args.workers, initializer=pimc.initialize_worker,
-                                   initargs=(run / CHECKPOINT, BUDGET, work, "below_normal")))
+                                   initargs=(run / CHECKPOINT, pilot_budget(manifest), work, "below_normal")))
         indexes = {s: count(db.execute("SELECT coalesce(max(idx),-1)+1 FROM seeds").fetchone()[0])
                    for s, db in shards.items()}
         slot_number = count(sum(v["seeds"] for v in current["splits"].values()))
@@ -339,6 +346,7 @@ def main(argv=None):
     commands = cli.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init")
     init.add_argument("--checkpoint", type=Path, required=True)
+    init.add_argument("--gamma", type=float, help="Override the discount when using a renamed checkpoint")
     init.add_argument("--runtime", type=Path, default=pimc.RUNTIME)
     init.add_argument("--actor-dll", type=Path)
     init.add_argument("--roots", type=int, default=2000)
