@@ -43,12 +43,21 @@ $env:PUBLIC_SCHEMA12_DLL = (Resolve-Path "artifacts/public-ppo-schema12-fp32/sch
 # On a new machine build the extension once with build-schema12-wire.ps1
 py -3.14 -m pip install --no-deps --only-binary=:all: --target artifacts/public-ppo-schema13-wire-deps msgspec==0.23.0
 # (Cython on CPython 3.14 and Rtools45). Do not rebuild a loaded extension.
-$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path "artifacts/public-ppo-schema13-v114-fast").Path
+$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path "artifacts/public-ppo-schema13-v114-fast16").Path
 $env:PUBLIC_MODEL_SCHEMA = "13"
-$env:PUBLIC_SCHEMA13_DLL = (Resolve-Path "artifacts/public-ppo-schema13-fp32/schema13_tokens.dll").Path
+$env:PUBLIC_SCHEMA13_DLL = (Resolve-Path "artifacts/public-ppo-schema13-fp32/schema13_tokens7.dll").Path
 $env:PUBLIC_SCHEMA13_FASTWIRE = "1"
+$env:PUBLIC_COMMIT_SMITH = "1"
+Remove-Item -LiteralPath Env:PUBLIC_COMMIT_SMITH_FROM -ErrorAction SilentlyContinue
 py -3.14 -m pytest experiments/silent_online/public_ppo/test_schema12_wire.py experiments/silent_online/public_ppo/test_public_cache.py experiments/silent_online/public_ppo/test_response_wire.py -q
 .venv/cpu/Scripts/python.exe -m pytest experiments/silent_online/public_ppo/test_schema13.py experiments/silent_online/public_ppo/test_epoch_indices.py experiments/silent_online/public_ppo/test_online_prefight.py -q
+
+# PIMC uses its own actor DLL and the isolated runtime. The native fixtures use Schema 12.
+$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path "artifacts/pimc-restore-fast16-cards").Path
+$env:PUBLIC_PIMC_ODDS_RUNTIME = $env:PUBLIC_PATCH_RUNTIME
+$env:PUBLIC_MODEL_SCHEMA = "12"
+Remove-Item -LiteralPath Env:PUBLIC_COMMIT_SMITH -ErrorAction SilentlyContinue
+py -3.14 -m pytest experiments/silent_online/public_ppo/test_pimc_v2.py experiments/silent_online/public_ppo/test_pimc_process_lanes.py experiments/silent_online/public_ppo/test_pimc_paired_budget.py -q
 
 # Legacy sts2rl suite
 .venv/cpu/Scripts/python.exe -m pytest tests --ignore=tests/test_ema_telemetry.py -q
