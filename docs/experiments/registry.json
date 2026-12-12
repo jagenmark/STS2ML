@@ -193,7 +193,13 @@
       "result": "Ten deterministic CPU tests passed for isolated capture, restore checks, legal upgrade binding, paired sampling, failure handling and seed-grouped export. No game host or checkpoint was run.",
       "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
       "next": "Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.",
-      "evidence": ["docs/counterfactual.md", "experiments/silent_online/public_ppo/counterfactual_run.py", "experiments/silent_online/public_ppo/test_counterfactual.py", "docs/schema13-boss-crossover.md", "docs/ideas.md"]
+      "evidence": [
+        "docs/counterfactual.md",
+        "experiments/silent_online/public_ppo/counterfactual_run.py",
+        "experiments/silent_online/public_ppo/test_counterfactual.py",
+        "docs/schema13-boss-crossover.md",
+        "docs/ideas.md"
+      ]
     },
     {
       "id": "REG-05",
@@ -275,13 +281,14 @@
     {
       "id": "PERF-02",
       "title": "PIMC search throughput",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Faster search gives more time for difficult decisions.",
-      "result": "Paused by user request before normal closure. Bounded reuse gained 9.03% per CPU-second on matched searches and 14.93% with fast18b on archived teacher questions versus fast16. The original turn snapshot gained 1.03% with an interval spanning zero. A private iterator extension matched 290 calls. Its speed remains unknown.",
-      "expectation": null,
-      "next": "Resume only for a concrete CPU constraint. Compare the iterator extension on 280 paired questions twice. Require exact outcomes and a repeatable 5% gain. Measure useful corrections per lost PPO hour before allocating concurrent workers.",
+      "result": "Bounded reuse gained 9.03% per CPU-second on matched searches and 14.93% with fast18b on archived teacher questions versus fast16. The original turn snapshot gained 1.03% with an interval spanning zero. A private iterator extension matched 290 calls.",
+      "expectation": "A separately pinned teacher may reproduce the measured path. More usable snapshots could reduce restore cost.",
+      "next": "Verify the isolated teacher against 96 questions. Test the private iterator extension twice on all 280 questions. Require exact outcomes and a repeatable 5% gain. Keep defaults unchanged.",
       "evidence": [
+        "docs/pimc-teacher-fast18b.md",
         "docs/performance-v21618.md",
         "docs/pimc-closeout-v21618.md",
         "docs/evidence/pimc-closeout-v21618.json",
@@ -430,7 +437,16 @@
       "result": "Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.",
       "expectation": "Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.",
       "next": "Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.",
-      "evidence": ["docs/mechanic_audit.md", "experiments/silent_online/public_ppo/mechanic_audit_report.json", "experiments/silent_online/public_ppo/mechanic_audit.py", "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py", "experiments/silent_online/public_ppo/mechanic_audit_intents.py", "experiments/silent_online/public_ppo/test_mechanic_audit.py", "docs/schema14_design.md", "docs/schema13-policy-audit.md"]
+      "evidence": [
+        "docs/mechanic_audit.md",
+        "experiments/silent_online/public_ppo/mechanic_audit_report.json",
+        "experiments/silent_online/public_ppo/mechanic_audit.py",
+        "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py",
+        "experiments/silent_online/public_ppo/mechanic_audit_intents.py",
+        "experiments/silent_online/public_ppo/test_mechanic_audit.py",
+        "docs/schema14_design.md",
+        "docs/schema13-policy-audit.md"
+      ]
     },
     {
       "id": "ARCH-01",

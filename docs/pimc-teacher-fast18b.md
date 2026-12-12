@@ -1,0 +1,12 @@
+# A separate fast18b teacher and the private restore test
+
+**PERF-02 · 12 December 2026.** This limited follow-up has two independent decisions. Keep existing services, the default search host and [main training](../AGENTS.md#active-main-run) unchanged. The earlier [teacher panel](search-reuse-v21618.md#current-teacher-on-earlier-questions) measured a 14.93% increase in steps per CPU-second relative to fast16 on 96 archived questions. This is the reason to package the candidate. It gives no estimate of concurrent training cost or playing strength.
+
+## Decision rules
+
+1. **Can the teacher run independently with the measured implementation?** Stage the original fast18b PIMC host with its own transformer reuse DLL. Pin the manifest, check the actual host, actor, row decoder, direct pipe and both caches, and require matching full output digests on the 96 original questions with v21618 EMA. A failure keeps the ordinary teacher as the only verified path.
+2. **Does codec35 justify more work?** Follow the existing local `throughput-v21293/plan35.txt`. Compare T, the bounded teacher, with V, the private snapshot variant that supports the Overgrowth encounter iterator. Use all 280 earlier questions twice per arm. Rotate within questions and reverse both question and arm order on the second pass. Use one active lane, 4 × 2 proposals, the same horizon and a locked pair on four fresh confirmation worlds after a positive screen. Check every digest, request, owner, job count, step count, winner and gate against `teach33a`. The digest covers complete scores, worlds, results and targets. Stop on any discrepancy or invalid restore.
+
+Divide all simulated steps by total Python and engine CPU seconds, including ineligible questions. Require a reproducible 5% gain over T on the complete workload. Inspect both orders, game-cluster uncertainty and the [same load screen](search-reuse-v21618.md#decision-and-method). Report the 184 additional questions and long prefixes separately. They cannot rescue a failed primary comparison. Keep T on mixed evidence. Even a pass only justifies independent validation. The codec remains private.
+
+The [original snapshot and pilot](pimc-closeout-v21618.md#when-to-resume) predate this test. Allow one isolated 15-minute CPU window, no GPU or training, under 250 MiB of new storage and at least 23.3 GiB free. Stop on insufficient headroom. The broader search effort remains outside this authorization.
