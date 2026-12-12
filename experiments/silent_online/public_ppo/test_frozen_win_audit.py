@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from frozen_win_audit import check_standard, combined, compare, load_blocks, summary, verify_weights
+from frozen_win_audit import boss_pairs, check_standard, combined, compare, load_blocks, summary, verify_weights
 from policy_pilot import digest, write
 
 
@@ -11,7 +11,8 @@ def row(i, win, *, played=True):
     seed = f"TIME1129_EVAL_{i:07d}"
     return dict(seed=seed, source=seed, status="terminal", start_floor=1, act=3, act_floor=16, floor=49,
                 act1_name="Overgrowth", a1=True, a2=True, floors=[17, 16, 16], win=win, steps=500,
-                bosses=[dict(key=[3, k]) for k in ([15, 16] if played else [15])], choices={},
+                bosses=[dict(key=[3, k], enemy=f"boss{k}", hp=k, potions=1)
+                        for k in ([15, 16] if played else [15])], choices={},
                 phases={"combat_play": 500})
 
 
@@ -19,6 +20,21 @@ def test_reaching_boss_and_taking_a_combat_decision_are_distinct():
     out = summary([row(0, False, played=False), row(1, True)])
     assert out["counts"] == [2, 2, 2, 2, 2, 1]
     assert out["boss_decisions"] == [2, 1]
+
+
+def test_pairs_require_same_enemy_and_both_opening_turns():
+    a = [row(3, True), row(4, False), row(5, False, played=False)]
+    b = [row(3, False), row(4, True), row(5, True)]
+    b[1]["bosses"][-1]["enemy"] = "other"
+    b[0]["bosses"][-1]["hp"] = 2
+    r = boss_pairs(a, b)
+    assert r["boss1"]["old"]["cleared"] == 3
+    assert r["boss2"] == dict(both_acted=2, same_enemy=1,
+                               old=dict(mean_hp=16, mean_potions=1, cleared=1),
+                               new=dict(mean_hp=2, mean_potions=1, cleared=0))
+    a[0]["bosses"].append(a[0]["bosses"][-1])
+    with pytest.raises(ValueError, match="Repeated"):
+        boss_pairs(a, b)
 
 
 def test_pairs_are_held_together_and_strata_do_not_overlap():

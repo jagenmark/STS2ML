@@ -66,6 +66,12 @@ Båda spelarna i ett par använder samma startfrö, spelmotor, kodning, sannolik
 
 Det primära måttet är skillnaden i vinstandel, med lika vikt för paren. Ett par av spel på samma frö följs åt vid omdragning. I det sammanslagna intervallet bevaras även antalet frön per modellpar. Osäkerheten gäller nya spel med just dessa fyra modeller. Den omfattar inte variation mellan nya träningsförsök. För varje modell sparas utfallet i fröordning som siffrorna 0–5, där 0 betyder förlust i akt 1, 1 i akt 2, 2 före bossrummen i akt 3, 3 i första bossrummet, 4 i sista och 5 helvinst.
 
+### När fick spelaren faktiskt göra ett drag?
+
+I frysta spel loggas också den första spelbara turen mot varje boss. För index 91043 med v20096 avslutades tur 11 mot Aeonglass med 4 HP. När spelaren valde Test Subject på kartan gick spelet direkt till förlust på lokal våning 16 med 0 HP. Spelaren bar Royal Poison som kostar HP när en strid börjar. Omspel gav samma utfall efter 704 beslut. Det räknas som att ha nått sista bossrummet men ger ingen observation av en spelbar tur där.
+
+I resultaten för `bosses` jämförs ingångs-HP och drycker endast om båda spelarna fått ett stridsbeslut på samma frö mot samma öppningsfiende. Dessa siffror beskriver ett urval av överlevare. Att ha samma fiende innebär inte samma hand, lek eller reliker.
+
 ### Samma spelare efter motorbytet
 
 Med v19903, EMA och bindande uppgradering gav fast14 och fast17 samma slutposter i 192 av 192 spel. Vinst, stegantal, våning och alla registrerade handlingsantal stämde. För frö 72 ändrades summan av den högsta sannolikheten vid beslut utanför strid från 72,284307 till 72,282794. Även några källfiler ändrades mellan körningarna. Resultatet visar samma spelutfall i denna panel. Det bevisar inte numerisk likhet för alla möjliga tillstånd.

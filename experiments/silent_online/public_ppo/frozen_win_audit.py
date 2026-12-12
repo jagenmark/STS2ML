@@ -106,6 +106,41 @@ def summary(rows):
     return result
 
 
+def boss_pairs(a, b):
+    """Describe resources in paired games that both reached the same opening enemy.
+
+    Reaching a room and receiving a playable combat turn are distinct. These
+    summaries condition on both games surviving to the first combat menu.
+    """
+    def entries(group):
+        out = {}
+        for e in group:
+            for fight in e["bosses"]:
+                act, floor = fight["key"]
+                if act == 3 and floor not in (15, 16):
+                    raise ValueError(f"Unknown Act 3 boss floor {floor}")
+                stage = act if act < 3 else floor - 12
+                key = e["seed"], stage
+                if key in out:
+                    raise ValueError(f"Repeated boss opening {key}")
+                out[key] = (fight, counts(e)[stage if stage < 3 else stage+1])
+        return out
+
+    x, y = entries(a), entries(b)
+    result = {}
+    for stage, name in enumerate(("act1", "act2", "boss1", "boss2"), 1):
+        keys = sorted(k for k in x.keys() & y.keys() if k[1] == stage)
+        both = [k for k in keys if x[k][0]["enemy"] and x[k][0]["enemy"] == y[k][0]["enemy"]]
+        record = dict(both_acted=len(keys), same_enemy=len(both))
+        if both:
+            for label, group in (("old", x), ("new", y)):
+                record[label] = dict(mean_hp=mean(group[k][0]["hp"] for k in both),
+                                     mean_potions=mean(group[k][0]["potions"] for k in both),
+                                     cleared=sum(group[k][1] for k in both))
+        result[name] = record
+    return result
+
+
 def compare(rows_a, rows_b):
     """Save paired outcomes in seed order so the comparisons are independently recoverable."""
     delta = paired_win_summary(rows_a, rows_b)
@@ -116,7 +151,7 @@ def compare(rows_a, rows_b):
         validate(rows, dict(first=first, seeds=n))
     def stages(rows):
         return "".join(str(int(sum(counts(e))-1)) for e in rows)
-    return dict(first=first, games=n, old=summary(a), new=summary(b), paired=delta,
+    return dict(first=first, games=n, old=summary(a), new=summary(b), paired=delta, bosses=boss_pairs(a, b),
                 old_stage=stages(a), new_stage=stages(b))
 
 
@@ -133,13 +168,14 @@ def combined(groups):
         seeds.update(e["seed"] for e in a)
         obs = paired_win_summary(a, b)
         p, q = obs["gained"] / len(a), obs["lost"] / len(a)
-        draws = rng.multinomial(len(a), [p, q, 1-p-q], size=len(samples))
+        same_outcome = (len(a) - obs["gained"] - obs["lost"]) / len(a)
+        draws = rng.multinomial(len(a), [p, q, same_outcome], size=len(samples))
         samples += draws[:, 0] - draws[:, 1]
         old.extend(a)
         new.extend(b)
     result = paired_win_summary(old, new)
     result["bootstrap95"] = np.quantile(samples / len(old), [.025, .975]).tolist()
-    return dict(paired=result, old=summary(old), new=summary(new))
+    return dict(paired=result, old=summary(old), new=summary(new), bosses=boss_pairs(old, new))
 
 def verify_motor(original, rerun, sha):
     cfg, a = load_panel(original)
