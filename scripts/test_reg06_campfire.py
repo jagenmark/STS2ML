@@ -113,6 +113,17 @@ def test_control_gains_losses_and_interval_reproduce_reg04():
     assert result == {"start": dict(gained=354, lost=158, delta=196/4096, ci95=[152/4096, 240/4096])}
 
 
+def test_stages_orient_both_directions_toward_a():
+    base = {"start": "40555", "A": "51505"}
+    swaps = {"start": "55045", "A": "35055"}
+    out = report.by_stage(base, swaps)
+    assert out["start"]["4"] == {"gained": 1, "lost": 1}
+    assert out["A"]["3"] == {"gained": 1, "lost": 0}
+    assert out["shared"] == {"both_gain": 1, "both_lose": 1, "opposite": 2}
+    with pytest.raises(ValueError):
+        report.by_stage(base, {"start": "55045"})
+
+
 def test_paired_joint_resampling_preserves_shared_seed_signs():
     example = {"start": "00515", "A": "51510"}
     same = {"start": "51515", "A": "51515"}

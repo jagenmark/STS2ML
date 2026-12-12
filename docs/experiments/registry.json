@@ -225,7 +225,7 @@
       "status": "closed",
       "updated": "2026-12-12",
       "why": "The ordinary continuation chose more upgrades and won more games. Other decisions also changed.",
-      "result": "All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (−1.83 points, −2.81 to −0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players.",
+      "result": "All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (−1.83 points, −2.81 to −0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.",
       "expectation": null,
       "next": "The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.",
       "evidence": [

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Added an offline [REG-06 breakdown by losing stage](schema13-campfire-swap.md#where-paired-wins-changed) and counted shared wins and losses without rerunning games.
+
 2026-12-12 - Prepared [REG-08](reg08-refresh.md) for private local and full critic refresh with replay and real cut observations. Eleven CPU tests passed, including exact synthetic control parity. No training or scheduling changes.
 
 2026-12-12 - Expanded [private value diagnostics](private-learning.md#diagnostic-coverage) to all lanes with absolute gap measurements. Archived acc4b results are unchanged.

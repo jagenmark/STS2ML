@@ -79,6 +79,24 @@ def comparisons(base, swaps, n):
     return effects
 
 
+def by_stage(base, swaps):
+    """Orient both comparisons toward A's menu, retaining the shared seed order."""
+    require(set(base) == set(swaps) == {"start", "A"}, "Both directions required")
+    n = len(base["start"])
+    result, signs = {}, {}
+    for arm in ("start", "A"):
+        old, new = (base[arm], swaps[arm]) if arm == "start" else (swaps[arm], base[arm])
+        require(n > 0 and len(old) == len(new) == n and set(old + new) <= set("012345"),
+                "Bad stage vectors")
+        pairs = Counter(zip(old, new, strict=True))
+        result[arm] = {i: dict(gained=pairs[i, "5"], lost=pairs["5", i]) for i in "01234"}
+        signs[arm] = [int(y == "5") - int(x == "5") for x, y in zip(old, new, strict=True)]
+    joint_counts = Counter(zip(signs["start"], signs["A"], strict=True))
+    result["shared"] = dict(both_gain=joint_counts[1, 1], both_lose=joint_counts[-1, -1],
+                            opposite=joint_counts[-1, 1] + joint_counts[1, -1])
+    return result
+
+
 def checked_blocks(log, baseline, phase):
     jobs = trial.tasks(phase)
     digests = log["blocks"][phase]
@@ -168,8 +186,14 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--private"]:
         data = private_report()
         require(data == trial.read(EVIDENCE), "Private and published summaries differ")
+    elif sys.argv[1:] == ["--stages"]:
+        data = trial.read(EVIDENCE)
+        reproduce(data)
+        panels = trial.read(trial.PROOF)["panels"]
+        print(json.dumps(by_stage({k: panels[k]["stages"] for k in trial.ARMS}, data["hybrid_stages"]), indent=2))
+        sys.exit(0)
     elif not sys.argv[1:]:
         data = trial.read(EVIDENCE)
     else:
-        sys.exit("Use no arguments for the published intervals, --private to verify receipts, or --write for a new file")
+        sys.exit("Use no arguments for intervals, --stages for paired losses, --private for receipts or --write for a new file")
     print(json.dumps(reproduce(data), indent=2))
