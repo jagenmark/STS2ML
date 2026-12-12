@@ -49,7 +49,7 @@ typedef struct {
     unsigned char cached[EMBEDDING_SLOTS];
     int cache_embeddings;
 #ifdef SCHEMA13
-    int deck_roles[6];
+    int deck_roles[8];
     struct {
         size_t capacity;
         float *buffer, *decks, *candidates, *kv, *q, *attention, *deltas;

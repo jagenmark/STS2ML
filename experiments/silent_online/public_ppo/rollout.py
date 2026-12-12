@@ -92,6 +92,9 @@ def legal_actions(state, fingerprint):
             if option in ("REROLL", "SACRIFICE"):
                 args = {"option_id": option}
                 actions.append(native.Action(native.digest([kind, args])[:20], kind, args, fingerprint))
+    if numeric.SCHEMA == 13 and state["decision"] != "combat_play" and os.getenv("PUBLIC_POTION_CHOICES") == "1":
+        from potion_choices import extend_actions
+        extend_actions(state, actions, fingerprint, native)
     return actions
 
 
@@ -402,6 +405,10 @@ class Rollout:
         if direct:
             # Expanding SMITH must not penalize later cards or relic actions by position.
             row[2].fill(0)
+        if numeric.SCHEMA == 13 and self.phase != "combat_play" and os.getenv("PUBLIC_MAP_CONTEXT") == "1":
+            from map_context import relevant, augment
+            if relevant(view):
+                row = augment(row, view, legal, layout if self.phase == "map_select" else self.public_map_layout())
         if schema10_pair:
             if numeric.SCHEMA != 11:
                 raise ValueError("Paired encoding requires schema 11")

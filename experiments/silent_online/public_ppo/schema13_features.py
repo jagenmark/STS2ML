@@ -3,16 +3,52 @@
 import numpy as np
 
 import schema12_features as wire
+from policy_options import ACTIVE
 from schema12_features import (
-    CommandHistory, DTYPE, ID_VERSION, MODEL_IDS, RECORD, ROLE_IDS, WIRE_FIELDS as FIELDS,
-    decode, decoded_rows, encode_board, record, sizes,
+    DTYPE, ID_VERSION, MODEL_IDS, RECORD, ROLE_IDS, WIRE_FIELDS as FIELDS,
+    decode, decoded_rows, record, sizes,
 )
 
 
 TILE = 16
 DECK_ROLES = ("deck_card", "phase/card_reward", "phase/shop", "phase/rest_site",
               "phase/card_select", "phase/map_select")
+if "extended_deck" in ACTIVE:
+    DECK_ROLES += ("phase/event_choice", "phase/bundle_select")
 PHASE_IDS = frozenset(ROLE_IDS[name] for name in DECK_ROLES[1:])
+
+
+class CommandHistory(wire.CommandHistory):
+    def _append(self, kind, item):
+        if "unordered_rewards" in ACTIVE and item.get("phase") == "card_reward" and "card_index" in item:
+            item = dict(item)
+            del item["card_index"]  # The card ID has already been resolved.
+        super()._append(kind, item)
+
+
+class _RewardModels(wire.Models):
+    """Keep host indices for binding only, including the selectable group address."""
+
+    def __init__(self, cards):
+        super().__init__()
+        self.offers = {id(card): {k: v for k, v in card.items() if k != "index"} for card in cards}
+
+    def payload(self, item):
+        return super().payload(self.offers.get(id(item), item))
+
+    def record(self, role, item):
+        return super().record(role, self.offers.get(id(item), item))
+
+
+def encode_board(state, actions, bounds):
+    if "unordered_rewards" in ACTIVE and state["decision"] == "card_reward":
+        return wire.base.encode_board(state, actions, bounds, codec=wire._CODEC,
+                                      models=_RewardModels(state.get("cards") or ()))
+    raw, docs = wire.encode_board(state, actions, bounds)
+    if state["decision"] == "combat_play" and ("hand_damage" in ACTIVE or "end_turn_projection" in ACTIVE):
+        from combat_observations import augment
+        return augment(raw, docs, state, actions, ACTIVE)
+    return raw, docs
 
 
 def collate(rows, *, decoded=False, board_fields=np.concatenate):

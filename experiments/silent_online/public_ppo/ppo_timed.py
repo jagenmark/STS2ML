@@ -21,7 +21,7 @@ from pipeline_state import (
 )
 from rollout import (
     native, manifest, host, root, certified_host, materialize_encounter, require_act3_boss1_signal,
-    direct_smith_enabled, restore_game, selected_cards, snapshot_game,
+    restore_game, selected_cards, snapshot_game,
 )
 import numpy as np
 from behavior_weights import read_view
@@ -663,8 +663,11 @@ def run(
     )
     if TRAIN_SEED is not None:
         expected_protocol["train_seed"] = TRAIN_SEED
-    if direct_smith_enabled():
-        expected_protocol["direct_smith"] = True
+    from policy_options import experiment_protocol
+    policy_options = experiment_protocol()
+    if policy_options and SCHEMA != 13:
+        raise ValueError("Policy experiments require Schema 13")
+    expected_protocol.update(policy_options)
     if PATCH_RUNTIME:
         expected_protocol.update(runtime_identity)
     if SCHEMA >= 10:

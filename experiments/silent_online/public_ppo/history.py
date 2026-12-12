@@ -29,7 +29,9 @@ class DocumentHistory:
         return [self.nodes, self.steps]
 
 
-if SCHEMA >= 12:
+if SCHEMA == 13:
+    from schema13_features import CommandHistory as PublicHistory
+elif SCHEMA == 12:
     from schema12_features import CommandHistory as PublicHistory
 elif SCHEMA == 11:
     from schema11_features import CommandHistory as PublicHistory

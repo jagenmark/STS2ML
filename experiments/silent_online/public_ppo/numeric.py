@@ -4,6 +4,7 @@ import json
 from importlib import import_module
 import numpy as np
 from public_cache import reuse_public
+from policy_options import ACTIVE
 
 import os
 SCHEMA = int(os.environ.get('PUBLIC_MODEL_SCHEMA', '9'))
@@ -198,16 +199,14 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False,
         unique = set(choices)
     if len(unique) != len(actions):
         raise ValueError("Duplicate candidate binding")
-    prior = np.array(
-        [
-            1.2 * (a.kind == "play_card")
-            - 1.2 * (a.kind == "end_turn")
-            - 0.15 * (a.kind == "use_potion")
-            - 0.015 * j
-            for j, a in enumerate(actions)
-        ],
-        np.float32,
-    )
+    no_type = schema == 13 and "no_type_prior" in ACTIVE
+    no_position = schema == 13 and ("no_position_prior" in ACTIVE or (
+        "unordered_rewards" in ACTIVE and state["decision"] == "card_reward"
+    ))
+    kind_prior = {} if no_type else {"play_card": 1.2, "end_turn": -1.2, "use_potion": -0.15}
+    position_cost = 0.0 if no_position else 0.015
+    prior = np.array([kind_prior.get(a.kind, 0.0) - position_cost * j
+                      for j, a in enumerate(actions)], np.float32)
     if schema >= 10:
         features = import_module(f"schema{schema}_features")
         board, docs = features.encode_board(state, actions, bounds)

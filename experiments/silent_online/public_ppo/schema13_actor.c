@@ -25,7 +25,7 @@ API int schema13_abi_version(void)
 
 API int schema13_deck_roles(Actor *actor, const int *ids, int count)
 {
-    if (!actor || !ids || count != 6)
+    if (!actor || !ids || (count != 6 && count != 8))
         return 0;
     for (int i = 0; i < count; ++i) {
         if (ids[i] <= 0 || ids[i] >= actor->roles)
@@ -34,7 +34,8 @@ API int schema13_deck_roles(Actor *actor, const int *ids, int count)
             if (ids[i] == ids[j])
                 return 0;
     }
-    memcpy(actor->deck_roles, ids, sizeof(actor->deck_roles));
+    memset(actor->deck_roles, 0, sizeof(actor->deck_roles));
+    memcpy(actor->deck_roles, ids, (size_t)count * sizeof(*ids));
     return 1;
 }
 
@@ -47,7 +48,7 @@ static int prepare_decks(Actor *actor, const Board *boards, const Row *rows, int
         const Board *board = boards + b;
         const unsigned char *record = board->records;
         int phase = u16(record), eligible = 0, legal = 0, count = 0;
-        for (int i = 1; i < 6; ++i)
+        for (int i = 1; i < 8; ++i)
             eligible |= (phase == actor->deck_roles[i]);
         if (!board->domain && eligible) {
             for (int j = 0; j < rows[b].choice_count; ++j)
