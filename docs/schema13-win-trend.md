@@ -39,6 +39,46 @@ Produkten av de fem andelarna är vinstandelen. Bidraget är den genomsnittliga 
 
 För 256-fönstren gick andelen nya träningsbeslut från 92,62 till 92,87 %. Inga återställningar av stridsövningar misslyckades. Stridspolicyns genomsnittliga entropi steg från 0,608 till 0,632. Den ungefärliga KL-divergensen sjönk från 0,00343 till 0,00286 på uppdateringarna med extra diagnostik. Den högsta gradientnormen var 100,6 vid v20170, före [klippning till 0,5](../experiments/silent_online/public_ppo/ppo_learner.py). Ett sådant värde visar inte hur stort steget i vikterna blev.
 
+## Vilket test skiljer spelstyrka från träningskurvan?
+
+Jag valde två äldre och två nyare råmodeller som tränades med samma regel för lägereldar. Inom varje par ligger vikterna 256 uppdateringar isär. Fröintervallen är separata för de två paren och ligger utanför den återkommande panelen för EMA.
+
+| Tidigare vikter | Senare vikter | Index i TIME1129_EVAL |
+|---|---|---|
+| v20096 | v20352 | 91000–92023 |
+| v20224 | v20480 | 92024–93047 |
+
+Båda spelarna i ett par använder samma startfrö, spelmotor, kodning, sannolikhetsstyrda val och slumpserie per beslutsnummer. När spelarna väljer olika kan även kommande erbjudanden och strider skilja sig. Alla utfall ingår, även stegtak. Ett värdfel gör jämförelsen ogiltig. Inga sökråd används.
+
+[Kontrollen av frysta modeller](../experiments/silent_online/public_ppo/frozen_win_audit.py) verifierar varje fil mot både den uppdatering som sparade den och den efterföljande utrullning som använde den. Vid en generations fördröjning innebär v20096 att uppdatering 20095 sparade filen och att den användes som beteendepolicy vid uppdatering 20097. Granskningen kontrollerar även att båda sidor använder samma motor, aktörskod och regler.
+
+Det primära måttet är skillnaden i vinstandel, med lika vikt för paren. Ett par av spel på samma frö följs åt vid omdragning. I det sammanslagna intervallet bevaras även antalet frön per modellpar. Osäkerheten gäller nya spel med just dessa fyra modeller. Den omfattar inte variation mellan nya träningsförsök. För varje modell sparas utfallet i fröordning som siffrorna 0–5, där 0 betyder förlust i akt 1, 1 i akt 2, 2 före bossrummen i akt 3, 3 i första bossrummet, 4 i sista och 5 helvinst.
+
+### Samma spelare efter motorbytet
+
+Med v19903, EMA och bindande uppgradering gav fast14 och fast17 samma slutposter i 192 av 192 spel. Vinst, stegantal, våning och alla registrerade handlingsantal stämde. För frö 72 ändrades summan av den högsta sannolikheten vid beslut utanför strid från 72,284307 till 72,282794. Även några källfiler ändrades mellan körningarna. Resultatet visar samma spelutfall i denna panel. Det bevisar inte numerisk likhet för alla möjliga tillstånd.
+
+### Vilken roll har kortbelöningar?
+
+[draft_shift.py](../experiments/silent_online/public_ppo/draft_shift.py) låter varje modell se de identiska kortbelöningarna som sparades från nio EMA-utvärderingar. I arkiven görs ett urval av menyer per akt, vilket ger andra vikter än i en hel spelomgång. När samma index i utvärderingspanelen återkommer i flera arkiv följs de menyerna åt i osäkerhetsberäkningen.
+
+[draft_trial.py](../experiments/silent_online/public_ppo/draft_trial.py) jämför EMA v20630 med samma spelare där bara `card_reward` poängsätts med EMA v19903. Båda använder samma publika indata, ordning på alternativen och antal slumpdragningar per beslut. V20630 styr hela striden, kartan, butiken, uppgraderingarna och övriga beslut. Ett ändrat kortval kan påverka hela resten av spelet. De 192 fröna användes också när vi upptäckte skillnaden, vilket gör detta till en första kontroll av hypotesen.
+
+### Vad ändrades i kortvalen?
+
+Av 774 sparade belöningar hade 80 olika förstahandsval med de två EMA-modellerna. Den genomsnittliga sannolikheten att avstå steg med 8,22 procentenheter. Om vi behåller en enda kopia av varje identisk kodad meny blir ökningen 8,13 procentenheter på 769 menyer. De 176 fröna ger ett uppskattat 95-procentsintervall på +6,86 till +9,66 procentenheter när alla observationer på samma frö följs åt vid omdragningen. Vid omkörning av de 86 egna menyerna per EMA stämde den högsta sannolikheten exakt med arkivet i alla 172 fallen.
+
+| Samma erbjudanden till båda | Menyer | EMA v19903 avstår | EMA v20630 avstår |
+|---|---:|---:|---:|
+| Akt 1 | 261 | 23,0 % | 32,9 % |
+| Akt 2 | 261 | 36,5 % | 42,4 % |
+| Akt 3 | 252 | 38,7 % | 47,6 % |
+| Totalt | 774 | 32,7 % | 40,9 % |
+
+I [den fullständiga jämförelsen](evidence/decision-draft-shift-v20630.json) har Piercing Wail störst nedgång bland kort som fanns i minst 20 menyer. När båda modellerna såg samma 63 erbjudanden föll den genomsnittliga sannolikheten att välja kortet från 20,6 till 3,5 %. I de två ordinarie EMA-utvärderingarna valdes kortet vid 43 av 209 respektive 8 av 220 erbjudanden. Vid första bossen i akt 3 hade de överlevande spelarna i snitt 29,8 respektive 27,8 kort i leken. Både vilka spel som överlevt och vilka erbjudanden de fått kan skilja sig där.
+
+De två råmodellparen uppvisar olika rörelser på samma menyer. Mellan v20096 och v20352 sjönk sannolikheten att avstå med 1,80 procentenheter. Mellan v20224 och v20480 steg den med 9,17. Därför räcker det inte att peka på den senare modellens mindre lekar för att förklara hela svackan.
+
 ## Reproduktion
 
 [win_trend.py](../experiments/silent_online/public_ppo/win_trend.py) kontrollerar att alla uppdateringar och avslut stämmer överens, skiljer nya spel från repriser och sparar kontrollsummor för de loggprefix som lästs. Den beräknar percentilintervall med 20 000 omdragningar av hela block om 16 respektive 32 generationer, oberoende inom varje period. Antalet spel i de valda blocken används som nämnare vid varje omdragning.
@@ -52,3 +92,43 @@ py -3.14 -B -m pytest "$p/test_win_trend.py" -q
 ```
 
 Utelämna `--dashboard` om ögonblicksbilden saknas. Själva periodjämförelsen kräver bara loggarna och samma generationsgräns.
+
+### Upprepa modelljämförelsen på CPU
+
+Kör fallen i en separat PowerShell-process. Låt det schemalagda EMA-jobbet och andra helfartsmätningar ha datorn för sig själva. Modellfilerna kopierades till en privat katalog innan gallringen. Utvärderaren använder samma frysta kopia av aktörskoden i alla fallen. Katalogen `matched-v20570-src` innehåller en kontrollsumma för varje fil i `frozen-manifest.json`. Skripten för själva analysen finns i repot. Exemplen läser de befintliga privata resultaten om de redan finns.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$lab = 'artifacts/schema13-pilots/run-trend-v205xx'
+$src = 'artifacts/schema13-pilots/matched-v20570-src'
+$rt = 'artifacts/public-ppo-schema13-v114-fast17'
+$dll = 'artifacts/public-ppo-schema13-fp32/schema13_tokens7.dll'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:PUBLIC_MODEL_SCHEMA = '13'
+$env:PUBLIC_ACT_LIST = 'seeded'
+$env:PUBLIC_COMMIT_SMITH = '1'
+$env:PUBLIC_ACTOR_LANES = '2'
+$env:PUBLIC_SCHEMA13_FASTWIRE = '1'
+$env:PUBLIC_SCHEMA13_INFERENCE = 'native'
+$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path $rt).Path
+$env:PUBLIC_SCHEMA13_DLL = (Resolve-Path $dll).Path
+$env:PYTHONPATH = (Resolve-Path $src).Path
+$env:DOTNET_TieredCompilation = '0'
+foreach ($name in 'draft_shift.py','draft_trial.py') {
+    if (-not (Test-Path "$lab/$name")) {
+        Copy-Item -LiteralPath "$p/$name" -Destination "$lab/$name"
+    }
+}
+py -3.14 -B "$lab/draft_shift.py" "$lab/recheck-draft.json" "$lab/checkpoints"
+py -3.14 -B "$lab/draft_trial.py" "$lab/draft-20630" "$lab/checkpoints/v20630.npz" "$lab/checkpoints/v19903.npz" --runtime $rt --dll $dll
+```
+
+[decision_panel.py](../experiments/silent_online/public_ppo/decision_panel.py) kör kontrollen av motorbytet på index 0–191 och råvikterna på delgrupper om 128. Följande exempel återskapar kontrollen och ett delprov. Hela körningen växlade ordningen på äldre och senare vikter mellan delgrupperna. I varje modellpar höjs startindex med 128 mellan delgrupperna, totalt åtta per modell. På maskinen fanns även en lokal spärr som vid en begärd paus i huvudträningen lät det pågående blocket gå klart och sedan avslutade provet. Den ändrade inga spelbeslut.
+
+```powershell
+py -3.14 -B "$src/decision_panel.py" "$lab/motor-v19903" "$lab/checkpoints/v19903.npz" --runtime $rt --dll $dll --weights ema --first 0 --seeds 192 --block 8 --modes sample
+py -3.14 -B "$src/decision_panel.py" "$lab/pair-20096-91000" "$lab/checkpoints/v20096.npz" --runtime $rt --dll $dll --weights raw --first 91000 --seeds 128 --block 16 --modes sample
+py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-matched.json" "$lab"
+```
+
+Granskningen behöver även de ursprungliga 192 resultaten med v19903 och bindande uppgradering i `artifacts/schema13-pilots/migration-19926/smith`. Med `--per-pair 0` granskas endast motorkontrollen och de två EMA-jämförelserna.

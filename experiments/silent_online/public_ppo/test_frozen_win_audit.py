@@ -1,0 +1,74 @@
+"""Synthetic panels for matching and model identity checks."""
+import json
+
+import pytest
+
+from frozen_win_audit import check_standard, combined, compare, load_blocks, summary, verify_weights
+from policy_pilot import digest, write
+
+
+def row(i, win, *, played=True):
+    seed = f"TIME1129_EVAL_{i:07d}"
+    return dict(seed=seed, source=seed, status="terminal", start_floor=1, act=3, act_floor=16, floor=49,
+                act1_name="Overgrowth", a1=True, a2=True, floors=[17, 16, 16], win=win, steps=500,
+                bosses=[dict(key=[3, k]) for k in ([15, 16] if played else [15])], choices={},
+                phases={"combat_play": 500})
+
+
+def test_reaching_boss_and_taking_a_combat_decision_are_distinct():
+    out = summary([row(0, False, played=False), row(1, True)])
+    assert out["counts"] == [2, 2, 2, 2, 2, 1]
+    assert out["boss_decisions"] == [2, 1]
+
+
+def test_pairs_are_held_together_and_strata_do_not_overlap():
+    a = [row(3, True), row(4, False)]
+    b = [row(4, True), row(3, True)]
+    c = [row(7, False), row(8, False)]
+    first = compare(a, b)
+    assert first["old_stage"] == "54" and first["new_stage"] == "55"
+    result = combined([(a, b), (c, c)])
+    assert result["paired"]["win_delta"] == .25 and result["paired"]["gained"] == 1
+    assert result["paired"]["bootstrap95"] == [0., .5]
+    with pytest.raises(ValueError, match="Overlapping"):
+        combined([(a, b), (a, a)])
+    with pytest.raises(ValueError, match="equal-weight"):
+        combined([(a, b), (c[:1], c[:1])])
+    with pytest.raises(ValueError, match="Incomplete pairing"):
+        compare(a, c)
+
+
+def test_log_must_show_publication_and_behavior_hash(tmp_path):
+    ck = tmp_path / "v15.npz"
+    ck.write_bytes(b"fixture")
+    log = tmp_path / "metrics-14-ok.jsonl"
+    base = dict(version=14, sha=digest(ck))
+    for value in (digest(ck), "other"):
+        future = dict(version=16, behavior_version=15, behavior_sha=value)
+        log.write_text(json.dumps(base) + "\n" + json.dumps(future) + "\n")
+        if value == "other":
+            with pytest.raises(ValueError, match="behavior"):
+                verify_weights(tmp_path, [15], train=tmp_path)
+        else:
+            assert verify_weights(tmp_path, [15], train=tmp_path) == {15: digest(ck)}
+
+
+def test_cannot_mix_menus_engines_or_checkpoints(tmp_path):
+    cfg = dict(schema=13, weights="raw", act_list="seeded", panel="TIME1129_EVAL",
+               rng_entropy=[21129, 2, "index"], max_episode=3000, search_gamma=None,
+               policy_options=dict(commit_smith=True), host_sha256="host", actor_dll_sha256="dll",
+               action_selection={"sample": [1., 1.]}, checkpoint_sha256="ck",
+               runtime_sha256="rt", source={"actor": "code"}, seeds=1, block=1)
+    for i in [3, 4]:
+        folder = tmp_path / f"pair-20096-{i}"
+        folder.mkdir()
+        write(folder / "manifest.json", dict(cfg, seed_start=i, host_sha256=f"host{i}"))
+        write(folder / f"sample-{i:07d}.json", dict(manifest=digest(folder / "manifest.json"),
+                                                   mode="sample", rows=[row(i, False)]))
+    assert len(load_blocks(tmp_path, 20096, "ck", 3, 1, 1)[1]) == 1
+    with pytest.raises(ValueError, match="host_sha256"):
+        load_blocks(tmp_path, 20096, "ck", 3, 2, 1)
+    with pytest.raises(ValueError, match="Wrong panel"):
+        load_blocks(tmp_path, 20096, "other", 3, 1, 1)
+    with pytest.raises(ValueError, match="policy_options"):
+        check_standard(dict(cfg, policy_options={}), "raw")

@@ -1,0 +1,2833 @@
+{
+  "archives": {
+    "15848": {
+      "states": "7a79693102ca84bd3db06aedaa25b3af8704261d33591ba126ca2ebb6ddd09bf",
+      "choices": "2a577178ac85ce0f16ad4a705c776714991654e94868ed0740ee504fc2a80775",
+      "menus": 86
+    },
+    "16265": {
+      "states": "2e6947faff8566e360efaa730bf39581679e817b15260a34130cf390972ad66d",
+      "choices": "e690febca2741786fe7d8d78f45dd2f784914374e7ebe9713e202033aef16309",
+      "menus": 86
+    },
+    "16421": {
+      "states": "2b40ebe31061feed5ad7a312695aefe1c3059b4828e91d10a7176a1ffabaf504",
+      "choices": "8227b6d90e8d73c122a196a1ad7513fe8e5e5d9890d1760165b18312f4efe749",
+      "menus": 86
+    },
+    "16698": {
+      "states": "d332c1413a4d60870857da0a813338c9bd66c992ebdf3e9a0fd4d0b5db8f56f8",
+      "choices": "778b42a0129421cd44b4f04374730f4048911db33a2ae1734658103d32303602",
+      "menus": 86
+    },
+    "16916": {
+      "states": "1528f1b6cb70551f9ce52a190df334337580ef36740e43e66fd44d249e2ef8bb",
+      "choices": "c924ea545e062593e83d287b6d5f8dbb63444c1e8425fe49f2b3268fefbf51d2",
+      "menus": 86
+    },
+    "17304": {
+      "states": "b98b6fa4762cae5884fca9a70de4f3b23b1ff254640d102fbf947d64ba589cfe",
+      "choices": "6dc433546d422d9d208489ddf93712c3ad00f5090e7b37bd6a345974b16e6eb3",
+      "menus": 86
+    },
+    "18583": {
+      "states": "3a24f2433745f484d52e8e565c05c4639a2512c52367a7e7850c3e0dc110eff4",
+      "choices": "cf255ab1f4c91f9ead34e9e6aea29b5aee3215eabed5ed2a225562feb6f8174b",
+      "menus": 86
+    },
+    "19903": {
+      "states": "211778114ac310ddb1f99db82104b3926f977259190ca3265f59b3629a64a884",
+      "choices": "4623ef84b6f3926eaf7ba9e9620a48401ec1f9fe6752ca51a4c10be7cba9d896",
+      "menus": 86
+    },
+    "20630": {
+      "states": "677f47a4cb5b67068861e5757b00ca34232f6ad58439611b149325305cf55f7b",
+      "choices": "69fedcf79ddd601b008aebcecd26f31e315d51bf5792382f1289d1e03d695916",
+      "menus": 86
+    }
+  },
+  "checkpoints": {
+    "19903": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5",
+    "20630": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b",
+    "20096": "c835f5f4bc99edf59cf25b9d6c6abe32d8fd1076c3f4f48266ff1e8d8ea66fac",
+    "20352": "48545fd74e4c0e93ec6508b868d9b9c57b665f4234f106f320849d0577f04a84",
+    "20224": "19cd4608e566be28cdcb8f8e108a157f3632bb174e7d714502a74609d7187743",
+    "20480": "07107db96adddba7d99a5cc3a0af36301c7b7afab315309c7663821da82bc34e"
+  },
+  "ema_max_probability_checks": {
+    "19903": {
+      "menus": 86,
+      "max_error": 0.0
+    },
+    "20630": {
+      "menus": 86,
+      "max_error": 0.0
+    }
+  },
+  "ordinary_ema": {
+    "19903": {
+      "games": 192,
+      "act3_entries": 83,
+      "deck_at_act3_boss": 29.80722891566265,
+      "offers_skips_by_act": {
+        "1": [
+          1282,
+          302
+        ],
+        "2": [
+          961,
+          390
+        ],
+        "3": [
+          465,
+          174
+        ]
+      },
+      "offers_picks": {
+        "CARD.ABRASIVE": [
+          32,
+          21
+        ],
+        "CARD.ACCELERANT": [
+          87,
+          72
+        ],
+        "CARD.ACCURACY": [
+          82,
+          0
+        ],
+        "CARD.ACROBATICS": [
+          72,
+          0
+        ],
+        "CARD.ADRENALINE": [
+          44,
+          44
+        ],
+        "CARD.AFTERIMAGE": [
+          33,
+          28
+        ],
+        "CARD.AFTERLIFE": [
+          1,
+          0
+        ],
+        "CARD.ANGUISH": [
+          1,
+          0
+        ],
+        "CARD.ANTICIPATE": [
+          193,
+          3
+        ],
+        "CARD.ARMAMENTS": [
+          1,
+          1
+        ],
+        "CARD.ARSENAL": [
+          1,
+          0
+        ],
+        "CARD.ASSASSINATE": [
+          27,
+          18
+        ],
+        "CARD.ASTRAL_PULSE": [
+          2,
+          0
+        ],
+        "CARD.BACKFLIP": [
+          217,
+          170
+        ],
+        "CARD.BACKSTAB": [
+          84,
+          40
+        ],
+        "CARD.BARRAGE": [
+          1,
+          0
+        ],
+        "CARD.BATTLE_TRANCE": [
+          1,
+          1
+        ],
+        "CARD.BEAM_CELL": [
+          2,
+          0
+        ],
+        "CARD.BEAT_INTO_SHAPE": [
+          2,
+          0
+        ],
+        "CARD.BLACK_HOLE": [
+          2,
+          0
+        ],
+        "CARD.BLADE_DANCE": [
+          223,
+          4
+        ],
+        "CARD.BLADE_OF_INK": [
+          38,
+          1
+        ],
+        "CARD.BLOOD_WALL": [
+          1,
+          0
+        ],
+        "CARD.BLUDGEON": [
+          1,
+          0
+        ],
+        "CARD.BLUR": [
+          70,
+          59
+        ],
+        "CARD.BONE_SHARDS": [
+          1,
+          0
+        ],
+        "CARD.BORROWED_TIME": [
+          1,
+          0
+        ],
+        "CARD.BOUNCING_FLASK": [
+          68,
+          33
+        ],
+        "CARD.BUBBLE_BUBBLE": [
+          71,
+          61
+        ],
+        "CARD.BULLET_TIME": [
+          32,
+          0
+        ],
+        "CARD.BURST": [
+          39,
+          0
+        ],
+        "CARD.CALCULATED_GAMBLE": [
+          79,
+          45
+        ],
+        "CARD.CALL_OF_THE_VOID": [
+          1,
+          0
+        ],
+        "CARD.CAPACITOR": [
+          1,
+          0
+        ],
+        "CARD.CASCADE": [
+          1,
+          1
+        ],
+        "CARD.CELESTIAL_MIGHT": [
+          1,
+          0
+        ],
+        "CARD.CHARGE": [
+          1,
+          0
+        ],
+        "CARD.CHARGE_BATTERY": [
+          1,
+          1
+        ],
+        "CARD.CHO_BARBS": [
+          1,
+          1
+        ],
+        "CARD.CHO_READY": [
+          1,
+          0
+        ],
+        "CARD.CLOAK_AND_DAGGER": [
+          215,
+          25
+        ],
+        "CARD.COLD_SNAP": [
+          1,
+          0
+        ],
+        "CARD.COLLISION_COURSE": [
+          1,
+          0
+        ],
+        "CARD.COMPACT": [
+          1,
+          1
+        ],
+        "CARD.COMPILE_DRIVER": [
+          1,
+          0
+        ],
+        "CARD.CONVERGENCE": [
+          1,
+          0
+        ],
+        "CARD.COOLHEADED": [
+          2,
+          0
+        ],
+        "CARD.CORROSIVE_WAVE": [
+          32,
+          0
+        ],
+        "CARD.COUNTDOWN": [
+          1,
+          0
+        ],
+        "CARD.CRASH_LANDING": [
+          1,
+          0
+        ],
+        "CARD.CRESCENT_SPEAR": [
+          3,
+          0
+        ],
+        "CARD.CRUELTY": [
+          1,
+          0
+        ],
+        "CARD.CRUSH_UNDER": [
+          1,
+          0
+        ],
+        "CARD.DAGGER_SPRAY": [
+          229,
+          1
+        ],
+        "CARD.DAGGER_THROW": [
+          204,
+          7
+        ],
+        "CARD.DANSE_MACABRE": [
+          1,
+          0
+        ],
+        "CARD.DARK_EMBRACE": [
+          1,
+          0
+        ],
+        "CARD.DASH": [
+          64,
+          20
+        ],
+        "CARD.DEADLY_POISON": [
+          230,
+          98
+        ],
+        "CARD.DEATHBRINGER": [
+          1,
+          0
+        ],
+        "CARD.DEBILITATE": [
+          1,
+          0
+        ],
+        "CARD.DECISIONS_DECISIONS": [
+          1,
+          0
+        ],
+        "CARD.DEFILE": [
+          2,
+          0
+        ],
+        "CARD.DEFLECT": [
+          217,
+          150
+        ],
+        "CARD.DEFY": [
+          1,
+          1
+        ],
+        "CARD.DEMESNE": [
+          1,
+          0
+        ],
+        "CARD.DEVASTATE": [
+          1,
+          0
+        ],
+        "CARD.DEVOUR_LIFE": [
+          1,
+          0
+        ],
+        "CARD.DIRGE": [
+          1,
+          0
+        ],
+        "CARD.DODGE_AND_ROLL": [
+          212,
+          140
+        ],
+        "CARD.DOUBLE_ENERGY": [
+          2,
+          0
+        ],
+        "CARD.DRAIN_POWER": [
+          2,
+          0
+        ],
+        "CARD.ECHOING_SLASH": [
+          81,
+          12
+        ],
+        "CARD.ECHO_FORM": [
+          1,
+          0
+        ],
+        "CARD.END_OF_DAYS": [
+          1,
+          0
+        ],
+        "CARD.ENVENOM": [
+          32,
+          3
+        ],
+        "CARD.ESCAPE_PLAN": [
+          67,
+          47
+        ],
+        "CARD.EVIL_EYE": [
+          1,
+          0
+        ],
+        "CARD.EXPERTISE": [
+          72,
+          0
+        ],
+        "CARD.EXPOSE": [
+          77,
+          9
+        ],
+        "CARD.FAN_OF_KNIVES": [
+          25,
+          0
+        ],
+        "CARD.FASTEN": [
+          1,
+          1
+        ],
+        "CARD.FEAR": [
+          1,
+          0
+        ],
+        "CARD.FIGHT_THROUGH": [
+          1,
+          0
+        ],
+        "CARD.FINESSE": [
+          1,
+          1
+        ],
+        "CARD.FINISHER": [
+          82,
+          0
+        ],
+        "CARD.FLAK_CANNON": [
+          2,
+          0
+        ],
+        "CARD.FLATTEN": [
+          2,
+          0
+        ],
+        "CARD.FLECHETTES": [
+          78,
+          0
+        ],
+        "CARD.FLICK_FLACK": [
+          224,
+          0
+        ],
+        "CARD.FOCUSED_STRIKE": [
+          3,
+          0
+        ],
+        "CARD.FOOTWORK": [
+          86,
+          83
+        ],
+        "CARD.FOREGONE_CONCLUSION": [
+          1,
+          0
+        ],
+        "CARD.FRIENDSHIP": [
+          2,
+          1
+        ],
+        "CARD.FUSION": [
+          1,
+          0
+        ],
+        "CARD.GAMMA_BLAST": [
+          2,
+          0
+        ],
+        "CARD.GATHER_LIGHT": [
+          1,
+          1
+        ],
+        "CARD.GLITTERSTREAM": [
+          2,
+          0
+        ],
+        "CARD.GLOW": [
+          2,
+          0
+        ],
+        "CARD.GO_FOR_THE_EYES": [
+          2,
+          0
+        ],
+        "CARD.GRAND_FINALE": [
+          37,
+          0
+        ],
+        "CARD.GRAVEBLAST": [
+          2,
+          0
+        ],
+        "CARD.GRAVE_WARDEN": [
+          1,
+          1
+        ],
+        "CARD.GUARDS": [
+          1,
+          0
+        ],
+        "CARD.GUIDING_STAR": [
+          2,
+          0
+        ],
+        "CARD.GUNK_UP": [
+          1,
+          0
+        ],
+        "CARD.HAND_TRICK": [
+          76,
+          22
+        ],
+        "CARD.HANG": [
+          1,
+          0
+        ],
+        "CARD.HAUNT": [
+          1,
+          0
+        ],
+        "CARD.HAZE": [
+          69,
+          48
+        ],
+        "CARD.HELIX_DRILL": [
+          1,
+          0
+        ],
+        "CARD.HIDDEN_CACHE": [
+          2,
+          0
+        ],
+        "CARD.HIDDEN_DAGGERS": [
+          83,
+          1
+        ],
+        "CARD.ICE_LANCE": [
+          1,
+          0
+        ],
+        "CARD.INFERNAL_BLADE": [
+          1,
+          1
+        ],
+        "CARD.INFERNO": [
+          1,
+          0
+        ],
+        "CARD.INFINITE_BLADES": [
+          78,
+          4
+        ],
+        "CARD.INVOKE": [
+          1,
+          0
+        ],
+        "CARD.ITERATION": [
+          1,
+          0
+        ],
+        "CARD.KI_WHIP": [
+          1,
+          0
+        ],
+        "CARD.KNIFE_TRAP": [
+          34,
+          0
+        ],
+        "CARD.KNOCKOUT_BLOW": [
+          1,
+          0
+        ],
+        "CARD.LEADING_STRIKE": [
+          217,
+          1
+        ],
+        "CARD.LEAP": [
+          1,
+          1
+        ],
+        "CARD.LEG_SWEEP": [
+          74,
+          64
+        ],
+        "CARD.LETHALITY": [
+          1,
+          0
+        ],
+        "CARD.LUNAR_BLAST": [
+          1,
+          0
+        ],
+        "CARD.MACHINE_LEARNING": [
+          3,
+          0
+        ],
+        "CARD.MAKE_IT_SO": [
+          1,
+          0
+        ],
+        "CARD.MALAISE": [
+          33,
+          26
+        ],
+        "CARD.MASTER_PLANNER": [
+          32,
+          0
+        ],
+        "CARD.MEMENTO_MORI": [
+          77,
+          0
+        ],
+        "CARD.MIRAGE": [
+          73,
+          47
+        ],
+        "CARD.MISERY": [
+          3,
+          0
+        ],
+        "CARD.MOLTEN_FIST": [
+          1,
+          0
+        ],
+        "CARD.MOMENTUM_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.MOURNING_BLOW": [
+          2,
+          0
+        ],
+        "CARD.MULTI_CAST": [
+          1,
+          0
+        ],
+        "CARD.MURDER": [
+          43,
+          0
+        ],
+        "CARD.NECRO_MASTERY": [
+          1,
+          0
+        ],
+        "CARD.NIGHTMARE": [
+          30,
+          0
+        ],
+        "CARD.NOXIOUS_FUMES": [
+          73,
+          68
+        ],
+        "CARD.OMNISLICE": [
+          1,
+          0
+        ],
+        "CARD.OPTIMISM": [
+          1,
+          0
+        ],
+        "CARD.OUTBREAK": [
+          36,
+          27
+        ],
+        "CARD.PALE_BLUE_DOT": [
+          1,
+          0
+        ],
+        "CARD.PARRY": [
+          1,
+          0
+        ],
+        "CARD.PATTER": [
+          1,
+          1
+        ],
+        "CARD.PERFECTED_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.PHANTOM_BLADES": [
+          87,
+          0
+        ],
+        "CARD.PIERCING_WAIL": [
+          209,
+          43
+        ],
+        "CARD.PILLAR_OF_CREATION": [
+          1,
+          0
+        ],
+        "CARD.PINPOINT": [
+          75,
+          0
+        ],
+        "CARD.POISONED_STAB": [
+          237,
+          63
+        ],
+        "CARD.POKE": [
+          1,
+          0
+        ],
+        "CARD.POUNCE": [
+          64,
+          11
+        ],
+        "CARD.PRECISE_CUT": [
+          91,
+          24
+        ],
+        "CARD.PREDATOR": [
+          203,
+          8
+        ],
+        "CARD.PREPARED": [
+          210,
+          1
+        ],
+        "CARD.QUASAR": [
+          1,
+          0
+        ],
+        "CARD.REANIMATE": [
+          1,
+          0
+        ],
+        "CARD.REAVE": [
+          1,
+          0
+        ],
+        "CARD.REFLECT": [
+          2,
+          2
+        ],
+        "CARD.REFLEX": [
+          84,
+          0
+        ],
+        "CARD.REFRACT": [
+          1,
+          0
+        ],
+        "CARD.RICOCHET": [
+          225,
+          0
+        ],
+        "CARD.RIGHT_HAND_HAND": [
+          1,
+          0
+        ],
+        "CARD.ROCKET_PUNCH": [
+          1,
+          0
+        ],
+        "CARD.ROYAL_GAMBLE": [
+          1,
+          0
+        ],
+        "CARD.RUMMAGE": [
+          1,
+          0
+        ],
+        "CARD.SACRIFICE": [
+          1,
+          1
+        ],
+        "CARD.SCAVENGE": [
+          1,
+          0
+        ],
+        "CARD.SCOURGE": [
+          2,
+          0
+        ],
+        "CARD.SCULPTING_STRIKE": [
+          2,
+          0
+        ],
+        "CARD.SEANCE": [
+          1,
+          0
+        ],
+        "CARD.SEEKER_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.SEEKING_EDGE": [
+          1,
+          0
+        ],
+        "CARD.SENTRY_MODE": [
+          2,
+          0
+        ],
+        "CARD.SERPENT_FORM": [
+          36,
+          0
+        ],
+        "CARD.SEVEN_STARS": [
+          1,
+          0
+        ],
+        "CARD.SEVERANCE": [
+          2,
+          0
+        ],
+        "CARD.SHADOWMELD": [
+          26,
+          0
+        ],
+        "CARD.SHADOW_SHIELD": [
+          1,
+          1
+        ],
+        "CARD.SHADOW_STEP": [
+          45,
+          0
+        ],
+        "CARD.SHINING_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.SHROUD": [
+          1,
+          0
+        ],
+        "CARD.SIC_EM": [
+          1,
+          0
+        ],
+        "CARD.SIDESTEP": [
+          74,
+          7
+        ],
+        "CARD.SIGNAL_BOOST": [
+          2,
+          0
+        ],
+        "CARD.SKEWER": [
+          59,
+          0
+        ],
+        "CARD.SLEIGHT_OF_FLESH": [
+          1,
+          0
+        ],
+        "CARD.SLICE": [
+          204,
+          13
+        ],
+        "CARD.SNAKEBITE": [
+          220,
+          121
+        ],
+        "CARD.SNAP": [
+          1,
+          0
+        ],
+        "CARD.SOUL_STORM": [
+          1,
+          0
+        ],
+        "CARD.SOW": [
+          1,
+          0
+        ],
+        "CARD.SPECTRUM_SHIFT": [
+          1,
+          0
+        ],
+        "CARD.SPEEDSTER": [
+          75,
+          0
+        ],
+        "CARD.SPINNER": [
+          1,
+          0
+        ],
+        "CARD.SPOILS_OF_BATTLE": [
+          1,
+          0
+        ],
+        "CARD.SPUR": [
+          1,
+          0
+        ],
+        "CARD.STORM": [
+          1,
+          0
+        ],
+        "CARD.STORM_OF_STEEL": [
+          39,
+          0
+        ],
+        "CARD.STRANGLE": [
+          82,
+          3
+        ],
+        "CARD.SUCKER_PUNCH": [
+          220,
+          20
+        ],
+        "CARD.TACTICIAN": [
+          75,
+          1
+        ],
+        "CARD.TEAR_ASUNDER": [
+          1,
+          0
+        ],
+        "CARD.TEMPEST": [
+          1,
+          0
+        ],
+        "CARD.TERRAFORMING": [
+          1,
+          0
+        ],
+        "CARD.THE_HUNT": [
+          45,
+          1
+        ],
+        "CARD.THE_SMITH": [
+          3,
+          0
+        ],
+        "CARD.TIMES_UP": [
+          1,
+          0
+        ],
+        "CARD.TOOLS_OF_THE_TRADE": [
+          22,
+          1
+        ],
+        "CARD.TRACKING": [
+          44,
+          0
+        ],
+        "CARD.TRASH_TO_TREASURE": [
+          1,
+          0
+        ],
+        "CARD.TREMBLE": [
+          1,
+          0
+        ],
+        "CARD.TRICK_SHOT": [
+          1,
+          0
+        ],
+        "CARD.TWIN_SHOT": [
+          1,
+          0
+        ],
+        "CARD.TYRANNY": [
+          1,
+          0
+        ],
+        "CARD.ULTIMATE_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.UNTOUCHABLE": [
+          226,
+          2
+        ],
+        "CARD.UP_MY_SLEEVE": [
+          88,
+          0
+        ],
+        "CARD.VIOLENT_CHORD": [
+          1,
+          0
+        ],
+        "CARD.VOID_FORM": [
+          1,
+          0
+        ],
+        "CARD.WAH_BLAST": [
+          1,
+          0
+        ],
+        "CARD.WAH_HAMMER": [
+          1,
+          0
+        ],
+        "CARD.WELL_LAID_PLANS": [
+          36,
+          0
+        ],
+        "CARD.WHITE_NOISE": [
+          1,
+          1
+        ],
+        "CARD.WISP": [
+          1,
+          0
+        ]
+      }
+    },
+    "20630": {
+      "games": 192,
+      "act3_entries": 62,
+      "deck_at_act3_boss": 27.822580645161292,
+      "offers_skips_by_act": {
+        "1": [
+          1292,
+          428
+        ],
+        "2": [
+          895,
+          409
+        ],
+        "3": [
+          389,
+          187
+        ]
+      },
+      "offers_picks": {
+        "CARD.ABRASIVE": [
+          29,
+          5
+        ],
+        "CARD.ACCELERANT": [
+          83,
+          53
+        ],
+        "CARD.ACCURACY": [
+          72,
+          0
+        ],
+        "CARD.ACROBATICS": [
+          61,
+          0
+        ],
+        "CARD.ADAPTIVE_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.ADRENALINE": [
+          37,
+          36
+        ],
+        "CARD.AFTERIMAGE": [
+          38,
+          35
+        ],
+        "CARD.AFTERLIFE": [
+          1,
+          0
+        ],
+        "CARD.AGGRESSION": [
+          1,
+          0
+        ],
+        "CARD.ANGER": [
+          1,
+          0
+        ],
+        "CARD.ANTICIPATE": [
+          182,
+          0
+        ],
+        "CARD.ARSENAL": [
+          1,
+          0
+        ],
+        "CARD.ASSASSINATE": [
+          31,
+          20
+        ],
+        "CARD.BACKFLIP": [
+          203,
+          154
+        ],
+        "CARD.BACKSTAB": [
+          86,
+          31
+        ],
+        "CARD.BANSHEES_CRY": [
+          1,
+          0
+        ],
+        "CARD.BARRAGE": [
+          2,
+          0
+        ],
+        "CARD.BEAM_CELL": [
+          2,
+          0
+        ],
+        "CARD.BEAT_INTO_SHAPE": [
+          1,
+          0
+        ],
+        "CARD.BEGONE": [
+          1,
+          0
+        ],
+        "CARD.BLACK_HOLE": [
+          1,
+          0
+        ],
+        "CARD.BLADE_DANCE": [
+          214,
+          0
+        ],
+        "CARD.BLADE_OF_INK": [
+          32,
+          0
+        ],
+        "CARD.BLOODLETTING": [
+          2,
+          0
+        ],
+        "CARD.BLOOD_WALL": [
+          1,
+          0
+        ],
+        "CARD.BLUR": [
+          74,
+          57
+        ],
+        "CARD.BOMBARDMENT": [
+          2,
+          0
+        ],
+        "CARD.BOOST_AWAY": [
+          1,
+          1
+        ],
+        "CARD.BOUNCING_FLASK": [
+          73,
+          35
+        ],
+        "CARD.BREAKTHROUGH": [
+          1,
+          0
+        ],
+        "CARD.BUBBLE_BUBBLE": [
+          72,
+          65
+        ],
+        "CARD.BUFFER": [
+          1,
+          0
+        ],
+        "CARD.BULLET_TIME": [
+          25,
+          0
+        ],
+        "CARD.BURST": [
+          29,
+          0
+        ],
+        "CARD.CALCULATED_GAMBLE": [
+          65,
+          34
+        ],
+        "CARD.CAPACITOR": [
+          1,
+          1
+        ],
+        "CARD.CELESTIAL_MIGHT": [
+          1,
+          0
+        ],
+        "CARD.CHARGE": [
+          3,
+          0
+        ],
+        "CARD.CHARGE_BATTERY": [
+          2,
+          2
+        ],
+        "CARD.CHILD_OF_THE_STARS": [
+          1,
+          0
+        ],
+        "CARD.CHILL": [
+          1,
+          0
+        ],
+        "CARD.CHO_BARBS": [
+          1,
+          0
+        ],
+        "CARD.CLOAK_AND_DAGGER": [
+          208,
+          13
+        ],
+        "CARD.CLOAK_OF_STARS": [
+          2,
+          0
+        ],
+        "CARD.COLD_SNAP": [
+          1,
+          0
+        ],
+        "CARD.COMPACT": [
+          1,
+          0
+        ],
+        "CARD.COMPILE_DRIVER": [
+          2,
+          0
+        ],
+        "CARD.CONFLAGRATION": [
+          1,
+          0
+        ],
+        "CARD.CONQUEROR": [
+          1,
+          0
+        ],
+        "CARD.CONSUMING_SHADOW": [
+          1,
+          0
+        ],
+        "CARD.COOLHEADED": [
+          2,
+          0
+        ],
+        "CARD.CORROSIVE_WAVE": [
+          27,
+          0
+        ],
+        "CARD.COSMIC_INDIFFERENCE": [
+          1,
+          1
+        ],
+        "CARD.CRASH_LANDING": [
+          2,
+          0
+        ],
+        "CARD.CREATIVE_AI": [
+          1,
+          0
+        ],
+        "CARD.CRESCENT_SPEAR": [
+          2,
+          0
+        ],
+        "CARD.CRIMSON_MANTLE": [
+          1,
+          0
+        ],
+        "CARD.CRUSH_UNDER": [
+          2,
+          0
+        ],
+        "CARD.DAGGER_SPRAY": [
+          207,
+          1
+        ],
+        "CARD.DAGGER_THROW": [
+          199,
+          0
+        ],
+        "CARD.DANSE_MACABRE": [
+          2,
+          0
+        ],
+        "CARD.DASH": [
+          60,
+          33
+        ],
+        "CARD.DEADLY_POISON": [
+          226,
+          95
+        ],
+        "CARD.DEATHBRINGER": [
+          1,
+          0
+        ],
+        "CARD.DEFILE": [
+          2,
+          0
+        ],
+        "CARD.DEFLECT": [
+          205,
+          136
+        ],
+        "CARD.DEFRAGMENT": [
+          1,
+          0
+        ],
+        "CARD.DEFY": [
+          1,
+          1
+        ],
+        "CARD.DEMON_FORM": [
+          1,
+          0
+        ],
+        "CARD.DEVOUR_LIFE": [
+          1,
+          0
+        ],
+        "CARD.DODGE_AND_ROLL": [
+          182,
+          100
+        ],
+        "CARD.DOMINATE": [
+          1,
+          0
+        ],
+        "CARD.DOUBLE_ENERGY": [
+          2,
+          0
+        ],
+        "CARD.DREDGE": [
+          1,
+          0
+        ],
+        "CARD.DYING_STAR": [
+          1,
+          0
+        ],
+        "CARD.ECHOING_SLASH": [
+          76,
+          6
+        ],
+        "CARD.ECHO_FORM": [
+          2,
+          0
+        ],
+        "CARD.EIDOLON": [
+          1,
+          0
+        ],
+        "CARD.ENFEEBLING_TOUCH": [
+          1,
+          0
+        ],
+        "CARD.ENVENOM": [
+          31,
+          0
+        ],
+        "CARD.ESCAPE_PLAN": [
+          71,
+          42
+        ],
+        "CARD.EXPERTISE": [
+          73,
+          0
+        ],
+        "CARD.EXPOSE": [
+          79,
+          10
+        ],
+        "CARD.FAN_OF_KNIVES": [
+          23,
+          0
+        ],
+        "CARD.FASTEN": [
+          1,
+          1
+        ],
+        "CARD.FEAR": [
+          2,
+          0
+        ],
+        "CARD.FEEL_NO_PAIN": [
+          1,
+          1
+        ],
+        "CARD.FETCH": [
+          1,
+          0
+        ],
+        "CARD.FIGHT_THROUGH": [
+          2,
+          1
+        ],
+        "CARD.FINESSE": [
+          1,
+          1
+        ],
+        "CARD.FINISHER": [
+          72,
+          0
+        ],
+        "CARD.FISTICUFFS": [
+          1,
+          1
+        ],
+        "CARD.FLAK_CANNON": [
+          2,
+          0
+        ],
+        "CARD.FLECHETTES": [
+          77,
+          0
+        ],
+        "CARD.FLICK_FLACK": [
+          207,
+          0
+        ],
+        "CARD.FOCUSED_STRIKE": [
+          4,
+          0
+        ],
+        "CARD.FOOTWORK": [
+          70,
+          67
+        ],
+        "CARD.FRIENDSHIP": [
+          1,
+          0
+        ],
+        "CARD.FUSION": [
+          1,
+          0
+        ],
+        "CARD.GENESIS": [
+          1,
+          0
+        ],
+        "CARD.GLITTERSTREAM": [
+          1,
+          1
+        ],
+        "CARD.GLOW": [
+          1,
+          0
+        ],
+        "CARD.GO_FOR_THE_EYES": [
+          2,
+          0
+        ],
+        "CARD.GRAND_FINALE": [
+          43,
+          0
+        ],
+        "CARD.GRAVEBLAST": [
+          2,
+          1
+        ],
+        "CARD.GRAVE_WARDEN": [
+          1,
+          0
+        ],
+        "CARD.GUARDS": [
+          1,
+          0
+        ],
+        "CARD.GUIDING_STAR": [
+          1,
+          0
+        ],
+        "CARD.HAND_TRICK": [
+          81,
+          10
+        ],
+        "CARD.HAUNT": [
+          1,
+          0
+        ],
+        "CARD.HAVOC": [
+          1,
+          0
+        ],
+        "CARD.HAZE": [
+          87,
+          51
+        ],
+        "CARD.HEADBUTT": [
+          1,
+          0
+        ],
+        "CARD.HEAVENLY_DRILL": [
+          1,
+          0
+        ],
+        "CARD.HELIX_DRILL": [
+          1,
+          0
+        ],
+        "CARD.HELLRAISER": [
+          1,
+          0
+        ],
+        "CARD.HEMOKINESIS": [
+          2,
+          0
+        ],
+        "CARD.HIDDEN_CACHE": [
+          1,
+          0
+        ],
+        "CARD.HIDDEN_DAGGERS": [
+          68,
+          1
+        ],
+        "CARD.HOTFIX": [
+          1,
+          0
+        ],
+        "CARD.HOWL_FROM_BEYOND": [
+          1,
+          0
+        ],
+        "CARD.ICE_LANCE": [
+          1,
+          0
+        ],
+        "CARD.IMPERVIOUS": [
+          1,
+          0
+        ],
+        "CARD.INFINITE_BLADES": [
+          77,
+          2
+        ],
+        "CARD.INFLAME": [
+          1,
+          0
+        ],
+        "CARD.INVOKE": [
+          2,
+          0
+        ],
+        "CARD.ITERATION": [
+          2,
+          0
+        ],
+        "CARD.KI_REST": [
+          1,
+          0
+        ],
+        "CARD.KNIFE_TRAP": [
+          26,
+          0
+        ],
+        "CARD.LEADING_STRIKE": [
+          207,
+          1
+        ],
+        "CARD.LEAP": [
+          1,
+          1
+        ],
+        "CARD.LEG_SWEEP": [
+          73,
+          66
+        ],
+        "CARD.MACHINE_LEARNING": [
+          3,
+          0
+        ],
+        "CARD.MAKE_IT_SO": [
+          1,
+          0
+        ],
+        "CARD.MALAISE": [
+          36,
+          29
+        ],
+        "CARD.MASTER_PLANNER": [
+          35,
+          0
+        ],
+        "CARD.MEMENTO_MORI": [
+          77,
+          0
+        ],
+        "CARD.MIRAGE": [
+          64,
+          34
+        ],
+        "CARD.MOLTEN_FIST": [
+          1,
+          0
+        ],
+        "CARD.MOMENTUM_STRIKE": [
+          2,
+          0
+        ],
+        "CARD.MOURNING_BLOW": [
+          1,
+          0
+        ],
+        "CARD.MULTI_CAST": [
+          1,
+          0
+        ],
+        "CARD.MURDER": [
+          32,
+          0
+        ],
+        "CARD.NECRO_MASTERY": [
+          1,
+          0
+        ],
+        "CARD.NEGATIVE_PULSE": [
+          1,
+          0
+        ],
+        "CARD.NEUROSURGE": [
+          1,
+          1
+        ],
+        "CARD.NEUTRON_AEGIS": [
+          1,
+          0
+        ],
+        "CARD.NIGHTMARE": [
+          37,
+          0
+        ],
+        "CARD.NOT_YET": [
+          1,
+          0
+        ],
+        "CARD.NOXIOUS_FUMES": [
+          72,
+          66
+        ],
+        "CARD.NO_ESCAPE": [
+          1,
+          0
+        ],
+        "CARD.NULL": [
+          1,
+          0
+        ],
+        "CARD.OUTBREAK": [
+          29,
+          25
+        ],
+        "CARD.OVERCLOCK": [
+          1,
+          0
+        ],
+        "CARD.PALE_BLUE_DOT": [
+          2,
+          0
+        ],
+        "CARD.PARRY": [
+          1,
+          0
+        ],
+        "CARD.PARSE": [
+          1,
+          0
+        ],
+        "CARD.PERFECTED_STRIKE": [
+          2,
+          1
+        ],
+        "CARD.PHANTOM_BLADES": [
+          86,
+          1
+        ],
+        "CARD.PHOTON_CUT": [
+          1,
+          0
+        ],
+        "CARD.PIERCING_WAIL": [
+          220,
+          8
+        ],
+        "CARD.PILLAR_OF_CREATION": [
+          1,
+          0
+        ],
+        "CARD.PINPOINT": [
+          66,
+          0
+        ],
+        "CARD.POISONED_STAB": [
+          213,
+          61
+        ],
+        "CARD.POKE": [
+          1,
+          0
+        ],
+        "CARD.POUNCE": [
+          63,
+          7
+        ],
+        "CARD.PRECISE_CUT": [
+          77,
+          13
+        ],
+        "CARD.PREDATOR": [
+          195,
+          0
+        ],
+        "CARD.PREPARED": [
+          182,
+          0
+        ],
+        "CARD.PROPHESIZE": [
+          1,
+          0
+        ],
+        "CARD.PROWESS": [
+          1,
+          0
+        ],
+        "CARD.PULL_FROM_BELOW": [
+          1,
+          0
+        ],
+        "CARD.PUTREFY": [
+          1,
+          0
+        ],
+        "CARD.RATTLE": [
+          1,
+          0
+        ],
+        "CARD.REAVE": [
+          1,
+          0
+        ],
+        "CARD.REFLECT": [
+          1,
+          0
+        ],
+        "CARD.REFLEX": [
+          69,
+          0
+        ],
+        "CARD.RICOCHET": [
+          215,
+          0
+        ],
+        "CARD.ROCKET_PUNCH": [
+          1,
+          0
+        ],
+        "CARD.ROYALTIES": [
+          1,
+          0
+        ],
+        "CARD.ROYAL_GAMBLE": [
+          1,
+          0
+        ],
+        "CARD.SACRIFICE": [
+          1,
+          0
+        ],
+        "CARD.SCAVENGE": [
+          2,
+          0
+        ],
+        "CARD.SCRAPE": [
+          1,
+          0
+        ],
+        "CARD.SENTRY_MODE": [
+          1,
+          0
+        ],
+        "CARD.SERPENT_FORM": [
+          36,
+          1
+        ],
+        "CARD.SETUP_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.SHADOWMELD": [
+          28,
+          0
+        ],
+        "CARD.SHADOW_SHIELD": [
+          1,
+          1
+        ],
+        "CARD.SHADOW_STEP": [
+          33,
+          0
+        ],
+        "CARD.SHARED_FATE": [
+          1,
+          0
+        ],
+        "CARD.SHATTER": [
+          1,
+          0
+        ],
+        "CARD.SIC_EM": [
+          1,
+          0
+        ],
+        "CARD.SIDESTEP": [
+          69,
+          5
+        ],
+        "CARD.SIGNAL_BOOST": [
+          3,
+          0
+        ],
+        "CARD.SKEWER": [
+          56,
+          0
+        ],
+        "CARD.SLICE": [
+          204,
+          6
+        ],
+        "CARD.SNAKEBITE": [
+          201,
+          114
+        ],
+        "CARD.SOLAR_STRIKE": [
+          1,
+          0
+        ],
+        "CARD.SOW": [
+          1,
+          0
+        ],
+        "CARD.SPEEDSTER": [
+          85,
+          0
+        ],
+        "CARD.SPINNER": [
+          1,
+          0
+        ],
+        "CARD.SPIRIT_OF_ASH": [
+          1,
+          0
+        ],
+        "CARD.SPITE": [
+          1,
+          0
+        ],
+        "CARD.SPOILS_OF_BATTLE": [
+          1,
+          0
+        ],
+        "CARD.SQUEEZE": [
+          1,
+          0
+        ],
+        "CARD.STARDUST": [
+          2,
+          0
+        ],
+        "CARD.STOKE": [
+          1,
+          0
+        ],
+        "CARD.STOMP": [
+          1,
+          0
+        ],
+        "CARD.STORM": [
+          1,
+          0
+        ],
+        "CARD.STORM_OF_STEEL": [
+          29,
+          0
+        ],
+        "CARD.STRANGLE": [
+          79,
+          1
+        ],
+        "CARD.SUCKER_PUNCH": [
+          209,
+          4
+        ],
+        "CARD.SYNCHRONIZE": [
+          1,
+          0
+        ],
+        "CARD.TACTICIAN": [
+          71,
+          0
+        ],
+        "CARD.TEMPEST": [
+          1,
+          0
+        ],
+        "CARD.TESLA_COIL": [
+          1,
+          0
+        ],
+        "CARD.THE_HUNT": [
+          34,
+          0
+        ],
+        "CARD.THE_SMITH": [
+          1,
+          0
+        ],
+        "CARD.THUNDERCLAP": [
+          2,
+          0
+        ],
+        "CARD.TIMES_UP": [
+          1,
+          0
+        ],
+        "CARD.TOOLS_OF_THE_TRADE": [
+          29,
+          0
+        ],
+        "CARD.TRACKING": [
+          43,
+          0
+        ],
+        "CARD.TRASH_TO_TREASURE": [
+          1,
+          0
+        ],
+        "CARD.TURBO": [
+          1,
+          0
+        ],
+        "CARD.UNDEATH": [
+          1,
+          0
+        ],
+        "CARD.UNTOUCHABLE": [
+          219,
+          0
+        ],
+        "CARD.UPROAR": [
+          1,
+          0
+        ],
+        "CARD.UP_MY_SLEEVE": [
+          82,
+          0
+        ],
+        "CARD.VOID_FORM": [
+          1,
+          0
+        ],
+        "CARD.WAH_HAMMER": [
+          1,
+          0
+        ],
+        "CARD.WELL_LAID_PLANS": [
+          49,
+          0
+        ],
+        "CARD.WHIRLWIND": [
+          1,
+          0
+        ],
+        "CARD.WHITE_NOISE": [
+          1,
+          0
+        ],
+        "CARD.WISP": [
+          2,
+          1
+        ]
+      }
+    }
+  },
+  "fixed": {
+    "ema-19903-20630": {
+      "skip": {
+        "n": 774,
+        "old": 0.3267383342775884,
+        "new": 0.40898775346051475,
+        "delta": 0.08224941918292633
+      },
+      "seeds": 176,
+      "top_changes": 80,
+      "deduplicated_skip": {
+        "n": 769,
+        "old": 0.32772214283874573,
+        "new": 0.4090425397914362,
+        "delta": 0.08132039695269044
+      },
+      "skip_by_act": {
+        "1": {
+          "n": 261,
+          "old": 0.22996550324720424,
+          "new": 0.32908849049413735,
+          "delta": 0.09912298724693311
+        },
+        "2": {
+          "n": 261,
+          "old": 0.3653414161443916,
+          "new": 0.42422098837020905,
+          "delta": 0.05887957222581747
+        },
+        "3": {
+          "n": 252,
+          "old": 0.38698557448272597,
+          "new": 0.4759632825192222,
+          "delta": 0.08897770803649624
+        }
+      },
+      "skip_seed_bootstrap95": [
+        0.06858332263049997,
+        0.09656015379411143
+      ],
+      "cards": {
+        "CARD.ACCELERANT": {
+          "n": 20,
+          "old": 0.7329443516879469,
+          "new": 0.6314208841969065,
+          "delta": -0.10152346749104046
+        },
+        "CARD.ACCURACY": {
+          "n": 35,
+          "old": 0.0062955631604529865,
+          "new": 0.00010873961334595712,
+          "delta": -0.006186823547107029
+        },
+        "CARD.ACROBATICS": {
+          "n": 26,
+          "old": 0.004148324812218063,
+          "new": 0.00047544541941764874,
+          "delta": -0.003672879392800414
+        },
+        "CARD.ANTICIPATE": {
+          "n": 46,
+          "old": 0.012107399911552916,
+          "new": 0.004065194544384544,
+          "delta": -0.008042205367168372
+        },
+        "CARD.BACKFLIP": {
+          "n": 71,
+          "old": 0.747426767326468,
+          "new": 0.7059443049665384,
+          "delta": -0.041482462359929584
+        },
+        "CARD.BACKSTAB": {
+          "n": 28,
+          "old": 0.20198671166574286,
+          "new": 0.19220510046556583,
+          "delta": -0.009781611200177037
+        },
+        "CARD.BLADE_DANCE": {
+          "n": 56,
+          "old": 0.01744762146947636,
+          "new": 0.002409463504464032,
+          "delta": -0.015038157965012329
+        },
+        "CARD.BOUNCING_FLASK": {
+          "n": 22,
+          "old": 0.39829821844785673,
+          "new": 0.4033048508909207,
+          "delta": 0.005006632443063985
+        },
+        "CARD.CALCULATED_GAMBLE": {
+          "n": 22,
+          "old": 0.46622252549047954,
+          "new": 0.3114979257230992,
+          "delta": -0.15472459976738034
+        },
+        "CARD.CLOAK_AND_DAGGER": {
+          "n": 71,
+          "old": 0.09005413095581015,
+          "new": 0.05528975748914574,
+          "delta": -0.03476437346666441
+        },
+        "CARD.DAGGER_SPRAY": {
+          "n": 66,
+          "old": 0.018156284675156,
+          "new": 0.009928388237525078,
+          "delta": -0.008227896437630921
+        },
+        "CARD.DAGGER_THROW": {
+          "n": 60,
+          "old": 0.005692073995790845,
+          "new": 0.0012894562893794607,
+          "delta": -0.004402617706411384
+        },
+        "CARD.DEADLY_POISON": {
+          "n": 68,
+          "old": 0.3704640023665419,
+          "new": 0.36894935166239606,
+          "delta": -0.001514650704145859
+        },
+        "CARD.DEFLECT": {
+          "n": 61,
+          "old": 0.6983465174247788,
+          "new": 0.6534582307448131,
+          "delta": -0.044888286679965694
+        },
+        "CARD.DODGE_AND_ROLL": {
+          "n": 68,
+          "old": 0.6617878429922371,
+          "new": 0.5424589741563303,
+          "delta": -0.11932886883590688
+        },
+        "CARD.ECHOING_SLASH": {
+          "n": 25,
+          "old": 0.1410916741510396,
+          "new": 0.027376521627749274,
+          "delta": -0.11371515252329033
+        },
+        "CARD.EXPOSE": {
+          "n": 22,
+          "old": 0.17754138315442858,
+          "new": 0.1020875111832403,
+          "delta": -0.07545387197118827
+        },
+        "CARD.FINISHER": {
+          "n": 34,
+          "old": 0.008559837944619704,
+          "new": 0.0006243968306829676,
+          "delta": -0.007935441113936736
+        },
+        "CARD.FLECHETTES": {
+          "n": 25,
+          "old": 0.009279067002934946,
+          "new": 0.0017528976681915637,
+          "delta": -0.007526169334743382
+        },
+        "CARD.FLICK_FLACK": {
+          "n": 68,
+          "old": 0.0012384242173531879,
+          "new": 0.0007047629944472829,
+          "delta": -0.0005336612229059049
+        },
+        "CARD.FOOTWORK": {
+          "n": 41,
+          "old": 0.9265518553405019,
+          "new": 0.9266463731228256,
+          "delta": 9.451778232372199e-05
+        },
+        "CARD.HAZE": {
+          "n": 24,
+          "old": 0.7293978202570898,
+          "new": 0.6839629971162037,
+          "delta": -0.045434823140886094
+        },
+        "CARD.HIDDEN_DAGGERS": {
+          "n": 22,
+          "old": 0.02410064768267135,
+          "new": 0.0100350998886549,
+          "delta": -0.01406554779401645
+        },
+        "CARD.LEADING_STRIKE": {
+          "n": 55,
+          "old": 0.00010582465611163388,
+          "new": 0.00010514481957355958,
+          "delta": -6.798365380742967e-07
+        },
+        "CARD.NOXIOUS_FUMES": {
+          "n": 30,
+          "old": 0.8550013970445555,
+          "new": 0.8448088187968106,
+          "delta": -0.010192578247744888
+        },
+        "CARD.PHANTOM_BLADES": {
+          "n": 25,
+          "old": 0.00887267511300157,
+          "new": 0.0010851811263720963,
+          "delta": -0.007787493986629474
+        },
+        "CARD.PIERCING_WAIL": {
+          "n": 63,
+          "old": 0.2064768965362824,
+          "new": 0.035269380935646036,
+          "delta": -0.17120751560063635
+        },
+        "CARD.PINPOINT": {
+          "n": 28,
+          "old": 0.0004535628193331557,
+          "new": 0.00020996475498710008,
+          "delta": -0.00024359806434605562
+        },
+        "CARD.POISONED_STAB": {
+          "n": 69,
+          "old": 0.19631399662724697,
+          "new": 0.22303411883357718,
+          "delta": 0.026720122206330216
+        },
+        "CARD.PRECISE_CUT": {
+          "n": 29,
+          "old": 0.16182609225553587,
+          "new": 0.08249123183489497,
+          "delta": -0.0793348604206409
+        },
+        "CARD.PREDATOR": {
+          "n": 61,
+          "old": 0.008795942325604607,
+          "new": 0.002613091516561195,
+          "delta": -0.006182850809043412
+        },
+        "CARD.PREPARED": {
+          "n": 53,
+          "old": 0.008455336693257893,
+          "new": 0.004321467886656249,
+          "delta": -0.004133868806601644
+        },
+        "CARD.RICOCHET": {
+          "n": 57,
+          "old": 0.00010596679924057452,
+          "new": 7.066893960689494e-05,
+          "delta": -3.529785963367957e-05
+        },
+        "CARD.SKEWER": {
+          "n": 20,
+          "old": 0.0030855236062111843,
+          "new": 0.00021358176540339178,
+          "delta": -0.0028719418408077926
+        },
+        "CARD.SLICE": {
+          "n": 51,
+          "old": 0.05555987612784339,
+          "new": 0.007952498412709985,
+          "delta": -0.0476073777151334
+        },
+        "CARD.SNAKEBITE": {
+          "n": 65,
+          "old": 0.49805717326145516,
+          "new": 0.4867443921533023,
+          "delta": -0.01131278110815287
+        },
+        "CARD.SPEEDSTER": {
+          "n": 23,
+          "old": 0.0004989043646105988,
+          "new": 0.0001354670690513066,
+          "delta": -0.0003634372955592922
+        },
+        "CARD.STRANGLE": {
+          "n": 25,
+          "old": 0.014232500989203289,
+          "new": 0.009149974998564956,
+          "delta": -0.005082525990638333
+        },
+        "CARD.SUCKER_PUNCH": {
+          "n": 72,
+          "old": 0.08260361293046463,
+          "new": 0.028176251401045863,
+          "delta": -0.054427361529418766
+        },
+        "CARD.UNTOUCHABLE": {
+          "n": 57,
+          "old": 0.03767217871456705,
+          "new": 0.0022261681401706903,
+          "delta": -0.035446010574396364
+        },
+        "CARD.UP_MY_SLEEVE": {
+          "n": 28,
+          "old": 0.00018441360976135458,
+          "new": 0.00012630016665174788,
+          "delta": -5.8113443109606696e-05
+        }
+      }
+    },
+    "raw-20096-20352": {
+      "skip": {
+        "n": 774,
+        "old": 0.35637266940638074,
+        "new": 0.33834301674717027,
+        "delta": -0.01802965265921047
+      },
+      "seeds": 176,
+      "top_changes": 55,
+      "deduplicated_skip": {
+        "n": 769,
+        "old": 0.356372848264205,
+        "new": 0.33912636781230077,
+        "delta": -0.017246480451904245
+      },
+      "skip_by_act": {
+        "1": {
+          "n": 261,
+          "old": 0.28689462698612195,
+          "new": 0.23003741523932136,
+          "delta": -0.056857211746800584
+        },
+        "2": {
+          "n": 261,
+          "old": 0.3783390905443584,
+          "new": 0.35934939952428036,
+          "delta": -0.018989691020078026
+        },
+        "3": {
+          "n": 252,
+          "old": 0.40558113430588616,
+          "new": 0.42876006471829264,
+          "delta": 0.023178930412406484
+        }
+      },
+      "skip_seed_bootstrap95": [
+        -0.02776601163122082,
+        -0.008611163553469388
+      ],
+      "cards": {
+        "CARD.ACCELERANT": {
+          "n": 20,
+          "old": 0.7053558998777193,
+          "new": 0.664641915023586,
+          "delta": -0.040713984854133245
+        },
+        "CARD.ACCURACY": {
+          "n": 35,
+          "old": 0.0005621818451914261,
+          "new": 0.0013714997976661462,
+          "delta": 0.0008093179524747201
+        },
+        "CARD.ACROBATICS": {
+          "n": 26,
+          "old": 0.0021899860692457976,
+          "new": 0.0038209442633845682,
+          "delta": 0.0016309581941387707
+        },
+        "CARD.ANTICIPATE": {
+          "n": 46,
+          "old": 0.001754786524762222,
+          "new": 0.005433255518759445,
+          "delta": 0.003678468993997223
+        },
+        "CARD.BACKFLIP": {
+          "n": 71,
+          "old": 0.7428075562612108,
+          "new": 0.7098025543952564,
+          "delta": -0.03300500186595434
+        },
+        "CARD.BACKSTAB": {
+          "n": 28,
+          "old": 0.18691144708610702,
+          "new": 0.21327259492856915,
+          "delta": 0.02636114784246213
+        },
+        "CARD.BLADE_DANCE": {
+          "n": 56,
+          "old": 0.0032725443636709055,
+          "new": 0.01273859711720647,
+          "delta": 0.009466052753535563
+        },
+        "CARD.BOUNCING_FLASK": {
+          "n": 22,
+          "old": 0.43414737822791416,
+          "new": 0.4575428338772498,
+          "delta": 0.02339545564933565
+        },
+        "CARD.CALCULATED_GAMBLE": {
+          "n": 22,
+          "old": 0.48181101631420487,
+          "new": 0.3677200323175669,
+          "delta": -0.11409098399663797
+        },
+        "CARD.CLOAK_AND_DAGGER": {
+          "n": 71,
+          "old": 0.04839975658667141,
+          "new": 0.08230389712550447,
+          "delta": 0.03390414053883306
+        },
+        "CARD.DAGGER_SPRAY": {
+          "n": 66,
+          "old": 0.0024426678092196786,
+          "new": 0.00829067850956687,
+          "delta": 0.005848010700347192
+        },
+        "CARD.DAGGER_THROW": {
+          "n": 60,
+          "old": 0.0029981221916051183,
+          "new": 0.004161871191728737,
+          "delta": 0.001163749000123619
+        },
+        "CARD.DEADLY_POISON": {
+          "n": 68,
+          "old": 0.41940213100895396,
+          "new": 0.46881117737878203,
+          "delta": 0.04940904636982807
+        },
+        "CARD.DEFLECT": {
+          "n": 61,
+          "old": 0.6829892407843455,
+          "new": 0.6511574249963795,
+          "delta": -0.03183181578796601
+        },
+        "CARD.DODGE_AND_ROLL": {
+          "n": 68,
+          "old": 0.6278610336267024,
+          "new": 0.6044303451214531,
+          "delta": -0.02343068850524932
+        },
+        "CARD.ECHOING_SLASH": {
+          "n": 25,
+          "old": 0.055667313773915664,
+          "new": 0.12774167736514747,
+          "delta": 0.0720743635912318
+        },
+        "CARD.EXPOSE": {
+          "n": 22,
+          "old": 0.1648567458032097,
+          "new": 0.15961860705197137,
+          "delta": -0.005238138751238325
+        },
+        "CARD.FINISHER": {
+          "n": 34,
+          "old": 0.001549125348616896,
+          "new": 0.0017627213922189696,
+          "delta": 0.0002135960436020737
+        },
+        "CARD.FLECHETTES": {
+          "n": 25,
+          "old": 0.004408073895391018,
+          "new": 0.004177861834396779,
+          "delta": -0.00023021206099423878
+        },
+        "CARD.FLICK_FLACK": {
+          "n": 68,
+          "old": 0.0005879532692772859,
+          "new": 0.0027570389164242332,
+          "delta": 0.0021690856471469474
+        },
+        "CARD.FOOTWORK": {
+          "n": 41,
+          "old": 0.9258962956870758,
+          "new": 0.9268497206343742,
+          "delta": 0.0009534249472984424
+        },
+        "CARD.HAZE": {
+          "n": 24,
+          "old": 0.7661463903644916,
+          "new": 0.7715276092171756,
+          "delta": 0.005381218852683944
+        },
+        "CARD.HIDDEN_DAGGERS": {
+          "n": 22,
+          "old": 0.008744919769117903,
+          "new": 0.02940821415190562,
+          "delta": 0.020663294382787717
+        },
+        "CARD.LEADING_STRIKE": {
+          "n": 55,
+          "old": 2.633402861939539e-05,
+          "new": 0.00019202325440607923,
+          "delta": 0.00016568922578668384
+        },
+        "CARD.NOXIOUS_FUMES": {
+          "n": 30,
+          "old": 0.8658641858469948,
+          "new": 0.8558081519248707,
+          "delta": -0.010056033922124064
+        },
+        "CARD.PHANTOM_BLADES": {
+          "n": 25,
+          "old": 0.005502607965459489,
+          "new": 0.004053219547311515,
+          "delta": -0.001449388418147974
+        },
+        "CARD.PIERCING_WAIL": {
+          "n": 63,
+          "old": 0.1297622432851365,
+          "new": 0.09185340742358451,
+          "delta": -0.037908835861551984
+        },
+        "CARD.PINPOINT": {
+          "n": 28,
+          "old": 0.0002657079548425604,
+          "new": 0.0008773886079197797,
+          "delta": 0.0006116806530772193
+        },
+        "CARD.POISONED_STAB": {
+          "n": 69,
+          "old": 0.21665583371427063,
+          "new": 0.2570723836191331,
+          "delta": 0.04041654990486246
+        },
+        "CARD.PRECISE_CUT": {
+          "n": 29,
+          "old": 0.11362402933027964,
+          "new": 0.14111669746650832,
+          "delta": 0.02749266813622868
+        },
+        "CARD.PREDATOR": {
+          "n": 61,
+          "old": 0.01901023925485767,
+          "new": 0.014317533905860522,
+          "delta": -0.004692705348997149
+        },
+        "CARD.PREPARED": {
+          "n": 53,
+          "old": 0.004913993032140349,
+          "new": 0.006318851933670219,
+          "delta": 0.00140485890152987
+        },
+        "CARD.RICOCHET": {
+          "n": 57,
+          "old": 4.62719136995713e-05,
+          "new": 0.00026260983444596585,
+          "delta": 0.00021633792074639453
+        },
+        "CARD.SKEWER": {
+          "n": 20,
+          "old": 0.00043575111011038105,
+          "new": 0.0006336580737262384,
+          "delta": 0.00019790696361585733
+        },
+        "CARD.SLICE": {
+          "n": 51,
+          "old": 0.01716375011556889,
+          "new": 0.04494692342352583,
+          "delta": 0.027783173307956942
+        },
+        "CARD.SNAKEBITE": {
+          "n": 65,
+          "old": 0.5459665074300953,
+          "new": 0.620008329912191,
+          "delta": 0.07404182248209568
+        },
+        "CARD.SPEEDSTER": {
+          "n": 23,
+          "old": 6.228368736523202e-05,
+          "new": 0.0015643994167875523,
+          "delta": 0.0015021157294223203
+        },
+        "CARD.STRANGLE": {
+          "n": 25,
+          "old": 0.005003358545793835,
+          "new": 0.019193964171973964,
+          "delta": 0.014190605626180129
+        },
+        "CARD.SUCKER_PUNCH": {
+          "n": 72,
+          "old": 0.03736200772377462,
+          "new": 0.06667072869375652,
+          "delta": 0.029308720969981904
+        },
+        "CARD.UNTOUCHABLE": {
+          "n": 57,
+          "old": 0.009945908672354647,
+          "new": 0.010072688322149458,
+          "delta": 0.00012677964979481045
+        },
+        "CARD.UP_MY_SLEEVE": {
+          "n": 28,
+          "old": 1.005123957106792e-05,
+          "new": 0.0002614979741019857,
+          "delta": 0.0002514467345309178
+        }
+      }
+    },
+    "raw-20224-20480": {
+      "skip": {
+        "n": 774,
+        "old": 0.30512471661064333,
+        "new": 0.39686604791793856,
+        "delta": 0.09174133130729523
+      },
+      "seeds": 176,
+      "top_changes": 98,
+      "deduplicated_skip": {
+        "n": 769,
+        "old": 0.30601629204984293,
+        "new": 0.3972924732345363,
+        "delta": 0.09127618118469338
+      },
+      "skip_by_act": {
+        "1": {
+          "n": 261,
+          "old": 0.2045005490105541,
+          "new": 0.29964185168785845,
+          "delta": 0.09514130267730436
+        },
+        "2": {
+          "n": 261,
+          "old": 0.32938669174333673,
+          "new": 0.416830543476918,
+          "delta": 0.08744385173358127
+        },
+        "3": {
+          "n": 252,
+          "old": 0.38421413023758905,
+          "new": 0.476885023613007,
+          "delta": 0.09267089337541795
+        }
+      },
+      "skip_seed_bootstrap95": [
+        0.07967904460265963,
+        0.1043986489658115
+      ],
+      "cards": {
+        "CARD.ACCELERANT": {
+          "n": 20,
+          "old": 0.6680774703580716,
+          "new": 0.6271541291869007,
+          "delta": -0.04092334117117091
+        },
+        "CARD.ACCURACY": {
+          "n": 35,
+          "old": 0.0009699270638088233,
+          "new": 0.0009381069585672811,
+          "delta": -3.1820105241542264e-05
+        },
+        "CARD.ACROBATICS": {
+          "n": 26,
+          "old": 0.0013890156487018587,
+          "new": 0.0012451114993260052,
+          "delta": -0.00014390414937585352
+        },
+        "CARD.ANTICIPATE": {
+          "n": 46,
+          "old": 0.003978366238183713,
+          "new": 0.0043435841104312025,
+          "delta": 0.00036521787224748966
+        },
+        "CARD.BACKFLIP": {
+          "n": 71,
+          "old": 0.7000874528425172,
+          "new": 0.75744713003626,
+          "delta": 0.0573596771937428
+        },
+        "CARD.BACKSTAB": {
+          "n": 28,
+          "old": 0.25764578594352405,
+          "new": 0.22378843858802525,
+          "delta": -0.03385734735549881
+        },
+        "CARD.BLADE_DANCE": {
+          "n": 56,
+          "old": 0.017530560969503367,
+          "new": 0.0028902044842233077,
+          "delta": -0.01464035648528006
+        },
+        "CARD.BOUNCING_FLASK": {
+          "n": 22,
+          "old": 0.4724403037907884,
+          "new": 0.35362515087211316,
+          "delta": -0.11881515291867523
+        },
+        "CARD.CALCULATED_GAMBLE": {
+          "n": 22,
+          "old": 0.44654930958351813,
+          "new": 0.3359035328959709,
+          "delta": -0.11064577668754721
+        },
+        "CARD.CLOAK_AND_DAGGER": {
+          "n": 71,
+          "old": 0.09326799062624946,
+          "new": 0.06833271238876254,
+          "delta": -0.024935278237486924
+        },
+        "CARD.DAGGER_SPRAY": {
+          "n": 66,
+          "old": 0.008208289154269527,
+          "new": 0.008717252442209349,
+          "delta": 0.0005089632879398225
+        },
+        "CARD.DAGGER_THROW": {
+          "n": 60,
+          "old": 0.01312660760617457,
+          "new": 0.0025915397830585237,
+          "delta": -0.010535067823116046
+        },
+        "CARD.DEADLY_POISON": {
+          "n": 68,
+          "old": 0.5022348589268142,
+          "new": 0.389651707250978,
+          "delta": -0.11258315167583621
+        },
+        "CARD.DEFLECT": {
+          "n": 61,
+          "old": 0.6267969568862366,
+          "new": 0.6567196768164965,
+          "delta": 0.029922719930259856
+        },
+        "CARD.DODGE_AND_ROLL": {
+          "n": 68,
+          "old": 0.592330762244987,
+          "new": 0.5605328354789054,
+          "delta": -0.03179792676608162
+        },
+        "CARD.ECHOING_SLASH": {
+          "n": 25,
+          "old": 0.1980180215082379,
+          "new": 0.05825424940785435,
+          "delta": -0.13976377210038357
+        },
+        "CARD.EXPOSE": {
+          "n": 22,
+          "old": 0.216189628527309,
+          "new": 0.1222340103261577,
+          "delta": -0.0939556182011513
+        },
+        "CARD.FINISHER": {
+          "n": 34,
+          "old": 0.0019799079898257152,
+          "new": 0.0014253752265818427,
+          "delta": -0.0005545327632438726
+        },
+        "CARD.FLECHETTES": {
+          "n": 25,
+          "old": 0.0017612453317334717,
+          "new": 0.003260369808079772,
+          "delta": 0.0014991244763463002
+        },
+        "CARD.FLICK_FLACK": {
+          "n": 68,
+          "old": 0.0038689840518049677,
+          "new": 0.0008242551112676036,
+          "delta": -0.003044728940537364
+        },
+        "CARD.FOOTWORK": {
+          "n": 41,
+          "old": 0.9209879431790798,
+          "new": 0.9286651064800592,
+          "delta": 0.007677163300979339
+        },
+        "CARD.HAZE": {
+          "n": 24,
+          "old": 0.8498879726171675,
+          "new": 0.6873939176915143,
+          "delta": -0.16249405492565328
+        },
+        "CARD.HIDDEN_DAGGERS": {
+          "n": 22,
+          "old": 0.047194846564966884,
+          "new": 0.010754848387823507,
+          "delta": -0.03643999817714338
+        },
+        "CARD.LEADING_STRIKE": {
+          "n": 55,
+          "old": 0.0006711560182555538,
+          "new": 8.786127741777681e-05,
+          "delta": -0.0005832947408377769
+        },
+        "CARD.NOXIOUS_FUMES": {
+          "n": 30,
+          "old": 0.8720165734766453,
+          "new": 0.8461222756476082,
+          "delta": -0.025894297829037072
+        },
+        "CARD.PHANTOM_BLADES": {
+          "n": 25,
+          "old": 0.00908327375985675,
+          "new": 0.0028060680300303537,
+          "delta": -0.0062772057298263965
+        },
+        "CARD.PIERCING_WAIL": {
+          "n": 63,
+          "old": 0.13042118838677919,
+          "new": 0.05865943092213066,
+          "delta": -0.07176175746464852
+        },
+        "CARD.PINPOINT": {
+          "n": 28,
+          "old": 0.0012773932190169113,
+          "new": 0.0002778266160412291,
+          "delta": -0.0009995666029756823
+        },
+        "CARD.POISONED_STAB": {
+          "n": 69,
+          "old": 0.357033043239683,
+          "new": 0.2080828629961983,
+          "delta": -0.1489501802434847
+        },
+        "CARD.PRECISE_CUT": {
+          "n": 29,
+          "old": 0.19881846575822823,
+          "new": 0.09863610814128425,
+          "delta": -0.10018235761694398
+        },
+        "CARD.PREDATOR": {
+          "n": 61,
+          "old": 0.019814164889304042,
+          "new": 0.0055998076443006,
+          "delta": -0.014214357245003442
+        },
+        "CARD.PREPARED": {
+          "n": 53,
+          "old": 0.0029238152688044476,
+          "new": 0.00461228165554276,
+          "delta": 0.0016884663867383124
+        },
+        "CARD.RICOCHET": {
+          "n": 57,
+          "old": 0.00036840391253997295,
+          "new": 0.00010501000592443587,
+          "delta": -0.0002633939066155371
+        },
+        "CARD.SKEWER": {
+          "n": 20,
+          "old": 0.0030063055630926983,
+          "new": 0.0011951902703438994,
+          "delta": -0.0018111152927487988
+        },
+        "CARD.SLICE": {
+          "n": 51,
+          "old": 0.08287593938544219,
+          "new": 0.017459938387062095,
+          "delta": -0.06541600099838009
+        },
+        "CARD.SNAKEBITE": {
+          "n": 65,
+          "old": 0.6418416777022136,
+          "new": 0.47465662257733054,
+          "delta": -0.16718505512488302
+        },
+        "CARD.SPEEDSTER": {
+          "n": 23,
+          "old": 0.00018847330696632317,
+          "new": 0.000609786420750577,
+          "delta": 0.00042131311378425387
+        },
+        "CARD.STRANGLE": {
+          "n": 25,
+          "old": 0.01977299344778846,
+          "new": 0.013256545925354891,
+          "delta": -0.00651644752243357
+        },
+        "CARD.SUCKER_PUNCH": {
+          "n": 72,
+          "old": 0.09443569688688574,
+          "new": 0.053598426601695656,
+          "delta": -0.04083727028519009
+        },
+        "CARD.UNTOUCHABLE": {
+          "n": 57,
+          "old": 0.009796318213491464,
+          "new": 0.005099432301647596,
+          "delta": -0.004696885911843868
+        },
+        "CARD.UP_MY_SLEEVE": {
+          "n": 28,
+          "old": 5.9761274834112004e-05,
+          "new": 8.039246079293159e-05,
+          "delta": 2.0631185958819584e-05
+        }
+      }
+    }
+  }
+}
