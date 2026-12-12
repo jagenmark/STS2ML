@@ -69,6 +69,14 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     tagged = dict(complete, pimc_map_odds=1)
     (map_odds / "runtime.json").write_text(json.dumps(tagged))
     assert preferred_runtime(tmp_path, compact, exact, wake, map_odds) == map_odds
+    settled = tmp_path / "settled"
+    settled.mkdir()
+    synchronized = dict(tagged, throughput_v4=1, action_listener_buffers=1, settled_combat=1)
+    (settled / "runtime.json").write_text(json.dumps(synchronized))
+    assert preferred_runtime(tmp_path, compact, exact, wake, map_odds, settled) == settled
+    for missing in synchronized:
+        (settled / "runtime.json").write_text(json.dumps({k: v for k, v in synchronized.items() if k != missing}))
+        assert preferred_runtime(tmp_path, compact, exact, wake, map_odds, settled) == map_odds
     for missing in tagged:
         (map_odds / "runtime.json").write_text(json.dumps({k: v for k, v in tagged.items() if k != missing}))
         assert preferred_runtime(tmp_path, compact, exact, wake, map_odds) == wake

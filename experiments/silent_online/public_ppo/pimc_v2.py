@@ -32,28 +32,34 @@ COMPACT_RUNTIME = ARTIFACTS / "pimc-restore-fast"
 EXACT_RUNTIME = ARTIFACTS / "pimc-restore-fast3"
 WAKE_RUNTIME = ARTIFACTS / "pimc-restore-fast5"
 MAP_RUNTIME = ARTIFACTS / "pimc-restore-fast5-map"
+SETTLED_RUNTIME = ARTIFACTS / "pimc-restore-fast7"
 
 
-def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=None):
+def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=None, settled=None):
     """Choose the newest explicitly tagged host. --runtime still pins a build."""
-    for path in (map_odds, wake, exact, compact, candidate):
+    required = []
+    levels = []
+    for path, additions in (
+        (candidate, ("pimc_v2", "pimc_prefix")),
+        (compact, ("pimc_compact",)),
+        (exact, ("pimc_exact_restore",)),
+        (wake, ("turn_wake", "pimc_save_copy")),
+        (map_odds, ("pimc_map_odds",)),
+        (settled, ("throughput_v4", "action_listener_buffers", "settled_combat")),
+    ):
+        required.extend(additions)
+        levels.append((path, tuple(required)))
+    for path, required in reversed(levels):
         if path is None or not (path / "runtime.json").is_file():
             continue
         flags = json.loads((path / "runtime.json").read_text(encoding="utf-8-sig"))
-        if path == map_odds and flags.get("pimc_map_odds") != 1:
-            continue
-        if path in (map_odds, wake) and (flags.get("turn_wake") != 1 or flags.get("pimc_save_copy") != 1):
-            continue
-        if path in (map_odds, wake, exact) and flags.get("pimc_exact_restore") != 1:
-            continue
-        if path in (map_odds, wake, exact, compact) and flags.get("pimc_compact") != 1:
-            continue
-        if flags.get("pimc_v2") == 1 and flags.get("pimc_prefix") == 1:
+        if all(flags.get(name) == 1 for name in required):
             return path
     return BASE_RUNTIME
 
 
-RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME, WAKE_RUNTIME, MAP_RUNTIME)
+RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME, WAKE_RUNTIME, MAP_RUNTIME,
+                            SETTLED_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
