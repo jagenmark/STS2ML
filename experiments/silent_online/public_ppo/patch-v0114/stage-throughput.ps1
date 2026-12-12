@@ -15,6 +15,7 @@ param(
     [switch]$RestoreMapOdds,
     [switch]$ReuseListenerBuffers,
     [switch]$ReusePublicCards,
+    [switch]$SegmentPaths,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
@@ -23,10 +24,7 @@ $pimc = $Mode -eq 'Pimc'
 if ($SettleMapEntry) { $FirstTurnSetup = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
 if ($ThroughputV5) { $ThroughputV4 = $true }
-if ($ReusePublicCards) {
-    if (!$pimc) { throw 'ReusePublicCards requires the PIMC host' }
-    $ThroughputV4 = $true
-}
+if ($ReusePublicCards) { $ThroughputV4 = $true }
 if ($ThroughputV4) {
     $ReuseListenerBuffers = $true
     if ($pimc) {
@@ -36,7 +34,7 @@ if ($ThroughputV4) {
 }
 if ($ReuseListenerBuffers) { $TurnWake = $true }
 if ($TurnWake) { $ThroughputV3 = $true }
-if ($ThroughputV3) { $ThroughputV2 = $true }
+if ($ThroughputV3 -or $SegmentPaths) { $ThroughputV2 = $true }
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
 if ($RestoreMapOdds -and !$pimc) { throw 'RestoreMapOdds requires the PIMC host' }
 if ($SeedTrial -and $pimc) { throw 'SeedTrial is already included in PIMC v2' }
@@ -120,8 +118,14 @@ if ($ThroughputV5) {
     $manifest['throughput_v5'] = 1
 }
 if ($ReusePublicCards) {
-    $patches += 'headless-pimc-public-cards.patch'
-    $manifest['pimc_public_cards'] = 1
+    $patches += 'headless-public-card-cache.patch'
+    if ($pimc) {
+        $patches += 'headless-pimc-card-cache.patch'
+        $manifest['pimc_public_cards'] = 1
+    } else {
+        $patches += 'headless-training-card-cache.patch'
+        $manifest['training_public_cards'] = 1
+    }
 }
 if ($FirstTurnSetup) {
     $patches += 'headless-first-turn-setup.patch'
@@ -130,6 +134,10 @@ if ($FirstTurnSetup) {
 if ($SettleMapEntry) {
     $patches += 'headless-settle-map-entry.patch'
     $manifest['settled_map_entry'] = 1
+}
+if ($SegmentPaths) {
+    $patches += 'headless-segment-paths.patch'
+    $manifest['segment_paths'] = 1
 }
 if ($SeedTrial) {
     $patches += 'headless-training-trial.patch'

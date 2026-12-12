@@ -1,0 +1,41 @@
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -25,6 +25,7 @@
+     internal MegaCrit.Sts2.Core.Saves.SerializableRun? Template { get; set; }
+     internal bool? ResumeNeow { get; set; }
+     internal bool HasPrefix { get; set; }
++    internal RunSimulator.RootCardCache PublicCards { get; } = new();
+     // A checkpoint is deserialized anew for each supplied root definition.
+     // These are sorted public candidate IDs, never the saved or sampled bags.
+     internal (ModelId[][] Personal, ModelId[][] Shared)? BagCandidates { get; set; }
+@@ -145,7 +146,7 @@
+         PimcLoadRelicBag(_runState.SharedRelicGrabBag, candidates.Shared, PimcSharedBagRarities, bagRng);
+     }
+ 
+-    private string PimcCardVariant(CardModel card) => JsonSerializer.Serialize(PublicPile(new[] { card })[0]);
++    private string PimcCardVariant(CardModel card) => CanonicalPublicCard(PublicPile(new[] { card })[0]);
+ 
+     private static void PimcShuffle<T>(IList<T> items, Rng rng)
+     {
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -607,6 +607,7 @@
+         try
+         {
+             _loc.Lang = lang;
++            _rootCards = checkpoint?.PublicCards;
+             Log($"Save loaded: seed={save.SerializableRng?.Seed}, act={save.CurrentActIndex}, ascension={save.Ascension}");
+ 
+             // Progress writes can still use the mock store with run autosaves
+--- a/src/Sts2Headless/PublicCardCache.cs
++++ b/src/Sts2Headless/PublicCardCache.cs
+@@ -7,6 +7,9 @@
+ 
+ public partial class RunSimulator
+ {
++    // One PIMC checkpoint only. Never retain a CardModel or sample-specific
++    // identity. Both modes read all live values in the original order.
++    private RootCardCache? _rootCards;
+     private static string CanonicalPublicCard(Dictionary<string,object?> card) =>
+         card is CachedCard frozen ? frozen.Canonical : JsonSerializer.Serialize(card);
+ 

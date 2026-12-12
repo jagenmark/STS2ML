@@ -1,0 +1,14 @@
+--- a/src/Sts2Headless/PublicCardCache.cs
++++ b/src/Sts2Headless/PublicCardCache.cs
+@@ -7,6 +7,11 @@
+ 
+ public partial class RunSimulator
+ {
++    // One private training simulator only. Re-read all visible values
++    // at each export. Never retain game objects or hidden pile order.
++    private readonly RootCardCache? _rootCards =
++        Environment.GetEnvironmentVariable("STS2_TRAINING") == "1" &&
++        Environment.GetEnvironmentVariable("STS2_FULL_JSON") != "1" ? new() : null;
+     private static string CanonicalPublicCard(Dictionary<string,object?> card) =>
+         card is CachedCard frozen ? frozen.Canonical : JsonSerializer.Serialize(card);
+ 

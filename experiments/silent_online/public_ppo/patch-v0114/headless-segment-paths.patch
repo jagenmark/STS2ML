@@ -1,0 +1,102 @@
+--- a/src/Sts2Headless/SegmentOptimization.cs
++++ b/src/Sts2Headless/SegmentOptimization.cs
+@@ -21,46 +21,79 @@
+ 
+     private static bool FindMatches(MapPoint __0, ref List<List<MapPoint[]>> __result)
+     {
+-        // v0.114: the canonical key comprises both endpoints (only the row for
+-        // a row-zero start) and the entire sequence of point types. Preserve
+-        // traversal and comparison order; defer text sorting to matching groups.
+-        var groups = new Dictionary<(MapCoord, MapCoord, UInt128), List<MapPoint[]>>();
+-        foreach (var path in MapPathPruning.FindAllPaths(__0))
++        // FindAllPaths visits boss-ending paths depth first in Children order.
++        // Reuse a single path buffer. A path is copied at most once if one
++        // of its segments is the first in a group. Only a group that really
++        // matches needs separate arrays and a result list.
++        var groups = new Dictionary<(MapCoord, MapCoord, UInt128),
++            (MapPoint[] Path, int First, List<MapPoint[]>? Matches)>();
++        var path = new MapPoint[31];
++        bool Visit(MapPoint point, int depth)
+         {
+             // Reserve a leading one nibble for length, so leading zeros survive.
+-            // Out-of-domain inputs use the original method before any mutation.
+-            if (path.Count > 31 || path.Exists(p => (uint)p.PointType > 15)) return true;
+-            for (int first = 0; first + 2 < path.Count; first++)
++            // Unsupported paths fall back before mutating any map state.
++            if (depth == path.Length || (uint)point.PointType > 15) return false;
++            path[depth] = point;
++            if (point.PointType != MapPointType.Boss)
++            {
++                foreach (var child in point.Children)
++                    if (!Visit(child, depth + 1)) return false;
++                return true;
++            }
++
++            MapPoint[]? frozen = null;
++            for (int first = 0; first + 2 <= depth; first++)
+             {
+                 if (!ValidStart(path[first])) continue;
+                 var start = path[first].coord;
+                 if (start.row == 0) start.col = 0;
+                 UInt128 kinds = 1;
+-                for (int last = first; last < path.Count; last++)
++                for (int last = first; last <= depth; last++)
+                 {
+                     kinds = (kinds << 4) | (uint)path[last].PointType;
+                     if (last < first + 2 || !ValidEnd(path[last])) continue;
+                     var signature = (start, path[last].coord, kinds);
+-                    if (!groups.TryGetValue(signature, out var members))
+-                        groups.Add(signature, members = new List<MapPoint[]>(1));
+-                    else if (Overlaps(members, path, first)) continue;
+-                    var segment = new MapPoint[last - first + 1];
+-                    path.CopyTo(first, segment, 0, segment.Length);
+-                    members.Add(segment);
++                    ref var group = ref System.Runtime.InteropServices.CollectionsMarshal
++                        .GetValueRefOrAddDefault(groups, signature, out var exists);
++                    if (!exists)
++                    {
++                        frozen ??= path[..(depth + 1)];
++                        group = (frozen, first, null);
++                        continue;
++                    }
++                    int length = last - first + 1;
++                    if (group.Matches == null)
++                    {
++                        if (Overlaps(group.Path, group.First, path, first, length)) continue;
++                        group.Matches = new List<MapPoint[]>(2)
++                        {
++                            group.Path[group.First..(group.First + length)]
++                        };
++                    }
++                    else
++                    {
++                        bool reject = false;
++                        foreach (var member in group.Matches)
++                            if (Overlaps(member, 0, path, first, length)) { reject = true; break; }
++                        if (reject) continue;
++                    }
++                    group.Matches.Add(path[first..(last + 1)]);
+                 }
+             }
++            return true;
+         }
+-        __result = groups.Values.Where(g => g.Count > 1)
++
++        if (!Visit(__0, 0)) return true;
++        __result = groups.Values.Where(g => g.Matches != null).Select(g => g.Matches!)
+             .OrderBy(g => Key(g[0]), StringComparer.Ordinal).ToList();
+         return false;
+     }
+ 
+-    private static bool Overlaps(List<MapPoint[]> group, List<MapPoint> path, int first)
++    private static bool Overlaps(MapPoint[] prior, int offset, MapPoint[] path, int first, int length)
+     {
+         // The game tests equal offsets strictly inside the segment.
+-        foreach (var segment in group)
+-            for (int k = 1; k < segment.Length - 1; k++)
+-                if (object.Equals(segment[k], path[first + k])) return true;
++        for (int k = 1; k < length - 1; k++)
++            if (object.Equals(prior[offset + k], path[first + k])) return true;
+         return false;
+     }
+ }

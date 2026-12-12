@@ -32,7 +32,7 @@
              var result = new Dictionary<string, object?>(18)
              {
                  ["id"] = card.Id.ToString(),
-@@ -162,7 +174,7 @@
+@@ -167,7 +179,7 @@
              while (next < end && SamePileRow(rows[start], rows[next])) next++;
              if (next == end) continue;
              for (int i = start; i < end; i++)
@@ -41,7 +41,7 @@
              keys.AsSpan(start, end - start).Sort(rows[start..end], StringComparer.Ordinal);
          }
          return pile;
-@@ -177,6 +189,7 @@
+@@ -175,6 +187,7 @@
  
      private static bool SamePileRow(Dictionary<string, object?> a, Dictionary<string, object?> b)
      {
@@ -49,68 +49,9 @@
          if (a.Count != b.Count) return false;
          var other = b.GetEnumerator();
          foreach (var (name, value) in a)
---- a/src/Sts2Headless/PimcSupport.cs
-+++ b/src/Sts2Headless/PimcSupport.cs
-@@ -25,6 +25,7 @@
-     internal MegaCrit.Sts2.Core.Saves.SerializableRun? Template { get; set; }
-     internal bool? ResumeNeow { get; set; }
-     internal bool HasPrefix { get; set; }
-+    internal RunSimulator.RootCardCache PublicCards { get; } = new();
-     // A checkpoint is deserialized anew for each supplied root definition.
-     // These are sorted public candidate IDs, never the saved or sampled bags.
-     internal (ModelId[][] Personal, ModelId[][] Shared)? BagCandidates { get; set; }
-@@ -145,7 +146,7 @@
-         PimcLoadRelicBag(_runState.SharedRelicGrabBag, candidates.Shared, PimcSharedBagRarities, bagRng);
-     }
- 
--    private string PimcCardVariant(CardModel card) => JsonSerializer.Serialize(PublicPile(new[] { card })[0]);
-+    private string PimcCardVariant(CardModel card) => CanonicalPublicCard(PublicPile(new[] { card })[0]);
- 
-     private static void PimcShuffle<T>(IList<T> items, Rng rng)
-     {
---- a/src/Sts2Headless/RunSimulator.cs
-+++ b/src/Sts2Headless/RunSimulator.cs
-@@ -607,6 +607,7 @@
-         try
-         {
-             _loc.Lang = lang;
-+            _rootCards = checkpoint?.PublicCards;
-             Log($"Save loaded: seed={save.SerializableRng?.Seed}, act={save.CurrentActIndex}, ascension={save.Ascension}");
- 
-             // Progress writes can still use the mock store with run autosaves
-@@ -3234,6 +3235,15 @@
-             ["deck_size"] = player.Deck?.Cards?.Count(c => c != null) ?? 0,
-             ["deck"] = player.Deck?.Cards?.Where(c => c != null).Select(c =>
-             {
-+                if (_rootCards is { } cards && c.Enchantment == null && c.Affliction == null)
-+                {
-+                    var values = cards.DeckValues(c);
-+                    var keywords = c.Keywords is { } kws ? cards.Keywords(kws, false) : null;
-+                    var text = CardLabels(c.Id.Entry);
-+                    var key = PublicRow(c, c.Id, text.Name, c.EnergyCost?.GetResolved() ?? 0,
-+                        c.Type, text.Desc, default, default, c.IsUpgraded, GetUpgradedInfo(c));
-+                    return cards.Get(key, keywords, values, null);
-+                }
-                 var dstats = new Dictionary<string, object?>();
-                 try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = BoxCard((int)dv.BaseValue); } catch { }
-                 var dkws = c.Keywords is { } words ? CardWords(words, false) : null;
---- a/src/Sts2Headless/TrainingJson.cs
-+++ b/src/Sts2Headless/TrainingJson.cs
-@@ -27,6 +27,9 @@
-             case bool flag: writer.WriteBooleanValue(flag); return;
-             case decimal number: writer.WriteNumberValue(number); return;
-             case double real: writer.WriteNumberValue(real); return;
-+            case RunSimulator.CachedCard cached:
-+                writer.WriteRawValue(cached.Json(options), skipInputValidation: true);
-+                return;
-             case Dictionary<string, object?> fields:
-                 writer.WriteStartObject();
-                 foreach (var field in fields)
-diff --git a/src/Sts2Headless/PimcCardCache.cs b/src/Sts2Headless/PimcCardCache.cs
-new file mode 100644
 --- /dev/null
-+++ b/src/Sts2Headless/PimcCardCache.cs
-@@ -0,0 +1,170 @@
++++ b/src/Sts2Headless/PublicCardCache.cs
+@@ -0,0 +1,167 @@
 +using System.Text.Json;
 +using MegaCrit.Sts2.Core.Models;
 +using MegaCrit.Sts2.Core.Entities.Cards;
@@ -120,9 +61,6 @@ new file mode 100644
 +
 +public partial class RunSimulator
 +{
-+    // One PIMC checkpoint only. Never retain a CardModel or sample-specific
-+    // identity. Both modes read all live values in the original order.
-+    private RootCardCache? _rootCards;
 +    private static string CanonicalPublicCard(Dictionary<string,object?> card) =>
 +        card is CachedCard frozen ? frozen.Canonical : JsonSerializer.Serialize(card);
 +
@@ -281,3 +219,33 @@ new file mode 100644
 +        }
 +    }
 +}
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -3177,6 +3177,15 @@
+             ["deck_size"] = player.Deck?.Cards?.Count(c => c != null) ?? 0,
+             ["deck"] = player.Deck?.Cards?.Where(c => c != null).Select(c =>
+             {
++                if (_rootCards is { } cards && c.Enchantment == null && c.Affliction == null)
++                {
++                    var values = cards.DeckValues(c);
++                    var keywords = c.Keywords is { } kws ? cards.Keywords(kws, false) : null;
++                    var text = CardLabels(c.Id.Entry);
++                    var key = PublicRow(c, c.Id, text.Name, c.EnergyCost?.GetResolved() ?? 0,
++                        c.Type, text.Desc, default, default, c.IsUpgraded, GetUpgradedInfo(c));
++                    return cards.Get(key, keywords, values, null);
++                }
+                 var dstats = new Dictionary<string, object?>();
+                 try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = BoxCard((int)dv.BaseValue); } catch { }
+                 var dkws = c.Keywords is { } words ? CardWords(words, false) : null;
+--- a/src/Sts2Headless/TrainingJson.cs
++++ b/src/Sts2Headless/TrainingJson.cs
+@@ -27,6 +27,9 @@
+             case bool flag: writer.WriteBooleanValue(flag); return;
+             case decimal number: writer.WriteNumberValue(number); return;
+             case double real: writer.WriteNumberValue(real); return;
++            case RunSimulator.CachedCard cached:
++                writer.WriteRawValue(cached.Json(options), skipInputValidation: true);
++                return;
+             case Dictionary<string, object?> fields:
+                 writer.WriteStartObject();
+                 foreach (var field in fields)
