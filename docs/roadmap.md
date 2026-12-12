@@ -24,7 +24,7 @@
 
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
-**Test longer macro credit offline.** The [REG-03 fixture](credit_trial.md) reproduced the control. The archived comparison uses one CPU thread and a fixed macro lambda of 0.99. Keep delayed outcomes separate from original policy decisions and require independent evidence before adoption.
+**Keep the existing macro trace.** [REG-03](credit_trial.md) closed after both reserved panels missed the error and variance criteria for lambda 0.99. Skip the optimizer and strength trials. Reopen for a candidate that limits variance on new game seeds.
 
 **Verify campfire replay before estimating preferences.** [RL-05](counterfactual.md) passed synthetic checks. Schedule the two-seed engine check separately. Confirm the selected upgrade and unchanged source replay before a held-out comparison. Keep all branches outside PPO.
 

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Closed [REG-03](credit_trial.md) after four archived panels. Both reserved error intervals included zero and raw advantage variance exceeded the limit in both directions. Keep the existing trace. No training trial.
+
 2026-12-12 - Defined the [RL-01 restore decision](combat_practice.md#restore-decision) for the private fixture and both saved v21618 boss positions. The volume pair still requires separate approval.
 
 2026-12-12 - Fixed the [ARCH-09 offer protocol](schema14_deck.md#independent-offer-protocol) before scoring the paused policy. Keep historical branch outcomes separate until the original inputs are verified.

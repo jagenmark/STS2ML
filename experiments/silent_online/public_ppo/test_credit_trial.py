@@ -1,10 +1,12 @@
-"""REG-03 tests on tiny CPU arrays without actor or learner startup."""
+"""REG-03 tests on tiny CPU arrays and public aggregates without actor or learner startup."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 
+import credit_trial_compare as trial
 from credit_trial import calculate, completed_returns
 from credit_trial_compare import compare, example, prepare
 from schema10_credit import split_advantages, standardize
@@ -190,3 +192,140 @@ def test_comparison_counts_unique_decisions_and_noop_is_exact():
     assert report["refresh"]["continuation"]["changed"] > 0
     assert report["trace"]["completed_macro"]["without_direct_label"]["paired"]["seeds"] == 2
     json.dumps(report, allow_nan=False)
+
+
+def test_scored_trace_does_not_read_later_rewards_or_open_followup():
+    d = example()
+    before = compare(d, 4, macro_lambda=.99, outcome_mix=.25)
+    # Different return after the cut. Hold the stored bootstrap prediction fixed.
+    d["reward"][0, 5] += .02
+    d["actual"][0, :6] += .02
+    after = compare(d, 4, macro_lambda=.99, outcome_mix=.25)
+    primary = [r["trace"]["completed_macro"]["without_direct_label"] for r in (before, after)]
+    assert primary[0]["trace_mse"] != primary[1]["trace_mse"]
+    for key in ("rms", "trace_raw_variance", "control_raw_variance", "raw_variance_ratio"):
+        assert primary[0][key] == primary[1][key]
+    d["actual"][0, 6:] += .02
+    assert compare(d, 4, macro_lambda=.99, outcome_mix=.25) == after
+
+
+def test_compare_stops_on_incorrect_delayed_emission(monkeypatch):
+    def wrong_block(*args, **kwargs):
+        result = calculate(*args, **kwargs)
+        if result["delayed"] is not None:
+            result["delayed"]["block"][0] -= 1
+        return result
+
+    monkeypatch.setattr(trial, "calculate", wrong_block)
+    with pytest.raises(AssertionError):
+        compare(example(), 4, macro_lambda=.99, outcome_mix=.25)
+
+
+def test_isolated_block_check_catches_a_cross_cut_trace(monkeypatch):
+    def leaked(d, **kwargs):
+        result = calculate(d, **kwargs)
+        if "macro_lambda" in kwargs:
+            assert {"actual", "current", "direct", "delayed"}.isdisjoint(d)
+            for key in ("adv", "target"):
+                result[key][0, 3] += d["reward"][0, 4]
+        return result
+
+    monkeypatch.setattr(trial, "calculate", leaked)
+    with pytest.raises(AssertionError, match="Arrays are not equal"):
+        compare(example(), 4, macro_lambda=.99, outcome_mix=.25)
+
+
+def sample_panels():
+    panels = {}
+    for v in (*trial.DEVELOPMENT, *trial.RESERVED):
+        d = example()
+        names = {s: f"PPO13_{trial.TRAIN_SEEDS[v]}_TRAIN_{i:07d}" for i, s in enumerate("ABCD")}
+        d["seed"] = np.array([[names[x] for x in lane] for lane in d["seed"]])
+        panels[v] = d
+    return panels
+
+
+@pytest.mark.parametrize("other", [21119, 21292])
+def test_seed_audit_includes_open_tails_and_both_lag_directions(other):
+    panels = sample_panels()
+    audit = trial.audit_seeds(panels)
+    assert audit["distinct"] == 12 and audit["shared"]["21119-21160"] == 4
+    assert sum(audit["shared"].values()) == 4
+    panels[21503]["seed"][0, 6:] = panels[other]["seed"][0, 6:]
+    with pytest.raises(ValueError, match="Reserved"):
+        trial.audit_seeds(panels)
+
+
+@pytest.mark.parametrize("bad", ["PPO13_12345_TRAIN_0000000", "PPO13_21163_TRAIN_0000000"])
+def test_wrong_or_repeated_seed_is_rejected(bad):
+    panels = sample_panels()
+    panels[21292]["seed"][0, 6:] = bad
+    with pytest.raises(ValueError, match="seeds"):
+        trial.audit_seeds(panels)
+
+
+def test_screen_thresholds_and_missing_evidence():
+    primary = dict(paired=dict(bootstrap95=[-.2, -.01]), raw_variance_ratio=1.25)
+    act1 = dict(primary, control_mse=1., trace_mse=1.)
+    groups = dict(without_direct_label=primary, act1_choices=act1)
+    assert trial.screen(groups)["status"] == "pass"
+    primary["paired"]["bootstrap95"][1] = 0.
+    primary["raw_variance_ratio"] += .001
+    act1["trace_mse"] += .001
+    assert trial.screen(groups) == dict(status="fail", checks=dict(error=False, variance=False, act1=False))
+    for missing in (None, dict(primary, raw_variance_ratio=None), dict(primary, paired=dict(bootstrap95=None))):
+        assert trial.screen(dict(groups, without_direct_label=missing))["status"] == "inconclusive"
+    assert trial.screen(dict(groups, act1_choices=None))["status"] == "inconclusive"
+
+
+def test_archive_decides_only_on_both_reserved_panels(monkeypatch, tmp_path):
+    panels = sample_panels()
+    monkeypatch.setattr(trial, "WIDTH", 4)
+    monkeypatch.setattr(trial, "load_capture", lambda path, v: (panels[v], str(v)))
+    result = trial.archive_report(tmp_path)
+    assert list(result["screens"]) == ["21292", "21503"]
+    assert result["decision"] == "keep_control"
+    assert all(r["isolated_blocks"] == 4 for r in result["panels"].values())
+    assert all(r["trace"]["macro_lambda"] == .99 for r in result["panels"].values())
+    json.dumps(result, allow_nan=False)
+    for second, decision in (("fail", "keep_control"), ("inconclusive", "keep_control"),
+                             ("pass", "propose_frozen_optimizer_comparison")):
+        statuses = iter(("pass", second))
+        monkeypatch.setattr(trial, "screen", lambda comparisons: dict(status=next(statuses)))
+        assert trial.archive_report(tmp_path)["decision"] == decision
+
+
+def test_published_screen_matches_reg02_and_aux01_without_private_files():
+    evidence = Path(__file__).resolve().parents[3] / "docs" / "evidence"
+
+    def read(name):
+        return json.loads((evidence / name).read_text(encoding="utf-8"))
+
+    report = read("credit-trial-v21503.json")
+    aux = read("aux-coverage-v21292.json")
+    assert report["decision"] == "keep_control"
+    assert report["seeds"]["shared"]["21119-21160"] == aux["shared_21119_21160"]
+    assert sum(report["seeds"]["shared"].values()) == aux["shared_21119_21160"]
+    for v in (*trial.DEVELOPMENT, *trial.RESERVED):
+        result = report["panels"][str(v)]
+        original = read(f"critic-targets-v{v}.json")
+        assert result["arrays"] == original["capture"]["arrays"]
+        assert result["starts"] == original["episodes"]
+        assert result["current_minus_behavior_macro_value"] == pytest.approx(-original["macro"]["shift"])
+        for domain in ("macro", "combat", "continuation"):
+            assert result["refresh"][domain]["rms"] == pytest.approx(original[domain]["target_rms"])
+        coverage = result["coverage"]
+        groups = result["trace"]["completed_macro"]
+        primary = coverage["delayed"] + coverage["unknown"] - coverage["unfinished"]
+        assert groups["without_direct_label"]["rows"] == primary
+        for stats in groups.values():
+            assert stats["paired"]["delta"] == pytest.approx(stats["trace_mse"] - stats["control_mse"])
+            ratio = stats["trace_raw_variance"] / stats["control_raw_variance"]
+            assert stats["raw_variance_ratio"] == pytest.approx(ratio)
+        if str(v) in aux["panels"]:
+            closed = aux["panels"][str(v)]["reconstructed"]["closed"]
+            counts = [sum(closed[k][i] for k in ("macro_win", "macro_loss")) for i in range(3)]
+            assert counts == [groups["all"]["rows"], coverage["direct"], coverage["delayed"]]
+        if v in trial.RESERVED:
+            assert trial.screen(groups) == report["screens"][str(v)]
+            assert trial.screen(groups)["checks"] == dict(error=False, variance=False, act1=True)

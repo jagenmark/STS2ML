@@ -40,18 +40,6 @@ The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoi
 
 Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py)
 
-### REG-03 · Separate critic refresh from strategic credit assignment
-
-Value targets oscillate and strategic actions can precede their outcomes by many decisions.
-
-**Observed** — The 16-row fixture matched REG-02 exactly and preserved PPO inputs in all four arms. Four of nine macro rows had direct outcomes, three had delayed outcomes and two stayed unknown. All 24 CPU tests passed.
-
-**Expected** — Longer macro traces may improve agreement with completed returns at the cost of higher variance. Private panels and strength remain untested.
-
-**Next** — Score the fixed 0.99 macro trace once per archive on one CPU thread. Check seed overlap and cut integrity. Keep control unless v21292 and v21503 separately meet all three criteria.
-
-Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
-
 ### EI-01 · Can search advice arrive in time?
 
 Training can outpace an asynchronous teacher.
@@ -351,6 +339,16 @@ More decisions per hour shorten controlled training trials.
 **Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+
+### REG-03 · Separate critic refresh from strategic credit assignment
+
+Value targets oscillate and strategic actions can precede their outcomes by many decisions.
+
+**Observed** — The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were −0.335 [−0.902, +0.251] on 22 seeds and −0.693 [−1.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.
+
+**Next** — Keep the control. Skip optimizer and training trials for macro lambda 0.99. Reopen for a variance-controlled candidate on new seeds. Assess direct and delayed blending separately on independent outcomes after fitting.
+
+Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit-trial-v21503](../../docs/evidence/credit-trial-v21503.json) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
 
 ### AB-01 · Act 1 elite bonus
 
