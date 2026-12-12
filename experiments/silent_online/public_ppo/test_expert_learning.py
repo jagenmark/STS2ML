@@ -13,6 +13,24 @@ def item(p, winner=1, margin=.05):
     return (b"public", [], []), np.array(p, dtype=np.float32), (winner, 0), margin
 
 
+@pytest.mark.parametrize(("teacher", "student", "ahead"), (
+    ([.50, .30, .20], [.48, .29, .23], True),
+    ([.90, .05, .05], [.78, .17, .05], False),
+    ([.40, .35, .25], [.85, .05, .10], True),
+    ([.53, .000094, .469906], [.54, .00001, .45999], False),
+))
+def test_offline_goal_matches_policy_gradient_gates(teacher, student, ahead):
+    from expert_student import pair_goal
+    pair = item(teacher)
+    batch = PairBatch([pair], "cpu")
+    scores = torch.tensor([student]).log().requires_grad_()
+    probe = pair_goal(scores.detach().numpy()[0], pair[1], 1, 0)
+    batch.loss(scores, 1024).backward()
+    assert probe["target_gap"] == pytest.approx(batch.goal.item(), abs=1e-6)
+    assert probe["target_ahead"] == ahead
+    assert probe["actionable"] == bool(scores.grad.abs().max().item())
+
+
 def test_only_confirmed_log_odds_move_and_scale_is_bounded():
     p = [.5, .3, .2]
     batch = PairBatch([item(p)], "cpu")
@@ -46,6 +64,22 @@ def test_old_policy_drift_veto_does_not_create_gradient():
     loss.backward()
     assert batch.stats[0][0, 1] > DRIFT_LIMIT
     assert not scores.grad.any()
+
+
+def test_student_favorite_is_telemetry_only_including_third_actions():
+    batch = PairBatch([item([.4, .31, .29])] * 3, "cpu")
+    # First epoch has all three kinds, second has two third choices. One of
+    # the latter is far enough from the teacher to have no gradient.
+    for third in ([.36, .34, .30], [.01, .01, .98]):
+        logits = torch.tensor([third, [.3, .4, .3], [.36, .24, .4]]).log().requires_grad_()
+        batch.loss(logits, 32).backward()
+        assert logits.grad[2, 1] < 0 and logits.grad[2, 0] > 0
+        assert not logits.grad[:, 2].any()
+    stats = batch.metrics()
+    assert stats["expert_top_original"] == pytest.approx(1/6)
+    assert stats["expert_top_proposed"] == pytest.approx(2/6)
+    assert stats["expert_top_other"] == pytest.approx(3/6)
+    assert stats["expert_active_other"] == pytest.approx(2/6)
 
 
 def test_padded_probabilities_and_logits_leave_other_actions_untouched():

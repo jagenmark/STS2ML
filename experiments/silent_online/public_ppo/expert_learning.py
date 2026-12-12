@@ -140,8 +140,16 @@ class PairBatch:
         weight = self.confidence * gate
         error = F.smooth_l1_loss(residual, torch.zeros_like(residual), reduction="none")
         penalty = weight * error
+        # A confident EMA-vs-challenger result need not compare the move
+        # preferred by the current learner. Observe this before each update.
+        favorite = logits.detach().argmax(1)
+        original = favorite == self.pairs[:, 1]
+        proposed = favorite == self.pairs[:, 0]
+        third = ~(original | proposed)
         self.stats.append(torch.stack((penalty.detach(), drift, (gate == 0).float(),
-                                       (residual.detach() == 0).float(), weight), 1))
+                                       (residual.detach() == 0).float(), weight, original.float(),
+                                       proposed.float(), third.float(),
+                                       (third & (penalty.detach() > 0)).float()), 1))
         return penalty.sum() / live
 
     def metrics(self):
@@ -149,6 +157,8 @@ class PairBatch:
         observed = torch.cat(self.stats)
         if len(observed) != 2 * len(self.rows):
             raise RuntimeError("Not every search pair was used exactly once per epoch")
-        loss, drift, rejected, satisfied, weight = observed.mean(0).tolist()
+        loss, drift, rejected, satisfied, weight, original, proposed, third, active_third = observed.mean(0).tolist()
         return dict(expert_rows=len(self.rows), expert_pair_error=loss, expert_tv=drift,
-                    expert_drift_rejected=rejected, expert_satisfied=satisfied, expert_weight=weight)
+                    expert_drift_rejected=rejected, expert_satisfied=satisfied, expert_weight=weight,
+                    expert_top_original=original, expert_top_proposed=proposed, expert_top_other=third,
+                    expert_active_other=active_third)

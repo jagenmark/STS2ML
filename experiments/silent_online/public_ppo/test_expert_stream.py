@@ -2,6 +2,7 @@
 
 import base64
 import json
+from pathlib import Path
 from random import getstate
 import sys
 from types import SimpleNamespace
@@ -22,6 +23,223 @@ from policy_pilot import MAIN, digest, read, write
 
 
 SHA = "a" * 64
+
+
+def test_cadence_replays_overlapping_actors_without_waiting_for_a_search(tmp_path):
+    from expert_cadence import counts, timeline
+    fields = dict(unique=24576, shared_shards=6, horizon=1024)
+    rows = [dict(fields, version=42, behavior_version=41, dispatch=5, barrier=13, learner_start=13, learner_end=19),
+            dict(fields, version=43, behavior_version=42, dispatch=13, barrier=20, learner_start=20, learner_end=26)]
+    events = timeline(rows, tmp_path)
+    assert events == sorted(events)
+    markers = [(t, key, g) for t, key, g, _ in events if key != "question"]
+    assert markers == [(8, "read", 42), (14, "advance", 43), (15, "read", 43), (21, "advance", 44)]
+    for version, start, stop in ((42, 0, 8), (43, 8, 15)):
+        assert sorted(i for t, k, g, i in events if k == "question" and g == version and start <= t < stop) == list(range(6))
+    with pytest.raises(ValueError):
+        timeline([dict(rows[0], shared_shards=1)], tmp_path)
+    result = counts([dict(accepted=2, pairs=2, max_age=1), dict(pairs=2, max_age=2, foreign=1)])
+    assert result["accepted"] == 2 and result["uses"] == 4 and result["max_age"] == 2
+    assert result["rejected"]["foreign"] == 1
+
+
+def test_variant_search_preserves_copies_and_does_not_change_action_weights():
+    from expert_budget import variant_order
+
+    def play(i, target=0):
+        return SimpleNamespace(kind="play_card", args={"card_index": i, "target_index": target})
+
+    # Group only by visible properties. One cheaper copy remains distinct.
+    public = dict(hand=[dict(index=slot, id=name, cost=cost) for slot, name, cost in
+                        [(0, "C", 1), (1, "D", 1), (2, "D", 1), (3, "D", 0), (4, "E", 1)]],
+                  player=dict(potions=[dict(index=2, id="P")]))
+    actions = [play(0, i) for i in range(3)] + [play(1), play(2), play(3), play(4),
+               SimpleNamespace(kind="use_potion", args=dict(potion_index=2))]
+    probs = [.25, .24, .20, .061, .06, .08, .069, .04]
+    raw = sorted(range(8), key=lambda k: -probs[k])
+    root = SimpleNamespace(public=public, actions=actions)
+    order = variant_order(root, probs, raw)
+    assert order == [0, 3, 5, 6, 7, 1, 2, 4]
+    assert raw == [0, 1, 2, 5, 6, 3, 4, 7]
+    assert public["hand"][1]["index"] == 1
+    assert actions[2].args["target_index"] == 2
+    assert probs[2] == .20
+    # Another variant may have the highest mass but the baseline stays first.
+    assert variant_order(root, [.2, .01, .01, .19, .18, .16, .15, .10], [0, 3, 4, 5, 6, 7, 1, 2])[:2] == [0, 3]
+
+
+@pytest.mark.parametrize("final", [True, False])
+def test_variant_comparison_same_width_and_protected_last_boss(final):
+    from expert_budget import proposals, verify, VARIANTS
+    from expert_budget_report import verify as verify_results
+    from pimc_budget_probe import Panel
+
+    class Fake(Panel):
+        def simulate(self, jobs, cfg):
+            return [dict(score=float(a == 4), steps=2) for a, _ in jobs]
+
+    public = dict(hand=[dict(index=0, id="A"), dict(index=1, id="B")], player={})
+    actions = [SimpleNamespace(kind="play_card", args=dict(card_index=i // 4, target_index=i % 4))
+               for i in range(8)]
+    root = SimpleNamespace(row=[None, None, [0.]*8], digest="root", public=public, actions=actions,
+                           stage="act3_boss2" if final else "other")
+    panel = Fake(SimpleNamespace(budget=budget()), root)
+    probs = [.45, .35, .1, .05, .02, .014, .009, .007]
+    plans = proposals(panel, probs, 0, variants=True)
+    verify(panel, plans, 0)
+    assert set(plans) == set(VARIANTS)
+    assert plans["short"]["action"] == 0
+    assert plans["variants4"]["action"] == (0 if final else 4)
+    if final:
+        assert all(r == plans["standard"] for r in plans.values())
+    else:
+        assert plans["variants4"]["proposed"] == [0, 4, 1, 2]
+    observed = dict(dead=False, hp=40, used=0, censored=False)
+    row = dict(probabilities=probs, choices=plans, stage=root.stage, moves=8, top=0,
+               outcomes={"4": [observed], "0": [observed]})
+    verify_results(row, 1, VARIANTS)
+    plans["variants4"]["proposed"] = [0, 1, 1, 2]
+    with pytest.raises(ValueError):
+        verify_results(row, 1, VARIANTS)
+
+
+def test_late_continuations_are_paired_and_cannot_override_the_original_fight(monkeypatch):
+    from types import ModuleType
+    from expert_continuation import check_fight, summarize
+
+    actor = ModuleType("ppo_actor")
+    actor.combat_active = lambda g: g.phase == "combat_play"
+    monkeypatch.setitem(sys.modules, "ppo_actor", actor)
+    game = SimpleNamespace(phase="card_reward", _state=dict(player=dict(hp=11)),
+                           _game=SimpleNamespace(history=[dict(action="use_potion")]))
+    result = dict(dead=False, hp=11, used=1, decisions=1, censored=False)
+    check_fight(game, result)
+    for k in ("dead", "hp", "used", "decisions", "censored"):
+        with pytest.raises(ValueError):
+            check_fight(game, dict(result, **{k: 2}))
+    game.phase = "combat_play"
+    with pytest.raises(ValueError):
+        check_fight(game, result)
+    won = dict(win=True, steps=32, fight_end=23, floor=49, capped=False)
+    capped = dict(win=False, steps=3000, fight_end=2996, floor=48, capped=True)
+    rows = [{"0": won, "1": capped}, {"0": capped, "1": won}]
+    assert summarize(rows, "0")["1"] == dict(wins=1, gained=1, lost=1, caps=1, floors=97, remaining=13)
+    with pytest.raises(ValueError):
+        summarize(rows + [{"0": won}], "0")
+
+
+def test_student_check_never_selects_another_challenger_or_another_world():
+    from expert_budget import CONFIRM
+    from expert_student import compare_third
+    cfg = budget()
+    root = SimpleNamespace(digest="fixed")
+    seeds = [pimc.world_seed(cfg.experiment_salt, root.digest, i) for i in CONFIRM]
+
+    def simulate(jobs, settings):
+        assert jobs == [(a, s) for s in seeds for a in (2, 0, 1)]
+        assert settings == cfg
+        return [dict(score=[0., .5, .25][a], steps=a+1) for a, _ in jobs]
+
+    panel = SimpleNamespace(worker=SimpleNamespace(budget=cfg), root=root, simulate=simulate)
+    original = dict(action=2, screen=.25, margin=.25, reason="confirmed")
+    result = compare_third(panel, 0, original, 1, .005)
+    assert result == dict(margin=-.25, reason="reversed", deltas=[-.25]*4, extra_steps=8)
+    with pytest.raises(ValueError, match="original confirmation"):
+        compare_third(panel, 0, dict(original, margin=.5), 1, .005)
+    with pytest.raises(ValueError, match="distinct"):
+        compare_third(panel, 0, original, 0, .005)
+
+
+def test_third_action_replay_checks_both_old_arms_and_keeps_all_roots_in_estimate():
+    from expert_student import heldout, summary
+    trial = dict(dead=False, used=0, hp=4, censored=False, decisions=7)
+    games = {"0": [trial], "1": [dict(trial, hp=7)], "2": [dict(trial, hp=6)]}
+    row = dict(top=0, choices={"standard": {"action": 2}}, outcomes={a: games[a] for a in ("0", "2")})
+    for changed in ("0", "2"):
+        with pytest.raises(ValueError, match="continuation"):
+            heldout(row, 1, 1, {**games, changed: [dict(trial, decisions=8)]})
+    with pytest.raises(ValueError, match="Incomplete"):
+        heldout(row, 1, 1, {**games, "1": [dict(trial, censored=True)]})
+    other = dict(owner="first", role="other", check=dict(reason="weak", extra_steps=10),
+                 **heldout(row, 1, 1, games))
+    original = dict(owner="second", role="original", check=None, **heldout(row, 0, 1))
+    matched = dict(owner="first", role="advice", check=None, **heldout(row, 2, 1))
+    goal = dict(target_ahead=False, drift=False, satisfied=False, actionable=True)
+    report = summary([dict(r, pair_goal=goal) for r in (other, original, matched)], 1)
+    assert report["objective"]["actionable"] == 3 and not report["objective"]["target_ahead"]
+    assert report["vs_teacher"]["totals"]["hp"] == 6 and report["extra_steps"] == 10
+    assert report["vs_student"]["totals"]["hp"] == 1
+    assert report["checked_vs_student"]["hp"]["mean"] == pytest.approx(2/3)
+    assert report["checked_vs_student"]["owners"] == 2
+
+
+def test_new_continuation_does_not_replace_the_locked_first_moves():
+    from expert_horizon import compare_policies
+    original = np.array([.7, .2, .1, 0.])
+    current = np.array([.1, .2, .5, .2])
+    raw = np.array([.1, .1, .1, .7])
+    arms, info = compare_policies(2, 0, original, current, raw)
+    assert arms == [2, 0, 3]
+    assert info["continuation"]["advice_rank"] == 1 and info["original"]["advice_rank"] == 3
+    assert info["raw"]["advice_rank"] == 4 and info["raw"]["top"] == 3
+    assert compare_policies(1, 0, original, current, raw)[0] == [1, 0, 2, 3]
+    with pytest.raises(ValueError, match="probability"):
+        compare_policies(2, 0, original, current, raw[:-1])
+    with pytest.raises(ValueError, match="original action"):
+        compare_policies(2, 1, original, current, raw)
+
+
+def test_conditional_horizon_pairs_keep_greedy_values_separate_from_survival():
+    from expert_horizon import summary, world_ids, SALT
+
+    def game(score, dead):
+        return {"2": dict(score=score), "fight": dict(dead=dead, hp=0 if dead else 10, used=0, decisions=7)}
+
+    rows = [{"1": game(.9, True), "2": game(.2, False)}, {"1": game(.8, False), "2": game(.3, False)}]
+    stats = summary(rows, [1, 2], 1, [2])
+    assert stats["totals"]["1"]["alive"] == 1
+    result = stats["winner_vs"]["2"]
+    assert result["survival"]["mean"] == -.5
+    assert result["score"]["2"]["mean"] == pytest.approx(.6)
+    with pytest.raises(ValueError):
+        summary(rows, [1, 2, 3], 1, [2])
+    cfg = dict(worlds=4)
+    manifest = dict(worlds=2, holdout="old", budget=dict(experiment_salt="pick"), confirm=[4, 5, 6, 7])
+    root = SimpleNamespace(digest="original-public-decision")
+    assert len(set(world_ids(manifest, cfg, root))) == 4
+    with pytest.raises(ValueError, match="disjoint"):
+        world_ids(dict(manifest, holdout=SALT), cfg, root)
+
+
+def test_common_budget_compares_holdouts_and_plan_costs_without_counting_private_arms(tmp_path):
+    from expert_budget_report import check_common
+    from policy_pilot import write
+
+    left, right = tmp_path / "left", tmp_path / "right"
+    cfg = dict(budget={}, sha="sha", worlds=1, holdout="tag", confirm=[4], files={"f": "x"},
+               sources="source", runtime="before", actor="cpu", schedules={"a": [[4, 1]]})
+    row = dict(file="f", owner="A", digest="b", room="Monster", stage="other", moves=3, top=0, steps=1,
+               eligible=True, choices={"a": dict(action=1, steps=30)}, outcomes={"0": [False], "1": [True]})
+    left.mkdir()
+    right.mkdir()
+    write(left / "manifest.json", cfg)
+    write(left / "result-0000.json", row)
+    write(right / "manifest.json", dict(cfg, runtime="later", schedules=dict(cfg["schedules"], b=[[3, 1]])))
+    row["choices"]["a"]["proposed"] = [0, 1, 2]
+    row["choices"]["b"] = dict(action=2)
+    row["outcomes"]["2"] = [True]
+    file = right / "result-0000.json"
+    write(file, row)
+    audit = check_common(right, left)
+    assert audit["decisions"] == 1 and audit["fight_outcomes"] == 2
+    row["outcomes"]["1"] = [False]
+    write(file, row)
+    with pytest.raises(ValueError, match="continuation"):
+        check_common(right, left)
+    row["choices"]["a"]["steps"] += 1
+    write(file, row)
+    with pytest.raises(ValueError, match="decision"):
+        check_common(right, left)
 
 
 def test_schedules_share_rollouts_and_reserve_fresh_confirmation_worlds():
@@ -62,6 +280,15 @@ def test_teacher_budget_clusters_both_questions_from_the_same_run():
     assert out["survival"]["bootstrap95"] == out["hp"]["bootstrap95"] == [0, 0]
     with pytest.raises(ValueError, match="holdout"):
         contrast(row, 0, 1, 2)
+
+
+def test_potion_guard_only_depends_on_public_first_choice_and_boss_stage():
+    from expert_guard import protect
+    for kind in ("play_card", "use_potion", "end_turn"):
+        assert protect("act3_boss2", kind)
+        assert protect("act3_boss1", kind) == (kind == "use_potion")
+        assert protect("other", kind) == (kind == "use_potion")
+    assert not protect("other", "discard_potion")
 
 
 def test_unresolved_combat_preserves_step_limit_and_retains_the_original_episode(monkeypatch):
@@ -121,6 +348,26 @@ def label(generation=10, marker=b"one"):
     job = dict(generation=generation, row_digest=row_digest(row), digest="b" * 64,
                prefix=["SECRET"], seed="SECRET", save="SECRET", episode={"hidden": "SECRET"})
     return encode_target(job, row, [.55, .4, .05], dict(evidence(), extra="SECRET"), generation, SHA)
+
+
+def test_archived_cadence_pairs_never_reenter_feedback(tmp_path):
+    from expert_cadence import save_fixtures
+    ready, extra = label(), label(marker=b"late")
+    key = ready["row_digest"]
+    slots = tmp_path / "slots"
+    slots.mkdir()
+    publish(slots / "target-00.z", ready)
+    publish(slots / "target-01.z", extra)
+    log = [dict(rows=[key]), dict(rows=[key]), dict(rows=[])]
+    saved = save_fixtures(tmp_path, slots, log, SHA)
+    dest = tmp_path / f"fixture-{key}.z"
+    assert saved == {key: digest(dest)}
+    assert canonical(read_slot(dest)) == canonical(ready) and not list(tmp_path.glob("target-*.z"))
+    assert b"SECRET" not in canonical(read_slot(dest))
+    with pytest.raises(ValueError, match="different teacher"):
+        save_fixtures(tmp_path, slots, log, "0" * 64)
+    with pytest.raises(ValueError, match="answer ring"):
+        save_fixtures(tmp_path, slots, [dict(rows=["x"])], SHA)
 
 
 def test_separate_proposal_and_confirmation():
@@ -357,6 +604,26 @@ def test_attach_only_at_an_explicit_matching_boundary(monkeypatch):
     ):
         with pytest.raises(ValueError, match="only adds feedback"):
             enable_at_boundary(copied, expected, generation)
+
+
+def test_busy_marker_retries_only_transient_windows_locks(tmp_path, monkeypatch):
+    from expert_service import replace_marker
+    replace = Path.replace
+    calls = []
+
+    def locked(path, dest):
+        calls.append(dest)
+        if len(calls) != 2:
+            raise PermissionError("busy")
+        return replace(path, dest)
+
+    marker = tmp_path / "weights.json"
+    monkeypatch.setattr(Path, "replace", locked)
+    replace_marker(marker, {"generation": 1})
+    assert read(marker)["generation"] == 1 and len(calls) == 2
+    with pytest.raises(PermissionError):
+        replace_marker(marker, {"generation": 2})
+    assert read(marker)["generation"] == 1 and len(calls) == 5
 
 
 def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch):

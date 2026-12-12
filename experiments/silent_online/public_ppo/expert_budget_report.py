@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from expert_budget import SCHEDULES, CONFIRM, HOLDOUT
+from expert_budget import SCHEDULES, VARIANTS, CONFIRM, HOLDOUT
 from expert_stream import canonical
 from policy_pilot import MAIN, digest, read, write
 
@@ -60,10 +60,24 @@ def compare(rows, name, reference, n):
     return dict(changed=sum(r["changed"] for r in diffs), **clustered(diffs, n))
 
 
-def verify(row, worlds):
+def verify(row, worlds, schedules=SCHEDULES):
     choices, top = row["choices"], row["top"]
-    if set(choices) != set(SCHEDULES):
+    if set(choices) != set(schedules):
         raise ValueError("Incomplete budget comparison")
+    if schedules == VARIANTS:
+        p = row["probabilities"]
+        if (len(p) != row["moves"] or not np.isclose(sum(p), 1.) or min(p) < 0
+                or int(np.argmax(p)) != top):
+            raise ValueError("Invalid public policy")
+        rank = sorted(range(len(p)), key=lambda a: -p[a])
+        for key, plan in choices.items():
+            width = 4 if row["stage"] == "act3_boss2" else schedules[key][0][0]
+            picks = plan["proposed"]
+            ref = choices["variants8"]["proposed"] if key.startswith("variants") else rank
+            if (not picks or picks[0] != top or picks != ref[:width] or plan["candidate"] not in picks
+                    or len(picks) != len(set(picks)) or len(picks) != min(len(rank), width)
+                    or not set(picks).issubset(rank)):
+                raise ValueError("Changed public shortlist")
     arms = {top}
     for opt in choices.values():
         a = opt["action"]
@@ -84,9 +98,47 @@ def verify(row, worlds):
             raise ValueError("Invalid holdout outcomes")
 
 
+def check_common(study, reference):
+    """Compare only shared schedules. Different proposals add different holdout actions."""
+    earlier, later = [read(d / "manifest.json") for d in (reference, study)]
+    if any(earlier[key] != later[key] for key in
+           ("budget", "sha", "worlds", "holdout", "confirm", "files", "sources")):
+        raise ValueError("Reference must use the same positions, policy and worlds")
+    shared = sorted(set(earlier["schedules"]) & set(later["schedules"]))
+    if not shared or any(earlier["schedules"][k] != later["schedules"][k] for k in shared):
+        raise ValueError("No matching search schedules")
+    checks = positions = outcomes = 0
+    for i in range(len(earlier["files"])):
+        a, b = [read(d / f"result-{i:04d}.json") for d in (reference, study)]
+        if ("error" in a or "error" in b or any(a[k] != b[k] for k in
+                ("file", "owner", "digest", "room", "stage", "moves", "top", "steps", "eligible"))):
+            raise ValueError(f"Different or missing root at index {i}")
+        if not a["eligible"]:
+            continue
+        positions += 1
+        actions = {a["top"]}
+        for key in shared:
+            left, right = a["choices"][key], b["choices"][key]
+            if {k: v for k, v in left.items() if k != "proposed"} != {
+                    k: v for k, v in right.items() if k != "proposed"}:
+                raise ValueError(f"Changed search decision at {i}, {key}")
+            checks += 1
+            actions.add(left["action"])
+        if len(actions) > 1:
+            for action in actions:
+                x, y = a["outcomes"][str(action)], b["outcomes"][str(action)]
+                if x != y or len(x) != earlier["worlds"]:
+                    raise ValueError(f"Changed held-out continuation at {i}, action {action}")
+                outcomes += len(x)
+    return dict(reference=digest(reference / "manifest.json"), runtime=earlier["runtime"], actor=earlier["actor"],
+                schedules=shared, roots=len(earlier["files"]), eligible=positions, decisions=checks,
+                fight_outcomes=outcomes)
+
+
 def report(folder):
     cfg = read(folder / "manifest.json")
-    if (canonical(cfg["schedules"]) != canonical(SCHEDULES) or cfg["confirm"] != list(CONFIRM)
+    schedules = VARIANTS if canonical(cfg["schedules"]) == canonical(VARIANTS) else SCHEDULES
+    if (canonical(cfg["schedules"]) != canonical(schedules) or cfg["confirm"] != list(CONFIRM)
             or cfg["holdout"] != HOLDOUT or cfg["worlds"] < 1):
         raise ValueError("Different confirmation or holdout procedure")
     worlds = cfg["worlds"]
@@ -105,7 +157,7 @@ def report(folder):
         elif not r["eligible"]:
             skipped += 1
         else:
-            verify(r, worlds)
+            verify(r, worlds, schedules)
             rows.append(r)
             affected = {a: sum(g["censored"] for g in games) for a, games in r["outcomes"].items()}
             if any(affected.values()):
@@ -117,9 +169,12 @@ def report(folder):
                                   v["action"], v["jobs"], v["steps"],
                                   *contrast(r, r["top"], v["action"], worlds).values()]
                                   for k, v in choices.items()}))
+            if schedules == VARIANTS:
+                audit[-1]["proposals"] = {k: choices[k]["proposed"] for k in ("wide", "variants8")}
+                audit[-1]["probabilities"] = r["probabilities"]
     studies = {}
     base = sum(r["choices"]["standard"]["steps"] for r in rows)
-    for key in SCHEDULES:
+    for key in schedules:
         choices = [r["choices"][key] for r in rows]
         steps = sum(x["steps"] for x in choices)
         studies[key] = dict(jobs=sum(x["jobs"] for x in choices), steps=steps, relative_steps=steps / base,
@@ -128,12 +183,17 @@ def report(folder):
                                                != r["top"] for r in rows),
                             vs_policy=compare(rows, key, None, worlds),
                             vs_standard=compare(rows, key, "standard", worlds))
+        if key.startswith("variants"):
+            plain = {"variants4": "short", "variants6": "six", "variants8": "wide"}[key]
+            studies[key].update(equal_width=plain, vs_equal_width=compare(rows, key, plain, worlds),
+                                changed_sets=sum(set(r["choices"][key]["proposed"]) !=
+                                                 set(r["choices"][plain]["proposed"]) for r in rows))
         if censored:
             within = [r for r in rows if not r["censored"]]
             studies[key]["excluding_censored_roots"] = dict(
                 vs_policy=compare(within, key, None, worlds), vs_standard=compare(within, key, "standard", worlds))
     return dict(manifest=digest(folder / "manifest.json"), checkpoint=cfg["sha"], runtime=cfg["runtime"],
-                actor=cfg["actor"], schedules=SCHEDULES, confirm=CONFIRM, holdout=HOLDOUT,
+                actor=cfg["actor"], schedules=schedules, confirm=CONFIRM, holdout=HOLDOUT,
                 search_code=cfg["source"], attempted=len(seen), ineligible=skipped, retries=retries,
                 failures=failures, censored=censored, eligible=len(rows), games=len(owners), worlds=worlds,
                 rooms=dict(Counter(r["room"] for r in rows)),
@@ -145,10 +205,13 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("out", type=Path)
+    cli.add_argument("--check-common", type=Path, help="Verify shared schedules against an earlier study")
     args = cli.parse_args()
     if args.out.resolve().is_relative_to(MAIN.parent):
         cli.error("Use a private report path")
     data = report(args.folder)
+    if args.check_common:
+        data["parity"] = check_common(args.folder, args.check_common)
     write(args.out, data)
     print(json.dumps({k: v for k, v in data.items() if k in (
         "eligible", "games", "worlds", "rooms", "final_boss", "failures", "retries")}))

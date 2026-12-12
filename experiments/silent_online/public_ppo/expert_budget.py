@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 import hashlib
 import json
 from pathlib import Path
+from math import fsum
 from statistics import fmean
 from tempfile import TemporaryDirectory
 
@@ -23,22 +24,52 @@ from policy_pilot import MAIN, digest, read, write
 # selecting a challenger. Every proposal gets the same independent verification.
 SCHEDULES = {"standard": ((4, 2),), "short": ((4, 1),), "wide": ((8, 1),),
              "halving": ((8, 1), (4, 1), (2, 2))}
+VARIANTS = {"standard": ((4, 2),), "short": ((4, 1),), "six": ((6, 1),), "wide": ((8, 1),),
+            "variants4": ((4, 1),), "variants6": ((6, 1),), "variants8": ((8, 1),)}
 CONFIRM = (4, 5, 6, 7)
 HOLDOUT = "S13-feedback-budget-outcome-1"
 
 
-def proposals(panel, probs, top):
+def variant_order(root, probabilities, ranked):
+    """Spend the first slots on different cards before trying other targets.
+
+    Rank public variants by total policy mass. Preserve the actual top action,
+    and all individual targets and copies. This ordering is for proposing a
+    challenger only. It never asserts two host transitions are equivalent.
+    """
+    hand = {c["index"]: c for c in root.public["hand"]}
+    potions = {c["index"]: c for c in root.public["player"].get("potions") or ()}
+    groups = {}
+    for i in ranked:
+        action = root.actions[i]
+        if action.kind == "play_card":
+            group = action.kind, canonical(v.card_variant(hand[action.args["card_index"]]))
+        elif action.kind == "use_potion":
+            group = action.kind, canonical(v.card_variant(potions[action.args["potion_index"]]))
+        else:
+            group = action.kind, i
+        groups.setdefault(group, []).append(i)
+    representatives = sorted(groups.values(), key=lambda ids: -fsum(probabilities[i] for i in ids))
+    # A target omitted in the first pass may still be tactically different.
+    return list(dict.fromkeys([ranked[0], *(ids[0] for ids in representatives), *ranked]))
+
+
+def proposals(panel, probs, top, *, variants=False):
     ranked = sorted(range(len(probs)), key=lambda a: -probs[a])
+    diverse = variant_order(panel.root, probs, ranked) if variants and panel.root.stage != "act3_boss2" else ranked
     base = replace(panel.worker.budget, halving_schedule=SCHEDULES["standard"])
     if not base.greedy or not base.stream_lanes or base.beam_depth or base.close_gap:
         raise ValueError("Use direct greedy proposals with disjoint fixed horizons")
     screens = {}
-    for name, schedule in SCHEDULES.items():
+    for name, schedule in (VARIANTS if variants else SCHEDULES).items():
         settings = v.StageBudget(**asdict(base), nonfinal_schedule=schedule).at_stage(panel.root.stage)
         worlds = sum(n for _, n in settings.halving_schedule)
         if worlds > min(CONFIRM):
             raise ValueError("Proposal touched the confirmation worlds")
-        row = panel.select(ranked, top, settings)
+        order = diverse if name.startswith("variants") else ranked
+        row = panel.select(order, top, settings)
+        if variants:
+            row["proposed"] = order[:settings.halving_schedule[0][0]]
         candidate = row["action"]
         row.update(candidate=candidate, action=top)
         if candidate != top:
@@ -118,7 +149,7 @@ def evaluate(worker, root, screens, top, worlds):
     return outcomes
 
 
-def compare(worker, job, worlds):
+def compare(worker, job, worlds, *, variants=False):
     from ppo_actor import distribution
     root = bind(worker, job)
     (logits, _, _), = worker.inference.run([root.row])
@@ -131,7 +162,9 @@ def compare(worker, job, worlds):
                eligible=bool(v.eligible(worker.lanes[0].game, probs, worker.budget)))
     if row["eligible"]:
         panel = Panel(worker, root)
-        choices = proposals(panel, probs, top)
+        choices = proposals(panel, probs, top, variants=variants)
+        if variants:
+            row["probabilities"] = probs.tolist()
         verify(panel, choices, top)
         row.update(choices=choices, outcomes=evaluate(worker, root, choices, top, worlds))
     return row
@@ -148,7 +181,7 @@ def run(args):
         raise ValueError("Missing frozen inputs")
     if read(args.runtime / "runtime.json").get("settled_combat") != 1:
         raise ValueError("Use a PIMC host with verified revival handling")
-    identity.update(schedules=SCHEDULES, sha=digest(ck), worlds=args.worlds, holdout=HOLDOUT,
+    identity.update(schedules=VARIANTS if args.variants else SCHEDULES, sha=digest(ck), worlds=args.worlds, holdout=HOLDOUT,
                     confirm=CONFIRM, files={f.name: digest(f) for f in files}, sources=digest(source / "sources.json"))
     for name in ("expert_outcomes.py", "expert_budget.py", "pimc_budget_probe.py"):
         identity["source"][name] = digest(Path(__file__).with_name(name))
@@ -176,7 +209,7 @@ def run(args):
                 raise ValueError("Changed source after launch")
             for attempt in range(2):
                 try:
-                    row = compare(worker, job, args.worlds)
+                    row = compare(worker, job, args.worlds, variants=args.variants)
                     break
                 except (native.NativeError, TimeoutError) as error:
                     worker.close_lanes()
@@ -196,5 +229,6 @@ if __name__ == "__main__":
     cli.add_argument("checkpoint", type=Path)
     cli.add_argument("--runtime", type=Path, default=v.RUNTIME)
     cli.add_argument("--worlds", type=int, default=16)
+    cli.add_argument("--variants", action="store_true", help="Compare candidate ordering at widths 4, 6 and 8")
     cli.add_argument("--min-gib", type=float, default=6.)
     run(cli.parse_args())

@@ -20,10 +20,16 @@ from policy_pilot import MAIN, digest, read, write
 
 
 def replace_marker(path, data):
-    """Drop a busy slot rather than delaying PPO for a retry on Windows."""
+    """Absorb transient Windows read locks without sleeping on the PPO path."""
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
-    tmp.replace(path)
+    for attempt in range(3):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 2:
+                raise
 
 
 def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, runtime=None):
@@ -72,6 +78,7 @@ class Session:
         self.current = None
         self.proc = None
         self.errors = 0
+        self.failures = Counter()
 
     def __enter__(self):
         if self.folder.is_relative_to(MAIN.parent):
@@ -107,15 +114,18 @@ class Session:
                         env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
                                       | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
-        except OSError:
+        except OSError as error:
             self.errors += 1
+            code = getattr(error, "winerror", None) or error.errno
+            self.failures[f"{Path(error.filename or 'unknown').name}/{code}"] += 1
 
     def telemetry(self):
         try:
             status = read(self.path / "stats.json")
         except (ValueError, OSError):
             status = {}
-        return dict(status, alive=self.proc is not None and self.proc.poll() is None, io_errors=self.errors)
+        return dict(status, alive=self.proc is not None and self.proc.poll() is None, io_errors=self.errors,
+                    **({"io_failures": dict(self.failures)} if self.failures else {}))
 
     def __exit__(self, *_):
         try:

@@ -40,7 +40,7 @@ def snapshots(boundary):
                 yield "entry", entry, save
 
 
-def build(folder, versions):
+def build(folder, versions, *, boundaries=MAIN):
     from pimc_eval import build_clone_host, lower_priority
     from ppo_actor import Episode
     from rollout import Rollout, PATCH_RUNTIME, host, native, restore_game
@@ -52,7 +52,7 @@ def build(folder, versions):
         with ExitStack() as stack:
             game = None
             for v in versions:
-                source = MAIN / f"boundary-{v}.json"
+                source = boundaries / f"boundary-{v}.json"
                 sources[v] = digest(source)
                 for kind, state, saved in snapshots(read(source)):
                     if (folder / "STOP").exists():
@@ -110,7 +110,8 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("versions", nargs="+", type=int)
+    cli.add_argument("--boundaries", type=Path, default=MAIN, help="Directory holding the saved actor checkpoints")
     args = cli.parse_args()
     if args.folder.resolve().is_relative_to(MAIN.parent):
         cli.error("Use a private pilot directory")
-    build(args.folder, args.versions)
+    build(args.folder, args.versions, boundaries=args.boundaries)
