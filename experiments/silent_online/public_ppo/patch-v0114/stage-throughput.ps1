@@ -8,11 +8,13 @@ param(
     [switch]$ThroughputV3,
     [switch]$TurnWake,
     [switch]$RestoreMapOdds,
+    [switch]$ReuseListenerBuffers,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($ReuseListenerBuffers) { $TurnWake = $true }
 if ($TurnWake) { $ThroughputV3 = $true }
 if ($ThroughputV3) { $ThroughputV2 = $true }
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
@@ -82,6 +84,10 @@ if ($TurnWake) {
 if ($RestoreMapOdds) {
     $patches += 'headless-pimc-map-odds.patch'
     $manifest['pimc_map_odds'] = 1
+}
+if ($ReuseListenerBuffers) {
+    $patches += 'headless-action-listeners.patch'
+    $manifest['action_listener_buffers'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"

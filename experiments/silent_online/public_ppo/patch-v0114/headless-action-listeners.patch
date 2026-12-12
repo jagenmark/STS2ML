@@ -1,0 +1,112 @@
+--- a/src/Sts2Headless/ObservationListeners.cs
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -44,7 +44,8 @@
+     private static bool ReuseObservers(CombatState __instance, ref IEnumerable<AbstractModel> __result)
+     {
+         var scope = Current;
+-        if (scope == null || !ReferenceEquals(__instance, scope.state)) return true;
++        if (scope == null || !ReferenceEquals(__instance, scope.state))
++            return SnapshotForAction(__instance, ref __result);
+         __result = scope.listeners;
+         return false;
+     }
+diff --git a/src/Sts2Headless/ActionListeners.cs b/src/Sts2Headless/ActionListeners.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Sts2Headless/ActionListeners.cs
+@@ -0,0 +1,95 @@
++using System.Runtime.InteropServices;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Entities.Creatures;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Modding;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    // Empty scratch space only. The lease belongs to one enumerator, including
++    // while it is suspended across an await. Never reuse any combat content.
++    [ThreadStatic] private static List<AbstractModel>? freeCandidates;
++    private static readonly Func<CombatState, AbstractModel, bool>? StillPresent =
++        AccessTools.Method(typeof(CombatState), "Contains", new[] { typeof(AbstractModel) })?
++            .CreateDelegate<Func<CombatState, AbstractModel, bool>>();
++
++    private static bool SnapshotForAction(CombatState combat, ref IEnumerable<AbstractModel> result)
++    {
++        if (StillPresent == null || modSubscribers is not { Count: 0 }) return true;
++        result = Snapshot(combat);
++        return false;
++    }
++
++    private static IEnumerable<AbstractModel> Snapshot(CombatState combat)
++    {
++        // Match the native iterator: gather at the first MoveNext, then check
++        // live membership immediately before *each* yield. A previous callback
++        // may have removed, disabled or detached the next listener.
++        var candidates = freeCandidates ?? new List<AbstractModel>(96);
++        freeCandidates = null;
++        try
++        {
++            Collect(combat.Allies, candidates);
++            Collect(combat.Enemies, candidates);
++            for (int i = 0; i < combat.Modifiers.Count; ++i) candidates.Add(combat.Modifiers[i]);
++            for (int i = 0; i < combat.BadgeModels.Count; ++i) candidates.Add(combat.BadgeModels[i]);
++            for (int i = 0; i < combat.RunModels.Count; ++i) candidates.Add(combat.RunModels[i]);
++            if (combat.Dominion is { } dominion) candidates.Add(dominion);
++            for (int i = 0; i < candidates.Count; ++i)
++            {
++                var listener = candidates[i];
++                if (StillPresent!(combat, listener)) yield return listener;
++            }
++        }
++        finally
++        {
++            // Clear drops all references even on early exit. No enumeration
++            // can hold a lease that's also available for a reentrant hook.
++            candidates.Clear();
++            if (candidates.Capacity <= 384) freeCandidates ??= candidates;
++        }
++        foreach (var extra in ModHelper.IterateAllCombatStateSubscribers(combat))
++            yield return extra;
++    }
++
++    // The pinned game uses lists and arrays. All spans expire before any hook
++    // or asynchronous operation is entered.
++    private static ReadOnlySpan<T> Read<T>(IReadOnlyList<T> source) => source switch
++    {
++        List<T> list => CollectionsMarshal.AsSpan(list),
++        T[] array => array,
++        _ => source.ToArray(),
++    };
++
++    private static void Collect(IReadOnlyList<Creature> side, List<AbstractModel> candidates)
++    {
++        foreach (var creature in Read(side))
++        {
++            foreach (var power in Read(creature.Powers)) candidates.Add(power);
++            if (creature.Player is not { } player)
++            {
++                candidates.Add(creature.Monster!);
++                continue;
++            }
++            if (!player.IsActiveForHooks) continue;
++            foreach (var relic in Read(player.Relics))
++                if (!relic.IsMelted) candidates.Add(relic);
++            foreach (var potion in Read(player.PotionSlots))
++                if (potion != null) candidates.Add(potion);
++            if (player.PlayerCombatState is not { } state) continue;
++            foreach (var orb in Read(state.OrbQueue.Orbs)) candidates.Add(orb);
++            foreach (var pile in Read(state.AllPiles))
++            {
++                foreach (var card in Read(pile.Cards))
++                {
++                    candidates.Add(card);
++                    if (card.Affliction is { } ailment) candidates.Add(ailment);
++                    if (card.Enchantment is { } upgrade) candidates.Add(upgrade);
++                }
++            }
++        }
++    }
++}
