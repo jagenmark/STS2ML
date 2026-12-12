@@ -228,10 +228,13 @@ foreach ($i in 3,73) {
 py -3.14 -B "$p/expert_student.py" "$run/raw-18583" "$old/search-18583-final" "$old/inputs2" "$ck/v18583.npz" --runtime $rt
 py -3.14 -B "$p/expert_student.py" "$run/raw-18816" "$prior/search" "$prior/inputs" "$ck/v18816.npz" --runtime $rt
 py -3.14 -B "$p/expert_student.py" "$run/raw-19072" "$run/new" "$run/inputs" "$src/v19072.npz" --runtime $rt
-.venv/cpu/Scripts/python.exe -B "$p/expert_objective.py" "$old/update-18583-c" "$run/objective.json" --cadence "$old/cadence-b" --checkpoints $ck
+$pinned = "$lab/confirm-depth-src"
+.venv/cpu/Scripts/python.exe -B "$pinned/expert_objective.py" "$old/update-18583-c" "$run/objective.json" --cadence "$old/cadence-b" --checkpoints $ck
 ```
 
 Motorn för att ta fram frågor använde fast10 och tokens5. Sökningen använder den separata DLL-filen i fast11-cards. De äldre panelerna och deras återställningar beskrivs i [föregående prov](pimc-feedback-scale.md). Verktygen stoppar om en jämförd observation, aktionslista eller viktfil inte matchar.
+
+För Adam-provet används den arkiverade källkoden i `confirm-depth-src`. Samtliga sju filers kontrollsummor samt själva programmet stämmer med [rapporten för v18583](evidence/pimc-objective-v18583.json). Senare ändringar i värd och träningsprocess innebär att den gamla mätningen avsiktligt stoppas om den startas med blandade kodversioner.
 
 För v19328 används i stället fast11 med tokens6 för insamlingen och fast12-cards för sökningen. Följande kommandon bygger vidare på variablerna i föregående exempel. En ny körning av köprovet får egna ankomsttider och kan tappa andra frågor vid belastning. Kontrollera därför bara förslagssteget för varje mottaget råd. Flaggan `--check-cadence` jämför det steget exakt och redovisar separat om rådet också klarade panelens andra urval av bekräftelsevärldar.
 

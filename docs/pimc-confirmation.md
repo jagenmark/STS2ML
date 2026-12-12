@@ -75,6 +75,16 @@ Vi använde 66 av de 67 frågorna från v19456-panelen, sex per generation, och 
 
 Medianförseningen var under en millisekund i båda fallen men den största förseningen steg från 0,04 till 1,96 sekunder i det andra försöket. Vi kan inte dra någon slutsats om orsaken från de här två körningarna. Den nya statusfilen löser läslås på Windows utan att införa en väntan för träningen. Fler samtidiga läsare, resurstryck och andra ankomsttider kan fortfarande ändra vilka frågor som hinner behandlas.
 
+## Skydd vid samtidig träning
+
+Efter köproven inträffade en omstart i huvudkörningen när Windows hade gott om fysiskt minne men lite utrymme för nya minnesåtaganden. [Läraren](../experiments/silent_online/public_ppo/expert_service.py) och [de separata mätverktygen](../experiments/silent_online/public_ppo/decision_panel.py) använder nu samma kontroll. Läraren stänger sin motor när ledigt RAM eller återstående utrymme för reserverat minne går under 6 GiB. Efter en paus behöver båda gränserna klaras vid två avläsningar med två sekunders mellanrum. `memory_pauses_ram` och `memory_pauses_commit` räknar vilken gräns som startade pausen. Huvudträningen har egna minnesgränser.
+
+### Smälta reliker från Toy Box
+
+En relik som har smält kan ha kvar en räknare som saknas i den vanliga sparfilen. Spelets synliga tal kan dessutom vara resten efter division med tre. [Överlämningen](../experiments/silent_online/public_ppo/expert_stream.py) använder därför den interna räknaren vid kartläget, i samma ordning och format som [den ordinarie återställningen](../experiments/silent_online/public_ppo/rollout.py). Värden för dessa sju reliktyper får bara skickas till en PIMC-motor med `melted_turn_counters=1`. En äldre motor hoppar över den berörda frågan och rapporterar `unsupported_counter`. Sparfil, råa räknare och kommandon ingår aldrig i ett träningspar.
+
+Vid beslut 389 och 650 i det sparade spelet 5350012 var Ornamental Fan smält och räknaren 1. I det tidigare försöket återkom 0 efter återläsning. Med fast15-cards motsvarade båda de konverterade filerna motorns egna kontrollpunkter. Två återläsningar per läge, med sex respektive ett kommando efter kartläget, gav identiska offentliga observationer i alla fyra fallen. Fast12-cards avvisades i båda fallen innan återläsning. Den här kontrollen gäller överlämningen. Sökresultaten ovan kommer fortfarande från fast12-cards.
+
 ## Reproduktion
 
 De lokala försöken använde fast12-cards för sökning. Frågorna vid v19456 och v19584 togs fram med fast12 och tokens7. För v19328 beskrivs insamlingen och dess två köprov i [jämförelsen av möjliga drag](pimc-candidates.md). Använd en separat katalog för varje ny mätning. Jämförelse med gamla körningar kräver att deras sparade frågor och vikter finns kvar. Kontrollsummor avser originalfilerna i försökskatalogerna innan Git eventuellt ändrar radsluten.

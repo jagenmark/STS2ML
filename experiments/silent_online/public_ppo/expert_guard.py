@@ -2,12 +2,10 @@
 
 import argparse
 from collections import Counter
-import hashlib
-import json
 from pathlib import Path
 
 from expert_budget_report import compare, report
-from expert_stream import checkpoint_body, read_slot
+from expert_stream import owner_digest, read_slot
 from policy_pilot import MAIN, digest, read, write
 
 
@@ -28,8 +26,7 @@ def owners(folder, inputs):
         job = read_slot(path)
         # Exclude overlapping original games from validation. The seed is
         # never a model input and never used to allocate a search budget.
-        seed = json.loads(checkpoint_body(job)["Save"])["rng"]["seed"]
-        result[name] = hashlib.sha256(seed.encode()).hexdigest()
+        result[name] = owner_digest(job)
     return result
 
 

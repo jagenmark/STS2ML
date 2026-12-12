@@ -83,16 +83,23 @@ def room_prefix(save, history):
     raise ValueError("Map prefix does not describe the current fight")
 
 
+def valid_relic(entry, counter_ids):
+    if (not isinstance(entry, (tuple, list)) or len(entry) not in (2, 3)
+            or not isinstance(entry[0], str) or not isinstance(entry[1], str)
+            or entry[1] not in RELIC_STATUS):
+        return False
+    return len(entry) == 2 or (entry[0] in counter_ids and type(entry[2]) is int and 0 <= entry[2] < 2**31)
+
+
 def package(game, row, ep, save, prefix, generation):
-    from rollout import snapshot_memory
+    from rollout import MELTED_TURN_RELICS, snapshot_memory
 
     if (game.phase != "combat_play" or not row[0][0] or len(row[1]) < 2 or ep.replayed
             or getattr(ep, "source", ep.seed) != ep.seed
             or (game._state.get("act1_search_support") or {}).get("draw_knowledge_risks")):
         return None
     relics = save.get("map_relics")
-    if relics is None or any(len(r) != 2 or r[1] not in RELIC_STATUS for r in relics):
-        # The PIMC host cannot restore the extra melted Letter Opener counter.
+    if relics is None or not all(valid_relic(r, MELTED_TURN_RELICS) for r in relics):
         return None
     if save["specification"]["seed"] != ep.seed or not prefix or prefix[:len(save["commands"])] != save["commands"]:
         raise ValueError("Mismatched replay source")
@@ -134,10 +141,40 @@ class Offer:
             self.status = "dropped"
 
 
-def checkpoint_body(job):
-    raw = zlib.decompress(base64.b64decode(job["save"], validate=True)).decode("utf-8-sig")
-    relics = [dict(Id=ident, Status=RELIC_STATUS[status]) for ident, status in job["relics"]]
-    return dict(Save=raw, Relics=[relics])
+def save_text(job):
+    return zlib.decompress(base64.b64decode(job["save"], validate=True)).decode("utf-8-sig")
+
+
+def owner_digest(job):
+    """Keep the holdout split independent of which restore host is installed."""
+    seed = json.loads(save_text(job))["rng"]["seed"]
+    return hashlib.sha256(seed.encode()).hexdigest()
+
+
+class UnsupportedCounter(ValueError):
+    """Drop a private question without recycling a healthy older host."""
+
+
+def checkpoint_body(job, *, runtime=None, counter_ids=()):
+    relics = []
+    checked = False
+    for entry in job["relics"]:
+        if not valid_relic(entry, counter_ids):
+            raise ValueError("Invalid map relic metadata")
+        relic = dict(Id=entry[0], Status=RELIC_STATUS[entry[1]])
+        if len(entry) == 3:
+            if not checked:
+                # Older hosts ignore unknown JSON fields. Never silently lose
+                # the counter, even when its visible value happens to be zero.
+                manifest = json.loads((runtime / "runtime.json").read_bytes()) if runtime else {}
+                if manifest.get("pimc_v2") != 1 or manifest.get("melted_turn_counters") != 1:
+                    raise UnsupportedCounter("PIMC host lacks melted turn counters")
+                checked = True
+            # Only the map save contains the raw count. Display amounts in
+            # the public decision can be hidden or reduced modulo a threshold.
+            relic["MeltedTurnCounter"] = entry[2]
+        relics.append(relic)
+    return dict(Save=save_text(job), Relics=[relics])
 
 
 def encode_target(job, row, probabilities, evidence, teacher, teacher_sha):

@@ -5,7 +5,6 @@ from contextlib import closing
 from copy import copy
 from dataclasses import asdict, replace
 import hashlib
-import json
 from pathlib import Path
 from math import fsum
 from statistics import fmean
@@ -14,7 +13,7 @@ from tempfile import TemporaryDirectory
 from decision_panel import ready
 from expert_outcomes import finish
 from expert_search import WIDER_SCHEDULE, bind, budget, confirmation, setup
-from expert_stream import canonical, checkpoint_body, read_slot
+from expert_stream import canonical, owner_digest, read_slot
 from pimc_budget_probe import Panel
 import pimc_v2 as v
 from policy_pilot import MAIN, digest, read, write
@@ -190,8 +189,7 @@ def compare(worker, job, worlds, *, variants=False, depths=False):
     (logits, _, _), = worker.inference.run([root.row])
     probs = distribution(logits)
     top = int(logits.argmax())
-    seed = json.loads(checkpoint_body(job)["Save"])["rng"]["seed"]
-    row = dict(digest=job["digest"], owner=hashlib.sha256(seed.encode()).hexdigest(),
+    row = dict(digest=job["digest"], owner=owner_digest(job),
                stage=root.stage, top=top, room=root.observation["context"]["room_type"],
                steps=root.episode.steps, moves=len(probs),
                eligible=bool(v.eligible(worker.lanes[0].game, probs, worker.budget)))

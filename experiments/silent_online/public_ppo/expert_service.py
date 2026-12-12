@@ -12,9 +12,10 @@ import tempfile
 import time
 import zlib
 
+from decision_panel import memory_pressure
 from expert_learning import DRIFT_LIMIT, LOG_ODDS_STEP, MARGIN_SCALE, MAX_PER_UPDATE, REFRESH, USES
 from expert_search import DEFAULT_PROPOSAL, PROPOSALS, budget, setup, teach
-from expert_stream import FORMAT, MAX_LABEL_AGE, MAX_LABELS, MAX_QUEUE_AGE, publish, read_slot
+from expert_stream import FORMAT, MAX_LABEL_AGE, MAX_LABELS, MAX_QUEUE_AGE, UnsupportedCounter, publish, read_slot
 import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
 
@@ -239,6 +240,7 @@ def serve(folder, parent):
     counts = offers.counts
     teacher = worker = g = None
     paused = False
+    recovering = False
     writer = StatusWriter(folder)
 
     def report():
@@ -251,16 +253,23 @@ def serve(folder, parent):
     with ExitStack() as stack:
         work = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         while not (folder / "STOP").exists() and psutil.pid_exists(parent):
-            if psutil.virtual_memory().available < 6 * 2**30:
+            if reason := memory_pressure(6):
+                recovering = False
                 if not paused:
                     paused = True
                     counts["memory_pauses"] += 1
+                    counts[f"memory_pauses_{reason}"] += 1
                     report()
                     if worker:
                         worker.close_lanes()
                 time.sleep(2.)
                 continue
             if paused:
+                # Require two consecutive good readings before reopening lanes.
+                if not recovering:
+                    recovering = True
+                    time.sleep(2.)
+                    continue
                 paused = False
                 report()
             try:
@@ -304,6 +313,8 @@ def serve(folder, parent):
                     index = counts["confirmed"] % MAX_LABELS
                     publish(folder / f"target-{index:02d}.z", target)
                 counts[result["reason"]] += 1
+            except UnsupportedCounter:
+                counts["unsupported_counter"] += 1
             except (IndexError, KeyError, OSError, TypeError, ValueError, native.NativeError, TimeoutError,
                     zlib.error) as error:
                 counts["failed"] += 1

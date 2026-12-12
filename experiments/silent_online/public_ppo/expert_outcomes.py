@@ -3,14 +3,12 @@
 import argparse
 from contextlib import closing
 from dataclasses import replace
-import hashlib
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from decision_panel import ready
 from expert_search import bind, budget, setup
-from expert_stream import canonical, checkpoint_body, decode_target, read_slot
+from expert_stream import canonical, decode_target, owner_digest, read_slot
 import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
 
@@ -129,8 +127,7 @@ def run(args):
             worker.profile.samples.clear()
             # Keep seed ownership out of model inputs. Cluster both roots from
             # one run together in the statistical analysis.
-            seed = json.loads(checkpoint_body(job)["Save"])["rng"]["seed"]
-            owner = hashlib.sha256(seed.encode()).hexdigest()
+            owner = owner_digest(job)
             entry = dict(owner=owner, digest=job["digest"], pairs=games)
             if args.reassess:
                 entry.update(current=current)

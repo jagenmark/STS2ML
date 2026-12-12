@@ -15,8 +15,8 @@ from expert_learning import Inbox, MAX_PER_UPDATE, REFRESH, USES, eligible_versi
 from expert_search import budget, confirm, search_observation
 from expert_service import Offers, Session, enable_at_boundary, protocol
 from expert_stream import (
-    FORMAT, MAX_LABEL_AGE, Offer, canonical, checkpoint_body, decode_target, encode_target, publish,
-    read_slot, room_prefix, row_digest,
+    FORMAT, MAX_LABEL_AGE, Offer, UnsupportedCounter, canonical, checkpoint_body, decode_target, encode_target,
+    owner_digest, publish, read_slot, room_prefix, row_digest, valid_relic,
 )
 import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
@@ -635,6 +635,57 @@ def test_offer_has_private_randomness_and_excludes_replays(tmp_path):
     assert a.status == "none" and not a.path.exists()
 
 
+def test_frozen_counters_are_ordered_host_metadata_only(tmp_path, monkeypatch):
+    fan, opener = "RELIC.ORNAMENTAL_FAN", "RELIC.LETTER_OPENER"
+    ids = {fan, opener}
+    memory = dict(history=[], macro={}, cursor=None, selected=None, previous=None)
+    monkeypatch.setitem(sys.modules, "rollout",
+                        SimpleNamespace(MELTED_TURN_RELICS=ids, snapshot_memory=lambda game: memory))
+    enter = dict(action="select_map_node")
+    raw = json.dumps(dict(rng=dict(seed="PRIVATE")))
+    saved = dict(continue_save=base64.b64encode(zlib.compress(raw.encode("utf-8-sig"))).decode(),
+                 commands=[enter], specification=dict(seed="PRIVATE"),
+                 map_relics=[[opener, "Active", 0], [fan, "Normal", 7], [fan, "Disabled"]])
+    ep = SimpleNamespace(seed="PRIVATE", steps=20, act=1, floors=[4], act1_name="ACT",
+                         bosses=[], act3_boss1_paid=False, act3_boss1_pending=False,
+                         replayed=False, replay_candidate={"game": saved})
+    actions = [SimpleNamespace(kind=name, args={}) for name in ("play_card", "end_turn", "use_potion")]
+    state = dict(player=dict(relics=[dict(id=fan, counter=1)]))
+    game = SimpleNamespace(phase="combat_play", _game=SimpleNamespace(history=[enter]),
+                           _pending=(None, actions), _public_input=state, _state=state)
+    row = (b"\x01board", [b"strike", b"end", b"potion"], np.ones(3, dtype="f"))
+    offer = Offer(tmp_path, 1, 4, 1024, 19)
+    offer.observe(offer.lane, offer.start, game, row, ep)
+    job = read_slot(offer.path)
+    assert offer.status == "offered" and job["relics"] == saved["map_relics"]
+    assert owner_digest(job) == owner_digest(dict(job, relics=[]))
+    config = tmp_path / "runtime.json"
+    for manifest in ({"pimc_v2": 1}, {"melted_turn_counters": 1}, {"pimc_v2": 1, "melted_turn_counters": 0}):
+        config.write_bytes(canonical(manifest))
+        with pytest.raises(UnsupportedCounter):
+            checkpoint_body(job, runtime=tmp_path, counter_ids=ids)
+    config.write_bytes(canonical(dict(pimc_v2=1, melted_turn_counters=1)))
+    body = checkpoint_body(job, runtime=tmp_path, counter_ids=ids)
+    assert body == dict(Save=raw, Relics=[[dict(Id=opener, Status=1, MeltedTurnCounter=0),
+                                          dict(Id=fan, Status=0, MeltedTurnCounter=7),
+                                          dict(Id=fan, Status=2)]])
+    args = row, [.55, .4, .05], evidence(), 19, SHA
+    target = encode_target(job, *args)
+    assert target == encode_target(dict(job, save=None, relics=[]), *args)
+    assert b"PRIVATE" not in canonical(target) and b"MeltedTurnCounter" not in canonical(target)
+    assert state["player"]["relics"][0]["counter"] == 1
+
+
+@pytest.mark.parametrize("entry", [
+    ["fan", "Normal", True], ["fan", "Normal", -1], ["fan", "Active", 2**31], ["fan", "Active", 1.],
+    ["other", "Normal", 0], ["fan", "Unknown"], ["fan", "Normal", 1, 2], ["fan"], None, "ab",
+])
+def test_invalid_relic_metadata_is_not_restored(entry):
+    assert not valid_relic(entry, {"fan"})
+    with pytest.raises(ValueError, match="Invalid map relic"):
+        checkpoint_body(dict(relics=[entry]), counter_ids={"fan"})
+
+
 def test_bounded_latest_per_actor_and_no_duplicate_delivery(tmp_path):
     q = Offers()
     for i, g in enumerate((5, 11, 10)):
@@ -839,7 +890,8 @@ def test_status_reader_can_hold_original_file_across_multiple_updates(tmp_path):
     assert len(list(tmp_path.glob("stats*"))) == len(writer.published) == 2
 
 
-def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch):
+@pytest.mark.parametrize("reason", ["ram", "commit"])
+def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch, reason):
     import expert_service as service
     import pimc_eval
     import psutil
@@ -849,11 +901,35 @@ def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch)
     monkeypatch.setenv("PUBLIC_PATCH_RUNTIME", str(tmp_path))
     monkeypatch.setattr(pimc_eval, "lower_priority", lambda: None)
     monkeypatch.setattr(service, "protocol", lambda *args, **kwargs: cfg)
-    monkeypatch.setattr(psutil, "virtual_memory", lambda: SimpleNamespace(available=5 * 2**30))
+    monkeypatch.setattr(service, "memory_pressure", lambda gib: reason)
     parent = iter((True, True, False))
     monkeypatch.setattr(psutil, "pid_exists", lambda _: next(parent))
     monkeypatch.setattr(service.time, "sleep", lambda seconds: None)
     service.serve(tmp_path, 42)
     stats = service.latest_status(tmp_path)
     assert stats["memory_paused"] and stats["memory_pauses"] == 1
+    assert stats[f"memory_pauses_{reason}"] == 1
     assert stats["teacher"] is None and not stats.get("received")
+
+
+def test_teacher_waits_for_stable_recovery_without_restart_churn(tmp_path, monkeypatch):
+    import expert_service as service
+    import pimc_eval
+    import psutil
+    cfg = {"mode": "train", "runtime": str(tmp_path)}
+    write(tmp_path / "config.json", cfg)
+    write(tmp_path / "runtime.json", {"settled_combat": 1})
+    monkeypatch.setenv("PUBLIC_PATCH_RUNTIME", str(tmp_path))
+    monkeypatch.setattr(pimc_eval, "lower_priority", lambda: None)
+    monkeypatch.setattr(service, "protocol", lambda *args, **kwargs: cfg)
+    limits = iter(("commit", None, "ram", None, None))
+    monkeypatch.setattr(service, "memory_pressure", lambda gib: next(limits))
+    parent = iter((True,) * 5 + (False,))
+    monkeypatch.setattr(psutil, "pid_exists", lambda _: next(parent))
+    delays = []
+    monkeypatch.setattr(service.time, "sleep", delays.append)
+    service.serve(tmp_path, 42)
+    stats = service.latest_status(tmp_path)
+    assert not stats["memory_paused"] and stats["memory_pauses_commit"] == stats["memory_pauses"] == 1
+    # No weights are available on the first iteration after stable recovery.
+    assert delays == [2., 2., 2., 2., .1]

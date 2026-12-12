@@ -1,6 +1,7 @@
 """Statistical and action-selection contracts without a live game."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -8,6 +9,24 @@ import pytest
 from decision_panel import MODES, choose
 from decision_report import compare_rules, factorial, load_panel, report
 from policy_pilot import digest, write
+
+
+@pytest.mark.parametrize("ram,commit,expected", [
+    (8, 5, "commit"), (5, 8, "ram"), (6, 6, None), (6, 7, None), (5, 4, "commit"),
+])
+def test_windows_memory_limits(monkeypatch, ram, commit, expected):
+    import decision_panel as panel
+
+    def status(pointer):
+        data = pointer._obj
+        assert data[0] == 64
+        data[2], data[4] = ram * 2**30, commit * 2**30
+        return True
+
+    kernel = SimpleNamespace(GlobalMemoryStatusEx=status)
+    monkeypatch.setattr(panel, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(panel.ctypes, "windll", SimpleNamespace(kernel32=kernel), raising=False)
+    assert panel.memory_pressure(6) == expected
 
 
 @pytest.mark.parametrize("remaining", [1, 2, 3, 10, 123, 3000])

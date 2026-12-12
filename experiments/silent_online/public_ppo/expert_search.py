@@ -98,7 +98,9 @@ def bind(worker, job):
     """Re-encode the public state and check the actor's menu and every input byte."""
     from ppo_actor import Episode
     from numeric import public_board
+    from rollout import MELTED_TURN_RELICS, PATCH_RUNTIME
 
+    checkpoint = checkpoint_body(job, runtime=PATCH_RUNTIME, counter_ids=MELTED_TURN_RELICS)
     lane = worker.search_lanes()[0]
     game = lane.game
     board = public_board(job["observation"])
@@ -120,7 +122,7 @@ def bind(worker, job):
     if (canonical(root.public) != canonical(search_observation(board))
             or not pimc.same_memory(root.memory, job["memory"])):
         raise ValueError("Public memory changed during re-encoding")
-    path.write_bytes(canonical(checkpoint_body(job)))
+    path.write_bytes(canonical(checkpoint))
     return root
 
 

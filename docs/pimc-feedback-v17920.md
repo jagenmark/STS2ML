@@ -49,7 +49,7 @@ Sju parade utfall räddades och fyra förlorades. Skillnaden i överlevnad var +
 * En ring med 64 filer kan lämna svar till tränaren. Dubbletter, främmande vikter, felaktig ordning, ogiltiga sannolikheter och för gamla svar sorteras bort. Högst 16 svar per generation används i högst fyra generationer. Både startläge och lärarvikter måste vara högst 32 generationer gamla. En omstart börjar med tom buffert.
 * För det godkända paret beräknas skillnaden mellan logiterna för förslaget och förstavalet. Målet är lärarens logitdifferens plus en enhet. När eleven uppnått den nivån är gradienten noll. Vikten ökar linjärt med marginalen upp till 0,05 och minskar linjärt till noll när det totala variationsavståndet mellan policyerna når 0,25. Det är försöksparametrar som ännu inte är optimerade.
 * Tränaren kör ett separat litet framåtpass för sökparen vid den första minibatchen i varje epok. Parförlusten summeras och delas med ordinarie minibatchstorlek. När den är noll lämnas beräkningsgrafen för PPO orörd. Endast de två logiterna får direkt gradient från parförlusten. Delade nätvikter kan även påverka andra beslut. Antal PPO-beslut och Adam-steg är oförändrat.
-* Köerna får tappa exempel under belastning. Ingen aktör väntar på att PIMC ska bli färdig. Sökmotorn går på låg prioritet, använder en bana och pausar vid mindre än 6 GiB ledigt fysiskt minne.
+* Köerna får tappa exempel under belastning. Ingen aktör väntar på att PIMC ska bli färdig. Sökmotorn går på låg prioritet och använder en bana. Den ursprungliga gränsen var 6 GiB ledigt fysiskt minne. [Senare prov](pimc-confirmation.md) ledde till en extra kontroll av hur mycket minne Windows fortfarande tillåter programmet att reservera.
 
 ## Flyttar råden policyn?
 

@@ -99,17 +99,29 @@ def play(actor, weights, mode, ids):
     return [dict(row, **traces[row["seed"]].summary()) for row in sorted(rows, key=lambda x: x["seed"])]
 
 
-def ready(folder, min_gib):
-    if (folder / "STOP").exists():
-        return False
+def memory_pressure(min_gib):
+    """Return the tighter limit without importing the PPO runtime or starting a host."""
     if os.name == "nt":
         # MEMORYSTATUSEX starts with two DWORDs and seven DWORDLONGs.
         status = (ctypes.c_ulonglong * 8)(64)
         if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             raise ctypes.WinError()
-        if min(status[2], status[4]) < min_gib * 2**30:
-            print("Stopping before the next block due to low headroom", flush=True)
-            return False
+        # ullAvailPageFile measures remaining commit capacity for this process.
+        available, commit = status[2], status[4]
+        if commit < available and commit < min_gib * 2**30:
+            return "commit"
+    else:
+        import psutil
+        available = psutil.virtual_memory().available
+    return "ram" if available < min_gib * 2**30 else None
+
+
+def ready(folder, min_gib):
+    if (folder / "STOP").exists():
+        return False
+    if reason := memory_pressure(min_gib):
+        print(f"Stopping before the next block due to low {reason} headroom", flush=True)
+        return False
     return True
 
 
