@@ -1,0 +1,55 @@
+# Private learning comparisons
+
+The [pair runner](../scripts/learning_pair.py) prepares one change at a time. It does not change the live learner, touch the main pause marker or schedule a job. **No GPU comparison has run through this entry point.** The [overnight handoff](perf04.md#overnight-handoff) is independent.
+
+| Mode | Control | Candidate | Decision |
+|---|---|---|---|
+| REG-07 `acc4` | 1,024 decisions per Adam step | 4,096 | Check movement and cost before a strength trial. |
+| REG-07 `acc8` | 1,024 decisions per Adam step | 8,192 | Check whether further accumulation suppresses useful movement. |
+| RL-01 `volume` | Ordinary replay | Reserve lanes 0, 8 and 16 for uniform practice | Apply the [exposure rule](combat_practice.md#read-the-result). |
+| RL-01 `selection` | Three uniform practice lanes | Same lanes with uncertainty sampling | Require a passing volume report with the same code and speed settings first. |
+
+Both arms start privately at v21618 with the same Adam, raw and EMA weights, lagged actor, RNG and saved lanes. They run sequentially for eight updates each. Discard two updates per arm for timing. Six updates leave 147,456 measured decisions per arm. Later actions and trajectories can diverge even with the same shuffle. This short comparison cannot establish a win-rate change.
+
+## What accumulation changes
+
+The [source builder](../scripts/reg07.py) checks the reviewed learner and supervisor hashes before producing private code. The [group implementation](../scripts/reg07_group.py) keeps 48 forward and backward passes across two epochs. Average the original microbatch objectives, including their assigned backfill and pre-fight terms. This preserves the weighting of those objectives even when label counts differ. Clip the network gradient once at 0.5 per complete group. Keep the separate pre-fight Adam outside that clip. Check finite losses and both gradient sets before stepping. Exclude expert advice and partial groups.
+
+The 1x, 4x and 8x arms perform 48, 12 and 6 optimizer steps. Advance EMA once per step with decay 0.999 raised to the factor. This matches the retention of the initial shadow per generation. Intermediate model weights differ. Save the actual step count and the private factor. Never feed these endpoints to main or the existing 48-step EMA reconstruction tool.
+
+On diagnostic updates compare actor, initial learner and final learner on the same first 1,024 live rows. Separate combat and macro choices, excluding forced rows. Inspect both KL references, the initial and remaining gaps, total movement, fraction retraced and signed value projection. These are batch-local observations. They do not measure displacement on a fixed panel across generations. Retain the control if apparent stability comes from negligible movement. Before using a GPU slot, specify the acceptable cost and movement thresholds. An isolated saved-batch comparison across both directions of the value oscillation is still recommended.
+
+## Plan and reproduce
+
+Use Windows CPython 3.14 at the repository root. Check the [active run](../AGENTS.md#active-main-run) and [storage](windows-workstation.md#experiment-storage). The first command only prints the proposed jobs. The second reads pinned inputs and computes a plan digest. Neither starts an engine or reserves the GPU.
+
+~~~powershell
+$pair = 'scripts/learning_pair.py'
+$trial = @('volume', '--name', 'volume01', '--fast')
+py -3.14 -B $pair @trial
+py -3.14 -B $pair @trial --verify-inputs
+~~~
+
+Omit `--fast` for the saved tokens7 configuration. With it, both arms use the same frozen shared DLL, direct pipe, early reads and gradient gather. Execution requires the completed and reconstructed PERF-04 quick report. Checking the DLL alone does not clear this gate. After main advances, use `--preserved` with the handoff's verified v21618 archive and a separate, unchanged manual pause. A running main, safety hold or startup lock is incompatible with a private pair. The new launcher never pauses or resumes main.
+
+Only in a separately authorized exclusive window, execute the reviewed plan using its exact digest. Reserve at least 16.25 GiB free including the 10 GiB floor, 11 GiB available RAM and 20.5 GiB commit headroom. Allow 360 seconds per arm plus initialization and drain. Stop on changed inputs, host or restore failures, mismatched training conditions, invalid resource checks or incomplete publication. Create `combat_practice_runs/pair-volume01/STOP` for a graceful private stop. Never retry under the same name.
+
+~~~powershell
+py -3.14 -B $pair @trial --execute $reviewedDigest
+py -3.14 -B $pair report --name volume01
+~~~
+
+For selection use a fresh name and `--volume-run volume01` with the same speed option. For accumulation use `acc4` or `acc8` and a fresh name. The runner verifies both lagged weight chains, the final two model hashes, the ordered minibatches, EMA cadence and execution settings. It reconstructs the report from both arms. Assess uncertainty selection only at matched exposure. Require independent search-free full games before adoption.
+
+## Offline verification
+
+~~~powershell
+$env:PYTHONPATH = 'experiments/silent_online/public_ppo;scripts'
+$env:PUBLIC_MODEL_SCHEMA = '13'
+$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path 'artifacts/public-ppo-schema13-v114-fast18b').Path
+$env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
+.venv/cpu/Scripts/python.exe -B -m pytest scripts/test_reg07.py -q
+py -3.14 -B -m pytest scripts/test_learning_pair.py experiments/silent_online/public_ppo/test_combat_practice.py -k 'not native_dedicated' -q
+~~~
+
+The [CPU tests](../scripts/test_reg07.py) compare the actual two-epoch learner on synthetic menus with delayed labels and a pre-fight example. The 1x arm reproduced every original metric and all raw, EMA and pre-fight tensors exactly. Independent mean-loss tests cover all three factors. [Pair tests](../scripts/test_learning_pair.py) parse real supervisor commands without launching workers and reconstruct synthetic reports. The separate [native restore evidence](combat_practice.md#native-restore-results) predates this runner. Read-only input checks passed for volume, acc4 and acc8 under both speed configurations at the original pause. GPU speed, memory, fresh practice exposure, archive handoff and playing strength remain unverified.

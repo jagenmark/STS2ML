@@ -36,13 +36,13 @@ Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experime
 
 The player rarely trains on late bosses in isolation.
 
-**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured.
+**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured. Both speed plans passed read-only input checks. Synthetic reports reproduced the volume decision.
 
 **Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
 
 **Next** — The restore prerequisite passed. Seek separate approval for a private zero versus three lane volume comparison at v21618. Keep uniform sampling and rewards fixed. Check encounter share, fresh macro loss and speed before any selection trial.
 
-Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
+Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
 
 ### EMA-01 · Separate EMA smoothing from evaluation noise
 
@@ -89,16 +89,6 @@ More random combat choices may hide learned strength.
 **Next** — Compare greedy and sampled play first. Only then isolate the training coefficient.
 
 Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
-
-### REG-07 · Isolate optimizer update frequency at fixed rollout size
-
-Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
-
-**Expected** — Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.
-
-**Next** — Reproduce the 1x baseline on saved batches before comparing 4x and 8x with matched EMA retention. Define thresholds and cost before a private run.
-
-Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md)
 
 ## Pilots awaiting a decision
 
@@ -239,6 +229,18 @@ Some fights consume the entire step budget.
 **Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
 Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
+
+### REG-07 · Isolate optimizer update frequency at fixed rollout size
+
+Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
+
+**Observed** — Six CPU checks passed. On synthetic two-epoch inputs, 1x reproduced all original metrics and raw, EMA and pre-fight tensors. The 4x and 8x arms produced the expected step counts. Neither speed nor strength has been measured.
+
+**Expected** — Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.
+
+**Next** — Verify both directions on saved batches, then specify thresholds before a separately scheduled eight-update pair. Retain the control on failure or negligible policy movement.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py)
 
 ## Adopted changes
 

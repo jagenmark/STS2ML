@@ -50,6 +50,10 @@ Here `p` estimates **survival of this fight**. Estimate empirical frequencies ov
 
 The report scores predictions before inserting each fresh outcome. Check counts, observed and predicted survival and Brier score per enemy. These are online training diagnostics. The estimator has no independent validation result yet. Enemy and health groups can miss decisive deck differences. Unknown cases, repeated saves and changing policies limit interpretation.
 
+## Matched execution settings
+
+Use the [private pair runner](private-learning.md) for saved or fast execution settings on both arms and for a preserved v21618 source after the conditional handoff. Its volume and selection modes keep the original optimizer cadence. The original commands below describe the pinned tokens7 path at the initial pause. No volume or selection run has been launched.
+
 ## Verification and later commands
 
 Use Windows CPython 3.14 in a clean PowerShell session at the repository root with the pinned runtime and certified source export already present. The offline checks require NumPy, pytest and psutil. All 31 offline [tests](../experiments/silent_online/public_ppo/test_combat_practice.py) passed on one logical CPU with single-threaded BLAS at idle priority. They exercised the actor, auxiliary masks and advantages against a scripted host. Both planned commands passed the actual Windows argument parser with supervision intercepted and subprocesses blocked.

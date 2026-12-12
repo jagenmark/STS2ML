@@ -12,7 +12,7 @@
 
 | Rank | Question | Decision |
 |---|---|---|
-| 1 | [REG-07](ideas.md#update-frequency-and-policy-lag) - Are optimizer steps too frequent? | Compare 1x, 4x and 8x accumulation. Advance only if smaller reversals preserve useful policy movement and the measured cost is acceptable. |
+| 1 | [REG-07](private-learning.md#what-accumulation-changes) - Are optimizer steps too frequent? | Compare 1x, 4x and 8x accumulation. Advance only if smaller reversals preserve useful policy movement and the measured cost is acceptable. |
 | 2 | [REG-02](schema13-ppo-strength.md) - Does a separate clipping reference help? | If useful, score the saved alternative v22016 against the ordinary midpoint as exploratory evidence. Prioritize a fresh training replication over repeatedly scoring the same players. Test interaction with accumulation only after isolating each change. |
 | 3 | [EMA-01](evaluation.md) - How much apparent instability comes from smoothing? | Compare shadows on one weight stream and estimate sampling noise. Keep collection on raw weights. |
 | 4 | [RL-01](combat_practice.md#read-the-result) - Can we increase difficult fight exposure affordably? | Compare zero and three reserved lanes over eight updates each. Use identical verified execution settings, uniform selection and unchanged rewards. Test uncertainty sampling separately after a pass. |
@@ -58,7 +58,7 @@
 
 **Performance handoff.** PERF-01 closed the optimization search. Run the [PERF-04 quick checks](perf04.md) at 01:30 CET on 13 December. At the [01:36 review](perf04.md#overnight-handoff), require verified parity, gradients and restart before full-speed B from v21618 with ordinary PPO. Hold on failure. PERF-02 completed [two isolated checks](pimc-teacher-fast18b.md). Use the offline teacher on request. Keep codec35 private and retain T. Broader optimization stays paused. No service changes.
 
-**Proposed combat feasibility test — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Seek separate approval to compare zero and three reserved lanes on private v21618 copies with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
+**Proposed combat feasibility test — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Use the [private pair runner](private-learning.md) after separate approval to compare zero and three reserved lanes on private v21618 copies with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
 
 **Within action offsets, isolate position first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 

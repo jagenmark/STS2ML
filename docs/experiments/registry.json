@@ -351,7 +351,7 @@
       "status": "planned",
       "updated": "2026-12-12",
       "why": "The player rarely trains on late bosses in isolation.",
-      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured.",
+      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured. Both speed plans passed read-only input checks. Synthetic reports reproduced the volume decision.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
       "next": "The restore prerequisite passed. Seek separate approval for a private zero versus three lane volume comparison at v21618. Keep uniform sampling and rewards fixed. Check encounter share, fresh macro loss and speed before any selection trial.",
       "evidence": [
@@ -361,7 +361,10 @@
         "experiments/silent_online/public_ppo/combat_practice_run.py",
         "experiments/silent_online/public_ppo/test_combat_practice.py",
         "docs/silent-training-v17941.md",
-        "docs/ideas.md"
+        "docs/ideas.md",
+        "docs/private-learning.md",
+        "scripts/learning_pair.py",
+        "scripts/test_learning_pair.py"
       ]
     },
     {
@@ -631,16 +634,22 @@
     {
       "id": "REG-07",
       "title": "Isolate optimizer update frequency at fixed rollout size",
-      "status": "hypothesis",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.",
-      "result": null,
+      "result": "Six CPU checks passed. On synthetic two-epoch inputs, 1x reproduced all original metrics and raw, EMA and pre-fight tensors. The 4x and 8x arms produced the expected step counts. Neither speed nor strength has been measured.",
       "expectation": "Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.",
-      "next": "Reproduce the 1x baseline on saved batches before comparing 4x and 8x with matched EMA retention. Define thresholds and cost before a private run.",
+      "next": "Verify both directions on saved batches, then specify thresholds before a separately scheduled eight-update pair. Retain the control on failure or negligible policy movement.",
       "evidence": [
         "docs/ideas.md",
         "docs/alphadefect-comparison.md",
-        "docs/roadmap.md"
+        "docs/roadmap.md",
+        "docs/private-learning.md",
+        "scripts/learning_pair.py",
+        "scripts/test_learning_pair.py",
+        "scripts/reg07.py",
+        "scripts/reg07_group.py",
+        "scripts/test_reg07.py"
       ]
     },
     {

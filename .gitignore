@@ -21,4 +21,6 @@ checkpoints/
 .env
 .env.*
 /perf04-runs/
+/reg07-runs/
+/combat_practice_runs/
 !.env.example

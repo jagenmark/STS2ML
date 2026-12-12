@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Added the [private pair runner](private-learning.md) for REG-07 accumulation and RL-01 combat practice. The 1x CPU control reproduced the original learner on synthetic data. Checked both speed plans without starting a GPU job. No main changes.
+
 2026-12-12 - Verified the [standalone fast18b teacher](pimc-teacher-fast18b.md) on 96 questions and ten targets. The private iterator matched all 1,120 calls and changed steps per CPU-second by +4.17%. Keep codec35 private and retain T. No change to training or services.
 
 2026-12-12 - Closed [REG-06](schema13-campfire-swap.md#result) after 192 exact control reproductions and 8,192 full-game evaluations across 4,096 seeds. A's menus gained 43 wins for v21618. Replacing A's menus with v21618's cost A 75 wins. Test on untouched seeds before considering changes.
