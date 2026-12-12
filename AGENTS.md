@@ -33,6 +33,9 @@
 4. **Update the dashboard at handoff.** Edit [registry.json](docs/experiments/registry.json) when work starts, pauses, changes direction, reaches a result or closes. Record what was measured separately from what is expected. Review active entries at least weekly and change the date only after checking the state of the work. Run `py -3.14 scripts/check_docs.py --write` and commit the generated register with its source. Use separate closeout decisions for [training and PIMC](docs/roadmap.md#when-to-close-a-performance-track).
 5. **Verify the handoff.** Stage new documents and evidence paths, then run `py -3.14 scripts/check_docs.py` from the repository root after documentation changes. Check the English and the instructions against the code, including prerequisites and any local-only artifacts. Follow the safety rules below when validating examples.
 
+6. **Preserve discoveries beyond the current task.** Before handoff, record consequential new findings and actionable hypotheses in [the research backlog](docs/ideas.md), even if they fall outside your assignment. Link the evidence, distinguish observations from conjecture, and explain which decision a first check could change. Update an existing entry when it covers the same question. For sensitive or local data, document the reproducible method and limitations. Coordinate shared edits with concurrent owners. A backlog entry neither starts an experiment nor authorizes a run.
+7. **Define the decision before testing.** When a proposal becomes an experiment, use the existing register workflow. State the goal, baseline, resource budget, success and stop criteria, and what happens if the evidence is inconclusive. At handoff distinguish what was implemented, what was verified and what remains before adoption. Keep the register for tracked experiments and the roadmap for priorities.
+
 ## Verification & Test Commands
 
 Run CPU-only tests without touching the GPU learner:

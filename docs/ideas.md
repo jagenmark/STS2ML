@@ -1,6 +1,17 @@
 # Research backlog
 
-The [register](experiments/README.md) tracks experiments and their status. This page explains the assumptions behind future trials. Use the [roadmap](roadmap.md) for ordering.
+Use the [roadmap](roadmap.md) to choose work and the [register](experiments/README.md) to check existing experiments. This page preserves ideas, including ones we may never run. A proposal here has no scheduled compute or approval. An experiment ID links an idea to related evidence without extending that experiment's scope.
+
+[Strategic decisions](#strategic-decisions) · [Learning and retention](#learning-and-retention) · [Architecture and optimization](#architecture-and-optimization) · [Earlier negative results](#earlier-negative-results)
+
+## How to turn an idea into a decision
+
+1. Name the decision and the cheapest observation that could rule out the idea. Check the linked evidence for a previous failure or a missing prerequisite.
+2. Before spending compute, identify the control, the one change, the time and storage budget, the primary outcome, a useful effect size and a stop rule. Register the experiment once selected. Leave unrelated ideas here.
+3. For strength claims, compare unaided wins on unseen paired seeds at equal training time. Also report decisions consumed and performance at matched decisions when available. Count search, data generation and extra inference against the budget. Follow the [evaluation rules](evaluation.md). A single pair of trained players cannot establish repeatability across training runs.
+4. Record what changed, what was verified and what remains. Adopt, reject or park the candidate with a specific reopening condition. If the result is inconclusive, retain the control unless a different rule was specified in advance.
+
+The estimates below are planning judgments. **Potential** describes the scope of benefit if the hypothesis holds. **Effort** covers implementation and validation. **Compute** covers the proposed next check. Low compute uses saved data, medium involves bounded replay or frozen inference, and high requires many continuations or training branches. These estimates do not predict win-rate gains.
 
 ## Where should the next million decisions go?
 
@@ -18,7 +29,56 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 **RL-03 and RL-04 · Exploration and retention.** Compare old and new weights on identical positions before changing entropy. Include varied acts and deck archetypes. Record legal alternatives, action distributions and downstream outcomes. Use repeated probes for diagnosis and fresh games for promotion.
 
+## Strategic decisions
+
+### Counterfactual learning from alternative continuations
+
+**Potential high · Effort high · Compute high.** One final result gives weak evidence about a single early choice. [Campfire comparisons](schema13-boss-crossover.md) identify changed preferences on identical menus. They cannot tell us whether upgrading would have won more games. The [earlier card-only swap](schema13-win-trend.md#sampled-ema-intervention-on-192-seeds) recovered just one net win on 192 seeds. A campfire trial would isolate a different decision.
+
+Start with one decision family. Clone a legal rest site with both HEAL and SMITH available. Record HP, act, deck and rest-related relics. Play each branch with the same frozen continuation policy, including its upgrade selection. Check that the unmodified branch reproduces the original state before branching. Pair random inputs where possible and report where actions consume randomness differently. Use several continuations per state and keep all branches from a seed together in uncertainty estimates and train/test splits.
+
+Compare final wins and record survival, subsequent HP and resource use as diagnostics. Include ordinary sites alongside disagreements. If preferences fail to predict outcomes on held-out sites, stop before training. If reliable, test a small auxiliary preference loss against an equal-time PPO control. Keep exploratory branches separate from ordinary on-policy experience. Retain the loss only if unaided play improves. The same design could later test potion use before an elite or a close draft versus skipping.
+
+### Where to spend simulation time
+
+The [advice transfer cases](pimc-transfer.md) illustrate why the current player's move must be checked again. In the Two Chompers example, the estimated HP advantage of the same advice shrank after a policy change. Three selected examples cannot estimate the overall payoff.
+
+| Candidate | Evidence and proposed change | Decision rule | Potential / effort / compute |
+| --- | --- | --- | --- |
+| Selective Expert Iteration | [EI-01 and EI-02](pimc_expert_iteration.md) address the age and cost of combat search advice. Compare random roots with uncertainty, danger, model disagreement or past failures at equal search cost. Recheck advice after policy drift and allow a third action to win. | Prefer a selector only if it yields more distinct, still useful corrections per lost training hour. Require stronger play without search before adoption. | High / medium / high |
+| Practice by learning progress | Extend RL-01 only after measuring the true share of practice decisions. Compare a fixed mix with allocation by recent improvement on separate encounter and deck panels. Keep a uniform sample and full runs to detect neglect. | Drop adaptive sampling if gains vanish on new encounters or macro play deteriorates. Compare full wins at equal time. | High / high / high |
+| Directed strategy exploration | [ARCH-08](schema13-strategy-history.md) found changes in skipping with inconsistent direction. Force a plausible rejected card in a small set of cloned runs, then let the player choose freely. Exclude forced choices from ordinary PPO policy updates. | Continue only if later play can exploit the card. Require better unforced outcomes on new offers before expanding. Card frequency alone is insufficient. | Medium / medium / high |
+| Human suggestions | A player may notice useful alternatives outside the model's shortlist. A future dashboard could show a public decision and collect an optional choice, confidence and reason. Verify alternatives with the same paired continuations as machine suggestions. | Start with an offline sample. Build the interface only if suggestions surface useful choices missed by an equal-budget automatic selector. | Uncertain / medium / medium |
+
+## Learning and retention
+
+Use the [outcome label audit](schema13-aux-coverage.md) to check which decisions have known outcomes before using completed returns. A missing win label is unknown. Treating it as a loss would change the comparison.
+
+| Candidate | Evidence and proposed change | Decision rule | Potential / effort / compute |
+| --- | --- | --- | --- |
+| Longer strategic credit assignment | [Combat and macro GAE already run separately](architecture.md). Compare macro advantages to completed fresh returns on archived trajectories. Test one change at a time, such as a longer macro trace or blending in observed returns. Keep combat fixed and account for unfinished episodes. | Require improved held-out agreement without excessive variance before a strength trial. Check early draft and route choices separately. | High / medium / low |
+| Shared gradients and critic separation | [Critic refresh](schema13-critic-update.md) reduced value reversals but left large policy reversals. Measure gradient conflict on the shared transformer. If repeatable, test scaling only the critic contribution before separate upper layers or a dedicated critic. | Stop if interference is negligible. Include the cost of rollout values and bootstrap inference when comparing independent critics. | High / high / medium |
+| Asymmetric critic | A training-only value estimator could use extra simulator information. First specify which pre-action information is allowed and whether it can be recovered at bootstrap boundaries. Keep privileged inputs out of the public policy, shared caches and search. | Reject any design that leaks private information, depends on future actions or invalidates the advantage estimate. Require lower held-out error and unchanged public-policy inputs before any training trial. | Uncertain / high / low |
+| Retain older skills | RL-04 detects forgetting. Use the [frozen comparisons](schema13-win-trend.md) to select varied positions by act and deck. Verify an older policy's advantage by continuations before trying a small distillation loss on those positions. | Recover the lost skill on held-out positions without sacrificing newer skills or fresh wins. Do not copy every historical preference. | High / medium / high |
+| Specialist distillation | The [boss crossover](schema13-boss-crossover.md) can test whether different checkpoints excel in different phases. Try existing teachers before training specialists. Use only independently verified advice with identical legal action bindings. | Require complementary strengths on unseen runs and a student that beats a single-teacher control at equal total cost. Otherwise keep one teacher. | Uncertain / high / high |
+| Reward alignment | Check whether progress rewards and final wins disagree on matched fresh games. Separate ordinary deaths from timeouts and replay truncations. If disagreement persists, test one of reduced intermediate rewards, a win-only value estimate or potential-based shaping. | Require better final wins. Check terminal potentials, caps, stalling and incentives to delay. See [earlier failures](#earlier-negative-results) before changing any reward. | High / medium / low |
+
+## Architecture and optimization
+
+The [Schema 14 proposal](schema14_design.md) connects the [historical strategy tests](schema13-strategy-history.md) to candidate changes. The [AlphaDefect comparison](alphadefect-comparison.md) explains which results might transfer and where the measurements differ.
+
+| Candidate | First check and decision | Potential / effort / compute |
+| --- | --- | --- |
+| Contextual deck queries and presentation order | Use [ARCH-08](schema13-strategy.md) to test whether errors persist under legal reindexing. Separate a new query from position-offset withdrawal and compare against a capacity-matched control. | High / high / medium |
+| Routes and action consequences | [ARCH-01, ARCH-04 and ARCH-05](schema13-followup-v17664.md) have prototypes. Measure natural collisions, missing forecasts and errors on unseen encounters before allocating training. | High / high / medium |
+| Future effects and model depth | Audit distinctions absent from public inputs first. If capacity still limits learning, try two residual layers with initially zero output. Require initial parity and improved learning per hour. | Uncertain / high / medium |
+| Effective batch and EMA | Revisit [AB-02 and EMA-01](experiments/README.md) separately. Compare update size at fixed data and optimizer before a new accumulation trial. Test longer shadow averages on the same weights, measured in decisions. | High / medium / medium |
+| Muon with Adam | Check update size on identical saved batches using explicit parameter groups. Separate a cold start from a late switch. The [Regent and Silent evidence](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/main/docs/20_silent.md) does not isolate a causal benefit. | Uncertain / high / medium |
+
 ## Other hypotheses and reopening conditions
+
+- **ARCH-03 · Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Review the [position withdrawal](action-priors.md) and its observation window before activating the separate type stage.
+- **ARCH-07 · Potion choices.** Verify that a legal action exists before attributing an error to the player. The [isolated host](../experiments/silent_online/public_ppo/potion_choices.md) still needs checks for direct event and relic gifts. Compare on the same host with the feature disabled.
 
 - **Earlier training branches.** Check [the saved dependencies](schema13-checkpoint-retention.md#what-survives-at-v21618) before planning a comparison. With a missing behavior policy, a new collection step changes the starting conditions and requires its own control.
 
@@ -36,11 +96,7 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 - **Value targets under overlap.** [REG-02](schema13-critic-stability.md) confirmed that target differences inherit much of the alternating value gap. [Local corrections](schema13-critic-refresh.md#held-out-result) recovered most of a full refresh of combat targets. The [first step](schema13-critic-step.md) also changed clipping of the policy gradient. The [48-step comparison](schema13-critic-update.md#two-complete-updates) confirmed a strong value effect at fixed advantages.
 
-- **Deck flexibility.** Force one plausible rejected Act 1 reward on a cloned run. Pair continuations with fresh randomness. Check whether the player can use the card before incentivizing variety. Frequency alone cannot establish archetype strength.
-- **Strategic value of potions.** Follow both branches past the fight to measure reachable paths and elite risk. HP saved is only an intermediate outcome.
-- **Search allocation.** Compare random roots, uncertainty and predicted search value at equal cost. Reconfirm advice after policy drift. Track third actions preferred by the learner.
-- **Model capacity and optimizer.** Consider two zero-output residual layers or a separate optimizer trial after measuring a reproducible plateau. Verify initial output parity and report wall time. Revisit adaptive depth only with evidence on batching and CPU costs.
-- **Reward alignment.** A first-boss reward can favor a policy with fewer final wins. Inspect paired cases before changing progress rewards. Keep a specific test for intentional timeouts.
+- **Adaptive depth.** Revisit only with evidence on batching and CPU costs after a reproducible plateau.
 - **Cross-project evaluation.** Align game build, seed distribution, information boundary and time caps before comparing external results.
 
 ## Earlier negative results
@@ -48,5 +104,3 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 The December 8 experiments combined abrupt preview scaling with higher macro entropy, and separately combined a death penalty with free timeouts. Both had serious regressions. Isolate variables and check for loops before revisiting either. Earlier prefix restoration and encounter prefetch trials faced throughput, memory and policy-lag costs. Require a new profile before repeating them. Historical numerical notes are in `git show aae9eae:docs/ideas.md`.
 
 Batch, elite bonus and replay changes are in the [decision history](changelog.md). Verify current settings in [the run guide](../AGENTS.md).
-
-**ARCH-03 - Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Review the [position withdrawal](action-priors.md) and its observation window before activating the separate type stage.

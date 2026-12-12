@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Expanded the [research backlog](ideas.md) with decision criteria, evidence and cost estimates. Added the [Schema 14 proposal](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md). The [agent guide](../AGENTS.md#documentation-rules) now requires recording relevant discoveries across assignments. No experiment was activated.
+
 2026-12-12 - Specified [two private timing pairs and a frozen stability check](schema13-ppo-cost.md) for the separate PPO reference. Both orders retain the original one-generation delay.
 
 2026-12-12 - A [fixed learner reference for PPO clipping](schema13-ppo-reference.md#results-of-the-matched-reference-trial) reduced policy reversal on both matched combat panels. Verified all 96 control steps and tested the separate implementation on CPU. The main learner is unchanged.

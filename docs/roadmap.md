@@ -4,6 +4,8 @@
 
 ## Review of 12 December 2026
 
+**Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. First resolve the PPO stability decision below. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
+
 **Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). Investigate the decline with frozen policies, including late bosses, arrival health, deck quality and critic stability. Continue isolated performance studies separately. Review the evidence and propose a restart point before seeking a new user decision.
 
 **Checkpoint recovery.** Keep scheduled pruning disabled. Use [CKPT-01](schema13-checkpoint-retention.md) to distinguish complete lagged points from branches requiring migration or new data. Check space and coordinate the hourly watchdog's response to a failed storage check before unattended operation.

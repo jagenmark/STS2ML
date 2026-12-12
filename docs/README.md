@@ -6,6 +6,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | --- | --- |
 | Understand the project | [Overview](../README.md) → [Architecture](architecture.md) → [Code map](../experiments/silent_online/public_ppo/README.md) |
 | Decide what to work on | [Roadmap](roadmap.md) → [Experiment register](experiments/README.md) → [Open ideas](ideas.md) |
+| Assess a model change | [Schema 14 proposal](schema14_design.md) · [AlphaDefect comparison](alphadefect-comparison.md) · [How to decide whether to test an idea](ideas.md#how-to-turn-an-idea-into-a-decision) |
 | Work on the training machine | [Live configuration and safety](../AGENTS.md) → [Workstation](windows-workstation.md) → [Experiment storage](windows-workstation.md#experiment-storage) |
 | Check a saved training point | [Checkpoint retention and archive evidence](schema13-checkpoint-retention.md) → [Read-only inventory](schema13-checkpoint-retention.md#reproduce-the-inventory) → [Private CPU restore checks](schema13-resume-readiness.md) |
 | Compare models | [Evaluation rules](evaluation.md) → [Evaluation tooling](schema13-evaluation.md) → [Full 1,024-update follow-up](schema13-win-trend.md#what-changed-across-the-full-follow-up) → [2,048 paired raw games](schema13-win-trend.md#frozen-checkpoints) |
