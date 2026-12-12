@@ -130,16 +130,49 @@
     {
       "id": "PERF-04",
       "title": "Validate full-speed PPO optimizations before rollout",
-      "status": "planned",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
       "result": null,
       "expectation": "The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.",
-      "next": "After the strength evaluation, compare private copies with the same objective and checkpoint. Verify throughput, numerical drift, replay, memory and resume before requesting an activation decision.",
+      "next": "Prepare the isolated launcher and dry-run checks. Defer real benchmarks until after the strength evaluation and a separate scheduling decision.",
       "evidence": [
         "docs/performance-v21618.md",
         "docs/ppo-closeout-v21618.md"
       ]
+    },
+    {
+      "id": "ARCH-09",
+      "title": "Condition deck attention on the public state",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "The direct deck query cannot adapt to changing context for a fixed candidate and deck.",
+      "result": null,
+      "expectation": "A neutral branch could preserve initial behavior while allowing contextual deck reads.",
+      "next": "Verify import parity, legal permutations and context sensitivity in an isolated prototype before considering a native port.",
+      "evidence": ["docs/schema14_design.md", "docs/schema13-strategy-history.md"]
+    },
+    {
+      "id": "RL-05",
+      "title": "Pair alternative campfire continuations",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Changed HEAL and SMITH preferences alone cannot establish their effect on wins.",
+      "result": null,
+      "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
+      "next": "Build the replay and export path. Check identity, legality and seed grouping with fixtures before any live simulation.",
+      "evidence": ["docs/schema13-boss-crossover.md", "docs/ideas.md"]
+    },
+    {
+      "id": "REG-03",
+      "title": "Separate critic refresh from strategic credit assignment",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Value targets oscillate and strategic actions can precede their outcomes by many decisions.",
+      "result": null,
+      "expectation": "Independent controls could distinguish target age from macro trace length.",
+      "next": "Reproduce the existing calculation offline and verify terminal, bootstrap and missing-label behavior before proposing a training branch.",
+      "evidence": ["docs/schema13-critic-update.md", "docs/schema13-aux-coverage.md"]
     },
     {
       "id": "PERF-02",

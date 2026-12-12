@@ -30,6 +30,46 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
+### PERF-04 · Validate full-speed PPO optimizations before rollout
+
+The fastest private configuration has not been validated against the saved main configuration over sustained training.
+
+**Expected** — The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.
+
+**Next** — Prepare the isolated launcher and dry-run checks. Defer real benchmarks until after the strength evaluation and a separate scheduling decision.
+
+Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
+
+### ARCH-09 · Condition deck attention on the public state
+
+The direct deck query cannot adapt to changing context for a fixed candidate and deck.
+
+**Expected** — A neutral branch could preserve initial behavior while allowing contextual deck reads.
+
+**Next** — Verify import parity, legal permutations and context sensitivity in an isolated prototype before considering a native port.
+
+Reviewed 2026-12-12 · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
+
+### RL-05 · Pair alternative campfire continuations
+
+Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
+
+**Expected** — Paired branches could isolate the consequences of one rest-site choice.
+
+**Next** — Build the replay and export path. Check identity, legality and seed grouping with fixtures before any live simulation.
+
+Reviewed 2026-12-12 · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
+
+### REG-03 · Separate critic refresh from strategic credit assignment
+
+Value targets oscillate and strategic actions can precede their outcomes by many decisions.
+
+**Expected** — Independent controls could distinguish target age from macro trace length.
+
+**Next** — Reproduce the existing calculation offline and verify terminal, bootstrap and missing-label behavior before proposing a training branch.
+
+Reviewed 2026-12-12 · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
+
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -43,16 +83,6 @@ Card synergy, HP and boss context can affect preferences independently of menu o
 Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ## Planned trials
-
-### PERF-04 · Validate full-speed PPO optimizations before rollout
-
-The fastest private configuration has not been validated against the saved main configuration over sustained training.
-
-**Expected** — The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.
-
-**Next** — After the strength evaluation, compare private copies with the same objective and checkpoint. Verify throughput, numerical drift, replay, memory and resume before requesting an activation decision.
-
-Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
 ### EI-02 · Train with verified search advice
 

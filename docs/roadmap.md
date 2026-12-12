@@ -4,6 +4,8 @@
 
 ## Review of 12 December 2026
 
+**Isolated implementation work.** ARCH-09, RL-05, REG-03 and PERF-04 cover prototypes and test tooling. Use small CPU fixtures and dry runs only. Reject a prototype that fails its control or integrity checks. Leave inconclusive candidates isolated. The [register](experiments/README.md) tracks each next decision. Training, game simulations and sustained benchmarks require separate scheduling.
+
 **Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. First resolve the PPO stability decision below. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
 
 **Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). The [frozen comparison](schema13-checkpoint-comparison.md#decision) supports a separate decision about the next experiment. Continue isolated performance studies separately. No restart has been approved.

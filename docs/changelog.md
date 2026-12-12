@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Started isolated development of ARCH-09, RL-05, REG-03 and the PERF-04 launcher. [Implementation scope](roadmap.md#review-of-12-december-2026) excludes new training runs and performance measurements.
+
 2026-12-12 - Planned [PERF-04](performance-v21618.md#perf-04-follow-up-before-activation) to verify the combined full-speed options after the strength evaluation. The original benchmarks remain historical and the saved main settings are unchanged.
 
 2026-12-12 - Locked the [private PPO strength protocol](schema13-ppo-strength.md) before either arm. Each gets one hour from first dispatch and one EMA endpoint on 4,096 new paired seeds. Main remains paused.
