@@ -956,7 +956,8 @@ class Worker:
             record.predictions[step] = key, prediction
         return ticket, row, prediction
 
-    def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None, fight_probe=None):
+    def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None, fight_probe=None,
+                collect_only=False):
         import numpy as np
         from ppo_actor import MAX_EPISODE, Episode, combat_active, distribution
         from rollout import native
@@ -965,6 +966,8 @@ class Worker:
         game = self.game
         if (collection_seed is None) != (on_root is None):
             raise ValueError("Offline collection requires a seed and root sink together")
+        if collect_only and (on_root is None or match is not None or record is not None):
+            raise ValueError("Collect-only mode requires a separate offline episode")
         seed = collection_seed or f"TIME1129_EVAL_{index:07d}"
         entropy = ([21129, 2, index] if collection_seed is None
                    else world_seed("offline-episode-policy", collection_seed, index))
@@ -1021,14 +1024,19 @@ class Worker:
                         root = Root.capture(game, row, episode, checkpoint, game._game.history[prefix_start:])
                         beam = {}
                         try:
-                            choice, scores, rounds, gate = search(
-                                root, probabilities, combat, budget, self.search_lanes(), self.inference,
-                                self.executor, self.profile, baseline=baseline, beam_report=beam)
+                            if collect_only:
+                                # Keep the original policy trajectory for every search variant.
+                                scores, rounds, gate = {}, [], {"reason": "collect_only"}
+                            else:
+                                choice, scores, rounds, gate = search(
+                                    root, probabilities, combat, budget, self.search_lanes(), self.inference,
+                                    self.executor, self.profile, baseline=baseline, beam_report=beam)
                         except (native.NativeError, TimeoutError, json.JSONDecodeError) as error:
                             skipped[f"clone:{error}"] += 1
                             self.close_lanes()
                         else:
-                            limits.by_stage[stage]["searched"] += 1
+                            if not collect_only:
+                                limits.by_stage[stage]["searched"] += 1
                             evidence = dict(step=episode.steps, digest=root.digest, fight=fight, baseline=baseline,
                                             round=round_number, boss_stage=stage, choice=choice, scores=scores,
                                             rounds=rounds, switch_gate=gate, beam=beam)
