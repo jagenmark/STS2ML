@@ -14,6 +14,8 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
+- **Changes at rest sites.** Separate preference from opportunity with [identical campfires and card offers](schema13-boss-crossover.md#identical-campfires-and-card-offers) before considering a policy swap. A higher healing rate alone can reflect lower arrival HP.
+
 - **Delayed outcome labels.** [AUX-01](schema13-aux-coverage.md) found lower coverage on early decisions in winning games. Confirm the actor masks and compare actual shared gradients over all minibatches before testing a change in sampling. Keep pre-fight weighting separate.
 
 - **Deck access.** [ARCH-08](schema13-strategy.md) separates the direct deck score from the complete policy. Consider a state-dependent query only if repeatable errors survive the presentation controls and a matched-capacity comparison supports the change.

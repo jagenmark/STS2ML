@@ -66,9 +66,17 @@ def load(folders, first, n, *, weights="ema", identical=False):
             for i, arms in enumerate(batch, anchor):
                 if i in games:
                     raise ValueError("Overlapping paired seed ranges")
+                if "paired_menus" in cfg:
+                    if cfg["paired_menus"] != ["rest_site", "card_reward"] or any(
+                            not isinstance(arms[key].get("menus"), list) for key in ("AAA", "BBB")):
+                        raise ValueError("Missing or unknown comparison menus")
+                    if identical and (len(arms["AAA"]["menus"]) != len(arms["BBB"]["menus"]) or any(
+                            m["changed"] or not 0 <= m["max_gap"] <= 1e-5
+                            for key in ("AAA", "BBB") for m in arms[key]["menus"])):
+                        raise ValueError("Identity controls have inconsistent menu scores")
                 if identical and any(
-                    {k: v for k, v in arms[mode].items() if k != "substituted"} !=
-                    {k: v for k, v in arms["AAA"].items() if k != "substituted"} for mode in MODES
+                    {k: v for k, v in arms[mode].items() if k not in ("substituted", "menus")} !=
+                    {k: v for k, v in arms["AAA"].items() if k not in ("substituted", "menus")} for mode in MODES
                 ):
                     raise ValueError("Different behavior under the same policy")
                 games[i] = arms
@@ -211,6 +219,62 @@ def openings(by_mode):
     return result
 
 
+def menu_stats(records, option):
+    """Offer-weighted probability change with uncertainty clustered by game."""
+    grouped = {}
+    actual = tops = 0
+    total = np.zeros(2)
+    for game, r in records:
+        a, b = r["scores"][option]
+        if not (0 <= a <= 1 and 0 <= b <= 1):
+            raise ValueError("Invalid menu comparison")
+        actual += int(r["selected"] == option)
+        tops += int(r["changed"])
+        total += [a, b]
+        grouped.setdefault(game, [0, 0.])
+        grouped[game][0] += 1
+        grouped[game][1] += b-a
+    if not records:
+        return None
+    n, k = len(records), len(grouped)
+    delta = (total[1]-total[0])/n
+    bounds = None
+    if k >= 30:
+        residuals = np.array([s-delta*x for x, s in grouped.values()])
+        se = (float(residuals@residuals)*k/(k-1))**.5/n
+        bounds = [float(delta-1.96*se), float(delta+1.96*se)]
+    return dict(menus=n, seeds=k, chosen=actual, changed_top=tops, old=float(total[0]/n),
+                new=float(total[1]/n), difference=float(delta), cluster95=bounds)
+
+
+def menu_effects(by_mode):
+    """Each origin is a distinct population. Both policies see every offer in it."""
+    arms = ("AAA", "BBB")
+    if not any("menus" in r for k in arms for r in by_mode[k]):
+        return None
+    result = {}
+    for mode in arms:
+        logs = [(r["seed"], m) for r in by_mode[mode] for m in r["menus"]]
+        out = {}
+        for seed_id, m in logs:
+            if (set(m["scores"]) not in ({"HEAL", "SMITH"}, {"skip_card_reward"})
+                    or not 0 <= m["hp"] <= m["max_hp"] or m["max_hp"] <= 0 or m["act"] not in (1, 2, 3)):
+                raise ValueError(f"Invalid record at {seed_id}")
+        for option in ("HEAL", "SMITH", "skip_card_reward"):
+            offered = [(i, m) for i, m in logs if option in m["scores"]]
+            stats = {"all": menu_stats(offered, option)}
+            for act in (1, 2, 3):
+                stats[f"act{act}"] = menu_stats([(i, m) for i, m in offered if m["act"] == act], option)
+            if option != "skip_card_reward":
+                for j, name in enumerate(("low_hp", "mid_hp", "high_hp")):
+                    stats[name] = menu_stats([(i, m) for i, m in offered if
+                                              min(2, 3*m["hp"]//m["max_hp"]) == j], option)
+            out[option] = stats
+        out["max_gap"] = max((m["max_gap"] for _, m in logs), default=0.)
+        result[mode] = out
+    return result
+
+
 def summarize(games, draws=DRAWS):
     by_mode = {name: [g[name] for g in games] for name in MODES}
     wins = np.array([[g[m]["win"] for m in MODES] for g in games], dtype=int)
@@ -223,7 +287,7 @@ def summarize(games, draws=DRAWS):
     return dict(modes=MODES, draws=draws, seed=SEED, stages=encoded,
                 full=paired_win_summary(by_mode["AAA"], by_mode["BBB"]),
                 arms={k: summary(v) for k, v in by_mode.items()}, effects=est,
-                fights=fight_effects(by_mode), resources=openings(by_mode))
+                fights=fight_effects(by_mode), resources=openings(by_mode), menu_comparison=menu_effects(by_mode))
 
 
 if __name__ == "__main__":

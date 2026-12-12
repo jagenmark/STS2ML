@@ -94,20 +94,58 @@ class Trace:
                     substituted=self.substituted, top_changed=self.top_changed, path=self.prefix.hexdigest())
 
 
-def play(actor, ids, mode, model, alternate):
+def menu_comparison(ep, game, p, choice, prefix, alternate):
+    """Score the identical input after choosing. Never draw from the other model."""
+    if game.phase not in ("rest_site", "card_reward") or len(p) < 2:
+        return None
+    actions = game._pending[1]
+    if game.phase == "rest_site":
+        ids = [game._state["options"][a.args["option_index"]]["option_id"]
+               if a.kind == "choose_option" else None for a in actions]
+        if "HEAL" not in ids or "SMITH" not in ids:
+            return None
+        wanted = ("HEAL", "SMITH")
+    else:
+        ids = [a.kind for a in actions]
+        if "skip_card_reward" not in ids:
+            return None
+        wanted = ("skip_card_reward",)
+    if any(ids.count(name) != 1 for name in wanted):
+        raise ValueError("Repeated comparison option")
+    q = alternate(game.current_row())
+    if len(p) != len(q) or len(p) != len(ids) or not abs(float(q.sum())-1.) <= 1e-6:
+        raise ValueError("Changed menu or unnormalized comparison")
+    a, b = (p, q) if prefix == "A" else (q, p)
+    player = game._state["player"]
+    return dict(act=ep.act, hp=player["hp"], max_hp=player["max_hp"], selected=ids[choice],
+                scores={name: [float(a[ids.index(name)]), float(b[ids.index(name)])] for name in wanted},
+                changed=bool(a.argmax() != b.argmax()), max_gap=float(abs(a-b).max()))
+
+
+def play(actor, ids, mode, model, alternate, *, compare_menus=False):
     from ppo_actor import combat_active
 
     traces = {}
+    menus = {}
 
     def select(ep, game, p):
         if ep.seed not in traces:
             traces[ep.seed] = Trace()
-        return traces[ep.seed].select(ep, game, p, combat_active(game), mode, alternate)
+        choice = traces[ep.seed].select(ep, game, p, combat_active(game), mode, alternate)
+        if compare_menus:
+            log = menus.setdefault(ep.seed, [])
+            observation = menu_comparison(ep, game, p, choice, mode[0], alternate)
+            if observation is not None:
+                log.append(observation)
+        return choice
 
     receipts = actor.evaluate(model, seed_indices=ids, select_action=select)
     rows = {e["seed"]: dict(e, **traces[e["seed"]].summary()) for e in receipts}
     if len(rows) != len(receipts) or len(rows) != len(ids):
         raise ValueError("Incomplete playthroughs")
+    if compare_menus:
+        for key in rows:
+            rows[key]["menus"] = menus[key]
     return rows
 
 
@@ -180,6 +218,8 @@ def run(args):
     from ppo_timed import TimedActor
 
     cfg["swap"] = dict(phase="act3_bosses", donor=str(args.donor.resolve()), sha256=digest(args.donor))
+    if args.compare_menus:
+        cfg["paired_menus"] = ["rest_site", "card_reward"]
     cfg["source"].update({"boss_switch.py": digest(Path(__file__)), "draft_trial.py": digest(Path(draft_trial.__file__))})
     cfg["action_selection"] = {m: [1., 1.] for a in "AB" for m, _, _ in variants(a)}
     if cfg["policy_options"] != dict(commit_smith=True):
@@ -231,7 +271,8 @@ def run(args):
                         if not available():
                             return
                         active = [i for i in ids if not parent or str(boss) in original[seed(i)]["openings"]]
-                        played = play(actor, active, mode, base, alternate) if active else {}
+                        played = play(actor, active, mode, base, alternate,
+                                      compare_menus=args.compare_menus and parent is None) if active else {}
                     arms[mode] = restore(mode, parent, boss, ids, original, played)
                     if not path.exists():
                         write(path, dict(manifest=identity, mode=mode, played=played))
@@ -250,6 +291,7 @@ if __name__ == "__main__":
     cli.add_argument("--block", type=int, default=16)
     cli.add_argument("--min-gib", type=float, default=5.5)
     cli.add_argument("--paused-at", type=int)
+    cli.add_argument("--compare-menus", action="store_true", help="Score both policies on identical endpoint offers")
     cli.add_argument("--runtime", type=Path, required=True)
     cli.add_argument("--dll", type=Path, required=True)
     run(cli.parse_args())

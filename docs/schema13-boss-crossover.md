@@ -35,6 +35,12 @@ The direct difference between earlier-play and late-combat effects is `BAA − A
 
 After switching the first boss, compare HP and potion counts for the subset where both players get a turn against the same second enemy. Resample those within-seed differences together for each resource. This describes the surviving subset. The primary outcome still counts every initial game.
 
+### Identical campfires and card offers
+
+The interim raw comparisons showed a higher share of healing relative to Smith. That can mean a stronger preference for healing or a change in which campfires are reached. Before collecting the new EMA panel, add an observational check on the unswapped AAA and BBB games. Score both EMA policies on the identical public input after the actual choice. Do not draw again, regenerate the offer or alter the selected action. Check the original identity and substitution seeds with the additional readout.
+
+Count a rest menu only if both HEAL and SMITH are legal. Group by act and by the lower, middle and upper thirds of current HP divided by max HP. Assign boundary values to the higher group. Card offers must include both a skip and at least one other action. Record both models' probabilities for each designated action and how often the top choice changes. The two origin cohorts are separate populations of offers. Estimate the mean difference per offer and its approximate pointwise 95% normal interval from the clustered sums of deviations by game, with a finite cluster correction. Omit the interval below 30 distinct games. Treat the results as exploratory. The original eight assignments and win contrasts stay fixed.
+
 ## Controls
 
 On indices 0–15, assigning v19903 to both roles reproduced every recorded path and outcome across all eight modes. The implementation played 66 games to establish all 128 results. Both endpoints also matched all 16 earlier fast17 receipts, including decisions and floors. Indices 16–31 exercised real substitutions and matched the before-fight checks. Neither control contributes to the new panel.
@@ -45,7 +51,7 @@ Use the environment through `DOTNET_TieredCompilation` in the second block of [h
 
 ```powershell
 $main = 'artifacts/public-ppo-schema13-v114-main'
-$bf = "$lab/boss-program"
+$bf = "$lab/boss-program-menus"
 $st = "$lab/boss-study"
 New-Item -ItemType Directory -Path $bf,$st | Out-Null
 foreach ($name in 'boss_switch.py','draft_trial.py') {
@@ -53,11 +59,11 @@ foreach ($name in 'boss_switch.py','draft_trial.py') {
 }
 $old = "$lab/checkpoints/v19903.npz"
 $new = "$main/train/v21618.npz"
-$flags = @('--weights','ema','--runtime',$rt,'--dll',$dll,'--lanes','2','--paused-at','21618','--min-gib','5.5')
-py -3.14 -B "$bf/boss_switch.py" "$st/identity" $old $old --first 0 --seeds 16 --block 8 @flags
-py -3.14 -B "$p/boss_report.py" "$st/identity" --first 0 --seeds 16 --identical --out "$st/identity.json"
-py -3.14 -B "$bf/boss_switch.py" "$st/pilot" $old $new --first 16 --seeds 16 --block 8 @flags
-py -3.14 -B "$p/boss_report.py" "$st/pilot" --first 16 --seeds 16 --out "$st/pilot.json"
+$flags = @('--weights','ema','--runtime',$rt,'--dll',$dll,'--lanes','2','--paused-at','21618','--min-gib','5.5','--compare-menus')
+py -3.14 -B "$bf/boss_switch.py" "$st/identity-menus" $old $old --first 0 --seeds 16 --block 8 @flags
+py -3.14 -B "$p/boss_report.py" "$st/identity-menus" --first 0 --seeds 16 --identical --out "$st/identity-menus.json"
+py -3.14 -B "$bf/boss_switch.py" "$st/pilot-menus" $old $new --first 16 --seeds 16 --block 8 @flags
+py -3.14 -B "$p/boss_report.py" "$st/pilot-menus" --first 16 --seeds 16 --out "$st/pilot-menus.json"
 $folders = @()
 foreach ($i in 0..15) {
     $id = 130000 + 128*$i

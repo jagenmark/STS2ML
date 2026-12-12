@@ -6,8 +6,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from boss_report import FACTORS, MODES, effects, fight_effects, paired_resources, resources, summarize
-from boss_switch import (Trace, boss_number, check_row, input_sha, paused_at, restore,
+from boss_report import (FACTORS, MODES, effects, fight_effects, menu_effects, menu_stats,
+                         paired_resources, resources, summarize)
+from boss_switch import (Trace, boss_number, check_row, input_sha, menu_comparison, paused_at, restore,
                          seed, variants)
 
 
@@ -145,6 +146,41 @@ def test_last_boss_resources_require_two_playable_entries_against_the_same_enemy
     assert stats["n"] == stats["potions"]["lower"] == stats["hp"]["higher"] == 1
     assert stats["potions"]["difference"] == -1.
     assert stats["hp"]["bootstrap95"] == [6., 6.]
+
+
+def test_offers_use_the_exact_menu_and_keep_donor_and_player_in_the_same_order():
+    ep = SimpleNamespace(act=2)
+    items = [SimpleNamespace(kind="choose_option", args={"option_index": j}) for j in (1, 0)]
+    state = dict(player=dict(hp=24, max_hp=72), options=[dict(option_id=s) for s in ("HEAL", "SMITH")])
+    game = SimpleNamespace(phase="rest_site", _state=state, _pending=(None, items), current_row=lambda: "public")
+    a, b = np.array([.8, .2]), np.array([.3, .7])
+    first = menu_comparison(ep, game, a, 1, "A", lambda x: b if x == "public" else None)
+    second = menu_comparison(ep, game, b, 1, "B", lambda x: a)
+    assert first == second and first["scores"]["HEAL"] == [.2, .7] and first["selected"] == "HEAL"
+    opts = {"AAA": [dict(seed="one", menus=[first, first])], "BBB": [dict(seed="two", menus=[second])]}
+    report = menu_effects(opts)
+    assert report["AAA"]["HEAL"]["low_hp"] is None
+    assert report["AAA"]["HEAL"]["mid_hp"]["chosen"] == 2
+    assert report["AAA"]["HEAL"]["all"]["difference"] == pytest.approx(.5)
+    assert report["BBB"]["SMITH"]["act2"]["difference"] == pytest.approx(-.5)
+    state["options"][0]["option_id"] = "LEAVE"
+    assert menu_comparison(ep, game, a, 1, "A", None) is None
+    game.phase = "card_reward"
+    items[0].kind = "skip_card_reward"
+    r = menu_comparison(ep, game, b, 1, "B", lambda x: a)
+    assert r["scores"] == dict(skip_card_reward=[.8, .3])
+    items[1].kind = "skip_card_reward"
+    with pytest.raises(ValueError):
+        menu_comparison(ep, game, b, 1, "B", lambda x: a)
+
+
+def test_probe_intervals_cluster_identical_offers_by_game():
+    records = [(i, dict(scores={"HEAL": [.4, .4+(i%3)*.1]}, selected="SMITH", changed=False))
+               for i in range(60)]
+    one, copies = [menu_stats(log, "HEAL") for log in (records, records*10)]
+    assert copies["seeds"] == one["seeds"] == 60 and copies["menus"] == 600
+    np.testing.assert_allclose(one["cluster95"], copies["cluster95"])
+    assert one["cluster95"][0] < .1 < one["cluster95"][1]
 
 
 def test_pause_guard_is_read_only_and_rejects_later_segments(tmp_path):

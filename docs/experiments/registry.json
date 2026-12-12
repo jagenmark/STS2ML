@@ -9,7 +9,7 @@
       "why": "A decline can reflect play, sampling, or the engine.",
       "result": "Fresh wins fell from 8.78% to 6.98% across 90,985 fresh games in the two 1,024-update windows around v20570. The last two boss transitions accounted for 1.37 points of the 1.80-point difference. Recovery over 256 updates did not hold.",
       "expectation": null,
-      "next": "Finish the two frozen raw pairs and all eight v19903 by v21618 EMA policy combinations on 2,048 new seeds. The identity control and the first real substitutions passed on separate seeds.",
+      "next": "Finish both raw pairs and the eight v19903 by v21618 EMA combinations on 2,048 new seeds. Score both models at the same campfires and card offers on the unswapped paths.",
       "evidence": [
         "docs/schema13-win-trend.md",
         "docs/schema13-boss-crossover.md",

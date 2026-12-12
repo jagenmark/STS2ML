@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Prepared a [same-menu comparison](schema13-boss-crossover.md#identical-campfires-and-card-offers) during the frozen boss study. Its only inputs are observed menus after choosing, with no additional sampling.
+
 2026-12-12 - [AUX-01](schema13-aux-coverage.md) reconstructed long-term label coverage on three frozen panels and pre-fight weighting across 508 historical updates. Added opt-in CPU diagnostics for every minibatch. The synthetic control reproduced both Adam states. Main training remains paused and unchanged.
 
 2026-12-12 - Added the [ARCH-08 offline decision panel](schema13-strategy.md). Three four-cell tests separate input sensitivity from preference changes. A route pair reproduces a known encoding collision. Trained checkpoint comparisons remain pending.
