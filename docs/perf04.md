@@ -1,6 +1,6 @@
 # PERF-04 · Private full-speed crossover
 
-**12 December 2026 · Private trial approved for 23:21 CET.** The user approved a single actor-objective run, ID `crossover01`, with manifest SHA-256 `5234dab88dffe2b3922994937d226e5303d0916a48df1c57d68b18720b55c7bd`. The local launcher is armed. No measured gain is available yet. The [saved run](../AGENTS.md#active-main-run) remains paused.
+**12 December 2026 · Private trial approved for 01:30 CET on 13 December.** The user approved a single actor-objective run, ID `crossover01`, with manifest SHA-256 `5234dab88dffe2b3922994937d226e5303d0916a48df1c57d68b18720b55c7bd`. The local launcher is armed. No measured gain is available yet. The [saved run](../AGENTS.md#active-main-run) remains paused.
 
 The first preflight rejected the full manual pause message. The launcher now recognizes the exact pinned v21618 marker by digest. It still checks the complete historical inputs before launch and between jobs. The marker was never changed. Nine launcher tests and five reader tests passed. The CPU Schema 13 suite passed 22 tests with one skip. Preflight found 24.62 GiB free, 17.59 GiB available RAM and 33.14 GiB commit headroom. The live checks run again before execution.
 
@@ -8,9 +8,9 @@ The one-off local process needs the Windows session to stay running. Under `perf
 
 ## Overnight handoff
 
-The user subsequently authorized one main continuation from v21618 after the trial. A single scheduled review at 02:22 CET on 13 December checks the complete report against the approved manifest and reconstructs it from the logs. Retain A on mixed performance. Consider B only if all four gains are positive and every gate passes. Keep ordinary PPO and the saved lag. No private endpoint is eligible. A failed trial, new operator stop, unsafe resources or changed pins leaves main paused.
+The user subsequently authorized one main continuation from v21618 after the trial. A single scheduled review at 04:32 CET on 13 December checks the complete report against the approved manifest and reconstructs it from the logs. Retain A on mixed performance. Consider B only if all four gains are positive and every gate passes. Keep ordinary PPO and the saved lag. No private endpoint is eligible. A failed trial, new operator stop, unsafe resources or changed pins leaves main paused.
 
-The local `perf04-runs/main01.py` helper checks both launch configurations without starting a process when invoked with `--check`. The reviewer alone may authorize one start. The helper requires 18 GiB free and retains the original manual marker separately. It requests a graceful stop below 13.75 GiB free or at 09:45 CET, whichever comes first. The ordinary watchdog and EMA tasks yield to `perf04-runs/main01.lock` and the resulting safety hold. Keep this lock until a separate review of the handoff and any future restart. Creating `perf04-runs/cancel-main01` prevents or gracefully ends the main continuation. The local scripts are specific to this machine and window.
+The local `perf04-runs/main01.py` helper checks both launch configurations without starting a process when invoked with `--check`. The reviewer alone may authorize one start. The helper requires 18 GiB free and retains the original manual marker separately. It requests a graceful stop below 13.75 GiB free. Continue at full speed until the user requests a pause or a switch to half speed. There is no morning stop. The ordinary watchdog and EMA tasks yield to `perf04-runs/main01.lock` and the resulting safety hold. The helper renames the lock after the first update to return control to the scheduled monitors. The disk guard remains active. Creating `perf04-runs/cancel-main01` prevents or gracefully ends the main continuation. The local scripts are specific to this machine and window.
 
 ## What the decision covers
 

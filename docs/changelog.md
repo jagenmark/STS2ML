@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Moved the [private crossover](perf04.md) to 01:30 CET on 13 December and its review to 04:32. Continue at full speed after a successful handoff without a scheduled morning pause.
+
 2026-12-12 - A single conditional [overnight handoff](perf04.md#overnight-handoff) is authorized after the private comparison. Both monitors defer to its lock. Main is still paused pending review.
 
 2026-12-12 - Registered the [EI-01 offline shadow comparison](ei-shadow.md) with a random selector, changing frozen policies, delayed checks and equal proposal CPU allowances.

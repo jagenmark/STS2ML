@@ -154,7 +154,7 @@
       "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
       "result": "Both objective choices produced ten planned jobs each. Nine launcher tests passed and the pinned manual pause passed preflight. Actual speed, stability and numerical drift remain unmeasured.",
       "expectation": "The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.",
-      "next": "One approved ordinary PPO crossover is scheduled at 23:21 CET on 12 December. At 02:22 CET on 13 December, review the verified report for one conditional continuation from v21618. Require gains in both orders and all checks for B. Keep A on mixed results and hold on failure.",
+      "next": "One approved ordinary PPO crossover is scheduled at 01:30 CET on 13 December. At 04:32 CET on 13 December, review the verified report for continuous full-speed training from v21618. Require gains in both orders and all checks for B. Keep A on mixed results and hold on failure.",
       "evidence": [
         "docs/perf04.md",
         "experiments/silent_online/public_ppo/perf04.py",
