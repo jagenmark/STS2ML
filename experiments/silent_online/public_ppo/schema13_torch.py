@@ -4,7 +4,8 @@ import torch
 import torch.nn.functional as F
 
 from schema10_torch import EMA
-from schema12_torch import Net12
+from schema12_torch import Net12, _project
+import schema13_packed
 from schema13_model import RANK, VALUE_CENTERS, VALUE_EDGES, configuration, layer_count, shapes
 
 
@@ -19,6 +20,11 @@ class Net13(Net12):
             self.deck_out.zero_()
             self.deck_q.normal_(std=self.width ** -0.5)
             self.deck_kv.normal_(std=self.width ** -0.5)
+
+    def board_tokens(self, embedded, groups, pool, plan):
+        if plan[0].ndim == 2:
+            return schema13_packed.board_tokens(embedded, self.pool_query, plan)
+        return super().board_tokens(embedded, groups, pool, plan)
 
     def field_projection(self):
         return self.fields
@@ -62,6 +68,7 @@ class Net13(Net12):
     def forward(self, *inputs, all_values=False, bf16=False, training_heads=False, context_stats=None):
         if bf16:
             raise ValueError("Schema 13 requires FP32")
+        split = inputs[16].ndim == 2 and torch.is_grad_enabled()
         return self._forward(*inputs[:16], *inputs[28:], board_plan=inputs[16:23],
                              deck_plan=inputs[23:28], all_values=all_values, training_heads=training_heads,
-                             context_stats=context_stats)
+                             context_stats=context_stats, project=schema13_packed.project if split else _project)

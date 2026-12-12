@@ -12,6 +12,10 @@ from schema12_model import (
 )
 
 
+def _project(x, weight, residual=None):
+    return x @ weight if residual is None else torch.addmm(residual, x, weight)
+
+
 class Net12(Net11):
     def __init__(self, width=None, heads=None, *, layers=None):
         self._initialize(*configuration(width, heads), layer_count(layers), shapes)
@@ -48,13 +52,13 @@ class Net12(Net11):
 
     def _forward(self, bi, bf, bg, b_index, b_mask, hi, hf, h_mask, ci, cf, cg, refs, c_index,
                 valid, combat, prior, board_offsets=None, *, all_values=False, board_plan=(),
-                 training_heads=False, deck_plan=None, context_stats=None):
+                 training_heads=False, deck_plan=None, context_stats=None, project=_project):
         packed = board_offsets is not None
         fields = self.field_projection()
 
         def embed(ids, x):
             return (F.embedding(ids[..., 0], self.role) + F.embedding(ids[..., 1], self.identity)
-                    + x @ fields).tanh()
+                    + project(x, fields)).tanh()
 
         def pool(h, segments):
             root = h[segments[:-1]]
@@ -70,7 +74,7 @@ class Net12(Net11):
         for i in range(self.layers):
             x = F.layer_norm(tokens, (width,), getattr(self, f"attention_scale{i}"),
                              getattr(self, f"attention_bias{i}"))
-            qkv = x @ getattr(self, f"qkv{i}")
+            qkv = project(x, getattr(self, f"qkv{i}"))
             if packed:
                 attn = self.packed_attention(qkv.view(1, -1, 3, heads, width // heads),
                                              board_offsets, length).view_as(tokens)
@@ -82,12 +86,12 @@ class Net12(Net11):
                                                           attn_mask=b_mask[:, None, None, :])
                 attn = attn.transpose(1, 2).reshape(tokens.shape)
             out = getattr(self, f"out{i}")
-            tokens = torch.addmm(tokens, attn, out) if packed else tokens + attn @ out
+            tokens = project(attn, out, tokens) if packed else tokens + attn @ out
             x = F.layer_norm(tokens, (width,), getattr(self, f"mlp_scale{i}"),
                              getattr(self, f"mlp_bias{i}"))
-            hidden = (x @ getattr(self, f"up{i}")).relu()
+            hidden = project(x, getattr(self, f"up{i}")).relu()
             down = getattr(self, f"down{i}")
-            tokens = torch.addmm(tokens, hidden, down) if packed else tokens + hidden @ down
+            tokens = project(hidden, down, tokens) if packed else tokens + hidden @ down
         tokens = F.layer_norm(tokens, (width,), self.final_scale, self.final_bias)
         if packed:
             gate = (tokens @ self.query).tanh().exp()[:, None]
