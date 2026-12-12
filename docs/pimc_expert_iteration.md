@@ -2,6 +2,8 @@
 
 This pilot asks whether a search-free Silent A10 policy can retain an Act 3 boss benefit from PIMC. The unit of collection is a successfully searched, unique public decision. The unit of evaluation is a complete paired game seed. All four commands run on CPU. The only training-run input is the explicitly selected checkpoint.
 
+For the separate asynchronous PPO experiment, see the [Schema 13 experiment index](schema13-experiments.md). Its private CPU worker checks selected actions on fresh worlds while the actors keep playing. The [full-size update](pimc-feedback-scale.md) and [confirmation tests](pimc-confirmation.md) measure how quickly proposals arrive and how much they affect the policy.
+
 ## Run the pilot
 
 From the repository root in PowerShell, select a retained Schema 13 checkpoint with EMA tensors and a new output directory. The example uses the EMA from the earlier 192-pair PIMC experiment.

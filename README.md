@@ -87,6 +87,7 @@ Training telemetry is monitored by the sibling loopback web server in `../sts2no
 - [`AGENTS.md`](AGENTS.md) — Live single source of truth for the active main run (flags, runtime, DLL, reward weights, test commands, and safety/maintenance rules).
 - [`docs/architecture.md`](docs/architecture.md) — End-to-end architecture of the online PPO stack, C# host, native actor, ROCm learner, parity checks, seed replay, EMA eval, and `sts2notes` integration.
 - [`docs/pimc_v2_design.md`](docs/pimc_v2_design.md) — Design specification for the zero-cheat PIMC v2 combat search evaluator (batched native DLL, Sequential Halving, world sampler, and paired A/B evaluation).
+- [`docs/schema13-experiments.md`](docs/schema13-experiments.md) — Silent A10 experiments, including how to test asynchronous search feedback in an isolated PPO run and measure the resulting policy without search.
 - [`docs/windows-workstation.md`](docs/windows-workstation.md) — Windows RX 9070 XT environment setup, ROCm profile, `--half-speed` supervision, and workstation history.
 - [`docs/ideas.md`](docs/ideas.md) — Future ideas & backlog (PIMC, auxiliary heads, larger models, HL-Gauss, and previously ruled-out optimizations).
 - [`experiments/silent_online/public_ppo/README.md`](experiments/silent_online/public_ppo/README.md) — Detailed historical notes on the Schema 7 → 8 → 9 → 10 public observation evolution and throughput benchmarks.

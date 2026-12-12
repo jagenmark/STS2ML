@@ -10,6 +10,40 @@ policy isär. En jämn fördelning av kortval ger i sig inga poäng.
 [Uppföljningen från v17664](schema13-followup-v17664.md) omfattar längre
 träning, kartpar, lägereldar och separata motorkontroller av HP och skada.
 
+## Kan spelaren lära sig av PIMC?
+
+Den privata läraren får ett sparat stridsläge och jämför modellens förstaval
+med en utmanare. På fyra nya slumpvärldar måste fördelen finnas kvar innan
+läraren får skicka ett handlingspar till PPO. Spelet fortsätter under tiden.
+Om inget råd är klart körs en vanlig uppdatering.
+
+| Fråga | Vad vi vet |
+|---|---|
+| [Hur mäter vi inlärning?](silent-training-v17941.md) | Följ nya spel, återspelade seeds och övningsstrider separat. Jämför vinstfrekvens vid samma antal beslut och samma träningstid. |
+| [Hur kopplas läraren till PPO?](pimc-feedback-v17920.md) | I den första privata träningsgrenen gav sex råd 24 exponeringar. Två stängdes av när elevens fördelning avvek för mycket. |
+| [Räcker signalen i en hel generation?](pimc-feedback-scale.md) | Med 24 576 träningsbeslut stärktes båda råden relativt kontrollen efter 48 Adam-steg. Eleven föredrog fortfarande andra drag. |
+| [Vilka drag hinner sökningen pröva?](pimc-candidates.md) | Flera mål för samma kort kan fylla hela urvalet. Bredare sökning hjälper i vissa strider och kostar ibland fler drycker. |
+| [När håller råden på ny slump?](pimc-confirmation.md) | En längre kontroll fångade ett känt dåligt råd. Den räddade inga ytterligare strider i de två nya panelerna. |
+
+De här försöken motiverar ett längre parat träningsprov. Starta båda
+grenarna från samma råvikter, EMA och Adam. Låt endast den ena träna på
+råd. Mät även sökprocessens kostnad i tid och minne. Utvärdera båda
+spelarna utan sökning på samma nya seeds. Helvinst är det primära
+utfallet. Sparade söklägen är diagnostik och ska inte styra modellvalet.
+
+En gemensam start är ingen garanti för identiska träningsdata.
+[Båda replayköerna](../experiments/silent_online/public_ppo/encounter_replay.py)
+påverkas av i vilken ordning aktörerna lämnar sina resultat. För att isolera
+effekten av ett råd på en uppdatering kan man använda samma sex sparade
+filer i [CPU-provet](../experiments/silent_online/public_ppo/expert_update.py).
+För hela träningsförlopp behövs upprepade försök och en separat utvärdering
+på samma spel. Läget `shadow` mäter kostnaden för sökningen utan att ge
+modellen extra gradienter.
+
+Håll [valet av spelregel](schema13-decisions-v17920.md) fast under
+jämförelsen. [Menylooparna vid lägereldar](schema13-campfire.md) visar
+varför en ändrad regel också kan påverka vinstfrekvensen vid frysta vikter.
+
 ## Vad som har ändrats
 
 * [Hjälpmålen](../experiments/silent_online/public_ppo/schema12_aux.py)
