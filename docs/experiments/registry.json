@@ -649,12 +649,12 @@
     {
       "id": "REG-07",
       "title": "Isolate optimizer update frequency at fixed rollout size",
-      "status": "closed",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.",
       "result": "In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.",
       "expectation": "Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.",
-      "next": "Keep 1x. Revisit only with absolute value gaps and fixed-panel displacement. Prioritize refreshed critic targets before another accumulation trial.",
+      "next": "Check the conditional CPU rate screen after PIMC. Keep 1x unless fixed-panel results justify a private follow-up. No live change.",
       "evidence": [
         "docs/ideas.md",
         "docs/alphadefect-comparison.md",
@@ -666,7 +666,9 @@
         "scripts/reg07_group.py",
         "scripts/test_reg07.py",
         "docs/evidence/reg07-acc4b.json",
-        "scripts/reg07_report.py"
+        "scripts/reg07_report.py",
+        "scripts/reg07_lr_screen.py",
+        "scripts/reg07_lr_build.py"
       ]
     },
     {

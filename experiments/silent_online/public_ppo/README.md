@@ -30,7 +30,7 @@ For a trace, match `rollout_id`, `behavior_version` and `behavior_sha` across th
 
 ## Builds and tests
 
-The [private pair runner](../../../scripts/learning_pair.py) runs either RL-01 or REG-07 in isolated trees. The [builder](../../../scripts/reg07.py) pins learner and supervisor sources. [Optimizer groups](../../../scripts/reg07_group.py) average losses and adjust EMA cadence. The same module samples all lanes and reports value gaps for private builds. The [REG-07 reader](../../../scripts/reg07_report.py) reconstructs the 4x screening decision. See [commands and limits](../../../docs/private-learning.md). None is imported by live training.
+The [private pair runner](../../../scripts/learning_pair.py) runs either RL-01 or REG-07 in isolated trees. The [builder](../../../scripts/reg07.py) pins learner and supervisor sources. [Optimizer groups](../../../scripts/reg07_group.py) average losses and adjust EMA cadence. The same module samples all lanes and reports value gaps for private builds. The [rate screen](../../../scripts/reg07_lr_screen.py) compares private CPU updates on reconstructed menus. The [REG-07 reader](../../../scripts/reg07_report.py) reconstructs the 4x screening decision. See [commands and limits](../../../docs/private-learning.md). None is imported by live training.
 
 [REG-08](../../../docs/reg08-refresh.md) uses a [private pair adapter](../../../scripts/reg08.py) and [detached labels](../../../scripts/reg08_refresh.py) to compare the original learner with local or full refresh. Only the full arm exports observations at nonterminal cuts.
 

@@ -30,6 +30,18 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
+### REG-07 · Isolate optimizer update frequency at fixed rollout size
+
+Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
+
+**Observed** — In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.
+
+**Expected** — Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.
+
+**Next** — Check the conditional CPU rate screen after PIMC. Keep 1x unless fixed-panel results justify a private follow-up. No live change.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
+
 ### PIMC-01 · Can cheaper search preserve complete-game strength?
 
 Search cost limits both interactive play and offline evaluation.
@@ -437,15 +449,3 @@ Larger batches change learning and collection costs.
 **Next** — Repeat only if bottlenecks change. Later settings are a separate decision.
 
 Reviewed 2026-12-12 · [changelog](../../docs/changelog.md)
-
-### REG-07 · Isolate optimizer update frequency at fixed rollout size
-
-Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
-
-**Observed** — In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.
-
-**Expected** — Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.
-
-**Next** — Keep 1x. Revisit only with absolute value gaps and fixed-panel displacement. Prioritize refreshed critic targets before another accumulation trial.
-
-Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py)
