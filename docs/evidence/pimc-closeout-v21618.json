@@ -1,0 +1,1026 @@
+{
+  "study": "PERF-02",
+  "date": "2026-12-12",
+  "label": "teach33a",
+  "methods": "Compare T fast18b with immediate replies, public rows and both caches against V identical with the experimental turn snapshot patch enabled. The all-request searches_s field includes requests without search. See eligible for searches only. Reverse order on the second pass. Cluster by source game for 8192 paired bootstrap samples. Rate changes list point estimate and exploratory 95% limits. Unseen covers indices 96 to 279 from the sorted file names. Long includes questions with a search and prefix of at least ten commands.",
+  "screen96": {
+    "profile": {
+      "p30quiet": {
+        "keys": 192,
+        "total_s": 74.8274062,
+        "steps": 54566,
+        "jobs": 4700,
+        "profile": {
+          "batch_size": [
+            40838,
+            40838,
+            null
+          ],
+          "cached_prefix_moves": [
+            10934,
+            10934,
+            null
+          ],
+          "dll_ms": [40838, 10079.4491172, 13.4702639],
+          "engine_ms": [54566, 22597.538, 30.1995474],
+          "features_ms": [40842, 17577.6488301, 23.4909236],
+          "forced_moves": [
+            2440,
+            2440,
+            null
+          ],
+          "json_ipc_ms": [59266, 11773.6855228, 15.7344563],
+          "load_ms": [4700, 1925.2348, 2.5729006],
+          "prefix_ms": [4700, 4033.9079, 5.3909498],
+          "restore_ms": [4700, 6350.115, 8.4863492],
+          "search_ms": [192, 74823.6168979, 99.9949359],
+          "world_ms": [4700, 325.4946, 0.4349938]
+        }
+      },
+      "teach32a": {
+        "keys": 192,
+        "total_s": 17.4076771,
+        "steps": 12208,
+        "jobs": 1284,
+        "profile": {
+          "batch_size": [
+            9532,
+            9532,
+            null
+          ],
+          "cached_prefix_moves": [
+            2030,
+            2030,
+            null
+          ],
+          "dll_ms": [9532, 2337.7948916, 13.4296775],
+          "engine_ms": [12208, 3883.2734, 22.3078207],
+          "features_ms": [9340, 3493.1497872, 20.0667198],
+          "forced_moves": [
+            822,
+            822,
+            null
+          ],
+          "json_ipc_ms": [13492, 2938.6522002, 16.8813575],
+          "load_ms": [1284, 601.7386, 3.4567427],
+          "prefix_ms": [1284, 2051.693, 11.7861389],
+          "restore_ms": [1284, 2774.3584, 15.9375567],
+          "search_ms": [134, 13950.6982004, 80.1410672],
+          "world_ms": [1284, 79.5298, 0.4568662]
+        }
+      }
+    },
+    "proposal": {
+      "0-1": {
+        "questions": 37,
+        "jobs": 704,
+        "wall": 9.5598259,
+        "prefix_seconds": 0.41403,
+        "restore_seconds": 0.8178153,
+        "previous_effect_pct": 1.7398299,
+        "required_fraction_for_5": 1.0135993,
+        "perfect_repeats_upper_pct": 4.3797503
+      },
+      "2-4": {
+        "questions": 5,
+        "jobs": 96,
+        "wall": 1.2221155,
+        "prefix_seconds": 0.0776333,
+        "restore_seconds": 0.1307691,
+        "previous_effect_pct": 0.2741921,
+        "required_fraction_for_5": 6.3389364,
+        "perfect_repeats_upper_pct": 0.6782914
+      },
+      "5-9": {
+        "questions": 4,
+        "jobs": 56,
+        "wall": 0.6215352,
+        "prefix_seconds": 0.0659894,
+        "restore_seconds": 0.0948603,
+        "previous_effect_pct": 0.1987501,
+        "required_fraction_for_5": 8.7385029,
+        "perfect_repeats_upper_pct": 0.4708752
+      },
+      "10-1000": {
+        "questions": 21,
+        "jobs": 428,
+        "wall": 5.8374283,
+        "prefix_seconds": 1.4940403,
+        "restore_seconds": 1.7309137,
+        "previous_effect_pct": 3.7553146,
+        "required_fraction_for_5": 0.4789014,
+        "perfect_repeats_upper_pct": 9.792897
+      },
+      "10-19": {
+        "questions": 10,
+        "jobs": 220,
+        "wall": 2.6563632,
+        "prefix_seconds": 0.4358683,
+        "restore_seconds": 0.5459465,
+        "previous_effect_pct": 1.1547741,
+        "required_fraction_for_5": 1.5183484,
+        "perfect_repeats_upper_pct": 2.9328013
+      },
+      "20-39": {
+        "questions": 10,
+        "jobs": 192,
+        "wall": 2.759373,
+        "prefix_seconds": 0.8414717,
+        "restore_seconds": 0.9526093,
+        "previous_effect_pct": 2.0324205,
+        "required_fraction_for_5": 0.8701752,
+        "perfect_repeats_upper_pct": 5.1549444
+      },
+      "40-1000": {
+        "questions": 1,
+        "jobs": 16,
+        "wall": 0.4216921,
+        "prefix_seconds": 0.2167003,
+        "restore_seconds": 0.2323579,
+        "previous_effect_pct": 0.4882399,
+        "required_fraction_for_5": 3.5675008,
+        "perfect_repeats_upper_pct": 1.1817534
+      },
+      "5-1000": {
+        "questions": 25,
+        "jobs": 484,
+        "wall": 6.4589635,
+        "prefix_seconds": 1.5600297,
+        "restore_seconds": 1.825774,
+        "previous_effect_pct": 3.9692884,
+        "required_fraction_for_5": 0.4540195,
+        "perfect_repeats_upper_pct": 10.3607745
+      },
+      "full_seconds": 17.4076771,
+      "longest": 85
+    },
+    "warning": "This is a feasibility calculation on the earlier teacher panel, not measured turn snapshot performance. The previous effect uses a 36.4% cut in elapsed restore time. Rows overlap."
+  },
+  "results": {
+    "full": {
+      "n_games": 157,
+      "n_roots": 280,
+      "jobs": 3988,
+      "steps": 35856,
+      "repeats": 2,
+      "parity": true,
+      "arms": {
+        "T": {
+          "steps_s": 674.76891,
+          "searches_s": 10.53856,
+          "steps_cpu_s": 690.78387,
+          "cpu_s": 51.90625,
+          "python_s": 28.5,
+          "host_s": 23.40625,
+          "gigacycles": 242.75342,
+          "median_ms": 82.486,
+          "p95_ms": 263.09402,
+          "peak_mib": 321.01172
+        },
+        "V": {
+          "steps_s": 676.49432,
+          "searches_s": 10.56551,
+          "steps_cpu_s": 697.92701,
+          "cpu_s": 51.375,
+          "python_s": 29,
+          "host_s": 22.375,
+          "gigacycles": 242.17022,
+          "median_ms": 81.9927,
+          "p95_ms": 268.97834,
+          "peak_mib": 320.52734
+        }
+      },
+      "eligible_blocks": 62,
+      "blocks_total": 70,
+      "background_cores": {
+        "T": 0.7224677,
+        "V": 0.7588062
+      },
+      "minimum_available_gib": 15.6201782,
+      "minimum_commit_gib": 21.9419785,
+      "paired_change_pct": {
+        "T-V": {
+          "steps_s": [0.2557, -0.714, 1.31],
+          "steps_cpu_s": [1.0341, -0.5727, 2.775]
+        }
+      },
+      "long_questions": 74,
+      "gates": {
+        "screen": 280,
+        "ineligible": 164,
+        "confirmed": 56,
+        "reversed": 40,
+        "weak": 20
+      },
+      "room": {
+        "Monster": 306,
+        "Elite": 28,
+        "Boss": 62
+      },
+      "eligible": {
+        "T": {
+          "n": 396,
+          "jobs": 3988,
+          "steps": 35856,
+          "seconds": 52.665204,
+          "seconds_cpu": 51.5,
+          "steps_cpu_s": 696.2330097,
+          "steps_s": 680.8290347,
+          "searches_s": 7.5191962,
+          "median_ms": 106.3793499,
+          "p95_ms": 285.389675
+        },
+        "V": {
+          "n": 396,
+          "jobs": 3988,
+          "steps": 35856,
+          "seconds": 52.526412,
+          "seconds_cpu": 50.90625,
+          "steps_cpu_s": 704.3535912,
+          "steps_s": 682.6280082,
+          "searches_s": 7.5390643,
+          "median_ms": 107.3865,
+          "p95_ms": 287.425725
+        }
+      },
+      "light_eligible": {
+        "T": {
+          "n": 351,
+          "jobs": 3576,
+          "steps": 32144,
+          "seconds": 47.036035,
+          "seconds_cpu": 46.078125,
+          "steps_cpu_s": 697.5978298,
+          "steps_s": 683.3909363,
+          "searches_s": 7.4623637,
+          "median_ms": 108.6116,
+          "p95_ms": 280.18455
+        },
+        "V": {
+          "n": 351,
+          "jobs": 3576,
+          "steps": 32144,
+          "seconds": 46.7862356,
+          "seconds_cpu": 45.546875,
+          "steps_cpu_s": 705.7344768,
+          "steps_s": 687.0396729,
+          "searches_s": 7.5022065,
+          "median_ms": 107.3709999,
+          "p95_ms": 284.6231001
+        }
+      },
+      "elapsed_timers_ms_and_snapshot_counts": {
+        "T": {
+          "snapshot_hit": 0,
+          "snapshot_disabled": 0,
+          "snapshot_fallback": 0,
+          "snapshot_invalid": 0,
+          "capture_ms": 0,
+          "load_ms": 1713.2837,
+          "prefix_ms": 6011.334,
+          "restore_ms": 8111.7231,
+          "world_ms": 242.6052,
+          "engine_ms": 11749.3958,
+          "json_ipc_ms": 8995.3768984,
+          "dll_ms": 7276.9696864,
+          "features_ms": 11244.761812,
+          "search_ms": 39386.0351003
+        },
+        "V": {
+          "snapshot_hit": 104,
+          "snapshot_disabled": 128,
+          "snapshot_fallback": 74,
+          "snapshot_invalid": 0,
+          "capture_ms": 125.8979,
+          "load_ms": 1672.8032,
+          "prefix_ms": 5601.8317,
+          "restore_ms": 7791.0288,
+          "world_ms": 238.6546,
+          "engine_ms": 11789.0927,
+          "json_ipc_ms": 9031.7778873,
+          "dll_ms": 7282.1531282,
+          "features_ms": 11325.7836171,
+          "search_ms": 39208.4603014
+        }
+      },
+      "light": {
+        "T": {
+          "cpu_s": 46.4375,
+          "seconds": 47.4513107,
+          "background_s": 27.15625,
+          "cores": 0.5722972,
+          "dps": 677.4101606,
+          "steps_cpu_s": 692.1991925
+        },
+        "V": {
+          "cpu_s": 45.984375,
+          "seconds": 47.2060335,
+          "background_s": 27.9375,
+          "cores": 0.5918205,
+          "dps": 680.929907,
+          "steps_cpu_s": 699.0200476
+        }
+      },
+      "by_order": {
+        "0": {
+          "T": {
+            "cpu_s": 27.0625,
+            "seconds": 27.5354565,
+            "background_s": 18.5,
+            "cores": 0.671861,
+            "dps": 651.0878075,
+            "steps_cpu_s": 662.4665127
+          },
+          "V": {
+            "cpu_s": 26.453125,
+            "seconds": 27.3444418,
+            "background_s": 19.21875,
+            "cores": 0.7028394,
+            "dps": 655.6359838,
+            "steps_cpu_s": 677.7271116
+          }
+        },
+        "1": {
+          "T": {
+            "cpu_s": 24.84375,
+            "seconds": 25.6027359,
+            "background_s": 19.890625,
+            "cores": 0.7768945,
+            "dps": 700.2376648,
+            "steps_cpu_s": 721.6301887
+          },
+          "V": {
+            "cpu_s": 24.921875,
+            "seconds": 25.6582207,
+            "background_s": 21,
+            "cores": 0.8184511,
+            "dps": 698.7234309,
+            "steps_cpu_s": 719.3680251
+          }
+        }
+      }
+    },
+    "unseen": {
+      "n_games": 128,
+      "n_roots": 184,
+      "jobs": 2704,
+      "steps": 23648,
+      "repeats": 2,
+      "parity": true,
+      "arms": {
+        "T": {
+          "steps_s": 667.60275,
+          "searches_s": 10.38895,
+          "steps_cpu_s": 685.75986,
+          "cpu_s": 34.48438,
+          "python_s": 19.17188,
+          "host_s": 15.3125,
+          "gigacycles": 161.02172,
+          "median_ms": 81.69465,
+          "p95_ms": 268.07224,
+          "peak_mib": 320.89062
+        },
+        "V": {
+          "steps_s": 666.13333,
+          "searches_s": 10.36608,
+          "steps_cpu_s": 687.31698,
+          "cpu_s": 34.40625,
+          "python_s": 19.51562,
+          "host_s": 14.89062,
+          "gigacycles": 161.92463,
+          "median_ms": 82.932,
+          "p95_ms": 277.00442,
+          "peak_mib": 318.73438
+        }
+      },
+      "eligible_blocks": 41,
+      "blocks_total": 46,
+      "background_cores": {
+        "T": 0.611374,
+        "V": 0.7055378
+      },
+      "minimum_available_gib": 15.6201782,
+      "minimum_commit_gib": 21.9419785,
+      "paired_change_pct": {
+        "T-V": {
+          "steps_s": [-0.2201, -1.1528, 0.7967],
+          "steps_cpu_s": [0.2271, -1.6035, 2.2254]
+        }
+      },
+      "long_questions": 53,
+      "gates": {
+        "confirmed": 36,
+        "screen": 174,
+        "ineligible": 106,
+        "reversed": 34,
+        "weak": 18
+      },
+      "room": {
+        "Monster": 210,
+        "Boss": 42,
+        "Elite": 10
+      },
+      "eligible": {
+        "T": {
+          "n": 262,
+          "jobs": 2704,
+          "steps": 23648,
+          "seconds": 35.122807,
+          "seconds_cpu": 34.234375,
+          "steps_cpu_s": 690.767686,
+          "steps_s": 673.2947056,
+          "searches_s": 7.4595405,
+          "median_ms": 105.91015,
+          "p95_ms": 290.837725
+        },
+        "V": {
+          "n": 262,
+          "jobs": 2704,
+          "steps": 23648,
+          "seconds": 35.1994729,
+          "seconds_cpu": 34.15625,
+          "steps_cpu_s": 692.347667,
+          "steps_s": 671.8282421,
+          "searches_s": 7.4432933,
+          "median_ms": 105.72645,
+          "p95_ms": 296.0267751
+        }
+      },
+      "light_eligible": {
+        "T": {
+          "n": 235,
+          "jobs": 2452,
+          "steps": 21524,
+          "seconds": 31.831813,
+          "seconds_cpu": 31.0625,
+          "steps_cpu_s": 692.9255533,
+          "steps_s": 676.1788906,
+          "searches_s": 7.3825515,
+          "median_ms": 108.7407998,
+          "p95_ms": 287.71409
+        },
+        "V": {
+          "n": 235,
+          "jobs": 2452,
+          "steps": 21524,
+          "seconds": 31.8426863,
+          "seconds_cpu": 31.015625,
+          "steps_cpu_s": 693.972796,
+          "steps_s": 675.9479963,
+          "searches_s": 7.3800306,
+          "median_ms": 110.0518,
+          "p95_ms": 287.74741
+        }
+      },
+      "elapsed_timers_ms_and_snapshot_counts": {
+        "T": {
+          "snapshot_hit": 0,
+          "snapshot_disabled": 0,
+          "snapshot_fallback": 0,
+          "snapshot_invalid": 0,
+          "capture_ms": 0,
+          "load_ms": 1113.9195,
+          "prefix_ms": 3851.5031,
+          "restore_ms": 5229.7769,
+          "world_ms": 163.1699,
+          "engine_ms": 7739.1711,
+          "json_ipc_ms": 5920.7401972,
+          "dll_ms": 5005.7751797,
+          "features_ms": 7741.2828081,
+          "search_ms": 25131.9739991
+        },
+        "V": {
+          "snapshot_hit": 0,
+          "snapshot_disabled": 106,
+          "snapshot_fallback": 0,
+          "snapshot_invalid": 0,
+          "capture_ms": 13.6689,
+          "load_ms": 1099.9379,
+          "prefix_ms": 3800.3003,
+          "restore_ms": 5160.5245,
+          "world_ms": 160.476,
+          "engine_ms": 7786.3796,
+          "json_ipc_ms": 5918.5810895,
+          "dll_ms": 5019.1329173,
+          "features_ms": 7806.9551121,
+          "search_ms": 25112.2303016
+        }
+      },
+      "light": {
+        "T": {
+          "cpu_s": 31.28125,
+          "seconds": 32.0933678,
+          "background_s": 17.421875,
+          "cores": 0.5428497,
+          "dps": 670.6681622,
+          "steps_cpu_s": 688.0799201
+        },
+        "V": {
+          "cpu_s": 31.265625,
+          "seconds": 32.10669,
+          "background_s": 18.609375,
+          "cores": 0.5796105,
+          "dps": 670.3898783,
+          "steps_cpu_s": 688.4237881
+        }
+      },
+      "by_order": {
+        "0": {
+          "T": {
+            "cpu_s": 17.703125,
+            "seconds": 18.0780549,
+            "background_s": 11.515625,
+            "cores": 0.6369947,
+            "dps": 654.0526658,
+            "steps_cpu_s": 667.9046778
+          },
+          "V": {
+            "cpu_s": 17.5625,
+            "seconds": 18.1817366,
+            "background_s": 13.421875,
+            "cores": 0.7382064,
+            "dps": 650.3229181,
+            "steps_cpu_s": 673.252669
+          }
+        },
+        "1": {
+          "T": {
+            "cpu_s": 16.78125,
+            "seconds": 17.344208,
+            "background_s": 10.140625,
+            "cores": 0.5846692,
+            "dps": 681.7261416,
+            "steps_cpu_s": 704.5959032
+          },
+          "V": {
+            "cpu_s": 16.84375,
+            "seconds": 17.3186639,
+            "background_s": 11.625,
+            "cores": 0.6712412,
+            "dps": 682.7316511,
+            "steps_cpu_s": 701.9814471
+          }
+        }
+      }
+    },
+    "long": {
+      "n_games": 74,
+      "n_roots": 74,
+      "jobs": 1420,
+      "steps": 9752,
+      "repeats": 2,
+      "parity": true,
+      "arms": {
+        "T": {
+          "steps_s": 524.0451,
+          "searches_s": 7.9531,
+          "steps_cpu_s": 549.40845,
+          "cpu_s": 17.75,
+          "python_s": 7.79688,
+          "host_s": 9.95312,
+          "gigacycles": 82.97892,
+          "median_ms": 118.3714,
+          "p95_ms": 239.21581,
+          "peak_mib": 321.01172
+        },
+        "V": {
+          "steps_s": 536.43185,
+          "searches_s": 8.14109,
+          "steps_cpu_s": 559.75605,
+          "cpu_s": 17.42188,
+          "python_s": 8.25,
+          "host_s": 9.17188,
+          "gigacycles": 81.29826,
+          "median_ms": 112.2367,
+          "p95_ms": 229.63935,
+          "peak_mib": 320.26172
+        }
+      },
+      "eligible_blocks": 52,
+      "blocks_total": 64,
+      "background_cores": {
+        "T": 0.8589554,
+        "V": 0.7649462
+      },
+      "minimum_available_gib": 15.6342125,
+      "minimum_commit_gib": 21.9779549,
+      "paired_change_pct": {
+        "T-V": {
+          "steps_s": [2.3637, 0.0528, 4.7811],
+          "steps_cpu_s": [1.8834, -0.7894, 4.6314]
+        }
+      },
+      "long_questions": 74,
+      "gates": {
+        "confirmed": 22,
+        "screen": 110,
+        "weak": 4,
+        "reversed": 12
+      },
+      "room": {
+        "Monster": 108,
+        "Elite": 14,
+        "Boss": 26
+      },
+      "eligible": {
+        "T": {
+          "n": 148,
+          "jobs": 1420,
+          "steps": 9752,
+          "seconds": 18.6090854,
+          "seconds_cpu": 17.75,
+          "steps_cpu_s": 549.4084507,
+          "steps_s": 524.045099,
+          "searches_s": 7.9531045,
+          "median_ms": 118.3713999,
+          "p95_ms": 239.21581
+        },
+        "V": {
+          "n": 148,
+          "jobs": 1420,
+          "steps": 9752,
+          "seconds": 18.179383,
+          "seconds_cpu": 17.421875,
+          "steps_cpu_s": 559.7560538,
+          "steps_s": 536.431847,
+          "searches_s": 8.1410904,
+          "median_ms": 112.2367,
+          "p95_ms": 229.6393501
+        }
+      },
+      "light_eligible": {
+        "T": {
+          "n": 124,
+          "jobs": 1198,
+          "steps": 8090,
+          "seconds": 15.4055976,
+          "seconds_cpu": 14.546875,
+          "steps_cpu_s": 556.1331901,
+          "steps_s": 525.1337995,
+          "searches_s": 8.0490224,
+          "median_ms": 116.1926,
+          "p95_ms": 237.9770851
+        },
+        "V": {
+          "n": 124,
+          "jobs": 1198,
+          "steps": 8090,
+          "seconds": 15.1093135,
+          "seconds_cpu": 14.390625,
+          "steps_cpu_s": 562.1715527,
+          "steps_s": 535.4313418,
+          "searches_s": 8.2068586,
+          "median_ms": 111.6664499,
+          "p95_ms": 230.6299501
+        }
+      },
+      "elapsed_timers_ms_and_snapshot_counts": {
+        "T": {
+          "snapshot_hit": 0,
+          "snapshot_disabled": 0,
+          "snapshot_fallback": 0,
+          "snapshot_invalid": 0,
+          "capture_ms": 0,
+          "load_ms": 608.9255,
+          "prefix_ms": 4487.2378,
+          "restore_ms": 5271.4335,
+          "world_ms": 79.637,
+          "engine_ms": 3813.4148,
+          "json_ipc_ms": 2856.09091,
+          "dll_ms": 1951.9767819,
+          "features_ms": 3038.9328031,
+          "search_ms": 14895.0313989
+        },
+        "V": {
+          "snapshot_hit": 104,
+          "snapshot_disabled": 128,
+          "snapshot_fallback": 74,
+          "snapshot_invalid": 0,
+          "capture_ms": 125.8979,
+          "load_ms": 583.8675,
+          "prefix_ms": 4055.4182,
+          "restore_ms": 4942.8513,
+          "world_ms": 75.6462,
+          "engine_ms": 3769.3473,
+          "json_ipc_ms": 2793.0318973,
+          "dll_ms": 1945.7579039,
+          "features_ms": 3053.1240031,
+          "search_ms": 14526.7562994
+        }
+      },
+      "light": {
+        "T": {
+          "cpu_s": 14.546875,
+          "seconds": 15.4055976,
+          "background_s": 8.046875,
+          "cores": 0.5223345,
+          "dps": 525.1337995,
+          "steps_cpu_s": 556.1331901
+        },
+        "V": {
+          "cpu_s": 14.390625,
+          "seconds": 15.1093135,
+          "background_s": 8.25,
+          "cores": 0.5460208,
+          "dps": 535.4313418,
+          "steps_cpu_s": 562.1715527
+        }
+      },
+      "by_order": {
+        "0": {
+          "T": {
+            "cpu_s": 9.3125,
+            "seconds": 9.7388757,
+            "background_s": 7.3125,
+            "cores": 0.7508567,
+            "dps": 500.6738098,
+            "steps_cpu_s": 523.5973154
+          },
+          "V": {
+            "cpu_s": 9.046875,
+            "seconds": 9.401629,
+            "background_s": 6.3125,
+            "cores": 0.6714262,
+            "dps": 518.6335263,
+            "steps_cpu_s": 538.970639
+          }
+        },
+        "1": {
+          "T": {
+            "cpu_s": 8.4375,
+            "seconds": 8.8702097,
+            "background_s": 8.671875,
+            "cores": 0.9776404,
+            "dps": 549.7051553,
+            "steps_cpu_s": 577.8962963
+          },
+          "V": {
+            "cpu_s": 8.375,
+            "seconds": 8.777754,
+            "background_s": 7.59375,
+            "cores": 0.8651131,
+            "dps": 555.4951756,
+            "steps_cpu_s": 582.2089552
+          }
+        }
+      }
+    }
+  },
+  "status": "Paused by user request before the second timed comparison. Results cover the original snapshot build only.",
+  "local_root": "artifacts/throughput-v21293",
+  "artifacts": [
+    "plan33.txt",
+    "teacher33.py",
+    "teacherstats33.py",
+    "teach33a.jsonl",
+    "gate33a.log",
+    "teach35b.log",
+    "teach35c.log",
+    "teach35d.jsonl",
+    "gate35a.log",
+    "plan35.txt",
+    "codec35.py",
+    "codec35.ps1"
+  ],
+  "hosts": {
+    "fast18b": "c52c3de9627201dafd9ed3dc5a2871776bbaf2edd07b91e78ca68b38d34df324",
+    "turn33": "eee5322fbbdbaf3228e0f2c1a51969395534e4a16ac8fa12288d5c056df2f182",
+    "codec35": "47aa6f5e45c24308db790d56d535bce9d500b09574532c2d5e9a8998945aec32"
+  },
+  "snapshot_coverage": {
+    "all": {
+      "n": 148,
+      "i": [2, 2],
+      "cmds": 3308,
+      "steps": 9752,
+      "restores": 1420,
+      "hit": 104,
+      "disabled": 128,
+      "cap_ms": 125.8979,
+      "actual_ms": 4942.8513,
+      "baseline_ms": 5271.4335,
+      "prefix_ms": 4487.2378,
+      "baseline_cpu": 17.75
+    },
+    "by_pass": [
+      {
+        "n": 74,
+        "i": [2, 279],
+        "cmds": 1654,
+        "steps": 4876,
+        "restores": 710,
+        "hit": 104,
+        "disabled": 54,
+        "cap_ms": 114.0211,
+        "actual_ms": 2620.7071,
+        "baseline_ms": 2899.5749,
+        "prefix_ms": 2499.6619,
+        "baseline_cpu": 9.3125
+      },
+      {
+        "n": 74,
+        "i": [279, 2],
+        "cmds": 1654,
+        "steps": 4876,
+        "restores": 710,
+        "hit": 0,
+        "disabled": 74,
+        "cap_ms": 11.8768,
+        "actual_ms": 2322.1442,
+        "baseline_ms": 2371.8586,
+        "prefix_ms": 1987.5759,
+        "baseline_cpu": 8.4375
+      }
+    ],
+    "hit": {
+      "n": 13,
+      "i": [2, 67],
+      "cmds": 347,
+      "steps": 1258,
+      "restores": 144,
+      "hit": 104,
+      "disabled": 0,
+      "cap_ms": 88.9717,
+      "actual_ms": 464.2438,
+      "baseline_ms": 741.2803,
+      "prefix_ms": 649.7112,
+      "baseline_cpu": 2.28125
+    },
+    "disabled": {
+      "n": 128,
+      "i": [83, 2],
+      "cmds": 2803,
+      "steps": 8210,
+      "restores": 1222,
+      "hit": 0,
+      "disabled": 128,
+      "cap_ms": 18.2902,
+      "actual_ms": 4192.8414,
+      "baseline_ms": 4243.0118,
+      "prefix_ms": 3582.0849,
+      "baseline_cpu": 14.890625
+    },
+    "hits": [
+      2,
+      7,
+      9,
+      17,
+      18,
+      21,
+      28,
+      38,
+      42,
+      45,
+      57,
+      62,
+      67
+    ],
+    "changed": 20
+  },
+  "by_room": {
+    "T": {
+      "all": {
+        "n": 280,
+        "games": 157,
+        "confirmed": 28,
+        "games_with_confirmations": 27,
+        "cpu_s": 51.90625,
+        "seconds": 53.1381924,
+        "mean_ms": 94.8896293,
+        "steps": 35856,
+        "jobs": 3988,
+        "hits": 0
+      },
+      "searches": {
+        "n": 198,
+        "games": 120,
+        "confirmed": 28,
+        "games_with_confirmations": 27,
+        "cpu_s": 51.5,
+        "seconds": 52.665204,
+        "mean_ms": 132.9929394,
+        "steps": 35856,
+        "jobs": 3988,
+        "hits": 0
+      },
+      "by_room": {
+        "Boss": {
+          "n": 31,
+          "games": 24,
+          "confirmed": 7,
+          "games_with_confirmations": 7,
+          "cpu_s": 9.484375,
+          "seconds": 9.8479413,
+          "mean_ms": 158.8377629,
+          "steps": 6084,
+          "jobs": 656,
+          "hits": 0
+        },
+        "Elite": {
+          "n": 14,
+          "games": 13,
+          "confirmed": 0,
+          "games_with_confirmations": 0,
+          "cpu_s": 3.75,
+          "seconds": 3.7476004,
+          "mean_ms": 133.8428714,
+          "steps": 2314,
+          "jobs": 240,
+          "hits": 0
+        },
+        "Monster": {
+          "n": 153,
+          "games": 83,
+          "confirmed": 21,
+          "games_with_confirmations": 20,
+          "cpu_s": 38.265625,
+          "seconds": 39.0696623,
+          "mean_ms": 127.678635,
+          "steps": 27458,
+          "jobs": 3092,
+          "hits": 0
+        }
+      }
+    },
+    "V": {
+      "all": {
+        "n": 280,
+        "games": 157,
+        "confirmed": 28,
+        "games_with_confirmations": 27,
+        "cpu_s": 51.375,
+        "seconds": 53.0026625,
+        "mean_ms": 94.6476116,
+        "steps": 35856,
+        "jobs": 3988,
+        "hits": 104
+      },
+      "searches": {
+        "n": 198,
+        "games": 120,
+        "confirmed": 28,
+        "games_with_confirmations": 27,
+        "cpu_s": 50.90625,
+        "seconds": 52.526412,
+        "mean_ms": 132.6424545,
+        "steps": 35856,
+        "jobs": 3988,
+        "hits": 104
+      },
+      "by_room": {
+        "Boss": {
+          "n": 31,
+          "games": 24,
+          "confirmed": 7,
+          "games_with_confirmations": 7,
+          "cpu_s": 9.3125,
+          "seconds": 9.7902119,
+          "mean_ms": 157.9066435,
+          "steps": 6084,
+          "jobs": 656,
+          "hits": 29
+        },
+        "Elite": {
+          "n": 14,
+          "games": 13,
+          "confirmed": 0,
+          "games_with_confirmations": 0,
+          "cpu_s": 3.625,
+          "seconds": 3.6371201,
+          "mean_ms": 129.8971464,
+          "steps": 2314,
+          "jobs": 240,
+          "hits": 11
+        },
+        "Monster": {
+          "n": 153,
+          "games": 83,
+          "confirmed": 21,
+          "games_with_confirmations": 20,
+          "cpu_s": 37.96875,
+          "seconds": 39.09908,
+          "mean_ms": 127.7747712,
+          "steps": 27458,
+          "jobs": 3092,
+          "hits": 64
+        }
+      }
+    }
+  },
+  "coverage_units": "In by_room the number of questions and confirmations counts each question once. Durations, steps and jobs sum both passes. In snapshot_coverage the n field counts the two passes separately. The i field contains the first and last question indices in execution order.",
+  "diagnostic": {
+    "cause": "Unrecognized Enumerable+IEnumerableWhereIterator<EncounterModel> reached through RunState.Acts then Overgrowth._allBossEncounters.",
+    "teach35b_exceptions": 34,
+    "teach35b_calls": 224,
+    "teach35c_calls": 96,
+    "teach35d": {
+      "calls": 290,
+      "hits": 414,
+      "disabled": 0,
+      "invalid": 0,
+      "all_match": true,
+      "timed_comparison": false
+    },
+    "rng_gate": "test_pimc_prefix.py -k snapshot_reuses passed on both experimental hosts"
+  }
+}

@@ -1,0 +1,32 @@
+# Performance handoff at v21618
+
+**12 December 2026.** [Training and memory](ppo-closeout-v21618.md) closed after a cost review. [Combat search](pimc-closeout-v21618.md) paused at the user's request before the second timed restore comparison. This concludes the assignment. The [saved main run](../AGENTS.md#active-main-run) remains paused at v21618 with its manual STOP intact. No later benchmark configuration was applied to it.
+
+## What to keep
+
+| Test on this Windows machine | Control → candidate | Decision |
+|---|---:|---|
+| Full PPO, shared actor panels | 4,100 → 4,675 decisions/s | Largest private gain, +14.0%. Prefer for a future full-speed trial. |
+| Full PPO, direct replies and gradient gather on shared panels | 4,595 → 4,805 decisions/s | +4.57%. Check FP32 reduction drift. |
+| Full PPO, early loading on that stack, comparable load | 4,735 → 4,865 decisions/s | +2.74%. Extra 0.47 GiB peak private RAM across the full trial. Keep optional. |
+| Paced PPO, median private RAM | 6.13 → 4.43 GiB | Same 675 decisions/s target. Keep the existing pacing and memory controls. |
+| One-lane PIMC, bounded reuse on fast18b | 686 → 747 steps/CPU-s | +9.03%. All 1,152 searches matched across six variants. |
+| Older teacher questions with v21618 EMA, fast16 → fast18b and both caches | 623 → 715 steps/CPU-s | +14.93%. All 768 outputs matched. About 50 MiB more per worker. |
+| Earlier four-process search during PPO | 4,220 → 3,703 PPO decisions/s | −12.26%. Excluding the pair with unrelated CPU work gave −11.92%. |
+
+Each row has its own control. The reports give wall time, CPU cost, uncertainty, sample sizes, sources and exclusions. These short trials cannot establish changes in win rate. Use the independent [checkpoint comparison](schema13-checkpoint-comparison.md#results-at-the-pause) for playing strength.
+
+**Saved training.** Full speed uses fast18b, tokens7, eight actors × three lanes, public row references and the packed FP32 learner. Paced training uses six actors × four lanes. The last 325 main updates delivered 3,799 decisions/s including startup, shutdown and a concurrent search trial. Across 49 matched warm intervals near the start of each segment the historical change was 1,615 to 3,806 decisions/s. Models, menus and load differed. The 24 hosts used 5.95 versus 2.90 GiB at minute 13. The newer sample ended near 2.97 GiB.
+
+**Private training.** In the final eight launches early reads raised the pooled rate from 4,713 to 4,877 decisions/s. After the load filter and removal of four positions affected by Git packing, the gain was 2.40%. The learner finished last in 48 of 64 candidate intervals, including CPU preparation and diagnostics. Another 5% would need about 25.6% shorter learner time if collection and contention stayed fixed. Reopen for a material objective or load change, a reproducible regression or credible 5% gain. One rejected replay at v21359 remains unexplained. A separate v20122 launch failed before progress and recovered at the same boundary. The five-update CPU restart comparison used the frozen prototype. Four lightweight tests passed on the repository helper. A further CPU restart check on this exact checkout was cancelled at handoff.
+
+**Search.** The direct reader is selected automatically for compatible Windows Schema 13 fast-wire PIMC sessions. The board and transformer caches are opt-in. The service and search budget were left unchanged. Earlier estimates affected by asymmetric per-step logging or a hard-coded host were withdrawn or restricted in the linked reports. Two incomplete game panels at 651/1,536 and 35/80 games yield no strength estimate.
+
+The original snapshot build gained 1.03% per CPU-second with an interval spanning zero. An encounter iterator disabled capture on repeated requests. The private extension matched 290 calls with 414 successful restores. Its paired speed test remains open. If search cost becomes limiting, require at least 5% reproducible gain at equal budget with exact outcomes. The cost of the new single-lane teacher during training is still unknown.
+
+## Code and operating notes
+
+- `85fa5a1` added public rows. `5debfb1` introduced shared panels. `1f36731` verified full PPO and enabled compatible direct PIMC replies. `17c99db` records the [reader and gradient comparison](learner-overlap-v21618.md).
+- `73f9f1e` added [early reads](../experiments/silent_online/public_ppo/ppo_overlap.py). [Controls](ppo-closeout-v21618.md#decision-and-reproduction) include `-SharePanels`, `PUBLIC_SCHEMA13_DIRECT_PIPE=1`, `PUBLIC_SCHEMA13_GATHER_GRADIENT=1` and `PUBLIC_EARLY_READ=1`. No switch authorizes a restart.
+- `72c2466` added [bounded search reuse](search-reuse-v21618.md#implementation-and-reproduction) with `PUBLIC_PIMC_BODY_CACHE=1` and a separate `-ReuseBoards` build.
+- The profiling download was Microsoft dotnet-trace 9.0.661903 (10,919,853 bytes). NTFS compression was limited to private completed lab copies with verified contents. An earlier batch covered 38 files. A later batch of 36 freed 1.324 GiB from 18:18:07 to 18:18:23 local time, during a separate strength study. Its per-file journal is `artifacts/throughput-v21293/ntfs35c.jsonl`. That interval falls outside these performance comparisons.

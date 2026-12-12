@@ -30,16 +30,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### PERF-02 · PIMC search throughput
-
-Faster search gives more time for difficult decisions.
-
-**Observed** — At fixed budget the two caches raised steps per CPU-second by 9.03% on fast18b. With v21618 EMA on older teacher questions, fast18b and both caches gained 14.93% vs fast16. All search results and targets matched. The earlier concurrent four-process trial cost 12.26% of PPO throughput.
-
-**Next** — Keep both controls optional. Review remaining engine and feature costs against the independent stop rule. Recheck concurrent cost only when a specific training decision depends on it.
-
-Reviewed 2026-12-12 · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -133,6 +123,16 @@ Full wins can hide lost skills in one act.
 Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
 
 ## Pilots awaiting a decision
+
+### PERF-02 · PIMC search throughput
+
+Faster search gives more time for difficult decisions.
+
+**Observed** — Paused by user request before normal closure. Bounded reuse gained 9.03% per CPU-second on matched searches and 14.93% with fast18b on archived teacher questions versus fast16. The original turn snapshot gained 1.03% with an interval spanning zero. A private iterator extension matched 290 calls. Its speed remains unknown.
+
+**Next** — Resume only for a concrete CPU constraint. Compare the iterator extension on 280 paired questions twice. Require exact outcomes and a repeatable 5% gain. Measure useful corrections per lost PPO hour before allocating concurrent workers.
+
+Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### EI-01 · Can search advice arrive in time?
 
@@ -278,7 +278,7 @@ More decisions per hour shorten controlled training trials.
 
 **Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
 
-Reviewed 2026-12-12 · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### AB-01 · Act 1 elite bonus
 

@@ -20,7 +20,7 @@
 
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
-**Performance work.** [PERF-01](ppo-closeout-v21618.md) closed after the full-speed trials. Shared panels, direct replies, the gradient gather and early reads remain optional. [PERF-02](search-reuse-v21618.md) is checking the cost of restoring long combat prefixes in a resident teacher. Keep the saved launch and search service unchanged.
+**Performance handoff.** [PERF-01 and PERF-02](performance-v21618.md) document what remains optional. PERF-01 closed on cost and benefit. PERF-02 paused by request before timing the private iterator fix. Resume only if the [search decision](pimc-closeout-v21618.md#when-to-resume) justifies it.
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
 
@@ -42,4 +42,4 @@ These are project review criteria. They do not stop or restart any process.
 4. **PERF-02** measures simulated steps per second, complete searches per second and median and tail latency at fixed budget. Check identical roots, worlds, scores and actions. Report isolated and concurrent costs separately. Treat changed search decisions as a strength experiment.
 5. Freeze the first completed track and draft its report immediately. Include before/after versions, machine load, protocols, sample size, uncertainty, costs, rejected changes, unresolved risks and a reopening trigger. Continue only the other track, in either order. When both close, publish a combined report linking both and update the register and history.
 
-Reopen a closed track when a reproducible regression or a new bottleneck changes the expected payoff. The [measurement record](schema13-throughput-v19142.md) is interim.
+Reopen a closed track when a reproducible regression or a new bottleneck changes the expected payoff. The [combined review](performance-v21618.md) links the decisions, the [historical record](schema13-throughput-v19142.md) and conditions for new work.
