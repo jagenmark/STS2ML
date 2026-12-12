@@ -4,7 +4,7 @@
 
 The first study ended at v20569 and excluded seed replay and practice. Adjacent windows overlap across window sizes. The independent next 256 generations through v20825 fell a further 0.72 percentage points (32-generation blocks, 95% interval −1.10 to −0.32). The decline was already present before v20787. Distinguish reaching a room from surviving long enough to act.
 
-The v19903 EMA produced the same outcomes, floors and decision counts in all 192 games on fast14 and fast17. One probability sum differed. Keep the same binding Smith rule. Use two raw checkpoint pairs on disjoint seed ranges to separate training noise from policy quality.
+The v19903 EMA produced the same outcomes, floors and decision counts in all 192 games on fast14 and fast17. One probability sum differed. With the binding Smith rule fixed, [two raw checkpoint pairs](#frozen-checkpoints) also lost wins on disjoint seed ranges under one host.
 
 The two EMA policies differed in their first choice on 80 of 774 offers. Replacing only the newer player's card-reward choices changed skips from 1,024/2,576 to 788/2,575. Six losses became wins and five wins became losses. The net gain was 0.52 points (paired 95% interval −2.60 to +4.17). This is insufficient to attribute the decline to drafting. Historical commands below show the first 128-seed block. Alternate model order across eight blocks per pair.
 
@@ -72,14 +72,31 @@ The five conditional rates multiply to the win rate. Contributions average the e
 
 ## Frozen checkpoints
 
-The [separate Act 3 experiment](schema13-boss-crossover.md) assigns each late fight independently to v19903 or v21618. It uses EMA checkpoints and fresh seeds outside the two raw comparisons.
+**The later raw policies won 66 fewer games on the same 2,048 seeds.** Both comparisons used frozen code, fast17, tokens7, the same binding Smith rule, unit-temperature sampling and no search. Each checkpoint pair shared seed indices, opening maps and a per-game policy RNG stream. All four policies came from even updates before v20570. These [paired results](evidence/decision-matched-raw-v20570.json) show a decline within those snapshots. They cannot establish the strength of the paused EMA or the effect of any training change.
 
-| Earlier weights | Later weights | TIME1129_EVAL indices |
-|---|---|---|
-| v20096 | v20352 | 91000–92023 |
-| v20224 | v20480 | 92024–93047 |
+| Raw checkpoints | TIME1129_EVAL indices | Wins, earlier → later | Change (pp) | Paired 95% interval (pp) |
+|---|---|---:|---:|---:|
+| v20096 → v20352 | 91000–92023 | 111 → 69 | −4.10 | −6.15 to −2.05 |
+| v20224 → v20480 | 92024–93047 | 81 → 57 | −2.34 | −4.30 to −0.39 |
+| Both pairs | 91000–93047 | 192 → 126 | −3.22 | −4.64 to −1.81 |
 
-After the pause, independent pairs of two-lane workers can finish disjoint seed blocks. Keep the frozen code, game host, checkpoint hashes, in-game decisions and per-seed randomness unchanged. Use raw paired wins as the primary endpoint. The [milestone analysis](../experiments/silent_online/public_ppo/paired_progress.py) also checks the two recorded seed vectors against all six count margins, shows how far each model went on a seed and resamples the complete paired trajectories within their original checkpoint strata. Its five stage differences use the same denominator of all games, unlike the conditional decomposition above. The simultaneous intervals use the 95th percentile of the largest absolute centered bootstrap error across the five milestones. All uncertainty here is conditional on the selected models.
+Wins fell from 9.38% to 6.15%. Both players won 46 games. Only the earlier player won 146 and only the later player won 80. The paired two-sided exact test gives p = 0.0000134. The difference between the two changes was −1.76 points (−4.59 to +1.17). Each side recorded 2,047 terminal games and one 3,000-decision loss in elite combat. These were v20096 at index 91928 and v20480 at 92561. No host errors entered the comparison.
+
+### How far did the two players get?
+
+| Milestone out of 2,048 | Earlier | Later | Change (pp) | Simultaneous 95% interval (pp) |
+|---|---:|---:|---:|---:|
+| Clear Act 1 | 1,598 | 1,491 | −5.22 | −8.06 to −2.39 |
+| Clear Act 2 | 1,079 | 897 | −8.89 | −11.72 to −6.05 |
+| Reach first Act 3 boss | 853 | 695 | −7.71 | −10.55 to −4.88 |
+| Reach second Act 3 boss | 538 | 413 | −6.10 | −8.94 to −3.27 |
+| Win | 192 | 126 | −3.22 | −6.05 to −0.39 |
+
+The later policy reached a lower milestone on 772 seeds, the same milestone on 764 and a higher one on 512. Among the 146 earlier-only wins, the later player fell short of the double boss 66 times and lost at it 80 times. In the 80 reverse cases the earlier player did so 33 and 47 times. That leaves a net loss of 33 wins in each group. This counts where a game ended. Decisions that caused a loss may have occurred much earlier.
+
+On the 235 seeds where both players could act against the same final enemy, mean opening HP fell from 41.43 to 36.20 and potion count rose from 0.91 to 1.04. Wins fell from 95 to 79. This is a selected subset with different decks and resources. Across all games, HEAL as a share of HEAL and SMITH rose from 7,293/14,728 (49.52%) to 7,599/13,545 (56.10%). The [separate Act 3 experiment](schema13-boss-crossover.md) assigns each late fight independently to EMA v19903 or v21618 and scores both policies on identical menus. It uses fresh seeds outside these raw comparisons.
+
+The [milestone analysis](../experiments/silent_online/public_ppo/paired_progress.py) checks the two recorded seed vectors against all six count margins. It [resamples complete paired trajectories](evidence/raw-milestones-v20570.json) 20,000 times within checkpoint pairs. The simultaneous intervals use the 95th percentile of the largest absolute centered bootstrap error across the five milestones. All intervals condition on the selected models.
 
 ## Matched card offers
 
@@ -186,9 +203,9 @@ py -3.14 -B "$lab/split-program/draft_trial.py" "$lab/mix-20630" "$lab/checkpoin
 py -3.14 -B "$src/decision_panel.py" "$lab/motor-v19903" "$lab/checkpoints/v19903.npz" --runtime $rt --dll $dll --weights ema --first 0 --seeds 192 --block 8 --modes sample
 py -3.14 -B "$src/decision_panel.py" "$lab/pair-20096-91000" "$lab/checkpoints/v20096.npz" --runtime $rt --dll $dll --weights raw --first 91000 --seeds 128 --block 16 --modes sample
 py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-ema.json" "$lab" --per-pair 0 --mixed
-py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-matched.json" "$lab" --mixed
-py -3.14 -B "$p/paired_progress.py" "$lab/recheck-matched.json" --out "$lab/recheck-milestones.json"
+py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-matched.json" "$lab" --per-pair 1024 --mixed
+py -3.14 -B "$p/paired_progress.py" docs/evidence/decision-matched-raw-v20570.json --out "$lab/recheck-milestones.json"
 py -3.14 -B -m pytest "$p/test_frozen_win_audit.py" "$p/test_paired_progress.py" -q
 ```
 
-The original draft-only trial used the copy of `draft_trial.py` from commit `4c0961e`. Its manifest is preserved. The two hybrids used the updated copy with `--mix-macro`. The audits also require the original v19903 reference at `artifacts/schema13-pilots/migration-19926/smith`. The final command requires all eight blocks per raw checkpoint. For the full original lab notes, use `git show 27c805f1e846:docs/schema13-win-trend.md`.
+The original draft-only trial used the copy of `draft_trial.py` from commit `4c0961e`. Its manifest is preserved. The two hybrids used the updated copy with `--mix-macro`. The audits also require the original v19903 reference at `artifacts/schema13-pilots/migration-19926/smith`. The full audit requires all eight blocks per raw checkpoint. Its `stages`, `weights` and `raw` fields form the published raw report. The remaining fields match the existing EMA report. The milestone command uses only committed data. For the full original lab notes, use `git show 27c805f1e846:docs/schema13-win-trend.md`.

@@ -10,11 +10,11 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 A decline can reflect play, sampling, or the engine.
 
-**Observed** — Fresh wins fell from 8.78% to 6.98% across 90,985 fresh games in the two 1,024-update windows around v20570. The last two boss transitions accounted for 1.37 points of the 1.80-point difference. Recovery over 256 updates did not hold.
+**Observed** — Fresh wins fell from 8.78% to 6.98% over two 1,024-update windows around v20570. Both frozen raw comparisons also declined on the same host, from 192 to 126 wins in 2,048 paired games (−3.22 points, 95% interval −4.64 to −1.81). The later players cleared Act 2 in 182 fewer games.
 
-**Next** — Finish both raw pairs and the eight v19903 by v21618 EMA combinations on 2,048 new seeds. Score both models at the same campfires and card offers on the unswapped paths.
+**Next** — Compare the eight v19903 by v21618 EMA combinations on 2,048 new seeds. Score both models at the same campfires and card offers on the unswapped paths.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-matched-raw-v20570](../../docs/evidence/decision-matched-raw-v20570.json) · [raw-milestones-v20570](../../docs/evidence/raw-milestones-v20570.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### REG-02 · Check for alternating critic estimates
 

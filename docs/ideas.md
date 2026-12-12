@@ -14,7 +14,7 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
-- **Changes at rest sites.** Separate preference from opportunity with [identical campfires and card offers](schema13-boss-crossover.md#identical-campfires-and-card-offers) before considering a policy swap. A higher healing rate alone can reflect lower arrival HP.
+- **Changes at rest sites.** HEAL as a share of HEAL and SMITH rose from 49.52% to 56.10% in the [raw comparison](schema13-win-trend.md#how-far-did-the-two-players-get). Separate preference from opportunity with [identical campfires and card offers](schema13-boss-crossover.md#identical-campfires-and-card-offers) before considering a policy swap. A higher healing rate alone can reflect lower arrival HP.
 
 - **Delayed outcome labels.** [AUX-01](schema13-aux-coverage.md) found lower coverage on early decisions in winning games. Confirm the actor masks and compare actual shared gradients over all minibatches before testing a change in sampling. Keep pre-fight weighting separate.
 

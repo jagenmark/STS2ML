@@ -7,9 +7,9 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "A decline can reflect play, sampling, or the engine.",
-      "result": "Fresh wins fell from 8.78% to 6.98% across 90,985 fresh games in the two 1,024-update windows around v20570. The last two boss transitions accounted for 1.37 points of the 1.80-point difference. Recovery over 256 updates did not hold.",
+      "result": "Fresh wins fell from 8.78% to 6.98% over two 1,024-update windows around v20570. Both frozen raw comparisons also declined on the same host, from 192 to 126 wins in 2,048 paired games (−3.22 points, 95% interval −4.64 to −1.81). The later players cleared Act 2 in 182 fewer games.",
       "expectation": null,
-      "next": "Finish both raw pairs and the eight v19903 by v21618 EMA combinations on 2,048 new seeds. Score both models at the same campfires and card offers on the unswapped paths.",
+      "next": "Compare the eight v19903 by v21618 EMA combinations on 2,048 new seeds. Score both models at the same campfires and card offers on the unswapped paths.",
       "evidence": [
         "docs/schema13-win-trend.md",
         "docs/schema13-boss-crossover.md",
@@ -17,6 +17,8 @@
         "docs/evidence/decision-win-trend-v21338.json",
         "docs/evidence/decision-win-trend-v21594.json",
         "docs/evidence/decision-matched-ema-v20630.json",
+        "docs/evidence/decision-matched-raw-v20570.json",
+        "docs/evidence/raw-milestones-v20570.json",
         "docs/evidence/decision-smith-menus-v21293.json"
       ]
     },

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Confirmed [fewer wins in both frozen raw comparisons](schema13-win-trend.md#frozen-checkpoints). Both used the same host and upgrade rule. The later players lost 66 net wins on 2,048 paired seeds. The largest shortfall in players reaching a milestone was at the end of Act 2.
+
 2026-12-12 - Prepared a [same-menu comparison](schema13-boss-crossover.md#identical-campfires-and-card-offers) during the frozen boss study. Its only inputs are observed menus after choosing, with no additional sampling.
 
 2026-12-12 - [AUX-01](schema13-aux-coverage.md) reconstructed long-term label coverage on three frozen panels and pre-fight weighting across 508 historical updates. Added opt-in CPU diagnostics for every minibatch. The synthetic control reproduced both Adam states. Main training remains paused and unchanged.
