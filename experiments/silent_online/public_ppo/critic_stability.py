@@ -179,6 +179,29 @@ def movement(p):
     return result
 
 
+def ratio_diagnostics(p):
+    """Same behavior distribution versus the learner before and after the update.
+
+    Compute expectations over the whole menu. The production logger samples
+    the chosen actions only and measures behavior versus the post-update model.
+    """
+    behavior = p[:-2]
+    take = behavior > 0
+    if len(behavior) == 0:
+        raise ValueError("Need a behavior, a learner and a published model")
+    result = {}
+    for when, other in (("before", p[1:-1]), ("after", p[2:])):
+        # Compare probabilities directly so zero-probability padding has no effect.
+        outside = (other < .8*behavior) | (other > 1.2*behavior)
+        expected = float((behavior * outside).sum(axis=2).mean())
+        kl = None
+        if (other[take] > 0).all():
+            diffs = np.log(behavior[take]) - np.log(other[take])
+            kl = float((behavior[take] * diffs).sum() / np.prod(behavior.shape[:2]))
+        result[when] = dict(expected_clip_fraction=expected, kl=kl)
+    return result
+
+
 def decode(checkpoints, cfg, kind):
     n = len(checkpoints)
     lens = cfg["lengths"]
@@ -219,7 +242,8 @@ def describe(checkpoints, cfg, kind):
         if not multi.any():
             raise ValueError("No multi-action state")
         out[domain] = dict(states=int(take.sum()), decisions=int(multi.sum()),
-                           value=oscillation(v[:, take, 0], versions), policy=movement(p[:, multi]))
+                           value=oscillation(v[:, take, 0], versions), policy=movement(p[:, multi]),
+                           ratios=ratio_diagnostics(p[:, multi]))
     out["continuation"] = oscillation(v[:, domains, 1], versions)
     return out
 

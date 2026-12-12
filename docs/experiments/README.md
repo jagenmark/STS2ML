@@ -10,23 +10,23 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 A decline can reflect play, sampling, or the engine.
 
-**Observed** — Fresh win rates across four 256-update windows were 9.10%, 7.37%, 6.64% and 6.85% through v21081. Swapping only card choices recovered one net win in 192 games.
+**Observed** — Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The two hybrids of EMA v19903 and v20630 won 14 and 19 of 192 games. The difference in domain effects remains uncertain.
 
-**Next** — Resume the two mixed EMA players and both frozen raw-weight comparisons on shared seeds after the throughput benchmark.
+**Next** — Finish the two paired raw-weight comparisons and report each pair separately. Both pairs use even generations.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json)
 
 ### REG-02 · Check for alternating critic estimates
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — The v21130–21132 smoke test reproduced all 256 archived macro EMA estimates and recorded mean combat values of 2.32, 1.87 and 2.32 on 128 fixed combat states.
+**Observed** — On fixed combat and macro states, raw values reversed direction in all 63 comparisons at v21164–21228. Mean combat policy KL from behavior to learner was 0.05452 before the update and 0.00401 after it.
 
-**Expected** — If two streams persist, consecutive raw values should differ more than values two generations apart on the same inputs.
+**Expected** — Actor estimates used for bootstrapping may transmit the alternating signal to the next published model.
 
-**Next** — Measure 65 consecutive publications, compare action distributions and separate level shifts from changes across states.
+**Next** — Recompute targets on two private batches with behavior, current, midpoint and EMA values while holding all trajectories fixed.
 
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [critic_stability](../../experiments/silent_online/public_ppo/critic_stability.py)
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic_targets](../../experiments/silent_online/public_ppo/critic_targets.py)
 
 ### PERF-01 · Sustained training throughput
 

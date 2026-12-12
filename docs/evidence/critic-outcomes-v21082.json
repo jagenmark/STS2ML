@@ -1,0 +1,659 @@
+{
+  "archives": {
+    "17304": {
+      "ema": {
+        "n": 256,
+        "predicted": 1.6169373664852174,
+        "actual": 1.949296875,
+        "bias": -0.33235950851478263,
+        "mse": 3.425174709003661,
+        "centered_mse": 3.314711866103473,
+        "variance": 4.413865130615234
+      },
+      "seeds": 132,
+      "max_error": 0.0,
+      "original_protocol": null,
+      "model": "1bbed857bcb94e62358af71214369565d25b8f877f9a2235901b7ef422c52e4a",
+      "states": "b98b6fa4762cae5884fca9a70de4f3b23b1ff254640d102fbf947d64ba589cfe",
+      "outcomes": "f45b86c0458de2e05740541748317a6f153072660ce13c0eae5f1c696eadc53d",
+      "choices": "6dc433546d422d9d208489ddf93712c3ad00f5090e7b37bd6a345974b16e6eb3"
+    },
+    "18583": {
+      "ema": {
+        "n": 256,
+        "predicted": 1.928203894982289,
+        "actual": 1.9968750000000002,
+        "bias": -0.06867110501771098,
+        "mse": 3.5451314312461326,
+        "centered_mse": 3.5404157105817786,
+        "variance": 4.354490234375
+      },
+      "seeds": 133,
+      "max_error": 0.0,
+      "original_protocol": "12560a5b3cc18a39b02379244099cdbdb46b012672222dc4cedb9eac00a74d69",
+      "model": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+      "states": "3a24f2433745f484d52e8e565c05c4639a2512c52367a7e7850c3e0dc110eff4",
+      "outcomes": "c1257eab03d0126dd541989884f3991f79f6745b74b234cdf122f7832afef240",
+      "choices": "cf255ab1f4c91f9ead34e9e6aea29b5aee3215eabed5ed2a225562feb6f8174b"
+    },
+    "19903": {
+      "ema": {
+        "n": 256,
+        "predicted": 1.6925950491277035,
+        "actual": 1.899140625,
+        "bias": -0.20654557587229652,
+        "mse": 3.770629735635076,
+        "centered_mse": 3.7279686607226576,
+        "variance": 4.4114695739746095
+      },
+      "seeds": 130,
+      "max_error": 0.0,
+      "original_protocol": "af8c1eab7b83efbbf460ad86d8321d33d2107e10a02f685395cef265579a7d04",
+      "model": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5",
+      "states": "211778114ac310ddb1f99db82104b3926f977259190ca3265f59b3629a64a884",
+      "outcomes": "3718d1a6463bcd5aad61e9adc8676cdc0355be1b024943663c53dc9b63bd6213",
+      "choices": "4623ef84b6f3926eaf7ba9e9620a48401ec1f9fe6752ca51a4c10be7cba9d896"
+    },
+    "20630": {
+      "ema": {
+        "n": 256,
+        "predicted": 1.494204931834247,
+        "actual": 1.71390625,
+        "bias": -0.2197013181657531,
+        "mse": 3.2190497561086686,
+        "centered_mse": 3.1707810869048996,
+        "variance": 4.141584741210937
+      },
+      "seeds": 133,
+      "max_error": 0.0,
+      "original_protocol": "b0c740d102637b977b43f58b5872565605a3d577b7fbd47d444dd5bcbf34b254",
+      "model": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b",
+      "states": "677f47a4cb5b67068861e5757b00ca34232f6ad58439611b149325305cf55f7b",
+      "outcomes": "19cdea8c6c70a592c93a9f6e5115cd5ff0e62d22bee7d018deccf19325feed9e",
+      "choices": "69fedcf79ddd601b008aebcecd26f31e315d51bf5792382f1289d1e03d695916"
+    }
+  },
+  "raw_weights": {
+    "20096": "c835f5f4bc99edf59cf25b9d6c6abe32d8fd1076c3f4f48266ff1e8d8ea66fac",
+    "20224": "19cd4608e566be28cdcb8f8e108a157f3632bb174e7d714502a74609d7187743",
+    "20352": "48545fd74e4c0e93ec6508b868d9b9c57b665f4234f106f320849d0577f04a84",
+    "20480": "07107db96adddba7d99a5cc3a0af36301c7b7afab315309c7663821da82bc34e"
+  },
+  "raw_against_other_policies": {
+    "20096": {
+      "n": 1024,
+      "predicted": 2.1181023646822723,
+      "actual": 1.8898046875,
+      "bias": 0.22829767718227223,
+      "mse": 3.4371443283560694,
+      "centered_mse": 3.3850244989492486,
+      "variance": 4.341860118103028
+    },
+    "20224": {
+      "n": 1024,
+      "predicted": 1.1702327431376034,
+      "actual": 1.8898046875,
+      "bias": -0.7195719443623967,
+      "mse": 4.304369651391899,
+      "centered_mse": 3.7865858682784186,
+      "variance": 4.341860118103028
+    },
+    "20352": {
+      "n": 1024,
+      "predicted": 1.6046221350661654,
+      "actual": 1.8898046875,
+      "bias": -0.2851825524338347,
+      "mse": 3.654921364196666,
+      "centered_mse": 3.573592275983989,
+      "variance": 4.341860118103028
+    },
+    "20480": {
+      "n": 1024,
+      "predicted": 1.2750075924413977,
+      "actual": 1.8898046875,
+      "bias": -0.6147970950586024,
+      "mse": 4.059426587413423,
+      "centered_mse": 3.6814511193209265,
+      "variance": 4.341860118103028
+    }
+  },
+  "periods": [
+    {
+      "start": 17242,
+      "mean_reward": 80.635859375,
+      "value_mse_before": 0.1709663641328613,
+      "value_mse_after": 0.08287094890450437,
+      "diagnostics": 24,
+      "odd_updates": 20,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.04283793965374963,
+        -0.010718598196379906,
+        0.031573036005089886,
+        -0.022099006890300255
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5744,
+          "wins": 418
+        },
+        "odd": {
+          "games": 5639,
+          "wins": 420
+        }
+      }
+    },
+    {
+      "start": 17498,
+      "mean_reward": 84.29359375,
+      "value_mse_before": 0.18003784159296438,
+      "value_mse_after": 0.09538854344895012,
+      "diagnostics": 19,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.01069260825117004,
+        -0.0015383335484147305,
+        -0.002712222458825513,
+        0.01833833320661311
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5859,
+          "wins": 509
+        },
+        "odd": {
+          "games": 5735,
+          "wins": 481
+        }
+      }
+    },
+    {
+      "start": 17754,
+      "mean_reward": 85.021484375,
+      "value_mse_before": 0.12896005892091328,
+      "value_mse_after": 0.08665123602582349,
+      "diagnostics": 18,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.011157904119677355,
+        0.004672364990284441,
+        -0.009908713942496847,
+        -0.005116609571299816
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5572,
+          "wins": 489
+        },
+        "odd": {
+          "games": 5568,
+          "wins": 504
+        }
+      }
+    },
+    {
+      "start": 18010,
+      "mean_reward": 82.06390625,
+      "value_mse_before": 0.18436461336472454,
+      "value_mse_after": 0.08900485867086579,
+      "diagnostics": 17,
+      "odd_updates": 16,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.0016591209777729688,
+        0.010558938012690791,
+        0.0005179450869329544,
+        -0.003958111763131546
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5482,
+          "wins": 495
+        },
+        "odd": {
+          "games": 5471,
+          "wins": 465
+        }
+      }
+    },
+    {
+      "start": 18266,
+      "mean_reward": 76.301953125,
+      "value_mse_before": 0.16296556517481803,
+      "value_mse_after": 0.07590345311909914,
+      "diagnostics": 20,
+      "odd_updates": 18,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.0018462543168343039,
+        0.030758974314569126,
+        -0.008285317893411241,
+        0.009042188774484568
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5061,
+          "wins": 451
+        },
+        "odd": {
+          "games": 5086,
+          "wins": 472
+        }
+      }
+    },
+    {
+      "start": 18522,
+      "mean_reward": 78.71140625,
+      "value_mse_before": 0.13677385337650777,
+      "value_mse_after": 0.08165611959993839,
+      "diagnostics": 20,
+      "odd_updates": 18,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        0.00461377614869277,
+        0.0071783973443420215,
+        -0.0005154445085561316,
+        -0.025714642661944724
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5133,
+          "wins": 461
+        },
+        "odd": {
+          "games": 5137,
+          "wins": 520
+        }
+      }
+    },
+    {
+      "start": 18778,
+      "mean_reward": 83.283828125,
+      "value_mse_before": 0.1521125522752603,
+      "value_mse_after": 0.09155733159018888,
+      "diagnostics": 18,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        0.005662433720591131,
+        0.003806189881603983,
+        0.035430153378561244,
+        0.018883565102774804
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5382,
+          "wins": 524
+        },
+        "odd": {
+          "games": 5526,
+          "wins": 523
+        }
+      }
+    },
+    {
+      "start": 19034,
+      "mean_reward": 83.46648437500001,
+      "value_mse_before": 0.13735319508446586,
+      "value_mse_after": 0.08983721791042222,
+      "diagnostics": 18,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        0.013952358395882006,
+        0.0044152411772921795,
+        -0.0029065593476487383,
+        0.0026424470930596876
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5564,
+          "wins": 524
+        },
+        "odd": {
+          "games": 5658,
+          "wins": 518
+        }
+      }
+    },
+    {
+      "start": 19290,
+      "mean_reward": 84.329453125,
+      "value_mse_before": 0.1428048275411129,
+      "value_mse_after": 0.08926952878634135,
+      "diagnostics": 18,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        0.0004826992503331447,
+        -0.0006199346648323714,
+        0.01661057795220416,
+        0.011292300804414342
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5549,
+          "wins": 518
+        },
+        "odd": {
+          "games": 5585,
+          "wins": 536
+        }
+      }
+    },
+    {
+      "start": 19546,
+      "mean_reward": 82.489140625,
+      "value_mse_before": 0.21471707224845887,
+      "value_mse_after": 0.0842680050060153,
+      "diagnostics": 20,
+      "odd_updates": 18,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.020875185157355716,
+        0.016550896893084303,
+        0.03263940692156776,
+        0.018524502857860718
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5299,
+          "wins": 534
+        },
+        "odd": {
+          "games": 5411,
+          "wins": 567
+        }
+      }
+    },
+    {
+      "start": 19802,
+      "mean_reward": 77.536953125,
+      "value_mse_before": 0.2140978939439121,
+      "value_mse_after": 0.08162936411405865,
+      "diagnostics": 19,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        0.09928838963053313,
+        0.06168488138204574,
+        0.019169006747570286,
+        -0.004673019205030099
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5568,
+          "wins": 471
+        },
+        "odd": {
+          "games": 5417,
+          "wins": 462
+        }
+      }
+    },
+    {
+      "start": 20058,
+      "mean_reward": 83.61203125,
+      "value_mse_before": 0.2239133045077324,
+      "value_mse_after": 0.07540076598525047,
+      "diagnostics": 18,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.01181853642165236,
+        0.023701884222204504,
+        0.071566062144894,
+        0.06705678946322707
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5606,
+          "wins": 522
+        },
+        "odd": {
+          "games": 5379,
+          "wins": 478
+        }
+      }
+    },
+    {
+      "start": 20314,
+      "mean_reward": 80.061875,
+      "value_mse_before": 0.2713014740082953,
+      "value_mse_after": 0.07106682078705893,
+      "diagnostics": 18,
+      "odd_updates": 17,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        0.07790712806739905,
+        0.07030094365640104,
+        0.048018563151021834,
+        0.030067351430417832
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5995,
+          "wins": 409
+        },
+        "odd": {
+          "games": 5668,
+          "wins": 450
+        }
+      }
+    },
+    {
+      "start": 20570,
+      "mean_reward": 77.2996875,
+      "value_mse_before": 0.27246012538671494,
+      "value_mse_after": 0.06311311107128859,
+      "diagnostics": 20,
+      "odd_updates": 18,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.002350898879622712,
+        0.03486627056794436,
+        -0.0006023136195217769,
+        0.016182037485986893
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 6085,
+          "wins": 364
+        },
+        "odd": {
+          "games": 5610,
+          "wins": 413
+        }
+      }
+    },
+    {
+      "start": 20826,
+      "mean_reward": 77.34875,
+      "value_mse_before": 0.23263045260682702,
+      "value_mse_after": 0.0766928237862885,
+      "diagnostics": 16,
+      "odd_updates": 16,
+      "fresh_macro_bias_even_minus_odd_by_64": [
+        -0.023615740775502783,
+        -0.09230431083629033,
+        -0.07404321145177328,
+        -0.08922824824104225
+      ],
+      "finishing_policy": {
+        "even": {
+          "games": 5592,
+          "wins": 395
+        },
+        "odd": {
+          "games": 5778,
+          "wins": 384
+        }
+      }
+    }
+  ],
+  "logs": [
+    {
+      "start": 17111,
+      "end_exclusive": 17174,
+      "file": "metrics-17111-91cdc325a7ea490c81c4925964ca662f.jsonl",
+      "metrics_sha256": "125335aaf245a52812b8b44fce2970d0d80f49eff83fd73d4e3b7ab01d8a2b3f",
+      "episodes_sha256": "02770e108cbb14522a8b975b623f96c8d0b5122281a08fabeed2d435add6406c"
+    },
+    {
+      "start": 17174,
+      "end_exclusive": 17256,
+      "file": "metrics-17174-fc62165190f04dbeb878ab0466a58f68.jsonl",
+      "metrics_sha256": "913766a6000850f6c259439b4c158072d346c979db5d9b551e041d79cbf504d3",
+      "episodes_sha256": "ef0fdeeb254be07d2e4cf2f7c2d77b0867ccfab88d655d231445f431e66acea0"
+    },
+    {
+      "start": 17256,
+      "end_exclusive": 17275,
+      "file": "metrics-17256-f7a96ddd755140db9de726e2ef540f7e.jsonl",
+      "metrics_sha256": "0ab2cda317306aa2c4b59ea70f32f6d49d1860c9fa748a773a34a6af47b61a87",
+      "episodes_sha256": "78dd2441726121e2383441aede2fc294f3f75ef8f67f180826826609d2bad534"
+    },
+    {
+      "start": 17275,
+      "end_exclusive": 17304,
+      "file": "metrics-17275-cd5a7989aaa54dba828bd9f26491a4a5.jsonl",
+      "metrics_sha256": "373bacd14b8d28fdb8a7ba7db79c68ee18feca64e668c58b9b3b748a201ecc05",
+      "episodes_sha256": "315c62a79726b06847f5aece19d283779638eff04a9aec89845e62774e546de3"
+    },
+    {
+      "start": 17304,
+      "end_exclusive": 17331,
+      "file": "metrics-17304-3952cb5ef44845c2841a8865f1509d2e.jsonl",
+      "metrics_sha256": "ebe2523a7b991889e8756b080555a864f51f68ee3e72b91ae72757576a023bf7",
+      "episodes_sha256": "f1c8c2d13a64b298979d503d6d3a2ab87ee8d501c08acf8f1e7ae2727300ecb6"
+    },
+    {
+      "start": 17331,
+      "end_exclusive": 17535,
+      "file": "metrics-17331-6f1fe69e80544ea3a515b8fe5d4035b6.jsonl",
+      "metrics_sha256": "8e0be3d1dff70fa070b00d9ee9375cd56f6bc63a59ebf299c3e2caf77b224f55",
+      "episodes_sha256": "74c983b05612811bed6cccc1b0c57aaf56dd658fd24ee9d8c15e89dc84a96831"
+    },
+    {
+      "start": 17535,
+      "end_exclusive": 17719,
+      "file": "metrics-17535-578e6c09b18a4bacb328fd0d7756ec5f.jsonl",
+      "metrics_sha256": "416673e8249172b697689f3902c1188e10ac438afdcd7a5b49c50cb118af5f8b",
+      "episodes_sha256": "5afe0190c3f39d0e8ac1523b6beae49e75420d86b7e456a7658febe5a52c5148"
+    },
+    {
+      "start": 17719,
+      "end_exclusive": 17941,
+      "file": "metrics-17719-ca710d5bb9b544338184c2de4f07b530.jsonl",
+      "metrics_sha256": "4ff0b746984836d053a220b531db65daca5adba3dc864fc1ece0ace89eef0a54",
+      "episodes_sha256": "a4c197fe1332e1a5fde6844b7499ae44a180f0a4ab7af6b73e69668a66e7da93"
+    },
+    {
+      "start": 17941,
+      "end_exclusive": 18063,
+      "file": "metrics-17941-806472a1099c40a4b5d85ee47ee450fa.jsonl",
+      "metrics_sha256": "dc90702de43d5292bb4a0d42b8d088a56d823f024fe2e0aa58b11258f7342001",
+      "episodes_sha256": "3db084ca89902eee01bcfcb5e17c32308dbbb09c9de2126522464f8fac0deb87"
+    },
+    {
+      "start": 18063,
+      "end_exclusive": 18354,
+      "file": "metrics-18063-282b2f77c0d54076b49cd9ebbe345344.jsonl",
+      "metrics_sha256": "5781013783255188057b83b11b86d6785fb2ec47b7d23c0719e989724ada1e3b",
+      "episodes_sha256": "6d4691ab9b8e664be07893c2cda11cd254d96d3f0bc8f8034dce6a3bfe47ab37"
+    },
+    {
+      "start": 18354,
+      "end_exclusive": 18482,
+      "file": "metrics-18354-215d912c03f74d3895a85f3f07fb384d.jsonl",
+      "metrics_sha256": "a9228aeaed4045acd172e62024dc11fc93be10864aec500b8c8fbbfac5af410f",
+      "episodes_sha256": "52eff3aca104a96c5bc164bb4cd5daa4dc42b7149610fb03acb1998918a72598"
+    },
+    {
+      "start": 18482,
+      "end_exclusive": 18583,
+      "file": "metrics-18482-690ecfe304374f62af254a3c4bad8456.jsonl",
+      "metrics_sha256": "095f107d13f40d952fffc9f43678e407cd5ac66c212a407d455940777970f604",
+      "episodes_sha256": "0b9b381b3bbd760e0c161e5e3cc8051a4e636adb0cdfb2e2799dfe7f3a36960f"
+    },
+    {
+      "start": 18583,
+      "end_exclusive": 18702,
+      "file": "metrics-18583-bd1817b3142342e7bcd27c3299310cf9.jsonl",
+      "metrics_sha256": "24fdad4d4649c56c2717efa8a52ea9ca0bfaddb6fc745a26160adc8866a3d423",
+      "episodes_sha256": "1324d80ecbfde351a33ad41aed5c9906a45903ab28b1b9f874a49852ecd44127"
+    },
+    {
+      "start": 18702,
+      "end_exclusive": 18884,
+      "file": "metrics-18702-15363200ba7f4d3a9184c989b55ced9e.jsonl",
+      "metrics_sha256": "cd664192fe1969e797a7c1c5300985fdaf33298f72d4483e8649ddbde9d0c63e",
+      "episodes_sha256": "cbe14614a66c30ce52ccd1891e8c4d0c7384f95530060d88347b94981f409555"
+    },
+    {
+      "start": 18884,
+      "end_exclusive": 19142,
+      "file": "metrics-18884-42711e7e8f2c48d5a0d9eac3fa93e6f0.jsonl",
+      "metrics_sha256": "60ac0303be3dab2fece49092e1d0ecac1a039ff337423f200b3414a0873cc827",
+      "episodes_sha256": "209f916a42d9b6e4fa017666824cb91ab3b5bc139f56a8551fd143d34e5d86d0"
+    },
+    {
+      "start": 19142,
+      "end_exclusive": 19374,
+      "file": "metrics-19142-d917abe5aca040c9beb629daba9a2f6e.jsonl",
+      "metrics_sha256": "5141878fc10fabc72257a1d3ec7efc34f74835d761405c325a40f79bb0ed93ac",
+      "episodes_sha256": "258c412d396899437190820ac75cc57b4ad305f6e6e7f57276cab3b6a3b2d427"
+    },
+    {
+      "start": 19374,
+      "end_exclusive": 19678,
+      "file": "metrics-19374-d32701061dab4df888b5462546f430ce.jsonl",
+      "metrics_sha256": "5c4641fd74e2631f34fff5e6486c97584ca7141fad0718d18c7e4bfd20dc6bd3",
+      "episodes_sha256": "2956d887f81c29f7469a6c93c5d3260affc2b940654f968934071f4b95f05a68"
+    },
+    {
+      "start": 19678,
+      "end_exclusive": 19771,
+      "file": "metrics-19678-175ce8978478475bb01eb7d8df36e877.jsonl",
+      "metrics_sha256": "6c2873270fe7b2aa0e798c1a4bed34e5d9253927506084e21e0d19c10a984a85",
+      "episodes_sha256": "110a8184dc72d143aa832d33ac2b2ad6e4c665452374aaec6de8a4cabf404227"
+    },
+    {
+      "start": 19771,
+      "end_exclusive": 19903,
+      "file": "metrics-19771-483303a8ced443b296f4ef42e537b071.jsonl",
+      "metrics_sha256": "9a5f6ee6fee38772f929e8d317838ff19b64535c4a532377cd11bd6fb9f96036",
+      "episodes_sha256": "d14e5007e415fe0256d9c0f50e53b6309a7b6d1d8f72d2f0ab90e52b8974e1f7"
+    },
+    {
+      "start": 19903,
+      "end_exclusive": 19926,
+      "file": "metrics-19903-21c9727eac1647809ef7113ab8cd12e8.jsonl",
+      "metrics_sha256": "a8d99e3b83462638c8005cc7d392dd00334174e24d12a19f9c8a608dd1333def",
+      "episodes_sha256": "74bee4ba4925402a7a511a849e807f7b21c528f45855612634ad86f5e5a66879"
+    },
+    {
+      "start": 19926,
+      "end_exclusive": 20122,
+      "file": "metrics-19926-3806dcf328da4276bf320a68c20f328a.jsonl",
+      "metrics_sha256": "d8ef3b196c758559806fed5c332259ba3374a862377ad696ff3053db4184b849",
+      "episodes_sha256": "6d211a08695455e6238f0d9b52ee269ce5d72cfb4cc6e4778616808a34f629e0"
+    },
+    {
+      "start": 20122,
+      "end_exclusive": 20492,
+      "file": "metrics-20122-3c89a2a8189346d5b020533df6e2e193.jsonl",
+      "metrics_sha256": "b0bb1c5ad8fd976965fbd65a1da32579925f6adbaf17772eb4ccac01bea76102",
+      "episodes_sha256": "8740761a11ee5e5d27df961cae8a710b8d447c4903550cbebb504a1f3fcb19e4"
+    },
+    {
+      "start": 20492,
+      "end_exclusive": 20630,
+      "file": "metrics-20492-e500a6dbffb047aa9d7c9e648fcb33c0.jsonl",
+      "metrics_sha256": "4b678c11eea43db2106c91f5eafda698d143bf7893ad8ae606ca961ddeb7c8a3",
+      "episodes_sha256": "92da9a8a40c3d154130ae081b379079daafb818bb9af4ce9897b8afb48a90171"
+    },
+    {
+      "start": 20630,
+      "end_exclusive": 20787,
+      "file": "metrics-20630-edbd273a1cb54443851226a27d90a18e.jsonl",
+      "metrics_sha256": "0b6313421a51c6352d3e2fe977a3ff60746efbe8176c7b0e38ac412f13ab2c18",
+      "episodes_sha256": "c4a74314184e20658a3441c3d4e17fc5ccc9f7dfac6ace94dae55988c9945e3d"
+    },
+    {
+      "start": 20787,
+      "end_exclusive": 21082,
+      "file": "metrics-20787-92f9dee504b64b5390fb50633b9bb551.jsonl",
+      "metrics_sha256": "de02ce39fc971ab747788da71ec7f27e6911300be23bbc316e746dfd6cc5260d",
+      "episodes_sha256": "1e2a60b82b4417974b6dc4a6e4c679a6ff8c4515adff8a986a2deb9d85371e21"
+    }
+  ]
+}

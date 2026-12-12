@@ -71,6 +71,23 @@ The five conditional rates multiply to the win rate. Contributions average the e
 | EMA v19903 | 145 | 88 | 74 | 51 | 23 |
 | EMA v20630 | 140 | 86 | 62 | 38 | 15 |
 | EMA v20630 with card choices by v19903 | 140 | 89 | 58 | 36 | 16 |
+| EMA v19903 in combat, v20630 outside combat | 145 | 105 | 83 | 48 | 14 |
+| EMA v20630 in combat, v19903 outside combat | 147 | 98 | 73 | 47 | 19 |
+
+### What changed when the two players split the game?
+
+The two hybrids made 198,398 decisions. The policy assigned to combat also handled selections during combat. Every menu outside combat with a real choice used the other policy (10,815 and 10,830 decisions). Both players used the same route through the engine, uniform random draw per decision number and binding Smith rule. Their paths through the game could diverge. In a separate four-seed control with identical weights, both hybrids reproduced the control outcomes, decision counts and probability sums.
+
+With the earlier combat policy, replacing the rest of the player increased Act 2 clears from 88 to 105 and reduced wins from 23 to 14. With the later combat policy the same substitution reduced wins from 19 to 15. Averaging the two changes estimates a difference of −3.39 percentage points for decisions outside combat, versus −0.78 points for replacing combat. The direct comparison of these two effects remains uncertain.
+
+| Change from older to newer policy | Difference in wins (pp) | Paired 95% interval |
+|---|---:|---:|
+| Combat averaged over both non-combat policies | −0.78 | −4.43 to +2.60 |
+| Outside combat averaged over both combat policies | −3.39 | −6.51 to −0.52 |
+| Outside-combat effect minus combat effect | −2.60 | −7.29 to +2.08 |
+| Interaction between policies | +2.60 | −4.17 to +9.38 |
+
+The bootstrap resamples the four results for a seed together. This exploratory comparison reuses the 192 development seeds and two selected EMA checkpoints. It cannot rank the two domains with confidence. The smaller card-reward-only change does not isolate routing, rest, shopping or their interactions with combat. A policy which clears early acts more often can still have trouble at the end.
 
 ## Evidence and related work
 
@@ -124,12 +141,18 @@ foreach ($name in 'draft_shift.py','draft_trial.py') {
 }
 py -3.14 -B "$lab/draft_shift.py" "$lab/recheck-draft.json" "$lab/checkpoints"
 py -3.14 -B "$lab/draft_trial.py" "$lab/draft-20630" "$lab/checkpoints/v20630.npz" "$lab/checkpoints/v19903.npz" --runtime $rt --dll $dll
+if (-not (Test-Path -LiteralPath "$lab/split-program")) {
+    New-Item -ItemType Directory -Path "$lab/split-program" | Out-Null
+    Copy-Item -LiteralPath "$p/draft_trial.py" -Destination "$lab/split-program/draft_trial.py"
+}
+py -3.14 -B "$lab/split-program/draft_trial.py" "$lab/mix-20630" "$lab/checkpoints/v19903.npz" "$lab/checkpoints/v20630.npz" --runtime $rt --dll $dll --mix-macro
 ```
 
 ```powershell
 py -3.14 -B "$src/decision_panel.py" "$lab/motor-v19903" "$lab/checkpoints/v19903.npz" --runtime $rt --dll $dll --weights ema --first 0 --seeds 192 --block 8 --modes sample
 py -3.14 -B "$src/decision_panel.py" "$lab/pair-20096-91000" "$lab/checkpoints/v20096.npz" --runtime $rt --dll $dll --weights raw --first 91000 --seeds 128 --block 16 --modes sample
-py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-matched.json" "$lab"
+py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-ema.json" "$lab" --per-pair 0 --mixed
+py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-matched.json" "$lab" --mixed
 ```
 
-For the full original lab notes, use `git show 27c805f1e846:docs/schema13-win-trend.md`.
+The original draft-only trial used the copy of `draft_trial.py` from commit `4c0961e`. Its manifest is preserved. The two hybrids used the updated copy with `--mix-macro`. The audits also require the original v19903 reference at `artifacts/schema13-pilots/migration-19926/smith`. The final command requires all eight blocks per raw checkpoint. For the full original lab notes, use `git show 27c805f1e846:docs/schema13-win-trend.md`.

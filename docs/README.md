@@ -19,7 +19,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 - **What can the model see?** [Schema 13 design](schema13_design.md), [policy audit](schema13-policy-audit.md), [initial pilots](schema13-pilot-v17408.md), [follow-up](schema13-followup-v17664.md).
 - **What broke during play?** [Decision rules](schema13-decisions-v17920.md), [campfire loop](schema13-campfire.md), [combat stall](schema13-combat-stall.md).
 - **What does a training decision buy?** [Silent training audit](silent-training-v17941.md), [experiment procedures](schema13-experiments.md).
-- **How stable is the learner?** [Fresh wins and matched games](schema13-win-trend.md), [consecutive value and policy estimates](schema13-critic-stability.md).
+- **How stable is the learner?** [Fresh wins and matched games](schema13-win-trend.md), [alternating value and policy estimates](schema13-critic-stability.md), [bootstrap tests](schema13-critic-stability.md#fixed-trajectory-test-of-the-bootstrap).
 - **How does search work?** [PIMC design](pimc_v2_design.md), [held-out comparison](pimc-heldout-v8727.md), [search yield](../experiments/silent_online/public_ppo/pimc_search_yield.md).
 - **Can search teach the model?** [Offline training](pimc_expert_iteration.md), [asynchronous prototype](pimc-feedback-v17920.md), [delivery and PPO](pimc-feedback-scale.md), [candidate selection](pimc-candidates.md), [confirmation](pimc-confirmation.md), [transfer](pimc-transfer.md).
 

@@ -8,7 +8,7 @@ from statistics import mean
 import numpy as np
 
 from decision_report import load_panel
-from policy_pilot import MAIN, digest, paired_win_summary, read, validate, write
+from policy_pilot import MAIN, digest, paired, paired_win_summary, read, validate, write
 from win_trend import counts, STAGES
 
 
@@ -246,11 +246,54 @@ def raw(lab, hashes, n):
                             if k not in ("checkpoint", "checkpoint_sha256", "seed_start", "seeds", "runtime")})
 
 
-def report(lab, n):
+def split_effects(original, new_macro, new_combat, newer):
+    """Average each policy replacement over both choices of the other policy."""
+    arms = [sorted(rows, key=lambda e: e["seed"]) for rows in (original, new_macro, new_combat, newer)]
+    for arm in arms[1:]:
+        paired(arms[0], arm)  # check duplicate/mismatched seeds and opening map
+    samples = np.array([[counts(e) for e in arm] for arm in arms], float)
+    result = {}
+    for i, stage in enumerate(STAGES[1:], 1):
+        a, b, c, d = samples[:, :, i]
+        result[stage] = {}
+        for label, delta in (
+            ("combat", (c-a+d-b)/2), ("macro", (b-a+d-c)/2),
+            ("macro_minus_combat", b-c), ("interaction", d-c-b+a),
+        ):
+            values, freq = np.unique(delta, return_counts=True)
+            draws = np.random.default_rng(20570).multinomial(len(a), freq / len(a), 20_000)
+            bounds = np.quantile((draws @ values) / len(a), [.025, .975])
+            result[stage][label] = dict(delta=float(delta.mean()), bootstrap95=bounds.tolist())
+    return result
+
+
+def mixed_trial(folder, reference, hashes, old, new):
+    cfg, arms = load_panel(folder)
+    same(cfg, reference, (*CONDITIONS, "runtime_sha256", "seed_start", "seeds", "block", "lanes"))
+    same(reference["source"], cfg["source"], reference["source"])
+    if (cfg["action_selection"] != {"base_combat": [1., 1.], "donor_combat": [1., 1.]}
+            or cfg["checkpoint_sha256"] != hashes[19903] or cfg["swap"]["sha256"] != hashes[20630]
+            or cfg["swap"]["phase"] != "outside_combat"):
+        raise ValueError("Wrong combat/macro crossover")
+    for rows in arms.values():
+        for r in rows:
+            c = r["choices"]
+            if c.get("macro_from_donor", 0) != c.get("macro", 0):
+                raise ValueError("Missed macro decisions in crossover")
+    # The base model is v19903. Only the named combat model receives combat choices.
+    new_macro, new_combat = arms["base_combat"], arms["donor_combat"]
+    return dict(protocol=digest(folder / "manifest.json"),
+                change_macro=compare(old, new_macro), change_combat=compare(old, new_combat),
+                effects=split_effects(old, new_macro, new_combat, new))
+
+
+def report(lab, n, *, mixed=False):
     hashes = verify_weights(lab / "checkpoints", (19903, 20096, 20224, 20352, 20480, 20630))
     ref, old, engines = verify_motor(lab.parent / "migration-19926/smith", lab / "motor-v19903", hashes[19903])
     arms, trial = check_trial(lab / "draft-20630", MAIN.parent / "ema-eval/v20630", ref, hashes)
     out = dict(stages=STAGES, weights=hashes, engines=engines, ema=compare(old, arms["control"]), draft=trial)
+    if mixed:
+        out["mixed"] = mixed_trial(lab / "mix-20630", ref, hashes, old, arms["control"])
     if n:
         out["raw"] = raw(lab, hashes, n)
         same(out["raw"]["conditions"], ref, ("actor_dll_sha256", "host_sha256", "runtime_sha256", "source"))
@@ -262,13 +305,16 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("lab", type=Path)
     cli.add_argument("--per-pair", type=int, default=1024, choices=range(0, 1025, 128))
+    cli.add_argument("--mixed", action="store_true", help="Also audit the two combat/macro hybrids")
     args = cli.parse_args()
     if args.out.resolve().is_relative_to(MAIN.parent) or args.out.exists() or args.out.suffix != ".json":
         cli.error("Use a new private report file")
-    data = report(args.lab, args.per_pair)
+    data = report(args.lab, args.per_pair, mixed=args.mixed)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     write(args.out, data)
     for key in ("ema", "draft", "raw"):
         if key in data:
             r = data[key]["combined"] if key == "raw" else data[key]
             print(key, r["old"]["counts"], r["new"]["counts"], r["paired"])
+    if "mixed" in data:
+        print("mixed", data["mixed"]["effects"]["win"])

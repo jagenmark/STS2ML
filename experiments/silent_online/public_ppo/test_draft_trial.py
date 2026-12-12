@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from decision_panel import Trace, choose
-from draft_trial import RewardView, decide
+from draft_trial import MenuView, decide, split_decision
 
 
 def fake(phase="card_reward"):
@@ -14,7 +14,7 @@ def fake(phase="card_reward"):
     menu = [SimpleNamespace(kind=x) for x in ("select_card_reward", "skip_card_reward")]
     game = SimpleNamespace(phase=phase, _pending=(ticket, menu))
     game.features = lambda *, include_teacher: (ticket, row)
-    view = RewardView(game)
+    view = MenuView(game)
     tok, encoded = view.features(include_teacher=False)
     assert tok is ticket and encoded is row
     return view, row
@@ -58,3 +58,20 @@ def test_wrong_or_stale_menu_is_rejected():
     game.base._pending = (object(), game._pending[1])
     with pytest.raises(ValueError, match="Unbound"):
         decide(game, rng, p, lambda _: p, Trace())
+
+
+@pytest.mark.parametrize("combat", [False, True])
+def test_mixed_policy_routes_the_same_card_select_by_combat_flag(combat):
+    view, row = fake("card_select")
+    main = np.array([1., 0.])
+    trace = Trace()
+    left, right = np.random.default_rng(42), np.random.default_rng(42)
+
+    def donor(x):
+        assert x is row and not combat
+        return np.array([0., 1.])
+
+    i, used = split_decision(view, left, main, donor, trace, combat=combat)
+    assert i == int(not combat) == choose(used, 1., right)
+    assert left.random() == right.random()
+    assert trace.choices["macro_from_donor"] == trace.choices["macro_top_changed"] == int(not combat)

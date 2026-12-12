@@ -20,6 +20,7 @@ This is a selective history for Schema 13. For current settings use [Active Main
 | v20787 | Change full-speed actor layout and GPU lookup. Keep paced layout separate. | [Measurements](schema13-throughput-v19142.md) |
 | v21082–21132 | Confirm a lower fresh win rate after the original cutoff and start a read-only check on consecutive raw and EMA estimates. | [Win audit](schema13-win-trend.md), [critic stability](schema13-critic-stability.md) |
 | v21161 | Use public row references at full speed after a paired 3.15% end-to-end gain. Keep ordinary replies for paced training and search. | [Training and equal-budget PIMC](row-transport-v21161.md) |
+| v21164–21228 | Confirm alternation of raw values on fixed positions. Compare behavior with both the pre-update and post-update policy. Continue investigating bootstrap targets without changing main. | [Value stability](schema13-critic-stability.md), [EMA hybrids](schema13-win-trend.md#what-changed-when-the-two-players-split-the-game) |
 
 On 12 December, the [research review](roadmap.md) reopened ARCH-02 and ARCH-03 for analysis. The pilots showed behavioral changes but did not establish the effect on full wins. Main training remains unchanged by this decision.
 

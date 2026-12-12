@@ -3,7 +3,9 @@ import json
 
 import pytest
 
-from frozen_win_audit import boss_pairs, check_standard, combined, compare, load_blocks, summary, verify_weights
+from frozen_win_audit import (
+    boss_pairs, check_standard, combined, compare, load_blocks, split_effects, summary, verify_weights,
+)
 from policy_pilot import digest, write
 
 
@@ -52,6 +54,22 @@ def test_pairs_are_held_together_and_strata_do_not_overlap():
         combined([(a, b), (c[:1], c[:1])])
     with pytest.raises(ValueError, match="Incomplete pairing"):
         compare(a, c)
+
+
+def test_combined_effects_match_the_same_seed_differences():
+    a = [row(3, True), row(4, False)]
+    b = [row(4, False), row(3, False)]
+    c = [row(4, True), row(3, True)]
+    d = [row(3, True), row(4, True)]
+    effects = split_effects(a, b, c, d)["win"]
+    assert effects["combat"]["delta"] == .75
+    assert effects["macro"]["delta"] == -.25
+    assert effects["macro_minus_combat"]["delta"] == -1.
+    assert effects["macro_minus_combat"]["bootstrap95"] == [-1., -1.]
+    assert effects["interaction"]["delta"] == .5
+    assert effects["combat"]["bootstrap95"] == [.5, 1.]
+    with pytest.raises(ValueError, match="Incomplete pairing"):
+        split_effects(a, b[:1], c, d)
 
 
 def test_log_must_show_publication_and_behavior_hash(tmp_path):

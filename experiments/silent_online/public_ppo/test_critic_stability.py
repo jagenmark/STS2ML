@@ -74,6 +74,16 @@ def test_distinguishes_linear_drift_and_state_order():
     assert result["parity_fraction"] < .1
 
 
+def test_clipping_is_weighted_by_behavior_before_and_after_the_same_update():
+    p = np.array([[[.9, .1, 0.]], [[.84, .16, 0.]], [[.9, .1, 0.]]])
+    out = audit.ratio_diagnostics(p)
+    assert out["before"]["expected_clip_fraction"] == pytest.approx(.1)
+    assert out["before"]["kl"] == pytest.approx(.9*np.log(.9/.84)+.1*np.log(.1/.16))
+    assert out["after"] == dict(kl=0., expected_clip_fraction=0.)
+    p[1, 0] = [1., 0., 0.]
+    assert audit.ratio_diagnostics(p)["before"]["kl"] is None
+
+
 @pytest.mark.parametrize("key,substitute", [
     ("policies", [[1.], [1.], [.5, .5]]),
     ("policies", [[.5, .5], [1.], [1., .01]]),

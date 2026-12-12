@@ -1,4 +1,4 @@
-"""Private CPU trial. Swap the policy only at complete card-reward menus."""
+"""Private CPU trials of card-reward policies or a combat-by-macro crossover."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -9,7 +9,7 @@ import time
 from decision_panel import MAIN, Trace, choose, digest, read, ready, setup, validate, write
 
 
-class RewardView:
+class MenuView:
     """Retain the actual actor input, never request another observation or token."""
 
     def __init__(self, game):
@@ -21,15 +21,15 @@ class RewardView:
 
     def features(self, *, include_teacher):
         inputs = self.base.features(include_teacher=include_teacher)
-        self.offer = inputs if self.phase == "card_reward" else None
+        self.offer = inputs
         return inputs
 
-    def reward_row(self):
-        if self.phase != "card_reward" or self.offer is None or self.offer[0] is not self._pending[0]:
-            raise ValueError("Unbound card reward")
+    def current_row(self):
+        if self.offer is None or self.offer[0] is not self._pending[0]:
+            raise ValueError("Unbound decision")
         row = self.offer[1]
         if len(row[1]) != len(self._pending[1]):
-            raise ValueError("Mismatched reward options")
+            raise ValueError("Mismatched decision options")
         return row
 
 
@@ -44,7 +44,7 @@ def scores(weights, row):
 def decide(game, rng, original, donor, trace):
     if game.phase != "card_reward":
         return choose(original, 1., rng), original
-    row = game.reward_row()
+    row = game.current_row()
     probs = original if donor is None else donor(row)
     if len(original) != len(probs) or len(probs) != len(row[1]):
         raise ValueError("Card policy changed the menu")
@@ -60,7 +60,21 @@ def decide(game, rng, original, donor, trace):
     return choice, probs
 
 
-def play(actor, weights, ids, donor):
+def split_decision(game, rng, original, donor, trace, *, combat):
+    """Split by the actor's combat flag, including in-combat card-selection prompts."""
+    if combat:
+        return choose(original, 1., rng), original
+    row = game.current_row()
+    probs = donor(row)
+    if len(original) != len(probs) or len(probs) != len(row[1]):
+        raise ValueError("Macro policy changed the menu")
+    if len(probs) > 1:
+        trace.choices["macro_from_donor"] += 1
+        trace.choices["macro_top_changed"] += int(original.argmax() != probs.argmax())
+    return choose(probs, 1., rng), probs
+
+
+def play(actor, weights, ids, donor, *, mixed=False):
     from ppo_actor import combat_active
 
     traces = {}
@@ -69,8 +83,12 @@ def play(actor, weights, ids, donor):
         if ep.seed not in traces:
             traces[ep.seed] = Trace()
         trace = traces[ep.seed]
-        index, used = decide(game, ep.rng, p, donor, trace)
-        trace.observe(ep, game, combat_active(game), used, index)
+        combat = combat_active(game)
+        if mixed:
+            index, used = split_decision(game, ep.rng, p, donor, trace, combat=combat)
+        else:
+            index, used = decide(game, ep.rng, p, donor, trace)
+        trace.observe(ep, game, combat, used, index)
         return index
 
     rows = actor.evaluate(weights, seed_indices=ids, select_action=select)
@@ -88,8 +106,10 @@ def run(args):
     from ppo_actor import evaluation_weights
     from ppo_timed import TimedActor
 
-    cfg["action_selection"] = dict(control=[1., 1.], draft=[1., 1.])
-    cfg["swap"] = dict(phase="card_reward", donor=str(args.donor.resolve()), sha256=digest(args.donor))
+    phase = "outside_combat" if args.mix_macro else "card_reward"
+    names = ("base_combat", "donor_combat") if args.mix_macro else ("control", "draft")
+    cfg["action_selection"] = {name: [1., 1.] for name in names}
+    cfg["swap"] = dict(phase=phase, donor=str(args.donor.resolve()), sha256=digest(args.donor))
     cfg["source"]["draft_trial.py"] = digest(Path(__file__))
     if cfg["policy_options"] != dict(commit_smith=True):
         raise ValueError("Require the current campfire rule alone")
@@ -118,22 +138,28 @@ def run(args):
         # The NativeForward workspace binds to one model per thread. Keep the two
         # policies separate and finish scoring before any action is dispatched.
         actor.panel = []
-        actor.games[:] = [RewardView(game) for game in actor.games]
+        actor.games[:] = [MenuView(game) for game in actor.games]
 
-        def draft(row):
+        def score_alternate(row):
             return pool.submit(scores, alternate, row).result()
 
-        modes = [("control", None), ("draft", draft)]
+        def score_base(row):
+            return pool.submit(scores, base, row).result()
+
+        if args.mix_macro:
+            modes = [(names[0], base, score_alternate), (names[1], alternate, score_base)]
+        else:
+            modes = [(names[0], base, None), (names[1], base, score_alternate)]
         for n, first in enumerate(range(args.first, stop, args.block)):
             ids = list(range(first, min(first + args.block, stop)))
-            for name, donor in (modes if n % 2 == 0 else reversed(modes)):
+            for name, weights, donor in (modes if n % 2 == 0 else reversed(modes)):
                 dest = folder / f"{name}-{first:07d}.json"
                 if dest.exists():
                     continue
                 if not available():
                     return
                 start = time.monotonic()
-                rows = play(actor, base, ids, donor)
+                rows = play(actor, weights, ids, donor, mixed=args.mix_macro)
                 write(dest, dict(mode=name, manifest=identity, rows=rows, seconds=time.monotonic() - start))
                 print(name, first, len(rows), sum(e["win"] for e in rows), flush=True)
 
@@ -144,6 +170,8 @@ if __name__ == "__main__":
     cli.add_argument("checkpoint", type=Path)
     cli.add_argument("donor", type=Path)
     cli.add_argument("--weights", choices=["raw", "ema"], default="ema")
+    cli.add_argument("--mix-macro", action="store_true",
+                     help="Run both crossed arms. The named model handles combat and the other all macro decisions.")
     cli.add_argument("--runtime", type=Path, required=True)
     cli.add_argument("--dll", type=Path, required=True)
     cli.add_argument("--lanes", type=int, choices=[2, 3, 4], default=2)
