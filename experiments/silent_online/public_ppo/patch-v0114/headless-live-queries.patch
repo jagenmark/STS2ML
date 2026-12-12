@@ -1,0 +1,257 @@
+--- a/src/Sts2Headless/ActionListeners.cs
++++ b/src/Sts2Headless/ActionListeners.cs
+@@ -41,7 +41,12 @@
+             for (int i = 0; i < candidates.Count; ++i)
+             {
+                 var listener = candidates[i];
+-                if (StillPresent!(combat, listener)) yield return listener;
++                // The pinned combat and run Contains methods have the
++                // same live check for a CardModel. Keep the engine predicate
++                // for every other type and recheck before each yield.
++                if (listener is CardModel card
++                    ? !card.HasBeenRemovedFromState && card.Owner.IsActiveForHooks
++                    : StillPresent!(combat, listener)) yield return listener;
+             }
+         }
+         finally
+--- a/src/Sts2Headless/ObservationListeners.cs
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -26,6 +26,9 @@
+         harmony.Patch(AccessTools.Method(typeof(CombatState), nameof(CombatState.IterateHookListeners)),
+             new HarmonyMethod(typeof(ObservationListeners), nameof(ReuseObservers)));
+         if (runSubscribers != null) InstallPreviews(harmony);
++        if (runSubscribers != null) InstallTurnQueries(harmony);
++        if (runSubscribers != null) InstallEmptyModifiers(harmony);
++        if (runSubscribers != null) InstallRunQueries(harmony);
+     }
+ 
+     private ObservationListeners(CombatState combat)
+--- /dev/null
++++ b/src/Sts2Headless/TurnQueries.cs
+@@ -0,0 +1,104 @@
++using System.Collections.Concurrent;
++using System.Reflection;
++using System.Runtime.CompilerServices;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.GameActions.Multiplayer;
++using MegaCrit.Sts2.Core.Hooks;
++using MegaCrit.Sts2.Core.Models;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    // These are the only four async hooks below. Their default methods
++    // return Task.CompletedTask without inspecting the private choice context.
++    private static readonly string[] TurnMethods = [
++        nameof(AbstractModel.BeforeFlush), nameof(AbstractModel.BeforeFlushLate),
++        nameof(AbstractModel.BeforeSideTurnEndVeryEarly), nameof(AbstractModel.BeforeSideTurnEndEarly),
++        nameof(AbstractModel.BeforeSideTurnEnd), nameof(AbstractModel.BeforeSideTurnStart),
++        nameof(AbstractModel.AfterSideTurnEnd), nameof(AbstractModel.AfterSideTurnEndLate)
++    ];
++    private static readonly ConcurrentDictionary<Type, bool> TurnActive = new();
++    private static AccessTools.FieldRef<AbstractModel, Action<AbstractModel>?>? Finished;
++
++    // Fail closed on different method bodies. The pinned Release DLL has
++    // "call Task.get_CompletedTask; ret" for all eight default handlers.
++    private static bool CompletedDefault(string name)
++    {
++        var method = AccessTools.Method(typeof(AbstractModel), name);
++        var body = method?.GetMethodBody()?.GetILAsByteArray();
++        return body is { Length: 6 } && body[0] == 0x28 && body[5] == 0x2a
++            && method!.Module.ResolveMethod(BitConverter.ToInt32(body, 1)) ==
++               typeof(Task).GetProperty(nameof(Task.CompletedTask))!.GetMethod;
++    }
++
++    private static void InstallTurnQueries(Harmony harmony)
++    {
++        if (AccessTools.Field(typeof(AbstractModel), "ExecutionFinished")?.FieldType != typeof(Action<AbstractModel>))
++            return;
++        if (!TurnMethods.All(CompletedDefault)) return;
++        // A patched choice context or model observer may make construction
++        // itself observable. Leave such installations on the native path.
++        foreach (var method in Harmony.GetAllPatchedMethods())
++        {
++            var owner = method.DeclaringType;
++            if (owner == typeof(HookPlayerChoiceContext) || owner == typeof(PlayerChoiceContext)
++                || (owner == typeof(AbstractModel) && (TurnMethods.Contains(method.Name)
++                    || method.Name == nameof(AbstractModel.InvokeExecutionFinished)))) return;
++        }
++        Finished = AccessTools.FieldRefAccess<AbstractModel, Action<AbstractModel>?>("ExecutionFinished");
++        foreach (var name in new[] { nameof(Hook.BeforeFlush), nameof(Hook.BeforeSideTurnEnd),
++                                      nameof(Hook.BeforeSideTurnStart), nameof(Hook.AfterSideTurnEnd) })
++        {
++            var method = AccessTools.Method(typeof(Hook), name);
++            var machine = method.GetCustomAttribute<AsyncStateMachineAttribute>()?.StateMachineType;
++            if (machine == null || Harmony.GetPatchInfo(method) != null) continue;
++            var moveNext = AccessTools.Method(machine, "MoveNext");
++            if (moveNext != null && Harmony.GetPatchInfo(moveNext) == null)
++                harmony.Patch(moveNext, transpiler: new HarmonyMethod(typeof(ObservationListeners), nameof(SelectTurnQueries)));
++        }
++    }
++
++    private static IEnumerable<CodeInstruction> SelectTurnQueries(IEnumerable<CodeInstruction> body)
++    {
++        foreach (var code in body)
++        {
++            if (code.Calls(Iterate))
++                code.operand = AccessTools.Method(typeof(ObservationListeners), nameof(TurnQueries));
++            yield return code;
++        }
++    }
++
++    private static bool HandlesTurn(Type type)
++    {
++        for (var t = type; t != null && t != typeof(AbstractModel); t = t.BaseType)
++        {
++            if (t.Assembly != typeof(AbstractModel).Assembly) return true;
++            foreach (var method in t.GetMethods(BindingFlags.Instance | BindingFlags.Public |
++                BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
++                if (TurnMethods.Contains(method.Name)) return true;
++        }
++        return false;
++    }
++
++    private static IEnumerable<AbstractModel> TurnQueries(ICombatState combat)
++    {
++        // Preserve the pinned iterator, including live membership and ordering.
++        // Test the event immediately before each item. A prior hook can change
++        // subscriptions during this very iteration.
++        foreach (var model in IterateOriginal(combat))
++        {
++            if (combat.GetType() != typeof(CombatState) || modSubscribers is not { Count: 0 }
++                || runSubscribers is not { Count: 0 } || Finished!(model) != null
++                || TurnActive.GetOrAdd(model.GetType(), HandlesTurn))
++            {
++                yield return model;
++                continue;
++            }
++            // Keep the original ownership check. No code can observe the
++            // private stack, TaskCompletionSource objects or completed tasks.
++            _ = HookPlayerChoiceContext.GetOwner(model, combat);
++        }
++    }
++}
+--- /dev/null
++++ b/src/Sts2Headless/EmptyModifiers.cs
+@@ -0,0 +1,43 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Hooks;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Runs;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    private static void InstallEmptyModifiers(Harmony harmony)
++    {
++        foreach (var name in new[] {
++            nameof(Hook.AfterModifyingBlockAmount), nameof(Hook.AfterModifyingCardPlayCount),
++            nameof(Hook.AfterModifyingEnergyGain), nameof(Hook.AfterModifyingHandDraw),
++            nameof(Hook.AfterModifyingPowerAmountGiven), nameof(Hook.AfterModifyingPowerAmountReceived),
++            nameof(Hook.AfterModifyingDamageAmount), nameof(Hook.AfterModifyingHpLostBeforeOsty),
++            nameof(Hook.AfterModifyingHpLostAfterOsty) })
++        {
++            var target = AccessTools.Method(typeof(Hook), name);
++            if (Harmony.GetPatchInfo(target) != null) continue;
++            var check = target.GetParameters()[0].ParameterType == typeof(IRunState)
++                ? nameof(EmptyRunModifiers) : nameof(EmptyCombatModifiers);
++            harmony.Patch(target, new HarmonyMethod(typeof(ObservationListeners), check));
++        }
++    }
++
++    private static bool EmptyRunModifiers(IRunState runState, ICombatState? combatState,
++        IEnumerable<AbstractModel> modifiers, ref Task __result) =>
++        runState is not RunState || EmptyCombatModifiers(combatState, modifiers, ref __result);
++
++    // Every callback and ExecutionFinished in these methods is nested inside
++    // modifiers.Contains(model). Avoid enumerating an empty concrete list.
++    private static bool EmptyCombatModifiers(ICombatState? combatState, IEnumerable<AbstractModel> modifiers,
++        ref Task __result)
++    {
++        if (combatState is not CombatState || modSubscribers is not { Count: 0 }
++            || runSubscribers is not { Count: 0 } || modifiers is not List<AbstractModel> { Count: 0 }
++            || modifiers.GetType() != typeof(List<AbstractModel>)) return true;
++        __result = Task.CompletedTask;
++        return false;
++    }
++}
+--- /dev/null
++++ b/src/Sts2Headless/RunQueries.cs
+@@ -0,0 +1,73 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Modding;
++using MegaCrit.Sts2.Core.Runs;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    private static readonly Func<AbstractModel,bool>? RunContains =
++        AccessTools.Method(typeof(RunState), "Contains", new[] { typeof(AbstractModel) })?
++            .CreateDelegate<Func<AbstractModel,bool>>();
++
++    private static void InstallRunQueries(Harmony harmony)
++    {
++        if (RunContains == null) return;
++        var target = AccessTools.Method(typeof(RunState), nameof(RunState.IterateHookListeners));
++        harmony.Patch(target, new HarmonyMethod(typeof(ObservationListeners), nameof(RunListeners)));
++    }
++
++    private static bool RunListeners(RunState __instance, ICombatState? __0,
++        ref IEnumerable<AbstractModel> __result)
++    {
++        // Outside combat the native hook iterator also scans relics etc.
++        if (__0 is not CombatState || modSubscribers is not { Count: 0 }
++            || runSubscribers is not { Count: 0 }) return true;
++        __result = RunSnapshot(__instance, __0);
++        return false;
++    }
++
++    private static void CollectDeck(RunState run, List<AbstractModel> candidates)
++    {
++        foreach (var player in Read(run.Players))
++        {
++            if (!player.IsActiveForHooks) continue;
++            foreach (var card in Read(player.Deck.Cards))
++            {
++                candidates.Add(card);
++                if (card.Enchantment is { } enchantment) candidates.Add(enchantment);
++            }
++        }
++    }
++
++    private static IEnumerable<AbstractModel> RunSnapshot(RunState run, ICombatState combat)
++    {
++        // The native run iterator snapshots the run deck first, then expands
++        // live combat subscribers only after all run callbacks have finished.
++        var candidates = freeCandidates ?? new List<AbstractModel>(96);
++        freeCandidates = null;
++        try
++        {
++            CollectDeck(run, candidates);
++            for (int i = 0; i < candidates.Count; i++)
++            {
++                var current = candidates[i];
++                // The pinned combat and run Contains methods have the
++                // same live check for a CardModel. Keep the engine predicate
++                // for every other type and recheck before each yield.
++                if (current is CardModel card
++                    ? !card.HasBeenRemovedFromState && card.Owner.IsActiveForHooks
++                    : RunContains!(current)) yield return current;
++            }
++        }
++        finally
++        {
++            candidates.Clear();
++            if (candidates.Capacity <= 384) freeCandidates ??= candidates;
++        }
++        foreach (var model in ModHelper.IterateAllRunStateSubscribers(run)) yield return model;
++        foreach (var model in combat.IterateHookListeners()) yield return model;
++    }
++}

@@ -1,0 +1,283 @@
+--- a/src/Sts2Headless/ObservationExport.cs
++++ b/src/Sts2Headless/ObservationExport.cs
+@@ -107,9 +107,9 @@
+             };
+     }
+ 
+-    private static List<string> CardWords(IEnumerable<CardKeyword> keywords, bool sorted)
+-    {
+-        var words = new List<string>();
++    private static List<string> CardWords(IEnumerable<CardKeyword> keywords, bool sorted, List<string>? buffer = null)
++    {
++        var words = buffer ?? new List<string>();
+         foreach (var keyword in keywords)
+             if (keyword != CardKeyword.None) words.Add(keyword.ToString());
+         if (sorted && words.Count > 1) words.Sort(StringComparer.Ordinal);
+@@ -123,6 +123,18 @@
+         var pile = (cards ?? Enumerable.Empty<CardModel>()).Select(card =>
+         {
+             var labels = CardLabels(card.Id.Entry);
++            if (_rootCards is { } cache && card.Enchantment == null && card.Affliction == null)
++            {
++                var id = card.Id;
++                int cost = card.EnergyCost?.GetResolved() ?? 0;
++                var type = card.Type;
++                var rarity = card.Rarity;
++                var target = card.TargetType;
++                var stats = cache.PileValues(card);
++                var words = cache.Keywords(card.Keywords, true);
++                var key = PublicRow(card, id, labels.Name, cost, type, labels.Desc, rarity, target, false, null);
++                return cache.Get(key, words, null, stats);
++            }
+             var result = new Dictionary<string, object?>(18)
+             {
+                 ["id"] = card.Id.ToString(),
+@@ -162,7 +174,7 @@
+             while (next < end && SamePileRow(rows[start], rows[next])) next++;
+             if (next == end) continue;
+             for (int i = start; i < end; i++)
+-                keys[i] = JsonSerializer.Serialize(rows[i]);
++                keys[i] = CanonicalPublicCard(rows[i]);
+             keys.AsSpan(start, end - start).Sort(rows[start..end], StringComparer.Ordinal);
+         }
+         return pile;
+@@ -177,6 +189,7 @@
+ 
+     private static bool SamePileRow(Dictionary<string, object?> a, Dictionary<string, object?> b)
+     {
++        if (ReferenceEquals(a, b)) return true;
+         if (a.Count != b.Count) return false;
+         var other = b.GetEnumerator();
+         foreach (var (name, value) in a)
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -25,6 +25,7 @@
+     internal MegaCrit.Sts2.Core.Saves.SerializableRun? Template { get; set; }
+     internal bool? ResumeNeow { get; set; }
+     internal bool HasPrefix { get; set; }
++    internal RunSimulator.RootCardCache PublicCards { get; } = new();
+     // A checkpoint is deserialized anew for each supplied root definition.
+     // These are sorted public candidate IDs, never the saved or sampled bags.
+     internal (ModelId[][] Personal, ModelId[][] Shared)? BagCandidates { get; set; }
+@@ -145,7 +146,7 @@
+         PimcLoadRelicBag(_runState.SharedRelicGrabBag, candidates.Shared, PimcSharedBagRarities, bagRng);
+     }
+ 
+-    private string PimcCardVariant(CardModel card) => JsonSerializer.Serialize(PublicPile(new[] { card })[0]);
++    private string PimcCardVariant(CardModel card) => CanonicalPublicCard(PublicPile(new[] { card })[0]);
+ 
+     private static void PimcShuffle<T>(IList<T> items, Rng rng)
+     {
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -607,6 +607,7 @@
+         try
+         {
+             _loc.Lang = lang;
++            _rootCards = checkpoint?.PublicCards;
+             Log($"Save loaded: seed={save.SerializableRng?.Seed}, act={save.CurrentActIndex}, ascension={save.Ascension}");
+ 
+             // Progress writes can still use the mock store with run autosaves
+@@ -3234,6 +3235,15 @@
+             ["deck_size"] = player.Deck?.Cards?.Count(c => c != null) ?? 0,
+             ["deck"] = player.Deck?.Cards?.Where(c => c != null).Select(c =>
+             {
++                if (_rootCards is { } cards && c.Enchantment == null && c.Affliction == null)
++                {
++                    var values = cards.DeckValues(c);
++                    var keywords = c.Keywords is { } kws ? cards.Keywords(kws, false) : null;
++                    var text = CardLabels(c.Id.Entry);
++                    var key = PublicRow(c, c.Id, text.Name, c.EnergyCost?.GetResolved() ?? 0,
++                        c.Type, text.Desc, default, default, c.IsUpgraded, GetUpgradedInfo(c));
++                    return cards.Get(key, keywords, values, null);
++                }
+                 var dstats = new Dictionary<string, object?>();
+                 try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = BoxCard((int)dv.BaseValue); } catch { }
+                 var dkws = c.Keywords is { } words ? CardWords(words, false) : null;
+--- a/src/Sts2Headless/TrainingJson.cs
++++ b/src/Sts2Headless/TrainingJson.cs
+@@ -27,6 +27,9 @@
+             case bool flag: writer.WriteBooleanValue(flag); return;
+             case decimal number: writer.WriteNumberValue(number); return;
+             case double real: writer.WriteNumberValue(real); return;
++            case RunSimulator.CachedCard cached:
++                writer.WriteRawValue(cached.Json(options), skipInputValidation: true);
++                return;
+             case Dictionary<string, object?> fields:
+                 writer.WriteStartObject();
+                 foreach (var field in fields)
+diff --git a/src/Sts2Headless/PimcCardCache.cs b/src/Sts2Headless/PimcCardCache.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Sts2Headless/PimcCardCache.cs
+@@ -0,0 +1,170 @@
++using System.Text.Json;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Entities.Cards;
++using MegaCrit.Sts2.Core.Entities.Creatures;
++
++namespace Sts2Headless;
++
++public partial class RunSimulator
++{
++    // One PIMC checkpoint only. Never retain a CardModel or sample-specific
++    // identity. Both modes read all live values in the original order.
++    private RootCardCache? _rootCards;
++    private static string CanonicalPublicCard(Dictionary<string,object?> card) =>
++        card is CachedCard frozen ? frozen.Canonical : JsonSerializer.Serialize(card);
++
++    internal sealed class RootCardCache
++    {
++        private readonly Dictionary<(string, bool, int, int), CachedCard> recent = new();
++
++        // Only transient comparison containers return here. A row retained
++        // on a miss owns its containers permanently and cannot be recycled.
++        private Dictionary<string,object?>? deckScratch;
++        private Dictionary<string,decimal>? pileScratch;
++        private List<string>? wordScratch;
++        private readonly Dictionary<string,string> lower = new(StringComparer.Ordinal);
++
++        private string StatName(string name)
++        {
++            if (!lower.TryGetValue(name, out var key)) lower[name] = key = name.ToLowerInvariant();
++            return key;
++        }
++
++        internal Dictionary<string,object?> DeckValues(CardModel card)
++        {
++            var next = deckScratch ?? new();
++            deckScratch = null;
++            // Keep the original best-effort deck export and strict pile export.
++            try { foreach (var dv in card.DynamicVars.Values) next[StatName(dv.Name)] = BoxCard((int)dv.BaseValue); } catch { }
++            return next;
++        }
++
++        internal Dictionary<string,decimal> PileValues(CardModel card)
++        {
++            var next = pileScratch ?? new();
++            pileScratch = null;
++            foreach (var dv in card.DynamicVars.Values) next.Add(StatName(dv.Name), dv.BaseValue);
++            return next;
++        }
++
++        internal List<string> Keywords(IEnumerable<CardKeyword> values, bool sorted)
++        {
++            var buffer = wordScratch;
++            wordScratch = null;
++            return CardWords(values, sorted, buffer);
++        }
++
++        private static bool SameStats<T>(Dictionary<string,T>? prior, Dictionary<string,T>? current)
++        {
++            if (ReferenceEquals(prior, current)) return true;
++            if (prior == null || current == null || prior.Count != current.Count) return false;
++            var e = prior.GetEnumerator();
++            foreach (var (name, value) in current)
++            {
++                if (!e.MoveNext() || name != e.Current.Key) return false;
++                if (typeof(T) == typeof(decimal))
++                {
++                    decimal x = (decimal)(object)e.Current.Value!, y = (decimal)(object)value!;
++                    if (x != y || x.Scale != y.Scale || decimal.IsNegative(x) != decimal.IsNegative(y)) return false;
++                }
++                else if (value is not int i || e.Current.Value is not int j || i != j) return false;
++            }
++            return true;
++        }
++
++        private static bool Words(List<string>? a, List<string>? b)
++        {
++            if (ReferenceEquals(a, b)) return true;
++            if (a == null || b == null || a.Count != b.Count) return false;
++            for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;
++            return true;
++        }
++
++        internal Dictionary<string, object?> Get(CardRowToken token, List<string>? words,
++            Dictionary<string,object?>? deckStats, Dictionary<string,decimal>? pileStats)
++        {
++            bool deck = pileStats == null;
++            var slot = (token.Id.Entry, deck, token.Level, token.Cost);
++            if (recent.TryGetValue(slot, out var item) && token == item.Token
++                && ReferenceEquals(token.Preview, item.Token.Preview)
++                && Words(words, item.Words) && SameStats(deckStats, item.DeckStats)
++                && SameStats(pileStats, item.PileStats))
++            {
++                if (words != null) { words.Clear(); wordScratch = words; }
++                if (deckStats != null) { deckStats.Clear(); deckScratch = deckStats; }
++                if (pileStats != null) { pileStats.Clear(); pileScratch = pileStats; }
++                return item;
++            }
++            var record = new CachedCard(token, words, deckStats, pileStats);
++            if (recent.Count >= 256) recent.Clear();
++            if (token.Preview is null or TrainingJson.FrozenPreview) recent[slot] = record;
++            return record;
++        }
++    }
++
++    internal readonly record struct CardRowToken(
++        ModelId Id, string Name, int Cost, CardType Type, string Desc, CardRarity Rarity, TargetType Target,
++        bool Upgraded, IReadOnlyDictionary<string,object?>? Preview,
++        int Level, int MaxLevel, bool CostsX, int StarCost, bool StarsX, bool Exhaust, bool Retain, bool Sly);
++
++    private static CardRowToken PublicRow(CardModel c, ModelId id, string name, int cost, CardType type,
++        string desc, CardRarity rarity, TargetType target, bool upgraded, IReadOnlyDictionary<string,object?>? preview) =>
++        new(id, name, cost, type, desc, rarity, target, upgraded, preview, c.CurrentUpgradeLevel, c.MaxUpgradeLevel,
++            c.EnergyCost?.CostsX ?? false, c.CurrentStarCost, c.HasStarCostX, c.ExhaustOnNextPlay,
++            c.ShouldRetainThisTurn, c.IsSlyThisTurn);
++
++    // Deck and pile dictionaries are created fully detached and never mutated
++    // after they leave their builders. Preserve the existing runtime list type
++    // and the distinct canonical order for each of the two exports.
++    internal sealed class CachedCard : Dictionary<string,object?>
++    {
++        internal readonly CardRowToken Token;
++        internal readonly List<string>? Words;
++        internal readonly Dictionary<string,object?>? DeckStats;
++        internal readonly Dictionary<string,decimal>? PileStats;
++        private byte[]? utf8;
++        private string? canonical;
++        internal string Canonical => canonical ??= JsonSerializer.Serialize<Dictionary<string, object?>>(this);
++
++        internal byte[] Json(JsonSerializerOptions options) =>
++            utf8 ??= JsonSerializer.SerializeToUtf8Bytes<Dictionary<string,object?>>(this, options);
++
++        internal CachedCard(CardRowToken t, List<string>? words,
++            Dictionary<string,object?>? deckStats, Dictionary<string,decimal>? pileStats) : base(18)
++        {
++            Token = t;
++            Words = words;
++            DeckStats = deckStats;
++            PileStats = pileStats;
++            Add("id",t.Id.ToString());
++            Add("name",t.Name);
++            Add("cost",BoxCard(t.Cost));
++            Add("type",t.Type.ToString());
++            if (pileStats == null)
++            {
++                Add("upgraded",BoxCard(t.Upgraded));
++                Add("description",t.Desc);
++                Add("stats",deckStats?.Count > 0 ? deckStats : null);
++                Add("keywords",words?.Count > 0 ? words : null);
++                Add("after_upgrade",t.Preview);
++            }
++            else
++            {
++                Add("rarity",t.Rarity.ToString());
++                Add("target_type",t.Target.ToString());
++                Add("description",t.Desc);
++                Add("stats",pileStats);
++                Add("stats_mode","base");
++                Add("keywords",words);
++            }
++            Add("upgrades",BoxCard(t.Level));
++            Add("max_upgrades",BoxCard(t.MaxLevel));
++            Add("costs_x",BoxCard(t.CostsX));
++            Add("star_cost",BoxCard(t.StarCost));
++            Add("stars_x",BoxCard(t.StarsX));
++            Add("exhaust_on_next_play",BoxCard(t.Exhaust));
++            Add("retain_this_turn",BoxCard(t.Retain));
++            Add("sly_this_turn",BoxCard(t.Sly));
++        }
++    }
++}

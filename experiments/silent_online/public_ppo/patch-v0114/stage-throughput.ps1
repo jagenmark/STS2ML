@@ -7,14 +7,21 @@ param(
     [switch]$ThroughputV2,
     [switch]$ThroughputV3,
     [switch]$ThroughputV4,
+    [switch]$ThroughputV5,
     [switch]$TurnWake,
     [switch]$RestoreMapOdds,
     [switch]$ReuseListenerBuffers,
+    [switch]$ReusePublicCards,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($ThroughputV5) { $ThroughputV4 = $true }
+if ($ReusePublicCards) {
+    if (!$pimc) { throw 'ReusePublicCards requires the PIMC host' }
+    $ThroughputV4 = $true
+}
 if ($ThroughputV4) {
     $ReuseListenerBuffers = $true
     if ($pimc) {
@@ -101,6 +108,14 @@ if ($ThroughputV4) {
     $patches += 'headless-card-fields.patch', 'headless-combat-end-wake.patch', 'headless-settled-combat.patch'
     $manifest['throughput_v4'] = 1
     $manifest['settled_combat'] = 1
+}
+if ($ThroughputV5) {
+    $patches += 'headless-live-queries.patch'
+    $manifest['throughput_v5'] = 1
+}
+if ($ReusePublicCards) {
+    $patches += 'headless-pimc-public-cards.patch'
+    $manifest['pimc_public_cards'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
