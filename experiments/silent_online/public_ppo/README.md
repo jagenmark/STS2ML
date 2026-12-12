@@ -1,0 +1,55 @@
+# Silent online PPO code map
+
+[Project overview](../../../README.md) · [Architecture](../../../docs/architecture.md) · [Windows setup](../../../docs/windows-workstation.md) · [Active Main Run](../../../AGENTS.md#active-main-run)
+
+This directory contains the whole-run Silent A10 training loop, the host adapter, several generations of models, and tools for evaluating frozen policies. Start with the process that owns the behavior you want to inspect. Several files named for earlier schemas still run on the Schema 13 path.
+
+## Follow one generation
+
+| Question | Read first | What to trace |
+| --- | --- | --- |
+| Who starts and stops training? | [ppo_long.py](ppo_long.py) | Windows job control, memory limits, segment journal, continuation and checkpoint validation |
+| Which policy collected this batch? | [ppo_timed.py](ppo_timed.py), [pipeline_state.py](pipeline_state.py) | Dispatch, behavior version and digest, learner prefetch, overlap, lane snapshots and boundary publication |
+| What did the actor do? | [ppo_actor.py](ppo_actor.py), [rollout.py](rollout.py) | Per-lane episodes, inference batches, action binding, host dispatch and reward components |
+| Why was this game repeated? | [encounter_replay.py](encounter_replay.py) | Save-backed encounter pool, seed eligibility, sampling weights and reuse limits |
+| How did bytes cross process boundaries? | [behavior_weights.py](behavior_weights.py), [rollout_shard.py](rollout_shard.py), [sparse_wire.py](sparse_wire.py) | Memory-mapped weights, CRC-checked shards and lossless board packing |
+| How did a decision get credit? | [schema10_credit.py](schema10_credit.py), [ppo_learner.py](ppo_learner.py) | Combat and macro advantages, clipping, critic targets, behavior parity, optimizer and EMA |
+| Where did later labels come from? | [schema12_aux.py](schema12_aux.py), [online_prefight.py](online_prefight.py) | Auxiliary outcomes and separate training-only encounter labels |
+
+For a trace, match `rollout_id`, `behavior_version` and `behavior_sha` across the dispatch, the actor shard header and the learner metrics. With overlap, the model being optimized can already be one version ahead of the model that selected the actions.
+
+## Trace a model change
+
+1. **Check the inputs.** [settings.py](settings.py) resolves the runtime. [certified.py](certified.py) verifies the archived bridge used by [rollout.py](rollout.py). [root_signals.py](root_signals.py), [root_roles.py](root_roles.py) and [public_odds.py](public_odds.py) derive features from visible information. The host patches are in [patch-v0114](patch-v0114/).
+2. **Locate the schema boundary.** [schema10_features.py](schema10_features.py) defines the shared ID and record machinery. [Schema 11](schema11_features.py) extends card prompts and previews. [Schema 12](schema12_features.py) adds combat fields and second-boss context. [Schema 13](schema13_features.py) builds the candidate-to-deck attention plan. Review [base effects](schema10_effects.py) and [Schema 12 effects](schema12_effects.py) when changing a local prediction.
+3. **Compare all inference paths.** [schema13_model.py](schema13_model.py) contains the NumPy reference and weight shapes. [schema13_torch.py](schema13_torch.py) extends [Net12](schema12_torch.py) and uses [packed operations](schema13_packed.py). [schema13_native.py](schema13_native.py) loads the [C actor](schema13_actor.c). Shared transformer and EMA code lives in [schema10_torch.py](schema10_torch.py). The native implementation also builds on [schema10_actor.c](schema10_actor.c) and [schema12_actor.c](schema12_actor.c).
+4. **Check compatibility.** [convert_s12_to_s13.py](convert_s12_to_s13.py) handles the historical checkpoint transition. [policy_options.py](policy_options.py) defines optional changes whose state matters when reproducing an evaluation. Check the recorded protocol before comparing results.
+
+## Builds and tests
+
+Use [the environment and test commands](../../../AGENTS.md#verification--test-commands) from the repository root. Several modules select a schema and read manifests at import time. Use a fresh process for each configuration. The [rollout storage test](test_rollout_shard.py) can run independently with NumPy and pytest.
+
+| Change | Build or implementation | Useful checks |
+| --- | --- | --- |
+| Host timing or public observation | [Base host](patch-v0114/build.ps1), [staged runtime](patch-v0114/stage-throughput.ps1) | [Host transport](patch-v0114/test_host_transport.py), [late acts](patch-v0114/test_late_acts.py), [public cache](test_public_cache.py) |
+| Compiled encoding or response digest | [build-schema12-wire.ps1](build-schema12-wire.ps1) | [Wire parity](test_schema12_wire.py), [response digest](test_response_wire.py), [root signals](test_root_signals.py) |
+| Native CPU policy | [build-schema10-actor.ps1](build-schema10-actor.ps1) with `-Schema 13` and an explicit new output path | [Schema 13 parity](test_schema13.py), [behavior diagnostics](test_behavior_parity.py) |
+| Board packing and minibatch assembly | [build-schema13-sparse.ps1](build-schema13-sparse.ps1), [sparse_gather.py](sparse_gather.py) | [Sparse wire](test_sparse_wire.py), [epoch indices](test_epoch_indices.py) |
+| Replay or recovery | [Supervisor](ppo_long.py), [timed loop](ppo_timed.py) | [Encounter replay](test_encounter_replay.py), [pipeline](test_pipeline.py) |
+| Training-only signals | [Pre-fight labels](online_prefight.py) | [Online pre-fight](test_online_prefight.py) |
+
+Never rebuild a loaded binary. The training and search hosts have separate staging requirements. Follow the [workstation guide](../../../docs/windows-workstation.md) before touching either.
+
+## Evaluation and research
+
+- [cli.py](cli.py) exposes frozen evaluation. [evaluation_protocol.py](evaluation_protocol.py) describes checkpoint identity, weights, seed panel, options and action selection. See the [evaluation guide](../../../docs/evaluation.md) for reporting rules.
+- [pimc_v2.py](pimc_v2.py) evaluates combat search over sampled hidden worlds. [pimc_process_lanes.py](pimc_process_lanes.py) and [pimc_paired_budget.py](pimc_paired_budget.py) handle process lanes and paired budgets. See the [search design](../../../docs/pimc_v2_design.md).
+- [expert_service.py](expert_service.py), [expert_stream.py](expert_stream.py) and [expert_update.py](expert_update.py) support experiments that feed search decisions back into learning. Check the [experiment register](../../../docs/experiments/README.md) for decisions and evidence before repeating a study.
+
+## Why the older files remain
+
+Schema 7 encoded public documents, command history and bound actions. Early audits checked visible status ownership, physical potion slots and large card selections. The historical v92 search supplied a verified bridge and public projections. Its simulated futures and action rankings stayed outside the policy observation.
+
+Schema 8 replaced long byte documents with [hashed entity records](entity.py) and ordered changes to public history. Schema 9 added [attention across the board](attention.py) and explicit card and target references. Schema 10 introduced versioned IDs, typed fields, a bounded command history, separate decision clocks and paired raw and EMA weights. Later schemas retain those shared modules.
+
+Historical workstation measurements included a Schema 7 compact-transfer comparison (343 to 554 decisions/s over two alternating pairs) and a Schema 9 history-sharing and minibatch-index comparison (538 to 687 decisions/s including checkpoints). The latter reproduced 192 frozen receipts through a restart. These were short, within-schema engineering checks. They do not measure playing strength or predict current throughput. Local evidence directories were `artifacts/public-ppo-perf-v7/` and `artifacts/public-ppo-schema9-speed-v5118/`.
