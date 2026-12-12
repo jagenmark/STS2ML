@@ -1,0 +1,162 @@
+{
+  "phase": "acc4",
+  "plan_sha256": "4e51293f5e820f72e68b8f0a1706f4cbab985497fb8565773bc758fc83c4c3ec",
+  "strength": "unmeasured",
+  "decision": "hold",
+  "speed_ratio": 0.9777407020911294,
+  "control": {
+    "speed": 3598.91813673966,
+    "metrics_sha256": "a0f38c214885c05ba7d7e6bbdc0bb20eef894608d8963cfee76ecd8e02f583bf",
+    "combat": {
+      "all": {
+        "observations": 6,
+        "projection_abs": 1.0295538558578594,
+        "projection": 1.0295538558578594,
+        "start_gap": 0.08445954931024638,
+        "remaining": 0.01988393658331715,
+        "motion": 0.0859229768462681,
+        "retraced": 0.8935763068825042,
+        "actor_kl": 0.05629975515556243,
+        "learner_kl": 0.05723056369881884
+      },
+      "even": {
+        "observations": 3,
+        "projection_abs": 1.28679364956597,
+        "projection": 1.28679364956597,
+        "start_gap": 0.08713704033647403,
+        "remaining": 0.01952848769902226,
+        "motion": 0.08816950273424147,
+        "retraced": 0.9025891509406786,
+        "actor_kl": 0.0625062148159516,
+        "learner_kl": 0.058810182038912265
+      },
+      "odd": {
+        "observations": 3,
+        "projection_abs": 0.8885773674074496,
+        "projection": 0.8885773674074496,
+        "start_gap": 0.08178205828401872,
+        "remaining": 0.020119630831644066,
+        "motion": 0.0836764509582947,
+        "retraced": 0.8645131539701904,
+        "actor_kl": 0.051894367906047116,
+        "learner_kl": 0.05663274609134676
+      }
+    },
+    "macro": {
+      "all": {
+        "observations": 6,
+        "projection_abs": 1.0066405559415568,
+        "projection": 1.0066405559415568,
+        "start_gap": 0.03429910516742375,
+        "remaining": 0.015611317667695196,
+        "motion": 0.032233888195595806,
+        "retraced": 0.7479227907941528,
+        "actor_kl": 0.013803313824934778,
+        "learner_kl": 0.012283742831514826
+      },
+      "even": {
+        "observations": 3,
+        "projection_abs": 1.255982197917437,
+        "projection": 1.255982197917437,
+        "start_gap": 0.03428397329371868,
+        "remaining": 0.016969579462800092,
+        "motion": 0.03344734316591352,
+        "retraced": 0.7582406792339247,
+        "actor_kl": 0.011902929699241836,
+        "learner_kl": 0.01209731846577713
+      },
+      "odd": {
+        "observations": 3,
+        "projection_abs": 0.9479592420978646,
+        "projection": 0.9479592420978646,
+        "start_gap": 0.03431423704112883,
+        "remaining": 0.014778615610714654,
+        "motion": 0.03215844295338105,
+        "retraced": 0.7404017871352382,
+        "actor_kl": 0.017714032887895134,
+        "learner_kl": 0.012828264147208586
+      }
+    }
+  },
+  "candidate": {
+    "speed": 3518.8087457843344,
+    "metrics_sha256": "9a627b1828f924514e2e4a38d7394a792aa7a59245290f7baf46296cfc001c26",
+    "combat": {
+      "all": {
+        "observations": 6,
+        "projection_abs": 1.0679513116988875,
+        "projection": 1.0679513116988875,
+        "start_gap": 0.013019850134058214,
+        "remaining": 0.009981020790210161,
+        "motion": 0.012697305688942616,
+        "retraced": 0.6048876436263522,
+        "actor_kl": 0.0012357144227272993,
+        "learner_kl": 0.0011040149319088107
+      },
+      "even": {
+        "observations": 3,
+        "projection_abs": 1.0868742152715487,
+        "projection": 1.0868742152715487,
+        "start_gap": 0.01274274010547562,
+        "remaining": 0.014688641186403104,
+        "motion": 0.013014845941414882,
+        "retraced": 0.6045611435822709,
+        "actor_kl": 0.0011048437444159676,
+        "learner_kl": 0.0011694125301378035
+      },
+      "odd": {
+        "observations": 3,
+        "projection_abs": 1.049028408126226,
+        "projection": 1.049028408126226,
+        "start_gap": 0.013296960162640807,
+        "remaining": 0.009237699120014674,
+        "motion": 0.012379765436470349,
+        "retraced": 0.6507879729120595,
+        "actor_kl": 0.001366585101038631,
+        "learner_kl": 0.0010386173336798179
+      }
+    },
+    "macro": {
+      "all": {
+        "observations": 6,
+        "projection_abs": 0.8799386357302167,
+        "projection": 0.8799386357302167,
+        "start_gap": 0.006272682623595918,
+        "remaining": 0.0058326105634191605,
+        "motion": 0.006730190811046919,
+        "retraced": 0.5639591357659675,
+        "actor_kl": 0.0005407090318191521,
+        "learner_kl": 0.0006351545323727704
+      },
+      "even": {
+        "observations": 3,
+        "projection_abs": 0.859167437259154,
+        "projection": 0.859167437259154,
+        "start_gap": 0.006236097155643541,
+        "remaining": 0.005436565520626757,
+        "motion": 0.00541969639180799,
+        "retraced": 0.6111582720804016,
+        "actor_kl": 0.0006231496500773382,
+        "learner_kl": 0.00038946664231351925
+      },
+      "odd": {
+        "observations": 3,
+        "projection_abs": 0.9007098342012794,
+        "projection": 0.9007098342012794,
+        "start_gap": 0.006309268091548294,
+        "remaining": 0.005902903259017846,
+        "motion": 0.008040685230285848,
+        "retraced": 0.5167599994515332,
+        "actor_kl": 0.000458268413560966,
+        "learner_kl": 0.001036087778530672
+      }
+    }
+  },
+  "projection_ratio": 1.037295237760082,
+  "motion_ratio": 0.14777543975996565,
+  "checks": {
+    "projection": false,
+    "motion": false,
+    "speed": true
+  }
+}

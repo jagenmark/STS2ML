@@ -6,7 +6,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | --- | --- |
 | Understand the project | [Overview](../README.md) → [Architecture](architecture.md) → [Code map](../experiments/silent_online/public_ppo/README.md) |
 | Decide what to work on | [Learning priorities](roadmap.md#learning-priorities) → [Experiment register](experiments/README.md) → [Open ideas](ideas.md) |
-| Prepare a private learning trial | [Accumulation and combat practice](private-learning.md) |
+| Review the 4x result or prepare a private learning trial | [Accumulation and combat practice](private-learning.md) |
 | Assess a model change | [Schema 14 proposal](schema14_design.md) · [AlphaDefect comparison](alphadefect-comparison.md) · [How to decide whether to test an idea](ideas.md#how-to-turn-an-idea-into-a-decision) |
 | Work on the training machine | [Live configuration and safety](../AGENTS.md) → [Workstation](windows-workstation.md) → [Experiment storage](windows-workstation.md#experiment-storage) |
 | Budget a private experiment | [Peak space and early warnings](windows-workstation.md#plan-a-private-job) → [DISK-01 measurements](evidence/experiment-storage-v21618.json) |

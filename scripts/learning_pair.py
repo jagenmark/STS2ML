@@ -41,6 +41,7 @@ def plan(name, mode, fast=False, preserved=False):
         if fast:
             env.update(perf.OPTIONS, PUBLIC_SCHEMA13_DLL=str(FAST))
         if accumulation:
+            env["PUBLIC_FULL_DIAGNOSTICS_THROUGH"] = str(END)
             job["factor"] = 1 if job["arm"] == "control" else int(mode[-1])
             job.pop("allocation")
             job.pop("reserved")
@@ -269,6 +270,8 @@ def execute(spec):
                 folder.mkdir()
                 for name, data in private_files(job).items():
                     (folder / name).write_bytes(data)
+        verify_sources(spec)
+        for job in spec["jobs"]:
             run_arm(root, spec, job)
         perf.save(root / "report.json", dict(result(spec), plan_sha256=stamp(spec)))
         return replay(root.name.removeprefix("pair-"))[1]

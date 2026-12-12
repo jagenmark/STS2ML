@@ -30,7 +30,7 @@ For a trace, match `rollout_id`, `behavior_version` and `behavior_sha` across th
 
 ## Builds and tests
 
-The [private pair runner](../../../scripts/learning_pair.py) runs either RL-01 or REG-07 in isolated trees. The [builder](../../../scripts/reg07.py) pins learner and supervisor sources. [Optimizer groups](../../../scripts/reg07_group.py) average losses and adjust EMA cadence. See [commands and limits](../../../docs/private-learning.md). None is imported by live training.
+The [private pair runner](../../../scripts/learning_pair.py) runs either RL-01 or REG-07 in isolated trees. The [builder](../../../scripts/reg07.py) pins learner and supervisor sources. [Optimizer groups](../../../scripts/reg07_group.py) average losses and adjust EMA cadence. The [REG-07 reader](../../../scripts/reg07_report.py) reconstructs the 4x screening decision. See [commands and limits](../../../docs/private-learning.md). None is imported by live training.
 
 For [RL-01](../../../docs/combat_practice.md), [combat_practice_run.py](combat_practice_run.py) plans a private supervised pair and checks the saved inputs with `--verify-inputs`. [combat_practice.py](combat_practice.py) checks source seeds and map prefixes, reserves lanes and samples save-backed encounters. [combat_practice_report.py](combat_practice_report.py) reconciles learner exposure, macro loss and enemy outcomes. [The fixtures](test_combat_practice.py) check rewards and termination offline and isolate the native test of both constructed and saved boss starts.
 

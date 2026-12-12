@@ -1,15 +1,34 @@
 # Private learning comparisons
 
-The [pair runner](../scripts/learning_pair.py) prepares one change at a time. It does not change the live learner, touch the main pause marker or schedule a job. **No GPU comparison has run through this entry point.** The [overnight handoff](perf04.md#overnight-handoff) is independent.
+The [pair runner](../scripts/learning_pair.py) prepares one change at a time. It does not change the live learner, touch the main pause marker or schedule a job. **REG-07 pilot decision, 12 December.** Run acc4 against 1x using the saved settings and full diagnostics on all eight updates per arm. Use the existing budget and stop rules below. The fast configuration awaits separate verification. Screen the six post-warmup updates using the median absolute combat value projection, median combat policy change (TV) and throughput. Advance for further study only if projection drops at least 25% relative to control, motion retains at least half the control median and throughput retains at least 90%. Report both version parities, the absolute actor gap and macro separately. A failure or missing comparison retains control. These are engineering screens, not strength results. Investigate refreshed targets or V-trace if substantial reversal persists. The [overnight handoff](perf04.md#overnight-handoff) is independent.
 
 | Mode | Control | Candidate | Decision |
 |---|---|---|---|
-| REG-07 `acc4` | 1,024 decisions per Adam step | 4,096 | Check movement and cost before a strength trial. |
+| REG-07 `acc4` | 1,024 decisions per Adam step | 4,096 | Hold after the [pilot](#reg-07-result). |
 | REG-07 `acc8` | 1,024 decisions per Adam step | 8,192 | Check whether further accumulation suppresses useful movement. |
 | RL-01 `volume` | Ordinary replay | Reserve lanes 0, 8 and 16 for uniform practice | Apply the [exposure rule](combat_practice.md#read-the-result). |
 | RL-01 `selection` | Three uniform practice lanes | Same lanes with uncertainty sampling | Require a passing volume report with the same code and speed settings first. |
 
 Both arms start privately at v21618 with the same Adam, raw and EMA weights, lagged actor, RNG and saved lanes. They run sequentially for eight updates each. Discard two updates per arm for timing. Six updates leave 147,456 measured decisions per arm. Later actions and trajectories can diverge even with the same shuffle. This short comparison cannot establish a win-rate change.
+
+## REG-07 result
+
+**Retain 1x.** The private tokens7 pair from v21618 passed the speed check only. Both arms completed eight updates with full diagnostics. The [screen](../scripts/reg07_report.py) uses six post-warmup observations per arm. Rebuild the [recorded medians by parity](evidence/reg07-acc4b.json) on the original workstation with `py -3.14 -B scripts/reg07_report.py acc4b`. This requires the private pair and pinned inputs. The earlier acc4a attempt failed before training because the first check expected both source trees. The runner now stages both before launching either arm.
+
+| Metric | 1x | 4x |
+|---|---:|---:|
+| Decisions/s with diagnostics | 3,599 | 3,519 |
+| Combat policy gap at entry, TV | 8.45% | 1.30% |
+| Combat policy movement, TV | 8.59% | 1.27% |
+| Combat gap retraced | 89.36% | 60.49% |
+| Absolute combat value projection | 1.030 | 1.068 |
+| Even / odd combat projection | 1.287 / 0.889 | 1.087 / 1.049 |
+| Macro policy movement, TV | 3.22% | 0.67% |
+| Absolute macro value projection | 1.007 | 0.880 |
+
+The median policy distance from the lagged actor to the final learner on each batch was 1.99% versus 1.00% in combat and 1.56% versus 0.58% in macro. Thus 4x retained about half the two-step combat distance despite retaining only 14.8% of the one-step change. The input panels differ across batches and arms.
+
+The projection measures movement relative to the starting value difference. A projection near one can accompany a small absolute change. The policy gap is a separate quantity. Neither speed under normal diagnostics nor playing strength was measured. Before reconsidering 4x or 8x, record the absolute RMS value gap and compare net movement over two updates on identical inputs. Keep the overnight handoff unchanged.
 
 ## What accumulation changes
 

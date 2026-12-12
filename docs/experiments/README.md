@@ -230,18 +230,6 @@ Some fights consume the entire step budget.
 
 Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
 
-### REG-07 · Isolate optimizer update frequency at fixed rollout size
-
-Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
-
-**Observed** — Six CPU checks passed. On synthetic two-epoch inputs, 1x reproduced all original metrics and raw, EMA and pre-fight tensors. The 4x and 8x arms produced the expected step counts. Neither speed nor strength has been measured.
-
-**Expected** — Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.
-
-**Next** — Verify both directions on saved batches, then specify thresholds before a separately scheduled eight-update pair. Retain the control on failure or negligible policy movement.
-
-Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py)
-
 ## Adopted changes
 
 ### CKPT-01 · Preserve complete lagged checkpoints
@@ -415,3 +403,15 @@ Larger batches change learning and collection costs.
 **Next** — Repeat only if bottlenecks change. Later settings are a separate decision.
 
 Reviewed 2026-12-12 · [changelog](../../docs/changelog.md)
+
+### REG-07 · Isolate optimizer update frequency at fixed rollout size
+
+Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
+
+**Observed** — In the private 4x pilot, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.
+
+**Expected** — Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.
+
+**Next** — Keep 1x. Revisit only with absolute value gaps and fixed-panel displacement. Prioritize refreshed critic targets before another accumulation trial.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py)

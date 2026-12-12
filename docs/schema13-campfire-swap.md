@@ -29,6 +29,10 @@ The [collector](../scripts/reg06_campfire.py) scored the donor on the exact stor
 
 The remaining differences include relic actions and leaving the site. These are comparisons on states reached during the swap. After divergence those states can differ from the original games. The primary analysis includes every game. When all sampled choices agreed, the end status, steps, floors, win, phase counts, boss records and last action matched the control.
 
+### Where paired wins changed
+
+Orient both comparisons toward A's menu. In the [stage strings](evidence/rest-swap-v21618.json), count pairs where one side wins and the other reaches the final boss but loses. With v21618 making other decisions, A's menu gained 92 and lost 61 such games (net +31 of the overall +43). With A making other decisions it gained 132 and lost 88 (net +44 of +75). At the other extreme, when the losing side failed in Act 1, the nets were −16 and −9. These are exploratory counts. Conditioning on reaching a boss after a menu change cannot isolate boss combat skill. Earlier choices can change both deck and health.
+
 ## Verification and reproduction
 
 Protocol commit `09d6ca1` and implementation commit `f757952` preceded collection. Both 4,096-game archive digests and evaluation manifests matched the [published controls](evidence/ppo-start-v21618.json). With each player supplying its own menu, all **192 control receipts** matched field for field and all **1,383 menu distributions** matched bit for bit. Both exchanges then finished in order. Six groups of two lanes ran from 22:26:00 through 22:48:31 CET. Minimum sampled free space was 23.99 GiB. All hosts closed and the private temporary directory was empty.

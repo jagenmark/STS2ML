@@ -61,6 +61,8 @@ Compare final wins and record survival, subsequent HP and resource use as diagno
 
 ### Where to spend simulation time
 
+[Selective codec35 routing](pimc-teacher-fast18b.md#selective-routing) projects only 3.56% higher aggregate steps per CPU-second on the archived mix. Revisit if long prefixes consume more of the actual workload. Measure the complete routed call including dispatch and cache costs.
+
 The [advice transfer cases](pimc-transfer.md) illustrate why the current player's move must be checked again. In the Two Chompers example, the estimated HP advantage of the same advice shrank after a policy change. Three selected examples cannot estimate the overall payoff.
 
 | Candidate | Evidence and proposed change | Decision rule | Potential / effort / compute |
@@ -75,6 +77,8 @@ The [advice transfer cases](pimc-transfer.md) illustrate why the current player'
 ## Learning and retention
 
 ### Update frequency and policy lag
+
+The [4x pilot](private-learning.md#reg-07-result) reduced both the initial combat policy gap and total movement. A relative value projection near one leaves the absolute scale unresolved. Measure RMS value differences and two-step displacement on fixed inputs before reopening the proposal below.
 
 **Working hypothesis.** A large change between successive raw policies could amplify the effect of delayed data on both policy and value updates. [Policy clipping](schema13-ppo-reference.md) favored movement toward the actor in eight saved groups. A separate reference reduced combat retracing from about 85-88% to 51-53% in [two short comparisons](schema13-ppo-cost.md). The [hour endpoints](schema13-ppo-strength.md) differed by +0.46 percentage points with a paired 95% interval of [-0.68, +1.64]. This leaves the win effect open. The [elite preference reversal](schema13-strategy-recovery.md), rest-site changes and [missed combat wins](schema13-combat-stall.md) are behavioral leads, not proof of a shared cause.
 

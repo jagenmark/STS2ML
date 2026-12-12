@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Retained 1x after the [REG-07 private pilot](private-learning.md#reg-07-result). Documented the [selective codec35 estimate](pimc-teacher-fast18b.md#selective-routing).
+
+2026-12-12 - Registered the [REG-07 4x pilot](private-learning.md) with full diagnostics and restored the [overnight launcher](perf04.md) through Windows Task Scheduler. No main changes.
+
 2026-12-12 - Added the [private pair runner](private-learning.md) for REG-07 accumulation and RL-01 combat practice. The 1x CPU control reproduced the original learner on synthetic data. Checked both speed plans without starting a GPU job. No main changes.
 
 2026-12-12 - Verified the [standalone fast18b teacher](pimc-teacher-fast18b.md) on 96 questions and ten targets. The private iterator matched all 1,120 calls and changed steps per CPU-second by +4.17%. Keep codec35 private and retain T. No change to training or services.

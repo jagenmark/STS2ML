@@ -126,3 +126,44 @@ def test_held_inputs_and_selection(monkeypatch):
     with pytest.raises(ValueError, match="Changed plan"):
         pair.main()
     assert not pair.practice.BASE.exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Uses the Windows launch lock")
+def test_both_code_trees_exist_before_first_arm(monkeypatch):
+    spec = pair.plan("stage", "acc4")
+    spec["sources"] = {}
+    for job in spec["jobs"]:
+        assert job["env"]["PUBLIC_FULL_DIAGNOSTICS_THROUGH"] == str(pair.END)
+        name = Path(job["argv"][3]).parent.name
+        spec["sources"][name] = {k: pair.reg07.sha(v) for k, v in pair.private_files(job).items()}
+    started = []
+
+    def check(root, manifest, job):
+        pair.verify_sources(manifest)
+        started.append(job["arm"])
+
+    monkeypatch.setattr(pair.practice, "idle", lambda: None)
+    monkeypatch.setattr(pair, "run_arm", check)
+    monkeypatch.setattr(pair, "result", lambda _: {"ok": True})
+    assert pair.execute(spec)["ok"]
+    assert started == ["control", "candidate"]
+
+
+def test_screen_holds_on_missing_or_stalled_observations():
+    from reg07_report import screen
+
+    def arm(factor, projection, motion):
+        row = dict(value_projection=projection, change=motion, retraced=.7, start_gap=.1,
+                   remaining=.05, actor_kl_before=.02, learner_kl=.01)
+        return dict(movement={str(i): {"combat": dict(row)} for i in range(2, 8)},
+                    factor=factor, decisions=6*24576, decisions_per_second=100, metrics_sha256="fixture")
+
+    report = dict(phase="acc4", plan_sha256="fixture", relative_speed=.9,
+                  control=arm(1, 1, .1), candidate=arm(4, -.75, .05))
+    assert screen(report, 0, 8)["decision"] == "further_study"
+    report["candidate"] = arm(4, -.78, .05)
+    assert not screen(report, 0, 8)["checks"]["projection"]
+    report["candidate"] = arm(4, .25, .049)
+    assert not screen(report, 0, 8)["checks"]["motion"]
+    report["candidate"]["movement"].pop("3")
+    assert screen(report, 0, 8)["decision"] == "hold"

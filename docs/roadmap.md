@@ -12,7 +12,7 @@
 
 | Rank | Question | Decision |
 |---|---|---|
-| 1 | [REG-07](private-learning.md#what-accumulation-changes) - Are optimizer steps too frequent? | Compare 1x, 4x and 8x accumulation. Advance only if smaller reversals preserve useful policy movement and the measured cost is acceptable. |
+| 1 | [REG-07](private-learning.md#what-accumulation-changes) - Are optimizer steps too frequent? | Keep 1x after the [4x screen](private-learning.md#reg-07-result). Check refreshed critic targets next. Require absolute gaps and fixed-panel displacement before reconsidering accumulation. |
 | 2 | [REG-02](schema13-ppo-strength.md) - Does a separate clipping reference help? | If useful, score the saved alternative v22016 against the ordinary midpoint as exploratory evidence. Prioritize a fresh training replication over repeatedly scoring the same players. Test interaction with accumulation only after isolating each change. |
 | 3 | [EMA-01](evaluation.md) - How much apparent instability comes from smoothing? | Compare shadows on one weight stream and estimate sampling noise. Keep collection on raw weights. |
 | 4 | [RL-01](combat_practice.md#read-the-result) - Can we increase difficult fight exposure affordably? | Compare zero and three reserved lanes over eight updates each. Use identical verified execution settings, uniform selection and unchanged rewards. Test uncertainty sampling separately after a pass. |

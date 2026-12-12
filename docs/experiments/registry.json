@@ -634,12 +634,12 @@
     {
       "id": "REG-07",
       "title": "Isolate optimizer update frequency at fixed rollout size",
-      "status": "pilot",
+      "status": "closed",
       "updated": "2026-12-12",
       "why": "Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.",
-      "result": "Six CPU checks passed. On synthetic two-epoch inputs, 1x reproduced all original metrics and raw, EMA and pre-fight tensors. The 4x and 8x arms produced the expected step counts. Neither speed nor strength has been measured.",
-      "expectation": "Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.",
-      "next": "Verify both directions on saved batches, then specify thresholds before a separately scheduled eight-update pair. Retain the control on failure or negligible policy movement.",
+      "result": "In the private 4x pilot, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.",
+      "expectation": "Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.",
+      "next": "Keep 1x. Revisit only with absolute value gaps and fixed-panel displacement. Prioritize refreshed critic targets before another accumulation trial.",
       "evidence": [
         "docs/ideas.md",
         "docs/alphadefect-comparison.md",
@@ -649,7 +649,9 @@
         "scripts/test_learning_pair.py",
         "scripts/reg07.py",
         "scripts/reg07_group.py",
-        "scripts/test_reg07.py"
+        "scripts/test_reg07.py",
+        "docs/evidence/reg07-acc4b.json",
+        "scripts/reg07_report.py"
       ]
     },
     {

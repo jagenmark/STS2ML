@@ -36,6 +36,12 @@ All 1,120 calls matched the original hashes and counts, including both orders. E
 
 For eligible searches alone, T → V gave 7.52 → 7.73 searches/s with median 108 → 101 ms and p95 284 → 289 ms. Peak memory is sampled per worker including its engine. Minimum free RAM was 16.31 GiB. Both workers stayed resident with only one active.
 
+### Selective routing
+
+Using V only on the 74 long eligible questions and T elsewhere would save an estimated 1.78125 CPU seconds of the 2.078125 saved by always using V (85.7%). Holding total steps fixed, 51.875 / (51.875 − 1.78125) implies +3.56% steps per CPU-second. Applying the same subtraction to elapsed times gives about +3.35% steps per wall second. This calculation combines observed subgroup times without measuring routing overhead or cache interactions. It still falls below the 5% CPU threshold on the original mix. Revisit if the workload shifts toward long prefixes.
+
+### Validation
+
 The two passes gave +3.12% and +5.33% per CPU-second. 56 of 70 paired eight-question blocks passed the load screen, giving +4.39% on that subset. Background use averaged 0.86 and 0.95 other cores. The timers cover the full teacher call, including eligibility and confirmations. Startup, reading the archive, model refresh and queue waiting are outside timing.
 
 V recorded 774 successful restores (387 and 387 by pass), 498 fallbacks, 0 disabled captures and 0 invalid snapshots. Counts may overlap. The original implementation had only 104 hits, all on the first pass. Combined restore time changed from 8.04 to 6.44 seconds in this comparison. Matching these cases cannot establish equivalence for all hidden state.
