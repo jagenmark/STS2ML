@@ -4,6 +4,8 @@
 
 ## Active Main Run
 
+**Paused at v21618 on 2026-12-12 by user decision.** The supervisor exited normally. Leave `artifacts/public-ppo-schema13-v114-main/STOP` in place with the text `Manual pause requested` so both scheduled monitors respect the pause. Do not restart, change the active runtime or remove the marker until the user explicitly authorizes a restart. The settings below describe the saved run.
+
 - **Git branch:** `main`
 - **Campfire upgrades:** From checkpoint v19926 set `PUBLIC_COMMIT_SMITH=1` for both training speeds and for current-policy EMA and PIMC evaluation. Verify `commit_smith: true` in `train/protocol.json` and in new evaluations under `policy_options`. The first rest-site menu stays unchanged. After choosing SMITH, require one legal upgrade when the host offers one. The engine can still grant additional actions with Miniature Tent. Keep `PUBLIC_DIRECT_SMITH` and `PUBLIC_RETRY_SMITH` unset. The one-time migration used `PUBLIC_COMMIT_SMITH_FROM=19926`. Omit that variable on future starts. Keep old evaluation protocols for historical reproduction.
 - **Discount factor:** Main training continues from v11801 with `--gamma 1.0` for both combat and macro decisions. Earlier generations used 0.995. GAE lambda is 0.95 for both. Restarts inherit gamma from `train/protocol.json`, and the learner logs `gamma` and `gae_lambda` per update.
@@ -75,6 +77,8 @@ py -3.14 -m pytest experiments/silent_online/public_ppo/test_pimc_v2.py experime
 ```
 
 ## Safety Rules
+
+**Storage and timing.** Reserve 10 GiB of free space on the training volume. Before a new storage-heavy experiment, check that its peak footprint fits above this reserve. Below the reserve, defer large new writes and use small summaries. Keep main training and its existing safety guards unchanged. Check concurrent timing windows before CPU tests, compression or bulk file operations. Follow the [storage guide](docs/windows-workstation.md#experiment-storage).
 
 1. **Single GPU job:** Never run two GPU training or GPU evaluation jobs simultaneously (the RX 9070 XT runs the live learner).
 2. **Graceful stops only:** Always pause or stop training by creating the `STOP` file in the run directory (`artifacts/public-ppo-schema13-v114-main/STOP`), never by hard-killing the supervisor unless hung.

@@ -34,7 +34,7 @@ More decisions per hour shorten controlled training trials.
 
 **Observed** — At v21161, public row references improved paired end-to-end PPO throughput by 3.15% on two resumptions per arm. Full speed adopted them. Actors finished last in 121 of 130 live intervals at 3,937 decisions/s. Paced operation retains ordinary replies.
 
-**Next** — Profile actor cost in the new runtime and check end-to-end gains including the learner. Preserve both potion flags in observation comparisons.
+**Next** — Main paused at v21618. Continue isolated actor benchmarks. Keep results separate from concurrent measurements and defer live validation until the user authorizes a restart.
 
 Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 

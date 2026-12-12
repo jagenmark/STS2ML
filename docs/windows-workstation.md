@@ -4,6 +4,12 @@
 
 Use PowerShell 7 from the repository root. Start with the read-only checks below if you are taking over the training workstation. A fresh checkout can run the [CPU storage test](../README.md) independently.
 
+## Experiment storage
+
+Check the free space on the actual output volume before allocating a new experiment. For the local C drive use `(Get-PSDrive C).Free / 1GB` in PowerShell. Follow the [reserve and timing rule](../AGENTS.md#safety-rules). Budget for temporary copies, checkpoint pairs, optimizer state and recovery snapshots. This planning rule does not change the supervisor's emergency checks.
+
+Keep the protocol, code version, seeds, results, evidence and any checkpoints needed for reproduction or rollback. Preserve dashboard paths. For closed runs, prefer transparent NTFS compression of cold text files outside timing windows. Check the content hash before and after, skip reparse points, shared files and active outputs, and report physical savings separately from changes in drive free space. A matching name and length alone do not prove duplicate content.
+
 ## Inspect an existing run
 
 Set `$run` to the **training directory** specified in [Active Main Run](../AGENTS.md#active-main-run). The directory contains the supervisor journal and a `train` subdirectory. This example reads the latest files without starting or stopping anything.
