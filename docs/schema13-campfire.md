@@ -48,6 +48,20 @@ Ingen återställning av en spelbana eller sparad övningsstrid misslyckades und
 
 En senare ändring i [träningsaktören](../experiments/silent_online/public_ppo/ppo_actor.py) sparar `step_limit_context` i loggen över avslutade spel när ett spel i Schema 13 når stegtaket. Där finns menyn före och efter beslutet, typ av kortval och de sista åtta kommandonamnen. Loggen visar det längsta upprepade slutet med en period på högst åtta kommandon och minst tre likadana följder, inklusive argument. Det bevisar inte att spelbrädet var oförändrat. [Ett kort CPU-test](evidence/decision-step-limit-smoke.json) använde ett tak på tolv steg i två privata spel. Båda fick rätt slutpost, noll i nästa värde för båda kritikerna och samma avdrag som vid ordinarie stegtak. Diagnostiken stannade utanför PPO:s träningsdata. Gränsen i huvudträningen är fortsatt 3 000.
 
+### Hela första perioden med bindande uppgradering
+
+Den [avslutade perioden v19926–20121](evidence/decision-training-v19926-v20122.json) omfattar 196 uppdateringar och 4 816 896 beslut. Det blev 8 267 avslutade nya spel från våning ett. Fem nådde gränsen på 3 000 beslut, cirka 0,06 %. Samtliga fem var i akt 3 och slutade på våning 43, 44, 46, 44 respektive 40. De avslutades innan den utökade loggningen laddades. Inga återställningar av sparade övningsstrider rapporterades som misslyckade.
+
+Hela perioden gav 2 886 beslut/s från första utskick till sista uppdatering med 2 463 stridsbeslut/s. Uppstarten och den senare pausen för motorbyte ingår inte. De första 132 uppdateringarna ingår också i jämförelsen ovan.
+
+### Byte av motor vid v20122
+
+Ett första startförsök med fast16 stannade före första uppdateringen. PowerShell hade lämnat `PUBLIC_COMMIT_SMITH_FROM` som ett tomt värde. När värdens identitet ändrades behandlade koden det tomma värdet som en ny begäran om menybyte. Samma checkpoint fungerade när variabeln togs bort helt.
+
+[Startkoden](../experiments/silent_online/public_ppo/ppo_long.py) tar nu bort tomma engångsvärden innan den startar ett segment. Vid en omstart läser den om protokollet om ett byte fortfarande är aktuellt. Om träningen stoppades före övergången finns det giltiga startnumret kvar för ett nytt försök. När menyn är sparad följer bara det bestående valet med. [Protokollkontrollen](../experiments/silent_online/public_ppo/policy_options.py) låter en redan aktiv meny finnas kvar när värden ändras. Den ordinarie kontrollen av tidigare motor och övriga inställningar gäller fortfarande.
+
+[Omstartstesterna](../experiments/silent_online/public_ppo/test_act1_elite_bonus.py) omfattar helfart och halvfart, tomma värden, äldre startnummer, första migreringen samt ett avbrott före sparningen. [Övergångstesterna](../experiments/silent_online/public_ppo/test_followup_checks.py) kontrollerar att ett verkligt menybyte fortfarande kräver rätt checkpoint och oförändrade övriga inställningar.
+
 ## Huvudträningen
 
 [Granskningen av träningsloggarna](evidence/decision-training-v18482.json) räknar varje nytt spel från våning ett en gång. Replay, även seed replay, är utesluten. Ett spel hör till den generation där det avslutades. Stegtaket är 3 000 beslut. Andelen beslut utanför strid mäts över alla träningsrader, även replay.

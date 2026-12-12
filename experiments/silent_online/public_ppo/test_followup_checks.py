@@ -24,6 +24,16 @@ def test_smith_migration_requires_both_flags_and_rejects_other_protocol_changes(
             enable_smith_at_boundary(source, target, gen)
 
 
+@pytest.mark.parametrize("origin", ["", "19926"])
+def test_smith_migration_cannot_authorize_or_block_an_unrelated_runtime_upgrade(monkeypatch, origin):
+    original = dict(schema=13, host="fast14", commit_smith=True)
+    target = dict(original, host="fast16")
+    monkeypatch.setenv("PUBLIC_COMMIT_SMITH_FROM", origin)
+    assert not enable_smith_at_boundary(original, target, 20122)
+    if not origin:
+        assert not enable_smith_at_boundary(dict(schema=13, host="fast14"), original, 19926)
+
+
 def test_snapshot_replays_the_latest_matching_prefix_and_pins_the_actual_lane_digest():
     move = dict(action="select_map_node")
     spec = dict(seed="x")

@@ -31,7 +31,11 @@ def experiment_protocol():
 def enable_smith_at_boundary(previous, expected, resume):
     """Allow one explicit menu-only transition, pinned to a saved generation."""
     origin = os.environ.get("PUBLIC_COMMIT_SMITH_FROM")
-    if origin is None or previous == expected:
+    if not origin or previous == expected:
+        return False
+    # A host migration can change the protocol without changing the menu.
+    # Leave validation of the host and all other fields to the normal path.
+    if previous.get("commit_smith") is True and expected.get("commit_smith") is True:
         return False
     if not resume or origin != str(resume) or previous.get("schema") != 13:
         raise ValueError("PUBLIC_COMMIT_SMITH_FROM must match the resumed Schema 13 generation")

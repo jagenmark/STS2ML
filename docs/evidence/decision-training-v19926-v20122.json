@@ -1,0 +1,49 @@
+{
+  "segments": [
+    {
+      "start": 19926,
+      "end_exclusive": 20122,
+      "games": 8267,
+      "win": 811,
+      "caps": 5,
+      "above_1500": 10,
+      "steps": 4448527,
+      "steps_above_1500_games": 25328,
+      "median_steps": 556,
+      "wall_decisions_per_second": 2886.4871084202227,
+      "combat_per_second": 2462.727629888127,
+      "macro_per_second": 423.7594785320954,
+      "macro_fraction": 0.1468080274101828,
+      "fresh_terminals": 8262,
+      "fresh_step_limits": 5,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 17823.379072988988,
+      "fresh_terminal_floors_per_hour": 617607.4822301005,
+      "fresh_steps_per_floor": 15.486085835740557,
+      "episode_sha256": "6d211a08695455e6238f0d9b52ee269ce5d72cfb4cc6e4778616808a34f629e0",
+      "metric_sha256": "d8ef3b196c758559806fed5c332259ba3374a862377ad696ff3053db4184b849",
+      "tail": {
+        "start": 20090,
+        "end_exclusive": 20122,
+        "games": 1294,
+        "win": 143,
+        "caps": 1,
+        "above_1500": 5,
+        "steps": 718680,
+        "steps_above_1500_games": 11679,
+        "median_steps": 588.0,
+        "wall_decisions_per_second": 3032.8038756708265,
+        "combat_per_second": 2588.3719570158323,
+        "macro_per_second": 444.4319186549942,
+        "macro_fraction": 0.14654159545898438,
+        "fresh_terminals": 1293,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 17950.815175975244,
+        "fresh_terminal_floors_per_hour": 639648.7690780227,
+        "fresh_steps_per_floor": 15.533272561531449
+      }
+    }
+  ],
+  "tail_generations": 32
+}

@@ -144,7 +144,40 @@ def test_supervised_continue_smith(monkeypatch, tmp_path, half, saved, override,
     assert supervisor["commit_smith"] is saved
 
 
-def supervised_continue(monkeypatch, tmp_path, protocol, flags):
+@pytest.mark.parametrize("half", [False, True])
+@pytest.mark.parametrize("saved,origin,expected", [
+    (True, "19926", None), (True, "", None), (False, "", None), (False, "1", "1"),
+])
+def test_supervised_smith_marker_is_one_time(monkeypatch, tmp_path, half, saved, origin, expected):
+    monkeypatch.setenv("PUBLIC_COMMIT_SMITH", "1")
+    monkeypatch.setenv("PUBLIC_COMMIT_SMITH_FROM", origin)
+    protocol = dict(schema=13)
+    if saved:
+        protocol["commit_smith"] = True
+    launch = supervised_continue(monkeypatch, tmp_path, protocol, ["--half-speed"] if half else [])
+    assert launch.args[3]["PUBLIC_COMMIT_SMITH"] == "1"
+    assert launch.args[3].get("PUBLIC_COMMIT_SMITH_FROM") == expected
+
+
+def test_supervisor_retries_marker_until_menu_is_saved(monkeypatch, tmp_path):
+    monkeypatch.setenv("PUBLIC_COMMIT_SMITH", "1")
+    monkeypatch.setenv("PUBLIC_COMMIT_SMITH_FROM", "1")
+    seen = []
+
+    def retry(args, folder, generation, env, *rest, **kwargs):
+        seen.append((generation, env["PUBLIC_COMMIT_SMITH"], env.get("PUBLIC_COMMIT_SMITH_FROM")))
+        if len(seen) == 1:
+            return generation, "memory"
+        if len(seen) == 2:
+            (folder / "protocol.json").write_text(json.dumps(dict(schema=13, commit_smith=True)))
+            return generation + 1, "restart"
+        return generation + 1, "user"
+
+    supervised_continue(monkeypatch, tmp_path, dict(schema=13), [], run_segment=retry)
+    assert seen == [(1, "1", "1"), (1, "1", "1"), (2, "1", None)]
+
+
+def supervised_continue(monkeypatch, tmp_path, protocol, flags, *, run_segment=None):
     import ppo_long
 
     monkeypatch.delenv("PUBLIC_ACT_LIST", raising=False)
@@ -164,7 +197,7 @@ def supervised_continue(monkeypatch, tmp_path, protocol, flags):
     monkeypatch.setattr(ppo_long, "system_memory", lambda: dict(available=10 * ppo_long.GIB,
                                                                commit_free=10 * ppo_long.GIB))
     monkeypatch.setattr(ppo_long.shutil, "disk_usage", lambda _: SimpleNamespace(free=10 * ppo_long.GIB))
-    segment = Mock(return_value=(2, "user"))
+    segment = Mock(return_value=(2, "user"), side_effect=run_segment)
     monkeypatch.setattr(ppo_long, "segment", segment)
 
     ppo_long.main()

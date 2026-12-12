@@ -439,6 +439,13 @@ def supervise_training(args):
                     raise RuntimeError(f"Insufficient system memory to start safely: {memory}")
                 if shutil.disk_usage(args.output).free < 2 * GIB:
                     raise RuntimeError("Less than 2 GiB free for training checkpoints")
+                # PowerShell can preserve an empty value. A copied launch may
+                # also carry a real marker from the first menu migration. A
+                # retry before the protocol was saved still needs that marker.
+                if "PUBLIC_COMMIT_SMITH_FROM" in env:
+                    saved = read(folder / "protocol.json") if attempt and generation else protocol
+                    if not env["PUBLIC_COMMIT_SMITH_FROM"] or saved.get("commit_smith") is True:
+                        env.pop("PUBLIC_COMMIT_SMITH_FROM")
                 previous = generation
                 generation, reason = segment(args, folder, generation, env, origin, stopped, journal, ram,
                                              replay=replay, seed_replay=seed_replay, act1_elite_bonus=act1_elite_bonus)
