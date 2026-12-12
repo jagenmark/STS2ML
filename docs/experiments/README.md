@@ -42,15 +42,15 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
-### PIMC-02 · Which combat overrides survive independent play?
+### PIMC-03 · Should the first search be saved for a boss?
 
-Standard search changed many decisions without a reliable complete-game win advantage.
+In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
 
-**Expected** — Independent confirmation may reject harmful switches. A different horizon, win estimate or card sequence may improve the remaining decisions.
+**Expected** — Saving search for bosses may improve complete games if early elite decisions matter less.
 
-**Next** — Replay 256 stratified v22016 positions. Compare choices on disjoint worlds through combat and the double boss. Keep defaults without a new full-game trial.
+**Next** — Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md)
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
 
 ## Planned trials
 
@@ -459,3 +459,13 @@ Search cost limits both interactive play and offline evaluation.
 **Next** — Reopen for an independent test protecting both Act 3 bosses, or tighter Act 2 win bounds. Check override quality before increasing search cost.
 
 Reviewed 2026-12-13 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [pimc_budget_panel](../../scripts/pimc_budget_panel.py) · [pimc_budget_seed](../../scripts/pimc_budget_seed.py) · [pimc_budget_variants](../../scripts/pimc_budget_variants.py) · [pimc_budget_report](../../scripts/pimc_budget_report.py) · [pimc_ticket_host](../../scripts/pimc_ticket_host.py) · [pimc_budget_evidence](../../scripts/pimc_budget_evidence.py) · [test_pimc_budget_evidence](../../scripts/test_pimc_budget_evidence.py) · [pimc-budget-v22016](../../docs/evidence/pimc-budget-v22016.json)
+
+### PIMC-02 · Which combat overrides survive independent play?
+
+Standard search changed many decisions without a reliable complete-game win advantage.
+
+**Observed** — On 256 positions and 18,464 independent continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.
+
+**Next** — Keep the standard setting. Check the allocation to bosses in PIMC-03. Reopen sequences if a safe method admits substantially more positions.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc_quality](../../scripts/pimc_quality.py) · [pimc_quality_eval](../../scripts/pimc_quality_eval.py) · [pimc_quality_report](../../scripts/pimc_quality_report.py) · [pimc_quality_recheck](../../scripts/pimc_quality_recheck.py) · [test_pimc_quality](../../scripts/test_pimc_quality.py) · [pimc-quality-v22016](../../docs/evidence/pimc-quality-v22016.json)

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [PIMC-02](pimc-quality-v22016.md) tied standard search on Act 3 wins. Registered a separate [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) boss allocation test.
+
 2026-12-13 - Registered [PIMC-02](pimc-quality-v22016.md) to test individual combat choices on independent worlds.
 
 2026-12-13 - Advanced the single [REG-07 CPU run](private-learning.md#learning-rate-follow-up) to 00:11:20 CET after confirmed PIMC release. Added per-panel diagnostic logs. The overnight training handoff remains unchanged.

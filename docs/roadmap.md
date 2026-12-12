@@ -4,7 +4,7 @@
 
 ## Learning priorities
 
-[PIMC-02](pimc-quality-v22016.md) is a private CPU diagnostic on common worlds before the overnight check. [PIMC-01](pimc-budget-v22016.md) closed after 3,072 paired seeds. Both alternatives reduced search time. Standard PIMC had no clear win advantage over the sampled policy. Keep the standard configuration as the reference and test the quality of overrides before adding search work.
+[PIMC-02](pimc-quality-v22016.md) retained the standard reference. [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) tests reserving search for bosses on fresh games within the same private CPU window. [PIMC-01](pimc-budget-v22016.md) closed after 3,072 paired seeds. Both alternatives reduced search time. Standard PIMC had no clear win advantage over the sampled policy. Keep the standard configuration as the reference and test the quality of overrides before adding search work.
 
 **Goal for the next training cycle.** Improve unaided Silent A10 wins per hour of training and retain gains across consecutive checkpoints. In [one private continuation](schema13-ema-v22016.md), ordinary PPO went from 6.10% to 11.52% after 398 updates and 10.89% at the hour on the same 4,096 seeds. The middle-to-end difference was inconclusive. First check whether roughly 11-12% persists on fresh panels. Treat 15-20% as a longer-term aspiration, never a forecast or a reason to select a lucky checkpoint.
 

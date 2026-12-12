@@ -745,15 +745,34 @@
     {
       "id": "PIMC-02",
       "title": "Which combat overrides survive independent play?",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-13",
       "why": "Standard search changed many decisions without a reliable complete-game win advantage.",
-      "result": null,
-      "expectation": "Independent confirmation may reject harmful switches. A different horizon, win estimate or card sequence may improve the remaining decisions.",
-      "next": "Replay 256 stratified v22016 positions. Compare choices on disjoint worlds through combat and the double boss. Keep defaults without a new full-game trial.",
+      "result": "On 256 positions and 18,464 independent continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.",
+      "expectation": null,
+      "next": "Keep the standard setting. Check the allocation to bosses in PIMC-03. Reopen sequences if a safe method admits substantially more positions.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
-        "docs/pimc-budget-v22016.md"
+        "docs/pimc-budget-v22016.md",
+        "scripts/pimc_quality.py",
+        "scripts/pimc_quality_eval.py",
+        "scripts/pimc_quality_report.py",
+        "scripts/pimc_quality_recheck.py",
+        "scripts/test_pimc_quality.py",
+        "docs/evidence/pimc-quality-v22016.json"
+      ]
+    },
+    {
+      "id": "PIMC-03",
+      "title": "Should the first search be saved for a boss?",
+      "status": "active",
+      "updated": "2026-12-13",
+      "why": "In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.",
+      "result": null,
+      "expectation": "Saving search for bosses may improve complete games if early elite decisions matter less.",
+      "next": "Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.",
+      "evidence": [
+        "docs/pimc-quality-v22016.md"
       ]
     }
   ]
