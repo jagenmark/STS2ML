@@ -4,6 +4,8 @@
 
 ## Review of 12 December 2026
 
+**Additional offline work.** RL-01 prepares practice lanes, EI-02 prepares the advice bridge, ARCH-10 audits visible mechanics and RL-04 backtests warnings. Only small CPU checks and saved evidence are in scope. Require repeatable fixture results before any live trial. Leave uncertain findings open. No automatic intervention or change to the blind evaluation is authorized.
+
 **Isolated implementation work.** ARCH-09, RL-05, REG-03 and PERF-04 cover prototypes and test tooling. Use small CPU fixtures and dry runs only. Reject a prototype that fails its control or integrity checks. Leave inconclusive candidates isolated. The [register](experiments/README.md) tracks each next decision. Training, game simulations and sustained benchmarks require separate scheduling.
 
 **Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. First resolve the PPO stability decision below. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).

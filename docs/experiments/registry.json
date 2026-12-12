@@ -226,12 +226,12 @@
     {
       "id": "EI-02",
       "title": "Train with verified search advice",
-      "status": "planned",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "A useful teacher should improve unaided play.",
       "result": null,
       "expectation": "Better tactical choices may transfer to unseen fights.",
-      "next": "After EI-01, fork identical optimizer states with and without advice. Compare full wins without search.",
+      "next": "Build an isolated advice bridge with drift checks and disabled-mode parity. Require EI-01 before forking identical optimizer states and comparing unaided wins.",
       "evidence": [
         "docs/schema13-experiments.md",
         "docs/pimc-feedback-v17920.md"
@@ -240,12 +240,12 @@
     {
       "id": "RL-01",
       "title": "Targeted combat practice",
-      "status": "planned",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "The player rarely trains on late bosses in isolation.",
       "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
-      "next": "Measure actual practice share in a small isolated trial. Keep encounter selection and rewards fixed for the first volume comparison.",
+      "next": "Implement dedicated practice lanes and decision accounting. Verify masks and restoration on fixtures before a volume comparison with selection and rewards fixed.",
       "evidence": [
         "docs/silent-training-v17941.md",
         "docs/ideas.md"
@@ -293,15 +293,26 @@
     {
       "id": "RL-04",
       "title": "Detect forgetting",
-      "status": "hypothesis",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Full wins can hide lost skills in one act.",
       "result": null,
       "expectation": "A fixed diagnostic set might identify which skills regress.",
-      "next": "Build a stratified library of saved positions separate from blind evaluation.",
+      "next": "Replay historical summaries in time order and estimate warning delays and false alarms. Keep stratified probes separate from blind evaluation.",
       "evidence": [
         "docs/ideas.md"
       ]
+    },
+    {
+      "id": "ARCH-10",
+      "title": "Audit public mechanics coverage",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.",
+      "result": null,
+      "expectation": "A trace from public export to model inputs could reveal consequential omissions.",
+      "next": "Report explicit, indirect and unknown coverage separately. Require a reproducible fixture before proposing a correction.",
+      "evidence": ["docs/schema14_design.md", "docs/schema13-policy-audit.md"]
     },
     {
       "id": "ARCH-01",

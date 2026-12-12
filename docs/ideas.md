@@ -15,6 +15,8 @@ The estimates below are planning judgments. **Potential** describes the scope of
 
 ## Where should the next million decisions go?
 
+**Mechanics and learning signals.** [ARCH-10](schema14_design.md) checks whether relevant distinctions reach the model. RL-04 checks whether historical losses could have been detected sooner. RL-01 and EI-02 prepare isolated tools for practice and advice. [Implementation status](experiments/README.md) is separate from evidence of improved play.
+
 The [register](experiments/README.md) now tracks prototype work on contextual deck attention (ARCH-09), paired campfire continuations (RL-05), strategic credit assignment (REG-03) and the benchmark launcher (PERF-04). The broader training proposals below remain open.
 
 **PERF-04 · Sustained speed.** Check [the combined full-speed options](performance-v21618.md#perf-04-follow-up-before-activation) on the chosen learner after the strength evaluation. Use the saved performance settings as a matched control. Do not add gains from separate benchmarks.

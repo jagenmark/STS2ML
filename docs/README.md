@@ -15,6 +15,8 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 ## Research by question
 
+- **How are practice, search advice, mechanics coverage and regression warnings being tested?** See RL-01, EI-02, ARCH-10 and RL-04 in the [register](experiments/README.md).
+
 - **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for ARCH-09, RL-05, REG-03 and PERF-04.
 
 - **Which optimizations still need a sustained trial?** [PERF-04 and the main-run activation decision](performance-v21618.md#perf-04-follow-up-before-activation).

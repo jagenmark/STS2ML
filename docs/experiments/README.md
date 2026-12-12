@@ -60,6 +60,48 @@ Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
 
 Reviewed 2026-12-12 · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
 
+### EI-02 · Train with verified search advice
+
+A useful teacher should improve unaided play.
+
+**Expected** — Better tactical choices may transfer to unseen fights.
+
+**Next** — Build an isolated advice bridge with drift checks and disabled-mode parity. Require EI-01 before forking identical optimizer states and comparing unaided wins.
+
+Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
+
+### RL-01 · Targeted combat practice
+
+The player rarely trains on late bosses in isolation.
+
+**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786.
+
+**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
+
+**Next** — Implement dedicated practice lanes and decision accounting. Verify masks and restoration on fixtures before a volume comparison with selection and rewards fixed.
+
+Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
+
+### RL-04 · Detect forgetting
+
+Full wins can hide lost skills in one act.
+
+**Expected** — A fixed diagnostic set might identify which skills regress.
+
+**Next** — Replay historical summaries in time order and estimate warning delays and false alarms. Keep stratified probes separate from blind evaluation.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
+
+### ARCH-10 · Audit public mechanics coverage
+
+Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.
+
+**Expected** — A trace from public export to model inputs could reveal consequential omissions.
+
+**Next** — Report explicit, indirect and unknown coverage separately. Require a reproducible fixture before proposing a correction.
+
+Reviewed 2026-12-12 · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/schema13-policy-audit.md)
+
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -73,28 +115,6 @@ Card synergy, HP and boss context can affect preferences independently of menu o
 Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ## Planned trials
-
-### EI-02 · Train with verified search advice
-
-A useful teacher should improve unaided play.
-
-**Expected** — Better tactical choices may transfer to unseen fights.
-
-**Next** — After EI-01, fork identical optimizer states with and without advice. Compare full wins without search.
-
-Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
-
-### RL-01 · Targeted combat practice
-
-The player rarely trains on late bosses in isolation.
-
-**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786.
-
-**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
-
-**Next** — Measure actual practice share in a small isolated trial. Keep encounter selection and rewards fixed for the first volume comparison.
-
-Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
 
 ### EMA-01 · Separate EMA smoothing from evaluation noise
 
@@ -141,16 +161,6 @@ More random combat choices may hide learned strength.
 **Next** — Compare greedy and sampled play first. Only then isolate the training coefficient.
 
 Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
-
-### RL-04 · Detect forgetting
-
-Full wins can hide lost skills in one act.
-
-**Expected** — A fixed diagnostic set might identify which skills regress.
-
-**Next** — Build a stratified library of saved positions separate from blind evaluation.
-
-Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
 
 ## Pilots awaiting a decision
 
