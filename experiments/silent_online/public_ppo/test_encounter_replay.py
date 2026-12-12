@@ -1012,6 +1012,30 @@ def test_map_relics_survive_pending_capture_and_replay_checkpoint(make_actor):
     assert "map_relics" not in rollout.snapshot_game(game)
 
 
+def test_inline_checkpoint_preserves_utf8_bytes_and_relic_metadata_without_touching_path(tmp_path):
+    game = Mock()
+    game._state = map_before("Elite")
+    game._state["player"]["relics"] = [dict(id="RELIC.ORNAMENTAL_FAN", status="Normal", counter=None)]
+    before = deepcopy(game._state)
+    text = json.dumps({"seed": "A10 Åäö 🃏", "special": '\\n"\\t'}, ensure_ascii=False)
+    path = tmp_path / "capture.json"
+    path.write_bytes(text.encode())
+    game._game._request.return_value = dict(success=True, melted_counters=[1])
+    disk = rollout.capture_continue_save(game, path)
+    assert not path.exists()
+    path.write_bytes(b"untouched")
+    game._game.inline_save = True
+    game._game._request.return_value = dict(success=True, save_json=text, melted_counters=[1])
+    assert rollout.capture_continue_save(game, path) == disk
+    game._game._request.assert_called_with(
+        {"cmd": "write_continue_save", "inline_save": True, "capture_melted_counters": True})
+    for bad in (None, {}, "", 0):
+        game._game._request.return_value = dict(success=True, save_json=bad, melted_counters=[1])
+        with pytest.raises(rollout.native.NativeError, match="serialized checkpoint"):
+            rollout.capture_continue_save(game, path)
+    assert game._state == before and path.read_bytes() == b"untouched"
+
+
 def test_melted_letter_counter_is_replay_metadata_only(tmp_path):
     game = Mock()
     game._state = map_before("Boss")

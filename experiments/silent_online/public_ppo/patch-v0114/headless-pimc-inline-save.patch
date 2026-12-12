@@ -1,0 +1,67 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -941,14 +941,14 @@
+         return true;
+     }
+ 
+-    public Dictionary<string, object?> SaveCheckpoint(string? outputPath, bool pimc = false)
++    public Dictionary<string, object?> SaveCheckpoint(string? outputPath, bool pimc = false, bool inlineSave = false)
+     {
+         try
+         {
+             if (_runState == null)
+                 return Error("No active run to save");
+ 
+-            if (string.IsNullOrEmpty(outputPath))
++            if (!inlineSave && string.IsNullOrEmpty(outputPath))
+                 return Error("No output path specified for quit save");
+ 
+             var currentRoom = _runState.CurrentRoom;
+@@ -974,10 +974,22 @@
+                 saveJson = SerializePimcCheckpoint(saveJson);
+             Log($"Serialized save: {saveJson.Length} chars");
+ 
++            // Emit the same serialized text as the UTF-8 checkpoint file. This
++            // private command never becomes a policy observation.
++            if (inlineSave)
++                return new Dictionary<string, object?>
++                {
++                    ["type"] = "save_result",
++                    ["success"] = true,
++                    ["save_json"] = saveJson,
++                    ["size"] = saveJson.Length,
++                    ["room_type"] = currentRoom?.GetType().Name,
++                };
++
+             var dir = System.IO.Path.GetDirectoryName(outputPath);
+             if (!string.IsNullOrEmpty(dir))
+                 System.IO.Directory.CreateDirectory(dir);
+-            System.IO.File.WriteAllText(outputPath, saveJson);
++            System.IO.File.WriteAllText(outputPath!, saveJson);
+             Log($"Save written to: {outputPath}");
+ 
+             return new Dictionary<string, object?>
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -177,8 +177,9 @@
+         var id = cmd.GetProperty("root_id").GetString()!;
+         if (cmd.TryGetProperty("root", out var definition))
+         {
+-            var checkpoint = JsonSerializer.Deserialize<PimcCheckpoint>(
+-                File.ReadAllText(definition.GetProperty("path").GetString()!));
++            var serialized = definition.TryGetProperty("save_json", out var data)
++                ? data.GetString()! : File.ReadAllText(definition.GetProperty("path").GetString()!);
++            var checkpoint = JsonSerializer.Deserialize<PimcCheckpoint>(serialized);
+             if (checkpoint is not { Save: not null, Relics: not null })
+                 throw new InvalidOperationException("Invalid PIMC checkpoint");
+             root = new(id, checkpoint,
+@@ -372,7 +373,8 @@
+                 var pimc = cmd.GetProperty("cmd").GetString() == "pimc_v2_checkpoint";
+                 if (pimc) RequirePimc();
+                 var outputPath = cmd.TryGetProperty("path", out var op) ? op.GetString() : null;
+-                return sim.SaveCheckpoint(outputPath, pimc);
++                return sim.SaveCheckpoint(outputPath, pimc, pimc &&
++                    cmd.TryGetProperty("inline_save", out var capture) && capture.GetBoolean());
+             }
+ 
+             case "quit":

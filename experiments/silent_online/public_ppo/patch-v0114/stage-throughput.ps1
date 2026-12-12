@@ -21,6 +21,8 @@ param(
     [switch]$ReusePublicRows,
     [switch]$MeltedCounters,
     [switch]$DirectHooks,
+    [switch]$CombatQueries,
+    [switch]$InlineSave,
     [switch]$TurnSnapshot,
     [string]$Schema13Actor
 )
@@ -34,6 +36,7 @@ if ($TurnSnapshot) {
     $SegmentPaths = $true
 }
 if ($SettleMapEntry) { $FirstTurnSetup = $true }
+if ($CombatQueries) { $DirectHooks = $true }
 if ($DirectHooks) {
     $DirectPileLookup = $true
     $SegmentPaths = $true
@@ -182,6 +185,14 @@ if ($MeltedCounters) {
 if ($DirectHooks) {
     $patches += 'headless-direct-hooks.patch'
     $manifest['direct_hooks'] = 1
+}
+if ($CombatQueries) {
+    $patches += 'headless-combat-queries.patch'
+    $manifest['combat_queries'] = 1
+}
+if ($InlineSave) {
+    $patches += if ($pimc) { 'headless-pimc-inline-save.patch' } else { 'headless-training-inline-save.patch' }
+    $manifest['inline_save'] = 1
 }
 if ($TurnSnapshot) {
     $patches += 'headless-pimc-turn-snapshot.patch'

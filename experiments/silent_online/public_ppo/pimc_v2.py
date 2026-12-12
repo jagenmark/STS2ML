@@ -455,9 +455,10 @@ class Root:
     row: tuple
     memory: dict
     episode: object
-    path: Path
+    path: Path | None
     prefix: list
     digest: str
+    save_json: str | None = None
 
     @property
     def stage(self):
@@ -536,7 +537,9 @@ class Lane:
         self.collect_rules = beam
         command = dict(cmd="pimc_v2_restore", root_id=root.digest, world_seed=seed, beam=beam)
         if root is not self.cached_root:
-            command["root"] = dict(path=str(root.path), observation=root.observation, prefix=root.prefix, act_list="seeded")
+            source = (dict(save_json=root.save_json) if getattr(root, "save_json", None) is not None
+                      else dict(path=str(root.path)))
+            command["root"] = dict(source, observation=root.observation, prefix=root.prefix, act_list="seeded")
         elif not beam:
             command["compact"] = True
         if self.test_probe_rng:
@@ -1089,6 +1092,10 @@ class Worker:
         limits = RootBudget(budget)
         skipped, roots = Counter(), []
         checkpoint = self.directory / "pre-room.json"
+        # Offline sinks keep their file reference. Ordinary searches can use
+        # the private serialized save without including it in policy inputs.
+        inline = on_root is None and getattr(game._game, "inline_save", False) is True
+        save_json = None
         prefix_start, switched = None, False
         for _ in range(MAX_EPISODE):
             ticket, row, (logits, combat, macro) = self.policy_step(
@@ -1111,8 +1118,12 @@ class Worker:
                     # directly. Saving these maps also supports that room.
                     if (sum(limits.spent.values()) < budget.max_roots_per_seed and
                             (act in budget.acts or act + 1 in budget.acts)):
-                        result = game._game._request({"cmd": "pimc_v2_checkpoint", "path": str(checkpoint)})
+                        source = dict(inline_save=True) if inline else dict(path=str(checkpoint))
+                        result = game._game._request(dict(cmd="pimc_v2_checkpoint", **source))
                         if result.get("success"):
+                            if inline:
+                                from rollout import inline_save_text
+                                save_json = inline_save_text(result)
                             prefix_start = len(game._game.history)
                         else:
                             skipped["save_unavailable"] += 1
@@ -1134,6 +1145,8 @@ class Worker:
                             ticket, row = game.features(include_teacher=False)
                         public_draw_count(game._public_input)
                         root = Root.capture(game, row, episode, checkpoint, game._game.history[prefix_start:])
+                        if inline:
+                            root = replace(root, path=None, save_json=save_json)
                         beam = {}
                         try:
                             if collect_only:

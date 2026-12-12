@@ -1,0 +1,177 @@
+--- a/src/Sts2Headless/ObservationListeners.cs
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -31,6 +31,7 @@
+         if (runSubscribers != null) InstallEmptyModifiers(harmony);
+         if (runSubscribers != null) InstallRunQueries(harmony);
+         if (runSubscribers != null) InstallDirectHooks(harmony);
++        if (runSubscribers != null) InstallModifiers(harmony);
+     }
+ 
+     private ObservationListeners(CombatState combat)
+--- a/src/Sts2Headless/PreviewQueries.cs
++++ b/src/Sts2Headless/PreviewQueries.cs
+@@ -58,17 +58,37 @@
+                 transpiler: new HarmonyMethod(typeof(ObservationListeners), nameof(SelectPreviews)));
+     }
+ 
+-    private static IEnumerable<CodeInstruction> SelectPreviews(IEnumerable<CodeInstruction> body)
++    private static IEnumerable<CodeInstruction> SelectPreviews(IEnumerable<CodeInstruction> body, MethodBase __originalMethod)
+     {
+         var run = AccessTools.Method(typeof(IRunState), nameof(IRunState.IterateHookListeners));
+         var direct = AccessTools.Method(typeof(ICombatState), nameof(ICombatState.IterateHookListeners));
++        bool action = CombatQuestions.Contains(__originalMethod.Name);
++        bool damage = __originalMethod.Name == "ModifyDamageInternal";
++        bool cost = __originalMethod.Name == nameof(Hook.ModifyEnergyCostInCombat);
++        var source = Supported && __originalMethod.IsStatic && (damage || cost)
++            ? __originalMethod.GetParameters().SingleOrDefault(p => p.Name == (damage ? "cardSource" : "card")
++                && p.ParameterType == typeof(CardModel)) : null;
++        bool narrow = !damage && !cost && NarrowPreview(__originalMethod.Name);
+         foreach (var code in body)
+         {
+-            if (code.Calls(Iterate))
+-                code.operand = AccessTools.Method(typeof(ObservationListeners), nameof(PreviewCombat));
++            // These three card overrides are identities unless the queried
++            // source is that very card. Keep the entire iterator for those
++            // source types, regardless of location or membership.
++            if (source != null && (damage && code.Calls(run) || !damage && code.Calls(Iterate)))
++            {
++                yield return CodeInstruction.LoadArgument(source.Position).MoveLabelsFrom(code);
++                code.opcode = OpCodes.Call;
++                code.operand = AccessTools.Method(typeof(ObservationListeners),
++                    damage ? nameof(DamageListeners) : nameof(CostListeners));
++            }
++            else if (code.Calls(Iterate))
++                code.operand = AccessTools.Method(typeof(ObservationListeners), action ? nameof(ActionCombat) :
++                    narrow ? nameof(PreviewModifiers) : nameof(PreviewCombat));
+             else if (code.Calls(run) || code.Calls(direct))
+             {
+-                var method = code.Calls(run) ? nameof(PreviewRun) : nameof(PreviewDirect);
++                var method = code.Calls(run)
++                    ? action ? nameof(ActionRun) : nameof(PreviewRun)
++                    : action ? nameof(ActionDirect) : narrow ? nameof(PreviewDirectModifiers) : nameof(PreviewDirect);
+                 code.opcode = OpCodes.Call;
+                 code.operand = AccessTools.Method(typeof(ObservationListeners), method);
+             }
+--- /dev/null
++++ b/src/Sts2Headless/CombatModifiers.cs
+@@ -0,0 +1,120 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Entities.Creatures;
++using MegaCrit.Sts2.Core.Hooks;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Models.Cards;
++using MegaCrit.Sts2.Core.Modding;
++using MegaCrit.Sts2.Core.Runs;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    // In this exact game build, overrides of the synchronous neutral
++    // queries below occur only on powers, potions and relics. Never use
++    // this selection for events, choice contexts or async callbacks.
++    private static readonly string[] CombatQuestions = [
++        nameof(Hook.ModifyAttackHitCount), nameof(Hook.ModifyCardPlayCount),
++        nameof(Hook.ModifyCardPlayResultLocation), nameof(Hook.ModifyHpLost),
++        nameof(Hook.ModifyUnblockedDamageTarget), nameof(Hook.ModifyPreBlockDamageTarget),
++        nameof(Hook.ModifyXValue), nameof(Hook.ShouldAllowHitting), nameof(Hook.ShouldClearBlock),
++        nameof(Hook.ShouldDie), nameof(Hook.ShouldDraw), nameof(Hook.ShouldEtherealTrigger),
++        nameof(Hook.ShouldFlush), nameof(Hook.ShouldPlayerResetEnergy),
++        nameof(Hook.ShouldStopCombatFromEnding), nameof(Hook.ShouldTakeExtraTurn),
++        nameof(Hook.ShouldPowerBeRemovedOnDeath)
++    ];
++
++    private static readonly bool Supported =
++        typeof(Hook).Module.ModuleVersionId == new Guid("5ea39e07-070b-4c4e-a0a4-4ba0e29ff9a5");
++    private static bool NarrowReady;
++    private static bool NarrowPreview(string query) => query is
++        nameof(Hook.ModifyStarCost) or nameof(Hook.ModifyKeywordsInCombat) or
++        nameof(Hook.ShouldAllowTargeting) or nameof(Hook.ShouldPayExcessEnergyCostWithStars) or
++        nameof(Hook.ModifyMaxEnergy) or "ModifyDamageInternal" or nameof(Hook.ModifyEnergyCostInCombat);
++
++    private static void InstallModifiers(Harmony harmony)
++    {
++        if (!inlineCombat || !skipEmptySubscribers || RunContains == null ||
++            !Supported) return;
++        foreach (var m in Harmony.GetAllPatchedMethods())
++        {
++            if (m.DeclaringType != null && typeof(AbstractModel).IsAssignableFrom(m.DeclaringType) &&
++                (m.Name.StartsWith("TryModify", StringComparison.Ordinal) ||
++                 m.Name.StartsWith("Modify", StringComparison.Ordinal) ||
++                 m.Name.StartsWith("Should", StringComparison.Ordinal))) return;
++            if (m.DeclaringType == typeof(Hook) && (CombatQuestions.Contains(m.Name) ||
++                NarrowPreview(m.Name) || m == Iterate) && Harmony.GetPatchInfo(m)!.Owners.Any(id => id != harmony.Id))
++                return;
++        }
++        foreach (var query in CombatQuestions)
++            harmony.Patch(AccessTools.Method(typeof(Hook), query),
++                transpiler: new HarmonyMethod(typeof(ObservationListeners), nameof(SelectPreviews)));
++        NarrowReady = true;
++    }
++
++    private static bool Narrow(ICombatState? combat) => NarrowReady && Current == null && ModManager.Mods.Count == 0 &&
++        combat?.GetType() == typeof(CombatState) && modSubscribers is { Count: 0 } &&
++        runSubscribers is { Count: 0 };
++
++    private static IEnumerable<AbstractModel> DamageListeners(IRunState run, ICombatState? combat, CardModel? source) =>
++        source is not WahHammer && run?.GetType() == typeof(RunState) && Narrow(combat)
++            ? Modifiers((CombatState)combat!, false) : PreviewRun(run!, combat);
++
++    private static IEnumerable<AbstractModel> CostListeners(ICombatState combat, CardModel card) =>
++        card is not (Coda or ChoLimbs) && Narrow(combat)
++            ? Modifiers((CombatState)combat, true) : PreviewCombat(combat);
++
++    private static IEnumerable<AbstractModel> ActionCombat(ICombatState combat) => Narrow(combat)
++        ? Modifiers((CombatState)combat, true) : IterateOriginal(combat);
++
++    private static IEnumerable<AbstractModel> ActionDirect(ICombatState combat) => Narrow(combat)
++        ? Modifiers((CombatState)combat, false) : combat.IterateHookListeners();
++
++    private static IEnumerable<AbstractModel> ActionRun(IRunState run, ICombatState? combat) =>
++        run?.GetType() == typeof(RunState) && Narrow(combat)
++            ? Modifiers((CombatState)combat!, false) : run!.IterateHookListeners(combat);
++
++    private static IEnumerable<AbstractModel> PreviewModifiers(ICombatState combat) => Narrow(combat)
++        ? Modifiers((CombatState)combat, true) : PreviewCombat(combat);
++
++    private static IEnumerable<AbstractModel> PreviewDirectModifiers(ICombatState combat) => Narrow(combat)
++        ? Modifiers((CombatState)combat, false) : PreviewDirect(combat);
++
++    private static IEnumerable<AbstractModel> Modifiers(CombatState combat, bool checkSkip)
++    {
++        if (checkSkip && CombatManager.Instance.ShouldSkipCombatEffect) yield break;
++        var models = freeCandidates ?? new List<AbstractModel>(96);
++        freeCandidates = null;
++        try
++        {
++            CollectModifiers(combat.Allies, models);
++            CollectModifiers(combat.Enemies, models);
++            for (int i = 0; i < models.Count; i++)
++            {
++                var current = models[i];
++                if (StillPresent!(combat, current)) yield return current;
++            }
++        }
++        finally
++        {
++            models.Clear();
++            if (models.Capacity <= 384) freeCandidates ??= models;
++        }
++        if (modSubscribers is not { Count: 0 })
++            foreach (var extra in ModHelper.IterateAllCombatStateSubscribers(combat)) yield return extra;
++    }
++
++    private static void CollectModifiers(IReadOnlyList<Creature> side, List<AbstractModel> models)
++    {
++        foreach (var creature in Read(side))
++        {
++            foreach (var power in Read(creature.Powers)) models.Add(power);
++            if (creature.Player is not { IsActiveForHooks: true } player) continue;
++            foreach (var relic in Read(player.Relics))
++                if (!relic.IsMelted) models.Add(relic);
++            foreach (var potion in Read(player.PotionSlots))
++                if (potion != null) models.Add(potion);
++        }
++    }
++}

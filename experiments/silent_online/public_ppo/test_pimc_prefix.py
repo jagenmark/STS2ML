@@ -34,6 +34,25 @@ def prefix_worker(tmp_path_factory):
             worker.close()
 
 
+def test_inline_checkpoint_loads_the_same_private_world_and_compact_root(prefix_worker):
+    root = combat_fixture(prefix_worker, deck=["SURVIVOR", "DEFEND_SILENT", "STRIKE_SILENT"] * 7)
+    if not getattr(prefix_worker.game._game, "inline_save", False):
+        pytest.skip("Select the isolated host with -InlineSave")
+    inline = replace(root, path=None, save_json=root.path.read_text(encoding="utf-8-sig"))
+    lane, = prefix_worker.search_lanes()
+    lane.test_probe_rng = True
+    try:
+        for seed in (17, 91):
+            lane.restore(root, seed)
+            expected = lane.test_rng
+            lane.restore(inline, seed)
+            assert lane.test_rng == expected
+            lane.restore(inline, seed)
+            assert lane.test_rng == expected
+    finally:
+        lane.test_probe_rng = False
+
+
 def test_cached_prefix_maintains_prompts_history_and_sampled_world(prefix_worker):
     from rollout import native
 

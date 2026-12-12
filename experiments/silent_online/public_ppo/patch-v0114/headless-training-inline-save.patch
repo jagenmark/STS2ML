@@ -1,0 +1,55 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -900,14 +900,14 @@
+         return true;
+     }
+ 
+-    public Dictionary<string, object?> SaveCheckpoint(string? outputPath)
++    public Dictionary<string, object?> SaveCheckpoint(string? outputPath, bool inlineSave = false)
+     {
+         try
+         {
+             if (_runState == null)
+                 return Error("No active run to save");
+ 
+-            if (string.IsNullOrEmpty(outputPath))
++            if (!inlineSave && string.IsNullOrEmpty(outputPath))
+                 return Error("No output path specified for quit save");
+ 
+             var currentRoom = _runState.CurrentRoom;
+@@ -929,10 +929,22 @@
+             var saveJson = SaveManager.ToJson(serializableRun);
+             Log($"Serialized save: {saveJson.Length} chars");
+ 
++            // Emit the same serialized text as the UTF-8 checkpoint file. This
++            // private command never becomes a policy observation.
++            if (inlineSave)
++                return new Dictionary<string, object?>
++                {
++                    ["type"] = "save_result",
++                    ["success"] = true,
++                    ["save_json"] = saveJson,
++                    ["size"] = saveJson.Length,
++                    ["room_type"] = currentRoom?.GetType().Name,
++                };
++
+             var dir = System.IO.Path.GetDirectoryName(outputPath);
+             if (!string.IsNullOrEmpty(dir))
+                 System.IO.Directory.CreateDirectory(dir);
+-            System.IO.File.WriteAllText(outputPath, saveJson);
++            System.IO.File.WriteAllText(outputPath!, saveJson);
+             Log($"Save written to: {outputPath}");
+ 
+             return new Dictionary<string, object?>
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -224,7 +224,8 @@
+             case "write_continue_save":
+             {
+                 var outputPath = cmd.TryGetProperty("path", out var op) ? op.GetString() : null;
+-                return sim.SaveCheckpoint(outputPath);
++                return sim.SaveCheckpoint(outputPath,
++                    cmd.TryGetProperty("inline_save", out var capture) && capture.GetBoolean());
+             }
+ 
+             case "quit":

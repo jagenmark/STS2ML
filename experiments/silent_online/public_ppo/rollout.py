@@ -30,7 +30,8 @@ if numeric.SCHEMA >= 12 and not PATCH_RUNTIME:
 if PATCH_RUNTIME:
     if numeric.SCHEMA < 10:
         raise ValueError("The v0.114.0 runtime requires schema 10 or later")
-    host = runtime_host(PATCH_RUNTIME)
+    runtime_manifest = json.loads((PATCH_RUNTIME / "runtime.json").read_text(encoding="utf-8-sig"))
+    host = runtime_host(PATCH_RUNTIME, runtime_manifest)
     patch_root = PATCH_RUNTIME / "client"
 else:
     host = build()
@@ -223,10 +224,22 @@ MELTED_TURN_RELICS = frozenset({
 })
 
 
+def inline_save_text(result):
+    text = result.get("save_json")
+    if not isinstance(text, str) or not text:
+        raise native.NativeError("The host did not return a serialized checkpoint")
+    return text
+
+
 def capture_continue_save(game, path):
+    inline = getattr(game._game, "inline_save", False) is True
     try:
         relics = game._state["player"].get("relics")
-        request = {"cmd": "write_continue_save", "path": str(path.resolve())}
+        request = {"cmd": "write_continue_save"}
+        if inline:
+            request["inline_save"] = True
+        else:
+            request["path"] = str(path.resolve())
         if any(r["id"] in MELTED_TURN_RELICS for r in relics or ()):
             request["capture_melted_counters"] = True
             if any(r["id"] == "RELIC.LETTER_OPENER" for r in relics):
@@ -234,9 +247,10 @@ def capture_continue_save(game, path):
         result = game._game._request(request)
         if result.get("success") is not True:
             raise native.NativeError(result.get("message") or "The host did not write the encounter save")
-        # ASCII keeps active lane checkpoints JSON-compatible. The host can load it
-        # directly from the decoded JSON, so only capture needs a scratch file.
-        encoded = base64.b64encode(zlib.compress(path.read_bytes(), level=1)).decode("ascii")
+        # Preserve the existing compressed UTF-8 checkpoint format, including
+        # on older hosts that stage the exact same bytes in a temporary file.
+        raw = inline_save_text(result).encode("utf-8") if inline else path.read_bytes()
+        encoded = base64.b64encode(zlib.compress(raw, level=1)).decode("ascii")
         # A continue save omits relic UI status. Capture the ordered public
         # values at the map, before encounter hooks have a chance to change them.
         if relics is None:
@@ -254,7 +268,8 @@ def capture_continue_save(game, path):
                     entry.append(counter)
         return dict(continue_save=encoded, map_relics=states)
     finally:
-        path.unlink(missing_ok=True)
+        if not inline:
+            path.unlink(missing_ok=True)
 
 
 def snapshot_saved_encounter(game, save, start):
@@ -417,6 +432,7 @@ class Rollout:
         )
         if patched:
             self._game.identity["assembly_version"] = PATCH_ASSEMBLY
+            self._game.inline_save = runtime_manifest.get("inline_save") == 1
         self._game.trace.close()
         self._game.trace = None
         self._pending = None
