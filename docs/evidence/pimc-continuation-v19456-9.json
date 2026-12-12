@@ -1,0 +1,725 @@
+{
+  "settings": {
+    "runtime": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+    "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "23f091b1efc912232a04a2222dbaac0f80f2fe4fb88a54ca23b59cf516c18e62",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "63b9e7f3cf9bc8aef463379c7426c4780d099b2c0d6e4f26222651f7e2e50684",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "c9a21e9ce8bcd4ad05a0e181a06d119316d3ad9906829f36e1ccde051a34bb7e",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "study": "d3c1b003b1324db996bd704f06bdf9414127e1ec35e96a7e17239c96cac4c715",
+    "original": "f7fd954c6cc5e804f2262739eb8d931cd0d053bbe6d9537726e9fbd0e44d97d0",
+    "weights": "4d4ab3008495614919b8342d8cc1b9ad280e3594586d5ebf419dcdc14980bf9c",
+    "previous_host": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+    "code": "8600d7f37d1ddc97bbf1a34993fe2641f5c2de591b6ea0c3ad8a82e553fd543c",
+    "index": 9,
+    "holdout": "S13-feedback-budget-outcome-1",
+    "policy_salt": "S13-feedback-after-fight-1",
+    "worlds": 16
+  },
+  "top": 11,
+  "policy": {
+    "standard": 12,
+    "six": 12,
+    "deep": 12,
+    "both": 12
+  },
+  "actions": {
+    "11": [
+      "play_card",
+      {
+        "card_index": 8
+      }
+    ],
+    "12": [
+      "use_potion",
+      {
+        "potion_index": 0
+      }
+    ]
+  },
+  "summary": {
+    "11": {
+      "wins": 0,
+      "gained": 0,
+      "lost": 0,
+      "caps": 0,
+      "floors": 438,
+      "remaining": 933
+    },
+    "12": {
+      "wins": 0,
+      "gained": 0,
+      "lost": 0,
+      "caps": 0,
+      "floors": 441,
+      "remaining": 837
+    }
+  },
+  "outcomes": [
+    {
+      "11": {
+        "win": false,
+        "steps": 299,
+        "fight_end": 241,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 284,
+        "fight_end": 244,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 294,
+        "fight_end": 245,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ],
+          [
+            28,
+            "POTION.FIRE_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 298,
+        "fight_end": 239,
+        "after_used": [
+          [
+            28,
+            "POTION.FIRE_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 239,
+        "fight_end": 239,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 235,
+        "fight_end": 235,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 631,
+        "fight_end": 246,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ],
+          [
+            28,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            38,
+            "POTION.RADIANT_TINCTURE"
+          ],
+          [
+            38,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            40,
+            "POTION.CLARITY"
+          ],
+          [
+            48,
+            "POTION.CURE_ALL"
+          ],
+          [
+            48,
+            "POTION.SKILL_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 297,
+        "fight_end": 238,
+        "after_used": [
+          [
+            28,
+            "POTION.BLOCK_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 296,
+        "fight_end": 249,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 296,
+        "fight_end": 249,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 302,
+        "fight_end": 242,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 293,
+        "fight_end": 243,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 232,
+        "fight_end": 232,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 235,
+        "fight_end": 235,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 241,
+        "fight_end": 241,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 290,
+        "fight_end": 243,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 304,
+        "fight_end": 242,
+        "after_used": [
+          [
+            28,
+            "POTION.CLARITY"
+          ],
+          [
+            28,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 294,
+        "fight_end": 241,
+        "after_used": [
+          [
+            28,
+            "POTION.CLARITY"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 245,
+        "fight_end": 245,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 298,
+        "fight_end": 236,
+        "after_used": [
+          [
+            28,
+            "POTION.CURE_ALL"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 243,
+        "fight_end": 243,
+        "after_used": [],
+        "floor": 22,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 287,
+        "fight_end": 241,
+        "after_used": [
+          [
+            28,
+            "POTION.SPEED_POTION"
+          ],
+          [
+            28,
+            "POTION.WEAK_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 308,
+        "fight_end": 248,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 297,
+        "fight_end": 241,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 303,
+        "fight_end": 246,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 300,
+        "fight_end": 242,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 302,
+        "fight_end": 246,
+        "after_used": [
+          [
+            28,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 294,
+        "fight_end": 240,
+        "after_used": [],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 287,
+        "fight_end": 245,
+        "after_used": [
+          [
+            27,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 27,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 392,
+        "fight_end": 243,
+        "after_used": [
+          [
+            31,
+            "POTION.SPEED_POTION"
+          ]
+        ],
+        "floor": 33,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "11": {
+        "win": false,
+        "steps": 298,
+        "fight_end": 241,
+        "after_used": [
+          [
+            28,
+            "POTION.SWIFT_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "12": {
+        "win": false,
+        "steps": 298,
+        "fight_end": 241,
+        "after_used": [
+          [
+            28,
+            "POTION.SWIFT_POTION"
+          ]
+        ],
+        "floor": 28,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      }
+    }
+  ]
+}

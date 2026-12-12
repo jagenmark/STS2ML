@@ -1,0 +1,1896 @@
+{
+  "conditions": {
+    "first": 0,
+    "seeds": 1,
+    "train_seed": 121221,
+    "horizon": 1024,
+    "minibatch": 1024,
+    "actors": 6,
+    "lanes": 24,
+    "gamma": 1.0,
+    "lr": 5e-05,
+    "replay": 0.0,
+    "lag": 0,
+    "version": 18583,
+    "checkpoint": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "adam": "569a5a896eb6f8523bb26e063dfd9e76951d5088ccd59cfca01a9073753d5eb6",
+    "runtime": "c2e59e6fdc721b781e2760a4b162f7ada890316b1a5f9b824d5f84ee965bf195",
+    "actor": "099ddaf9b5cc095e6060cd688a1a355a1e88b58189f122389e563f2f42b17098",
+    "code": {
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "ppo_learner.py": "3c85480446bb10e39238194d105b52182a45c214c34b663ca880df49740f284e",
+      "ppo_timed.py": "a6f74f91333f7f7d3305de1e5fec9f0cce6b14b3fc1fe9f35ccaeb44e0f52b75",
+      "schema13_torch.py": "b8f1eeb067c18476da3692479cbcc65769a2abdc109d4b79578bf2db47e359e6",
+      "expert_learning.py": "9029d3504c31b7e175ea8f99376e9c7ec63e6982b3e387a7532e2c3cf8f0780c",
+      "expert_update.py": "4464aeb9594c58ccf331a59772bb9e33be34eda95704d7721ccf3bc7f1af67b8",
+      "pimc_eval.py": "cc79e9070f909f9b23aafbca2df1c62f39474692a316dc375d4fd2dce3e2f14c"
+    }
+  },
+  "code": "1dfc4b1bcb8d28c76938afc127da0202938ac6520faa626200dbc9cf4ffc3b96",
+  "manifest": "becb87d0c11ed7cf61e8781d5c1f4b621738e7d58c5bd57383cc467f764132cd",
+  "cadence": "c88ebe9549294b36d53bec6e2935d332ebbcb507b1698046d36b9eaf5da49687",
+  "shards": [
+    "6feb773953f1399c92552d5a0dbd5444601e229f06111930101e586b3c90a112",
+    "e3b087edf0da909e51e2af3fdd9dec554dda9c693551acf81a357edd11f08c8c",
+    "566dbefa5a3199df4fbed4b57eb487e73880e217ccd12fc3ca904c2a262381aa",
+    "8823d44cd2e3b1a35af77c93f99ae004a6e8cf1e8540a4a806de93c7ac3d71cd",
+    "7a8b788bbeed116e2e237ff1939007f047bf795b3a064a42a25469307c6a1e23",
+    "686f3eb384eddfd54f8e1f9f3ce4156d88c1db0e757d9fb47a728542e482681f"
+  ],
+  "control_norm": 0.9476603269577026,
+  "reproduced": {
+    "control": {
+      "probability": 0.0,
+      "gap": 0.0
+    },
+    "treatment": {
+      "probability": 1.4156103134155273e-07,
+      "gap": 1.9073486328125e-06
+    }
+  },
+  "summary": {
+    "groups": 25,
+    "exposed": 68,
+    "unique": 23,
+    "changed_groups": 12,
+    "changed_exposures": 18,
+    "changed_unique": 7,
+    "positive": 18,
+    "negative": 0,
+    "median_gap": 0.0047473907470703125,
+    "favorite_changes": 0,
+    "other_changes": 0
+  },
+  "comparisons": [
+    {
+      "polls": [
+        18705,
+        18706
+      ],
+      "rows": [
+        {
+          "row": "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9",
+          "gradients": [
+            0.9147704243659973,
+            0.9147704243659973
+          ],
+          "current": {
+            "gap": 0.026405811309814453,
+            "probability": 4.818802699446678e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.026405811309814453,
+            "probability": 4.818802699446678e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9379934668540955,
+        0.9379934668540955
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18707
+      ],
+      "rows": [
+        {
+          "row": "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+          "gradients": [
+            0.08869598060846329,
+            0.08869598060846329
+          ],
+          "current": {
+            "gap": -3.4809112548828125e-05,
+            "probability": -1.399219036102295e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": -3.4809112548828125e-05,
+            "probability": -1.399219036102295e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9",
+          "gradients": [
+            0.9147704243659973,
+            0.9147704243659973
+          ],
+          "current": {
+            "gap": 0.026227474212646484,
+            "probability": 4.785868804901838e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.026227474212646484,
+            "probability": 4.785868804901838e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9388430714607239,
+        0.9388430714607239
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18708
+      ],
+      "rows": [
+        {
+          "row": "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+          "gradients": [
+            0.01105837244540453,
+            0.01105837244540453
+          ],
+          "current": {
+            "gap": -0.00025385618209838867,
+            "probability": -0.00010377168655395508,
+            "change": false
+          },
+          "parity": {
+            "gap": -0.00025385618209838867,
+            "probability": -0.00010377168655395508,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+          "gradients": [
+            0.08869598060846329,
+            0.08869598060846329
+          ],
+          "current": {
+            "gap": -3.0994415283203125e-05,
+            "probability": -1.4085322618484497e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": -3.0994415283203125e-05,
+            "probability": -1.4085322618484497e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9",
+          "gradients": [
+            0.9147704243659973,
+            0.9147704243659973
+          ],
+          "current": {
+            "gap": 0.026224136352539062,
+            "probability": 4.785240162163973e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.026224136352539062,
+            "probability": 4.785240162163973e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9388265609741211,
+        0.9388265609741211
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18709
+      ],
+      "rows": [
+        {
+          "row": "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+          "gradients": [
+            0.43476322293281555,
+            0.43476322293281555
+          ],
+          "current": {
+            "gap": 0.0012631416320800781,
+            "probability": 2.6714056730270386e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0012631416320800781,
+            "probability": 2.6714056730270386e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+          "gradients": [
+            0.01105837244540453,
+            0.01105837244540453
+          ],
+          "current": {
+            "gap": 0.00016486644744873047,
+            "probability": 1.4960765838623047e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00016486644744873047,
+            "probability": 1.4960765838623047e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+          "gradients": [
+            0.08869598060846329,
+            0.08869598060846329
+          ],
+          "current": {
+            "gap": 0.0014812946319580078,
+            "probability": 4.092976450920105e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0014812946319580078,
+            "probability": 4.092976450920105e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9476796388626099,
+        0.9476796388626099
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18710
+      ],
+      "rows": [
+        {
+          "row": "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+          "gradients": [
+            -0.0,
+            0.10024268925189972
+          ],
+          "current": {
+            "gap": -0.0003516674041748047,
+            "probability": -4.51207160949707e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.004938960075378418,
+            "probability": 0.0006926208734512329,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.005290627479553223,
+            "probability": 0.0007377415895462036,
+            "change": false
+          }
+        },
+        {
+          "row": "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+          "gradients": [
+            0.4347631633281708,
+            0.4347631633281708
+          ],
+          "current": {
+            "gap": 0.0012638568878173828,
+            "probability": 2.674013376235962e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0013244152069091797,
+            "probability": 2.857297658920288e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 6.0558319091796875e-05,
+            "probability": 1.8328428268432617e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+          "gradients": [
+            0.011058475822210312,
+            0.011058475822210312
+          ],
+          "current": {
+            "gap": 0.00016504526138305664,
+            "probability": 1.4930963516235352e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00013571977615356445,
+            "probability": 1.2069940567016602e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": -2.9325485229492188e-05,
+            "probability": -2.86102294921875e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+          "gradients": [
+            0.0886961966753006,
+            0.0886961966753006
+          ],
+          "current": {
+            "gap": 0.0014809370040893555,
+            "probability": 4.09148633480072e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0007451772689819336,
+            "probability": 1.2695789337158203e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": -0.0007357597351074219,
+            "probability": -2.8219074010849e-05,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9476796388626099,
+        0.945070207118988
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.00012063980102539062
+    },
+    {
+      "polls": [
+        18711
+      ],
+      "rows": [
+        {
+          "row": "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+          "gradients": [
+            0.11169391125440598,
+            0.11169391125440598
+          ],
+          "current": {
+            "gap": 4.76837158203125e-07,
+            "probability": -6.3925981521606445e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 1.1205673217773438e-05,
+            "probability": -6.191432476043701e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 1.0728836059570312e-05,
+            "probability": 2.0116567611694336e-07,
+            "change": false
+          }
+        },
+        {
+          "row": "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+          "gradients": [
+            -0.0,
+            0.10024268925189972
+          ],
+          "current": {
+            "gap": 0.0002824068069458008,
+            "probability": 4.018843173980713e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005585312843322754,
+            "probability": 0.0007798075675964355,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.005302906036376953,
+            "probability": 0.0007396191358566284,
+            "change": false
+          }
+        },
+        {
+          "row": "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+          "gradients": [
+            0.4347631633281708,
+            0.4347631633281708
+          ],
+          "current": {
+            "gap": 0.001275777816772461,
+            "probability": 2.687610685825348e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0013358592987060547,
+            "probability": 2.870708703994751e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 6.008148193359375e-05,
+            "probability": 1.8309801816940308e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+          "gradients": [
+            0.011058475822210312,
+            0.011058475822210312
+          ],
+          "current": {
+            "gap": 0.00011390447616577148,
+            "probability": 1.1265277862548828e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 8.64863395690918e-05,
+            "probability": 8.225440979003906e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": -2.7418136596679688e-05,
+            "probability": -3.039836883544922e-06,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.946686863899231,
+        0.944123387336731
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.000141143798828125
+    },
+    {
+      "polls": [
+        18712
+      ],
+      "rows": [
+        {
+          "row": "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+          "gradients": [
+            0.11169390380382538,
+            0.11169390380382538
+          ],
+          "current": {
+            "gap": 2.2649765014648438e-06,
+            "probability": -6.377696990966797e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 1.3709068298339844e-05,
+            "probability": -6.1318278312683105e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 1.1444091796875e-05,
+            "probability": 2.4586915969848633e-07,
+            "change": false
+          }
+        },
+        {
+          "row": "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+          "gradients": [
+            -0.0,
+            0.10024123638868332
+          ],
+          "current": {
+            "gap": 0.0002880096435546875,
+            "probability": 4.100799560546875e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005589485168457031,
+            "probability": 0.0007803440093994141,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.005301475524902344,
+            "probability": 0.0007393360137939453,
+            "change": false
+          }
+        },
+        {
+          "row": "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+          "gradients": [
+            0.43476322293281555,
+            0.43476322293281555
+          ],
+          "current": {
+            "gap": 0.0012764930725097656,
+            "probability": 2.6891008019447327e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0013344287872314453,
+            "probability": 2.8675422072410583e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 5.793571472167969e-05,
+            "probability": 1.7844140529632568e-06,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9466959834098816,
+        0.9441333413124084
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.00012791156768798828
+    },
+    {
+      "polls": [
+        18713
+      ],
+      "rows": [
+        {
+          "row": "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+          "gradients": [
+            0.11169390380382538,
+            0.11169390380382538
+          ],
+          "current": {
+            "gap": 0.00011479854583740234,
+            "probability": 5.461275577545166e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00012540817260742188,
+            "probability": 5.62518835067749e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 1.0609626770019531e-05,
+            "probability": 1.6391277313232422e-07,
+            "change": false
+          }
+        },
+        {
+          "row": "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+          "gradients": [
+            -0.0,
+            0.10024123638868332
+          ],
+          "current": {
+            "gap": 1.9311904907226562e-05,
+            "probability": 2.6971101760864258e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005312323570251465,
+            "probability": 0.0007407665252685547,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.005293011665344238,
+            "probability": 0.0007380694150924683,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9476492404937744,
+        0.9450691938400269
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.00011730194091796875
+    },
+    {
+      "polls": [
+        18714
+      ],
+      "rows": [
+        {
+          "row": "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+          "gradients": [
+            0.11169391125440598,
+            0.11169391125440598
+          ],
+          "current": {
+            "gap": 0.00011515617370605469,
+            "probability": 5.476176738739014e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00011515617370605469,
+            "probability": 5.476176738739014e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9476492404937744,
+        0.9476492404937744
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18719,
+        18720
+      ],
+      "rows": [
+        {
+          "row": "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa",
+          "gradients": [
+            0.3196299374103546,
+            0.3196299374103546
+          ],
+          "current": {
+            "gap": 0.005022525787353516,
+            "probability": 0.0002161860466003418,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005022525787353516,
+            "probability": 0.0002161860466003418,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9455345273017883,
+        0.9455345273017883
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18721
+      ],
+      "rows": [
+        {
+          "row": "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610",
+          "gradients": [
+            -0.0,
+            -0.0
+          ],
+          "current": {
+            "gap": 0.0014214515686035156,
+            "probability": 0.00024649500846862793,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0014214515686035156,
+            "probability": 0.00024649500846862793,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa",
+          "gradients": [
+            0.3196299374103546,
+            0.3196299374103546
+          ],
+          "current": {
+            "gap": 0.005022406578063965,
+            "probability": 0.00021616369485855103,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005022406578063965,
+            "probability": 0.00021616369485855103,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9455345273017883,
+        0.9455345273017883
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18722
+      ],
+      "rows": [
+        {
+          "row": "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766",
+          "gradients": [
+            0.8869033455848694,
+            0.8869033455848694
+          ],
+          "current": {
+            "gap": 0.025682449340820312,
+            "probability": 7.858966455387417e-08,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.025682449340820312,
+            "probability": 7.858966455387417e-08,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610",
+          "gradients": [
+            -0.0,
+            -0.0
+          ],
+          "current": {
+            "gap": 0.0031185150146484375,
+            "probability": 0.0005626380443572998,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0031185150146484375,
+            "probability": 0.0005626380443572998,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa",
+          "gradients": [
+            0.3196299374103546,
+            0.3196299374103546
+          ],
+          "current": {
+            "gap": 0.00878894329071045,
+            "probability": 0.0003716498613357544,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00878894329071045,
+            "probability": 0.0003716498613357544,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9534072279930115,
+        0.9534072279930115
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18723,
+        18724
+      ],
+      "rows": [
+        {
+          "row": "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+          "gradients": [
+            0.13182905316352844,
+            0.13182905316352844
+          ],
+          "current": {
+            "gap": 0.0004572868347167969,
+            "probability": 9.503960609436035e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0004572868347167969,
+            "probability": 9.503960609436035e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d",
+          "gradients": [
+            0.33893927931785583,
+            0.33893927931785583
+          ],
+          "current": {
+            "gap": 0.0009851455688476562,
+            "probability": 0.0001614391803741455,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0009851455688476562,
+            "probability": 0.0001614391803741455,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766",
+          "gradients": [
+            0.8869033455848694,
+            0.8869033455848694
+          ],
+          "current": {
+            "gap": 0.024461746215820312,
+            "probability": 7.480866770492867e-08,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.024461746215820312,
+            "probability": 7.480866770492867e-08,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610",
+          "gradients": [
+            -0.0,
+            -0.0
+          ],
+          "current": {
+            "gap": 0.0016741752624511719,
+            "probability": 0.00030815601348876953,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0016741752624511719,
+            "probability": 0.00030815601348876953,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9568932056427002,
+        0.9568932056427002
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18725
+      ],
+      "rows": [
+        {
+          "row": "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+          "gradients": [
+            0.13182906806468964,
+            0.13182906806468964
+          ],
+          "current": {
+            "gap": 0.00045680999755859375,
+            "probability": 9.496510028839111e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00045680999755859375,
+            "probability": 9.496510028839111e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d",
+          "gradients": [
+            0.33893924951553345,
+            0.33893924951553345
+          ],
+          "current": {
+            "gap": 0.0009851455688476562,
+            "probability": 0.0001614391803741455,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0009851455688476562,
+            "probability": 0.0001614391803741455,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766",
+          "gradients": [
+            0.8869033455848694,
+            0.8869033455848694
+          ],
+          "current": {
+            "gap": 0.024463653564453125,
+            "probability": 7.481457942049019e-08,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.024463653564453125,
+            "probability": 7.481457942049019e-08,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9568932056427002,
+        0.9568932056427002
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18726
+      ],
+      "rows": [
+        {
+          "row": "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+          "gradients": [
+            0.13182899355888367,
+            0.13182899355888367
+          ],
+          "current": {
+            "gap": 0.0003275871276855469,
+            "probability": 6.283819675445557e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0003275871276855469,
+            "probability": 6.283819675445557e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        },
+        {
+          "row": "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d",
+          "gradients": [
+            0.3389397859573364,
+            0.3389397859573364
+          ],
+          "current": {
+            "gap": 0.00045871734619140625,
+            "probability": 7.516145706176758e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00045871734619140625,
+            "probability": 7.516145706176758e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9495073556900024,
+        0.9495073556900024
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18727,
+        18728,
+        18729,
+        18730
+      ],
+      "rows": [
+        {
+          "row": "3b0ab89722df01cf922814d653f284df7edaa7ca4a29d6e735e66e515b563ba0",
+          "gradients": [
+            0.16759730875492096,
+            0.16759730875492096
+          ],
+          "current": {
+            "gap": 0.002591848373413086,
+            "probability": 6.810948252677917e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.002591848373413086,
+            "probability": 6.810948252677917e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9453318119049072,
+        0.9453318119049072
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18733
+      ],
+      "rows": [
+        {
+          "row": "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4",
+          "gradients": [
+            0.06296907365322113,
+            0.06296907365322113
+          ],
+          "current": {
+            "gap": 0.0006103515625,
+            "probability": 2.1364539861679077e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0006103515625,
+            "probability": 2.1364539861679077e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0,
+            "probability": 0.0,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9480591416358948,
+        0.9480591416358948
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0
+    },
+    {
+      "polls": [
+        18734,
+        18735,
+        18736
+      ],
+      "rows": [
+        {
+          "row": "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af",
+          "gradients": [
+            -0.0,
+            0.013766143471002579
+          ],
+          "current": {
+            "gap": 1.2636184692382812e-05,
+            "probability": 3.241002559661865e-07,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0005645751953125,
+            "probability": 1.0520219802856445e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0005519390106201172,
+            "probability": 1.0196119546890259e-05,
+            "change": false
+          }
+        },
+        {
+          "row": "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4",
+          "gradients": [
+            0.06296920776367188,
+            0.06296920776367188
+          ],
+          "current": {
+            "gap": 0.0006108283996582031,
+            "probability": 2.1394342184066772e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0006127357482910156,
+            "probability": 2.162158489227295e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 1.9073486328125e-06,
+            "probability": 2.2724270820617676e-07,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9480591416358948,
+        0.9476494789123535
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 1.9550323486328125e-05
+    },
+    {
+      "polls": [
+        18737
+      ],
+      "rows": [
+        {
+          "row": "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff",
+          "gradients": [
+            0.186834916472435,
+            0.186834916472435
+          ],
+          "current": {
+            "gap": 0.0027151107788085938,
+            "probability": 2.76174396276474e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0027055740356445312,
+            "probability": 2.7410686016082764e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": -9.5367431640625e-06,
+            "probability": -2.0675361156463623e-07,
+            "change": false
+          }
+        },
+        {
+          "row": "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af",
+          "gradients": [
+            -0.0,
+            0.013768796809017658
+          ],
+          "current": {
+            "gap": -0.00011849403381347656,
+            "probability": -1.385807991027832e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0004420280456542969,
+            "probability": 9.000301361083984e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0005605220794677734,
+            "probability": 1.0386109352111816e-05,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9465263485908508,
+        0.9461161494255066
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 2.6226043701171875e-05
+    },
+    {
+      "polls": [
+        18738
+      ],
+      "rows": [
+        {
+          "row": "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375",
+          "gradients": [
+            0.07318562269210815,
+            0.08813761919736862
+          ],
+          "current": {
+            "gap": 0.0003312230110168457,
+            "probability": 5.283951759338379e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0004000663757324219,
+            "probability": 6.374716758728027e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 6.884336471557617e-05,
+            "probability": 1.0907649993896484e-05,
+            "change": false
+          }
+        },
+        {
+          "row": "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff",
+          "gradients": [
+            0.18683560192584991,
+            0.18683560192584991
+          ],
+          "current": {
+            "gap": 0.002712726593017578,
+            "probability": 2.7412548661231995e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.00270843505859375,
+            "probability": 2.734549343585968e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": -4.291534423828125e-06,
+            "probability": -6.705522537231445e-08,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9463745951652527,
+        0.9463441371917725
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 4.291534423828125e-06
+    },
+    {
+      "polls": [
+        18739,
+        18740
+      ],
+      "rows": [
+        {
+          "row": "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+          "gradients": [
+            -0.0,
+            0.24158382415771484
+          ],
+          "current": {
+            "gap": 0.0007581710815429688,
+            "probability": 4.6312808990478516e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.012090682983398438,
+            "probability": 0.0007496476173400879,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.011332511901855469,
+            "probability": 0.0007033348083496094,
+            "change": false
+          }
+        },
+        {
+          "row": "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+          "gradients": [
+            0.8391923904418945,
+            0.9969173073768616
+          ],
+          "current": {
+            "gap": 0.0244293212890625,
+            "probability": 1.4392484445124865e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.029161453247070312,
+            "probability": 1.7221609596163034e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0047321319580078125,
+            "probability": 2.82912515103817e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701",
+          "gradients": [
+            0.9476916790008545,
+            0.9476916790008545
+          ],
+          "current": {
+            "gap": 0.005429267883300781,
+            "probability": 5.991241778247058e-07,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005390167236328125,
+            "probability": 5.948168109171093e-07,
+            "change": false
+          },
+          "difference": {
+            "gap": -3.910064697265625e-05,
+            "probability": -4.307366907596588e-09,
+            "change": false
+          }
+        },
+        {
+          "row": "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375",
+          "gradients": [
+            0.07318568229675293,
+            0.088137686252594
+          ],
+          "current": {
+            "gap": -5.823373794555664e-05,
+            "probability": -6.094574928283691e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": -3.9458274841308594e-05,
+            "probability": -2.905726432800293e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 1.8775463104248047e-05,
+            "probability": 3.1888484954833984e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff",
+          "gradients": [
+            0.18683534860610962,
+            0.18683534860610962
+          ],
+          "current": {
+            "gap": 0.0025582313537597656,
+            "probability": 2.3579224944114685e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.0027632713317871094,
+            "probability": 2.4555251002311707e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.00020503997802734375,
+            "probability": 9.760260581970215e-07,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9517828822135925,
+        0.953423798084259
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0005648136138916016
+    },
+    {
+      "polls": [
+        18741
+      ],
+      "rows": [
+        {
+          "row": "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26",
+          "gradients": [
+            0.2382044792175293,
+            0.2382044792175293
+          ],
+          "current": {
+            "gap": 0.008955955505371094,
+            "probability": 8.76411831995938e-09,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.008226394653320312,
+            "probability": 7.990024641912896e-09,
+            "change": false
+          },
+          "difference": {
+            "gap": -0.0007295608520507812,
+            "probability": -7.740936780464835e-10,
+            "change": false
+          }
+        },
+        {
+          "row": "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+          "gradients": [
+            -0.0,
+            0.24158382415771484
+          ],
+          "current": {
+            "gap": 0.0002455711364746094,
+            "probability": 1.4856457710266113e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.011655092239379883,
+            "probability": 0.0007226690649986267,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.011409521102905273,
+            "probability": 0.0007078126072883606,
+            "change": false
+          }
+        },
+        {
+          "row": "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+          "gradients": [
+            0.8391923904418945,
+            0.9969173073768616
+          ],
+          "current": {
+            "gap": 0.023990631103515625,
+            "probability": 1.4130724593997002e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.028753280639648438,
+            "probability": 1.697678817436099e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0047626495361328125,
+            "probability": 2.846063580363989e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701",
+          "gradients": [
+            0.9476916790008545,
+            0.9476916790008545
+          ],
+          "current": {
+            "gap": 0.005566596984863281,
+            "probability": 6.142945494502783e-07,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005527496337890625,
+            "probability": 6.098343874327838e-07,
+            "change": false
+          },
+          "difference": {
+            "gap": -3.910064697265625e-05,
+            "probability": -4.46016201749444e-09,
+            "change": false
+          }
+        },
+        {
+          "row": "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375",
+          "gradients": [
+            0.07318568229675293,
+            0.088137686252594
+          ],
+          "current": {
+            "gap": -0.00030815601348876953,
+            "probability": -4.744529724121094e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": -0.000288546085357666,
+            "probability": -4.4092535972595215e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 1.9609928131103516e-05,
+            "probability": 3.3527612686157227e-06,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9454190135002136,
+        0.9469561576843262
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.0004717111587524414
+    },
+    {
+      "polls": [
+        18742
+      ],
+      "rows": [
+        {
+          "row": "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62",
+          "gradients": [
+            0.8669663071632385,
+            0.8669663071632385
+          ],
+          "current": {
+            "gap": 0.008601188659667969,
+            "probability": 0.0006330236792564392,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.008212089538574219,
+            "probability": 0.0006041005253791809,
+            "change": false
+          },
+          "difference": {
+            "gap": -0.00038909912109375,
+            "probability": -2.89231538772583e-05,
+            "change": false
+          }
+        },
+        {
+          "row": "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26",
+          "gradients": [
+            0.2382044792175293,
+            0.2382044792175293
+          ],
+          "current": {
+            "gap": 0.009487152099609375,
+            "probability": 9.1918082034681e-09,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.008769989013671875,
+            "probability": 8.429424269706942e-09,
+            "change": false
+          },
+          "difference": {
+            "gap": -0.0007171630859375,
+            "probability": -7.623839337611571e-10,
+            "change": false
+          }
+        },
+        {
+          "row": "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+          "gradients": [
+            -0.0,
+            0.24158382415771484
+          ],
+          "current": {
+            "gap": -0.0004062652587890625,
+            "probability": -2.68593430519104e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.01098012924194336,
+            "probability": 0.0006788969039916992,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.011386394500732422,
+            "probability": 0.0007057562470436096,
+            "change": false
+          }
+        },
+        {
+          "row": "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+          "gradients": [
+            0.8391923904418945,
+            0.9969173073768616
+          ],
+          "current": {
+            "gap": 0.022905349731445312,
+            "probability": 1.3484037481248379e-05,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.027669906616210938,
+            "probability": 1.6328180208802223e-05,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.004764556884765625,
+            "probability": 2.8441427275538445e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701",
+          "gradients": [
+            0.9476916790008545,
+            0.9476916790008545
+          ],
+          "current": {
+            "gap": 0.0055999755859375,
+            "probability": 6.180562195368111e-07,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005572319030761719,
+            "probability": 6.14840246271342e-07,
+            "change": false
+          },
+          "difference": {
+            "gap": -2.765655517578125e-05,
+            "probability": -3.2159732654690742e-09,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9460912942886353,
+        0.9474798440933228
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.00047028064727783203
+    },
+    {
+      "polls": [
+        18743
+      ],
+      "rows": [
+        {
+          "row": "105af0fdcc710aeb6f0190592761922ec8fd22205c6ecd6702f469088bb0a40a",
+          "gradients": [
+            0.0893729105591774,
+            0.20745687186717987
+          ],
+          "current": {
+            "gap": 0.00231170654296875,
+            "probability": 1.1355732567608356e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005550384521484375,
+            "probability": 2.776738256216049e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.003238677978515625,
+            "probability": 1.6411649994552135e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62",
+          "gradients": [
+            0.866965651512146,
+            0.866965651512146
+          ],
+          "current": {
+            "gap": 0.009566307067871094,
+            "probability": 0.000703372061252594,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.009396553039550781,
+            "probability": 0.0006906762719154358,
+            "change": false
+          },
+          "difference": {
+            "gap": -0.0001697540283203125,
+            "probability": -1.2695789337158203e-05,
+            "change": false
+          }
+        },
+        {
+          "row": "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26",
+          "gradients": [
+            0.2382047474384308,
+            0.2382047474384308
+          ],
+          "current": {
+            "gap": 0.011568069458007812,
+            "probability": 1.134458216256462e-08,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.012085914611816406,
+            "probability": 1.189187059935648e-08,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0005178451538085938,
+            "probability": 5.472884367918596e-10,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9416651129722595,
+        0.9425825476646423
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.00019803643226623535
+    },
+    {
+      "polls": [
+        18744
+      ],
+      "rows": [
+        {
+          "row": "9bcfece7e5f965a40ecbf0d01fce9bf1fcf774382e12232c5690a079e002369d",
+          "gradients": [
+            0.44861286878585815,
+            0.6372034549713135
+          ],
+          "current": {
+            "gap": 0.007584095001220703,
+            "probability": 0.0007964372634887695,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.01023244857788086,
+            "probability": 0.0010706782341003418,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0026483535766601562,
+            "probability": 0.00027424097061157227,
+            "change": false
+          }
+        },
+        {
+          "row": "105af0fdcc710aeb6f0190592761922ec8fd22205c6ecd6702f469088bb0a40a",
+          "gradients": [
+            0.08937312662601471,
+            0.20745691657066345
+          ],
+          "current": {
+            "gap": 0.002178192138671875,
+            "probability": 1.0601361282169819e-06,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.005345344543457031,
+            "probability": 2.661545295268297e-06,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.0031671524047851562,
+            "probability": 1.6014091670513153e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62",
+          "gradients": [
+            0.8669659495353699,
+            0.8669659495353699
+          ],
+          "current": {
+            "gap": 0.00986480712890625,
+            "probability": 0.0007254555821418762,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.009833335876464844,
+            "probability": 0.0007229819893836975,
+            "change": false
+          },
+          "difference": {
+            "gap": -3.147125244140625e-05,
+            "probability": -2.473592758178711e-06,
+            "change": false
+          }
+        },
+        {
+          "row": "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26",
+          "gradients": [
+            0.2382044792175293,
+            0.2382044792175293
+          ],
+          "current": {
+            "gap": 0.012537002563476562,
+            "probability": 1.2327177500992548e-08,
+            "change": false
+          },
+          "parity": {
+            "gap": 0.013471603393554688,
+            "probability": 1.3297153600433376e-08,
+            "change": false
+          },
+          "difference": {
+            "gap": 0.000934600830078125,
+            "probability": 9.69976099440828e-10,
+            "change": false
+          }
+        }
+      ],
+      "preclip": [
+        0.9448628425598145,
+        0.9473050236701965
+      ],
+      "other_top_changes": 0,
+      "other_abs_gap": 0.00016796588897705078
+    }
+  ]
+}

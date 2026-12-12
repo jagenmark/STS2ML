@@ -1,0 +1,161 @@
+{
+  "settings": {
+    "runtime": "0c467dd7eeb5a62205915e665a16a55207c40bb060164a4c547e89010c9ea861",
+    "actor": "ae6b742827d3c88fc75ec907b913b99df429b5573e5e0986805ad554dff491f8",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "b5778a71b8a2020b7fd2d1090fc24cef3e981f15747e30585c5f11dd98c033ca",
+      "expert_outcomes.py": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+      "pimc_budget_probe.py": "7a89a23e940c6cb42bb1bf6eea997338de369c75e1e28bc60b91bf233220f83d",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "source_study": "c81c2df4f92b4341a4237467b7686758a748b5405ea37f79babfd7f046fabca5",
+    "original": "70d1139de23c77e0d3a5b84ca75993020d8a6701e0dd96cfe823937a8c53c7c5",
+    "checkpoint": "70586bb3f17e30dbae3fb40609d551882cb0c9d5bc15849667438d7c2cd44d7c",
+    "code": "b390a2bca226aad3b602df7c2594820e0c2bf3fb2b68d00b8b491bad61413633",
+    "index": 0,
+    "arm": "standard",
+    "salt": "S13-feedback-horizon-1",
+    "turns": [
+      2,
+      4
+    ],
+    "worlds": 256,
+    "top": 0,
+    "winner": 2,
+    "student": 0,
+    "actions": {
+      "2": [
+        "play_card",
+        {
+          "card_index": 2,
+          "target_index": 0
+        }
+      ],
+      "0": [
+        "play_card",
+        {
+          "card_index": 0,
+          "target_index": 0
+        }
+      ]
+    }
+  },
+  "totals": {
+    "2": {
+      "alive": 167,
+      "hp": 2862,
+      "used": 496,
+      "decisions": 20954
+    },
+    "0": {
+      "alive": 169,
+      "hp": 2663,
+      "used": 495,
+      "decisions": 21291
+    }
+  },
+  "winner_vs": {
+    "0": {
+      "score": {
+        "2": {
+          "mean": 0.011639688746072352,
+          "median": 0.009469032287597656,
+          "bootstrap95": [
+            0.005395660814247094,
+            0.017780155088985315
+          ],
+          "positive": 158,
+          "negative": 98
+        },
+        "4": {
+          "mean": 0.03980145766399801,
+          "median": 0.0394538938999176,
+          "bootstrap95": [
+            0.025516609178157523,
+            0.05456724244577344
+          ],
+          "positive": 163,
+          "negative": 93
+        }
+      },
+      "survival": {
+        "mean": -0.0078125,
+        "median": 0.0,
+        "bootstrap95": [
+          -0.0625,
+          0.05078125
+        ],
+        "positive": 27,
+        "negative": 29
+      },
+      "hp": {
+        "mean": 0.77734375,
+        "median": 0.0,
+        "bootstrap95": [
+          -0.421875,
+          1.984375
+        ],
+        "positive": 97,
+        "negative": 92
+      },
+      "potions": {
+        "mean": 0.00390625,
+        "median": 0.0,
+        "bootstrap95": [
+          -0.02734375,
+          0.0390625
+        ],
+        "positive": 10,
+        "negative": 9
+      }
+    }
+  }
+}

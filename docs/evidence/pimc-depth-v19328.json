@@ -1,0 +1,4420 @@
+{
+  "manifest": "6984616701c4bc20b2d34c48fa89cd22fe405d876f2f7776a20ff0561f01a78a",
+  "checkpoint": "edaca14e4513e6d9979397da2eb3e3b0c2cc0c1bc3f315dcb4e559db594a65eb",
+  "runtime": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+  "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+  "schedules": {
+    "standard": [
+      [
+        4,
+        2
+      ]
+    ],
+    "six": [
+      [
+        6,
+        1
+      ]
+    ],
+    "deep": [
+      [
+        6,
+        1
+      ]
+    ],
+    "both": [
+      [
+        6,
+        1
+      ]
+    ]
+  },
+  "confirm": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "holdout": "S13-feedback-budget-outcome-1",
+  "deep_turns": 4,
+  "search_code": {
+    "expert_search.py": "23f091b1efc912232a04a2222dbaac0f80f2fe4fb88a54ca23b59cf516c18e62",
+    "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+    "pimc_v2.py": "799cbf549fd377bbdb5d729933406e4390093662cff556847da50a153d8847fc",
+    "expert_outcomes.py": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+    "expert_budget.py": "dda05db03c07692965f97763a6819e87666101b79d1e5131ac104448880f21df",
+    "pimc_budget_probe.py": "dfe45249eb94c528cf55b1e0d6da35136584c9bf1d379510fc340ecfba819fa9"
+  },
+  "attempted": 97,
+  "ineligible": 21,
+  "retries": 0,
+  "failures": [],
+  "censored": [],
+  "eligible": 76,
+  "games": 45,
+  "worlds": 16,
+  "rooms": {
+    "Monster": 63,
+    "Boss": 11,
+    "Elite": 2
+  },
+  "final_boss": 1,
+  "studies": {
+    "standard": {
+      "jobs": 730,
+      "steps": 6249,
+      "relative_steps": 1.0,
+      "decisions": {
+        "insufficient_gain": 36,
+        "baseline_best": 21,
+        "confirmed": 13,
+        "reversed": 2,
+        "weak": 4
+      },
+      "same_confirmed": 13,
+      "vs_policy": {
+        "changed": 13,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 0,
+          "lost": 2,
+          "hp": 96,
+          "potions": 17
+        },
+        "survival": {
+          "mean": -0.001644736842105263,
+          "bootstrap95": [
+            -0.005136986301369863,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.07894736842105263,
+          "bootstrap95": [
+            -0.24648244194899124,
+            0.4090267873061145
+          ]
+        },
+        "potions": {
+          "mean": 0.013980263157894737,
+          "bootstrap95": [
+            -0.025528169014084508,
+            0.05519480519480519
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 0,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "vs_six": {
+        "changed": 6,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 0,
+          "lost": 2,
+          "hp": -214,
+          "potions": -22
+        },
+        "survival": {
+          "mean": -0.001644736842105263,
+          "bootstrap95": [
+            -0.004111842105263158,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": -0.17598684210526316,
+          "bootstrap95": [
+            -0.4626816063596491,
+            0.05592105263157895
+          ]
+        },
+        "potions": {
+          "mean": -0.018092105263157895,
+          "bootstrap95": [
+            -0.06095679012345679,
+            0.0203125
+          ]
+        }
+      }
+    },
+    "six": {
+      "jobs": 663,
+      "steps": 5895,
+      "relative_steps": 0.9433509361497839,
+      "decisions": {
+        "weak": 9,
+        "baseline_best": 12,
+        "reversed": 6,
+        "confirmed": 17,
+        "insufficient_gain": 32
+      },
+      "same_confirmed": 12,
+      "vs_policy": {
+        "changed": 17,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 2,
+          "lost": 2,
+          "hp": 310,
+          "potions": 39
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            -0.004222972972972973,
+            0.003424657534246575
+          ]
+        },
+        "hp": {
+          "mean": 0.25493421052631576,
+          "bootstrap95": [
+            -0.1708538732394366,
+            0.7352021744702661
+          ]
+        },
+        "potions": {
+          "mean": 0.032072368421052634,
+          "bootstrap95": [
+            -0.022804054054054054,
+            0.08767671130952354
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 6,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 2,
+          "lost": 0,
+          "hp": 214,
+          "potions": 22
+        },
+        "survival": {
+          "mean": 0.001644736842105263,
+          "bootstrap95": [
+            0.0,
+            0.004111842105263158
+          ]
+        },
+        "hp": {
+          "mean": 0.17598684210526316,
+          "bootstrap95": [
+            -0.05592105263157895,
+            0.46268160635964845
+          ]
+        },
+        "potions": {
+          "mean": 0.018092105263157895,
+          "bootstrap95": [
+            -0.0203125,
+            0.06095679012345679
+          ]
+        }
+      },
+      "vs_six": {
+        "changed": 0,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "deep": {
+      "jobs": 663,
+      "steps": 7528,
+      "relative_steps": 1.2046727476396224,
+      "decisions": {
+        "weak": 11,
+        "baseline_best": 12,
+        "reversed": 9,
+        "confirmed": 12,
+        "insufficient_gain": 32
+      },
+      "same_confirmed": 8,
+      "vs_policy": {
+        "changed": 12,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 2,
+          "lost": 0,
+          "hp": 316,
+          "potions": -7
+        },
+        "survival": {
+          "mean": 0.001644736842105263,
+          "bootstrap95": [
+            0.0,
+            0.004111842105263158
+          ]
+        },
+        "hp": {
+          "mean": 0.2598684210526316,
+          "bootstrap95": [
+            -0.052481192129629615,
+            0.6712669853294853
+          ]
+        },
+        "potions": {
+          "mean": -0.005756578947368421,
+          "bootstrap95": [
+            -0.044642857142857144,
+            0.029272151898734177
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 9,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 4,
+          "lost": 0,
+          "hp": 220,
+          "potions": -24
+        },
+        "survival": {
+          "mean": 0.003289473684210526,
+          "bootstrap95": [
+            0.0,
+            0.007601351351351352
+          ]
+        },
+        "hp": {
+          "mean": 0.18092105263157895,
+          "bootstrap95": [
+            -0.06587837837837837,
+            0.4854470326595388
+          ]
+        },
+        "potions": {
+          "mean": -0.019736842105263157,
+          "bootstrap95": [
+            -0.05723226811355008,
+            0.008223684210526315
+          ]
+        }
+      },
+      "vs_six": {
+        "changed": 7,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 2,
+          "lost": 0,
+          "hp": 6,
+          "potions": -46
+        },
+        "survival": {
+          "mean": 0.001644736842105263,
+          "bootstrap95": [
+            0.0,
+            0.005136986301369863
+          ]
+        },
+        "hp": {
+          "mean": 0.004934210526315789,
+          "bootstrap95": [
+            -0.25625400641025636,
+            0.28205128205128205
+          ]
+        },
+        "potions": {
+          "mean": -0.03782894736842105,
+          "bootstrap95": [
+            -0.08283132530120482,
+            0.0
+          ]
+        }
+      }
+    },
+    "both": {
+      "jobs": 799,
+      "steps": 7780,
+      "relative_steps": 1.2449991998719796,
+      "decisions": {
+        "weak": 12,
+        "baseline_best": 12,
+        "reversed": 9,
+        "confirmed": 11,
+        "insufficient_gain": 32
+      },
+      "same_confirmed": 8,
+      "vs_policy": {
+        "changed": 11,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 2,
+          "lost": 0,
+          "hp": 322,
+          "potions": -7
+        },
+        "survival": {
+          "mean": 0.001644736842105263,
+          "bootstrap95": [
+            0.0,
+            0.004111842105263158
+          ]
+        },
+        "hp": {
+          "mean": 0.26480263157894735,
+          "bootstrap95": [
+            -0.04588726742412689,
+            0.6746375884214442
+          ]
+        },
+        "potions": {
+          "mean": -0.005756578947368421,
+          "bootstrap95": [
+            -0.044642857142857144,
+            0.029272151898734177
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 8,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 4,
+          "lost": 0,
+          "hp": 226,
+          "potions": -24
+        },
+        "survival": {
+          "mean": 0.003289473684210526,
+          "bootstrap95": [
+            0.0,
+            0.007601351351351352
+          ]
+        },
+        "hp": {
+          "mean": 0.18585526315789475,
+          "bootstrap95": [
+            -0.06164468051550108,
+            0.4894514339826837
+          ]
+        },
+        "potions": {
+          "mean": -0.019736842105263157,
+          "bootstrap95": [
+            -0.05723226811355008,
+            0.008223684210526315
+          ]
+        }
+      },
+      "vs_six": {
+        "changed": 6,
+        "owners": 45,
+        "roots": 76,
+        "totals": {
+          "saved": 2,
+          "lost": 0,
+          "hp": 12,
+          "potions": -46
+        },
+        "survival": {
+          "mean": 0.001644736842105263,
+          "bootstrap95": [
+            0.0,
+            0.005136986301369863
+          ]
+        },
+        "hp": {
+          "mean": 0.009868421052631578,
+          "bootstrap95": [
+            -0.2525355433558558,
+            0.286529491341991
+          ]
+        },
+        "potions": {
+          "mean": -0.03782894736842105,
+          "bootstrap95": [
+            -0.08283132530120482,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "plan_columns": [
+    "action",
+    "jobs",
+    "steps",
+    "saved",
+    "lost",
+    "hp",
+    "potions"
+  ],
+  "roots": [
+    {
+      "index": 1,
+      "owner": 0,
+      "room": "Monster",
+      "stage": "other",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          8,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          8,
+          14,
+          124,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          8,
+          14,
+          189,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          8,
+          14,
+          124,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 5,
+        "screen": 0.01491093635559082,
+        "short": 0.0002542789374147033,
+        "deep": -0.004201300554309397
+      }
+    },
+    {
+      "index": 2,
+      "owner": 1,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          6,
+          33,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          3,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          3,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          3,
+          19,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "owner": 2,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          14,
+          132,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          14,
+          166,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          14,
+          132,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 1,
+        "screen": 0.33684778213500977,
+        "short": -0.0476409530389158,
+        "deep": -0.03213239635026006
+      }
+    },
+    {
+      "index": 4,
+      "owner": 3,
+      "room": "Boss",
+      "stage": "other",
+      "top": 12,
+      "censored": false,
+      "plans": {
+        "standard": [
+          12,
+          8,
+          165,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          12,
+          6,
+          135,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          12,
+          6,
+          135,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          12,
+          6,
+          135,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "owner": 4,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          124,
+          0,
+          0,
+          -25,
+          0
+        ],
+        "six": [
+          2,
+          14,
+          106,
+          0,
+          0,
+          -25,
+          0
+        ],
+        "deep": [
+          2,
+          14,
+          184,
+          0,
+          0,
+          -25,
+          0
+        ],
+        "both": [
+          2,
+          22,
+          248,
+          0,
+          0,
+          -25,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 2,
+        "screen": 0.029908180236816406,
+        "short": 0.02946686625556363,
+        "deep": 0.04572910080069266
+      }
+    },
+    {
+      "index": 8,
+      "owner": 5,
+      "room": "Boss",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          74,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          56,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 11,
+      "owner": 6,
+      "room": "Boss",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          65,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          6,
+          46,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          3,
+          6,
+          46,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          3,
+          6,
+          46,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "owner": 7,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          87,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          14,
+          173,
+          1,
+          0,
+          98,
+          -13
+        ],
+        "deep": [
+          3,
+          14,
+          235,
+          1,
+          0,
+          98,
+          -13
+        ],
+        "both": [
+          3,
+          22,
+          332,
+          1,
+          0,
+          98,
+          -13
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.11379432678222656,
+        "short": 0.050786817853522376,
+        "deep": 0.018715768969396578
+      }
+    },
+    {
+      "index": 14,
+      "owner": 8,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          28,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          14,
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          3,
+          14,
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          3,
+          22,
+          78,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.01222085952758789,
+        "short": 0.013129695558183822,
+        "deep": 0.013129695558183822
+      }
+    },
+    {
+      "index": 16,
+      "owner": 9,
+      "room": "Monster",
+      "stage": "other",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          21,
+          16,
+          195,
+          0,
+          0,
+          -20,
+          0
+        ],
+        "six": [
+          21,
+          14,
+          173,
+          0,
+          0,
+          -20,
+          0
+        ],
+        "deep": [
+          8,
+          14,
+          233,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          8,
+          22,
+          331,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 21,
+        "screen": 0.024699091911315918,
+        "short": 0.020453101600036376,
+        "deep": -0.04052074441079932
+      }
+    },
+    {
+      "index": 17,
+      "owner": 10,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          49,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          4,
+          21,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          3,
+          4,
+          21,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          3,
+          4,
+          21,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 18,
+      "owner": 10,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          82,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          59,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          59,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          59,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 19,
+      "owner": 11,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          16,
+          189,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          14,
+          153,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          14,
+          239,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          14,
+          153,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 10,
+        "screen": 0.07307764887809753,
+        "short": -0.0047624953367923755,
+        "deep": -0.05817048206985232
+      }
+    },
+    {
+      "index": 20,
+      "owner": 12,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          16,
+          108,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          4,
+          14,
+          90,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          4,
+          14,
+          90,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          4,
+          22,
+          146,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 4,
+        "screen": 0.009681344032287598,
+        "short": 0.009533900320866644,
+        "deep": 0.009533900320866644
+      }
+    },
+    {
+      "index": 21,
+      "owner": 13,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          4,
+          20,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          2,
+          11,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          2,
+          11,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          2,
+          11,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 23,
+      "owner": 14,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          117,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          13,
+          97,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          13,
+          114,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          13,
+          97,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 2,
+        "screen": 0.14638257026672363,
+        "short": -0.011197208084039473,
+        "deep": -0.08811097055844928
+      }
+    },
+    {
+      "index": 24,
+      "owner": 15,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          124,
+          0,
+          0,
+          119,
+          0
+        ],
+        "six": [
+          1,
+          14,
+          114,
+          0,
+          0,
+          119,
+          0
+        ],
+        "deep": [
+          1,
+          14,
+          172,
+          0,
+          0,
+          119,
+          0
+        ],
+        "both": [
+          1,
+          22,
+          234,
+          0,
+          0,
+          119,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 1,
+        "screen": 0.05762350559234619,
+        "short": 0.012487364434925718,
+        "deep": 0.012717842704878524
+      }
+    },
+    {
+      "index": 25,
+      "owner": 16,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          6,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          6,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          6,
+          44,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 27,
+      "owner": 17,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          29,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          5,
+          21,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          5,
+          21,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          5,
+          21,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 28,
+      "owner": 7,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          16,
+          141,
+          0,
+          0,
+          86,
+          3
+        ],
+        "six": [
+          4,
+          14,
+          119,
+          0,
+          0,
+          86,
+          3
+        ],
+        "deep": [
+          4,
+          14,
+          182,
+          0,
+          0,
+          86,
+          3
+        ],
+        "both": [
+          4,
+          22,
+          251,
+          0,
+          0,
+          86,
+          3
+        ]
+      },
+      "verification": {
+        "candidate": 4,
+        "screen": 0.02962595224380493,
+        "short": 0.05876812409493947,
+        "deep": 0.07563465030532837
+      }
+    },
+    {
+      "index": 29,
+      "owner": 18,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          88,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 30,
+      "owner": 19,
+      "room": "Boss",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          6,
+          34,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          3,
+          17,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          3,
+          17,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          3,
+          17,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 31,
+      "owner": 4,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          14,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          4,
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          3,
+          4,
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          3,
+          4,
+          7,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 32,
+      "owner": 20,
+      "room": "Elite",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          16,
+          26,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          12,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          12,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          20,
+          31,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 0,
+        "screen": 0.006714344024658203,
+        "short": 0.009181682469238405,
+        "deep": 0.009181682469238405
+      }
+    },
+    {
+      "index": 35,
+      "owner": 8,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          6,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          6,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          6,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 36,
+      "owner": 21,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          88,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          14,
+          157,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          14,
+          219,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          14,
+          157,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 6,
+        "screen": 0.05187535285949707,
+        "short": 0.004220861477763243,
+        "deep": 0.0001336852083365439
+      }
+    },
+    {
+      "index": 38,
+      "owner": 14,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          14,
+          134,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          6,
+          14,
+          209,
+          0,
+          0,
+          -6,
+          0
+        ],
+        "both": [
+          1,
+          14,
+          134,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 6,
+        "screen": 0.02027440071105957,
+        "short": -0.011528966272547334,
+        "deep": 0.047907012890174544
+      }
+    },
+    {
+      "index": 39,
+      "owner": 22,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          124,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          4,
+          6,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          4,
+          6,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          4,
+          6,
+          96,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 40,
+      "owner": 12,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          81,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          14,
+          149,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          14,
+          220,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          14,
+          149,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 8,
+        "screen": 0.01862233877182007,
+        "short": -0.034835932153295814,
+        "deep": -0.06122083942068522
+      }
+    },
+    {
+      "index": 41,
+      "owner": 23,
+      "room": "Boss",
+      "stage": "act3_boss1",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          124,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          12,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          12,
+          169,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          12,
+          96,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 0,
+        "screen": 0.07683584094047546,
+        "short": -0.007102547287598647,
+        "deep": -0.04185642539598239
+      }
+    },
+    {
+      "index": 42,
+      "owner": 24,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          164,
+          0,
+          0,
+          -28,
+          -15
+        ],
+        "six": [
+          2,
+          14,
+          140,
+          0,
+          0,
+          -28,
+          -15
+        ],
+        "deep": [
+          2,
+          14,
+          202,
+          0,
+          0,
+          -28,
+          -15
+        ],
+        "both": [
+          2,
+          22,
+          286,
+          0,
+          0,
+          -28,
+          -15
+        ]
+      },
+      "verification": {
+        "candidate": 2,
+        "screen": 0.02003955841064453,
+        "short": 0.027132002536696204,
+        "deep": 0.03203001329768959
+      }
+    },
+    {
+      "index": 43,
+      "owner": 25,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          6,
+          14,
+          127,
+          0,
+          0,
+          -11,
+          16
+        ],
+        "deep": [
+          1,
+          14,
+          194,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          22,
+          270,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 6,
+        "screen": 0.05530965328216553,
+        "short": 0.03477320123472768,
+        "deep": -0.014162962725892965
+      }
+    },
+    {
+      "index": 44,
+      "owner": 22,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          3,
+          34,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          3,
+          34,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          3,
+          34,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 45,
+      "owner": 26,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          6,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          6,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          6,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 46,
+      "owner": 1,
+      "room": "Monster",
+      "stage": "other",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          8,
+          16,
+          152,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          8,
+          14,
+          138,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          8,
+          14,
+          204,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          8,
+          14,
+          138,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.05370688438415527,
+        "short": -0.07649105457542855,
+        "deep": -0.2315969004939349
+      }
+    },
+    {
+      "index": 47,
+      "owner": 27,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          14,
+          131,
+          0,
+          0,
+          107,
+          14
+        ],
+        "deep": [
+          2,
+          14,
+          207,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          22,
+          280,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.06924080848693848,
+        "short": 0.04609988472692117,
+        "deep": -0.14672530238065326
+      }
+    },
+    {
+      "index": 48,
+      "owner": 28,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          6,
+          28,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          3,
+          6,
+          28,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          3,
+          6,
+          28,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 49,
+      "owner": 29,
+      "room": "Boss",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          88,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          6,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          6,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          6,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 51,
+      "owner": 30,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          7,
+          14,
+          128,
+          1,
+          0,
+          66,
+          5
+        ],
+        "deep": [
+          7,
+          14,
+          220,
+          1,
+          0,
+          66,
+          5
+        ],
+        "both": [
+          7,
+          22,
+          288,
+          1,
+          0,
+          66,
+          5
+        ]
+      },
+      "verification": {
+        "candidate": 7,
+        "screen": 0.11718004941940308,
+        "short": 0.08333456098310545,
+        "deep": 0.06216144540615668
+      }
+    },
+    {
+      "index": 52,
+      "owner": 9,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          58,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          6,
+          41,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          6,
+          41,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          6,
+          41,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 54,
+      "owner": 31,
+      "room": "Elite",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          44,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 55,
+      "owner": 25,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          49,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          49,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          49,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 57,
+      "owner": 32,
+      "room": "Monster",
+      "stage": "other",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          8,
+          8,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          8,
+          6,
+          67,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          8,
+          6,
+          67,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          8,
+          6,
+          67,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 58,
+      "owner": 5,
+      "room": "Boss",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          56,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 59,
+      "owner": 17,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          6,
+          54,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          6,
+          54,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          6,
+          54,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 60,
+      "owner": 33,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          12,
+          74,
+          0,
+          0,
+          0,
+          16
+        ],
+        "six": [
+          0,
+          10,
+          61,
+          0,
+          0,
+          0,
+          16
+        ],
+        "deep": [
+          1,
+          10,
+          87,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          18,
+          137,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 0,
+        "screen": 0.03923356533050537,
+        "short": 0.034630121374041915,
+        "deep": -0.12628614053240916
+      }
+    },
+    {
+      "index": 61,
+      "owner": 34,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          108,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          3,
+          6,
+          78,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          3,
+          6,
+          78,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          3,
+          6,
+          78,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 64,
+      "owner": 35,
+      "room": "Boss",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          6,
+          67,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          6,
+          67,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          6,
+          67,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 67,
+      "owner": 0,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          13,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          13,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          13,
+          36,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.018309831619262695,
+        "short": -0.007615822697214933,
+        "deep": -0.007615822697214933
+      }
+    },
+    {
+      "index": 68,
+      "owner": 15,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          67,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          52,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 69,
+      "owner": 29,
+      "room": "Boss",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          14,
+          82,
+          0,
+          2,
+          -117,
+          0
+        ],
+        "six": [
+          2,
+          11,
+          62,
+          0,
+          2,
+          -117,
+          0
+        ],
+        "deep": [
+          0,
+          11,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          19,
+          113,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 2,
+        "screen": 0.03872191905975342,
+        "short": 0.009373245570063658,
+        "deep": -0.0028832787100910445
+      }
+    },
+    {
+      "index": 71,
+      "owner": 28,
+      "room": "Monster",
+      "stage": "other",
+      "top": 11,
+      "censored": false,
+      "plans": {
+        "standard": [
+          11,
+          8,
+          88,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          11,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          11,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          11,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 72,
+      "owner": 36,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          14,
+          123,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          14,
+          192,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          14,
+          123,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 5,
+        "screen": 0.04054681584239006,
+        "short": -0.03842979338174786,
+        "deep": -0.009809746510272955
+      }
+    },
+    {
+      "index": 73,
+      "owner": 26,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          6,
+          18,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          3,
+          9,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          3,
+          9,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          3,
+          9,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 74,
+      "owner": 30,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          4,
+          24,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          2,
+          13,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          2,
+          13,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          2,
+          13,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 75,
+      "owner": 37,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 76,
+      "owner": 38,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          94,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 77,
+      "owner": 21,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          6,
+          39,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          6,
+          39,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          6,
+          39,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 78,
+      "owner": 39,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          151,
+          0,
+          0,
+          29,
+          0
+        ],
+        "six": [
+          3,
+          14,
+          135,
+          0,
+          0,
+          29,
+          0
+        ],
+        "deep": [
+          0,
+          14,
+          229,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          22,
+          297,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.02879345417022705,
+        "short": 0.016144878267753113,
+        "deep": 0.001647371718860648
+      }
+    },
+    {
+      "index": 79,
+      "owner": 32,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          91,
+          0,
+          0,
+          32,
+          0
+        ],
+        "six": [
+          1,
+          12,
+          69,
+          0,
+          0,
+          32,
+          0
+        ],
+        "deep": [
+          1,
+          12,
+          69,
+          0,
+          0,
+          32,
+          0
+        ],
+        "both": [
+          1,
+          20,
+          114,
+          0,
+          0,
+          32,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 1,
+        "screen": 0.015586376190185547,
+        "short": 0.04122928537320323,
+        "deep": 0.04122928537320323
+      }
+    },
+    {
+      "index": 80,
+      "owner": 27,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          88,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 81,
+      "owner": 34,
+      "room": "Monster",
+      "stage": "other",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          8,
+          8,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          8,
+          6,
+          58,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          8,
+          6,
+          58,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          8,
+          6,
+          58,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 82,
+      "owner": 40,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          5,
+          31,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          5,
+          31,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          5,
+          31,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 83,
+      "owner": 41,
+      "room": "Boss",
+      "stage": "act3_boss2",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          14,
+          73,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          14,
+          73,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          14,
+          73,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          14,
+          73,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 0,
+        "screen": 0.008828282356262207,
+        "short": 0.0025853647804288836,
+        "deep": 0.0025853647804288836
+      }
+    },
+    {
+      "index": 84,
+      "owner": 40,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          6,
+          54,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          6,
+          54,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          6,
+          54,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 85,
+      "owner": 39,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          87,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          1,
+          6,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          1,
+          6,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          1,
+          6,
+          64,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 86,
+      "owner": 2,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          5,
+          8,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          5,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          5,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          5,
+          6,
+          66,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 87,
+      "owner": 16,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          0,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          0,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          0,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 88,
+      "owner": 33,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          91,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          6,
+          14,
+          182,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          6,
+          14,
+          261,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          6,
+          14,
+          182,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 5,
+        "screen": 0.007859945297241211,
+        "short": -0.11259035103268547,
+        "deep": -0.03289071313168565
+      }
+    },
+    {
+      "index": 89,
+      "owner": 42,
+      "room": "Boss",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          6,
+          72,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 90,
+      "owner": 43,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          220,
+          0,
+          0,
+          46,
+          0
+        ],
+        "six": [
+          6,
+          14,
+          192,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          6,
+          14,
+          234,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          6,
+          14,
+          192,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 5,
+        "screen": 0.116607666015625,
+        "short": -0.004146022272584524,
+        "deep": -0.016232481063944225
+      }
+    },
+    {
+      "index": 91,
+      "owner": 38,
+      "room": "Monster",
+      "stage": "other",
+      "top": 11,
+      "censored": false,
+      "plans": {
+        "standard": [
+          11,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          11,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          11,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          11,
+          6,
+          55,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 92,
+      "owner": 18,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          58,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          13,
+          101,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          13,
+          173,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          13,
+          101,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "verification": {
+        "candidate": 3,
+        "screen": 0.013676047325134277,
+        "short": -0.028389255288393263,
+        "deep": -0.024266769800711005
+      }
+    },
+    {
+      "index": 94,
+      "owner": 44,
+      "room": "Monster",
+      "stage": "other",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          8,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          8,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          8,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          8,
+          6,
+          60,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 95,
+      "owner": 43,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          6,
+          51,
+          0,
+          0,
+          0,
+          0
+        ],
+        "six": [
+          2,
+          3,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "deep": [
+          2,
+          3,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "both": [
+          2,
+          3,
+          30,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 96,
+      "owner": 36,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          12,
+          100,
+          0,
+          0,
+          -26,
+          13
+        ],
+        "six": [
+          0,
+          10,
+          81,
+          0,
+          0,
+          -26,
+          13
+        ],
+        "deep": [
+          0,
+          10,
+          159,
+          0,
+          0,
+          -26,
+          13
+        ],
+        "both": [
+          0,
+          18,
+          227,
+          0,
+          0,
+          -26,
+          13
+        ]
+      },
+      "verification": {
+        "candidate": 0,
+        "screen": 0.008879773318767548,
+        "short": 0.009440760799520593,
+        "deep": 0.014108321035541839
+      }
+    }
+  ],
+  "first_pass": {
+    "reference": "6ffc21aceff9dec6a4ee66dab76242786c8b97ceea7c520d66e7cf355a29e8c0",
+    "runtime": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+    "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+    "changed_after_confirmation": {
+      "six": [
+        19
+      ],
+      "standard": []
+    },
+    "schedules": [
+      "six",
+      "standard"
+    ],
+    "roots": 97,
+    "eligible": 76,
+    "decisions": 152,
+    "fight_outcomes": 592
+  },
+  "cadence": [
+    {
+      "cadence": "dfc68ceb9247940a54ce6e5594f766c419e4046ebcb8961329478499a8d09052",
+      "proposal": "4x2",
+      "matching_confirmation": true,
+      "checked": 10,
+      "confirmed_in_study": 10,
+      "pairs": [
+        {
+          "index": 6,
+          "baseline": 1,
+          "winner": 2,
+          "screen": 0.035166144371032715,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 16,
+          "baseline": 8,
+          "winner": 21,
+          "screen": 0.027183353900909424,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 20,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.008789360523223877,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 24,
+          "baseline": 5,
+          "winner": 1,
+          "screen": 0.032659292221069336,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 28,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.021355196833610535,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 32,
+          "baseline": 3,
+          "winner": 0,
+          "screen": 0.008171260356903076,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 42,
+          "baseline": 5,
+          "winner": 2,
+          "screen": 0.01953577995300293,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 78,
+          "baseline": 0,
+          "winner": 3,
+          "screen": 0.015644431114196777,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 90,
+          "baseline": 6,
+          "winner": 3,
+          "screen": 0.09617474675178528,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 96,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.012043002992868423,
+          "confirmed_in_study": true
+        }
+      ]
+    },
+    {
+      "cadence": "9ca91950a235720d67597ba101d5b360c2b994244613a84d15133984d735a1b1",
+      "proposal": "6x1",
+      "matching_confirmation": true,
+      "checked": 16,
+      "confirmed_in_study": 16,
+      "pairs": [
+        {
+          "index": 6,
+          "baseline": 1,
+          "winner": 2,
+          "screen": 0.029908180236816406,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 12,
+          "baseline": 1,
+          "winner": 3,
+          "screen": 0.11379432678222656,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 14,
+          "baseline": 0,
+          "winner": 3,
+          "screen": 0.01222085952758789,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 16,
+          "baseline": 8,
+          "winner": 21,
+          "screen": 0.024699091911315918,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 20,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.009681344032287598,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 24,
+          "baseline": 5,
+          "winner": 1,
+          "screen": 0.05762350559234619,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 28,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.02962595224380493,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 32,
+          "baseline": 3,
+          "winner": 0,
+          "screen": 0.006714344024658203,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 42,
+          "baseline": 5,
+          "winner": 2,
+          "screen": 0.02003955841064453,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 43,
+          "baseline": 1,
+          "winner": 6,
+          "screen": 0.05530965328216553,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 47,
+          "baseline": 2,
+          "winner": 3,
+          "screen": 0.06924080848693848,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 51,
+          "baseline": 4,
+          "winner": 7,
+          "screen": 0.11718004941940308,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 60,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.03923356533050537,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 78,
+          "baseline": 0,
+          "winner": 3,
+          "screen": 0.02879345417022705,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 79,
+          "baseline": 0,
+          "winner": 1,
+          "screen": 0.015586376190185547,
+          "confirmed_in_study": true
+        },
+        {
+          "index": 96,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.008879773318767548,
+          "confirmed_in_study": true
+        }
+      ]
+    }
+  ]
+}

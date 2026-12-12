@@ -1,0 +1,1606 @@
+{
+  "settings": {
+    "runtime": "0c467dd7eeb5a62205915e665a16a55207c40bb060164a4c547e89010c9ea861",
+    "actor": "ae6b742827d3c88fc75ec907b913b99df429b5573e5e0986805ad554dff491f8",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "66ed16f3ac86ab46b6491fb0b337b6a08696c8f88ff3164eac49d591bf44ff07",
+      "expert_student.py": "97016a3238dc5fec0c275f47a80316bd36a37253a16a8dd856e4a78d7b4151d8",
+      "expert_freshness.py": "9672b56273b8bc3c565513b99a2df47358f2047165ac95968162d2471e68d7f4",
+      "expert_learning.py": "9029d3504c31b7e175ea8f99376e9c7ec63e6982b3e387a7532e2c3cf8f0780c",
+      "expert_budget.py": "3d1de8903fa475faa197d229311e1ef733d014c4301a2a407dbbdeee68e99871",
+      "expert_budget_report.py": "1fd0b8b4affb9d8c4714dd2657c908baa62e26a5ff12b63ba17e2a1e11e4f241",
+      "expert_outcomes.py": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+      "pimc_budget_probe.py": "7a89a23e940c6cb42bb1bf6eea997338de369c75e1e28bc60b91bf233220f83d",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "study": "29b395e098b0e858fc964fc92fa1fa4b18e12ea4368f02da5162104e3c39aa40",
+    "checkpoint": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "worlds": 16,
+    "results": {
+      "result-0000.json": "2c24437b28f1672914b5f35f6cf1eb0d1f9387689e571db28a1a611437ddf9aa",
+      "result-0001.json": "a1982d9c6d40ebadf614f48b3ce0358d987c21ae95cba0d5da7685a16454a9f7",
+      "result-0002.json": "5b40fb487a768f4531abcc7ea9c65e9c24266da6da9aed2fc0517e28fdbde2cc",
+      "result-0003.json": "585b133cf248c6aa2ff6897b69e3ef5399f15282b7ecbf187829e236c6236f14",
+      "result-0004.json": "d2f9793843ed0599e8172ad47d22b6c1ffc23a5e89ef6557024beffb2e372c0c",
+      "result-0005.json": "fddad003daeb04b7a94aa2dd4eefde9cf5be2321c23c2f8ecafb8b185a80dc3f",
+      "result-0006.json": "9bc0db1bcec6186fb2c705627b712874a15806fc74ab0c6fb6db5eefa7bb289e",
+      "result-0007.json": "6d83a79ede3da000c7b946bb2e6224d6944fef1ef30633b0ef8a35f5e4e8fb5d",
+      "result-0008.json": "afa08db7edfb2a10aa6b9deb0ac66c49e372e6704c58384034446fb53ced576e",
+      "result-0009.json": "7ba44a663a58a63bdbb11cc80debf5c677720467b4d3a02fffa3930d4b2fc3b1",
+      "result-0010.json": "5af7183d8fb2fd5964401d665b86f7fedbb06cbe74c239ba0fbb22956d1f8f4c",
+      "result-0011.json": "61a7dd97316574addfeb38f11eea09a7fa982b371f875bda37d75db68e9a5665",
+      "result-0012.json": "b59a0b3297eed6e2d005e5a4f799628eaa9b8d3daee19433c3507a2cf2fe4ad6",
+      "result-0013.json": "a51b6f2bb27ee84976bf4e1461de4458f99fe489d12dd6e2bee04772538f1d0c",
+      "result-0014.json": "a7762578ff2a920fe18ac0cf880841312dd153144466e2a4d2102df81182280a",
+      "result-0015.json": "d265f850f2cf0b4ce1c86f99a360d197552677697010f61aa6d4f50c96ede871",
+      "result-0016.json": "83697709686efee61a003973f6ea7dc40824f52dd62116d674e36a606c822b1c",
+      "result-0017.json": "bbb7ee0dab40b4296f60a261f4751f17ba1024e7e90a34941cd29ed76eccf415",
+      "result-0018.json": "63c4fb2823ef0807e35183519af4b40fd57b99008f50e969bdd4e34d8c7bee80",
+      "result-0019.json": "cbb2f6d65495a62a0fadaee72fffd70fb745fb28d00267be2971d6fc7dddcaab",
+      "result-0020.json": "a9984307eadc43bc53552faba391a5ec84ee9c54fe330da53958827c5e662b44",
+      "result-0021.json": "027e17c6879cb29755ed58c24f6555fabffa42b242da15f12d9a61cb4e9dd614",
+      "result-0022.json": "5567d6a736e5ccd1bde2476d5df58393d0816f32ce8673658c3dddd9d7c1cf71",
+      "result-0023.json": "db0c52fb9781b8539514cbc924b33f32ed067741c3c6cfc89f9b0af297d89649",
+      "result-0024.json": "62b03b1c61817e24287c41ba61aff3c90367470729db69a405916f41706f2f51",
+      "result-0025.json": "8fde2878d84fbc11ac9540072c6209a97a7cfd71c48416dbe749effeac22ac0f",
+      "result-0026.json": "017c0dd74a617a9d63ea6443d66905a156b7d6dd9460dbb3c3d87b5564961e8d",
+      "result-0027.json": "fe043c136f14da481a9235875269350cc3aee374971d53672a37a1a6279842fa",
+      "result-0028.json": "9a54f24c8db245c61561cfd45c96df6454806318f1f03c5a5118e1525958373c",
+      "result-0029.json": "8dea7bfa40060376d94127428294ae902334ceba12e3e0d019599603a1ee6952",
+      "result-0030.json": "5ab364eadaede91b5eef51e925264e31d199a05965dce4f5eee3a7cb2cf660ca",
+      "result-0031.json": "0b73780f96dc0e295dd92bef2748b45e6e85d2520e70c6483f4242e8988172a0",
+      "result-0032.json": "99fb5e66fafbfb94ec3f125df1527da7cf68eb81f7aa633a440d6e6ee66bedca",
+      "result-0033.json": "dc9a3ab50f6b17219e67366e5d281791df225cfa1b53bfd44292c4d058a01b18",
+      "result-0034.json": "23cb622cc5c241bdd9cf12c22e53d6d794daaeaf54076ee2d0917831fce834c7",
+      "result-0035.json": "8c3aaed53f8cbbc1a21939fa52da7299988cea2778295cf50d9b42bd4c7fe3fb",
+      "result-0036.json": "0c9753fcb71f6853f63c565607f4a065a216f54ed89f285e958ec58c21309290",
+      "result-0037.json": "0ba983d4aa741ee0c15c2521b91d25f3fddde4dbbc20fb3d13d7a615807b4841",
+      "result-0038.json": "f31003d99ca549dd7e9fce8b9f95dff01e62904db46269ad873a72dd275019e6",
+      "result-0039.json": "5118d5ef06eaf498402f5b7a06d5230579de0fde5da852851945446aaa676989",
+      "result-0040.json": "e57c34748f74182b9f3ba2f45dae56799faf822a1b9be81b2fa13ff3e4066cfc",
+      "result-0041.json": "ab4caa4fc7a1644c16512641645532af011602b10eee9ce64dce188b60c8a6b1",
+      "result-0042.json": "083966a8cfe7c9082ddb112352a32507fccd3d6375378bf44dfb46df796be5a5",
+      "result-0043.json": "c11b4249aa8338c2f29cda73b7296452a9539b8230b3d15b70a31b24b03ebfd5",
+      "result-0044.json": "3e59316969f0b1cd8500eb270c3680b4fd2c14f1c6c6f9d6c392d9baa2b40588",
+      "result-0045.json": "347fe0f6bc542c59f61f6cd164842503877ddc2dd75c918a99a157f466a1c198",
+      "result-0046.json": "a9d49a2d0956ff24c62c4c10bb98eb09f5a676777d42cc0601a85f274b1c0166",
+      "result-0047.json": "ea94bd0c7a035fb33ed238050a8336cfe231a830b2df4760a4f565d472e9d8fc",
+      "result-0048.json": "c8410e5d3d9e74d1d977b706842d8b5f1610711d0321624d9192eb8322302d71",
+      "result-0049.json": "9a60679d55692ba5d6e8215a182e0e98398d855e62fe62c8bd29cd0534727d29",
+      "result-0050.json": "5db4e444a2c9b4c790ac400c94be71e8060a78bd54b79a37ae6b042600c7af13",
+      "result-0051.json": "d743eb57cadfe6f6a66904ef91d638f058a1529dfb6630c362f8314ada59d311",
+      "result-0052.json": "efc84b03a5f66c25d7ec1f3b58dc346d44c8a6c62392175d5f10ae47fed1bddb",
+      "result-0053.json": "87f13a2e721859725d337cf0e6b051a86ac3d88996b6623c21c1c726ba9b6edd",
+      "result-0054.json": "0ceef9728a8c2790e94bc1743732aad13384e4f02e4d483900649f7b1e95b825",
+      "result-0055.json": "fa44132253292d7ee5661572e14687f9172ea57c74907045d0aa3cd559f5b182",
+      "result-0056.json": "ca2dd3eb5e1796850bf69f3a93547e154d5066a99fa24ee2d091834bf98418e9",
+      "result-0057.json": "717b3163c712d0eb09f1b0565449d7c190bf0a98613e322ff6165ac536be7ac8",
+      "result-0058.json": "00c39639df836da37a005eedf7b394ab5644851f856d900b37374e1e98c1d284",
+      "result-0059.json": "640db608ba8170e10ac72edd3b8b2f8ab2ff69c04cdb482e019b77d9e575eb1e",
+      "result-0060.json": "db145831fea79e6a7dd3fa5aba58ffa4c34c55f66c07aa64f984d8c79267d64e",
+      "result-0061.json": "30d8871f073b47a70808616c57f085bd9fd08bf4559e0de0b61c81d92d0a022f",
+      "result-0062.json": "2f3393f58834f656a59e202ad408f54bfa511da796e36e71cbd7dcf32d795969",
+      "result-0063.json": "a7ce861bbc18528accf4f3caeabc30893faa8dd78d4633ce23d675da8fa6229c",
+      "result-0064.json": "d891523326c68b821e9f767eab98b82f3cabfd6c38b17e8c6d9c03c39f705eda",
+      "result-0065.json": "22476686a5e3e01acfa3e9e259d113ee6b9717399361f4818c6d3f7deaf98b10",
+      "result-0066.json": "f92ce7ceca2748ddba93cfd411ff937975b6650c4442c7f7f149a7283427a709",
+      "result-0067.json": "a8b5fd74903d46a0ef678fe7f30fa05a8ab355b5dea3e17b63e8752b07be341b",
+      "result-0068.json": "38fc480d02d722bb35e7dd8b6699568f7133fb8f3ccba9369b899d3326c51cda",
+      "result-0069.json": "f45fe8fabdca683457c62bd0770daf511c8061614efc80158d25b3253f6160c8",
+      "result-0070.json": "8581bbd97297165df6ec4e073a332694378178338be508a96665c0f50bcdb7a3",
+      "result-0071.json": "65440df82fe3b16a7f5e4fc0de3b997d70aa1f0c5138628f75c9d015bb2b9d1d",
+      "result-0072.json": "2fe4217041ddbcecea8c0c2dce00f3782f28fa8a1cd365894ddd66992396c85a",
+      "result-0073.json": "a3d0270849a2cef0272a718575f3f13e8ae9ebe6097db5452eaaded8309adb23",
+      "result-0074.json": "a1338cfc8ce7fd52ca87632c7f744ac55ad433aa913a79e22cdd9d034f8674c0",
+      "result-0075.json": "5c2488d93627f5dafdae142a7e112da1e1f3b4feae12d0f24843880022e067f6",
+      "result-0076.json": "84632fd893e9dd9656ae8836a8624291d11eb71ca3d132a3e61e9a0c675fbebe",
+      "result-0077.json": "4cf707097dd35277d2bfd411b800887180d5411a6cbbf2cb563eb562b341a4e2",
+      "result-0078.json": "5f1b18baf88968e2fa239cd88bb6a6df2cf01136f5d2c7fe33e3c5dec47c6f75",
+      "result-0079.json": "1a9d2ccb40c70fedeb8d81e80fefcf1861d4683d846dc4fa1fc81652fa91fbbf",
+      "result-0080.json": "4f9d7d9b32cdb3609e49a34f5337c6912b5b7ac1cb199c65c6717d784e45633a",
+      "result-0081.json": "cbb2e2b79ff486e697d87dfe2c07710500959a898d3a7a37e6c0f749a5443440",
+      "result-0082.json": "78864bcfdef9105e0c82a3adb1b6a57908d476591bf97b69155fc0cafb3cd5fd",
+      "result-0083.json": "ca1b1acb7402f0d3ff3a579dd5f2f9b14319eee4e005a5aa9b0e7090800d7851",
+      "result-0084.json": "1a706658359fbed15dfe23faa11df96ef9148a86ff38c3dbadbddbb9fd39d93e",
+      "result-0085.json": "1a63c26fe89f9ac4c2a9e21e2a25e5ace29876b93ef5b329c1007963348e1fa0",
+      "result-0086.json": "8a08c027d3fa93ce85c7242a749bc8260ce3ce32c1ca89bb0aaa52e67bbf2b2f",
+      "result-0087.json": "d5fd3b7ee02b1e2899fef6b07aee252ba323baac4f885c2373258cefb288d27c",
+      "result-0088.json": "660e1025dc49036c81575f35ab8d128e76df8fe7a1f34543df1718f6fbaa41d1",
+      "result-0089.json": "e2dd79b4e6ab199a8e0a4f4cd9a5df9da5df30c0b66a584f2f7a3571b9c3eec0",
+      "result-0090.json": "40254aef42b82d727813346c3b5b52aee94ac94af50cfad3dd4ef0e4130edb9d",
+      "result-0091.json": "38441a872035a7b81fb8e1aaf8f00ecfde6404d087fb802df46c48e4d3e83daa",
+      "result-0092.json": "e5666d886a13f052a6009e7007e8b8124e740dfd53be88e79287128420a9401f",
+      "result-0093.json": "f3b50674279a6c5ba96bc5dadf2ce9ff4fbe98d29aca60f9f4cb8a540cbe7380",
+      "result-0094.json": "2ddd1cfa3daf114e7ad3d3d04e209fe6682c25896d8de192ef1a13c69c8da0aa",
+      "result-0095.json": "3dbccbeb9395ae584a99acb5960b5b8f4668ff95e9b006a50780757e0805e1fb",
+      "result-0096.json": "3c2bc2c6d30823599065b0f5b659ead6731cc55c3e6d6cc6376dccf89b97929a",
+      "result-0097.json": "40ad69270ce12854fc47e59f6758a47d6deaa7ff771f886c0d9a5b13f216893d",
+      "result-0098.json": "d0d8a8a2e03917a0acea74809b5baf3173f46c000a43576e1eccd7f5da14d89f",
+      "result-0099.json": "ef78485c991142dca31321ad711536171fd91a7b1987f19170635096bdd38137",
+      "result-0100.json": "14c782afb3bdee63c841c17dc2138409572bd2e5c48b37aa7fac1f461f0a63cd",
+      "result-0101.json": "28b2631455742e6fbc7153f3ff9fb102fc2cb39cb0de89816bd6b343d116e216",
+      "result-0102.json": "b09aadc64255473210924f6d9ba7896df863a26f74507deef695ad2e12d8fd2c",
+      "result-0103.json": "20b15766e7f4e9048cda5e133b9e9853cf3b563afb78739aaebbcf499e203f7b",
+      "result-0104.json": "b2c44db315049c4d97ca9edf05dba47b651c9e0b0d66354041882304b7058026",
+      "result-0105.json": "c5d95a2f7fdf6ab2c4c39de38697394965c223cbde52522ab7e803ee01bf8d2c",
+      "result-0106.json": "683642630bee5bb1f3b7e7d164376769bad23d5b9586160ed16c23ea5f737c65",
+      "result-0107.json": "669ecb07daa62808ca0eff05cbd2a14ea5e1e0e448d20e571f47828f205f5bb5",
+      "result-0108.json": "62735a5f97098ee218e0b45e0e8706af0c8fde15718d099ae4a6773162719a54",
+      "result-0109.json": "68652344df400db4859a146c45866b5231cba896694c8b707350c4179700c54c",
+      "result-0110.json": "125c4e0b1ab6dcd597e301f1542684535aac0a1e8eaf7329d864c4717cfd5040",
+      "result-0111.json": "2db62df21e061cdb73a5d943b2a7b19a46171f844667f6efcac79076ddd1a8b6",
+      "result-0112.json": "8108ddb753293e200b0f5a97efb652fd941f3ac4034329d7f55cfca1f3d9553b",
+      "result-0113.json": "06a6e8afeb815b1439cede5e611d24d71c68cd9f30c78f9d5b5bbeb0246d3e6b",
+      "result-0114.json": "68fa9170d4451bae0a9475b5d38370510ed8ce2a235b528a4a88833336d3aeec",
+      "result-0115.json": "2aeb0faa0827d3e150f802b6ce50df40c356e29a389049ac5b9e22a509bb7b97",
+      "result-0116.json": "5708b44bf1beaffe24ed778c85e18a1c31ebb3f1d4dc4b1be5c8d1549253a3e0",
+      "result-0117.json": "87135f638f7413a775a93ca761d813146308a11cd2f8730ca260e70c9befaa72",
+      "result-0118.json": "84d65315a7364a88f426d7ebd0259286972e752628e936ac79e0b38bf38dc32b",
+      "result-0119.json": "ab8ebb03da297ee76298127def12b50bdcc63d6288c260c775651fee8abb795c",
+      "result-0120.json": "5cd807c9a77940ac8df8743636e83e41e8390baddd851f35e118d4958924313a",
+      "result-0121.json": "cb871fc44cdd213db68073978c2dc2516a918cf817099c0812395dbf06e31cb8",
+      "result-0122.json": "0105a67beb953224af8dd761da03bb14159bc294db54b5b0020fa7d336a51228",
+      "result-0123.json": "ff7ec0e4522725fb5bb7e74ae8463bbf54388fb0fdde6a947eaa7786a51a8585",
+      "result-0124.json": "0aa17f391bfbac41794ece668e321031c3b87ae8bb475406a03fe91953f08aa7",
+      "result-0125.json": "411105b14279fd99c06d1e08510766708e6fd0a0467056f0f15377189fa762ea",
+      "result-0126.json": "ac6a30076f0765aff96477cad4820e600c8993853dd8107af8f3d1fbcf4f1774",
+      "result-0127.json": "b51c8321eac77c59e899af4f48e07b3e3afcfcd06cbb9708a08af3e2661615d7",
+      "result-0128.json": "141cd0964fe5903a01d3826d05ad55070a6aaddd0d4824816f2ba995cf17ff49",
+      "result-0129.json": "f798fa97643b7c9b0236bd33810c1bbca7019fd87c05ae77b45b7fb20694a01b",
+      "result-0130.json": "05c5c20c893222d6f1d8129f6ba1e5dab5e5a172aafcb730fd1372642cdb9216",
+      "result-0131.json": "b28fa61016f2dcfc59dd73664f4cc426f3cf895a09db5144318325766e2ae20a",
+      "result-0132.json": "067ff479911c34637ea93d860bbabe6eda1effc556f8af5e064c300be81bd26a",
+      "result-0133.json": "bb63649c8c2d7c26f5c9ce740152bdd9a780db2eb2f55b9c8573af4bc7e1e64e",
+      "result-0134.json": "3d55c49421b37732c63f6abdcf4d255255cfa44c95f5c71577f1559d285804dd",
+      "result-0135.json": "148ad1021f9b76fe147057dc9589057257e77f6dd333981a1bb30ebb52f4f511",
+      "result-0136.json": "fcd3cc422603af8568eed38a1ee8a0a3019c3607d1e89a4bd7471479638249db",
+      "result-0137.json": "08625433a7f67e9f2a8ba430e8c1362b57645146e4dbea9353062587bffe5a02",
+      "result-0138.json": "5e153385a40f2de68bac4d4f68b4b4ab473a168d48997b0226ed4ed9a5d75734",
+      "result-0139.json": "95f3958a0ef46de07f681318363ab9d4e62e445473e7899a5e9fe30e7e4e02ef",
+      "result-0140.json": "3bd60997535c46b19bc4fe35ef66b7c665d0642accfd0e4e807f30cd5199728e",
+      "result-0141.json": "e4e73a70d00b094812663f6a1bc0c167f55cceaee63e923a2569f3e928318147",
+      "result-0142.json": "9b15299c1bb44e997a4009a862954436f67d2a58cc20f743af5b7ee95f8afc21",
+      "result-0143.json": "d675d1f0f9aed525cac1c988f8a7fb1ba17cc48e34499f360d7d7a51e862a479",
+      "result-0144.json": "5368385261968f1c80579ea9c582c9f68dd2a97b7b55f1851c7e74b4f1f0d33e",
+      "result-0145.json": "7e67a4c89bd225ae6f84cea234345def65b9b5f7283042da4e4a6dada3aec40e",
+      "result-0146.json": "00aa174d2fa029324abb410b7bceafb1642559c2540cf33efb721decfe886f65",
+      "result-0147.json": "dde41df0f2fbbd8a65b8ce1f7ba24a98d4447d0d5b3face9244beb6a32880210",
+      "result-0148.json": "f1f01b4f21304dca80503d583a995f3d28a973523d76bc3126e629b2d27bf079",
+      "result-0149.json": "b3445281ea86bd570888d61e52677507b79d478e1698433a674cc4be97d23776",
+      "result-0150.json": "fadbdc957d29dec1e67379267fc581292f3154cd4fa58d3d573f1662f772698b",
+      "result-0151.json": "d3bdf9553ccc137cb03a58b6b32c22e0f3482dc8e6c3849f5cc932d80c92dbe6",
+      "result-0152.json": "2e262ac3981cf44d80e23be3855f8a3657c645b4e6c1a06de3973f1bde77cf4e",
+      "result-0153.json": "dbf604c2bbb935e5080eda269d67e8a7bc096bf4cd3535c6942f3af85e73745d",
+      "result-0154.json": "f78049868c35e6260583c0dc81f48d209df7047f9a021194494e1274f1db579d",
+      "result-0155.json": "f62b1e39c894fca59afcc4e8901f4303ff818dd077a7066a90d0dfd15001a925",
+      "result-0156.json": "3dd7c9dc1363118f7f98a68bcc38da6e25c1bb72c9483208b839a36b9b291771",
+      "result-0157.json": "cc51c4f33a9b8d32c2dea5c7469bf979e6143540ba89317560de0e29d031d9ab",
+      "result-0158.json": "9a43721d318443d9a2ce53d5361bc7aa82b3fa273f149f4aae881f22535fdc57",
+      "result-0159.json": "51485b24a2cd4437814e32b4a5619c22b73f27340a9715c48104e2e09d908049",
+      "result-0160.json": "324e8344d2e6d3326502d5ff10838a2851d40272018a06ec61d9d49190537e2f",
+      "result-0161.json": "0a3a09f9ce4c3c33e45cd68ebd06e8a7810516c5b497f3c2ca53c233fe029a46",
+      "result-0162.json": "e9e0041078cb6f2456dd1014cb70920c68562a5c46aafe08248b39ae6dd35135",
+      "result-0163.json": "c8d54dccf7c318a9539dad3419d9cb97ebb7a4ba7ad06ec1b166515df2817938",
+      "result-0164.json": "2255dea14022d48b4f301b5f788bcece5e485b7beee23e90f66156c1bdc24ca7",
+      "result-0165.json": "be03203b59ef9339e16d37e7a98b9f1435824048cd6f8819d6c7b4cd9758a7d3",
+      "result-0166.json": "a64a3bace5f045112ac5341343baf383984d721fd825bc4854fcdf421297cbf3",
+      "result-0167.json": "7c40a3e4c37afa551839e4c1e1dcaef668c1f9152432147cd79f50b737af4b3c",
+      "result-0168.json": "a6699827fbfc99d0326e82be4ebfb8641caf16a4d74459798530b3935649e22a",
+      "result-0169.json": "48ec9db7f7394e6a235b0694bffe85a11339dd28d48b1c0c98e652546d2fea35",
+      "result-0170.json": "57b80eef2b0478dcbd9002fc94eaf95ba26f03d6d702949622010976772f963e",
+      "result-0171.json": "c502a295692d955de79a70923979a4c44cb4b66dac4c0038889465595aae65ea",
+      "result-0172.json": "85989ab9e6034721b7f3b396afaca9abb94316fa3eb26d5131ec3a319ed436d0",
+      "result-0173.json": "08a504fb3cf656ecbd244e028f259a53cce90662148c85b7dd95034f693a9582",
+      "result-0174.json": "ceb269b876af8549e938d2b7f9042cd88d66784ec01ac51adb75e9203052e2cf",
+      "result-0175.json": "354b748ee4252e68e60927f7b29e800c7558e0a8a0b24b03496c4608e123a08d",
+      "result-0176.json": "043432897056bcc2160c016b3896256836a3624e7ab68e6277aa8d91ddf6b060",
+      "result-0177.json": "cad461bb6a68b59d5c6833852fed18e91c4d7568ea1a1d948beecb716fe6b9db",
+      "result-0178.json": "a2fd7e76722a52cd698152f47161bb0c8852233983ff42f71325f73e3d1f1a39",
+      "result-0179.json": "aa03921fa14cc346ba236fd76eb39b369a9325665062937edd4b076a40b61871",
+      "result-0180.json": "9631c3410ed405819651a160c5dda6529214341542501cacc8dcff5bbb676ac0",
+      "result-0181.json": "478c84c1025f5271e12936f11a984d7b545ee2ce8681eda3a2f0268073f4ab51",
+      "result-0182.json": "a0292145b437e7a906baa8b01a78a2efd0734ddbcbdcc4d258e1a4521b382d8e",
+      "result-0183.json": "f0e3047e83d172e32f6f160033a5ca79bb61d79251fef938ab3e96b6ae14157b",
+      "result-0184.json": "b736bf41fc4023824157e787d4d9906d9a43fcd8557e59859b35099a65a4e813",
+      "result-0185.json": "00dff2819ec2a5af11ec4cc5b8ea15499bc3059f58dba7a37f5910d656ccbfaf",
+      "result-0186.json": "20c42c46465d8b25d3e8fd8b66c3c628b0ee0f95cfeaf104e6453ca91b253b42",
+      "result-0187.json": "1cbe2330c9b4e6027cc6047bf979370d4764bd5b05916ef19f9b168c28b48d86",
+      "result-0188.json": "1adc61c531085303715c2fdad7da343a486e685a64d43e2fc9b0bc9e55188e75",
+      "result-0189.json": "4eef4ffce92b84231a2084abc49253ab1ed9f4ab866f30eb1fcdd891ac6fb0e5",
+      "result-0190.json": "f1f5663afc44f9cae326ceaabc1dfc3102c47bcd0a3099aabb9a7d287956f428",
+      "result-0191.json": "a7c230fd95eee5114e3def56ab792d377e66349cb3ca2c04ab8b3a55b189fbbf",
+      "result-0192.json": "16c8d94e8d2f0d97b2ced2e42be69cbe442a5f628451ea6385775232dad23074",
+      "result-0193.json": "76f1b9b72e8533a8e6f42756a4bdc68d5c75d9c8fdac5cf7539b69911034d0e4",
+      "result-0194.json": "e11112c0c2dce6e27d1e223f925d58c9db4f61b9c740ab65fe8f93288ec6d615",
+      "result-0195.json": "ce468eff1b39ef9a7cc571c1c1bc7a1d28e88c280be2b488a1691e7471b04eb4",
+      "result-0196.json": "ffd59d17622928d11248a29f05e3ec265a2e4813c1288897e71d2d775e100282",
+      "result-0197.json": "2685fbb3ea8f563acef510fd4ebed967d369fc5306e0cb03e37990fd1fec8578",
+      "result-0198.json": "7e1c937af9c51b4f04dae9b2b0954df9c9b5ea148985b93074bf62b2efbfe3fd",
+      "result-0199.json": "3456c91f9d4ebd22f8b2657c16a0224dab1956b0e318bf08af262dee79be7f4c",
+      "result-0200.json": "c1eaac0cb9f4812ab8baa9ed0b324285e9a171de87505f6bdcb14ddddd9c9f77",
+      "result-0201.json": "0bbd4eae14c6fbb7c9ef9be08b6fb010ddbdf49e2c9e52022b2f2dd52d8007e1",
+      "result-0202.json": "2596ed631fa2b5baa5e2d1c6f2ab9e09b71e6d813c7df6ea9bc9d2c218b62988",
+      "result-0203.json": "fc4e428a15849693d6722ab25f572b2a92d2d5bdf56290a72d550f7d66b74261",
+      "result-0204.json": "80a04be32dc869e5b103d07d638bef714bd0b17fb3a899bf0adc185b55ff698e",
+      "result-0205.json": "5ca6df724e56b5ca52488c42dea55cfa6f19f1936c95fb24498b1a72ae1fc498",
+      "result-0206.json": "fba0c7905d4e9ec06c6e6a266b7aa750fdbda0dd402d7fc6f6f132d36bb9aaa1",
+      "result-0207.json": "fa5f618bde7519c1f80fe4cbfcce5f358f7688279cae68cc8bcb533f3654bfd7",
+      "result-0208.json": "92e0704f87eb3493d213c6029dea4598218db5a5f083f3dff3a2f61864c248e6",
+      "result-0209.json": "6af0ce4027179be44958c78601370b0b600a2f3a59dd0926591cbc96510579aa",
+      "result-0210.json": "29a4f82006b4638baba2d40f2f2bc232b5f7c948d600a638c125c9b01adbc83d",
+      "result-0211.json": "7c442aa40ca0fdf1da29440a705bbc0f2df9c0a01b0aa8ec0edd8f41951c4ccc",
+      "result-0212.json": "197e0ce36e20652140b4ec72203b5397f6959568474fa057d86c60b71e2924a7",
+      "result-0213.json": "1d1544a78fbcf779b7f2492d6475b17c1d336b868481e117bf648ba22fe1ad12",
+      "result-0214.json": "85fd424d0dd0744decc4a3e866cafeb94a5dfa4fc6de215030cf6bc78717ad6f",
+      "result-0215.json": "578c502a5599cb0b09b4e7d077b81005b1d6f78f58a3421548fdc4b0405badfa",
+      "result-0216.json": "05465edffda98e9d5b23c768bf642ca52081e8eb2faac7fb3d2e22b1464ec7a0",
+      "result-0217.json": "8b1c924c21db7c8e75038abefc9e558a136c90aa5bc752680ef7b050dacf7c2c",
+      "result-0218.json": "83575c20a09fe2d7a33d040ea707474256992450478b441ab29c6323b7eb5e6a",
+      "result-0219.json": "0d1a1df3065d18d7121a7c943601e55564d3c993fa3786ec49159cdfdad1e73d",
+      "result-0220.json": "e7e722632098949e62d80b8eb89eac22bc38062665f8d745637beda571ccdf8b",
+      "result-0221.json": "9df55a4fbf1c34a165a56dd5f92b120658d2f47413325c71cfafaef0429c8825",
+      "result-0222.json": "b4a0a64ee6a1da5c48c766936892641b45b50d529efaefefa0b66a3b894fa1c7",
+      "result-0223.json": "78883ddfb1b69ffc118a848fa10f9e68e49a77a8de60ad44fa809b0b90223ac4",
+      "result-0224.json": "952bf11f6927e292d56e419955d6f502fc02abe4b435ed74b91db99d9e50bce8",
+      "result-0225.json": "773dd56bf151785cf9ae1e9f4f9d0d514b17b6e82a3ce61474923a7898c18ab0",
+      "result-0226.json": "cfeabe573eb98ffb61f7fdd2d2020347a8d8a7100051d544c83ab10398578b5c",
+      "result-0227.json": "dea7673c9a149f1395f5cc9506a4d76e161172255f2aea175d90258da91429ca",
+      "result-0228.json": "9abfe78a678cc352a4b7a203e48eeda2b3c84e8f8ef539c655c4a2f6f43241da",
+      "result-0229.json": "eba805dd0abe5f520ba04b27e5fb3c2e3a3c07ae7a2b6e626557d8fb9d8812d1",
+      "result-0230.json": "da9cda12a4d23ff5c55315781511a213ab004ed5521d7d2ff86703691d13d7a0",
+      "result-0231.json": "545a03f502a54639af807cf399c4b4fb605769af323d64a04f8ca51365066ef8",
+      "result-0232.json": "ed47e01742dea3a15bd345d64132c88f32de87230dc0a1ac217a3fafcca8d034",
+      "result-0233.json": "72486c02956b2518b013588d1ce2f15daaa410e74aabaea289fc40665415c7d4",
+      "result-0234.json": "1586006c762c38533571dd8e887d4d53d16c64fea559bec4059ba8ee5bb24ba3",
+      "result-0235.json": "99904742c105523e8500e2727d453f3be2423428c5af080ab891402c61e5e55b",
+      "result-0236.json": "4172177d9a2d19bc5afb617ca71e738bad88e61ca770fca22cced294a41441ae",
+      "result-0237.json": "b0c9da93109b37ef7601bd3f05a1b70fa1aa521251d1b52eeabf0c02ece3d0a3",
+      "result-0238.json": "78d2bd07c77155618cea36ff8564be5bb5bc26ec3db6926d9d5d8aad0e80abde",
+      "result-0239.json": "8fd21527dcd11342ddcf57017b56bf482a72c4dbd19ab12bc942a945a108aec6",
+      "result-0240.json": "170f46202e29786b9aec9e96f6c53619e5ea1da2d4f8415632ccb1f5576edea4",
+      "result-0241.json": "39d84c6b9145a96483f56602ce10f8e0303990b44fa07175262c94ce92c73f90",
+      "result-0242.json": "38f867958d6702d0ee5983089a0a04729def28a2bfdb1e5ffc1c0309f78bf4f2",
+      "result-0243.json": "6682db373bf9d23091d7d0f239f1430a216fb867c32e39552d1b5cfd4ae73ab0",
+      "result-0244.json": "2c20539d6379babc6fc0ab308cc01682c866552b5ce5ddef7d8ea575f7a26924",
+      "result-0245.json": "fd65e2d89735d65205a5dc2a45a46b871b9f22d7c5f8d6c6b486857fd63f69e0",
+      "result-0246.json": "8c635aca9ba1d69ecdea6093e91f333c11633490c6e49c912e07b529a3a3e238",
+      "result-0247.json": "3bc6a1e622b017af322bf64cb829b6b363fe22f4302f44c10f3cd9da2d295dd9",
+      "result-0248.json": "f983aac712c787df3bb8e2dabc23263391b89d5a79e5da35eb2a3762920927c7",
+      "result-0249.json": "c24b57cf56ad5b7dc51c70d16af9e1c5a94389056972023bf55c2eda0bb6dcad",
+      "result-0250.json": "a8d2e09baf3cf2675097fa3997bdf591b23b42413c1090eed9a394e4b83b181e",
+      "result-0251.json": "fae93881fdfa688bafa88e79b0db127e38b82e7c90af45d9b2502e677efe4d3d",
+      "result-0252.json": "2efae796bd8d5e3ebdfa7c8ea32ba532f61a4c9a74ca10c6ff8964200b7518e5",
+      "result-0253.json": "b48c7c75dc66ae80643bf0eac675eaee857e6979342f5982c0377a0190d4407c",
+      "result-0254.json": "23ca1b5b2c5fcbb7651abf91842a1957f1e1a0377571f3e976ef648a2300b111",
+      "result-0255.json": "8f882662f8c9ad74bfbdc267bddc3665e6badd8915bfacdd43bb85fe1b3b3ee6",
+      "result-0256.json": "28a08c743b15a2d6a33186482b9f1303b4db02a847d32f2e32c03950029436ac",
+      "result-0257.json": "e560552e7c2dc9fc4172258d68da5d75b3adaf59739aede98684b2f6f9af855b",
+      "result-0258.json": "e79b782f9e6bcaaf3bff7bf3af4f25449c40d53487466c622ae40972c4cc044b",
+      "result-0259.json": "35f696b174efe9ed38eb629823f921887a3457dce20a8a1a195e53dcd36f3614",
+      "result-0260.json": "9402752cebda9fe2b44b98e53348f43f67c1e44b117d3d2001ab5214850e8528",
+      "result-0261.json": "857db321b81025a739e429ea014f707b1123d889d6a4796717016e930eaf7e1c"
+    }
+  },
+  "summary": {
+    "roles": {
+      "original": 16,
+      "other": 5,
+      "advice": 2
+    },
+    "checks": {
+      "weak": 1,
+      "confirmed": 3,
+      "reversed": 1
+    },
+    "extra_steps": 169,
+    "objective": {
+      "target_ahead": 5,
+      "drift": 1,
+      "satisfied": 3,
+      "actionable": 20
+    },
+    "vs_teacher": {
+      "owners": 23,
+      "roots": 23,
+      "totals": {
+        "saved": 1,
+        "lost": 0,
+        "hp": 1102,
+        "potions": -21
+      },
+      "survival": {
+        "mean": 0.002717391304347826,
+        "bootstrap95": [
+          0.0,
+          0.008152173913043478
+        ]
+      },
+      "hp": {
+        "mean": 2.994565217391304,
+        "bootstrap95": [
+          1.690217391304348,
+          4.502785326086951
+        ]
+      },
+      "potions": {
+        "mean": -0.057065217391304345,
+        "bootstrap95": [
+          -0.2391304347826087,
+          0.1358695652173913
+        ]
+      }
+    },
+    "vs_student": {
+      "owners": 23,
+      "roots": 23,
+      "totals": {
+        "saved": 1,
+        "lost": 0,
+        "hp": 999,
+        "potions": -20
+      },
+      "survival": {
+        "mean": 0.002717391304347826,
+        "bootstrap95": [
+          0.0,
+          0.008152173913043478
+        ]
+      },
+      "hp": {
+        "mean": 2.714673913043478,
+        "bootstrap95": [
+          1.3831521739130435,
+          4.279891304347826
+        ]
+      },
+      "potions": {
+        "mean": -0.05434782608695652,
+        "bootstrap95": [
+          -0.23641304347826086,
+          0.13858695652173914
+        ]
+      }
+    },
+    "checked_vs_student": {
+      "owners": 23,
+      "roots": 23,
+      "totals": {
+        "saved": 1,
+        "lost": 0,
+        "hp": 999,
+        "potions": -20
+      },
+      "survival": {
+        "mean": 0.002717391304347826,
+        "bootstrap95": [
+          0.0,
+          0.008152173913043478
+        ]
+      },
+      "hp": {
+        "mean": 2.714673913043478,
+        "bootstrap95": [
+          1.3831521739130435,
+          4.279891304347826
+        ]
+      },
+      "potions": {
+        "mean": -0.05434782608695652,
+        "bootstrap95": [
+          -0.23641304347826086,
+          0.13858695652173914
+        ]
+      }
+    }
+  },
+  "roots": [
+    {
+      "index": 7,
+      "owner": "8cefcb602d16f5e046093ce0e96867e577714549432fc5ccca0cb77ce976197a",
+      "role": "original",
+      "original": 12,
+      "advice": 15,
+      "raw": 12,
+      "actions": {
+        "12": [
+          "play_card",
+          {
+            "card_index": 3,
+            "target_index": 3
+          }
+        ],
+        "15": [
+          "play_card",
+          {
+            "card_index": 6,
+            "target_index": 0
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -1.4105966091156004,
+        "target_gap": -0.41059660911560036,
+        "target_ahead": false,
+        "raw_gap": -1.650159478187561,
+        "tv": 0.06498920467480532,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 19,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 19,
+        "potions": 0
+      }
+    },
+    {
+      "index": 9,
+      "owner": "8a0bebffbe856002be639386ba0ac6b3c3e38f2af27eda5bdd1107ae24ed2ccc",
+      "role": "original",
+      "original": 2,
+      "advice": 0,
+      "raw": 2,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0
+          }
+        ],
+        "2": [
+          "play_card",
+          {
+            "card_index": 2
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -7.830417156219483,
+        "target_gap": -6.830417156219483,
+        "target_ahead": false,
+        "raw_gap": -8.464803695678711,
+        "tv": 0.013075886847789066,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 1,
+        "lost": 0,
+        "hp": 14,
+        "potions": -6
+      },
+      "vs_student": {
+        "saved": 1,
+        "lost": 0,
+        "hp": 14,
+        "potions": -6
+      }
+    },
+    {
+      "index": 72,
+      "owner": "0c433408064f6b7790ed52ac3fb67a21d8bd11f0e813f35b8be932bc221dcb6d",
+      "role": "original",
+      "original": 13,
+      "advice": 9,
+      "raw": 13,
+      "actions": {
+        "9": [
+          "play_card",
+          {
+            "card_index": 4,
+            "target_index": 1
+          }
+        ],
+        "13": [
+          "play_card",
+          {
+            "card_index": 7
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -7.607656478881836,
+        "target_gap": -6.607656478881836,
+        "target_ahead": false,
+        "raw_gap": -7.44944953918457,
+        "tv": 0.0007706836392964622,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 14,
+        "potions": -11
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 14,
+        "potions": -11
+      }
+    },
+    {
+      "index": 82,
+      "owner": "43781d76e1b9208f93ad5ebf78f2781393c7ce886c1f22880abc97c7a9655c45",
+      "role": "original",
+      "original": 6,
+      "advice": 9,
+      "raw": 6,
+      "actions": {
+        "6": [
+          "play_card",
+          {
+            "card_index": 5,
+            "target_index": 0
+          }
+        ],
+        "9": [
+          "use_potion",
+          {
+            "potion_index": 0
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -12.633297443389893,
+        "target_gap": -11.633297443389893,
+        "target_ahead": false,
+        "raw_gap": -13.605128228664398,
+        "tv": 0.04292292250060842,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 55,
+        "potions": 16
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 55,
+        "potions": 16
+      }
+    },
+    {
+      "index": 91,
+      "owner": "bdc1fa6649ae47ee8b82c00c39203f51a8fc60d0c10d0dc1ed08f359465b0023",
+      "role": "other",
+      "original": 0,
+      "advice": 3,
+      "raw": 1,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0
+          }
+        ],
+        "1": [
+          "play_card",
+          {
+            "card_index": 1
+          }
+        ],
+        "3": [
+          "play_card",
+          {
+            "card_index": 3
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -0.3338010311126709,
+        "target_gap": 0.6661989688873291,
+        "target_ahead": true,
+        "raw_gap": -0.4130125045776367,
+        "tv": 0.0480781654077309,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": {
+        "margin": 0.0011741324319100544,
+        "reason": "weak",
+        "deltas": [
+          0.001253366470336914,
+          0.0017461776733398438,
+          0.0009465217590332031,
+          0.0014170408248901367
+        ],
+        "extra_steps": 48
+      },
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 94,
+      "owner": "42e058c7098544021e772ed37a13620166f0b7240d83d87b9661b75464b7d7fd",
+      "role": "original",
+      "original": 1,
+      "advice": 2,
+      "raw": 1,
+      "actions": {
+        "1": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 1
+          }
+        ],
+        "2": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 2
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -3.010392189025879,
+        "target_gap": -2.010392189025879,
+        "target_ahead": false,
+        "raw_gap": -3.146878242492676,
+        "tv": 0.005814959239989211,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 98,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 98,
+        "potions": 0
+      }
+    },
+    {
+      "index": 97,
+      "owner": "9c30b3772f79b803245ab1a6a27013ed947f0f157f80b5fdeff0200e9016e6b4",
+      "role": "other",
+      "original": 4,
+      "advice": 10,
+      "raw": 0,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 0
+          }
+        ],
+        "4": [
+          "play_card",
+          {
+            "card_index": 4,
+            "target_index": 0
+          }
+        ],
+        "10": [
+          "use_potion",
+          {
+            "potion_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -0.7029664516448972,
+        "target_gap": 0.29703354835510276,
+        "target_ahead": true,
+        "raw_gap": -1.4227169454097748,
+        "tv": 0.22000192814801353,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": {
+        "margin": 0.035584913660981154,
+        "reason": "confirmed",
+        "deltas": [
+          0.05317950248718262,
+          0.05015289783477783,
+          0.06932437419891357,
+          0.015229463577270508
+        ],
+        "extra_steps": 53
+      },
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 21,
+        "potions": 17
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 21,
+        "potions": 17
+      }
+    },
+    {
+      "index": 101,
+      "owner": "c426090779d48d163c80a79a723de35ec120cc09a4e106b255c7ee54170dadcd",
+      "role": "original",
+      "original": 1,
+      "advice": 3,
+      "raw": 1,
+      "actions": {
+        "1": [
+          "play_card",
+          {
+            "card_index": 1
+          }
+        ],
+        "3": [
+          "play_card",
+          {
+            "card_index": 3,
+            "target_index": 0
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -11.707414627075195,
+        "target_gap": -10.707414627075195,
+        "target_ahead": false,
+        "raw_gap": -12.743528842926025,
+        "tv": 1.5872561336801043e-05,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 14,
+        "potions": 2
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 14,
+        "potions": 2
+      }
+    },
+    {
+      "index": 142,
+      "owner": "a3a605b257871e5a4debdebfe65bd9327d053af4b064a786c9e445ac35ba67fd",
+      "role": "other",
+      "original": 0,
+      "advice": 3,
+      "raw": 2,
+      "actions": {
+        "0": [
+          "use_potion",
+          {
+            "potion_index": 0
+          }
+        ],
+        "2": [
+          "use_potion",
+          {
+            "potion_index": 2
+          }
+        ],
+        "3": [
+          "end_turn",
+          {}
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -3.998415231704712,
+        "target_gap": -2.998415231704712,
+        "target_ahead": false,
+        "raw_gap": -2.215972661972046,
+        "tv": 0.24489771633326102,
+        "satisfied": true,
+        "drift": false,
+        "actionable": false,
+        "top": false
+      },
+      "check": {
+        "margin": 0.04567873161899131,
+        "reason": "confirmed",
+        "deltas": [
+          0.034096136689186096,
+          0.05675935000181198,
+          0.04966475069522858,
+          0.08309021592140198
+        ],
+        "extra_steps": 36
+      },
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 77,
+        "potions": 1
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 77,
+        "potions": 1
+      }
+    },
+    {
+      "index": 144,
+      "owner": "e9df32580f29e52a0b3d0c25e345559654dd039f95e929753e90c856b5c9ac73",
+      "role": "other",
+      "original": 0,
+      "advice": 3,
+      "raw": 4,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 0
+          }
+        ],
+        "3": [
+          "play_card",
+          {
+            "card_index": 3
+          }
+        ],
+        "4": [
+          "end_turn",
+          {}
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -2.473797917366028,
+        "target_gap": -1.4737979173660278,
+        "target_ahead": false,
+        "raw_gap": -3.0984601974487305,
+        "tv": 0.16559143836175813,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": {
+        "margin": 0.006319998038302775,
+        "reason": "confirmed",
+        "deltas": [
+          0.010613441467285156,
+          0.010100126266479492,
+          0.0029244422912597656,
+          0.008710861206054688
+        ],
+        "extra_steps": 4
+      },
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 158,
+      "owner": "d4297e22efde300861df286a2d93bdbe9b4bc8cd7ffc219b906f5d9083560a18",
+      "role": "original",
+      "original": 0,
+      "advice": 1,
+      "raw": 0,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 2,
+            "target_index": 0
+          }
+        ],
+        "1": [
+          "play_card",
+          {
+            "card_index": 2,
+            "target_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -1.0944223403930664,
+        "target_gap": -0.0944223403930664,
+        "target_ahead": false,
+        "raw_gap": -1.3425419330596924,
+        "tv": 0.043694797193435476,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 39,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 39,
+        "potions": 0
+      }
+    },
+    {
+      "index": 167,
+      "owner": "d67701ef4e7b43221e0c4e2aa76811c60d0800247a412e4bf76a405f006f7772",
+      "role": "original",
+      "original": 2,
+      "advice": 1,
+      "raw": 2,
+      "actions": {
+        "1": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 1
+          }
+        ],
+        "2": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 2
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -2.380614042282104,
+        "target_gap": -1.380614042282104,
+        "target_ahead": false,
+        "raw_gap": -2.976056456565857,
+        "tv": 0.05653593051311238,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": -6,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": -6,
+        "potions": 0
+      }
+    },
+    {
+      "index": 172,
+      "owner": "daf13fbac8d680de4f2b074000faa8c830a0710a1b1c153ca703e52665ba05da",
+      "role": "advice",
+      "original": 7,
+      "advice": 3,
+      "raw": 3,
+      "actions": {
+        "3": [
+          "play_card",
+          {
+            "card_index": 3
+          }
+        ],
+        "7": [
+          "use_potion",
+          {
+            "potion_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -0.023256301879883035,
+        "target_gap": 0.976743698120117,
+        "target_ahead": true,
+        "raw_gap": 0.6687743663787842,
+        "tv": 0.21088103451947054,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": true
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 39,
+        "potions": -1
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 173,
+      "owner": "d52052dc5a1c0cc9d81cc6ce012ae88ba76ea6831944243ab196ae80e578b334",
+      "role": "original",
+      "original": 1,
+      "advice": 2,
+      "raw": 1,
+      "actions": {
+        "1": [
+          "play_card",
+          {
+            "card_index": 1
+          }
+        ],
+        "2": [
+          "play_card",
+          {
+            "card_index": 2
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -1.0959413051605222,
+        "target_gap": -0.09594130516052224,
+        "target_ahead": false,
+        "raw_gap": -0.565548837184906,
+        "tv": 0.07434898267156953,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 175,
+      "owner": "cb01a364790783438fe81c042207ba6f956ca189a8d004263cf272cf26f174e7",
+      "role": "original",
+      "original": 2,
+      "advice": 0,
+      "raw": 2,
+      "actions": {
+        "0": [
+          "use_potion",
+          {
+            "potion_index": 0
+          }
+        ],
+        "2": [
+          "use_potion",
+          {
+            "potion_index": 1,
+            "target_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -1.5029363632202146,
+        "target_gap": -0.5029363632202146,
+        "target_ahead": false,
+        "raw_gap": -1.2069740295410156,
+        "tv": 0.09069841888990061,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 192,
+        "potions": -16
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 192,
+        "potions": -16
+      }
+    },
+    {
+      "index": 177,
+      "owner": "5a79502bddb16a6ba2ff34a5f4e41042ebd0cd7596c7d88543d42b01b0103851",
+      "role": "original",
+      "original": 9,
+      "advice": 7,
+      "raw": 9,
+      "actions": {
+        "7": [
+          "play_card",
+          {
+            "card_index": 3,
+            "target_index": 0
+          }
+        ],
+        "9": [
+          "play_card",
+          {
+            "card_index": 3,
+            "target_index": 2
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -5.750985622406006,
+        "target_gap": -4.750985622406006,
+        "target_ahead": false,
+        "raw_gap": -6.3187456130981445,
+        "tv": 0.012777401553034756,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 79,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 79,
+        "potions": 0
+      }
+    },
+    {
+      "index": 204,
+      "owner": "a83a2be03e89160fe7de1bfea6f4ae54d26ff27eeaa4a68bcab8640948dcd0e3",
+      "role": "original",
+      "original": 0,
+      "advice": 3,
+      "raw": 0,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0
+          }
+        ],
+        "3": [
+          "play_card",
+          {
+            "card_index": 4
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -0.20496463775634766,
+        "target_gap": 0.7950353622436523,
+        "target_ahead": true,
+        "raw_gap": -0.2477893829345703,
+        "tv": 0.0389815517844799,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 209,
+      "owner": "5747fc961ea0df6eb3a8aa43450c0effc6a29bc6d00b529ddc130565e099a282",
+      "role": "other",
+      "original": 4,
+      "advice": 8,
+      "raw": 6,
+      "actions": {
+        "4": [
+          "play_card",
+          {
+            "card_index": 2
+          }
+        ],
+        "6": [
+          "play_card",
+          {
+            "card_index": 3,
+            "target_index": 1
+          }
+        ],
+        "8": [
+          "play_card",
+          {
+            "card_index": 4,
+            "target_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -0.4607661962509155,
+        "target_gap": 0.5392338037490845,
+        "target_ahead": true,
+        "raw_gap": 0.45723962783813477,
+        "tv": 0.21628579495492103,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": {
+        "margin": -7.916964615490467e-05,
+        "reason": "reversed",
+        "deltas": [
+          -1.3113021850585938e-05,
+          -6.866455078125e-05,
+          6.961822509765625e-05,
+          -0.0001327991485595703
+        ],
+        "extra_steps": 28
+      },
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 222,
+      "owner": "dfb4b17740f3e3ff92b502ae2fc64ce73f6ae5d6d15f8de8e1cc286d3370078d",
+      "role": "advice",
+      "original": 14,
+      "advice": 11,
+      "raw": 11,
+      "actions": {
+        "11": [
+          "play_card",
+          {
+            "card_index": 5,
+            "target_index": 0
+          }
+        ],
+        "14": [
+          "play_card",
+          {
+            "card_index": 5,
+            "target_index": 3
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -1.3063304424285889,
+        "target_gap": -0.30633044242858887,
+        "target_ahead": false,
+        "raw_gap": 0.1834111213684082,
+        "tv": 0.2858927989168537,
+        "satisfied": true,
+        "drift": true,
+        "actionable": false,
+        "top": true
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 64,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 0,
+        "potions": 0
+      }
+    },
+    {
+      "index": 224,
+      "owner": "9481ee4c16cca6255aeb675f6ea2d2bb1d47595218ea3f5724dff402550bbf61",
+      "role": "original",
+      "original": 13,
+      "advice": 8,
+      "raw": 13,
+      "actions": {
+        "8": [
+          "play_card",
+          {
+            "card_index": 6,
+            "target_index": 0
+          }
+        ],
+        "13": [
+          "use_potion",
+          {
+            "potion_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -4.2704386711120605,
+        "target_gap": -3.2704386711120605,
+        "target_ahead": false,
+        "raw_gap": -2.4576027393341064,
+        "tv": 0.13732361309430313,
+        "satisfied": true,
+        "drift": false,
+        "actionable": false,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 196,
+        "potions": -16
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 196,
+        "potions": -16
+      }
+    },
+    {
+      "index": 228,
+      "owner": "ee4d12841f4847c22b8a6112d6bb410fd1befe0ee5abedce49c9022cc2b60ea6",
+      "role": "original",
+      "original": 0,
+      "advice": 4,
+      "raw": 0,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0
+          }
+        ],
+        "4": [
+          "play_card",
+          {
+            "card_index": 4
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -3.1300972104072566,
+        "target_gap": -2.1300972104072566,
+        "target_ahead": false,
+        "raw_gap": -2.8116204738616943,
+        "tv": 0.10552906197834247,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 29,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 29,
+        "potions": 0
+      }
+    },
+    {
+      "index": 231,
+      "owner": "87907137300e17e15f51fb3239da7fde2aaf7bd5ad8a4741f7699c4c8ddc4fca",
+      "role": "original",
+      "original": 2,
+      "advice": 3,
+      "raw": 2,
+      "actions": {
+        "2": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 2
+          }
+        ],
+        "3": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 3
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -2.4277839660644536,
+        "target_gap": -1.4277839660644536,
+        "target_ahead": false,
+        "raw_gap": -2.4383668899536133,
+        "tv": 0.0026370848945829325,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 107,
+        "potions": -7
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 107,
+        "potions": -7
+      }
+    },
+    {
+      "index": 251,
+      "owner": "fafa389dc8425b0b7cbe0c32de799c770f1382536ddb105437a109c7f64cdeb9",
+      "role": "original",
+      "original": 1,
+      "advice": 0,
+      "raw": 1,
+      "actions": {
+        "0": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 0
+          }
+        ],
+        "1": [
+          "play_card",
+          {
+            "card_index": 0,
+            "target_index": 1
+          }
+        ]
+      },
+      "pair_goal": {
+        "teacher_gap": -2.1640193462371826,
+        "target_gap": -1.1640193462371826,
+        "target_ahead": false,
+        "raw_gap": -2.695410966873169,
+        "tv": 0.05766605255331466,
+        "satisfied": false,
+        "drift": false,
+        "actionable": true,
+        "top": false
+      },
+      "check": null,
+      "vs_teacher": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 51,
+        "potions": 0
+      },
+      "vs_student": {
+        "saved": 0,
+        "lost": 0,
+        "hp": 51,
+        "potions": 0
+      }
+    }
+  ]
+}

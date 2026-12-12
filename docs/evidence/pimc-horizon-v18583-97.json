@@ -1,0 +1,227 @@
+{
+  "settings": {
+    "runtime": "0c467dd7eeb5a62205915e665a16a55207c40bb060164a4c547e89010c9ea861",
+    "actor": "ae6b742827d3c88fc75ec907b913b99df429b5573e5e0986805ad554dff491f8",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "b5778a71b8a2020b7fd2d1090fc24cef3e981f15747e30585c5f11dd98c033ca",
+      "expert_outcomes.py": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+      "pimc_budget_probe.py": "7a89a23e940c6cb42bb1bf6eea997338de369c75e1e28bc60b91bf233220f83d",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "source_study": "29b395e098b0e858fc964fc92fa1fa4b18e12ea4368f02da5162104e3c39aa40",
+    "original": "40ad69270ce12854fc47e59f6758a47d6deaa7ff771f886c0d9a5b13f216893d",
+    "checkpoint": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "code": "b390a2bca226aad3b602df7c2594820e0c2bf3fb2b68d00b8b491bad61413633",
+    "index": 97,
+    "arm": "standard",
+    "salt": "S13-feedback-horizon-1",
+    "turns": [
+      2,
+      4
+    ],
+    "worlds": 128,
+    "top": 4,
+    "winner": 10,
+    "student": 0,
+    "actions": {
+      "10": [
+        "use_potion",
+        {
+          "potion_index": 1
+        }
+      ],
+      "4": [
+        "play_card",
+        {
+          "card_index": 4,
+          "target_index": 0
+        }
+      ],
+      "0": [
+        "play_card",
+        {
+          "card_index": 0,
+          "target_index": 0
+        }
+      ]
+    }
+  },
+  "totals": {
+    "10": {
+      "alive": 128,
+      "hp": 8187,
+      "used": 128,
+      "decisions": 2777
+    },
+    "4": {
+      "alive": 128,
+      "hp": 8120,
+      "used": 1,
+      "decisions": 3197
+    },
+    "0": {
+      "alive": 128,
+      "hp": 8120,
+      "used": 1,
+      "decisions": 3197
+    }
+  },
+  "winner_vs": {
+    "4": {
+      "score": {
+        "2": {
+          "mean": 0.04941859841346741,
+          "median": 0.04926198720932007,
+          "bootstrap95": [
+            0.046031379327178004,
+            0.05292373474221676
+          ],
+          "positive": 128,
+          "negative": 0
+        },
+        "4": {
+          "mean": 0.02863336820155382,
+          "median": 0.00750201940536499,
+          "bootstrap95": [
+            0.014548343792557716,
+            0.04327651113271712
+          ],
+          "positive": 70,
+          "negative": 58
+        }
+      },
+      "survival": {
+        "mean": 0.0,
+        "median": 0.0,
+        "bootstrap95": [
+          0.0,
+          0.0
+        ],
+        "positive": 0,
+        "negative": 0
+      },
+      "hp": {
+        "mean": 0.5234375,
+        "median": 0.0,
+        "bootstrap95": [
+          0.234375,
+          0.8671875
+        ],
+        "positive": 27,
+        "negative": 1
+      },
+      "potions": {
+        "mean": 0.9921875,
+        "median": 1.0,
+        "bootstrap95": [
+          0.9765625,
+          1.0
+        ],
+        "positive": 127,
+        "negative": 0
+      }
+    },
+    "0": {
+      "score": {
+        "2": {
+          "mean": 0.04943528678268194,
+          "median": 0.04922890663146973,
+          "bootstrap95": [
+            0.046047249180264774,
+            0.05293193140532821
+          ],
+          "positive": 128,
+          "negative": 0
+        },
+        "4": {
+          "mean": 0.028606418520212173,
+          "median": 0.00750201940536499,
+          "bootstrap95": [
+            0.014509135368280112,
+            0.04323577508330344
+          ],
+          "positive": 70,
+          "negative": 58
+        }
+      },
+      "survival": {
+        "mean": 0.0,
+        "median": 0.0,
+        "bootstrap95": [
+          0.0,
+          0.0
+        ],
+        "positive": 0,
+        "negative": 0
+      },
+      "hp": {
+        "mean": 0.5234375,
+        "median": 0.0,
+        "bootstrap95": [
+          0.234375,
+          0.8671875
+        ],
+        "positive": 27,
+        "negative": 1
+      },
+      "potions": {
+        "mean": 0.9921875,
+        "median": 1.0,
+        "bootstrap95": [
+          0.9765625,
+          1.0
+        ],
+        "positive": 127,
+        "negative": 0
+      }
+    }
+  }
+}

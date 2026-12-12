@@ -1,0 +1,161 @@
+{
+  "settings": {
+    "runtime": "0c467dd7eeb5a62205915e665a16a55207c40bb060164a4c547e89010c9ea861",
+    "actor": "ae6b742827d3c88fc75ec907b913b99df429b5573e5e0986805ad554dff491f8",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "b5778a71b8a2020b7fd2d1090fc24cef3e981f15747e30585c5f11dd98c033ca",
+      "expert_outcomes.py": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+      "pimc_budget_probe.py": "7a89a23e940c6cb42bb1bf6eea997338de369c75e1e28bc60b91bf233220f83d",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "source_study": "943ee6fd13a6089efca583e3974c7de93e6ffa8b8493bd6e9112effac92a0a13",
+    "original": "b00fb5ed5d8a606a6997a20cf5c7c99a017173f70948b6a3073b976ff6eafb55",
+    "checkpoint": "99b5502a692481f82dee479070e38abd1bfbd4db07d4804029ba256980ed2c8e",
+    "code": "b390a2bca226aad3b602df7c2594820e0c2bf3fb2b68d00b8b491bad61413633",
+    "index": 3,
+    "arm": "wide",
+    "salt": "S13-feedback-horizon-1",
+    "turns": [
+      2,
+      4
+    ],
+    "worlds": 128,
+    "top": 3,
+    "winner": 9,
+    "student": 3,
+    "actions": {
+      "9": [
+        "play_card",
+        {
+          "card_index": 4,
+          "target_index": 3
+        }
+      ],
+      "3": [
+        "play_card",
+        {
+          "card_index": 0,
+          "target_index": 3
+        }
+      ]
+    }
+  },
+  "totals": {
+    "9": {
+      "alive": 128,
+      "hp": 3375,
+      "used": 0,
+      "decisions": 4811
+    },
+    "3": {
+      "alive": 96,
+      "hp": 1390,
+      "used": 0,
+      "decisions": 5075
+    }
+  },
+  "winner_vs": {
+    "3": {
+      "score": {
+        "2": {
+          "mean": 0.04668228705122601,
+          "median": 0.04723586514592171,
+          "bootstrap95": [
+            0.04317366360774031,
+            0.05035039110880461
+          ],
+          "positive": 128,
+          "negative": 0
+        },
+        "4": {
+          "mean": 0.07131432571623009,
+          "median": 0.06747129932045937,
+          "bootstrap95": [
+            0.0643869327592256,
+            0.07845361434519874
+          ],
+          "positive": 126,
+          "negative": 2
+        }
+      },
+      "survival": {
+        "mean": 0.25,
+        "median": 0.0,
+        "bootstrap95": [
+          0.1796875,
+          0.328125
+        ],
+        "positive": 32,
+        "negative": 0
+      },
+      "hp": {
+        "mean": 15.5078125,
+        "median": 16.0,
+        "bootstrap95": [
+          14.1328125,
+          16.9296875
+        ],
+        "positive": 128,
+        "negative": 0
+      },
+      "potions": {
+        "mean": 0.0,
+        "median": 0.0,
+        "bootstrap95": [
+          0.0,
+          0.0
+        ],
+        "positive": 0,
+        "negative": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,311 @@
+{
+  "polls": 16,
+  "accepted": 16,
+  "uses": 54,
+  "nonempty": 16,
+  "max_age": 7,
+  "rejected": {
+    "invalid": 0,
+    "stale": 0,
+    "foreign": 0,
+    "duplicate": 0
+  },
+  "worker": {
+    "teacher": 19158,
+    "generation": 19158,
+    "memory_paused": false,
+    "refresh": 5,
+    "received": 96,
+    "trees": 652,
+    "confirmed": 16,
+    "service_ms": 42722,
+    "ineligible": 20,
+    "screen": 44,
+    "weak": 9,
+    "reversed": 6,
+    "stats_failures": 1,
+    "superseded": 1,
+    "alive": false,
+    "io_errors": 0
+  },
+  "offered": 96,
+  "elapsed": 137.90024089999497,
+  "fixtures": {
+    "513d58fa227940d1b58ace2d2284254dca5ea0557b525fb35f3d2750929dec27": "8c2d1e46739744a4bfe76f69c66120b89653ba2aff15f71197ebdb08262d8c5d",
+    "9b6758fd727920734e1925ee8e84b7b55c2adbd1428c42fd9cb9f0a4570efebc": "26e493a1c7b0af4335b9f250740d1b440963f9f53fe9afcccf97a3095ce59a63",
+    "b398c39a92b695f1035e134d2b4fe8bf60c170d7c05cb16fa682e5e5f80c295d": "ed4e20caf4994ba0b9fb3babf9e1d5f105059b4453f412d5e36c50194169fb13",
+    "360da33807474b4358bde25de8b12fef27dea04896a38da2c59ca2fbc2bf4086": "8f72405f1f003e425b662fcf8d26302540b7e6dac203805db1fcfca264c20bc5",
+    "eed951930bee28c5dcdd26e52c32a6a6759f8dc2458e4973176b55940287e409": "60b3f32735dfe87e3c81dbef85470b26daaa82451533006ef2a4ebeef3625d2b",
+    "6d4c04eba09652782c7a51c46d03d1fa47989b9f316979b1da00fcf754d17c7c": "d7cc7d2db5238a2af744e65b0d640c868c002bd29c0d277c6fe65a1da7024c01",
+    "9e83954e5f32d051e4456dff6bda2d5eb3bf4e11902c11bf2d299809120b0bac": "67cb469aa421c97f914c843cb43ed9b9e8236646e64547f30bd331e4bf73da0e",
+    "c16a7b3c6975200429b6a7be1d8980065b7dfc30912e48eb88086d0539e1dbad": "ce05c75786e9b4a561b913714ca33ab8c5c0b6870fe7603e7fb522516eeb934e",
+    "8583185af2194d66d40fa97a0ac989cf8202a1bef46e99c9552b15b0ec7b951b": "9824a11057de4a8afaaa6d432ce9c15b2ffec0683cadc7aeb80e16c3eb7e8f8b",
+    "05f571905b46be3d1b5a2c70be45dd92be89a1919c9e023398e15f955af9b207": "a3d6a90f1e51f761578ec0d4ef6dc54c7e536bd400963d5b997c4690cfa6aa70",
+    "50040dcc3bd9fb2b29c550ab8427558d3b8372e1f48a68c2167b37f7beed9642": "02ddb553dbf7c7d05ee66d9095193787453f1118d98048da89639398d59b0d54",
+    "9de406929770fdea747a443fad33ab95ddb38a15156d80dc202b9cca342e194d": "20541c8c5b2e8ab6304a487c4ab1593855c4c8064fb246a42df0fe2c6c2b3d79",
+    "92a5a3ad6ded9ec13fd10d808071b496941d5cadecdf3bc9708002c68d31adc1": "80321142c84eb1596bbddba910f662f3b7e84336f93b5d0baa3a1beff7419da9",
+    "c8af182a2e81a26a7a3049d524ab3d6a11d1c5e449f2313d8f47b036ebb41a6b": "44005528798b88f44dc97e26a0d7f42e03e26eb389e674593ac9b4843c385abc",
+    "c0b687f5b2cd6c998bd1a4e668630fc5dfcd7b0d232de7ec1321c84340b686ef": "5e36c1982f18a83ff06303c6047206733dbc3080bdaaaea4a7eab3caf98d56de",
+    "c13db5b450bb920eaf51ae4ed5fa50c501531611ef26f00b88cdc6fa6b096152": "1d71eb000b50bf3c5d55d06fe1024596f8ef1ac65b2a8835f0ba329f3f7fea42"
+  },
+  "schedule_seconds": 137.89520889986306,
+  "max_lateness": 1.1773435878567398,
+  "median_lateness": 0.0005419607041403651,
+  "median_publish_ms": 3.123600035905838,
+  "max_publish_ms": 23.463299963623285,
+  "trace": [
+    {
+      "generation": 19142,
+      "pairs": 1,
+      "accepted": 1,
+      "available": 1,
+      "max_age": 0,
+      "rows": [
+        "513d58fa227940d1b58ace2d2284254dca5ea0557b525fb35f3d2750929dec27"
+      ]
+    },
+    {
+      "generation": 19143,
+      "pairs": 2,
+      "accepted": 1,
+      "available": 2,
+      "max_age": 1,
+      "rows": [
+        "9b6758fd727920734e1925ee8e84b7b55c2adbd1428c42fd9cb9f0a4570efebc",
+        "513d58fa227940d1b58ace2d2284254dca5ea0557b525fb35f3d2750929dec27"
+      ]
+    },
+    {
+      "generation": 19144,
+      "pairs": 2,
+      "available": 2,
+      "max_age": 2,
+      "rows": [
+        "9b6758fd727920734e1925ee8e84b7b55c2adbd1428c42fd9cb9f0a4570efebc",
+        "513d58fa227940d1b58ace2d2284254dca5ea0557b525fb35f3d2750929dec27"
+      ]
+    },
+    {
+      "generation": 19145,
+      "pairs": 3,
+      "accepted": 1,
+      "available": 3,
+      "max_age": 3,
+      "rows": [
+        "b398c39a92b695f1035e134d2b4fe8bf60c170d7c05cb16fa682e5e5f80c295d",
+        "9b6758fd727920734e1925ee8e84b7b55c2adbd1428c42fd9cb9f0a4570efebc",
+        "513d58fa227940d1b58ace2d2284254dca5ea0557b525fb35f3d2750929dec27"
+      ]
+    },
+    {
+      "generation": 19146,
+      "pairs": 3,
+      "accepted": 1,
+      "available": 3,
+      "max_age": 4,
+      "rows": [
+        "360da33807474b4358bde25de8b12fef27dea04896a38da2c59ca2fbc2bf4086",
+        "b398c39a92b695f1035e134d2b4fe8bf60c170d7c05cb16fa682e5e5f80c295d",
+        "9b6758fd727920734e1925ee8e84b7b55c2adbd1428c42fd9cb9f0a4570efebc"
+      ]
+    },
+    {
+      "generation": 19147,
+      "pairs": 4,
+      "accepted": 2,
+      "available": 4,
+      "max_age": 5,
+      "rows": [
+        "6d4c04eba09652782c7a51c46d03d1fa47989b9f316979b1da00fcf754d17c7c",
+        "eed951930bee28c5dcdd26e52c32a6a6759f8dc2458e4973176b55940287e409",
+        "360da33807474b4358bde25de8b12fef27dea04896a38da2c59ca2fbc2bf4086",
+        "b398c39a92b695f1035e134d2b4fe8bf60c170d7c05cb16fa682e5e5f80c295d"
+      ]
+    },
+    {
+      "generation": 19148,
+      "pairs": 4,
+      "available": 4,
+      "max_age": 6,
+      "rows": [
+        "6d4c04eba09652782c7a51c46d03d1fa47989b9f316979b1da00fcf754d17c7c",
+        "eed951930bee28c5dcdd26e52c32a6a6759f8dc2458e4973176b55940287e409",
+        "360da33807474b4358bde25de8b12fef27dea04896a38da2c59ca2fbc2bf4086",
+        "b398c39a92b695f1035e134d2b4fe8bf60c170d7c05cb16fa682e5e5f80c295d"
+      ]
+    },
+    {
+      "generation": 19149,
+      "pairs": 3,
+      "available": 3,
+      "max_age": 7,
+      "rows": [
+        "6d4c04eba09652782c7a51c46d03d1fa47989b9f316979b1da00fcf754d17c7c",
+        "eed951930bee28c5dcdd26e52c32a6a6759f8dc2458e4973176b55940287e409",
+        "360da33807474b4358bde25de8b12fef27dea04896a38da2c59ca2fbc2bf4086"
+      ]
+    },
+    {
+      "generation": 19150,
+      "pairs": 2,
+      "available": 2,
+      "max_age": 4,
+      "rows": [
+        "6d4c04eba09652782c7a51c46d03d1fa47989b9f316979b1da00fcf754d17c7c",
+        "eed951930bee28c5dcdd26e52c32a6a6759f8dc2458e4973176b55940287e409"
+      ]
+    },
+    {
+      "generation": 19151,
+      "pairs": 3,
+      "accepted": 3,
+      "available": 3,
+      "max_age": 1,
+      "rows": [
+        "8583185af2194d66d40fa97a0ac989cf8202a1bef46e99c9552b15b0ec7b951b",
+        "9e83954e5f32d051e4456dff6bda2d5eb3bf4e11902c11bf2d299809120b0bac",
+        "c16a7b3c6975200429b6a7be1d8980065b7dfc30912e48eb88086d0539e1dbad"
+      ]
+    },
+    {
+      "generation": 19152,
+      "pairs": 3,
+      "available": 3,
+      "max_age": 2,
+      "rows": [
+        "8583185af2194d66d40fa97a0ac989cf8202a1bef46e99c9552b15b0ec7b951b",
+        "9e83954e5f32d051e4456dff6bda2d5eb3bf4e11902c11bf2d299809120b0bac",
+        "c16a7b3c6975200429b6a7be1d8980065b7dfc30912e48eb88086d0539e1dbad"
+      ]
+    },
+    {
+      "generation": 19153,
+      "pairs": 6,
+      "accepted": 3,
+      "available": 6,
+      "max_age": 3,
+      "rows": [
+        "05f571905b46be3d1b5a2c70be45dd92be89a1919c9e023398e15f955af9b207",
+        "50040dcc3bd9fb2b29c550ab8427558d3b8372e1f48a68c2167b37f7beed9642",
+        "9de406929770fdea747a443fad33ab95ddb38a15156d80dc202b9cca342e194d",
+        "8583185af2194d66d40fa97a0ac989cf8202a1bef46e99c9552b15b0ec7b951b",
+        "9e83954e5f32d051e4456dff6bda2d5eb3bf4e11902c11bf2d299809120b0bac",
+        "c16a7b3c6975200429b6a7be1d8980065b7dfc30912e48eb88086d0539e1dbad"
+      ]
+    },
+    {
+      "generation": 19154,
+      "pairs": 6,
+      "available": 6,
+      "max_age": 4,
+      "rows": [
+        "05f571905b46be3d1b5a2c70be45dd92be89a1919c9e023398e15f955af9b207",
+        "50040dcc3bd9fb2b29c550ab8427558d3b8372e1f48a68c2167b37f7beed9642",
+        "9de406929770fdea747a443fad33ab95ddb38a15156d80dc202b9cca342e194d",
+        "8583185af2194d66d40fa97a0ac989cf8202a1bef46e99c9552b15b0ec7b951b",
+        "9e83954e5f32d051e4456dff6bda2d5eb3bf4e11902c11bf2d299809120b0bac",
+        "c16a7b3c6975200429b6a7be1d8980065b7dfc30912e48eb88086d0539e1dbad"
+      ]
+    },
+    {
+      "generation": 19155,
+      "pairs": 4,
+      "accepted": 1,
+      "available": 4,
+      "max_age": 5,
+      "rows": [
+        "92a5a3ad6ded9ec13fd10d808071b496941d5cadecdf3bc9708002c68d31adc1",
+        "05f571905b46be3d1b5a2c70be45dd92be89a1919c9e023398e15f955af9b207",
+        "50040dcc3bd9fb2b29c550ab8427558d3b8372e1f48a68c2167b37f7beed9642",
+        "9de406929770fdea747a443fad33ab95ddb38a15156d80dc202b9cca342e194d"
+      ]
+    },
+    {
+      "generation": 19156,
+      "pairs": 4,
+      "available": 4,
+      "max_age": 6,
+      "rows": [
+        "92a5a3ad6ded9ec13fd10d808071b496941d5cadecdf3bc9708002c68d31adc1",
+        "05f571905b46be3d1b5a2c70be45dd92be89a1919c9e023398e15f955af9b207",
+        "50040dcc3bd9fb2b29c550ab8427558d3b8372e1f48a68c2167b37f7beed9642",
+        "9de406929770fdea747a443fad33ab95ddb38a15156d80dc202b9cca342e194d"
+      ]
+    },
+    {
+      "generation": 19157,
+      "pairs": 4,
+      "accepted": 3,
+      "available": 4,
+      "max_age": 3,
+      "rows": [
+        "c0b687f5b2cd6c998bd1a4e668630fc5dfcd7b0d232de7ec1321c84340b686ef",
+        "c13db5b450bb920eaf51ae4ed5fa50c501531611ef26f00b88cdc6fa6b096152",
+        "c8af182a2e81a26a7a3049d524ab3d6a11d1c5e449f2313d8f47b036ebb41a6b",
+        "92a5a3ad6ded9ec13fd10d808071b496941d5cadecdf3bc9708002c68d31adc1"
+      ]
+    }
+  ],
+  "checkpoint": "edaca14e4513e6d9979397da2eb3e3b0c2cc0c1bc3f315dcb4e559db594a65eb",
+  "metrics": "3980bf41d71554fd7ce9be2615d317bb804d4d9f5191a16ba4fc5b0245e43d32",
+  "frozen": true,
+  "runtime": {
+    "manifest": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+    "host": "a065bdee07fc6f53334c418f5609b35595b118b9a080c3fc75164829b63a2404",
+    "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319"
+  },
+  "schedule": {
+    "acts": [
+      1,
+      2,
+      3
+    ],
+    "rooms": [
+      "Monster",
+      "Elite",
+      "Boss"
+    ],
+    "boss_p1_threshold": 0.9,
+    "elite_margin_threshold": 0.25,
+    "max_roots_per_fight": 1,
+    "max_roots_per_seed": 3,
+    "reserve_act3_bosses": 1,
+    "boss_per_round": false,
+    "beam_width": 4,
+    "beam_depth": 0,
+    "beam_node_cap": 24,
+    "halving_schedule": [
+      [
+        4,
+        2
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "close_gap": 0.0,
+    "extra_worlds": 0,
+    "min_switch_gain": 0.005,
+    "switch_se": 0.0,
+    "boss_extra_turns": 0,
+    "rollout_turns": 2,
+    "max_rollout_decisions": 48,
+    "lanes": 1,
+    "batch_size": 1,
+    "experiment_salt": "S13-feedback-1",
+    "gamma": 1.0,
+    "stream_lanes": true,
+    "greedy": true
+  },
+  "proposal": "6x1",
+  "inputs": "023858a71d51ff37c6bccaf3f8fe04d2e2258baa366a365b6322363e1b20dd95",
+  "source_versions": {
+    "19142": 22,
+    "19200": 34,
+    "19328": 40
+  },
+  "start": 19142,
+  "stop": 19158,
+  "manifest": "75433361e1a9a3f49ece3138b7f0eb3ce00f44f70fcb9738a12156a1e63541fd"
+}
