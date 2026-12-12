@@ -109,6 +109,14 @@ def menu_visits(steps, menus):
                 events["ended"] += 1
             else:
                 events["reopened" if sequence[i+1] == "smith" else "changed"] += 1
+                if sequence[i+1] != "smith" and "menu" in steps[i+1]:
+                    following = steps[i+1]
+                    menu = menus[following["menu"]]
+                    if menu["phase"] == "rest_site":
+                        choice = menu["options"][following["pick"]]
+                        events["after_cancel_" + (choice.get("id") or choice["kind"])] += 1
+    if events["paired"]:
+        events["visits_with_cancel"] = 1
     return events
 
 

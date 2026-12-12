@@ -1,0 +1,49 @@
+{
+  "segments": [
+    {
+      "start": 18884,
+      "end_exclusive": 18904,
+      "games": 833,
+      "win": 90,
+      "caps": 1,
+      "above_1500": 2,
+      "steps": 461645,
+      "steps_above_1500_games": 4809,
+      "median_steps": 582,
+      "wall_decisions_per_second": 2831.3503893985417,
+      "combat_per_second": 2391.434622211088,
+      "macro_per_second": 439.91576718745364,
+      "macro_fraction": 0.15537312825520833,
+      "fresh_terminals": 832,
+      "fresh_step_limits": 1,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 17253.54143539736,
+      "fresh_terminal_floors_per_hour": 613413.1678594399,
+      "fresh_steps_per_floor": 15.505240027045302,
+      "episode_sha256": "5c0119c8b4cdfec03cbaa125215bd609c60601c9a738f87766f066e86fe22b73",
+      "metric_sha256": "5dd8503c0cb8e1d6bee089bd11666ed02d18b182f4e4b268143126efa9f0f712",
+      "tail": {
+        "start": 18884,
+        "end_exclusive": 18904,
+        "games": 833,
+        "win": 90,
+        "caps": 1,
+        "above_1500": 2,
+        "steps": 461645,
+        "steps_above_1500_games": 4809,
+        "median_steps": 582,
+        "wall_decisions_per_second": 2831.3503893985417,
+        "combat_per_second": 2391.434622211088,
+        "macro_per_second": 439.91576718745364,
+        "macro_fraction": 0.15537312825520833,
+        "fresh_terminals": 832,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 17253.54143539736,
+        "fresh_terminal_floors_per_hour": 613413.1678594399,
+        "fresh_steps_per_floor": 15.505240027045302
+      }
+    }
+  ],
+  "tail_generations": 32
+}

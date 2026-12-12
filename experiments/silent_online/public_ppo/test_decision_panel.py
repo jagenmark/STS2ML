@@ -10,6 +10,53 @@ from decision_report import compare_rules, factorial, load_panel, report
 from policy_pilot import digest, write
 
 
+@pytest.mark.parametrize("remaining", [1, 2, 3, 10, 123, 3000])
+def test_virtual_campfire_preserves_menu_exits_step_cap_and_rng(remaining):
+    from campfire_cycle import jump
+    for seed in range(12):
+        rng = np.random.default_rng(seed)
+        actual = np.random.default_rng(seed)
+        high = seed % 3
+        s = (1., .998, .8)[high]
+        c = (1., .999, .75)[high]
+        rest, cards = [1-s, s], [(1-c)/2, c, (1-c)/2]
+        n = 0
+        while True:
+            action = int(rng.choice(2, p=rest))
+            pick = None if action == 0 or n + 1 == remaining else int(rng.choice(3, p=cards))
+            if pick != 1 or n + 2 == remaining:
+                break
+            n += 2
+        assert jump(actual, rest, cards, 1, 1, remaining) == (action, pick, n)
+        assert actual.random() == rng.random()
+
+
+def test_frozen_campfire_resets_on_changed_menu_and_preserves_a_second_service():
+    from types import SimpleNamespace as Obj
+    from campfire_cycle import FrozenCycle
+    ep = Obj(steps=0, rng=np.random.default_rng(42))
+    site = Obj(cycle_digest="site", phase="rest_site", _game=Obj(_observation_digest=lambda: "public"),
+               _state={"options": [{"option_id": "HEAL"}, {"option_id": "SMITH"}]},
+               _pending=(None, [Obj(kind="choose_option", args={"option_index": i}) for i in (0, 1)]))
+    card = Obj(cycle_digest="card", phase="card_select", _game=site._game,
+               _state={"context": {"room_type": "RestSite"}, "card_selection": {"kind": "smith"}},
+               _pending=(None, [Obj(kind="select_cards", args={}), Obj(kind="skip_select", args={})]))
+    cycle = FrozenCycle(100, 16)
+    repeat = np.array([0., 1.])
+    for _ in range(10):
+        assert cycle.choose(ep, site, repeat) == 1
+        assert cycle.choose(ep, card, repeat) == 1
+        ep.steps += 2
+    assert cycle.skip == 0
+    site.cycle_digest = "changed"
+    assert cycle.choose(ep, site, repeat) == 1 and cycle.skip == 0
+    assert cycle.choose(ep, card, repeat) == 1
+    assert cycle.choose(ep, site, np.array([1., 0.])) == 0
+    assert cycle.choose(ep, site, repeat) == 1
+    assert cycle.choose(ep, card, np.array([1., 0.])) == 0
+    assert cycle.skip == 0 and not cycle.pending
+
+
 def test_panel_keeps_an_independent_verified_copy_after_main_pruning(monkeypatch, tmp_path):
     import decision_panel as panel
     main = tmp_path / "main/train"
@@ -47,6 +94,7 @@ def test_smith_reopening_does_not_count_changing_service_or_end_of_visit():
     smith, rest, cancel = dict(menu=0, pick=0), dict(menu=0, pick=1), dict(menu=1, pick=0)
     counts = menu_visits([smith, cancel, smith, cancel, rest, smith, cancel], menus)
     assert counts["paired"] == 3 and counts["reopened"] == counts["changed"] == counts["ended"] == 1
+    assert counts["visits_with_cancel"] == counts["after_cancel_HEAL"] == 1
     assert menu_visits([smith, {}, cancel], menus)["paired"] == 0
 
 

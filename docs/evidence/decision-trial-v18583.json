@@ -1,0 +1,233 @@
+{
+  "seed": "TIME1129_EVAL_0000070",
+  "grids": [
+    {
+      "step": 462,
+      "observed": 678,
+      "distinct_inputs": 898,
+      "uniform": 0.4131343737701806,
+      "first_probability": [
+        0.9303332543656451,
+        0.9418326008120421
+      ],
+      "counts": {
+        "0": 898
+      },
+      "changes": [
+        [
+          101,
+          0
+        ]
+      ]
+    },
+    {
+      "step": 463,
+      "observed": 678,
+      "distinct_inputs": 898,
+      "uniform": 0.14777237040519764,
+      "first_probability": [
+        0.08902832460596515,
+        0.16163137353529933
+      ],
+      "counts": {
+        "0": 52,
+        "1": 846
+      },
+      "changes": [
+        [
+          101,
+          0
+        ],
+        [
+          153,
+          1
+        ]
+      ]
+    }
+  ],
+  "games": [
+    {
+      "override": null,
+      "cycle": false,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.933014854335735
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+          0.9028658301910898
+        ]
+      ],
+      "win": true,
+      "steps": 604,
+      "status": "terminal",
+      "trace": "a8e983dd29589b49903a931ae8b7b6d946e2c2626d59a81e32cbb19123b3bf79"
+    },
+    {
+      "override": null,
+      "cycle": true,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.933014854335735
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+          0.9028658301910898
+        ]
+      ],
+      "win": true,
+      "steps": 604,
+      "status": "terminal",
+      "trace": "a8e983dd29589b49903a931ae8b7b6d946e2c2626d59a81e32cbb19123b3bf79"
+    },
+    {
+      "override": null,
+      "cycle": true,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.933014854335735
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+          0.9028658301910898
+        ]
+      ],
+      "win": true,
+      "steps": 604,
+      "status": "terminal",
+      "trace": "a8e983dd29589b49903a931ae8b7b6d946e2c2626d59a81e32cbb19123b3bf79"
+    },
+    {
+      "override": null,
+      "cycle": false,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.933014854335735
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+          0.9028658301910898
+        ]
+      ],
+      "win": true,
+      "steps": 604,
+      "status": "terminal",
+      "trace": "a8e983dd29589b49903a931ae8b7b6d946e2c2626d59a81e32cbb19123b3bf79"
+    },
+    {
+      "override": 152,
+      "cycle": false,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.9417907114589518
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.GUILTY",
+          0.14792587035256508
+        ]
+      ],
+      "win": false,
+      "steps": 623,
+      "status": "terminal",
+      "trace": "675788ba0e951a36418e1a81ccc775622587416de88687cfb64be045c127e190"
+    },
+    {
+      "override": 152,
+      "cycle": true,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.9417907114589518
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.GUILTY",
+          0.14792587035256508
+        ]
+      ],
+      "win": false,
+      "steps": 623,
+      "status": "terminal",
+      "trace": "675788ba0e951a36418e1a81ccc775622587416de88687cfb64be045c127e190"
+    },
+    {
+      "override": 153,
+      "cycle": false,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.941786215100064
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+          0.8522836439828267
+        ]
+      ],
+      "win": true,
+      "steps": 604,
+      "status": "terminal",
+      "trace": "1363805edb41f68c18c63df8cd01ad4bc56dba0eb6e4c6b79a9130c1f737fa8e"
+    },
+    {
+      "override": 153,
+      "cycle": true,
+      "skipped": 0,
+      "decisions": [
+        [
+          462,
+          "TRIAL.pages.INITIAL.options.ACCEPT",
+          0.941786215100064
+        ],
+        [
+          463,
+          "TRIAL.pages.NONDESCRIPT.options.INNOCENT",
+          0.8522836439828267
+        ]
+      ],
+      "win": true,
+      "steps": 604,
+      "status": "terminal",
+      "trace": "1363805edb41f68c18c63df8cd01ad4bc56dba0eb6e4c6b79a9130c1f737fa8e"
+    }
+  ],
+  "script": "f6ab1553852fd2e710e4d1d95e263728255d9a9d3b4ad2ce99038dc10e24f526",
+  "hashes": {
+    "checkpoint_sha256": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "host_sha256": "ae5e401ccc2c7da9bd44adf449ce2922fbd753f7671ccd08adbdacc8af0c132d",
+    "actor_dll_sha256": "76a44636ecf29a9e00adc2152fcf2e908da4b6e8b452fb15c4620682bb7f6b09",
+    "runtime_sha256": "5e1cafe3bdc74d590dc2563abed7c18b94f131dcd21462315251715263be2184",
+    "source": {
+      "decision_panel.py": "43611aea5b36f0d74005124bd1ae6c69fc8255864f18404c711490b24a8c9847",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c",
+      "schema13_native.py": "4675757181a9de6c4beee820ce92c35e89a7c49f4334405d9356daaeb98178c4",
+      "policy_options.py": "2069a7ac46e595ed0321e098e6c8dc5c7dcae8c3c1a74e68648219f5dad7260b"
+    }
+  }
+}
