@@ -1,6 +1,10 @@
 """Write Schema 13 byte documents without joining an entire lane group in RAM."""
 
+from collections import deque
 from dataclasses import dataclass
+import io
+import mmap
+import uuid
 from zipfile import BadZipFile, ZipFile, ZIP_STORED
 from zlib import crc32
 
@@ -49,7 +53,11 @@ class TrainingBoard:
 
 
 def expand_row(row):
+    from sparse_wire import SparseBoard
+
     state = row[0]
+    if isinstance(state, SparseBoard):
+        return (state.unpack(), *row[1:])
     return (state.board.unpack(), *row[1:]) if isinstance(state, TrainingBoard) else row
 
 
@@ -77,13 +85,72 @@ def _documents(archive, name, docs):
     return offsets
 
 
-def save_shard(path, rows, **arrays):
+def save_shard(path, rows, *, sparse=False, **arrays):
     with ZipFile(path, "w") as archive:
-        xo = _documents(archive, "x", [row[0] for row in rows])
+        if sparse:
+            xo = _documents(archive, "sx", [row[0].data for row in rows])
+        else:
+            xo = _documents(archive, "x", [row[0] for row in rows])
         ao = _documents(archive, "a", [doc for row in rows for doc in row[1]])
         for name, value in dict(xo=xo, ao=ao, **arrays).items():
             with archive.open(name + ".npy", "w", force_zip64=True) as fp:
                 np.lib.format.write_array(fp, np.asanyarray(value), allow_pickle=False)
+
+
+class ShardMap(mmap.mmap):
+    """Named local Windows mapping with the file interface needed by ZipFile."""
+
+    def seekable(self):
+        return True
+
+
+def shard_source(path, shared):
+    if shared is None:
+        return open(path, "rb")
+    return ShardMap(-1, shared["size"], tagname=shared["name"], access=mmap.ACCESS_READ)
+
+
+class ShardPublisher:
+    """Own ephemeral shards until the supervisor has consumed them.
+
+    With one-generation overlap, dispatch of n proves the learner finished
+    n-2. The learner materializes its own verified NPZ members before ack.
+    No names or handles enter a checkpoint.
+    """
+
+    def __init__(self):
+        self.pending = deque()
+
+    def begin(self):
+        while len(self.pending) > 1:
+            self.pending.popleft().close()
+
+    def close(self):
+        while self.pending:
+            self.pending.popleft().close()
+
+    def save(self, path, rows, **arrays):
+        from sparse_wire import SparseBoard
+
+        # Macro rows must remain dense until auxiliary labels have been collected.
+        rows = [r if isinstance(r[0], SparseBoard) else (SparseBoard.pack(r[0]), *r[1:]) for r in rows]
+        with io.BytesIO() as buf:
+            save_shard(buf, rows, sparse=True, **arrays)
+            size = buf.tell()
+            raw_size = size + sum(r[0].raw_size - len(r[0].data) for r in rows)
+            name = "Local\\sts2-shard-" + uuid.uuid4().hex
+            with buf.getbuffer() as data:
+                try:
+                    mapping = ShardMap(-1, size, tagname=name)
+                except OSError:
+                    # Preserve the same sparse representation and CRC checks.
+                    temp = path.with_suffix(".tmp.npz")
+                    temp.write_bytes(data)
+                    temp.replace(path)
+                    return dict(shared=None, size=size, raw_size=raw_size)
+                self.pending.append(mapping)
+                mapping[:] = data
+        return dict(shared=dict(name=name, size=size), size=size, raw_size=raw_size)
 
 
 def read_boards(source, archive):

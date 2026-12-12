@@ -3,6 +3,7 @@
 import hashlib
 import logging
 import os
+from time import perf_counter
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
@@ -344,7 +345,9 @@ def pack_transfer(arrays, *, pin_memory=True):
     for a, start in zip(arrays, starts):
         dest = packed[start:start + a.nbytes].view(a.dtype).reshape(a.shape)
         if isinstance(a, BoardFields):
-            np.concatenate(a.chunks, out=dest)
+            from sparse_wire import copy_fields
+
+            copy_fields(a.chunks, dest)
         else:
             np.copyto(dest, a, casting="no")
         views.append((start, a.nbytes, torch.from_numpy(dest).dtype, a.shape))
@@ -355,11 +358,16 @@ class GenerationBatch10:
     """Decode once at full speed or expand just the selected rows when RAM is tight."""
 
     def __init__(self, rows, device="cuda", *, packed_attention=False):
+        from sparse_wire import SparseBoard
+
         self.features = import_module(f"schema{SCHEMA}_features")
         self.compact = SCHEMA == 13 and bool(rows) and isinstance(rows[0][0], TrainingBoard)
+        self.needs_expansion = self.compact or (SCHEMA == 13 and any(isinstance(r[0], SparseBoard) for r in rows))
         self.rows = rows if self.compact else list(self.features.decoded_rows(rows))
         self.device = torch.device(device)
         self.packed_attention = packed_attention
+        self.staging_seconds = self.staging_wait = 0.
+        self.staging_bytes = 0
 
     def map_select_mask(self):
         map_role = self.features.ROLE_IDS["phase/map_select"]
@@ -401,7 +409,10 @@ class GenerationBatch10:
         transfer = transfer_stream(consumer.device)
 
         def stage(ix):
+            started = perf_counter()
             cpu, views = pack_transfer(self.collate(ix, transfer=True))
+            self.staging_seconds += perf_counter() - started
+            self.staging_bytes += cpu.numel()
             with torch.cuda.stream(transfer):
                 gpu = cpu.to(self.device, non_blocking=True)
                 ready = transfer.record_event()
@@ -418,7 +429,9 @@ class GenerationBatch10:
                 yield receive(pending.popleft())
 
         def receive(job):
+            started = perf_counter()
             ready, storage, inputs = job.result()
+            self.staging_wait += perf_counter() - started
             consumer.wait_event(ready)
             storage.record_stream(consumer)
             return inputs
@@ -542,10 +555,12 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
            rollout=None, behavior_net=None, bf16=False, act1_elite_bonus=0.0):
     from copy import copy
 
+    started = perf_counter()
     next_seen = copy(seen)
     next_seen.last = seen.last.copy()
     rows, a, adv, no_reward = prepare(prefetched, gen, next_seen, diagnostics=diagnostics, rollout=rollout,
                                       act1_elite_bonus=act1_elite_bonus)
+    prepared = perf_counter()
     target = adv + a["value"].astype(np.float32, copy=False) if SCHEMA >= 10 else adv + a["value"]
     device = next(net.parameters()).device
     gpu_batch = SCHEMA >= 10 and device.type == "cuda"
@@ -613,6 +628,8 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     else:
         batch = GenerationBatch(rows) if SCHEMA >= 8 else None
 
+    decoded = perf_counter()
+
     def probe(ix, ix_gpu=None, *, model=net, mixed=False, inputs=None, training_heads=False, context_stats=None):
         if ix_gpu is None:
             ix_gpu = tensor(ix) if SCHEMA >= 9 else ix
@@ -663,7 +680,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             before_v = behavior_macro.pop()
         parity = behavior_parity(
             behavior, a, rows, actions, behavior_lp, behavior_v, behavior_macro,
-            behavior_sha=rollout.behavior_sha if rollout else None, compact=SCHEMA == 13 and batch.compact,
+            behavior_sha=rollout.behavior_sha if rollout else None, compact=SCHEMA == 13 and batch.needs_expansion,
         )
         if not paired:
             before_v = inspect()[1] if lagged else behavior_v
@@ -679,6 +696,11 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     parameters = tuple(net.parameters())
     term_norms = None
     final_update = 2 * (len(rows) // MINIBATCH) - 1
+    # Rotate through ordinary minibatches, avoiding the final gradient diagnostics.
+    # The existing scalar checks and epoch summary already synchronize the stream.
+    sampled = gen % final_update if gpu_batch and SCHEMA == 13 else -1
+    events = [torch.cuda.Event(enable_timing=True) for _ in range(6)] if sampled >= 0 else None
+    training = perf_counter()
     for epoch in range(2):
         order = rng.permutation(len(rows))
         assert np.array_equal(np.sort(order), np.arange(len(rows)))
@@ -695,9 +717,14 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 if aux_rows and inputs is None:
                     inputs = batch.select(training_ix)
                 sample_terms = SCHEMA >= 10 and updates == final_update
+                timing = updates == sampled
+                if timing:
+                    events[0].record()
                 context_stats = {} if SCHEMA == 13 and diagnostics and sample_terms else None
                 result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs, training_heads=SCHEMA >= 12,
                                context_stats=context_stats)
+                if timing:
+                    events[1].record()
                 logp, value, ent = result[:3]
                 ratio = (logp - old[ix_gpu]).exp()
                 ad = advantage[ix_gpu]
@@ -736,7 +763,11 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     value_gradients = loss_gradients(critic_weight * value_term, parameters)
                     continuation_gradients = loss_gradients(critic_weight * continuation_term, parameters)
                     aux_gradients = loss_gradients(aux_loss, parameters) if SCHEMA >= 12 else None
+                if timing:
+                    events[2].record()
                 loss.backward()
+                if timing:
+                    events[3].record()
                 if context_stats is not None:
                     context_stats["ctx_skip_grad_norm_by_channel"] = net.ctx_skip.grad.detach().norm(dim=0)
                     extra.update(zip(context_stats, torch.stack(tuple(context_stats.values())).tolist(), strict=True))
@@ -753,6 +784,8 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                         raise ValueError("nonfinite loss")
                     if not np.isfinite(grad_value):
                         raise RuntimeError("nonfinite gradient norm")
+                if timing:
+                    events[4].record()
                 opt.step()
                 if hasattr(opt, "prefight"):
                     opt.prefight_adam.step()
@@ -763,10 +796,13 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                         (ent.detach() * ~is_combat).sum(),
                     )))
                 mean_entropy = ent.detach().mean()
+                if timing:
+                    events[5].record()
                 entropy.append(mean_entropy if SCHEMA >= 9 else mean_entropy.item())
                 updates += 1
     if SCHEMA >= 9:
         entropy = torch.stack(entropy).cpu().numpy().astype(np.float64)
+    trained = perf_counter()
     if diagnostics:
         after_lp, after_v, *_ = inspect()
         delta = (after_lp - a["logp"]).astype(np.float32)
@@ -843,6 +879,16 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 attention_backend=("aten::_efficient_attention_forward (packed ROCm FP32)"
                                    if packed_attention else "scaled_dot_product_attention"),
             )
+    if events is not None:
+        names = ("forward", "loss", "backward", "clip_check", "adam_ema")
+        result.update(
+            learner_timing_seconds=dict(prepare=prepared - started, decode=decoded - prepared,
+                                        before=training - decoded, epochs=trained - training,
+                                        after=perf_counter() - trained, stage=batch.staging_seconds,
+                                        stage_wait=batch.staging_wait),
+            staged_bytes=batch.staging_bytes, sampled_minibatch=sampled,
+            sampled_stream_ms={name: events[i].elapsed_time(events[i + 1]) for i, name in enumerate(names)},
+        )
     seen.last = next_seen.last
     return result
 

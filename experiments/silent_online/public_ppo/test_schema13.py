@@ -141,22 +141,29 @@ def synthetic(phase="card_reward", cards=(1, 1, 3), choices=4, combat=False, mas
     return raw, docs, prior
 
 
-def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows):
+@pytest.mark.parametrize("sparse", [False, True])
+def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows, sparse):
     from ppo_learner import GenerationBatch10, pack_transfer
     from rollout_shard import TrainingBoard, expand_row
     from ppo_timed import defer_rollout
+    from sparse_wire import SparseBoard, library
+
+    if sparse and library() is None:
+        pytest.skip("Build the optional AVX-512 codec")
 
     assert defer_rollout(6 * 2**30, 2 * 2**30)
     assert not defer_rollout(8 * 2**30, 2 * 2**30)
-    compact = [(TrainingBoard.pack(row[0]), *row[1:]) for row in rows]
+    codec = SparseBoard if sparse else TrainingBoard
+    compact = [(codec.pack(row[0]), *row[1:]) for row in rows]
     assert all(expand_row(c)[0] == r[0] for c, r in zip(compact, rows, strict=True))
     for packed in (False, True):
         baseline = GenerationBatch10([*rows, rows[0]], "cpu", packed_attention=packed)
         actual = GenerationBatch10([*compact, rows[0]], "cpu", packed_attention=packed)
-        assert actual.compact
+        assert actual.compact == (not sparse)
+        assert actual.needs_expansion and not baseline.needs_expansion
         np.testing.assert_array_equal(baseline.map_select_mask(), actual.map_select_mask())
         np.testing.assert_array_equal(baseline.token_counts(len(rows)), actual.token_counts(len(rows)))
-        indices = [len(rows), 7, 0, len(rows) - 1, 2, 7]
+        indices = [len(rows), 7, 0, len(rows), len(rows) - 1, 2, 7]
         expected_arrays = baseline.collate(indices)
         for expected, result in zip(expected_arrays, actual.collate(indices), strict=True):
             np.testing.assert_array_equal(expected, result)
@@ -322,7 +329,7 @@ def test_native_library_tracks_overrides_and_relative_paths(monkeypatch, tmp_pat
 
 def test_token_panels_match_prepacked_actor(initial, rows):
     candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
-    if candidate.name != "schema13_tokens.dll":
+    if not candidate.match("schema13_tokens*.dll"):
         pytest.skip("Set PUBLIC_SCHEMA13_DLL to the Schema 13 token panel build")
     with np.load(initial) as checkpoint:
         weights = activated(m13.load_weights(checkpoint, ema=True))

@@ -565,10 +565,13 @@ def decode(raw, *, dtype=DTYPE):
 
 
 def decoded_rows(rows, *, dtype=DTYPE):
+    from sparse_wire import SparseBoard
+
     for raw, choices, prior, *_ in rows:
         refs = [ADDRESS.unpack_from(doc) for doc in choices]
         candidates = [np.frombuffer(doc, dtype, offset=ADDRESS.size) for doc in choices]
-        yield (*decode(raw, dtype=dtype), refs, candidates, prior)
+        decoded = raw.decode(dtype) if isinstance(raw, SparseBoard) else decode(raw, dtype=dtype)
+        yield (*decoded, refs, candidates, prior)
 
 
 def collate(rows, *, decoded=False, dtype=DTYPE, board_fields=np.concatenate):

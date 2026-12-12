@@ -233,6 +233,7 @@ class Episode:
 class Actor:
     lanes = LANES
     compress_combat = False
+    shard_publisher = None
 
     def __init__(self, actor, work, folder, *, replay=None, replay_pool=None, seed_replay=None, seed_pool=None,
                  save_replay_host=None, act1_elite_bonus=0.0):
@@ -501,21 +502,34 @@ class Actor:
         generation_faults = GenerationFaults()
         if self.compress_combat:
             from rollout_shard import CompressedBoard
+        if self.shard_publisher is not None:
+            from sparse_wire import SparseBoard
+
+            self.shard_publisher.begin()
         if SCHEMA >= 12:
             from schema12_aux import observe_transition, pack_backfill, targets_for_lane
 
         ready = SimpleQueue()
         responses = [SimpleQueue() for _ in records]
         cancelled = object()
+        lane_timings = [dict(features=0., response=0., step=0.) for _ in records]
 
         def request(j, row, bootstrap=False):
+            start = time.perf_counter()
             ready.put((j, row, bootstrap))
             result = responses[j].get()
+            lane_timings[j]["response"] += time.perf_counter() - start
             if result is cancelled:
                 raise RuntimeError("Actor inference stopped")
             return result
 
         def collect_lane(j):
+            def features():
+                start = time.perf_counter()
+                result = game.features(include_teacher=False, share_history=SCHEMA == 9)
+                lane_timings[j]["features"] += time.perf_counter() - start
+                return result
+
             prepared = None
             replay_enabled = self.replay_pool is not None
             save_enabled = replay_enabled and self.replay.save_backed
@@ -540,9 +554,7 @@ class Actor:
                 rs = records[j]
                 bootstrap = None
                 try:
-                    ticket, row = prepared or game.features(
-                        include_teacher=False, share_history=SCHEMA == 9
-                    )
+                    ticket, row = prepared or features()
                     prepared = None
                     if ep.replayed and ep.replay_kind != "seed":
                         ep.observe_replay_fight(game)
@@ -570,7 +582,9 @@ class Actor:
                         dest_args = game._pending[1][action].args
                         room = next(c["type"] for c in before["choices"] if all(
                             c[k] == dest_args[k] for k in ("row", "col")))
+                    step_start = time.perf_counter()
                     cmd, digest = game.step(ticket, action)
+                    lane_timings[j]["step"] += time.perf_counter() - step_start
                     game_over = game.phase == "game_over"
                     if supervised:
                         label = observe_prefight(ep, game, row, action, before, room, game_over)
@@ -580,14 +594,10 @@ class Actor:
                     step_limit = not (game_over or truncated) and ep.steps + 1 >= MAX_EPISODE
                     terminal = game_over or step_limit
                     if not terminal and game.phase == "card_select":
-                        prepared = game.features(
-                            include_teacher=False, share_history=SCHEMA == 9
-                        )
+                        prepared = features()
                     last = None
                     if not terminal and (truncated or len(rs) + 1 == HORIZON):
-                        _, last = prepared or game.features(
-                            include_teacher=False, share_history=SCHEMA == 9
-                        )
+                        _, last = prepared or features()
                 except (native.NativeError, TimeoutError) as error:
                     # Preserve a real successor if inference already saw it.
                     if rs and not rs[-1]["cut"] and rs[-1]["seed"] == ep.seed:
@@ -623,7 +633,9 @@ class Actor:
                 if step_limit:
                     reward += STEP_LIMIT_PENALTY
                 origin = "encounter" if ep.replay_kind == SAVE_REPLAY_KIND else ep.replay_kind
-                if self.compress_combat and extra["combat"]:
+                if self.shard_publisher is not None and extra["combat"]:
+                    row = (SparseBoard.pack(row[0]), *row[1:])
+                elif self.compress_combat and extra["combat"]:
                     row = (CompressedBoard.pack(row[0]), *row[1:])
                 rec = dict(
                     row=row,
@@ -680,10 +692,14 @@ class Actor:
 
         tasks = [self.pool.submit(run_lane, j) for j in range(self.lanes)]
         self.inference_batches = [0] * self.lanes
+        infer_start = time.thread_time()
+        idle = forward = 0.
         remaining = len(tasks)
         try:
             while remaining:
+                wait_start = time.perf_counter()
                 requests = [ready.get()]
+                idle += time.perf_counter() - wait_start
                 for _ in range(self.lanes - 1 if SCHEMA >= 10 else 0):
                     try:
                         requests.append(ready.get_nowait())
@@ -693,8 +709,10 @@ class Actor:
                 remaining -= len(requests) - len(pending)
                 if pending:
                     self.inference_batches[len(pending) - 1] += 1
+                    forward_start = time.perf_counter()
                     result = infer_np(w, [row for _, row, _ in pending], with_value=True,
                                       paired_value=not pending[0][2], all_values=SCHEMA >= 10, borrow=True)
+                    forward += time.perf_counter() - forward_start
                     for k, (j, row, bootstrap) in enumerate(pending):
                         value = float(result[1][k])
                         macro_value = float(result[2][k]) if SCHEMA >= 10 else None
@@ -709,8 +727,12 @@ class Actor:
                 response.put(cancelled)
         for task in tasks:
             task.result()
+        # Lane wall times overlap one another and the inference thread.
+        self.timing = dict(inference_thread_cpu=time.thread_time() - infer_start, forward=forward, idle=idle,
+                           **{key: sum(t[key] for t in lane_timings) / self.lanes for key in lane_timings[0]})
         recs = sum(records, [])
         assert all(r["next_v"] is not None for r in recs)
+        publish_start = time.perf_counter()
         dest = self.folder / f"g{version:03d}-actor{self.i:02d}.npz"
         from entity import pack_board_states, pack_states
 
@@ -734,9 +756,7 @@ class Actor:
                 aux.update(pack_backfill(backfill))
             if prefight_enabled and any(fight_labels):
                 aux.update(pack_labels([label for lane in fight_labels for label in lane]))
-        save_shard(
-            dest.with_suffix(".tmp.npz"),
-            **payload,
+        payload.update(
             schema=SCHEMA,
             p=np.concatenate([r["row"][2] for r in recs]),
             offsets=np.cumsum([0] + [len(r["row"][1]) for r in recs]),
@@ -766,7 +786,14 @@ class Actor:
                 )
             },
         )
-        dest.with_suffix(".tmp.npz").replace(dest)
+        if self.shard_publisher is not None:
+            self.shard_info = self.shard_publisher.save(dest, **payload)
+        else:
+            save_shard(dest.with_suffix(".tmp.npz"), **payload)
+            dest.with_suffix(".tmp.npz").replace(dest)
+            size = dest.stat().st_size
+            self.shard_info = dict(shared=None, size=size, raw_size=size)
+        self.shard_info["seconds"] = time.perf_counter() - publish_start
         return self.receipts
 
     def evaluate(self, w, *, seed_indices=None):

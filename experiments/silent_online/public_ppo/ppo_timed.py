@@ -301,7 +301,13 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                                act1_elite_bonus=act1_elite_bonus)
             try:
                 actor.panel = panel
-                actor.compress_combat = half_speed and SCHEMA == 13
+                if SCHEMA == 13 and os.name == "nt" and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1":
+                    from rollout_shard import ShardPublisher
+                    from sparse_wire import library
+
+                    if library() is not None:
+                        actor.shard_publisher = ShardPublisher()
+                actor.compress_combat = half_speed and SCHEMA == 13 and actor.shard_publisher is None
                 recovery_seconds = 0.0
                 reported_save_failures = dict(capture=0, restore=0)
                 if resumed:
@@ -322,6 +328,7 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                         weights_seconds = time.perf_counter() - started
                         episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
                         result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter(),
+                                      shard=actor.shard_info, timing=actor.timing,
                                       inference_batches=actor.inference_batches,
                                       replay_restore_seconds=sum(actor.replay_restore_seconds),
                                       recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
@@ -339,6 +346,8 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                         result = actor.evaluate(read_weights(folder, *args))
                     pipe.send((True, result))
             finally:
+                if actor.shard_publisher is not None:
+                    actor.shard_publisher.close()
                 actor.close()
     except BaseException:
         pipe.send((False, traceback.format_exc()))
@@ -362,7 +371,9 @@ def regroup_actors(actors, lanes):
             for i in range(0, LANES, lanes)]
 
 
-def read_rollout_shard(path, *, compact=False, map_boards=False):
+def read_rollout_shard(path, *, compact=False, map_boards=False, shared=None):
+    from rollout_shard import shard_source
+
     if SCHEMA >= 12:
         from schema12_aux import AUX_FIELDS, BACKFILL_FIELDS
     else:
@@ -374,18 +385,24 @@ def read_rollout_shard(path, *, compact=False, map_boards=False):
     )
     if SCHEMA >= 10:
         keys += ("combat", "macro_v", "next_combat", "next_macro_v")
-    with open(path, "rb") as source, np.load(source) as shard:
+    with shard_source(path, shared) as source, np.load(source) as shard:
         optional = ("step_limit", "origin", "act1_elite_clear", *BACKFILL_FIELDS,
                     "pf_x", "pf_xo", "pf_a", "pf_ao", "pf_id", "pf_dead", "pf_hp")
         fields = (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))
-        if map_boards and SCHEMA == 13:
+        if SCHEMA == 13 and "sx" in shard:
+            from rollout_shard import document_views
+            from sparse_wire import SparseBoard
+
+            data = {key: shard[key] for key in fields if key != "x"}
+            data["compact_x"] = [SparseBoard(bytes(doc)) for doc in document_views(shard["sx"], data["xo"])]
+        elif map_boards and SCHEMA == 13:
             from rollout_shard import read_boards
 
             data = {key: shard[key] for key in fields if key != "x"}
             data["x"] = read_boards(source, shard)
         else:
             data = {key: shard[key] for key in fields}
-    if compact:
+    if compact and "compact_x" not in data:
         from rollout_shard import TrainingBoard, document_views
 
         data["compact_x"] = [TrainingBoard.pack(doc) for doc in document_views(data.pop("x"), data["xo"])]
@@ -497,12 +514,12 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
     pool = ThreadPoolExecutor(4)
     compact_reads = BoundedSemaphore(2)
 
-    def prefetch(path, compact):
+    def prefetch(path, compact, shared):
         if compact:
             # Limit concurrent scans and temporary allocations under pressure.
             with compact_reads:
-                return read_rollout_shard(path, compact=True, map_boards=True)
-        return read_rollout_shard(path, map_boards=True)
+                return read_rollout_shard(path, compact=True, map_boards=True, shared=shared)
+        return read_rollout_shard(path, map_boards=True, shared=shared)
 
     prefetched = {}
     gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA >= 11 and device == "cuda" else None
@@ -519,7 +536,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
             expected.validate(command, index)
 
             prefetched[index] = pool.submit(prefetch, folder / f"g{gen:03d}-actor{index:02d}.npz",
-                                             command.get("compact", False))
+                                             command.get("compact", False), command.get("shared"))
             result = {}
         elif cmd == "save":
             destination = folder / f"opt-{gen}.pt"
@@ -859,7 +876,7 @@ def run(
                         raise RuntimeError(receipt)
                     rollout.validate(receipt, actor)
                     if not paced_shards:
-                        gpu("prefetch", **rollout.header(actor))
+                        gpu("prefetch", shared=receipt["shard"]["shared"], **rollout.header(actor))
                     receipts[actor] = receipt
             return receipts
 
@@ -906,11 +923,11 @@ def run(
                 if paced_shards:
                     import psutil
 
-                    # Keep the published shards on disk during the idle wait.
-                    size = sum((folder / f"g{v:03d}-actor{i:02d}.npz").stat().st_size for i in range(actor_count))
+                    # Preserve the conservative pre-compression headroom threshold.
+                    size = sum(receipt["shard"]["raw_size"] for receipt in receipts)
                     defer = rollout_mode == "overlap" and defer_rollout(psutil.virtual_memory().available, size)
-                    for actor in range(actor_count):
-                        gpu("prefetch", compact=defer, **rollout.header(actor))
+                    for actor, receipt in enumerate(receipts):
+                        gpu("prefetch", compact=defer, shared=receipt["shard"]["shared"], **rollout.header(actor))
                 stopping = boundary_stop is not None and boundary_stop()
                 diagnostics = full_diagnostics(v, resume, target, checkpoint_every, stopping,
                                                through=diagnostics_through)
@@ -949,11 +966,17 @@ def run(
                         for receipt in receipts for episode in receipt["episodes"]
                     ),
                     actor_weights_seconds=[receipt["weights_seconds"] for receipt in receipts],
+                    actor_publish_seconds=[receipt["shard"]["seconds"] for receipt in receipts],
+                    actor_timing_seconds=[receipt["timing"] for receipt in receipts],
+                    shard_bytes=sum(receipt["shard"]["size"] for receipt in receipts),
+                    shard_raw_bytes=sum(receipt["shard"]["raw_size"] for receipt in receipts),
+                    shared_shards=sum(receipt["shard"]["shared"] is not None for receipt in receipts),
                     inference_batches=[sum(receipt["inference_batches"][i] for receipt in receipts)
                                        for i in range(lanes)],
                 )
-                for i in range(actor_count):
-                    (folder / f"g{v:03d}-actor{i:02d}.npz").unlink()
+                for i, receipt in enumerate(receipts):
+                    if receipt["shard"]["shared"] is None:
+                        (folder / f"g{v:03d}-actor{i:02d}.npz").unlink()
                 obsolete = v - 1 if lagged else v
                 behavior_views.pop(obsolete, None)
                 if obsolete >= 0 and obsolete not in protected:
