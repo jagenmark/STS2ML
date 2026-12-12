@@ -2,6 +2,8 @@
 
 2026-12-12 - Reopened [REG-07](private-learning.md#learning-rate-follow-up) for a conditional four-arm CPU comparison after PIMC. No change to overnight training.
 
+2026-12-12 - Restarted [PIMC-01](pimc-budget-v22016.md) on an isolated host after reproducing a lost public ticket variable.
+
 2026-12-12 - Registered [PIMC-01](pimc-budget-v22016.md) for early stopping and a separate Act 2 schedule on fresh paired games.
 
 2026-12-12 - Added an offline [REG-06 breakdown by losing stage](schema13-campfire-swap.md#where-paired-wins-changed) and counted shared wins and losses without rerunning games.

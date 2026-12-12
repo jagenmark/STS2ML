@@ -46,11 +46,13 @@ Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](
 
 Search cost limits both interactive play and offline evaluation.
 
+**Observed** — Stopped the initial panel on a clone mismatch. The isolated ticket build restores the original public root on all three searches at 6710080. No partial comparison.
+
 **Expected** — Early stopping and a cheaper Act 2 schedule may save search time without losing full games.
 
-**Next** — Compare the frozen v22016 EMA on paired seeds. Retain the default on inconclusive evidence.
+**Next** — Restart all arms from the original indices on the private ticket build. Retain the default on inconclusive evidence.
 
-Reviewed 2026-12-12 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md)
+Reviewed 2026-12-12 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [pimc_budget_panel](../../scripts/pimc_budget_panel.py) · [pimc_budget_seed](../../scripts/pimc_budget_seed.py) · [pimc_budget_variants](../../scripts/pimc_budget_variants.py) · [pimc_budget_report](../../scripts/pimc_budget_report.py) · [pimc_ticket_host](../../scripts/pimc_ticket_host.py)
 
 ## Planned trials
 

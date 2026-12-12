@@ -4,7 +4,7 @@
 
 ## Learning priorities
 
-[PIMC-01](pimc-budget-v22016.md) has an independent CPU slot before 01:15 CET. Test search decisions on frozen games only. Preserve the overnight training handoff.
+[PIMC-01](pimc-budget-v22016.md) has an independent CPU slot before 01:15 CET. Use the isolated ticket correction for all frozen games. Preserve the overnight training handoff.
 
 **Goal for the next training cycle.** Improve unaided Silent A10 wins per hour of training and retain gains across consecutive checkpoints. In [one private continuation](schema13-ema-v22016.md), ordinary PPO went from 6.10% to 11.52% after 398 updates and 10.89% at the hour on the same 4,096 seeds. The middle-to-end difference was inconclusive. First check whether roughly 11-12% persists on fresh panels. Treat 15-20% as a longer-term aspiration, never a forecast or a reason to select a lucky checkpoint.
 
