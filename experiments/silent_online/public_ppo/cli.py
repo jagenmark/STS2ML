@@ -18,7 +18,10 @@ def main():
     parser.add_argument("--heads", type=int)
     parser.add_argument("--layers", type=int)
     parser.add_argument("--evaluate", type=Path)
-    parser.add_argument("--eval-weights", choices=("raw", "ema"), default="raw")
+    parser.add_argument("--eval-weights", choices=("raw", "ema"),
+                        help="Default EMA for Schema 13 with saved EMA weights, raw otherwise")
+    parser.add_argument("--act-list", choices=("default", "seeded"),
+                        help="Evaluation act list. Schema 13 defaults to seeded")
     parser.add_argument("--eval-workers", type=int, default=1)
     parser.add_argument("--train-seed", type=int)
     parser.add_argument("--checkpoint-every", type=int, default=128)
@@ -33,7 +36,9 @@ def main():
         parser.error("Expected a positive generation target and nonnegative counts")
     if args.legacy_schema and not args.evaluate:
         parser.error("--legacy-schema requires --evaluate")
-    if args.eval_weights == "ema" and (not args.evaluate or args.legacy_schema):
+    if not args.evaluate and (args.act_list or args.eval_weights):
+        parser.error("--act-list and --eval-weights require --evaluate")
+    if args.eval_weights == "ema" and args.legacy_schema:
         parser.error("--eval-weights ema requires a schema 10–13 checkpoint")
     if not 1 <= args.eval_workers <= 12 or (args.eval_workers != 1 and not args.evaluate):
         parser.error("--eval-workers requires --evaluate and must be between 1 and 12")
@@ -69,6 +74,8 @@ def main():
         source = args.warm_start_ema or args.warm_start_pair or args.evaluate or args.output / f"v{args.resume:03d}.npz"
         with np.load(source) as w:
             version = int(w.get("schema", 0))
+            if args.evaluate and args.eval_weights is None:
+                args.eval_weights = "ema" if version == 13 and "ema_steps" in w else "raw"
             if version in (10, 11, 12, 13):
                 for key in (("width", "heads", "layers") if version >= 11 else ("width", "heads")):
                     written = int(w[key])
@@ -89,12 +96,28 @@ def main():
     if args.layers is not None and (args.layers < 1 or os.getenv("PUBLIC_MODEL_SCHEMA") not in ("11", "12", "13")):
         parser.error("--layers requires schema 11 or later and a positive layer count")
     if args.evaluate:
+        if args.act_list:
+            os.environ["PUBLIC_ACT_LIST"] = args.act_list
+        elif not args.legacy_schema and version == 13:
+            os.environ.setdefault("PUBLIC_ACT_LIST", "seeded")
         evaluate(args)
     else:
         from ppo_timed import run
 
         run(args.output.resolve(), resume=args.resume, checkpoint_every=args.checkpoint_every,
             warm_start_ema=args.warm_start_ema, warm_start_pair=args.warm_start_pair, recycle_every=args.recycle_every)
+
+
+def evaluation_actors(seeds, lanes):
+    from pipeline_state import LANES
+
+    return min(LANES // lanes, (seeds + lanes - 1) // lanes)
+
+
+def verify_panel(receipts, seeds):
+    expected = {f"TIME1129_EVAL_{i:07d}" for i in range(seeds)}
+    if len(receipts) != seeds or {r["seed"] for r in receipts} != expected:
+        raise RuntimeError("Duplicate, unexpected or missing evaluation seeds")
 
 
 def evaluate(args):
@@ -130,7 +153,17 @@ def evaluate(args):
             raise ValueError("For legacy weights specify --legacy-schema base, visible or control")
     args.output.mkdir(parents=True, exist_ok=False)
     receipts = []
-    count = min(12, (args.eval_seeds + 1) // 2)
+    if args.legacy_schema:
+        count = min(12, (args.eval_seeds + 1) // 2)
+    else:
+        from evaluation_protocol import describe
+        from pipeline_state import actor_lanes
+        from settings import PATCH_RUNTIME, act_list_mode
+
+        count = evaluation_actors(args.eval_seeds, actor_lanes(SCHEMA))
+        protocol = describe(args.evaluate, SCHEMA, args.eval_weights, act_list_mode(),
+                            args.eval_seeds, ppo_actor.MAX_EPISODE, runtime=PATCH_RUNTIME)
+        (args.output / "eval-protocol.json").write_text(json.dumps(protocol, indent=2), encoding="utf-8")
     with tempfile.TemporaryDirectory() as tmp:
         if args.eval_workers == 1:
             for i in range(count):
@@ -145,8 +178,11 @@ def evaluate(args):
                     repeat(args.evaluate), repeat(args.eval_weights),
                 ):
                     receipts.extend(group)
-    if len({r["seed"] for r in receipts}) != args.eval_seeds:
-        raise RuntimeError("Incomplete evaluation")
+    if args.legacy_schema:
+        if len(receipts) != args.eval_seeds or len({r["seed"] for r in receipts}) != args.eval_seeds:
+            raise RuntimeError("Incomplete legacy evaluation")
+    else:
+        verify_panel(receipts, args.eval_seeds)
     (args.output / "eval.json").write_text(
         json.dumps(sorted(receipts, key=lambda r: r["seed"]), indent=2)
     )

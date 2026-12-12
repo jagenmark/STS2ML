@@ -39,6 +39,13 @@ def encounter_identity(state, board):
     return None, None
 
 
+def is_event_menu(state):
+    # Potion replacement prompts reuse the event wire shape.
+    return state["decision"] == "event_choice" and not any(
+        option.get("option_id") == "POTION_KEEP" for option in state.get("options", ())
+    )
+
+
 class EpisodeTrace:
     def __init__(self):
         self.rewards = []
@@ -182,11 +189,21 @@ class EpisodeTrace:
         if kind == "end_turn" and flight is not None and in_combat and board.get("energy") is not None:
             flight["end_turns"] += 1
             flight["unused_energy"] += board["energy"]
-        if state["decision"] == "event_choice" and kind == "choose_option":
-            self.event_action(state, action.args["option_index"])
-
         used_slot = None
         deferred = False
+        if state["decision"] == "event_choice" and kind == "choose_option":
+            selected = action.args["option_index"]
+            if is_event_menu(state):
+                self.event_action(state, selected)
+            else:
+                option = next(o for o in state["options"] if o["index"] == selected)
+                if option["option_id"] == "POTION_REPLACE":
+                    used_slot = option["physical_slot"]
+                    player = state["player"]
+                    index = player["potion_slots"][used_slot]
+                    old = next(p for p in player["potions"] if p["index"] == index)
+                    self.potion_actions.append(dict(kind="discarded", id=old["id"], name=item_name(old),
+                                                    context="full_belt_out_of_combat"))
         if kind in ("use_potion", "discard_potion"):
             player = state["player"]
             index = action.args["potion_index"]
@@ -237,7 +254,7 @@ class EpisodeTrace:
             visit, key, before = self.pending_option
             visit["option_deltas"].append((key, value - before))
             self.pending_option = None
-        if state["decision"] == "event_choice":
+        if is_event_menu(state):
             visit = self.event_visit(state)
             if self.last_map_value is not None and "roll_delta_v" not in visit:
                 visit["roll_delta_v"] = value - self.last_map_value

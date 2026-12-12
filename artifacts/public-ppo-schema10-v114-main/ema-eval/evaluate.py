@@ -29,6 +29,7 @@ from observations import (
 )
 from telemetry import hp_bins, percentage, summarize_telemetry, value_calibration
 from pipeline_state import LANES, actor_lanes
+from evaluation_protocol import describe
 from eval_route import EvalRoute, attach_choices
 from eval_macro_choices import MacroChoices
 
@@ -160,7 +161,7 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
             result = original_dispatch(game, action)
             trace.shop_action(state, action)
             return result
-        if phase == "card_reward":
+        if phase == "card_reward" and action.kind != "use_potion":
             assert action.kind in ("select_card_reward", "skip_card_reward", "choose_card_reward_alternative")
             chosen = action.args.get("card_index")
             cards = [dict(id=card["id"], name=item_name(card), picked=card["index"] == chosen)
@@ -173,7 +174,7 @@ def evaluate_actor(assignment, work, checkpoint, cap, valuation):
             result = original_dispatch(game, action)
             trace.rewards.append(reward)
             return result
-        if phase == "rest_site":
+        if phase == "rest_site" and action.kind != "use_potion":
             result = original_dispatch(game, action)
             trace.rest_site_action(state, action, game._state)
             return result
@@ -203,13 +204,15 @@ def panel_assignments(seeds, lanes):
     return sorted(by_actor.items())
 
 
-def run_panel(checkpoint, workers, valuation, seeds=None):
+def run_panel(checkpoint, workers, valuation, seeds=None, *, long_diagnostic=False):
     rows = {}
     requested = SEEDS if seeds is None else seeds
     affected = set(requested)
     lanes = actor_lanes(int(os.environ["PUBLIC_MODEL_SCHEMA"]))
     with TemporaryDirectory() as work:
-        for cap in (3000, 30_000, 100_000, 300_000):
+        # Training and PIMC both count the decision limit as a loss. Retry
+        # transport failures at the same cap without replacing capped outcomes.
+        for cap in ((3000, 30_000, 100_000, 300_000) if long_diagnostic else (3000,) * 4):
             slots = panel_assignments(affected, lanes)
             if not slots:
                 break
@@ -223,12 +226,21 @@ def run_panel(checkpoint, workers, valuation, seeds=None):
                         if seed in affected and receipt["status"] != "terminal":
                             print(f"{seed}: {receipt}", flush=True)
                         if seed in affected and (seed not in rows or receipt["status"] == "terminal"
+                                                 or (not long_diagnostic and receipt["status"] == "step_limit")
                                                  or receipt["steps"] >= rows[seed][0]["steps"]):
                             rows[seed] = receipt, traces.get(seed, EpisodeTrace())
                     print(f"Actor {index}: {Counter(r['status'] for r in receipts)}", flush=True)
             assert set(rows) == set(requested)
-            affected = {seed for seed, (receipt, _) in rows.items() if receipt["status"] != "terminal"}
+            affected = {seed for seed, (receipt, _) in rows.items()
+                        if receipt["status"] == "host_error" or
+                        (long_diagnostic and receipt["status"] == "step_limit")}
     return [rows[seed] for seed in requested]
+
+
+def archived_long_panel(output):
+    # Archives predating the protocol used escalating caps.
+    path = output / "eval-protocol.json"
+    return not path.exists() or json.loads(path.read_bytes())["long_diagnostic"]
 
 
 def publish_routes(output, results):
@@ -248,7 +260,7 @@ def backfill_routes(output, checkpoint, workers, seed_indices):
     receipts = {r["seed"]: r for r in json.loads((output / "receipts.json").read_bytes())}
     choices = json.loads((output / "choices.json").read_bytes())
     seeds = [SEEDS[i] for i in seed_indices] if seed_indices else list(receipts)
-    results = run_panel(checkpoint, workers, False, seeds)
+    results = run_panel(checkpoint, workers, False, seeds, long_diagnostic=archived_long_panel(output))
     verified = []
     for row, trace in results:
         seed = row["seed"]
@@ -472,7 +484,7 @@ def backfill_telemetry(checkpoint, output, workers, schema, act_list, runtime, *
         or [row["seed"] for row in receipts] != SEEDS or set(choices) != set(SEEDS)):
         raise ValueError("The archived EMA report, runtime and traces do not match")
     print("Replaying the frozen panel on CPU to recover decisions omitted from its archive", flush=True)
-    results = run_panel(checkpoint, workers, valuation=False)
+    results = run_panel(checkpoint, workers, valuation=False, long_diagnostic=archived_long_panel(output))
     traces = [trace for _, trace in results]
     for (row, trace), saved in zip(results, receipts, strict=True):
         seed = row["seed"]
@@ -518,6 +530,8 @@ def main():
     parser.add_argument("runtime", type=Path)
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13))
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--long-diagnostic", action="store_true",
+                      help="Retry capped episodes up to 300000 decisions in a separate diagnostic directory")
     mode.add_argument("--backfill-routes", action="store_true")
     parser.add_argument("--route-seeds", type=int, nargs="+", choices=range(N), metavar="INDEX")
     mode.add_argument("--revalue-cards", action="store_true", help="Rescore cards from archived macro states")
@@ -535,8 +549,6 @@ def main():
     from settings import CODE as configured_code, act_list_mode
     import numpy as np
 
-    act_list = act_list_mode(args.act_list)
-    os.environ["PUBLIC_ACT_LIST"] = act_list
     assert configured_code == CODE
     with np.load(checkpoint) as weights:
         schema = int(weights["schema"])
@@ -548,9 +560,15 @@ def main():
                           PUBLIC_MODEL_HEADS=str(int(weights["heads"])))
         if schema >= 11:
             os.environ["PUBLIC_MODEL_LAYERS"] = str(int(weights["layers"]))
+    if schema == 13:
+        os.environ.setdefault("PUBLIC_ACT_LIST", "seeded")
+    act_list = act_list_mode(args.act_list)
+    os.environ["PUBLIC_ACT_LIST"] = act_list
     args.output_dir = args.output_dir.resolve()
     if schema >= 11 and args.output_dir == HERE.parent:
         parser.error(f"Specify --output-dir for a Schema {schema} evaluation")
+    if args.long_diagnostic:
+        args.output_dir /= "long-diagnostic"
     suffix = ("-overgrowth" if act_list == "default" else "") if schema >= 11 else (
         "-seeded" if act_list == "seeded" else "")
     evaluation_name = checkpoint.stem + suffix
@@ -570,10 +588,14 @@ def main():
                            calibration_only=args.backfill_calibration)
         return
     started = monotonic()
-    results = run_panel(checkpoint, args.workers, valuation=True)
+    protocol = describe(checkpoint, schema, "ema", act_list, N, 300_000 if args.long_diagnostic else 3000,
+                        runtime=runtime)
+    protocol["long_diagnostic"] = args.long_diagnostic
+    results = run_panel(checkpoint, args.workers, valuation=True, long_diagnostic=args.long_diagnostic)
     traces = [trace for _, trace in results]
     samples = sample_states(traces)
     output.mkdir(parents=True, exist_ok=True)
+    write(output / "eval-protocol.json", protocol)
     write(output / "receipts.json", [row for row, _ in results])
     publish_routes(output, results)
     write(output / "choices.json", {
@@ -594,13 +616,14 @@ def main():
     shop = summarize_shop(traces)
     shop["card_removals"], curses = summarize_removals(traces)
     summary = dict(checkpoint=checkpoint.stem, schema=schema, act_list=act_list,
-                   weights="ema", seeds=N, panel="TIME1129_EVAL",
+                   weights="ema", seeds=N, panel="TIME1129_EVAL", evaluation_protocol=protocol,
                    evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    seconds=round(monotonic() - started, 2), runtime=runtime.name,
                    **summarize(results), shop=shop, curses=curses, **valuation,
                    **summarize_telemetry(results))
     write(args.output_dir / f"ema-eval-{evaluation_name}.json", summary)
-    if (schema == 10 and act_list == "default") or (schema >= 11 and act_list == "seeded"):
+    if not args.long_diagnostic and ((schema == 10 and act_list == "default") or
+                                     (schema >= 11 and act_list == "seeded")):
         write(args.output_dir / "ema-eval-latest.json", summary)
     print(f"Published {checkpoint.stem}: {summary['terminal_runs']}/{N} terminal runs", flush=True)
 

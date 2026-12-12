@@ -180,6 +180,29 @@ def test_headless_event_room_still_classifies_later_act_ancients():
     assert not telemetry.is_ancient("EVENT.AMALGAMATOR", "Event")
 
 
+def test_potion_replacement_is_a_discard_not_an_event_or_fairy_trigger(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from observations import EpisodeTrace
+
+    trace = EpisodeTrace()
+    context = dict(act=1, floor=8, room_type="Elite")
+    fairy = dict(index=2, id="POTION.FAIRY_IN_A_BOTTLE")
+    state = dict(decision="event_choice", context=context,
+                 player=dict(potions=[fairy], potion_slots=[2]),
+                 options=[dict(index=0, option_id="POTION_KEEP"),
+                          dict(index=1, option_id="POTION_REPLACE", physical_slot=0)])
+    trace.observe_potions(state)
+    trace.decision_value(state, 0.6, False)
+    trace.action(state, SimpleNamespace(kind="choose_option", args={"option_index": 0}), state)
+    assert len(trace.potion_actions) == 1
+    after = dict(state, decision="map_select", player=dict(potions=[dict(index=2, id="POTION.NEW")],
+                                                           potion_slots=[2]))
+    trace.action(state, SimpleNamespace(kind="choose_option", args={"option_index": 1}), after)
+    assert not trace.event_visits
+    assert [(a["kind"], a["id"]) for a in trace.potion_actions] == [
+        ("obtained", fairy["id"]), ("discarded", fairy["id"]), ("obtained", "POTION.NEW")]
+
+
 def test_calibration_captures_first_macro_decision_at_each_point(monkeypatch):
     monkeypatch.syspath_prepend(str(path.parent))
     from observations import EpisodeTrace

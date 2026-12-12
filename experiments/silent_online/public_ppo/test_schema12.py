@@ -673,7 +673,12 @@ def test_eval_assigns_192_seeds_once_and_retries_only_their_owners(monkeypatch):
                             if cap == 3000 and i in (2, 15, 191) else "terminal") for i in indices], {}
 
     monkeypatch.setattr(evaluator, "ProcessPoolExecutor", Pool)
-    assert len(evaluator.run_panel(None, 6, False)) == 192
+    panel = evaluator.run_panel(None, 6, False)
+    assert len(panel) == 192
+    assert sum(row["status"] == "step_limit" for row, _ in panel) == 3
+    assert len(attempts) == 1
+    attempts.clear()
+    assert len(evaluator.run_panel(None, 6, False, long_diagnostic=True)) == 192
     assert sorted(attempts[0]) == list(range(192))
     assert sorted(attempts[1]) == [2, 15, 191]
 
