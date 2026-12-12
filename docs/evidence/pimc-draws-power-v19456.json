@@ -1,0 +1,402 @@
+{
+  "settings": "c4fab26763438f29388e1a093fd8a47b5bc95cc39381b7da1618f6958b168561",
+  "trials": {
+    "4x2": [
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1845543384552002,
+        "margin": 0.1076921137861638
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08760195970535278,
+        "margin": 0.16384443473545396
+      },
+      {
+        "reason": "weak",
+        "winner": 12,
+        "screen": 0.11179205775260925,
+        "margin": 0.00011987033238767403
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.10287201404571533,
+        "margin": 0.07253023726628521
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1271894872188568,
+        "margin": 0.029962201204585447
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1636609137058258,
+        "margin": 0.0656679668971498
+      },
+      {
+        "reason": "reversed",
+        "winner": 12,
+        "screen": 0.12668666243553162,
+        "margin": -0.07765373745410624
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.15615299344062805,
+        "margin": 0.06865669805156052
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.11831790208816528,
+        "margin": 0.18981780952046873
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.13184645771980286,
+        "margin": 0.021951563668453675
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1517888605594635,
+        "margin": 0.08008041995357097
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1862848699092865,
+        "margin": 0.08894650728789459
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.14746955037117004,
+        "margin": 0.057884270583475575
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.06609928607940674,
+        "margin": 0.0981905990181626
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.0492343008518219,
+        "margin": 0.14252655123592872
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1027524471282959,
+        "margin": 0.14604944977356435
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08705852925777435,
+        "margin": 0.0725207476431802
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.04804176092147827,
+        "margin": 0.08032665437656777
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08239534497261047,
+        "margin": 0.12865985648009678
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1340530812740326,
+        "margin": 0.04653594366103531
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.18129712343215942,
+        "margin": 0.0647707817777016
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.21292832493782043,
+        "margin": 0.12813903447986247
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08644348382949829,
+        "margin": 0.14299916004397906
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.18808382749557495,
+        "margin": 0.09126050513766751
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.09118077158927917,
+        "margin": 0.014329250337143898
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.19414281845092773,
+        "margin": 0.08887454382710487
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.15856556594371796,
+        "margin": 0.05889575149668928
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.11827373504638672,
+        "margin": 0.10279143897971157
+      },
+      {
+        "reason": "weak",
+        "winner": 12,
+        "screen": 0.16055090725421906,
+        "margin": -0.021145446708578874
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08303138613700867,
+        "margin": 0.08242123937594567
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1785980761051178,
+        "margin": 0.05654851204472459
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.071033775806427,
+        "margin": 0.19715242919550008
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.16023145616054535,
+        "margin": 0.051344734449417936
+      }
+    ],
+    "6x1": [
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1238510012626648,
+        "margin": 0.1076921137861638
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08669871091842651,
+        "margin": 0.16384443473545396
+      },
+      {
+        "reason": "weak",
+        "winner": 12,
+        "screen": 0.11198693513870239,
+        "margin": 0.00011987033238767403
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.11125177145004272,
+        "margin": 0.07253023726628521
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.10792642831802368,
+        "margin": 0.029962201204585447
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.16197532415390015,
+        "margin": 0.0656679668971498
+      },
+      {
+        "reason": "reversed",
+        "winner": 12,
+        "screen": 0.09582608938217163,
+        "margin": -0.07765373745410624
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.10810941457748413,
+        "margin": 0.06865669805156052
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.17417258024215698,
+        "margin": 0.18981780952046873
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.13636869192123413,
+        "margin": 0.021951563668453675
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.12781524658203125,
+        "margin": 0.08008041995357097
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.19163131713867188,
+        "margin": 0.08894650728789459
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1883864402770996,
+        "margin": 0.057884270583475575
+      },
+      {
+        "reason": "screen",
+        "winner": 8,
+        "screen": 0.0014424324035644531
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.10929828882217407,
+        "margin": 0.14252655123592872
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.1400706171989441,
+        "margin": 0.14604944977356435
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.08031639456748962,
+        "margin": 0.0725207476431802
+      },
+      {
+        "reason": "screen",
+        "winner": 6,
+        "screen": 0.0022819042205810547
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.026303648948669434,
+        "margin": 0.12865985648009678
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.18416374921798706,
+        "margin": 0.04653594366103531
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.25238245725631714,
+        "margin": 0.0647707817777016
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.26218926906585693,
+        "margin": 0.12813903447986247
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.02938079833984375,
+        "margin": 0.14299916004397906
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.16027766466140747,
+        "margin": 0.09126050513766751
+      },
+      {
+        "reason": "screen",
+        "winner": 8,
+        "screen": 0.0009657144546508789
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.15595227479934692,
+        "margin": 0.08887454382710487
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.22343865036964417,
+        "margin": 0.05889575149668928
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.11269009113311768,
+        "margin": 0.10279143897971157
+      },
+      {
+        "reason": "weak",
+        "winner": 12,
+        "screen": 0.11809772253036499,
+        "margin": -0.021145446708578874
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.16911548376083374,
+        "margin": 0.08242123937594567
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.17433422803878784,
+        "margin": 0.05654851204472459
+      },
+      {
+        "reason": "confirmed",
+        "winner": 12,
+        "screen": 0.14606451988220215,
+        "margin": 0.19715242919550008
+      },
+      {
+        "reason": "weak",
+        "winner": 3,
+        "screen": 0.2407238781452179,
+        "margin": -0.020902081112621013
+      }
+    ]
+  }
+}

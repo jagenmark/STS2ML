@@ -24,6 +24,7 @@ Om inget råd är klart körs en vanlig uppdatering.
 | [Räcker signalen i en hel generation?](pimc-feedback-scale.md) | Med 24 576 träningsbeslut stärktes båda råden relativt kontrollen efter 48 Adam-steg. Eleven föredrog fortfarande andra drag. |
 | [Vilka drag hinner sökningen pröva?](pimc-candidates.md) | Flera mål för samma kort kan fylla hela urvalet. Bredare sökning hjälper i vissa strider och kostar ibland fler drycker. |
 | [När håller råden på ny slump?](pimc-confirmation.md) | En längre kontroll fångade ett känt dåligt råd. Den räddade inga ytterligare strider i de två nya panelerna. |
+| [Håller rådet när spelaren lär sig mer?](pimc-transfer.md) | En senare spelare drack ofta samma dryck efter sitt första kort. I en annan strid nådde två öppningar samma synliga läge i alla 128 omspel. |
 
 De här försöken motiverar ett längre parat träningsprov. Starta båda
 grenarna från samma råvikter, EMA och Adam. Låt endast den ena träna på

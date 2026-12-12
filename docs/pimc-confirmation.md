@@ -85,6 +85,10 @@ En relik som har smält kan ha kvar en räknare som saknas i den vanliga sparfil
 
 Vid beslut 389 och 650 i det sparade spelet 5350012 var Ornamental Fan smält och räknaren 1. I det tidigare försöket återkom 0 efter återläsning. Med fast15-cards motsvarade båda de konverterade filerna motorns egna kontrollpunkter. Två återläsningar per läge, med sex respektive ett kommando efter kartläget, gav identiska offentliga observationer i alla fyra fallen. Fast12-cards avvisades i båda fallen innan återläsning. Den här kontrollen gäller överlämningen. Sökresultaten ovan kommer fortfarande från fast12-cards.
 
+## Håller råden när spelaren förändras?
+
+I [omprovet med EMA v19771](pimc-transfer.md) återvände vi till två kända förbättringar och ett bakslag. Överlevnadsvinsten med omedelbar Power Potion mot Chomper sjönk från 19 till tre strider av 128. Den senare spelaren började fortfarande med Footwork. Nu använde den en dryck även i dessa 128 fortsättningar. Mot Scroll of Biting hittade sökningen två vägar till samma synliga läge.
+
 ## Reproduktion
 
 De lokala försöken använde fast12-cards för sökning. Frågorna vid v19456 och v19584 togs fram med fast12 och tokens7. För v19328 beskrivs insamlingen och dess två köprov i [jämförelsen av möjliga drag](pimc-candidates.md). Använd en separat katalog för varje ny mätning. Jämförelse med gamla körningar kräver att deras sparade frågor och vikter finns kvar. Kontrollsummor avser originalfilerna i försökskatalogerna innan Git eventuellt ändrar radsluten.

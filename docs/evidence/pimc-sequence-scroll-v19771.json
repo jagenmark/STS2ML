@@ -1,0 +1,140 @@
+{
+  "settings": {
+    "runtime": "c9e52a3f5bdd0866b6cbc205e8c30d3718aedb598d8ee96de5322958db733a39",
+    "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "0339ed8e5b1d10152229ed38b40efaeb3ea8cd843df3aad6e603daf507ea70bd",
+      "expert_stream.py": "6f1f0b1503c851fc6117566adabe9a3cf1f1db4f0d4206b7c2866b15261cb730",
+      "pimc_v2.py": "4b5ce370836cf465e5164e8849fc1c3bd4a686dc33d80a39733faad8ae86d25c",
+      "expert_outcomes.py": "f1be35f8ae2af3656878173d6aa25317840ae3f93ce3878024c95b96e7f8e023",
+      "pimc_budget_probe.py": "dfe45249eb94c528cf55b1e0d6da35136584c9bf1d379510fc340ecfba819fa9",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "8dc84c4a0e3e3dbef9d1ef54ddbd67a0720b68b9b8368c61bdb480a28194b66a",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c",
+      "expert_horizon.py": "85cec0760fcc77caa39793e619c8ec267e51687beda556bd32c4d7beb277b3cb"
+    },
+    "audit": "ef4fa5959f1c48c50d6a25291fd97630b2a4f1a19b37193bf1e8a14330d31739",
+    "actions": [
+      9,
+      4,
+      3
+    ],
+    "code": "fab7949e2d48b2ebc617601cf78f970afb427df878c3b7b7fe4e14433bdd23c8"
+  },
+  "worlds": 128,
+  "lines": {
+    "9": {
+      "unique": 1,
+      "most_common": [
+        [
+          [
+            "CARD.SNAKEBITE@3",
+            "CARD.ASSASSINATE@3",
+            "CARD.SURVIVOR",
+            "select_cards {\"indices\":\"5\"}",
+            "CARD.ACCELERANT",
+            "end_turn"
+          ],
+          128
+        ]
+      ]
+    },
+    "4": {
+      "unique": 1,
+      "most_common": [
+        [
+          [
+            "CARD.SURVIVOR",
+            "select_cards {\"indices\":\"7\"}",
+            "CARD.ASSASSINATE@3",
+            "CARD.SNAKEBITE@3",
+            "CARD.ACCELERANT",
+            "end_turn"
+          ],
+          128
+        ]
+      ]
+    },
+    "3": {
+      "unique": 1,
+      "most_common": [
+        [
+          [
+            "CARD.ASSASSINATE@3",
+            "CARD.BACKFLIP",
+            "CARD.ACCELERANT",
+            "CARD.SURVIVOR",
+            "select_cards {\"indices\":\"4\"}",
+            "CARD.DEFEND_SILENT",
+            "end_turn"
+          ],
+          128
+        ]
+      ]
+    }
+  },
+  "pairs": {
+    "9-4": {
+      "same_board": 128,
+      "same_nonhistory_inputs": 128,
+      "only_history_differs": 128,
+      "score_gap_if_history_differs": 0.001642189221456647
+    },
+    "9-3": {
+      "same_board": 0,
+      "same_nonhistory_inputs": 0,
+      "only_history_differs": 0,
+      "score_gap_if_history_differs": null
+    },
+    "4-3": {
+      "same_board": 0,
+      "same_nonhistory_inputs": 0,
+      "only_history_differs": 0,
+      "score_gap_if_history_differs": null
+    }
+  }
+}
