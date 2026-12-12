@@ -45,3 +45,9 @@ The [reader](../experiments/silent_online/public_ppo/clip_start_report.py) verif
 ```powershell
 py -3.14 -B experiments/silent_online/public_ppo/clip_start_report.py artifacts/clip-reference-v21618/strength1 docs/evidence/ppo-strength-v21618.json
 ```
+
+## Offline timing protocol
+
+This retrospective follow-up was specified after seeing the frozen endpoints and the earlier decline. Can ordinary continuation recover for long enough to make it the first strategy to check again? Use the last 256 main updates as baseline, five consecutive 128-update windows in each arm and a separate short remainder through the fixed time limit. Exclude both replay types and drain publications. Count fresh caps as losses. Report by update of completion. Resample whole 32-update blocks for pointwise 95% intervals. Use the first full window with a positive lower bound that holds through the last full window to locate a rise at this resolution. Require at least the last two such windows in each arm to favor checking ordinary continuation first. Otherwise leave persistence open and prioritize checkpoint selection. The remainder is descriptive. These comparisons cannot date an EMA change or promote a player.
+
+Check earlier main history, seed overlap, changed starting conditions, transitions, policy lag and raw versus EMA choices on saved menus. Use one low-priority CPU thread and small summaries only. Stop the affected comparison on missing, inconsistent or mismatched receipts. No games, training, GPU work or changes to main. The [original comparison](schema13-ppo-strength.md) stands regardless of the result.

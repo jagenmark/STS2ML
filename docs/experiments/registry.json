@@ -170,12 +170,12 @@
     {
       "id": "REG-04",
       "title": "Measure the one-hour change from the paused EMA",
-      "status": "closed",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoint comparison alone cannot establish recovery.",
       "result": "On 4,096 matched seeds the starting EMA won 250 games (6.10%). Ordinary continuation won 446 (+4.79 percentage points, paired 95% interval +3.71 to +5.86). The alternative won 465 (+5.25 points, +4.17 to +6.32). Both improved on the start. The difference between endpoints remains inconclusive.",
       "expectation": null,
-      "next": "Keep ordinary PPO and the manual pause. A second training trajectory or evidence across time is required to assess durability.",
+      "next": "Audit the timing of fresh wins in both private logs against the last 256 main updates. Check the same saved menus at intermediate and final weights. Preserve the endpoint decision and manual pause.",
       "evidence": [
         "docs/schema13-ppo-start.md",
         "experiments/silent_online/public_ppo/clip_start_report.py",
