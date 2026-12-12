@@ -640,6 +640,21 @@
       ]
     },
     {
+      "id": "REG-07",
+      "title": "Isolate optimizer update frequency at fixed rollout size",
+      "status": "hypothesis",
+      "updated": "2026-12-12",
+      "why": "Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.",
+      "result": null,
+      "expectation": "Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.",
+      "next": "Reproduce the 1x baseline on saved batches before comparing 4x and 8x with matched EMA retention. Define thresholds and cost before a private run.",
+      "evidence": [
+        "docs/ideas.md",
+        "docs/alphadefect-comparison.md",
+        "docs/roadmap.md"
+      ]
+    },
+    {
       "id": "EMA-01",
       "title": "Separate EMA smoothing from evaluation noise",
       "status": "planned",

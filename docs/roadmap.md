@@ -2,6 +2,28 @@
 
 [Experiment register](experiments/README.md) · [Evaluation rules](evaluation.md) · [Live configuration](../AGENTS.md#active-main-run)
 
+## Learning priorities
+
+**Goal for the next training cycle.** Improve unaided Silent A10 wins per hour of training and retain gains across consecutive checkpoints. In [one private continuation](schema13-ema-v22016.md), ordinary PPO went from 6.10% to 11.52% after 398 updates and 10.89% at the hour on the same 4,096 seeds. The middle-to-end difference was inconclusive. First check whether roughly 11-12% persists on fresh panels. Treat 15-20% as a longer-term aspiration, never a forecast or a reason to select a lucky checkpoint.
+
+**Approved work on 12-13 December, CET.** Finish [REG-06](schema13-campfire-swap.md) before the isolated [PIMC checks](pimc-teacher-fast18b.md) scheduled for 22:57-23:12 or earlier release. The [01:30 private check and 01:36 conditional review](perf04.md#overnight-handoff) cover throughput only. Full-speed B here means faster execution of ordinary PPO. B in REG-02 meant a different clipping rule. Only the designated reviewer may release the manual pause. Follow [live instructions](../AGENTS.md#active-main-run) for continuous training and safety holds. Review actual speed, errors and strength across checkpoints after handoff.
+
+**Proposed order after handoff.** These priorities do not reserve compute or change main. Start with saved data. Pick one candidate for the next private strength comparison after the cheap checks.
+
+| Rank | Question | Decision |
+|---|---|---|
+| 1 | [REG-07](ideas.md#update-frequency-and-policy-lag) - Are optimizer steps too frequent? | Compare 1x, 4x and 8x accumulation. Advance only if smaller reversals preserve useful policy movement and the measured cost is acceptable. |
+| 2 | [REG-02](schema13-ppo-strength.md) - Does a separate clipping reference help? | If useful, score the saved alternative v22016 against the ordinary midpoint as exploratory evidence. Prioritize a fresh training replication over repeatedly scoring the same players. Test interaction with accumulation only after isolating each change. |
+| 3 | [EMA-01](evaluation.md) - How much apparent instability comes from smoothing? | Compare shadows on one weight stream and estimate sampling noise. Keep collection on raw weights. |
+| 4 | [RL-01](combat_practice.md#read-the-result) - Can we increase difficult fight exposure affordably? | Compare zero and three reserved lanes over eight updates each. Use identical verified execution settings, uniform selection and unchanged rewards. Test uncertainty sampling separately after a pass. |
+| 5 | [Critic correction](ideas.md#update-frequency-and-policy-lag) - Does value reversal persist? | Consider V-trace on saved trajectories only if the simpler changes leave a large gap. |
+| 6 | [Expert Iteration](ei-shadow.md) - Is fresh advice worth the CPU time? | Start with selective FIFO, a random control and a teacher-off baseline. Require independent advice checks and unaided wins before adoption. |
+| 7 | [Action priors](action-priors.md) - Does ordering distort choices? | Test position penalties before action-type offsets. Separate immediate removal from gradual retraining. |
+| 8 | [Representation](schema14_design.md) - Which missing distinctions change decisions? | Demand repeated errors on independent real states before a native port. |
+| 9 | [Muon and AdamW](alphadefect-comparison.md) - Would changing optimizer help? | Defer until update frequency is understood. Separate optimizer choice from any EMA restart. |
+
+**How to decide.** For execution changes, check equivalent outputs, restart integrity and live resource use. For reversible learning changes, preserve a complete checkpoint and run one bounded private comparison. For architecture changes, establish a real behavioral gap and a migration path first. Before running, record a baseline, budget, outcome, pass and stop rules in the [register](experiments/README.md). For strength, compare search-free wins at equal time on untouched paired seeds, report matched decisions and replicate across training seeds. Keep the control on inconclusive results. Close each task with adoption, rejection or a concrete condition for reopening.
+
 ## Review of 12 December 2026
 
 **Additional offline work.** RL-01 passed the private two-boss restore check, EI-02 prepares the advice bridge, [ARCH-10](mechanic_audit.md) keeps the intent prototype offline pending independent evidence of actionable differences and [RL-04](regression_watch.md) stays offline. The frozen rule could score no full-win comparison in three separate archives. Reopen only with eligible controls and a separately verified decline. Only small CPU checks and saved evidence are in scope. Require repeatable fixture results before any live trial. Leave uncertain findings open. No automatic intervention or change to the blind evaluation is authorized.
@@ -10,7 +32,7 @@
 
 **Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
 
-**Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). The [frozen comparison](schema13-checkpoint-comparison.md#decision) supports a separate decision about the next experiment. Continue isolated performance studies separately. No restart has been approved.
+**Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). The [frozen comparison](schema13-checkpoint-comparison.md#decision) supports a separate decision about the next experiment. Continue isolated performance studies separately. Only the conditional PERF-04 handoff above is authorized.
 
 **Private experiment storage.** Use the [DISK-01 budget](windows-workstation.md#plan-a-private-job) for temporary hosts, engine logs and overlapping disk shards as well as retained files. Recheck each volume before separate trials. The observer remains manual.
 
@@ -36,13 +58,13 @@
 
 **Performance handoff.** PERF-01 closed the optimization search. Run the [PERF-04 quick checks](perf04.md) at 01:30 CET on 13 December. At the [01:36 review](perf04.md#overnight-handoff), require verified parity, gradients and restart before full-speed B from v21618 with ordinary PPO. Hold on failure. PERF-02 reopened for [two isolated checks](pimc-teacher-fast18b.md) only. Verify a separate fast18b teacher and finish the private iterator comparison. Keep all defaults unchanged.
 
-**Next proposed training experiment — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Seek separate approval to compare zero and three reserved lanes on private v21618 copies with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
+**Proposed combat feasibility test — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Seek separate approval to compare zero and three reserved lanes on private v21618 copies with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
 
-**Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
+**Within action offsets, isolate position first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 
 **Expert Iteration depends on advice quality and freshness.** Retain FIFO. In the [changing-policy replay](ei-shadow.md), priority shortened the wait but trailed random admission on locked checks at equal proposal budgets. Any separately authorized concurrent shadow trial should include a random control, independent safety reviews and a teacher-off baseline. Keep EI-02 disabled pending verified yield per lost training hour. Any later isolated training trial must compare unaided wins.
 
-**Next diagnostic window.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
+**Deferred action diagnostics.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
 
 **Combat stalls.** [BUG-02](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) identified three missed combat wins in five capped games. Check legal lethal actions against encoded previews on independent boards before considering any intervention. Leave the decision cap and legal actions unchanged.
 

@@ -10,7 +10,7 @@ The current research track uses **Schema 13**, an entity transformer trained wit
 | --- | --- |
 | Understand what the policy sees and how it learns | [Architecture](docs/architecture.md) and [PPO code map](experiments/silent_online/public_ppo/README.md) |
 | Interpret a reported win rate or compare checkpoints | [Evaluation guide](docs/evaluation.md) and [experiment register](docs/experiments/README.md) |
-| See what changed and what comes next | [Changelog](docs/changelog.md), [roadmap](docs/roadmap.md) and [ideas](docs/ideas.md) |
+| See what changed and what comes next | [Changelog](docs/changelog.md), [learning priorities](docs/roadmap.md#learning-priorities) and [ideas](docs/ideas.md) |
 | Work on the training machine | [Windows workstation](docs/windows-workstation.md) and [Active Main Run](AGENTS.md#active-main-run) |
 | Find a technical report or an earlier research track | [Documentation index](docs/README.md) |
 

@@ -114,6 +114,16 @@ More random combat choices may hide learned strength.
 
 Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
 
+### REG-07 · Isolate optimizer update frequency at fixed rollout size
+
+Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
+
+**Expected** — Accumulation could reduce reversal or slow useful learning. Throughput impact is unknown.
+
+**Next** — Reproduce the 1x baseline on saved batches before comparing 4x and 8x with matched EMA retention. Define thresholds and cost before a private run.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md)
+
 ## Pilots awaiting a decision
 
 ### RL-05 · Pair alternative campfire continuations
