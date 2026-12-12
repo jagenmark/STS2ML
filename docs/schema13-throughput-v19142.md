@@ -41,7 +41,9 @@ Resursprovet vid v20122 gav 3 327 beslut/s varav 2 833 stridsbeslut/s. I alla 22
 
 Resursprovet vid v20492 gav 3 711 beslut/s och 3 147 stridsbeslut/s. Under 24 jämförbara överlapp var aktörerna sist 23 gånger och uppdateringen en gång. Aktörernas mediantid var 6,58 s, uppdateringens 5,22 s. Väntan summerade till 30,86 s på uppdateringssidan och 0,80 s på aktörssidan. I alla uppdateringar användes 48 optimeringssteg, med en generations eftersläpning. Noll avvikelser vid återställning. Vid omstarten var det endast kontrollsummorna för värden och körtidsmanifestet som byttes i protokollet.
 
-Över hela perioden v16974–20523 inklusive pauser och omstarter gav 87 244 800 beslut en takt på 2 147 beslut/s. Det var 2 441 under själva träningssegmenten, inklusive uppvärmning. Pauserna mellan segmenten omfattade 4 883 s. I den kortare perioden v20122–20523 blev motsvarande takt 2 682 respektive 3 159 beslut/s med 556 s paus för de två isolerade motorproven. Den praktiska vinsten måste även täcka den tid som lagts på mätning.
+Resursprovet vid v20787 omfattade 25 varma intervall från v20790 till v20816 under en separat CPU-utvärdering. Utfallet var 3 728 beslut/s och 3 164 stridsbeslut/s. Aktörerna blev klara sist 23 gånger och uppdateringen två gånger. Medianerna var 6,53 s och 4,90 s. Uppdateringssidan väntade totalt 37,66 s och aktörerna 1,56 s. Alla följde samma protokoll som före omstarten. I drift finns alltså ingen tydlig skillnad mot det lugnare kortprovet vid v20492. För effekten av att byta antal aktörer används de parade försöken nedan.
+
+Över hela perioden v16974–20818 inklusive pauser och omstarter gav 94 494 720 beslut en takt på 2 132 beslut/s. Det var 2 491 under själva träningssegmenten, inklusive uppvärmning. Pauserna mellan segmenten omfattade 6 401 s. I den kortare perioden v20122–20818 blev motsvarande takt 2 320 respektive 3 227 beslut/s med 2 074 s paus. Den praktiska vinsten måste även täcka den tid som lagts på mätning.
 
 Mellan utskick för v19374 och färdig uppdatering v19770 producerades 9 756 672 beslut på 3 536 sekunder. Det ger **2 759 beslut/s** inklusive en minnesomstart, 2 317 stridsbeslut/s, 16 852 avslutade nya spel och åtta vid stegtaket. Det tog 60,76 s mellan färdiga uppdateringar vid omstarten, varav 23,74 s innan nästa utskick och 37,02 s för den kalla uppdateringen. Under v16974–19770 blev takten 2 146 beslut/s inklusive byten, mätpauser och omstarter, eller 2 324 under segmenten. Båda inkluderar uppvärmning. Pausen för isolerade halvfartsprov vid v19771 ligger efter detta intervall.
 
@@ -88,9 +90,35 @@ Två prov med ny ordning och nya spel vid v20492 mätte den sammanlagda effekten
 - Vid full batch ökade genomströmningen från A till D med 16,47 % med intervall 11,70–21,16 %. Den sammanlagda CPU-kostnaden per beslut sjönk 2,97 %. Skillnaden i väggtid är större eftersom en väntande spelbana kan försena hela omgången. Det fanns sju respektive fyra olika grupper av startlägen. Intervallen bygger på omdragningar av grupper med båda körordningarna sammanhållna.
 - Från C till D var den uppskattade förbättringen 1,38 % och 1,98 %. Sammanvägt över alla elva grupper blev den 1,75 %, med intervall −0,06 till +3,18 % vid separat omdragning inom varje längd. Den är osäker som enskild vinst. Vi använder D eftersom resultaten pekade åt samma håll i båda ordningarna i båda proven och datainnehållet stämde. Den valfria kodaren `_response_canonical_v1` återanvänder fältnamnens sorteringsordning efter kontroll av hela nyckelsekvensen. Den läser om samtliga värden och beräknar fortfarande SHA-256 över hela svaret. Vid okänd representation används tidigare kodning.
 
+### Fördelning av samma 24 spelbanor
+
+Vid v20787 jämförde vi frysta vikter från v20630 och fast17 på normal Windows-prioritet. Samma startordning kördes även baklänges. I det kortare provet, 118 272 beslut per variant, gav sex aktörer med fyra banor 4 079 beslut/s. Ny rollkodning med samma fördelning gav 4 071, åtta aktörer med tre banor gav 4 331 och tolv med två banor gav 4 132. De två sista använde den nya rollkodningen. Tolv aktörer krävde 19 % fler CPU-cykler per beslut än referensen.
+
+För att skilja effekterna åt upprepades försöket med 1 024 beslut per bana, en ny startgrupp och 196 608 uppmätta beslut per variant. Åtta aktörer ökade takten från 4 158 till 4 453 beslut/s med ursprunglig rollkodning (+7,1 %, parat intervall 4,7–9,4 %). Med den nya rollkodningen blev det 4 549 (+9,4 % från referensen, 8,1–10,6 %). Den kombinationen förbrukade 10,1 % fler CPU-cykler per beslut. Alla nio jämförda fält stämde även under uppvärmning. Intervallen bygger på omstickprov av fyra startgrupper med körordningarna sammanhållna. De få grupperna begränsar hur säkert resultatet går att generalisera.
+
+Rollkodaren återskapar fälten för rollräkningen ur den synliga observationen. Den validerar även vissa uppmaningar att välja kort och använder offentlig stridshistorik för Knowledge Demon och Decimillipede. Vid osäkerhet används den fullständiga beräkningen. Testerna av den separata versionen jämförde 2 289 frysta beslut och 29 028 ändrade fall.
+
+I ett separat GPU-prov gav uppslag med `torch.nn.functional.embedding` samma utdata i första framåtpasset som `index_select`. Medianen för 48 FP32-steg gick från 3,732 till 3,570 s över fyra upprepningar. En specialskriven summering i grupper om 64 gav 3,537 s. Gradienter summerades i annan ordning och de sista vikterna var inte bitidentiska. Skillnaden i den sammanlagda viktuppdateringen låg inom spridningen mellan upprepningar av referensen. Precis som tidigare använde testet 1 536 inspelade beslut upprepade till ordinarie volym och syntetiska hjälpmål.
+
+### Träning med aktörer och GPU samtidigt
+
+Vi fortsatte från samma checkpoint v20787 i sex egna kataloger med separata kopior av optimerare, modell, protokoll och pågående spel. Huvudträningen stod stilla under jämförelsen. Ordningen var A, B, C, C, B, A. Varje försök körde tio uppdateringar och bidrog med åtta varma intervall, totalt 393 216 tidsatta beslut per alternativ. Alla 60 uppdateringar hade 48 optimeringssteg, en generations eftersläpning och noll återställningsfel. Protokollet ändrades aldrig.
+
+| Försök | Aktörer × banor | GPU-uppslag | Beslut/s | Stridsbeslut/s | Högsta privata RAM |
+|---|---:|---|---:|---:|---:|
+| A | 6 × 4 | index_select | 3 701 | 3 132 | 8,17 GiB |
+| B | 6 × 4 | embedding | 3 833 | 3 244 | 8,02 GiB |
+| C | 8 × 3 | embedding | 4 100 | 3 478 | 8,48 GiB |
+
+B och C med samma GPU-kod isolerar fördelningen av banorna. C gav 7,0 % fler beslut och 7,2 % fler stridsbeslut per sekund. Ett parat omstickprov av de åtta versionsintervallen med båda körordningarna sammanhållna gav 5,8–8,1 % respektive 6,1–8,3 %. När två intervall med stegtak i en eller flera kopior uteslöts ur samtliga armar återstod 6,4 % respektive 6,6 %. Tre spel nådde stegtaket, ett i A och två i C. De var i elitstrider i akt 3.
+
+C överträffade A med 10,8 % på hela datamängden. I jämförelsen B mot A ökade uppdateringstiden med 2,8 % samtidigt som aktörerna blev snabbare. GPU-ändringens isolerade vinst går därför inte att räkna som en säker förbättring i drift. Vi behåller den enkla uppslagsvarianten i den snabbaste uppmätta kombinationen. Varje försök använde den tidigare rollkodaren v1. Den nya rollkodaren v3 har mätts separat i de frysta proven och ingår i huvudträningen från v20787.
+
+Vid alla 48 överlapp var aktörerna sist. Intervallen är korta, omstickprovet kan inte fånga alla variationer i bakgrundslast och det finns bara två körningar per alternativ. Redan i de första två körningarna skilde antalet stridsbeslut med sex av 24 576, före den första optimeringen och med samma modell och minibatchordning. Antalet återspelade beslut skilde också. Den delade uppsättningen strider för replay påverkas av när banorna begär nästa spel. Därför används kopiorna för tid och resursbehov. Exakta utdata jämförs på frysta banor.
+
 ## Halvfart och systemminne
 
-Hela omgången består fortfarande av 24 spelbanor, fördelade på sex aktörer. I halvfart får tre av aktörerna samla data samtidigt. Spelmotorerna behåller sina tillstånd mellan omgångarna och frigör oanvänt minne inför pausen. När uppdateringen har kvitterat filerna kan föregående omgångs delade minne stängas. Vid små marginaler i tillgängligt RAM eller Windows återstående utrymme för minnesåtaganden kan nästa insamling skjutas upp. Den använder fortfarande rätt policyversion.
+På halvfart fördelas 24 spelbanor på sex aktörer. Tre av aktörerna får samla data samtidigt. Spelmotorerna behåller sina tillstånd mellan omgångarna och frigör oanvänt minne inför pausen. När uppdateringen har kvitterat filerna kan föregående omgångs delade minne stängas. Vid små marginaler i tillgängligt RAM eller Windows återstående utrymme för minnesåtaganden kan nästa insamling skjutas upp. Den använder fortfarande rätt policyversion.
 
 I två frysta försök med totalt 491 520 beslut gav de olika varianterna samma förlopp. Med sex samtidiga aktörer och vanliga inställningar tog insamlingen 7,86 s och aktörerna inklusive spelmotorer nådde i snitt högst 4 165 MiB privat minne. Med tre samtidiga, mer återhållsam minneshantering och tömning av ledigt minne tog den 11,38 s och nådde 2 979 MiB. Motorernas vila gick från 2 348 till 845 MiB. Två aktörer tog 15,87 s och sparade ytterligare 175 MiB. Valet av tre ger utrymme för tillfälliga störningar.
 
@@ -118,6 +146,20 @@ Standardbudgeten spelar 4 kandidater i 2 världar följt av 2 kandidater i 4 nya
 Med `--workers 1 --lanes 4 --lane-processes 4` fördelas hela simuleringar på fyra Python-processer med egna spelmotorer. Världar, policyval och sammanvägning är samma som med en process. Läget är avsett för direkt inferens på en observation i taget. Ordinarie processantal är fortfarande ett. Om flera spel körs samtidigt bör man jämföra hur många kompletta spel per timme maskinen hinner med.
 
 På samma 96 lägen, två ordningar, var alla 192 sökresultat och 54 566 simulerade steg identiska i den integrerade versionen. Fyra processer sänkte medeltiden från 551 till 373 ms med ett parat 95-procentsintervall för minskningen på 28,85–35,62 %. Den 95:e percentilen föll från 1 051 till 712 ms. Sammanlagd CPU-kostnad steg 3,64 % och medianen för privat minne steg från 641 till 1 106 MiB. En tidigare prototyp med två processer och två banor vardera minskade medeltiden med 19,4 % och krävde ytterligare cirka 293 MiB. Både starttid och maskinens övriga CPU-arbete påverkar vad som lönar sig.
+
+#### Kort svarstid på en ledig dator
+
+Med huvudträningen pausad körde vi fast17 med kortåteranvändning på 96 frysta lägen från 75 spel vid v18063, i båda ordningarna. Det är en egen mätning med mycket lägre bakgrundslast än ovan. Tiderna omfattar en varm sökning. Alla tre alternativen gav samma 192 resultat, 4 700 simuleringar och 54 566 motorsteg. Varje sökning fick oförändrad budget och alla kontrollsummor för val, värden och söksteg stämde.
+
+| Banor | Python-processer för sökning | Medel | 95:e percentilen | Privat RAM, median | CPU-cykler mot 4/4 |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 4 | 154 ms | 245 ms | 999 MiB | referens |
+| 8 | 4 | 119 ms | 194 ms | 1 510 MiB | +19,4 % |
+| 8 | 8 | 110 ms | 177 ms | 1 794 MiB | +26,7 % |
+
+För snabb respons i ett enskilt spel på en ledig maskin ger `--workers 1 --lanes 8 --lane-processes 8` 28,5 % kortare tid än fyra banor i fyra processer (parat 95-procentsintervall 27,3–29,7 %). Åtta banor i fyra processer vinner 22,7 % (21,4–24,1 %). Fler banor startar fler samtidiga grenar innan tidigare grenar hunnit dela sina resultat. Antalet återanvända drag föll från 10 153 till 8 793 vid åtta processer. När huvudträningen pågår är total CPU-tid och ledigt RAM viktiga för valet. De här resultaten gäller enskilda sökningar. Ett spel kan också spendera mycket tid utanför strid.
+
+En separat cache för oförändrade delar av spelbordet fick 19 067 träffar på 57 207 uppslag i 289 frysta lägen. Samtliga kontrollerade rader var identiska. I ett parat prov på 96 lägen i två ordningar ändrades tiden per sökning med −0,9 % (−3,9 till +2,3 %). Cachen infördes inte.
 
 ### Parade spel med gemensamt förlopp
 
