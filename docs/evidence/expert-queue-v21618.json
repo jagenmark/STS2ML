@@ -1,0 +1,405 @@
+{
+  "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+  "clock_versions": [
+    21583,
+    21617
+  ],
+  "historical": {
+    "checkpoint_elapsed_s": 181.86366330017336,
+    "max_ema_error": 0.0,
+    "policy_only": {
+      "initial_drift": 2,
+      "initial_ready": 21,
+      "initial_satisfied": 1,
+      "later_drift": 3,
+      "later_ready": 19,
+      "later_satisfied": 2,
+      "recheck_changed_top": 1,
+      "recheck_drift": 3,
+      "recheck_ready": 15,
+      "recheck_satisfied": 2,
+      "targets": 24
+    },
+    "raw_step_tv": {
+      "maximum": 0.6629757285118103,
+      "mean": 0.16655784371929863,
+      "n": 24,
+      "p95": 0.40052203238010387
+    },
+    "raw_vs_ema_0": {
+      "maximum": 0.412226140499115,
+      "mean": 0.09464530461264076,
+      "n": 24,
+      "p95": 0.33497081920504546
+    },
+    "raw_vs_ema_21": {
+      "maximum": 0.43373313546180725,
+      "mean": 0.11968974677923445,
+      "n": 24,
+      "p95": 0.40553690493106825
+    },
+    "source_ages_at_recheck": {
+      "21": 5,
+      "222": 4,
+      "277": 2,
+      "405": 3,
+      "406": 3,
+      "533": 6,
+      "610": 1
+    },
+    "teacher_age_at_recheck": 21,
+    "version_eligible": {
+      "initial_drift": 1,
+      "initial_ready": 4,
+      "later_drift": 1,
+      "later_ready": 4,
+      "recheck_drift": 1,
+      "recheck_ready": 3,
+      "targets": 5
+    },
+    "weights": {
+      "17920": "1d4df6340b68f5dcb48f06e884316b64e91231232d0bf911307ed1267a78b5d6",
+      "17941": "0a96db4847c6f557355ea19b29227b0142c9406b3e7e9abaae66f51e95f842f2"
+    }
+  },
+  "impaired": {
+    "fewer": 9,
+    "fifo": {
+      "mean_wait_s": 19.264295607105364,
+      "per_window": {
+        "answered": 20.28125,
+        "confirmed": 2.65625,
+        "dispatched": 25.8125,
+        "drift": 0.28125,
+        "expired": 1.9375,
+        "filtered": 190.0,
+        "full": 60.28125,
+        "lost": 4.59375,
+        "missed_poll": 8.0,
+        "offered": 280.0,
+        "ready": 2.15625,
+        "review_pending": 0.0625,
+        "review_slot": 2.09375,
+        "satisfied": 0.21875,
+        "third": 0.46875,
+        "unpolled": 0.9375,
+        "waiting": 1.96875
+      },
+      "pooled": {
+        "finished_to_poll_s": {
+          "maximum": 12.861859600059688,
+          "mean": 8.000449242126642,
+          "n": 649,
+          "p95": 12.728684119926765
+        },
+        "ready_age": {
+          "maximum": 5,
+          "mean": 3.536231884057971,
+          "n": 69,
+          "p95": 5.0
+        },
+        "ready_s": {
+          "maximum": 37.84372188686393,
+          "mean": 26.248952795329597,
+          "n": 69,
+          "p95": 36.243828744627535
+        },
+        "service_s": {
+          "maximum": 0.3307437999173999,
+          "mean": 0.1317332451582433,
+          "n": 826,
+          "p95": 0.24989090021699667
+        },
+        "source_age": {
+          "maximum": 5,
+          "mean": 3.6178736517719567,
+          "n": 649,
+          "p95": 5.0
+        },
+        "tv": {
+          "maximum": 0.4035334289073944,
+          "mean": 0.11278060762321247,
+          "n": 85,
+          "p95": 0.4035334289073944
+        },
+        "wait_s": {
+          "maximum": 26.356235528364778,
+          "mean": 19.271686704384532,
+          "n": 826,
+          "p95": 25.455667600617744
+        }
+      },
+      "ready_per_confirmation": 0.8117647058823529,
+      "ready_per_offer": 0.0077008928571428575,
+      "verified_usable": null
+    },
+    "fresh": {
+      "mean_wait_s": 3.770137264536443,
+      "per_window": {
+        "answered": 20.125,
+        "confirmed": 2.875,
+        "dispatched": 25.625,
+        "drift": 0.4375,
+        "filtered": 190.0,
+        "full": 7.65625,
+        "lost": 4.625,
+        "missed_poll": 8.0,
+        "offered": 280.0,
+        "ready": 2.34375,
+        "replaced": 54.65625,
+        "review_pending": 0.125,
+        "review_slot": 2.21875,
+        "satisfied": 0.09375,
+        "third": 0.71875,
+        "unpolled": 0.875,
+        "waiting": 2.0625
+      },
+      "pooled": {
+        "finished_to_poll_s": {
+          "maximum": 12.86161410016939,
+          "mean": 8.038534606119288,
+          "n": 644,
+          "p95": 12.708030135277658
+        },
+        "ready_age": {
+          "maximum": 2,
+          "mean": 1.3466666666666667,
+          "n": 75,
+          "p95": 2.0
+        },
+        "ready_s": {
+          "maximum": 18.421649063006043,
+          "mean": 12.28528121400314,
+          "n": 75,
+          "p95": 17.009266846417447
+        },
+        "service_s": {
+          "maximum": 0.3307437999173999,
+          "mean": 0.1379053018311402,
+          "n": 820,
+          "p95": 0.2919474998489022
+        },
+        "source_age": {
+          "maximum": 3,
+          "mean": 1.2919254658385093,
+          "n": 644,
+          "p95": 2.0
+        },
+        "tv": {
+          "maximum": 0.4035334289073944,
+          "mean": 0.13600601602102752,
+          "n": 92,
+          "p95": 0.4035334289073944
+        },
+        "wait_s": {
+          "maximum": 17.94111611135304,
+          "mean": 3.7677076010252124,
+          "n": 820,
+          "p95": 7.276521105784923
+        }
+      },
+      "ready_per_confirmation": 0.8152173913043478,
+      "ready_per_offer": 0.008370535714285714,
+      "verified_usable": null
+    },
+    "mean_ready_delta": 0.1875,
+    "more": 15,
+    "passed": true,
+    "ties": 8,
+    "wait_reduction": 0.8042940504325587
+  },
+  "normal": {
+    "fewer": 10,
+    "fifo": {
+      "mean_wait_s": 16.306681953065944,
+      "per_window": {
+        "answered": 31.6875,
+        "confirmed": 4.09375,
+        "dispatched": 32.5625,
+        "drift": 0.40625,
+        "expired": 0.5,
+        "filtered": 190.0,
+        "full": 54.875,
+        "offered": 280.0,
+        "ready": 3.40625,
+        "review_pending": 0.125,
+        "review_slot": 3.28125,
+        "satisfied": 0.28125,
+        "third": 0.6875,
+        "unpolled": 0.875,
+        "waiting": 2.0625
+      },
+      "pooled": {
+        "finished_to_poll_s": {
+          "maximum": 7.4234680000226945,
+          "mean": 6.125139915227754,
+          "n": 1014,
+          "p95": 7.249586135079153
+        },
+        "ready_age": {
+          "maximum": 4,
+          "mean": 2.834862385321101,
+          "n": 109,
+          "p95": 4.0
+        },
+        "ready_s": {
+          "maximum": 31.895879186922684,
+          "mean": 21.98356902865488,
+          "n": 109,
+          "p95": 30.322628845646978
+        },
+        "service_s": {
+          "maximum": 0.3307437999173999,
+          "mean": 0.13001065009524743,
+          "n": 1042,
+          "p95": 0.24989090021699667
+        },
+        "source_age": {
+          "maximum": 4,
+          "mean": 2.921104536489152,
+          "n": 1014,
+          "p95": 4.0
+        },
+        "tv": {
+          "maximum": 0.4035334289073944,
+          "mean": 0.10521782446965461,
+          "n": 131,
+          "p95": 0.4035334289073944
+        },
+        "wait_s": {
+          "maximum": 25.74968258687295,
+          "mean": 16.303456315004997,
+          "n": 1042,
+          "p95": 24.51384189608507
+        }
+      },
+      "ready_per_confirmation": 0.8320610687022901,
+      "ready_per_offer": 0.012165178571428572,
+      "verified_usable": null
+    },
+    "fresh": {
+      "mean_wait_s": 3.74732700760785,
+      "per_window": {
+        "answered": 31.5625,
+        "confirmed": 4.59375,
+        "dispatched": 32.375,
+        "drift": 0.75,
+        "filtered": 190.0,
+        "full": 7.65625,
+        "offered": 280.0,
+        "ready": 3.59375,
+        "replaced": 47.84375,
+        "review_pending": 0.1875,
+        "review_slot": 3.40625,
+        "satisfied": 0.25,
+        "third": 0.96875,
+        "unpolled": 0.8125,
+        "waiting": 2.125
+      },
+      "pooled": {
+        "finished_to_poll_s": {
+          "maximum": 7.4234680000226945,
+          "mean": 6.114556872212596,
+          "n": 1010,
+          "p95": 7.244722994940821
+        },
+        "ready_age": {
+          "maximum": 2,
+          "mean": 0.9826086956521739,
+          "n": 115,
+          "p95": 1.0
+        },
+        "ready_s": {
+          "maximum": 19.584375992417336,
+          "mean": 9.974082637114613,
+          "n": 115,
+          "p95": 12.399511367059311
+        },
+        "service_s": {
+          "maximum": 0.3307437999173999,
+          "mean": 0.1363878286738959,
+          "n": 1036,
+          "p95": 0.2919474998489022
+        },
+        "source_age": {
+          "maximum": 3,
+          "mean": 1.006930693069307,
+          "n": 1010,
+          "p95": 1.0
+        },
+        "tv": {
+          "maximum": 0.4035334289073944,
+          "mean": 0.1384565705674238,
+          "n": 147,
+          "p95": 0.4035334289073944
+        },
+        "wait_s": {
+          "maximum": 15.845674289623275,
+          "mean": 3.7450734768134746,
+          "n": 1036,
+          "p95": 6.8931012895773165
+        }
+      },
+      "ready_per_confirmation": 0.782312925170068,
+      "ready_per_offer": 0.012834821428571428,
+      "verified_usable": null
+    },
+    "mean_ready_delta": 0.1875,
+    "more": 15,
+    "passed": true,
+    "ties": 7,
+    "wait_reduction": 0.7701968421047615
+  },
+  "paired_orders": 32,
+  "panel": {
+    "confirmed_policy_gates": {
+      "drift": 3,
+      "ready": 20,
+      "satisfied": 5
+    },
+    "confirmed_tv": {
+      "maximum": 0.4878615736961365,
+      "mean": 0.11546454701965558,
+      "n": 28,
+      "p95": 0.3611100092530249
+    },
+    "expired_originals": 280,
+    "games": 157,
+    "original_source_age_range": [
+      3698,
+      4287
+    ],
+    "policy_ready_by_route": {
+      "confident": 11,
+      "disagreement": 2,
+      "uncertain": 7
+    },
+    "questions": 280,
+    "raw_changed_top": 38,
+    "raw_step_tv": {
+      "maximum": 0.7314546704292297,
+      "mean": 0.09442410753253329,
+      "n": 280,
+      "p95": 0.3186992228031159
+    },
+    "raw_step_tv_ge_limit": 23,
+    "route": {
+      "confident": 190,
+      "disagreement": 24,
+      "uncertain": 66
+    }
+  },
+  "pins": {
+    "clock": "7f1ea2ebe1028091d8720b56ba6d2b99e9bdcbaa2dbd5d81a88cdd866081302a",
+    "history": "96d3062845c9201057c0951c4c1317cee1bc129725fbab50e14396c77570925e",
+    "inputs": "390e88b06a4867e908e8129283063a3e8d6847f55e9e2b827a8d3063f0623692",
+    "targets": "c8d5ad95e2524d2c3219dec1b67dc813cdf86b678ccfdd77a63159cf0befa3ae",
+    "trace": "b1fd932ad26c828e2700c3d416870427514ebfe585cb5a37830f7bbbc21222fb"
+  },
+  "queue_screen_passed": true,
+  "weights": {
+    "21617": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+    "21618": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d"
+  },
+  "window_s": 221.66105409990996
+}

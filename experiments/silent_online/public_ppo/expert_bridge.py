@@ -1,6 +1,6 @@
 """Bounded EI-02 sidecar. Off by default. No PPO imports this module."""
 
-from collections import Counter, deque
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import dataclass
@@ -45,12 +45,73 @@ def select(student, ema):
     return "uncertain" if first - second < .25 else "confident"
 
 
+def variation(student, ema):
+    return float(.5 * np.abs(student - ema).sum())
+
+
+def priority(source, student, ema, route):
+    """Rank by source recency and public policies only. Drift can recover."""
+    return source, variation(student, ema) < DRIFT_LIMIT, route == "disagreement"
+
+
+class Waiting:
+    """A stable bounded queue. The coordinator owns the non-preemptible slot."""
+
+    def __init__(self, capacity, scheduling):
+        if (type(capacity) is not int or not 1 <= capacity <= MAX_LABELS
+                or scheduling not in ("fifo", "fresh")):
+            raise ValueError("Invalid queue settings")
+        self.capacity, self.scheduling = capacity, scheduling
+        self.items = []
+
+    def __len__(self):
+        return len(self.items)
+
+    def put(self, rank, item, *, busy):
+        full = len(self) + int(busy) >= self.capacity
+        if full and (not self.items or self.scheduling == "fifo" or rank <= self.items[-1][0]):
+            return "full"
+        if full:
+            self.items.pop()
+        self.items.append((rank, item))
+        if self.scheduling == "fresh":
+            self.items.sort(key=lambda pair: pair[0], reverse=True)
+        return "replaced" if full else "queued"
+
+    def pop(self):
+        return self.items.pop(0)[1]
+
+    def clear(self):
+        self.items.clear()
+
+
+def student_gate(logits, probabilities, ema, winner, checked=None):
+    """Apply the same current-choice rules in the bridge and offline diagnostics."""
+    tv = variation(probabilities, ema)
+    top = int(logits.argmax())
+    if tv >= DRIFT_LIMIT:
+        reason = "drift"
+    elif top == winner:
+        reason = "already_top"
+    elif checked is not None and top != checked:
+        reason = "changed_top"
+    elif min(ema[top], ema[winner]) <= 0:
+        reason = "unsupported"
+    elif logits[winner] - logits[top] >= np.log(ema[winner]) - np.log(ema[top]) + LOG_ODDS_STEP:
+        reason = "satisfied"
+    else:
+        reason = "ready"
+    return reason, top, tv
+
+
 @dataclass
 class _Question:
     job: dict
     row: tuple
     ema: np.ndarray
     route: str
+    admitted: int
+    received_at: float
     root: str = ""
     pair: tuple = ()
     screen: float = 0.
@@ -96,12 +157,13 @@ def _work(teacher, q, reserved):
             reason, margin = verify(teacher, q.job, q.root, q.pair, q.checked, q.screen)
             result = reason, reserved, margin
         failed = False
-        return (*result, perf_counter() - start)
     except Exception:
         # Never pass a private engine error to learner logs. Charge the upper bound.
-        return "failed", reserved, None, perf_counter() - start
+        result = "failed", reserved, None
     finally:
         teacher.cleanup(failed)
+    finish = perf_counter()
+    return *result, finish - start, finish
 
 
 class Bridge:
@@ -113,14 +175,15 @@ class Bridge:
     """
 
     def __init__(self, teacher=None, *, mode="off", train=(), excluded=(), trees=256,
-                 capacity=4, selector="selective"):
+                 capacity=4, selector="selective", scheduling="fifo"):
         if (mode not in ("off", "shadow", "probe") or selector not in ("selective", "all")
-                or type(capacity) is not int or not 1 <= capacity <= MAX_LABELS
+                or (scheduling != "fifo" and mode != "shadow")
                 or type(trees) is not int or trees < 0):
             raise ValueError("Invalid bridge settings")
         if mode == "probe" and not getattr(teacher, "synthetic", False):
             raise ValueError("Only a synthetic teacher can enable the isolated step")
         self.mode, self.capacity, self.selector = mode, capacity, selector
+        self.pending = Waiting(capacity, scheduling)
         self.limit, self.spent = trees, 0
         self.teacher = teacher
         self.pool = None
@@ -131,15 +194,27 @@ class Bridge:
                     or not re.fullmatch("[0-9a-f]{64}", teacher.sha)):
                 raise ValueError("Unpinned teacher")
             self.versions[str(teacher.version)] = teacher.sha
+            self.pinned_version = teacher.version
             self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="expert_bridge")
         self.offers = Offers()
-        self.pending = deque()
         self.active = self.future = None
         self.clock = -1
         self.roots, self.rows = set(), set()
         self.counts = Counter()
         self.seconds = self.max_tv = 0.
         self.max_age = 0
+        self.peak = 0
+        self.metrics = {}
+
+    def _record(self, name, value):
+        # Bounded aggregates only. Never log individual roots, saves or policies.
+        n, total, high = self.metrics.get(name, (0, 0., 0.))
+        self.metrics[name] = n + 1, total + value, max(high, value)
+
+    def _age(self, stage, q):
+        self._record(stage + "_source_age", self.clock - q.job["generation"])
+        self._record(stage + "_teacher_age", self.clock - self.pinned_version)
+        self._record(stage + "_seconds", perf_counter() - q.received_at)
 
     def __enter__(self):
         return self
@@ -148,6 +223,12 @@ class Bridge:
         if self.pool:
             self.pool.shutdown(wait=True)
             self.pool = None
+            if self.active is not None:
+                # The worker may finish after the final poll. Never deliver on shutdown.
+                self._collect(polled=False)
+                self.counts["unpolled"] += 1
+            if self.pending:
+                self.counts["abandoned"] += len(self.pending)
             self.pending.clear()
             self.offers.pending.clear()
             self.active = self.future = None
@@ -207,15 +288,21 @@ class Bridge:
             if (ema.shape != prior.shape or not np.isfinite(ema).all() or np.any(ema < 0)
                     or not np.isclose(ema.sum(), 1.) or np.any(ema[prior <= -1e6] != 0)):
                 return self._reject("ema")
-            route = select(policy(row, raw)[1], ema)
+            student = policy(row, raw)[1]
+            route = select(student, ema)
             self.counts[route] += 1
             if self.selector == "selective" and route == "confident":
                 return self._reject("filtered")
-            if len(self.pending) + int(self.active is not None) >= self.capacity:
-                return self._reject("full")
             if self.limit - self.spent < SEARCH_LIMIT:
                 return self._reject("budget")
-            self.pending.append(_Question(deepcopy(job), row, ema, route))
+            rank = priority(job["generation"], student, ema, route)
+            q = _Question(deepcopy(job), row, ema, route, generation, perf_counter())
+            result = self.pending.put(rank, q, busy=self.active is not None)
+            if result == "full":
+                return self._reject("full")
+            if result == "replaced":
+                self.counts["replaced"] += 1
+            self.peak = max(self.peak, len(self.pending) + int(self.active is not None))
             self.rows.add(key)
             self.roots.add(root)
         except Exception:
@@ -225,7 +312,7 @@ class Bridge:
 
     def _dispatch(self):
         while self.pending and self.active is None:
-            q = self.pending.popleft()
+            q = self.pending.pop()
             if (reason := self._status(q.job)) != "ready":
                 self._reject(reason)
             elif self.clock - q.job["generation"] > MAX_QUEUE_AGE:
@@ -236,6 +323,10 @@ class Bridge:
                 self._start(q, SEARCH_LIMIT)
 
     def _start(self, q, reserve):
+        if q.checked is None:
+            self._record("wait_seconds", perf_counter() - q.received_at)
+            self._record("wait_generations", self.clock - q.admitted)
+            self.counts["dispatched"] += 1
         self.active = q
         self.reserved = reserve
         self.future = self.pool.submit(_work, self.teacher, q, reserve)
@@ -248,23 +339,31 @@ class Bridge:
         except Exception:
             self._reject("invalid_student")
             return None
-        tv = float(.5 * np.abs(probabilities - q.ema).sum())
+        reason, top, tv = student_gate(logits, probabilities, q.ema, q.pair[0], q.checked)
+        self._record("proposal_tv" if q.checked is None else "review_tv", tv)
         self.max_tv = max(self.max_tv, tv)
-        winner = q.pair[0]
-        top = int(logits.argmax())
-        if tv >= DRIFT_LIMIT:
-            self._reject("drift")
-        elif top == winner:
-            self._reject("already_top")
-        elif q.checked is not None and top != q.checked:
-            self._reject("changed_top")
-        elif q.ema[top] <= 0:
-            self._reject("unsupported")
-        elif logits[winner] - logits[top] >= np.log(q.ema[winner]) - np.log(q.ema[top]) + LOG_ODDS_STEP:
-            self._reject("satisfied")
+        if reason != "ready":
+            self._reject(reason)
+            return None
+        if q.checked is not None:
+            self._record("usable_tv", tv)
+        return top
+
+    def _collect(self, *, polled=True):
+        q, future = self.active, self.future
+        self.active = self.future = None
+        try:
+            reason, trees, payload, elapsed, finish = future.result()
+        except Exception:
+            reason, trees, payload, elapsed = "failed", self.reserved, None, 0.
         else:
-            return top
-        return None
+            if polled:
+                stage = "proposal" if q.checked is None else "review"
+                self._record(stage + "_finished_to_poll_seconds", perf_counter() - finish)
+        self.spent += trees
+        self.seconds += elapsed
+        self.counts["review_trees" if q.checked is not None else "search_trees"] += trees
+        return q, reason, payload
 
     def take(self, generation, current):
         if self.pool is None:
@@ -272,20 +371,13 @@ class Bridge:
         self._advance(generation)
         if self.future is None or not self.future.done():
             return []
-        q, future = self.active, self.future
-        self.active = self.future = None
+        q, reason, payload = self._collect()
         try:
-            try:
-                reason, trees, payload, elapsed = future.result()
-            except Exception:
-                reason, trees, payload, elapsed = "failed", self.reserved, None, 0.
-            self.spent += trees
-            self.seconds += elapsed
-            self.counts["review_trees" if q.checked is not None else "search_trees"] += trees
             self.counts[reason] += 1
+            self._age("proposal" if q.checked is None else "review", q)
             if reason not in ("proposed", "verified"):
                 return []
-            self.max_age = max(self.max_age, generation - min(q.job["generation"], self.teacher.version))
+            self.max_age = max(self.max_age, generation - min(q.job["generation"], self.pinned_version))
             if (status := self._status(q.job)) != "ready":
                 self._reject(status)
                 return []
@@ -305,6 +397,7 @@ class Bridge:
                 self._start(q, cost)
                 return []
             self.counts["usable"] += 1
+            self._age("usable", q)
             self.counts["usable_" + q.route] += 1
             if self.mode == "probe":
                 self.counts["emitted"] += 1
@@ -314,7 +407,14 @@ class Bridge:
             self._dispatch()
 
     def report(self):
+        def fraction(key):
+            return self.counts["usable"] / self.counts[key] if self.counts[key] else None
+
         return dict(mode=self.mode, selector=self.selector, counts=dict(self.counts),
+                    scheduling=self.pending.scheduling, capacity=self.capacity, peak=self.peak,
+                    metrics={k: dict(n=n, mean=total/n, maximum=high)
+                             for k, (n, total, high) in self.metrics.items()},
+                    usable_per_offer=fraction("offered"), usable_per_proposal=fraction("proposed"),
                     offers=dict(self.offers.counts), pending=len(self.pending) + int(self.active is not None),
                     max_age=self.max_age, max_tv=self.max_tv, budget=self.limit, charged_trees=self.spent,
                     worker_seconds=self.seconds,

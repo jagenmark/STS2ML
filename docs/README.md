@@ -21,9 +21,9 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 - **When could we have detected the loss of strength?** [RL-04 fixed-grid validation, limits on early warnings and historical diagnostics](regression_watch.md).
 
-- **Can a verified suggestion reach the current student?** [EI-01 queue comparison and EI-02 synthetic delivery checks](expert_bridge.md).
+- **Can a verified suggestion reach the current student?** [EI-01 queue results and EI-02 delivery checks](expert_bridge.md#ei-01-queue-results) with the [recorded comparison](evidence/expert-queue-v21618.json).
 
-- **How are practice, search advice, mechanics coverage and regression warnings being tested?** See RL-01, EI-02, ARCH-10 and RL-04 in the [register](experiments/README.md).
+- **How are practice, search advice, mechanics coverage and regression warnings being tested?** See RL-01, EI-01, EI-02, ARCH-10 and RL-04 in the [register](experiments/README.md).
 
 - **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for ARCH-09, RL-05 and PERF-04.
 

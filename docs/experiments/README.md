@@ -40,16 +40,6 @@ The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoi
 
 Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py)
 
-### EI-01 · Can search advice arrive in time?
-
-Training can outpace an asynchronous teacher.
-
-**Observed** — With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.
-
-**Next** — Compare bounded priority with FIFO offline under saved service times and delayed polls. Check raw policy drift on real checkpoint pairs. No concurrent training.
-
-Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
-
 ### RL-01 · Targeted combat practice
 
 The player rarely trains on late bosses in isolation.
@@ -158,17 +148,29 @@ Faster search gives more time for difficult decisions.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
+### EI-01 · Can search advice arrive in time?
+
+Training can outpace an asynchronous teacher.
+
+**Observed** — Across 32 paired orders of 280 archived requests, priority cut simulated mean wait 77% normally and 80% with missing polls and answers. It added 0.19 policy passes per window in both. The earlier frozen 4 × 2 and 6 × 1 pilots reached 16 and 10 of 16 polls. Verified yield and safety remain unknown.
+
+**Expected** — Fresher requests may leave more time to check the current decision before delivery.
+
+**Next** — Compare priority against FIFO in a separately authorized shadow test with new questions, changing policies, equal CPU budgets and independent reviews. Keep a random selection control. Measure post-search polling delay before adding workers.
+
+Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [expert_queue_replay](../../experiments/silent_online/public_ppo/expert_queue_replay.py) · [test_expert_queue_replay](../../experiments/silent_online/public_ppo/test_expert_queue_replay.py) · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
+
 ### EI-02 · Train with verified search advice
 
 A useful teacher should improve unaided play.
 
-**Observed** — The isolated bridge retained two corrections from nine synthetic offers at a cost of 224 trees. One CPU policy step improved the advised gap against a third move by 0.000390 nats relative to control. Off and shadow matched control exactly.
+**Observed** — Both queues kept two of nine synthetic offers after safety checks at 224 trees. One CPU policy step improved the advised gap by 0.000390 nats versus control. Off and shadow matched control. At a 21-generation delay, three of four initially relevant, version-eligible historical pairs passed the current-choice recheck.
 
 **Expected** — Better tactical choices may transfer to unseen fights.
 
-**Next** — Keep disabled. Check queue pressure and delayed delivery in EI-01 before a separate shadow safety and cost study. Require paired unaided wins before adoption.
+**Next** — Keep disabled. Require EI-01 to establish independent safety and verified corrections per lost training hour. Only then consider a private comparison of paired unaided wins from identical optimizer states.
 
-Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
+Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
 
 ### ARCH-10 · Audit public mechanics coverage
 

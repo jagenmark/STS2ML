@@ -232,14 +232,17 @@
     {
       "id": "EI-01",
       "title": "Can search advice arrive in time?",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "Training can outpace an asynchronous teacher.",
-      "result": "With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.",
-      "expectation": null,
-      "next": "Compare bounded priority with FIFO offline under saved service times and delayed polls. Check raw policy drift on real checkpoint pairs. No concurrent training.",
+      "result": "Across 32 paired orders of 280 archived requests, priority cut simulated mean wait 77% normally and 80% with missing polls and answers. It added 0.19 policy passes per window in both. The earlier frozen 4 × 2 and 6 × 1 pilots reached 16 and 10 of 16 polls. Verified yield and safety remain unknown.",
+      "expectation": "Fresher requests may leave more time to check the current decision before delivery.",
+      "next": "Compare priority against FIFO in a separately authorized shadow test with new questions, changing policies, equal CPU budgets and independent reviews. Keep a random selection control. Measure post-search polling delay before adding workers.",
       "evidence": [
         "docs/expert_bridge.md",
+        "docs/evidence/expert-queue-v21618.json",
+        "experiments/silent_online/public_ppo/expert_queue_replay.py",
+        "experiments/silent_online/public_ppo/test_expert_queue_replay.py",
         "docs/pimc-candidates.md",
         "docs/pimc-feedback-scale.md",
         "docs/pimc-confirmation.md",
@@ -252,12 +255,13 @@
       "status": "pilot",
       "updated": "2026-12-12",
       "why": "A useful teacher should improve unaided play.",
-      "result": "The isolated bridge retained two corrections from nine synthetic offers at a cost of 224 trees. One CPU policy step improved the advised gap against a third move by 0.000390 nats relative to control. Off and shadow matched control exactly.",
+      "result": "Both queues kept two of nine synthetic offers after safety checks at 224 trees. One CPU policy step improved the advised gap by 0.000390 nats versus control. Off and shadow matched control. At a 21-generation delay, three of four initially relevant, version-eligible historical pairs passed the current-choice recheck.",
       "expectation": "Better tactical choices may transfer to unseen fights.",
-      "next": "Keep disabled. Check queue pressure and delayed delivery in EI-01 before a separate shadow safety and cost study. Require paired unaided wins before adoption.",
+      "next": "Keep disabled. Require EI-01 to establish independent safety and verified corrections per lost training hour. Only then consider a private comparison of paired unaided wins from identical optimizer states.",
       "evidence": [
         "docs/expert_bridge.md",
         "experiments/silent_online/public_ppo/test_expert_bridge.py",
+        "docs/evidence/expert-queue-v21618.json",
         "docs/schema13-experiments.md",
         "docs/pimc-feedback-v17920.md"
       ]

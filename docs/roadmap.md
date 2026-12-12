@@ -36,7 +36,7 @@
 
 **Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 
-**Expert Iteration depends on advice quality and freshness.** The [EI-02 bridge](expert_bridge.md) passed synthetic delivery and CPU control checks. Keep it disabled. First measure EI-01 alongside changing policies, including independent safety checks and usable corrections per lost training hour. Any later isolated training trial must compare unaided wins.
+**Expert Iteration depends on advice quality and freshness.** The [EI-01 replay](expert_bridge.md#ei-01-queue-results) supports a separate shadow comparison of priority against FIFO with changing policies. Recheck independent safety and measure verified corrections at matched CPU cost. Keep EI-02 disabled pending verified yield per lost training hour. Any later isolated training trial must compare unaided wins.
 
 **Next diagnostic window.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
 

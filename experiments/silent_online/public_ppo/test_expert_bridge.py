@@ -39,7 +39,8 @@ def tick(bridge, current, generation=VERSION):
     return bridge.take(generation, current)
 
 
-def test_fixture_accounting_deduplicates_cost_and_keeps_shadow_private(teacher):
+def test_fixture_accounting_deduplicates_cost_and_keeps_shadow_private(teacher, monkeypatch):
+    monkeypatch.setattr("expert_bridge.perf_counter", lambda: 10.)
     data, items = replay(teacher)
     assert items == [] and data["pending"] == 0
     counts = data["counts"]
@@ -54,8 +55,10 @@ def test_fixture_accounting_deduplicates_cost_and_keeps_shadow_private(teacher):
     assert control["counts"]["usable"] == 2 and control["charged_trees"] == 254
     assert control["counts"]["deep_rejected"] == 1
     again, _ = replay(teacher)
-    assert {k: v for k, v in data.items() if k != "worker_seconds"} == {
-        k: v for k, v in again.items() if k != "worker_seconds"}
+    assert data == again
+    fresh, items = replay(teacher, scheduling="fresh")
+    assert not items and fresh == dict(data, scheduling="fresh")
+    assert fresh["usable_per_offer"] == 2/9 and fresh["usable_per_proposal"] == 2/7
     encoded = canonical(data)
     assert all(s.encode() not in encoded for s in teacher.train)
     assert not any(key in encoded for key in (b'"save"', b'"worlds"', b'"actions"', b'"hp"', b'"prefix"'))
@@ -130,6 +133,92 @@ def test_bounded_queue_does_not_wait_and_expires_before_dispatch(teacher):
         assert drain(bridge, VERSION + MAX_QUEUE_AGE + 1, lambda row: row[2]) == []
         assert bridge.counts["expired"] == bridge.counts["usable"] == 1
         assert bridge.spent == 38
+
+
+def test_priority_is_shadow_only_and_capacity_one_protects_active(teacher):
+    for mode in ("off", "probe"):
+        with pytest.raises(ValueError):
+            Bridge(teacher, mode=mode, train=teacher.train, scheduling="fresh")
+    with Bridge(teacher, mode="shadow", train=teacher.train, scheduling="fresh", capacity=1) as bridge:
+        assert submit(bridge, 1)
+        assert not submit(bridge, 0)
+        assert not drain(bridge, VERSION, lambda row: row[2])
+        assert bridge.report()["peak"] == bridge.counts["full"] == 1
+        assert bridge.spent == 30
+
+
+def test_priority_displaces_only_waiting_jobs_and_measures_actual_delivery(teacher, monkeypatch):
+    now = [100.]
+    monkeypatch.setattr("expert_bridge.perf_counter", lambda: now[0])
+
+    def offer(i, gen):
+        job, row, case = list(teacher.inputs.values())[i]
+        return bridge.offer(dict(job, generation=gen), row, case["ema"], row[2], generation=gen)
+
+    with Bridge(teacher, mode="shadow", train=teacher.train, scheduling="fresh", capacity=3) as bridge:
+        assert offer(8, VERSION)  # Active reversal.
+        assert offer(5, VERSION) and offer(1, VERSION)  # High drift, then uncertain.
+        assert offer(2, VERSION)  # Disagreement displaces high drift.
+        assert not offer(5, VERSION) and bridge.counts["duplicate"] == 1
+        now[0] += 3
+        assert offer(0, VERSION + 1)  # Newest first.
+        assert bridge.counts["replaced"] == 2 and bridge.report()["peak"] == 3
+        now[0] += 4
+        assert not tick(bridge, None, VERSION + 2)
+        assert bridge.active.job["generation"] == VERSION + 1
+        now[0] += 7
+        assert not tick(bridge, lambda row: row[2], VERSION + 3)
+        now[0] += 5
+        assert not tick(bridge, lambda row: row[2], VERSION + 4)
+        report = bridge.report()
+        assert report["pending"] == 0 and bridge.counts["expired"] == 1
+        assert bridge.counts["dispatched"] == 2 and report["usable_per_proposal"] == 1
+        metrics = report["metrics"]
+        assert metrics["wait_seconds"] == dict(n=2, mean=2., maximum=4.)
+        assert metrics["wait_generations"]["maximum"] == 1
+        assert metrics["usable_source_age"]["mean"] == 3
+        assert metrics["usable_teacher_age"]["mean"] == 4
+        assert metrics["usable_seconds"]["mean"] == 16.
+        assert metrics["usable_tv"]["mean"] == pytest.approx(.11)
+        assert report["max_age"] == 4 and "emitted" not in bridge.counts
+
+
+def test_failed_answer_advances_queue_and_unpolled_review_is_charged(teacher):
+    first = next(iter(teacher.inputs))
+    propose = teacher.propose
+
+    def broken(job):
+        if job["digest"] == first:
+            raise TimeoutError("private")
+        return propose(job)
+
+    teacher.propose = broken
+    with Bridge(teacher, mode="shadow", train=teacher.train, scheduling="fresh") as bridge:
+        assert submit(bridge, 0) and submit(bridge, 2) and submit(bridge, 1)
+        assert not tick(bridge, None) and bridge.counts["failed"] == 1
+        assert not tick(bridge, lambda row: row[2])
+    assert bridge.counts["unpolled"] == bridge.counts["abandoned"] == 1
+    assert bridge.spent == 16 + 14 + 24 and not bridge.report()["pending"]
+    assert bridge.report()["usable_per_proposal"] == 0 and "private" not in repr(bridge.report())
+
+
+def test_fresh_measures_poll_delay_and_never_uses_late_review(teacher, monkeypatch):
+    now = [0.]
+    monkeypatch.setattr("expert_bridge.perf_counter", lambda: now[0])
+    with Bridge(teacher, mode="shadow", train=teacher.train, scheduling="fresh") as bridge:
+        assert submit(bridge)
+        assert wait([bridge.future], timeout=5).done
+        now[0] = 4.
+        assert not tick(bridge, lambda row: row[2])
+        assert wait([bridge.future], timeout=5).done
+        now[0] = 350.
+        assert not tick(bridge, None, VERSION + MAX_LABEL_AGE + 1)
+        data = bridge.report()
+        assert data["metrics"]["proposal_finished_to_poll_seconds"]["mean"] == 4.
+        assert data["metrics"]["review_finished_to_poll_seconds"]["mean"] == 346.
+        assert data["metrics"]["review_source_age"]["mean"] == MAX_LABEL_AGE + 1
+        assert data["counts"]["stale"] == 1 and data["usable_per_offer"] == 0
+        assert "usable_tv" not in data["metrics"]
 
 
 @pytest.mark.parametrize(("limit", "cost", "reason"), [

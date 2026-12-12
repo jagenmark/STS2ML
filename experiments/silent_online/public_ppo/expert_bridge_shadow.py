@@ -97,9 +97,10 @@ def drain(bridge, generation, current):
     return items
 
 
-def replay(teacher, mode="shadow", selector="selective", trees=256, current=lambda row: row[2]):
+def replay(teacher, mode="shadow", selector="selective", trees=256, current=lambda row: row[2],
+           *, scheduling="fifo"):
     with Bridge(teacher, mode=mode, train=teacher.train, excluded=["TIME1129_EVAL_0000001"],
-                selector=selector, trees=trees) as bridge:
+                selector=selector, trees=trees, scheduling=scheduling) as bridge:
         items = []
         if mode != "off":
             with TemporaryDirectory(prefix="expert_bridge-") as path:
@@ -188,15 +189,18 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--mode", choices=("off", "shadow", "probe"), default="off")
     cli.add_argument("--selector", choices=("selective", "all"), default="selective")
+    cli.add_argument("--scheduling", choices=("fifo", "fresh"), default="fifo")
     cli.add_argument("--trees", type=int, default=256)
     args = cli.parse_args()
     if args.trees < 0:
         cli.error("Use a nonnegative tree budget")
+    if args.scheduling != "fifo" and args.mode != "shadow":
+        cli.error("Fresh scheduling is for shadow checks only")
     teacher = FixtureTeacher(json.loads(CASES.read_bytes()))
     if args.mode == "probe":
         report = probe(teacher, args.selector, args.trees)
     else:
-        report, _ = replay(teacher, args.mode, args.selector, args.trees)
+        report, _ = replay(teacher, args.mode, args.selector, args.trees, scheduling=args.scheduling)
     print(json.dumps(report, sort_keys=True, allow_nan=False, indent=2))
 
 
