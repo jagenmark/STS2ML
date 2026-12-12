@@ -435,7 +435,8 @@ def combat_ticket(game, legal):
     from rollout import numeric
 
     ticket = object()
-    game._public_input = numeric.public_board(game._state)
+    keys = getattr(game._game, "_pile_keys", None)
+    game._public_input = numeric.public_board(game._state, pile_key=keys.key if keys else None)
     game._pending = ticket, legal
     return ticket
 

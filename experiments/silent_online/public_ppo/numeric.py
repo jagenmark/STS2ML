@@ -114,7 +114,9 @@ def visible_enemies(rows):
     return [dict(e, powers=visible_powers(e["powers"])) if "powers" in e else e for e in rows]
 
 
-def public_board(state):
+def public_board(state, *, pile_key=None):
+    if pile_key is None:
+        pile_key = _repeated_wire
     state = dict(state)
     if "player_powers" in state:
         state["player_powers"] = visible_powers(state["player_powers"])
@@ -126,12 +128,12 @@ def public_board(state):
             for turn in state["public_combat_history"]
         ]
     if state.get("combat_state"):
-        state["combat_state"] = public_board(state["combat_state"])
+        state["combat_state"] = public_board(state["combat_state"], pile_key=pile_key)
     if "draw_pile" in state and state.get("pile_order") != "unordered":
         raise ValueError("Unreviewed pile visibility")
     if state.get("pile_order") == "unordered":
         for key in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
-            state[key] = sorted(state[key], key=_repeated_wire)
+            state[key] = sorted(state[key], key=pile_key)
     return state
 
 

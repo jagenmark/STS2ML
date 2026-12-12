@@ -9,6 +9,7 @@ import zlib
 from copy import deepcopy
 from dataclasses import dataclass
 from math import comb
+from threading import local
 from bridge import build
 from certified import source
 from numeric import candidate
@@ -132,6 +133,30 @@ class PublicSession(native.NativeSession):
 _canonical_action = reuse_public(native.canonical_json)
 
 
+class _PileKeys(local):
+    """Memoize immutable wire bytes only for JSON values from the private host."""
+
+    def __init__(self, pack):
+        cache = {}
+
+        def key(card):
+            # MessagePack is only the complete typed cache key. The public
+            # ordering is still the exact sorted JSON from numeric.wire.
+            try:
+                packed = pack(card)
+            except (TypeError, OverflowError, ValueError, RecursionError):
+                return numeric._repeated_wire(card)
+            result = cache.get(packed)
+            if result is None:
+                result = numeric.wire(card)
+                if len(cache) >= 512:
+                    cache.clear()
+                cache[packed] = result
+            return result
+
+        self.key = key
+
+
 class PrivateSession(PublicSession):
     # The pinned step/reset each call deepcopy only on the returned public observation.
     reset = with_session_globals(native.NativeSession.reset, deepcopy=lambda value: value)
@@ -143,6 +168,7 @@ class PrivateSession(PublicSession):
 
         _msgspec = load_msgspec(here.parent / "public-ppo-schema13-wire-deps")
         if _msgspec is not None:
+            _pile_keys = _PileKeys(_msgspec.msgpack.encode)
             _wire = ResponseWire(_msgspec, native.digest)
             _read = with_session_globals(native.NativeSession._read, json=_wire)
             _request = with_session_globals(native.NativeSession._request, json=_wire, digest=_wire.digest)
@@ -423,14 +449,16 @@ class Rollout:
             filtered = filter_acquisitions(self._state, legal)
             self._poison_removed = len(legal) - len(filtered)
             legal = filtered
-        view = dict(self._state)
+        view = self._state
         if self.phase == "map_select":
+            view = dict(view)
             if numeric.SCHEMA >= 10:
                 layout = self.public_map_layout()
                 view["map_rows"], view["map_boss"] = layout["rows"], layout["boss"]
             else:
                 view["map_rows"] = g.public_map()
-        self._public_input = numeric.public_board(view)
+        keys = getattr(g, "_pile_keys", None)
+        self._public_input = numeric.public_board(view, pile_key=keys.key if keys else None)
         view = dict(self._public_input)
         inherited_view = self._public_input
         if numeric.SCHEMA >= 12:
