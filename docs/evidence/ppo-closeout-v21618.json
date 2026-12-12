@@ -1,0 +1,1587 @@
+{
+  "study": "PERF-01",
+  "date": "2026-12-12",
+  "system": "Windows Ryzen 7 9800X3D and Radeon RX 9070 XT, FP32",
+  "history": {
+    "16974": {
+      "end": 17025,
+      "frames": {
+        "12": {
+          "intervals": 12,
+          "decisions_per_second": 1590.8337209,
+          "combat_per_second": 1345.858533,
+          "actors_last": 11,
+          "learner_last": 1,
+          "learner_wait_s": 38.2536996,
+          "actor_wait_s": 2.1107353,
+          "median_actor_s": 15.3536014,
+          "median_learner_s": 11.9091975
+        },
+        "32": {
+          "intervals": 32,
+          "decisions_per_second": 1619.5193939,
+          "combat_per_second": 1372.6227529,
+          "actors_last": 30,
+          "learner_last": 2,
+          "learner_wait_s": 101.0099666,
+          "actor_wait_s": 3.4764916,
+          "median_actor_s": 15.0500075,
+          "median_learner_s": 11.6325555
+        },
+        "49": {
+          "intervals": 49,
+          "decisions_per_second": 1615.2190255,
+          "combat_per_second": 1368.840663,
+          "actors_last": 45,
+          "learner_last": 4,
+          "learner_wait_s": 154.1038117,
+          "actor_wait_s": 7.2311365,
+          "median_actor_s": 15.0038692,
+          "median_learner_s": 11.5533345,
+          "fresh_terminals": 2158,
+          "fresh_step_limits": 0,
+          "fresh_terminals_per_hour": 10420.2486956,
+          "fresh_terminal_floors_per_hour": 366210.4176665,
+          "fresh_steps_per_floor": 14.7769544
+        }
+      },
+      "decisions": 1253376,
+      "dispatcher_to_last_learner": 1547.8451649,
+      "whole_launch_seconds": 832.2187615,
+      "whole_launch_dps": 1506.0655419,
+      "final_reason": "memory",
+      "replay_failures": 21,
+      "step_limits": 0,
+      "total_combat": 1062275
+    },
+    "21293": {
+      "end": 21618,
+      "frames": {
+        "12": {
+          "intervals": 12,
+          "decisions_per_second": 3860.7783875,
+          "combat_per_second": 3277.7839894,
+          "actors_last": 11,
+          "learner_last": 1,
+          "learner_wait_s": 16.6452631,
+          "actor_wait_s": 0.7675945,
+          "median_actor_s": 6.2984905,
+          "median_learner_s": 4.8264534
+        },
+        "32": {
+          "intervals": 32,
+          "decisions_per_second": 3815.0568694,
+          "combat_per_second": 3240.6046736,
+          "actors_last": 30,
+          "learner_last": 2,
+          "learner_wait_s": 46.3736145,
+          "actor_wait_s": 1.0498007,
+          "median_actor_s": 6.416341,
+          "median_learner_s": 4.963907
+        },
+        "49": {
+          "intervals": 49,
+          "decisions_per_second": 3805.9798739,
+          "combat_per_second": 3231.3996171,
+          "actors_last": 46,
+          "learner_last": 3,
+          "learner_wait_s": 71.7446701,
+          "actor_wait_s": 2.0479005,
+          "median_actor_s": 6.3927863,
+          "median_learner_s": 4.9249198,
+          "fresh_terminals": 2262,
+          "fresh_step_limits": 2,
+          "fresh_terminals_per_hour": 25736.7859377,
+          "fresh_terminal_floors_per_hour": 848244.4143345,
+          "fresh_steps_per_floor": 14.9615436
+        },
+        "323": {
+          "intervals": 323,
+          "decisions_per_second": 3894.4356535,
+          "combat_per_second": 3291.0259832,
+          "actors_last": 300,
+          "learner_last": 23,
+          "learner_wait_s": 382.882913,
+          "actor_wait_s": 19.4947835,
+          "median_actor_s": 6.2680334,
+          "median_learner_s": 5.0438132
+        }
+      },
+      "decisions": 7987200,
+      "dispatcher_to_last_learner": 3854.6246673,
+      "whole_launch_seconds": 2102.1805262,
+      "whole_launch_dps": 3799.4833938,
+      "final_reason": "user",
+      "replay_failures": 1,
+      "step_limits": 12,
+      "total_combat": 6750059
+    },
+    "segments": 30,
+    "duration_sum": 47514.5572968,
+    "decisions": 114130944,
+    "interval": 50836.891715,
+    "all_dps": 2245.0417433,
+    "active_dps": 2402.02057,
+    "stops": {
+      "memory": 2,
+      "user": 28
+    }
+  },
+  "historical_method": "The first n intervals run from learner start 2 to start n+2 in the segment. Whole-launch rates divide unique decisions by supervisor segment seconds. Duration sum covers nonempty advancing segments. The overall interval is from first dispatch to the final learner completion. No time after the pause. The comparison spans different policies, menus and background load.",
+  "memory_gib": {
+    "16974": {
+      "first": {
+        "samples": 30,
+        "host_median": 2.7378178,
+        "host_max": 3.0053902,
+        "tree_max": 11.806385,
+        "min_available": 5.1982193,
+        "min_commit": 14.3346214
+      },
+      "minute_13": {
+        "samples": 29,
+        "host_median": 5.9515762,
+        "host_max": 6.1421051,
+        "tree_max": 15.0547905,
+        "min_available": 5.4689713,
+        "min_commit": 10.7502365
+      },
+      "last": {
+        "samples": 30,
+        "host_median": 6.3203125,
+        "host_max": 6.44981,
+        "tree_max": 16.0921326,
+        "min_available": 4.6068954,
+        "min_commit": 10.3901062
+      },
+      "all": {
+        "samples": 412,
+        "host_median": 5.2470951,
+        "host_max": 6.44981,
+        "tree_max": 16.0921326,
+        "min_available": 4.3368568,
+        "min_commit": 10.1907883
+      }
+    },
+    "19374": {
+      "first": {
+        "samples": 30,
+        "host_median": 2.6175346,
+        "host_max": 2.7691002,
+        "tree_max": 7.9893799,
+        "min_available": 8.0932083,
+        "min_commit": 11.889801
+      },
+      "minute_13": {
+        "samples": 30,
+        "host_median": 2.8607464,
+        "host_max": 2.8784981,
+        "tree_max": 8.8021393,
+        "min_available": 7.1851616,
+        "min_commit": 7.2110825
+      },
+      "last": {
+        "samples": 30,
+        "host_median": 2.9130344,
+        "host_max": 2.9331741,
+        "tree_max": 9.1811028,
+        "min_available": 6.9464874,
+        "min_commit": 4.3430977
+      },
+      "all": {
+        "samples": 1356,
+        "host_median": 2.8719578,
+        "host_max": 2.9331741,
+        "tree_max": 9.2780228,
+        "min_available": 5.7724915,
+        "min_commit": 4.3430977
+      }
+    },
+    "21293": {
+      "first": {
+        "samples": 30,
+        "host_median": 2.68643,
+        "host_max": 2.7327309,
+        "tree_max": 8.3535042,
+        "min_available": 5.7634506,
+        "min_commit": 7.3692551
+      },
+      "minute_13": {
+        "samples": 29,
+        "host_median": 2.8972816,
+        "host_max": 2.9417458,
+        "tree_max": 9.2415504,
+        "min_available": 6.0607986,
+        "min_commit": 5.8667068
+      },
+      "last": {
+        "samples": 30,
+        "host_median": 2.9734421,
+        "host_max": 3.0106583,
+        "tree_max": 9.3990631,
+        "min_available": 6.652256,
+        "min_commit": 6.2714691
+      },
+      "all": {
+        "samples": 1036,
+        "host_median": 2.9222775,
+        "host_max": 3.0192757,
+        "tree_max": 9.3990631,
+        "min_available": 5.7180481,
+        "min_commit": 5.610569
+      }
+    }
+  },
+  "memory_method": "Private bytes grouped by the supervisor. First is seconds 60 to 120, minute_13 is 720 to 780, last is the last 30 observations with 24 hosts. Overall samples include startup and teardown.",
+  "private_prefetch": {
+    "trial": "lab31a",
+    "design": "D controls and E early reads, all shared panels, direct pipe, gather gradients, frozen v21618. Each interval reports collector seconds, learner seconds, remaining overhead and combat decisions. Percentages in rate_changes compare E to D and give point estimate and exploratory 95% limits from 8192 version-position samples keeping every pair. Loader counters are observed when the learner publishes, before the next rollout necessarily finishes. Deferred counts exclude actors whose receipts were still pending.",
+    "initial_order": "D1 E1 E2 D2 E3 D3 D4 E4",
+    "cpu_miniature": {
+      "actors": 2,
+      "lanes_per_actor": 2,
+      "horizon": 8,
+      "minibatch": 8,
+      "generations": 5,
+      "restart_after": 3,
+      "raw_and_ema_archive_fields": 112,
+      "optimizer_entries": 166,
+      "all_entries_exact": true
+    },
+    "main_paused": 21618,
+    "source_sha256": {
+      "STOP": "66acb0bb0005fc0cd2885921b21c178bff79e2ce5ad384a6e4d57a185b862bc2",
+      "protocol.json": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+      "boundary-21618.json": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "v21617.npz": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+      "v21618.npz": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+      "opt-21618.pt": "236df5541d79f7e6a332d30eeb95945e7c11360ec988266e73f920f4c1780865"
+    },
+    "settings": {
+      "updates_per_launch": 18,
+      "warmed_start_intervals_per_launch": 16,
+      "decisions_per_update": 24576,
+      "optimizer_steps": 48,
+      "initial_batch_sha": "35a2dd572edb72be544b3338d73738e0019ab56be40faf4c29f1b02fd97d93dd",
+      "lag": 1
+    },
+    "launches": {
+      "D1": {
+        "decisions_per_second": 4806.9881296,
+        "combat_per_second": 4073.8177956,
+        "median_actor_s": 4.731249,
+        "median_learner_s": 4.9967717,
+        "overlap_intervals_s": 81.8009093,
+        "median_gpu_seconds": 4.5707041,
+        "actors_last": 4,
+        "learner_last": 12,
+        "learner_wait_s": 0.9703154,
+        "actor_wait_s": 5.0593727,
+        "step_limits": 0,
+        "fresh_terminals": 735,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9028,
+        "peak_private_gib": 8.5957603,
+        "cost": {
+          "wall_s": 80.0899462,
+          "process_s": 1019.5,
+          "background_s": 78.3125,
+          "cpu_cores": 12.7294379,
+          "background_cores": 0.9778069,
+          "coverage": 0.9790838
+        },
+        "native_count": 8,
+        "min_disk": 14.0283508,
+        "min_commit_gib": 6.3453522,
+        "min_available_gib": 6.3710251,
+        "first_combat": 20674,
+        "first_macro": 3902,
+        "seconds_whole": 140.0628603,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1321337,
+        "median_prepare_s": 0.4062401,
+        "median_decode_s": 0.1564296,
+        "median_epochs_s": 4.3400736,
+        "launch_headroom_gib": {
+          "disk": 14.3417664,
+          "available": 16.2109756,
+          "commit_free": 22.9001541
+        },
+        "intervals": [
+          [5.151639, 4.7320227, 0.0028453, 20920],
+          [4.8564697, 4.8971688, 0.0059437, 20754],
+          [5.061268, 5.0336373, 0.0006202, 20749],
+          [4.8601265, 5.1066549, 0.0070791, 20956],
+          [4.885009, 4.5196584, 0.0008203, 20840],
+          [5.0513545, 4.8929312, 0.000702, 20905],
+          [4.6756751, 5.0022503, 0.0059778, 20759],
+          [4.7475423, 5.0123759, 0.0056831, 20737],
+          [4.6753161, 5.0175658, 0.0057795, 20773],
+          [4.6079114, 5.0175119, 0.0056816, 20815],
+          [4.7047879, 4.9127316, 0.0056962, 20639],
+          [4.6943829, 4.9718388, 0.006106, 21023],
+          [4.6359958, 6.6163749, 0.0070647, 20756],
+          [4.5462475, 5.0873768, 0.0066615, 20853],
+          [4.7149556, 4.991293, 0.0055112, 20846],
+          [4.7975233, 4.9409614, 0.0053625, 20917]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.4062401,
+            "decode": 0.1564296,
+            "before": 0.0000805,
+            "epochs": 4.3400736,
+            "after": 0.0032346,
+            "stage": 1.0210203,
+            "stage_wait": 0.0390263
+          },
+          "submission": {
+            "forward": 0.6265681,
+            "loss": 0.0809115,
+            "backward": 0.7088202,
+            "clip_and_wait": 2.6275866,
+            "adam_ema": 0.0729457
+          },
+          "actor": {
+            "inference_thread_cpu": 1.4453125,
+            "forward": 2.2862994,
+            "idle": 1.920353,
+            "features": 0.7467839,
+            "response": 1.6299595,
+            "step": 1.6889659
+          }
+        }
+      },
+      "D2": {
+        "decisions_per_second": 4649.6599597,
+        "combat_per_second": 3948.6328125,
+        "median_actor_s": 5.0978292,
+        "median_learner_s": 4.8017893,
+        "overlap_intervals_s": 84.5687649,
+        "median_gpu_seconds": 4.5194604,
+        "actors_last": 11,
+        "learner_last": 5,
+        "learner_wait_s": 5.2538153,
+        "actor_wait_s": 2.6455964,
+        "step_limits": 1,
+        "fresh_terminals": 742,
+        "fresh_step_limits": 1,
+        "prefight_rows": 9005,
+        "peak_private_gib": 8.6196136,
+        "cost": {
+          "wall_s": 83.2015034,
+          "process_s": 1035.34375,
+          "background_s": 171.90625,
+          "cpu_cores": 12.4438106,
+          "background_cores": 2.0661436,
+          "coverage": 0.9838325
+        },
+        "native_count": 8,
+        "min_disk": 13.3450813,
+        "min_commit_gib": 6.2117386,
+        "min_available_gib": 5.8073616,
+        "first_combat": 20681,
+        "first_macro": 3895,
+        "seconds_whole": 142.361856,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1620579,
+        "median_prepare_s": 0.2912989,
+        "median_decode_s": 0.1624814,
+        "median_epochs_s": 4.2686623,
+        "launch_headroom_gib": {
+          "disk": 13.6355705,
+          "available": 16.1121292,
+          "commit_free": 22.6988792
+        },
+        "intervals": [
+          [5.5129832, 4.9424043, 0.0009924, 20921],
+          [5.209849, 4.8719691, 0.000604, 21064],
+          [5.1227881, 4.7389319, 0.0008428, 21047],
+          [5.5101104, 4.7025078, 0.0179221, 20782],
+          [5.629805, 4.3552075, 0.0003704, 20677],
+          [5.0096641, 4.7358332, 0.0010507, 21024],
+          [5.2654271, 4.7211213, 0.0006794, 20681],
+          [4.5692432, 4.6983113, 0.0042246, 20907],
+          [4.9085315, 5.1401983, 0.0930114, 20815],
+          [5.0728704, 4.9502885, 0.0008173, 20679],
+          [5.0300603, 4.8321024, 0.0051601, 20869],
+          [4.8448233, 4.8589883, 0.0065869, 20917],
+          [5.1306873, 7.0050555, 0.0062777, 20771],
+          [4.6756653, 5.0709548, 0.0068535, 21019],
+          [5.4429822, 4.7691789, 0.0008416, 20884],
+          [4.8408935, 4.7714763, 0.0015885, 20874]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.2912989,
+            "decode": 0.1624814,
+            "before": 0.0000748,
+            "epochs": 4.2686623,
+            "after": 0.0043959,
+            "stage": 1.0315308,
+            "stage_wait": 0.0394946
+          },
+          "submission": {
+            "forward": 0.6353904,
+            "loss": 0.0831809,
+            "backward": 0.7453759,
+            "clip_and_wait": 2.5041894,
+            "adam_ema": 0.0767251
+          },
+          "actor": {
+            "inference_thread_cpu": 1.421875,
+            "forward": 2.2246045,
+            "idle": 2.2165597,
+            "features": 0.7575075,
+            "response": 1.7899316,
+            "step": 1.746034
+          }
+        }
+      },
+      "D3": {
+        "decisions_per_second": 4601.0656531,
+        "combat_per_second": 3897.3605943,
+        "median_actor_s": 4.8636968,
+        "median_learner_s": 5.1699359,
+        "overlap_intervals_s": 85.4619407,
+        "median_gpu_seconds": 4.7148,
+        "actors_last": 1,
+        "learner_last": 15,
+        "learner_wait_s": 0.1887269,
+        "actor_wait_s": 6.6223636,
+        "step_limits": 0,
+        "fresh_terminals": 716,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9041,
+        "peak_private_gib": 8.5996552,
+        "cost": {
+          "wall_s": 84.3891001,
+          "process_s": 1050.921875,
+          "background_s": 116.546875,
+          "cpu_cores": 12.4532893,
+          "background_cores": 1.3810655,
+          "coverage": 0.9874466
+        },
+        "native_count": 8,
+        "min_disk": 12.8901482,
+        "min_commit_gib": 6.0720596,
+        "min_available_gib": 6.1975403,
+        "first_combat": 20680,
+        "first_macro": 3896,
+        "seconds_whole": 144.8234557,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1556697,
+        "median_prepare_s": 0.4395351,
+        "median_decode_s": 0.1560291,
+        "median_epochs_s": 4.5096837,
+        "launch_headroom_gib": {
+          "disk": 13.1656837,
+          "available": 16.2284317,
+          "commit_free": 22.7093353
+        },
+        "intervals": [
+          [5.1390919, 5.2205984, 0.0043136, 20862],
+          [4.8934015, 5.2369879, 0.0052048, 20838],
+          [5.0573164, 5.1338511, 0.0052493, 20788],
+          [4.8260241, 5.1768892, 0.0066256, 20897],
+          [4.7736662, 5.2069811, 0.0060399, 20817],
+          [4.6324446, 5.139819, 0.0047912, 20921],
+          [4.6521768, 5.1182092, 0.0049263, 20730],
+          [4.833992, 5.0443297, 0.0063825, 20763],
+          [5.675495, 5.4866032, 0.033114, 20659],
+          [5.0524341, 5.2248369, 0.0081121, 20805],
+          [5.1266524, 5.1629827, 0.0052177, 20643],
+          [4.8054352, 5.1553861, 0.0081368, 20933],
+          [5.0905572, 7.4027074, 0.0055483, 20920],
+          [4.9167975, 5.4435635, 0.0054994, 20840],
+          [4.6539166, 4.9152683, 0.0052871, 20730],
+          [4.5915924, 5.0825671, 0.0070195, 20930]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.4395351,
+            "decode": 0.1560291,
+            "before": 0.0000769,
+            "epochs": 4.5096837,
+            "after": 0.0029481,
+            "stage": 1.0131471,
+            "stage_wait": 0.0387812
+          },
+          "submission": {
+            "forward": 0.6345694,
+            "loss": 0.0807735,
+            "backward": 0.7299417,
+            "clip_and_wait": 2.7596286,
+            "adam_ema": 0.072215
+          },
+          "actor": {
+            "inference_thread_cpu": 1.46875,
+            "forward": 2.2793589,
+            "idle": 2.0546074,
+            "features": 0.750683,
+            "response": 1.6646597,
+            "step": 1.7179469
+          }
+        }
+      },
+      "D4": {
+        "decisions_per_second": 4803.0118613,
+        "combat_per_second": 4063.9131351,
+        "median_actor_s": 4.7991601,
+        "median_learner_s": 4.9416493,
+        "overlap_intervals_s": 81.8686298,
+        "median_gpu_seconds": 4.6092876,
+        "actors_last": 5,
+        "learner_last": 11,
+        "learner_wait_s": 1.2439909,
+        "actor_wait_s": 4.5380141,
+        "step_limits": 0,
+        "fresh_terminals": 738,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9060,
+        "peak_private_gib": 8.4850082,
+        "cost": {
+          "wall_s": 81.0483009,
+          "process_s": 1039.359375,
+          "background_s": 81.078125,
+          "cpu_cores": 12.8239502,
+          "background_cores": 1.000368,
+          "coverage": 0.9899799
+        },
+        "native_count": 8,
+        "min_disk": 12.6589661,
+        "min_commit_gib": 5.9204102,
+        "min_available_gib": 6.5199699,
+        "first_combat": 20669,
+        "first_macro": 3907,
+        "seconds_whole": 139.1209411,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1269975,
+        "median_prepare_s": 0.3322863,
+        "median_decode_s": 0.1565429,
+        "median_epochs_s": 4.3837371,
+        "launch_headroom_gib": {
+          "disk": 12.9433479,
+          "available": 16.3028717,
+          "commit_free": 22.7038269
+        },
+        "intervals": [
+          [5.1879904, 4.4676188, 0.0006848, 20765],
+          [4.8925841, 4.7526165, 0.000644, 20717],
+          [4.9482331, 4.8573023, 0.009362, 20787],
+          [5.0682267, 4.9417896, 0.0011257, 20898],
+          [5.0402253, 4.8728399, 0.0011584, 20722],
+          [4.6685409, 4.9159658, 0.0049029, 21046],
+          [4.8307183, 5.0414487, 0.0064621, 20633],
+          [4.6913081, 4.8242077, 0.0459456, 20884],
+          [4.6689783, 4.9628804, 0.0058174, 20410],
+          [4.9471345, 5.0707564, 0.0070933, 20854],
+          [4.82897, 5.078183, 0.0057106, 20762],
+          [4.7693502, 4.8694437, 0.0060076, 20868],
+          [4.6653387, 6.6170235, 0.0056145, 20899],
+          [4.6996402, 5.2047919, 0.0063581, 20722],
+          [4.5909616, 4.941509, 0.0062217, 20840],
+          [4.7133199, 5.084081, 0.0079704, 20900]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.3322863,
+            "decode": 0.1565429,
+            "before": 0.0000771,
+            "epochs": 4.3837371,
+            "after": 0.0031295,
+            "stage": 1.0257837,
+            "stage_wait": 0.0382629
+          },
+          "submission": {
+            "forward": 0.6410553,
+            "loss": 0.0811628,
+            "backward": 0.7165352,
+            "clip_and_wait": 2.6039406,
+            "adam_ema": 0.0725522
+          },
+          "actor": {
+            "inference_thread_cpu": 1.453125,
+            "forward": 2.3055558,
+            "idle": 1.9391897,
+            "features": 0.7513191,
+            "response": 1.6476061,
+            "step": 1.7102873
+          }
+        }
+      },
+      "E1": {
+        "decisions_per_second": 4926.5501125,
+        "combat_per_second": 4185.6556909,
+        "median_actor_s": 4.6897911,
+        "median_learner_s": 4.7698616,
+        "overlap_intervals_s": 79.8156907,
+        "median_gpu_seconds": 4.553658,
+        "actors_last": 4,
+        "learner_last": 12,
+        "learner_wait_s": 1.4232047,
+        "actor_wait_s": 3.6751366,
+        "step_limits": 2,
+        "fresh_terminals": 720,
+        "fresh_step_limits": 2,
+        "prefight_rows": 8951,
+        "peak_private_gib": 8.5876617,
+        "cost": {
+          "wall_s": 78.9604756,
+          "process_s": 1034.203125,
+          "background_s": 70.609375,
+          "cpu_cores": 13.0977317,
+          "background_cores": 0.894237,
+          "coverage": 0.9892851
+        },
+        "native_count": 8,
+        "min_disk": 13.8141289,
+        "min_commit_gib": 6.1778297,
+        "min_available_gib": 6.5635262,
+        "first_combat": 20639,
+        "first_macro": 3937,
+        "seconds_whole": 137.0099219,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1335484,
+        "median_prepare_s": 0.1742004,
+        "median_decode_s": 0.1521066,
+        "median_epochs_s": 4.3229383,
+        "launch_headroom_gib": {
+          "disk": 14.0806351,
+          "available": 16.2883949,
+          "commit_free": 22.8753471
+        },
+        "intervals": [
+          [5.0447248, 4.5443877, 0.0006135, 21064],
+          [5.2813527, 4.7655681, 0.0005659, 20707],
+          [4.819137, 4.9981266, 0.0023181, 20877],
+          [4.9389439, 4.6631747, 0.0005502, 21050],
+          [4.6674504, 4.774155, 0.0020466, 20645],
+          [4.8038293, 4.8594769, 0.0022324, 21050],
+          [4.635905, 4.7618109, 0.0023414, 20685],
+          [4.5836896, 4.7289207, 0.0023228, 20977],
+          [4.7656288, 4.6335542, 0.0005961, 20774],
+          [4.7012005, 4.8733289, 0.0022068, 20931],
+          [4.6516068, 4.9959873, 0.00241, 20789],
+          [4.5321998, 4.7602201, 0.0021505, 21122],
+          [4.8973618, 6.5902541, 0.0024127, 20676],
+          [4.6783817, 4.757983, 0.0022377, 20776],
+          [4.6598007, 4.8272105, 0.0022931, 20932],
+          [4.4521784, 4.8281365, 0.0021322, 21026]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.1742004,
+            "decode": 0.1521066,
+            "before": 0.0000736,
+            "epochs": 4.3229383,
+            "after": 0.0044498,
+            "stage": 1.0403979,
+            "stage_wait": 0.0391763
+          },
+          "submission": {
+            "forward": 0.6549507,
+            "loss": 0.0826345,
+            "backward": 0.7029968,
+            "clip_and_wait": 2.5406787,
+            "adam_ema": 0.075259
+          },
+          "actor": {
+            "inference_thread_cpu": 1.453125,
+            "forward": 2.2935227,
+            "idle": 1.8932276,
+            "features": 0.7408538,
+            "response": 1.6072298,
+            "step": 1.683746
+          }
+        }
+      },
+      "E2": {
+        "decisions_per_second": 4914.2183603,
+        "combat_per_second": 4169.8795457,
+        "median_actor_s": 4.8191072,
+        "median_learner_s": 4.7912083,
+        "overlap_intervals_s": 80.0159804,
+        "median_gpu_seconds": 4.5849263,
+        "actors_last": 7,
+        "learner_last": 9,
+        "learner_wait_s": 1.5479008,
+        "actor_wait_s": 2.7651188,
+        "step_limits": 1,
+        "fresh_terminals": 733,
+        "fresh_step_limits": 1,
+        "prefight_rows": 9040,
+        "peak_private_gib": 8.9848557,
+        "cost": {
+          "wall_s": 79.0262372,
+          "process_s": 1035.5625,
+          "background_s": 76.40625,
+          "cpu_cores": 13.104034,
+          "background_cores": 0.9668466,
+          "coverage": 0.9876307
+        },
+        "native_count": 8,
+        "min_disk": 13.5830841,
+        "min_commit_gib": 6.5831261,
+        "min_available_gib": 5.9518204,
+        "first_combat": 20669,
+        "first_macro": 3907,
+        "seconds_whole": 137.4317888,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1487822,
+        "median_prepare_s": 0.1859452,
+        "median_decode_s": 0.153557,
+        "median_epochs_s": 4.3285705,
+        "launch_headroom_gib": {
+          "disk": 13.8664055,
+          "available": 16.4927254,
+          "commit_free": 22.9806671
+        },
+        "intervals": [
+          [5.0230351, 4.1189406, 0.0005826, 20876],
+          [4.8086126, 4.7801062, 0.0004751, 20729],
+          [4.9056205, 5.0330469, 0.0023744, 20783],
+          [4.8927275, 4.8577329, 0.0010002, 21103],
+          [4.9417601, 4.6923063, 0.0004804, 20863],
+          [4.9296701, 4.7894988, 0.0006472, 21134],
+          [4.6413594, 4.9179, 0.0020345, 20600],
+          [4.6660255, 4.6995285, 0.0022158, 20815],
+          [4.5775816, 4.6932079, 0.0021343, 20819],
+          [4.7009015, 4.7940557, 0.0022668, 20735],
+          [4.8296019, 4.6588377, 0.0005216, 20938],
+          [4.8736211, 4.8522092, 0.0005178, 20992],
+          [5.5087888, 7.13086, 0.0024663, 20634],
+          [4.5676124, 4.8926203, 0.0023924, 20906],
+          [4.7504725, 4.7929177, 0.0022926, 20825],
+          [4.610701, 4.7383242, 0.0020888, 20905]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.1859452,
+            "decode": 0.153557,
+            "before": 0.0000773,
+            "epochs": 4.3285705,
+            "after": 0.0048167,
+            "stage": 1.0533132,
+            "stage_wait": 0.0395757
+          },
+          "submission": {
+            "forward": 0.6684055,
+            "loss": 0.0838477,
+            "backward": 0.7361103,
+            "clip_and_wait": 2.5052045,
+            "adam_ema": 0.0746755
+          },
+          "actor": {
+            "inference_thread_cpu": 1.453125,
+            "forward": 2.2782439,
+            "idle": 1.9082309,
+            "features": 0.7462604,
+            "response": 1.6007202,
+            "step": 1.6842674
+          }
+        }
+      },
+      "E3": {
+        "decisions_per_second": 4790.768373,
+        "combat_per_second": 4067.6500755,
+        "median_actor_s": 4.7424738,
+        "median_learner_s": 4.9938802,
+        "overlap_intervals_s": 82.0778567,
+        "median_gpu_seconds": 4.8210913,
+        "actors_last": 2,
+        "learner_last": 14,
+        "learner_wait_s": 0.4249711,
+        "actor_wait_s": 5.5002026,
+        "step_limits": 2,
+        "fresh_terminals": 718,
+        "fresh_step_limits": 2,
+        "prefight_rows": 8969,
+        "peak_private_gib": 8.9201012,
+        "cost": {
+          "wall_s": 81.003783,
+          "process_s": 1038.234375,
+          "background_s": 69,
+          "cpu_cores": 12.8171097,
+          "background_cores": 0.8518121,
+          "coverage": 0.986914
+        },
+        "native_count": 8,
+        "min_disk": 13.1129684,
+        "min_commit_gib": 5.8932724,
+        "min_available_gib": 5.6913147,
+        "first_combat": 20677,
+        "first_macro": 3899,
+        "seconds_whole": 141.5209408,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.162419,
+        "median_prepare_s": 0.1862743,
+        "median_decode_s": 0.1509377,
+        "median_epochs_s": 4.5801698,
+        "launch_headroom_gib": {
+          "disk": 13.3973541,
+          "available": 15.823761,
+          "commit_free": 22.299427
+        },
+        "intervals": [
+          [4.998795, 4.5819735, 0.0006272, 20886],
+          [4.9130283, 4.9567682, 0.0022119, 20834],
+          [5.011517, 5.0029842, 0.0005264, 20833],
+          [5.0358999, 5.2518077, 0.0027657, 21007],
+          [4.7203351, 5.0804512, 0.0022694, 20762],
+          [4.8955206, 5.0354843, 0.0021386, 21265],
+          [4.6473226, 5.0409171, 0.0020107, 20654],
+          [4.6643924, 4.8225941, 0.0022554, 20721],
+          [4.6320387, 4.9370358, 0.0020464, 20650],
+          [4.6112308, 4.9415766, 0.0022056, 20865],
+          [4.7520529, 4.8468864, 0.0020818, 21041],
+          [4.8203277, 5.2370838, 0.0023273, 20984],
+          [4.8536132, 7.0683857, 0.0024963, 20868],
+          [4.6393193, 5.0879976, 0.0016396, 20764],
+          [4.7328948, 4.744042, 0.0021367, 20709],
+          [4.6202768, 4.9847763, 0.0019989, 21021]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.1862743,
+            "decode": 0.1509377,
+            "before": 0.0000754,
+            "epochs": 4.5801698,
+            "after": 0.0031957,
+            "stage": 1.03397,
+            "stage_wait": 0.0399257
+          },
+          "submission": {
+            "forward": 0.6742969,
+            "loss": 0.0803274,
+            "backward": 0.7128277,
+            "clip_and_wait": 2.7512175,
+            "adam_ema": 0.074057
+          },
+          "actor": {
+            "inference_thread_cpu": 1.46875,
+            "forward": 2.30313,
+            "idle": 1.902831,
+            "features": 0.7405248,
+            "response": 1.5873331,
+            "step": 1.6880565
+          }
+        }
+      },
+      "E4": {
+        "decisions_per_second": 4879.2750384,
+        "combat_per_second": 4152.7865037,
+        "median_actor_s": 4.7419683,
+        "median_learner_s": 4.8863099,
+        "overlap_intervals_s": 80.5890213,
+        "median_gpu_seconds": 4.6863318,
+        "actors_last": 3,
+        "learner_last": 13,
+        "learner_wait_s": 0.8819016,
+        "actor_wait_s": 3.9902046,
+        "step_limits": 2,
+        "fresh_terminals": 725,
+        "fresh_step_limits": 2,
+        "prefight_rows": 8947,
+        "peak_private_gib": 9.086956,
+        "cost": {
+          "wall_s": 79.9232051,
+          "process_s": 1035.75,
+          "background_s": 61.734375,
+          "cpu_cores": 12.9593151,
+          "background_cores": 0.7724212,
+          "coverage": 0.9917381
+        },
+        "native_count": 8,
+        "min_disk": 12.4544716,
+        "min_commit_gib": 6.0680885,
+        "min_available_gib": 5.9201698,
+        "first_combat": 20691,
+        "first_macro": 3885,
+        "seconds_whole": 137.8583646,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1514246,
+        "median_prepare_s": 0.1802249,
+        "median_decode_s": 0.1554907,
+        "median_epochs_s": 4.4554755,
+        "launch_headroom_gib": {
+          "disk": 12.7112656,
+          "available": 16.4633446,
+          "commit_free": 22.724247
+        },
+        "intervals": [
+          [5.0069922, 4.5858416, 0.0006033, 20835],
+          [4.9997785, 4.9016395, 0.0006378, 20781],
+          [4.9238739, 5.0939377, 0.0024436, 21031],
+          [4.8370585, 4.8537667, 0.0024173, 21054],
+          [4.676826, 4.8917925, 0.0020577, 21069],
+          [4.6770356, 4.8808272, 0.0021241, 21124],
+          [4.7013317, 4.7624818, 0.0023876, 20845],
+          [4.7294364, 4.9074521, 0.0021733, 20789],
+          [4.6811981, 4.8223877, 0.0020565, 20865],
+          [4.805575, 4.83972, 0.0023561, 21116],
+          [4.7513238, 4.9917754, 0.0021258, 20577],
+          [4.6481786, 5.0121952, 0.0022599, 21095],
+          [4.8073081, 6.6628752, 0.0024112, 20728],
+          [5.0334024, 4.670235, 0.0007589, 20975],
+          [4.5583794, 4.9374819, 0.0021642, 20720],
+          [4.7326128, 4.8611851, 0.0019924, 21065]
+        ],
+        "warm_median_timing_s": {
+          "learner": {
+            "prepare": 0.1802249,
+            "decode": 0.1554907,
+            "before": 0.0000756,
+            "epochs": 4.4554755,
+            "after": 0.0033272,
+            "stage": 1.0617583,
+            "stage_wait": 0.0408824
+          },
+          "submission": {
+            "forward": 0.6776679,
+            "loss": 0.0857544,
+            "backward": 0.7223738,
+            "clip_and_wait": 2.6164017,
+            "adam_ema": 0.0758638
+          },
+          "actor": {
+            "inference_thread_cpu": 1.46875,
+            "forward": 2.3269041,
+            "idle": 1.8479995,
+            "features": 0.7411185,
+            "response": 1.5942473,
+            "step": 1.6735776
+          }
+        }
+      }
+    },
+    "aggregate": {
+      "D": {
+        "intervals": 64,
+        "decisions_s": 4713.4037957,
+        "combat_s": 3994.4711494,
+        "cpu_s_k": 2.6752464,
+        "learner_wait_s": 7.6568485,
+        "actor_wait_s": 18.8653468,
+        "diagnostics": 4,
+        "actors_last": 21,
+        "learner_last": 43,
+        "fresh_terminals": 2931,
+        "fresh_step_limits": 1,
+        "timed_decisions": 1572864,
+        "all_decisions": 1769472,
+        "complete_s": 3124.2381674,
+        "actor_median_s": 4.8506465,
+        "learner_median_s": 4.9967717,
+        "seconds_wo_diagnostic": 306.0345782,
+        "max_behavior_logp_error": 0.000065,
+        "staged_gib": 5.3276992,
+        "peak_reserved_gib": 5.7324219,
+        "peak_allocated_gib": 2.7043343,
+        "private_gib": 8.6196136,
+        "min_available_gib": 5.8073616,
+        "min_commit_gib": 5.9204102,
+        "panel_counts": {
+          "publisher": 72,
+          "reader": 504
+        },
+        "source_shares": {
+          "fresh": 0.9223735,
+          "encounter": 0.0126733,
+          "seed": 0.0649533
+        },
+        "first_starts": 1
+      },
+      "E": {
+        "intervals": 64,
+        "decisions_s": 4877.1196162,
+        "combat_s": 4143.4946102,
+        "cpu_s_k": 2.6641312,
+        "learner_wait_s": 4.2779782,
+        "actor_wait_s": 15.9306626,
+        "diagnostics": 4,
+        "actors_last": 16,
+        "learner_last": 48,
+        "fresh_terminals": 2896,
+        "fresh_step_limits": 7,
+        "timed_decisions": 1572864,
+        "all_decisions": 1769472,
+        "complete_s": 3195.0250145,
+        "actor_median_s": 4.7508981,
+        "learner_median_s": 4.8557498,
+        "seconds_wo_diagnostic": 295.0363876,
+        "max_behavior_logp_error": 0.000091,
+        "staged_gib": 5.3236166,
+        "peak_reserved_gib": 5.7480469,
+        "peak_allocated_gib": 2.720819,
+        "private_gib": 9.086956,
+        "min_available_gib": 5.6913147,
+        "min_commit_gib": 5.8932724,
+        "panel_counts": {
+          "publisher": 72,
+          "reader": 504
+        },
+        "source_shares": {
+          "fresh": 0.9272478,
+          "encounter": 0.0120889,
+          "seed": 0.0606633
+        },
+        "first_starts": 1
+      }
+    },
+    "rate_changes": {
+      "D-E": {
+        "pairs": 4,
+        "dps": [3.473, 2.375, 4.601],
+        "actor_time": [-2.518, -3.679, -1.286],
+        "learner_time": [-2.294, -3.701, -0.953],
+        "combat_dps": [3.731, 2.558, 4.939]
+      }
+    },
+    "matched_light": {
+      "D-E": {
+        "pairs": 3,
+        "dps": [2.742, 1.716, 3.808],
+        "actor_time": [-1.447, -2.595, -0.25],
+        "learner_time": [-2.738, -3.905, -1.652],
+        "combat_dps": [3.111, 2.048, 4.243]
+      }
+    },
+    "removed_intervals": [
+      2,
+      4,
+      5,
+      6,
+      11,
+      12,
+      13
+    ],
+    "without_step_caps": {
+      "D-E": {
+        "pairs": 4,
+        "dps": [4.18, 2.847, 5.677],
+        "actor_time": [-3.15, -4.345, -1.825],
+        "learner_time": [-3.475, -5.101, -2.082],
+        "combat_dps": [4.489, 3.014, 6.081]
+      }
+    },
+    "sensitivity": {
+      "D-E": {
+        "order_effects": [2.4872535, 5.6898441, 4.123017, 1.5878199],
+        "without_diagnostics": 3.7277404,
+        "including_startup_shutdown": 2.2657315,
+        "cpu_per_decision": -0.4154884
+      }
+    },
+    "simulated_rate_percent": {
+      "D": {
+        "only_actors_10": 1.9320609,
+        "only_learner_10": 4.2064718,
+        "both_10": 11.093803,
+        "only_actors_unlimited": 2.3498481,
+        "only_learner_unlimited": 5.9894094
+      },
+      "E": {
+        "only_actors_10": 1.2175609,
+        "only_learner_10": 3.6249608,
+        "both_10": 11.1066466,
+        "only_actors_unlimited": 1.3453613,
+        "only_learner_unlimited": 5.1933323
+      }
+    },
+    "early_reads": {
+      "D1": {
+        "planned": 0,
+        "ready": 0,
+        "submitted": 0,
+        "deferred": 0,
+        "ready_by_update": [],
+        "early_diagnostic_ready": [
+          null,
+          null,
+          null
+        ],
+        "early_warm_ready": 0,
+        "prefetched_before_all_actor_receipts": 0,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.3789488,
+        "warm_prepare_total_s": 6.0631809,
+        "tree_peak_gib": 8.5957603
+      },
+      "D2": {
+        "planned": 0,
+        "ready": 0,
+        "submitted": 0,
+        "deferred": 0,
+        "ready_by_update": [],
+        "early_diagnostic_ready": [
+          null,
+          null,
+          null
+        ],
+        "early_warm_ready": 0,
+        "prefetched_before_all_actor_receipts": 0,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.2986978,
+        "warm_prepare_total_s": 4.7791655,
+        "tree_peak_gib": 8.6196136
+      },
+      "D3": {
+        "planned": 0,
+        "ready": 0,
+        "submitted": 0,
+        "deferred": 0,
+        "ready_by_update": [],
+        "early_diagnostic_ready": [
+          null,
+          null,
+          null
+        ],
+        "early_warm_ready": 0,
+        "prefetched_before_all_actor_receipts": 0,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.3950387,
+        "warm_prepare_total_s": 6.3206191,
+        "tree_peak_gib": 8.5996552
+      },
+      "D4": {
+        "planned": 0,
+        "ready": 0,
+        "submitted": 0,
+        "deferred": 0,
+        "ready_by_update": [],
+        "early_diagnostic_ready": [
+          null,
+          null,
+          null
+        ],
+        "early_warm_ready": 0,
+        "prefetched_before_all_actor_receipts": 0,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.3454989,
+        "warm_prepare_total_s": 5.5279822,
+        "tree_peak_gib": 8.4850082
+      },
+      "E1": {
+        "planned": 136,
+        "ready": 102,
+        "submitted": 109,
+        "deferred": 3,
+        "ready_by_update": [
+          8,
+          0,
+          1,
+          8,
+          1,
+          8,
+          7,
+          8,
+          8,
+          2,
+          8,
+          8,
+          8,
+          5,
+          6,
+          8,
+          8
+        ],
+        "early_diagnostic_ready": [
+          8,
+          5,
+          null
+        ],
+        "early_warm_ready": 94,
+        "prefetched_before_all_actor_receipts": 4,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.1639924,
+        "warm_prepare_total_s": 2.6238791,
+        "tree_peak_gib": 8.5876617
+      },
+      "E2": {
+        "planned": 136,
+        "ready": 103,
+        "submitted": 116,
+        "deferred": 0,
+        "ready_by_update": [
+          8,
+          0,
+          6,
+          7,
+          6,
+          4,
+          2,
+          8,
+          4,
+          6,
+          8,
+          7,
+          7,
+          8,
+          8,
+          6,
+          8
+        ],
+        "early_diagnostic_ready": [
+          8,
+          8,
+          null
+        ],
+        "early_warm_ready": 95,
+        "prefetched_before_all_actor_receipts": 7,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.1719343,
+        "warm_prepare_total_s": 2.7509496,
+        "tree_peak_gib": 8.9848557
+      },
+      "E3": {
+        "planned": 136,
+        "ready": 123,
+        "submitted": 127,
+        "deferred": 0,
+        "ready_by_update": [
+          8,
+          0,
+          7,
+          5,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          7,
+          8
+        ],
+        "early_diagnostic_ready": [
+          8,
+          8,
+          null
+        ],
+        "early_warm_ready": 115,
+        "prefetched_before_all_actor_receipts": 2,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.1584903,
+        "warm_prepare_total_s": 2.5358444,
+        "tree_peak_gib": 8.9201012
+      },
+      "E4": {
+        "planned": 136,
+        "ready": 118,
+        "submitted": 124,
+        "deferred": 0,
+        "ready_by_update": [
+          8,
+          0,
+          6,
+          8,
+          6,
+          8,
+          8,
+          7,
+          8,
+          8,
+          7,
+          8,
+          8,
+          8,
+          4,
+          8,
+          8
+        ],
+        "early_diagnostic_ready": [
+          8,
+          8,
+          null
+        ],
+        "early_warm_ready": 110,
+        "prefetched_before_all_actor_receipts": 3,
+        "memory_deferrals": 0,
+        "published_versions_checked": 17,
+        "prepare_mean_s": 0.1566297,
+        "warm_prepare_total_s": 2.5060759,
+        "tree_peak_gib": 9.086956
+      }
+    },
+    "audit": {
+      "pooled_cost": {
+        "D": {
+          "starts": 4,
+          "s": 333.7002447,
+          "covered": 328.7288506,
+          "process_cpu_s": 4145.125,
+          "cpu_seconds_per_thousand": 2.6752549,
+          "mean_read_s": 0.3545461,
+          "no_scheduling": 0.1404141
+        },
+        "E": {
+          "starts": 4,
+          "s": 322.4985491,
+          "covered": 318.9137009,
+          "process_cpu_s": 4143.75,
+          "cpu_seconds_per_thousand": 2.6641395,
+          "mean_read_s": 0.1627617,
+          "no_scheduling": 0.0361771
+        }
+      },
+      "pair_checks": {
+        "rows": [
+          {
+            "order": "DE",
+            "num": 1,
+            "delta": 2.4872535,
+            "light": true,
+            "dCPU": 0.9778069,
+            "eCPU": 0.894237,
+            "steady_d": 4806.9881296,
+            "steady_e": 4926.5501125,
+            "ready": 102,
+            "submitted": 109,
+            "delayed": 3,
+            "raw": [81.8009093, 79.8156907]
+          },
+          {
+            "order": "ED",
+            "num": 2,
+            "delta": 5.6898441,
+            "light": false,
+            "dCPU": 2.0661436,
+            "eCPU": 0.9668466,
+            "steady_d": 4649.6599597,
+            "steady_e": 4914.2183603,
+            "ready": 103,
+            "submitted": 116,
+            "delayed": 0,
+            "raw": [84.5687649, 80.0159804]
+          },
+          {
+            "order": "ED",
+            "num": 3,
+            "delta": 4.123017,
+            "light": true,
+            "dCPU": 1.3810655,
+            "eCPU": 0.8518121,
+            "steady_d": 4601.0656531,
+            "steady_e": 4790.768373,
+            "ready": 123,
+            "submitted": 127,
+            "delayed": 0,
+            "raw": [85.4619407, 82.0778567]
+          },
+          {
+            "order": "DE",
+            "num": 4,
+            "delta": 1.5878199,
+            "light": true,
+            "dCPU": 1.000368,
+            "eCPU": 0.7724212,
+            "steady_d": 4803.0118613,
+            "steady_e": 4879.2750384,
+            "ready": 118,
+            "submitted": 124,
+            "delayed": 0,
+            "raw": [81.8686298, 80.5890213]
+          }
+        ],
+        "overall": 3.4734096,
+        "by_order": [2.0353686, 4.8964653],
+        "leave_one_pair_out": [3.7977454, 2.7420161, 3.2516384, 4.1015694],
+        "count": 4
+      },
+      "descriptive_pair_resampling": {
+        "draws": 256,
+        "ordered_with_replacement": true,
+        "percentiles": [2.0353686, 4.8964653]
+      }
+    },
+    "scheduled_interference": {
+      "event": "Git background pack, reported interval on this machine, 12 December 2026",
+      "local_time": [
+        "17:44:21.000",
+        "17:44:36.000"
+      ],
+      "warm": [
+        "17:43:37.595",
+        "17:45:03.057"
+      ],
+      "omitted_D3_and_E3_positions": [8, 9, 10, 11],
+      "D3_before": {
+        "wall_s": 43.0723256,
+        "process_s": 555.421875,
+        "background_s": 44.328125,
+        "cpu_cores": 12.8950984,
+        "background_cores": 1.0291556,
+        "coverage": 0.9923404
+      },
+      "D3_during": {
+        "wall_s": 13.4982723,
+        "process_s": 167.671875,
+        "background_s": 33.71875,
+        "cpu_cores": 12.4217286,
+        "background_cores": 2.4980049,
+        "coverage": 0.8998848
+      },
+      "D3_after": {
+        "wall_s": 25.7538796,
+        "process_s": 299.890625,
+        "background_s": 34.3125,
+        "cpu_cores": 11.6444835,
+        "background_cores": 1.3323235,
+        "coverage": 0.9518326
+      },
+      "remaining_pair_seconds": [64.1886594, 62.106613],
+      "remaining_rate_delta_pct": 3.3523747,
+      "exclude_pair_3_pct": 2.0353686,
+      "matched_minus_event_pct": 2.4029669,
+      "no_pack_pairs": 2
+    },
+    "additional_uncertainty": "Version-position intervals condition on launch order. Pair resampling enumerates the ordered samples of equal size drawn with replacement from whole matched launches, including the busy ones. It is descriptive at this sample size. The extra event check keeps the prespecified load screen, removes positions overlapping the reported Git pack in D3 and the identical positions in E3, or drops both launches.",
+    "duration_sensitivity": {
+      "D": {
+        "ten": 4.2064718,
+        "twenty": 5.1245045,
+        "thirty": 5.9586701,
+        "min_for_5_pct": 18.64,
+        "learner_last": 43,
+        "intervals": 64,
+        "total_work_s": 333.7002447,
+        "rate_max": 5.9894094
+      },
+      "E": {
+        "ten": 3.6249608,
+        "twenty": 4.5471687,
+        "thirty": 5.1610007,
+        "min_for_5_pct": 25.59,
+        "learner_last": 48,
+        "intervals": 64,
+        "total_work_s": 322.4985491,
+        "rate_max": 5.1933323
+      },
+      "method": "Reduce only learner time uniformly at fixed collector and residual time. Ten, twenty and thirty are throughput changes in percent. min_for_5_pct is the first 0.01% grid point reaching 5%."
+    },
+    "decision_sensitivity": {
+      "matched": {
+        "n_per_arm": 1179648,
+        "control": 4735.0419182,
+        "early": 4864.8775305,
+        "delta": 2.7420161,
+        "seconds_saved_per_100m": 563.6351776
+      },
+      "without_2_and_3": {
+        "n_per_arm": 786432,
+        "control": 4804.9991729,
+        "early": 4902.798616,
+        "delta": 2.0353686,
+        "seconds_saved_per_100m": 415.1442337
+      },
+      "all": {
+        "n_per_arm": 1572864,
+        "control": 4713.4037957,
+        "early": 4877.1196162,
+        "delta": 3.4734096,
+        "seconds_saved_per_100m": 712.1846263
+      }
+    },
+    "production_note": "The repository switch retains the tested schedule and deferral thresholds. The experiment used a frozen private launcher. The repository helper adds explicit malformed-packet checks, changes progress sampling and removes unused timing state. No timing is claimed for a later checkout or another objective."
+  },
+  "local_inputs": {
+    "root": "artifacts/throughput-v21293/",
+    "sha256": {
+      "plan31.txt": "9f6e390f04ca9f826626b61f99ebe4f038f540ed03ddad57b8fa7125fd9a33ae",
+      "lab31.py": "650698b458d0fe496dd50fb5adecef111688bc33c94aac7c3e8ad4256ffb725c",
+      "gate31.py": "1a1a85ec8a4e276e9ab4b771c933b14c7d0793b4270b5ba38895c285d417e733",
+      "gate31c.log": "351307829d8e43f04c9e4293b06c7c5d206af5557d022ad63743849af2189dac",
+      "early31.py": "360adbb45beecf5486110bf38b5b42dcd9e035b89308d13a2b9374e7363b6406",
+      "inject31.json": "7e2400d1869ff855471bb3f894d017174b667777361ea84180215cf87ead382f",
+      "code31-manifest.json": "871ad4f91bad939409a6ee6bbab04342c5f74dd1ef57504d77298696b0764b98",
+      "labstats31.py": "f77d368b86534fd9974840ab10507eb680cb8a838f9c59c73a2f6fbd892198a3",
+      "lab27extra.py": "9b93f7f57db6b6c10702b64374716f3188a77067e1ff904ad4b545ce58debea4",
+      "check30.py": "cc98215644d982179f35e2df6e6790f15ed183af46cad3dbf5a5c748756222b0",
+      "mapped/trial8.dll": "5261a09e5973b7805501d33221bc80ac000e3610209ef4d3dc6773f9a849d23f"
+    }
+  }
+}

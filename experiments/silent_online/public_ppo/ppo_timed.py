@@ -602,6 +602,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
     prefetched = {}
     gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA >= 11 and device == "cuda" else None
     for line in sys.stdin:
+        incoming = None
         command = json.loads(line)
         cmd = command["mode"]
         if cmd == "done":
@@ -639,6 +640,12 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
             if command["rollout_id"] != gen:
                 raise ValueError(f"Unexpected learner update for rollout {command['rollout_id']}, expecting {gen}")
             diagnostics = command["diagnostics"]
+            if command.get("prime_next"):
+                if not lagged or SCHEMA != 13 or command.get("paced") or command.get("feedback"):
+                    raise ValueError("Invalid next-rollout overlap")
+                from ppo_overlap import Incoming
+                incoming = Incoming(Rollout(gen + 1, gen, current_sha), actors, folder, prefetch, pool)
+                transfer = pool.submit(incoming.receive, sys.stdin)
             if device == "cuda":
                 torch.cuda.reset_peak_memory_stats()
             started = time.perf_counter()
@@ -703,7 +710,14 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                         result["cache_release_headroom"] = memory
         else:
             raise ValueError(f"Unexpected learner command {cmd!r}")
+        if incoming is not None:
+            result.update(incoming.progress())
         print(json.dumps(result, allow_nan=False), flush=True)
+        if incoming is not None:
+            transfer.result()
+            if prefetched:
+                raise RuntimeError("Rollout shards were not consumed")
+            prefetched = incoming.finish(expected)
 
 
 def run(
@@ -987,7 +1001,14 @@ def run(
 
         paced_shards = half_speed and SCHEMA == 13
 
-        def finish_rollout(rollout):
+        advance = None
+        upload = None
+        if (not half_speed and not feedback_config and SCHEMA == 13 and rollout_mode == "overlap"
+                and os.name == "nt" and os.getenv("PUBLIC_EARLY_READ") == "1"):
+            from concurrent.futures import ThreadPoolExecutor
+            upload = stack.enter_context(ThreadPoolExecutor(max_workers=1))
+
+        def finish_rollout(rollout, *, early=False):
             active = {pipe: actor for actor, pipe in enumerate(pipes)}
             receipts = [None] * actor_count
             while active:
@@ -1000,10 +1021,23 @@ def run(
                     if not ok:
                         raise RuntimeError(receipt)
                     rollout.validate(receipt, actor)
-                    if not paced_shards:
+                    if early:
+                        gpu_send("overlap_prefetch", shared=receipt["shard"]["shared"], **rollout.header(actor))
+                    elif not paced_shards:
                         gpu("prefetch", shared=receipt["shard"]["shared"], **rollout.header(actor))
                     receipts[actor] = receipt
             return receipts
+
+        def next_receipts(rollout):
+            try:
+                return finish_rollout(rollout, early=True)
+            except BaseException:
+                # The learner must not wait for a header that will never arrive.
+                try:
+                    gpu_send("overlap_failure")
+                except OSError:
+                    pass
+                raise
 
         marks = saved["marks"] if saved else [0]
         protected = set(marks)
@@ -1033,7 +1067,8 @@ def run(
         ):
             while v < target:
                 rollout, dispatch = pending or dispatch_rollout(v, previous if lagged and previous else (v, h))
-                receipts = finish_rollout(rollout)
+                receipts = advance.result() if advance is not None else finish_rollout(rollout)
+                advance = None
                 expected_scales = withdrawal.scales(plan, rollout.behavior_version) if plan else withdrawal.BASE
                 if any(receipt["prior_scales"] != expected_scales for receipt in receipts):
                     raise ValueError("Unexpected action offsets in rollout")
@@ -1085,6 +1120,11 @@ def run(
                     feedback.advance(completed, folder / f"v{completed:03d}.npz", r["sha"])
                     r["expert_service"] = feedback.telemetry()
                     r["expert_offers"] = [receipt["expert_offer"] for receipt in receipts]
+                elif upload and pending is not None and not scheduled and not recycle:
+                    # While this update runs, only next_receipts may write to the learner.
+                    gpu_send("update", rollout_id=v, diagnostics=diagnostics, prime_next=True)
+                    advance = upload.submit(next_receipts, pending[0])
+                    r = gpu()
                 else:
                     r = gpu("update", rollout_id=v, diagnostics=diagnostics)
                 if plan:

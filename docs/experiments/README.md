@@ -30,16 +30,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### PERF-01 · Sustained training throughput
-
-More decisions per hour shorten controlled training trials.
-
-**Observed** — Shared panels added 14.0% in the prior trial. In a separate six-launch comparison on shared panels, direct replies and a gradient gather raised warmed PPO from 4,595 to 4,805 decisions/s (+4.57%, +4.65% in combat). Gains by order were 7.03% and 2.11%. The learner finished last in 22/32 new intervals.
-
-**Next** — Test reading completed shards earlier in a private copy. Compare resumed CPU weights and full PPO throughput. Preserve the v21618 pause and the paced settings.
-
-Reviewed 2026-12-12 · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
-
 ### PERF-02 · PIMC search throughput
 
 Faster search gives more time for difficult decisions.
@@ -279,6 +269,16 @@ A decline can reflect play, sampling, or the engine.
 **Next** — Keep v18583 as the frozen benchmark. Use v21618 for a controlled PPO trial only after approval. Reopen for a matched migration from v18583 or a separate test of campfire decisions on new seeds.
 
 Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [boss-crossover-v21618](../../docs/evidence/boss-crossover-v21618.json) · [schema13-checkpoint-comparison](../../docs/schema13-checkpoint-comparison.md) · [checkpoint-comparison-v21618](../../docs/evidence/checkpoint-comparison-v21618.json) · [schema13-resume-readiness](../../docs/schema13-resume-readiness.md) · [resume-audit-v21618](../../docs/evidence/resume-audit-v21618.json) · [resume-probe-v21618](../../docs/evidence/resume-probe-v21618.json) · [resume-lanes-fast18b](../../docs/evidence/resume-lanes-fast18b.json) · [resume-lanes-fast7](../../docs/evidence/resume-lanes-fast7.json) · [resume-lanes-fast14](../../docs/evidence/resume-lanes-fast14.json) · [resume-lanes-fast17](../../docs/evidence/resume-lanes-fast17.json) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-matched-raw-v20570](../../docs/evidence/decision-matched-raw-v20570.json) · [raw-milestones-v20570](../../docs/evidence/raw-milestones-v20570.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
+
+### PERF-01 · Sustained training throughput
+
+More decisions per hour shorten controlled training trials.
+
+**Observed** — Full-speed main reached 3,799 decisions/s including startup and shutdown. Private shared panels gained 14.0%. In later separate pairs the direct reader and gradient gather added 4.57%, then early reads gave 4,735 to 4,865 decisions/s under comparable load (+2.74%, +2.40% excluding a short Git pack). Peak private memory rose 0.47 GiB for early reads. Keep those options out of paced training. Main remains paused.
+
+**Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
+
+Reviewed 2026-12-12 · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### AB-01 · Act 1 elite bonus
 
