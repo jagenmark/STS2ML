@@ -13,6 +13,8 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 ## Research by question
 
+- **Do fixed offsets help?** [Pilot reanalysis and controlled comparison](action-priors.md).
+
 - **What can the model see?** [Schema 13 design](schema13_design.md), [policy audit](schema13-policy-audit.md), [initial pilots](schema13-pilot-v17408.md), [follow-up](schema13-followup-v17664.md).
 - **What broke during play?** [Decision rules](schema13-decisions-v17920.md), [campfire loop](schema13-campfire.md), [combat stall](schema13-combat-stall.md).
 - **What does a training decision buy?** [Silent training audit](silent-training-v17941.md), [experiment procedures](schema13-experiments.md).

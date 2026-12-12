@@ -23,3 +23,5 @@ This is a selective history for Schema 13. For current settings use [Active Main
 On 12 December, the [research review](roadmap.md) reopened ARCH-02 and ARCH-03 for analysis. The pilots showed behavioral changes but did not establish the effect on full wins. Main training remains unchanged by this decision.
 
 Use [the register](experiments/README.md) to follow up unfinished work. For a later change, record the checkpoint, rationale and link to a result or reproducible test.
+
+The [fixed-offset review](action-priors.md) found substantial adaptation in one short pilot. ARCH-02 and ARCH-03 move to planned diagnostics. No training change was made.

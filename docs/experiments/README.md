@@ -48,26 +48,6 @@ Faster search gives more time for difficult decisions.
 
 Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
-### ARCH-02 · Remove action-type priors
-
-Fixed offsets favor card play over ending a turn.
-
-**Observed** — At v17408, removing type offsets changed 21 of 358 combat first choices. Mean end-turn probability rose from 17.44% to 23.25%. The follow-up won 6 of 64 games versus 8 for control.
-
-**Next** — Compare with AlphaDefect and design a controlled test of immediate removal versus gradual withdrawal. Research only. No live policy change.
-
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
-
-### ARCH-03 · Remove irrelevant menu positions
-
-Menu order can affect interchangeable choices.
-
-**Observed** — Removing only the position penalty changed 4 of 1,199 first choices.
-
-**Next** — Audit order effects separately from ARCH-02. Design permutation tests that preserve legal engine indices.
-
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md)
-
 ## Planned trials
 
 ### EI-02 · Train with verified search advice
@@ -91,6 +71,26 @@ The player rarely trains on late bosses in isolation.
 **Next** — Measure actual practice share in a small isolated trial. Keep encounter selection and rewards fixed for the first volume comparison.
 
 Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
+
+### ARCH-02 · Remove action-type priors
+
+Fixed offsets favor card play over ending a turn.
+
+**Observed** — In the v17664 pilot, the learned card/end-turn gap shifted back by 2.14 of 2.40 logits on average across 308 eligible menus. The effect on wins remains unresolved.
+
+**Next** — After the stability review, compare frozen policies at several offset scales. Include a second unchanged training arm to estimate ordinary divergence.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [action-priors](../../docs/action-priors.md)
+
+### ARCH-03 · Remove irrelevant menu positions
+
+Menu order can affect interchangeable choices.
+
+**Observed** — Removing the position penalty changed 13 of 50 first choices in historical selections with at least 64 options. Visible card indices had a separate effect.
+
+**Next** — Prioritize large menus. Test position and visible index independently while preserving physical actions.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [action-priors](../../docs/action-priors.md)
 
 ## Hypotheses
 
