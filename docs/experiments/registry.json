@@ -748,9 +748,9 @@
       "status": "closed",
       "updated": "2026-12-13",
       "why": "Standard search changed many decisions without a reliable complete-game win advantage.",
-      "result": "On 256 positions and 18,464 independent continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.",
+      "result": "On 256 positions and 18,464 held-out continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.",
       "expectation": null,
-      "next": "Keep the standard setting. Check the allocation to bosses in PIMC-03. Reopen sequences if a safe method admits substantially more positions.",
+      "next": "Keep the standard setting. Check the allocation to bosses in PIMC-03 and conditional card plans in PIMC-04.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
         "docs/pimc-budget-v22016.md",
@@ -771,6 +771,19 @@
       "result": null,
       "expectation": "Saving search for bosses may improve complete games if early elite decisions matter less.",
       "next": "Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.",
+      "evidence": [
+        "docs/pimc-quality-v22016.md"
+      ]
+    },
+    {
+      "id": "PIMC-04",
+      "title": "Can a public second decision support more card sequences?",
+      "status": "planned",
+      "updated": "2026-12-13",
+      "why": "Only one of 256 positions admitted a certified two-card plan.",
+      "result": null,
+      "expectation": "Conditioning the next action on a matching public decision may expand coverage without knowing hidden draws.",
+      "next": "After PIMC-03, use only the remaining CPU reservation. Measure eligibility, confirmation, legal fallback and paired outcomes on independent worlds.",
       "evidence": [
         "docs/pimc-quality-v22016.md"
       ]

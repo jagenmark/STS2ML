@@ -45,6 +45,18 @@ Historical collection used `py -3.14 -I -B scripts/pimc_quality.py capture --wor
 
 The candidate warrants independent replication if the pooled paired 95% interval on wins excludes zero in its favor, with no negative point effect in either panel and no clear Act 2 clearance regression. Use 8,192 paired bootstrap resamples stratified by panel and an exact paired sign test. Exclude no seed from a complete result. Abort on mismatched identity or a dropped search. Hold on step limits, incomplete panels or inconclusive evidence. Keep all defaults unchanged. This check uses the remainder of the same PIMC-02 reservation with GA finished, up to six below-normal CPU workers, the same resource guards and no extension.
 
+## PIMC-04 conditional card sequence pilot
+
+**Decision before replay.** PIMC-02 admitted a certified two-card line in only one position. The private host permits only unmodified Silent Strike and Defend with restricted combat listeners and nonlethal attacks. Test whether a conditional second move can increase coverage while preserving legal public play. This pilot uses the same v22016 positions with new world streams. It does not assess strength on unseen games.
+
+After PIMC-03 releases all engines, use the same headroom, CPU and pre-handoff cutoff. Select the sample size once by the time remaining, without seeing any pilot outcome. If the reservation permits a start before 01:04:30 CET use all 256 positions. Otherwise take the first 128 before 01:07:30, the first 64 before 01:08:40, or defer. Each consecutive eight positions balance both panels and all four stages. Keep partial panels descriptive. No timing comparison, GPU, active code or scheduler change.
+
+Compare the standard opening with a two-card plan. Consider the sampled opening and the original two-world challenger. For card openings with an identical public second decision across two fresh pilot worlds, test at most two high-probability card plays other than the normal greedy follow-up. Compare two-turn greedy rollouts on the same worlds. Freeze the best plan above 0.005, require the same public continuation and a paired mean improvement less one standard error of at least 0.005 over four further worlds. No reselection. At execution commit to the first move only. Use the planned second move only if the public state, action order, policy input and memory still match. Otherwise resume sampled play immediately. Never look up a move by hidden world identity.
+
+Evaluate each confirmed plan on 32 disjoint world pairs using sampled continuation, the same combat and double-boss endpoints and an additional control that plays the same opening without the prescribed second action. Equal plans share outcomes. Count an unchanged plan as zero difference without simulation. Record availability, confirmation, public matches on execution, explicit fallbacks and paired effects by stage. Shut down on mismatched inputs, incorrect application, or a guard violation.
+
+Advance to independent validation only if at least 25% of positions permit a comparison, at least 5% confirm, at least 90% of prescribed follow-ups match, no clear adverse interval occurs on the two stage endpoints and all scored continuations finish. Otherwise retain the standard behavior. Even a pass establishes feasibility only.
+
 ## Decision before collection
 
 Identify changes worth testing on complete, unseen A10 games. This is a private diagnostic with frozen weights. Keep the standard search, teacher, training and service configurations unchanged. The earlier [PIMC-01](pimc-budget-v22016.md) measured whole games and corrected Wongo's visible ticket variable on the private host.

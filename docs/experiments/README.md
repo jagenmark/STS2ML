@@ -102,6 +102,16 @@ A small fixed panel can fluctuate even with stable weights.
 
 Reviewed 2026-12-12 · [evaluation](../../docs/evaluation.md) · [ema_horizons](../../experiments/silent_online/public_ppo/ema_horizons.py)
 
+### PIMC-04 · Can a public second decision support more card sequences?
+
+Only one of 256 positions admitted a certified two-card plan.
+
+**Expected** — Conditioning the next action on a matching public decision may expand coverage without knowing hidden draws.
+
+**Next** — After PIMC-03, use only the remaining CPU reservation. Measure eligibility, confirmation, legal fallback and paired outcomes on independent worlds.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+
 ## Hypotheses
 
 ### PERF-03 · Coordinate CPU evaluations with training
@@ -464,8 +474,8 @@ Reviewed 2026-12-13 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) ·
 
 Standard search changed many decisions without a reliable complete-game win advantage.
 
-**Observed** — On 256 positions and 18,464 independent continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.
+**Observed** — On 256 positions and 18,464 held-out continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.
 
-**Next** — Keep the standard setting. Check the allocation to bosses in PIMC-03. Reopen sequences if a safe method admits substantially more positions.
+**Next** — Keep the standard setting. Check the allocation to bosses in PIMC-03 and conditional card plans in PIMC-04.
 
 Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc_quality](../../scripts/pimc_quality.py) · [pimc_quality_eval](../../scripts/pimc_quality_eval.py) · [pimc_quality_report](../../scripts/pimc_quality_report.py) · [pimc_quality_recheck](../../scripts/pimc_quality_recheck.py) · [test_pimc_quality](../../scripts/test_pimc_quality.py) · [pimc-quality-v22016](../../docs/evidence/pimc-quality-v22016.json)
