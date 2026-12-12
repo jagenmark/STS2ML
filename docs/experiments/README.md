@@ -40,6 +40,18 @@ Value targets oscillate and strategic actions can precede their outcomes by many
 
 Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
 
+### RL-04 · Detect forgetting
+
+Full wins can hide lost skills in one act.
+
+**Observed** — Across 195,396 fresh games the v20442 warning confirmed at v20698. Ten overlapping control checks gave no win alarm. A separate Act 2 warning confirmed and later cleared. Both resampling lengths produced win alarms on 9/256 control histories. All 26 CPU tests passed.
+
+**Expected** — The rule may identify losses early enough for investigation. The false alarm rate on independent history and the cause of the loss remain unknown.
+
+**Next** — Validate the frozen rule on the predeclared Schema 10, 11 and 12 archives against paired EMA endpoints and a simple one-point warning. Keep offline throughout.
+
+Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
+
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -181,18 +193,6 @@ A useful teacher should improve unaided play.
 **Next** — Keep disabled. Require EI-01 to establish timely, safe delivery at acceptable cost with changing policies before a separate trial from identical optimizer states comparing unaided wins.
 
 Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
-
-### RL-04 · Detect forgetting
-
-Full wins can hide lost skills in one act.
-
-**Observed** — Across 195,396 fresh games the v20442 warning confirmed at v20698. Ten overlapping control checks gave no win alarm. A separate Act 2 warning confirmed and later cleared. Both resampling lengths produced win alarms on 9/256 control histories. All 26 CPU tests passed.
-
-**Expected** — The rule may identify losses early enough for investigation. The false alarm rate on independent history and the cause of the loss remain unknown.
-
-**Next** — Keep offline. Test the frozen rule on an independent completed history with a fixed block origin. Verify skill loss with paired continuations before considering retention training.
-
-Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
 
 ### ARCH-10 · Audit public mechanics coverage
 

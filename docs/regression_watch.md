@@ -1,6 +1,67 @@
 # RL-04 · Offline checks for a loss of strength
 
-## Decision and budget
+## Independent validation plan
+
+Freeze this design before scoring any archived win counts. Compare
+[the unchanged detector](../experiments/silent_online/public_ppo/regression_watch.py)
+from commit `8287fa2` with a simple warning on the **first** loss of
+one point, without a score threshold or confirmation. Give both the
+same eight-block reference, two-block test, exposure and expected-count
+guards, locked reference and disjoint recovery checks. Start each run
+empty. Use starts divisible by 128 from v0, discarding partial edge
+blocks. Also report all three fixed quarter-block offsets (+32, +64,
++96) as sensitivity checks. Never choose an origin based on results.
+
+Use the closed v0.114 main archives below. Boundaries are exclusive on
+the right. The sample covers three separate training histories outside
+the Schema 13 design case. Their ancestry and evaluation seeds are
+shared, so they cannot establish independent replication across models.
+
+| Schema | Updates | Archived EMA checkpoints |
+| --- | --- | --- |
+| 10 | [1755, 47261) | 15476, 38687, 41373, 42309 |
+| 11 | [125443, 167769) | 128326, 131975, 135635, 137963, 141320, 142355, 144388, 150708, 157050, 160638, 164335, 167700 |
+| 12 | [0, 9345) | 3110, 6191, 9119 |
+
+Use the full Schema 10 main continuation, the Schema 11 suffix after
+the last ambiguous restart and the clean Schema 12 prefix before the
+rollback. Stream only the named, closed training and evaluation records
+on one low-priority CPU thread. Budget under 512 MiB of source reads
+per extraction and 1 MiB of new evidence. Stop on ambiguous ordering,
+incomplete accounting or invalid counts. Do not repair a failure by
+choosing a better window. Keep caps as losses and discard practice.
+Never read the paused run or launch the engine.
+
+Label **all 16 adjacent pairs** after replay using the separate 192-seed
+EMA receipts, matched by seed within each run. Call a nonnegative win
+change a nominal control and count every alert ending in it as a
+possible false alarm, even across a boundary. This does not establish
+equivalence. Require a loss of at least one point and a one-sided exact
+paired sign test on discordant wins at 0.05/16 to verify a decline.
+Other falls are unresolved. Report alert counts there separately.
+Require the first test to begin at or after the older checkpoint to
+credit detection. Measure lead in updates to the newer checkpoint,
+without claiming a known onset. Report unlabelled exposure separately.
+Keep all five conditional screens exploratory.
+
+For each run pool contiguous starts of length two and four inside
+nominal controls of at least 19 complete dense blocks. For each length
+draw 256 histories of 19 blocks with replacement as in the original
+check. Record the fraction with any win alarm for both methods. On
+the same draws inject a sustained two-point loss after block eight by
+subtracting the nearest 2% of games from each subsequent win count,
+floored at zero. Report detection by 512 and 1,024 updates. This is a
+sensitivity check with known timing, separate from historical evidence.
+
+Recommend a read-only trial only with an eligible control and a
+separately verified decline, no possible false win confirmations,
+at most 10% of control draws alerting at either length in every
+eligible run, and confirmation before each verified endpoint on all
+four grids. Require fewer possible false alarms than the simple rule
+on the primary grid. Otherwise keep manual paired comparisons and
+offline replay only. No alert, automation or operational change follows.
+
+## Original decision and budget
 
 Can a rule using only completed training summaries raise a useful warning
 before the full [REG-01 follow-up](schema13-win-trend.md)? The drop and the
