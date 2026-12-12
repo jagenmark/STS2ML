@@ -1,6 +1,16 @@
 # ARCH-09 · Contextual deck attention
 
-## Decision and budget
+## Independent offer protocol
+
+This second check asks whether a native port is justified. Freeze the following choices before scoring the prototype or comparing individual branch outcomes. Keep the saved training run paused. Use one low-priority CPU thread, small summaries and no parameter fitting.
+
+- Exclude seeds behind the seven v16916 slices and the 113 selected v18583 menus from ARCH-08. Take the first qualifying row per remaining seed in file order, starting with v21293, then v20630 and v19903. Require an ordinary non-boss Act 1 or 2 offer with three distinct cards and skip. Report v21293 separately. These are independent of the earlier strategy probes but reuse an evaluation seed family.
+- Check zero gates against intact v21618 raw and EMA separately within NumPy and CPU Torch. Stop on changed outputs, bindings, invalid masks or nonfinite values. Reverse whole candidate documents with priors as a control. Separately rebuild all six orders, align by card and skip, and measure top changes and total variation. Compare with position penalties removed.
+- Freeze the original EMA's highest scoring card against skip. Cross changes in HP with a matched starter replacement where available. Check both direct margin and attention sensitivity above 1e-5 with the fixed random matrix from the original test and its candidate-only control. Inspect the zero-gate gradient. Treat synthetic edits and random gates as sensitivity checks only.
+- Reuse the 24 v10941 pilot roots and their two paired continuations per action only if the historical checkpoint, observations, ordered actions and probabilities can be reproduced. Allow one serial prefix replay, up to ten minutes in a separately authorized idle window. Stop on mismatch. Never pair by card name alone. On the original 12 discovery and 12 holdout seeds separately, compare the frozen EMA's top choice with skip or, if skip leads, its best card. Require the preference to survive every rotation. Count repeated losses to the alternative in both draws for full wins and separately for Act 1 survival. Preserve ties. These continuations use the historical player.
+- Keep the prototype isolated if direct effects are unresolved, controls explain them or paired wins fail to show repeated mistakes. Even repeated mistakes would justify only a new held-out comparison. Require a trained context gate to beat the intact and equal-size controls under both presentations with positive lower paired 95% win bounds on fresh seeds before a native port. No training branch is authorized.
+
+## Original decision and budget
 
 Test whether the [proposed query](schema14_design.md#let-the-candidate-query-the-deck-in-context) can change a direct deck read when a candidate and the deck stay fixed. Compare unchanged Schema 13, a zero-initialized context gate and an equally sized candidate-only gate. Use a small one-layer CPU model, synthetic public records and the pinned [ARCH-08 panel](schema13-strategy.md). Run short single-threaded checks at idle priority outside timing windows. No engine, GPU, production weights, rollout or timing trial.
 

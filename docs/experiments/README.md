@@ -18,6 +18,18 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
+### ARCH-09 · Condition deck attention on the public state
+
+The direct deck query cannot adapt to changing context for a fixed candidate and deck.
+
+**Observed** — Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.
+
+**Expected** — Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.
+
+**Next** — Check v21618 on independent offers, all six orders and fixed HP contrasts. Join historical outcomes only after exact prefix verification. Retain the baseline on inconclusive evidence.
+
+Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
+
 ### REG-04 · Measure the one-hour change from the paused EMA
 
 The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoint comparison alone cannot establish recovery.
@@ -147,18 +159,6 @@ The fastest private configuration has not been validated against the saved main 
 **Next** — Use the ordinary actor objective in both arms. Reserve a quiet three-hour window with at least 22.625 GiB free and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
-
-### ARCH-09 · Condition deck attention on the public state
-
-The direct deck query cannot adapt to changing context for a fixed candidate and deck.
-
-**Observed** — Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.
-
-**Expected** — Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.
-
-**Next** — Keep isolated. Check independent offers with paired continuations before a native port. Require full checkpoint migration, backend parity and cost checks before a strength trial.
-
-Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
 
 ### RL-05 · Pair alternative campfire continuations
 
