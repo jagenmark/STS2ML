@@ -87,3 +87,33 @@ def test_paired_eligibility_and_direction():
     b[0]["status"] = "host_error"
     with pytest.raises(ValueError):
         compare(a, b)
+
+
+def test_offline_audit_rejects_later_weight_or_incomplete_clock():
+    from clip_strength_report import verify_window
+    data = [fixture(START+i, t) for i, t in enumerate([110, 3699, 3703])]
+    w = window()
+    for row in data:
+        w.append(row)
+    source = {f"v{v}.npz": w.chain[v] for v in (START-1, START)}
+    info = dict(complete=True, tag="B", last=3599, after=3603, endpoint=w.result())
+    _, selected = verify_window(data, "B", source, info)
+    assert selected["version"] == START+2
+    with pytest.raises(ValueError):
+        verify_window(data, "B", source, dict(info, endpoint=dict(selected, current=w.chain[START+3])))
+    with pytest.raises(ValueError):
+        verify_window(data[:-1], "B", source, info)
+    with pytest.raises(ValueError):
+        verify_window(data, "B", source, dict(info, after=3600))
+
+
+def test_recount_checks_direction_and_both_off_diagonals():
+    from clip_strength_report import double_check
+    a, b = games(3), games(4)
+    b[0]["win"] = False
+    b[8]["win"] = True
+    result = compare(a, b)
+    double_check(a, b[::-1], result)
+    assert (result["both"], result["gained"], result["lost"]) == (2, 2, 1)
+    with pytest.raises(ValueError):
+        double_check(b, a, result)

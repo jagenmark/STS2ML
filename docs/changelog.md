@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [One-hour PPO comparison](schema13-ppo-strength.md#result-after-one-hour-per-arm) completed. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The result is inconclusive. Main remains paused.
+
 2026-12-12 - Prepared the [PERF-04 private crossover](perf04.md) with one objective per experiment, paired orders, restart checks and independent reporting. Both dry runs and eight fixture tests passed. No sustained trial ran.
 
 2026-12-12 - Added the isolated [RL-05 campfire replay and export harness](counterfactual.md). Synthetic checks passed. Engine replay and the effect on wins remain untested.

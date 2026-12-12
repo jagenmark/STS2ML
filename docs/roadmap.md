@@ -8,7 +8,7 @@
 
 **Isolated implementation work.** ARCH-09, RL-05, REG-03 and PERF-04 cover prototypes and test tooling. Use small CPU fixtures and dry runs only. Reject a prototype that fails its control or integrity checks. Leave inconclusive candidates isolated. The [register](experiments/README.md) tracks each next decision. Training, game simulations and sustained benchmarks require separate scheduling.
 
-**Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. First resolve the PPO stability decision below. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
+**Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
 
 **Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). The [frozen comparison](schema13-checkpoint-comparison.md#decision) supports a separate decision about the next experiment. Continue isolated performance studies separately. No restart has been approved.
 
@@ -20,7 +20,7 @@
 
 **Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. The [later pairs](schema13-critic-timeline.md) show that the size of the policy gap matters separately. In [both full private updates](schema13-critic-update.md#two-complete-updates), replacing only value labels almost removed the combat value reversal while most of the policy reversal remained. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention. The [sampled value differences](schema13-critic-update.md#sampling-results) were large compared with sampling error. Validate the cost and numerical parity of a separate logging trial.
 
-**Run the approved private strength comparison.** The [fixed reference](schema13-ppo-reference.md#results-of-the-matched-reference-trial) retained two-step policy movement in [both timing orders](schema13-ppo-cost.md#stability-results) at a cost of 4.63% of decisions per second. The critic still reversed. Follow the [locked protocol](schema13-ppo-strength.md) on 4,096 fresh pairs. No automatic replication or main change.
+**Private strength comparison complete.** The [fixed-time trial](schema13-ppo-strength.md#result-after-one-hour-per-arm) preserved the original critic and changed the PPO clip reference. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The interval includes zero. Retain the original objective. Reopen only if independent evidence or a more precise design justifies another training comparison.
 
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
@@ -34,7 +34,7 @@
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
 
-**Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics during the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review after the stability investigation. Both stages remain off.
+**Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 
 **Expert Iteration depends on advice quality and freshness.** Measure EI-01 in shadow mode alongside training before EI-02 uses advice in an isolated branch. A fast search in isolation does not establish that the learner can use it in time.
 

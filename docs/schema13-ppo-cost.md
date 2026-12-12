@@ -97,7 +97,7 @@ A fixed 4,096-seed comparison can screen for a difference on the scale of the or
 
 **Propose a separate strength comparison.** Both orders reduced policy reversal without suppressing net movement. The additional cost is small enough to test. These measurements do not authorize a longer trial or a main restart.
 
-The subsequent approval covers the [fixed one-hour pair](schema13-ppo-strength.md) and its paired EMA evaluation. The original decision rule below still applies.
+The subsequent approval covers the [fixed one-hour pair](schema13-ppo-strength.md) and its paired EMA evaluation. The original decision rule below still applies. See the [paired result](schema13-ppo-strength.md#result-after-one-hour-per-arm).
 
 The [checkpoint comparison](schema13-checkpoint-comparison.md#decision) favors v18583 for current playing strength. v21618 preserves the original one-step lag and the seed pool, which makes the effect of the new clipping reference easier to isolate. Any later test from v18583 needs its own matched migration control.
 
