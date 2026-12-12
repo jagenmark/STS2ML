@@ -1,0 +1,75 @@
+Apply only after headless-throughput-v2.patch on the isolated parity4 host. Rebuild Release and refresh the runtime manifest.
+
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -2036,6 +2036,8 @@
+         // Track last known HP for accurate game_over reporting (BUG-005)
+         if (player.Creature != null && player.Creature.CurrentHp > 0)
+             _lastKnownHp = player.Creature.CurrentHp;
++
++        using var listeners = IsPlayPhase() ? ObservationListeners.Begin(combatState) : null;
+ 
+         // Alive enemies in the same order play_card's AnyEnemy targeting uses, so
+         // damage_by_target[i].target_index aligns with the target_index clients pass.
+@@ -3241,6 +3243,7 @@
+         PatchTaskYield();
+         if (Environment.GetEnvironmentVariable("STS2_TRAINING") == "1") SegmentOptimization.Install();
+         if (Environment.GetEnvironmentVariable("STS2_TRAINING") == "1") SnapshotOptimization.Install();
++        ObservationListeners.Install();
+ 
+         // Patch Cmd.Wait to be a no-op in headless mode.
+         // Cmd.Wait(duration) is used for UI animations (e.g., PreviewCardPileAdd during
+--- /dev/null
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -0,0 +1,51 @@
++using System.Collections;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Modding;
++using MegaCrit.Sts2.Core.Models;
++
++namespace Sts2Headless;
++
++// Reading a combat observation runs many cost, keyword, damage and legality
++// queries. Keep the engine's exact listener order just for this synchronous
++// export. Never cache the result of any hook or share state between actions.
++internal sealed class ObservationListeners : IDisposable
++{
++    [ThreadStatic] private static ObservationListeners? Current;
++    private static ICollection? modSubscribers;
++    private readonly CombatState state;
++    private readonly AbstractModel[] listeners;
++
++    internal static void Install()
++    {
++        if (Environment.GetEnvironmentVariable("STS2_TRAINING") != "1") return;
++        modSubscribers = AccessTools.Field(typeof(ModHelper), "_combatHookSubscribers")?.GetValue(null) as ICollection;
++        if (modSubscribers == null) return;
++        var harmony = new Harmony("sts2headless.observation-listeners");
++        harmony.Patch(AccessTools.Method(typeof(CombatState), nameof(CombatState.IterateHookListeners)),
++            new HarmonyMethod(typeof(ObservationListeners), nameof(ReuseObservers)));
++    }
++
++    private ObservationListeners(CombatState combat)
++    {
++        state = combat;
++        listeners = combat.IterateHookListeners().ToArray();
++    }
++
++    internal static ObservationListeners? Begin(CombatState? combat)
++    {
++        // Only the pinned, unmodded engine has an audited set of preview hooks.
++        if (combat == null || Current != null || modSubscribers is not { Count: 0 }) return null;
++        return Current = new ObservationListeners(combat);
++    }
++
++    private static bool ReuseObservers(CombatState __instance, ref IEnumerable<AbstractModel> __result)
++    {
++        var scope = Current;
++        if (scope == null || !ReferenceEquals(__instance, scope.state)) return true;
++        __result = scope.listeners;
++        return false;
++    }
++
++    public void Dispose() => Current = null;
++}

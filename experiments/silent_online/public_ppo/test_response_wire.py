@@ -61,3 +61,13 @@ def test_lanes_do_not_share_digest_hints(codec):
 
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(check, range(4)))
+
+
+@pytest.mark.parametrize("extra", [{"n": 1}, {"n": 1e-7}, {"n": [-0.0, 0.1]}])
+def test_pimc_timing_floats_only_relax_digest_after_removal(codec, extra):
+    line = json.dumps(dict(_pimc_profile={"engine_ms": 1e-7, "steps": 3}, **extra))
+    result = codec.loads(line)
+    assert codec.digest(result) == reference(result)
+    result = codec.loads(line)
+    result.pop("_pimc_profile")
+    assert codec.digest(result) == reference(extra)

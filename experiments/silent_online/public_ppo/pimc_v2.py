@@ -7,8 +7,10 @@ from copy import copy, deepcopy
 from dataclasses import asdict, dataclass, replace
 from functools import partial
 import hashlib
+from importlib.util import find_spec
 from itertools import count
 import json
+import marshal
 import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
@@ -27,21 +29,25 @@ from pimc_eval import (
 BASE_RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
 PREFIX_RUNTIME = ARTIFACTS / "pimc-restore-opt-safe"
 COMPACT_RUNTIME = ARTIFACTS / "pimc-restore-fast"
+EXACT_RUNTIME = ARTIFACTS / "pimc-restore-fast3"
 
 
-def preferred_runtime(candidate, compact=None):
-    """Prefer verified compact replies, then the safe prefix build. --runtime still pins a host."""
-    for path in (compact, candidate):
+def preferred_runtime(candidate, compact=None, exact=None):
+    """Choose the newest explicitly tagged host. --runtime still pins a build."""
+    for path in (exact, compact, candidate):
         if path is None or not (path / "runtime.json").is_file():
             continue
         flags = json.loads((path / "runtime.json").read_text(encoding="utf-8-sig"))
+        if path == exact and flags.get("pimc_exact_restore") != 1:
+            continue
+        if path in (exact, compact) and flags.get("pimc_compact") != 1:
+            continue
         if flags.get("pimc_v2") == 1 and flags.get("pimc_prefix") == 1:
-            if path != compact or flags.get("pimc_compact") == 1:
-                return path
+            return path
     return BASE_RUNTIME
 
 
-RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME)
+RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
@@ -85,13 +91,15 @@ def configure_runtime(checkpoint, runtime=RUNTIME, dll=None, priority="below_nor
     dll = dll.resolve(strict=True)
     protected = [training_dll]
     if schema == 13:
-        protected.append(training_dll.with_name("schema13_tokens.dll"))
+        protected.extend(training_dll.parent.glob("schema13_tokens*.dll"))
     if schema >= 12 and any(path.exists() and dll.samefile(path) for path in protected):
         raise ValueError(f"Use a separate Schema {schema} actor DLL for PIMC")
     # Schema 13 uses the same host observations as Schema 12.
     os.environ.update(PUBLIC_MODEL_SCHEMA=str(schema), STS2_OBSERVATION_SCHEMA=str(min(schema, 12)))
     os.environ[f"PUBLIC_SCHEMA{schema}_DLL"] = str(dll)
     os.environ[f"PUBLIC_SCHEMA{schema}_INFERENCE"] = "native"
+    if schema == 13 and sys.version_info[:2] == (3, 14) and find_spec("_schema12_wire") is not None:
+        os.environ.setdefault("PUBLIC_SCHEMA13_FASTWIRE", "1")
     return schema, dll
 
 
@@ -310,6 +318,38 @@ def actions_signature(actions):
     return [(action.kind, action.args) for action in actions]
 
 
+class PairedPrefix(list):
+    """Keep predictions for one frozen-policy pair, never between seeds or retries."""
+
+    def __init__(self):
+        super().__init__()
+        self.predictions = {}
+
+    @staticmethod
+    def combat_key(game, actions):
+        from rollout import snapshot_memory
+
+        # Preserve dict order and FP bits. Version 2 does not encode Python
+        # object identity. The public session fingerprint is checked separately.
+        inputs = game._state, actions_signature(actions), snapshot_memory(game)
+        return hashlib.sha256(marshal.dumps(inputs, 2)).digest()
+
+    @staticmethod
+    def menu_key(row):
+        # Menus can include map RPCs, previous choices and extra filters.
+        # Run their normal encoder and match the actual wire bytes.
+        return hashlib.sha256(marshal.dumps((row[0], row[1], row[2].tobytes()), 2)).digest()
+
+
+def combat_ticket(game, legal):
+    from rollout import numeric
+
+    ticket = object()
+    game._public_input = numeric.public_board(game._state)
+    game._pending = ticket, legal
+    return ticket
+
+
 @dataclass
 class Root:
     observation: dict
@@ -465,16 +505,14 @@ class Lane:
             )
             # Share only the greedy choice along an identical public prefix.
             # Each sampled world still executes every command on its own host.
-            if leaf or game.phase != "combat_play" or round_number != first_round:
+            if leaf or game.phase != "combat_play":
                 prefixes = None
             if prefixes is not None:
                 key = candidate, game._game._observation_digest()
                 hit = prefixes.get(key)
                 if hit is not None:
                     candidate, prefixes = hit
-                    ticket = object()
-                    game._public_input = numeric.public_board(game._state)
-                    game._pending = ticket, legal_view(game._game, game._state, game.selected, game.cursor)
+                    ticket = combat_ticket(game, legal_view(game._game, game._state, game.selected, game.cursor))
                     self.profile.samples["cached_prefix_moves"].append(1)
                     continue
             ticket, row = self.features()
@@ -855,6 +893,27 @@ class Worker:
         if self.game is not None:
             self.game.close()
 
+    def policy_step(self, game, step, record, match):
+        """Replay a prediction only while the independently played prefixes still match."""
+        from rollout import legal_view
+
+        cached = match.predictions.get(step) if isinstance(match, PairedPrefix) else None
+        combat = game.phase == "combat_play"
+        if cached is not None and combat:
+            legal = legal_view(game._game, game._state, game.selected, game.cursor)
+            if cached[0] == PairedPrefix.combat_key(game, legal):
+                self.profile.samples["paired_combat_hits"].append(1)
+                return combat_ticket(game, legal), None, cached[1]
+        ticket, row = game.features(include_teacher=False)
+        if cached is not None and not combat and cached[0] == PairedPrefix.menu_key(row):
+            self.profile.samples["paired_menu_hits"].append(1)
+            return ticket, row, cached[1]
+        prediction = self.inference.run([row], profile=False)[0]
+        if isinstance(record, PairedPrefix):
+            key = record.combat_key(game, game._pending[1]) if combat else record.menu_key(row)
+            record.predictions[step] = key, prediction
+        return ticket, row, prediction
+
     def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None, fight_probe=None):
         import numpy as np
         from ppo_actor import MAX_EPISODE, Episode, combat_active, distribution
@@ -875,9 +934,8 @@ class Worker:
         checkpoint = self.directory / "pre-room.json"
         prefix_start, switched = None, False
         for _ in range(MAX_EPISODE):
-            ticket, row = game.features(include_teacher=False)
-            # Keep the paired-policy work in the worker's same packed workspace.
-            logits, combat, macro = self.inference.run([row], profile=False)[0]
+            ticket, row, (logits, combat, macro) = self.policy_step(
+                game, episode.steps, record, None if switched else match)
             probabilities = distribution(logits)
             baseline = int(logits.argmax() if budget.greedy else episode.rng.choice(len(probabilities), p=probabilities))
             if record is not None or (match is not None and not switched):
@@ -915,6 +973,8 @@ class Worker:
                         skipped["remembered_draw_order"] += 1
                     else:
                         limits.charge(stage, key)
+                        if row is None:
+                            ticket, row = game.features(include_teacher=False)
                         public_draw_count(game._public_input)
                         root = Root.capture(game, row, episode, checkpoint, game._game.history[prefix_start:])
                         beam = {}
@@ -969,7 +1029,7 @@ class Worker:
                 self.start_lanes()
             if self.game is None:
                 self.game = self.game_open()
-            prefix = []
+            prefix = PairedPrefix()
             try:
                 baseline, _, _, _ = self.episode(index, record=prefix)
                 pimc, roots, skipped, stages = self.episode(index, match=prefix)

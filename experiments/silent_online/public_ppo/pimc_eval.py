@@ -55,7 +55,16 @@ AssemblyLoadContext.Default.Resolving += (ctx, name) => {
 };
 var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(host);
 var simulator = assembly.GetType("Sts2Headless.RunSimulator", true)!;
-var handle = assembly.GetType("Sts2Headless.Program", true)!.GetMethod("HandleCommand",
+var program = assembly.GetType("Sts2Headless.Program", true)!;
+// The optimized training host owns a reusable UTF-8 output buffer. Keep
+// older hosts and explicit full-JSON requests on the original code path.
+var writeTraining = Environment.GetEnvironmentVariable("STS2_TRAINING") == "1"
+    && Environment.GetEnvironmentVariable("STS2_FULL_JSON") != "1"
+    && assembly.GetType("Sts2Headless.TrainingJson") != null
+    ? program.GetMethod("WriteLine", BindingFlags.Static | BindingFlags.NonPublic)
+        ?.CreateDelegate<Action<Dictionary<string, object?>>>()
+    : null;
+var handle = program.GetMethod("HandleCommand",
     BindingFlags.Static | BindingFlags.NonPublic)!;
 var clean = simulator.GetMethod("CleanUp")!;
 var trainingRestore = simulator.GetMethod("TrainingRestore")!;
@@ -187,7 +196,8 @@ while (Console.ReadLine() is { } line) {
     } catch (Exception ex) {
         result = new() { ["type"] = "error", ["message"] = ex.GetBaseException().Message };
     }
-    Write(JsonSerializer.Serialize(result, opts));
+    if (writeTraining == null) Write(JsonSerializer.Serialize(result, opts));
+    else writeTraining(result);
     if (Equals(result.GetValueOrDefault("type"), "quit_result")) break;
 }
 """

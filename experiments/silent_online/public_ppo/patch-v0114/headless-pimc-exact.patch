@@ -1,0 +1,336 @@
+diff --git a/src/Sts2Headless/ObservationExport.cs b/src/Sts2Headless/ObservationExport.cs
+--- a/src/Sts2Headless/ObservationExport.cs
++++ b/src/Sts2Headless/ObservationExport.cs
+@@ -133,12 +133,7 @@
+         var rows = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(pile);
+         var keys = new string[rows.Length];
+         for (int i = 0; i < rows.Length; i++)
+-        {
+-            var id = (string)rows[i]["id"]!;
+-            if (!_pileIdKeys.TryGetValue(id, out var key))
+-                _pileIdKeys[id] = key = JsonSerializer.Serialize(id);
+-            keys[i] = key;
+-        }
++            keys[i] = PileIdKey((string)rows[i]["id"]!);
+         keys.AsSpan().Sort(rows, StringComparer.Ordinal);
+         for (int start = 0, end; start < keys.Length; start = end)
+         {
+@@ -152,5 +147,12 @@
+         return pile;
+     }
+ 
++    private string PileIdKey(string id)
++    {
++        if (!_pileIdKeys.TryGetValue(id, out var key))
++            _pileIdKeys[id] = key = JsonSerializer.Serialize(id);
++        return key;
++    }
++
+     private readonly Dictionary<string, string> _pileIdKeys = new(StringComparer.Ordinal);
+ }
+diff --git a/src/Sts2Headless/ObservationListeners.cs b/src/Sts2Headless/ObservationListeners.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -0,0 +1,51 @@
++using System.Collections;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Modding;
++using MegaCrit.Sts2.Core.Models;
++
++namespace Sts2Headless;
++
++// Reading a combat observation runs many cost, keyword, damage and legality
++// queries. Keep the engine's exact listener order just for this synchronous
++// export. Never cache the result of any hook or share state between actions.
++internal sealed class ObservationListeners : IDisposable
++{
++    [ThreadStatic] private static ObservationListeners? Current;
++    private static ICollection? modSubscribers;
++    private readonly CombatState state;
++    private readonly AbstractModel[] listeners;
++
++    internal static void Install()
++    {
++        if (Environment.GetEnvironmentVariable("STS2_PIMC_V2") != "1") return;
++        modSubscribers = AccessTools.Field(typeof(ModHelper), "_combatHookSubscribers")?.GetValue(null) as ICollection;
++        if (modSubscribers == null) return;
++        var harmony = new Harmony("sts2headless.observation-listeners");
++        harmony.Patch(AccessTools.Method(typeof(CombatState), nameof(CombatState.IterateHookListeners)),
++            new HarmonyMethod(typeof(ObservationListeners), nameof(ReuseObservers)));
++    }
++
++    private ObservationListeners(CombatState combat)
++    {
++        state = combat;
++        listeners = combat.IterateHookListeners().ToArray();
++    }
++
++    internal static ObservationListeners? Begin(CombatState? combat)
++    {
++        // Only the pinned, unmodded engine has an audited set of preview hooks.
++        if (combat == null || Current != null || modSubscribers is not { Count: 0 }) return null;
++        return Current = new ObservationListeners(combat);
++    }
++
++    private static bool ReuseObservers(CombatState __instance, ref IEnumerable<AbstractModel> __result)
++    {
++        var scope = Current;
++        if (scope == null || !ReferenceEquals(__instance, scope.state)) return true;
++        __result = scope.listeners;
++        return false;
++    }
++
++    public void Dispose() => Current = null;
++}
+diff --git a/src/Sts2Headless/PimcSupport.cs b/src/Sts2Headless/PimcSupport.cs
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -22,6 +22,10 @@
+     // Both checks depend only on this immutable save string and the pinned schema.
+     internal bool SchemaValidated { get; set; }
+     internal bool? ResumeNeow { get; set; }
++    internal bool HasPrefix { get; set; }
++    // A checkpoint is deserialized anew for each supplied root definition.
++    // These are sorted public candidate IDs, never the saved or sampled bags.
++    internal (ModelId[][] Personal, ModelId[][] Shared)? BagCandidates { get; set; }
+ }
+ 
+ public partial class RunSimulator
+@@ -93,7 +97,7 @@
+             ?? throw new InvalidOperationException("Cannot access the draw pile");
+     }
+ 
+-    internal void PimcSampleWorld(ulong seed)
++    internal void PimcSampleWorld(ulong seed, PimcCheckpoint checkpoint)
+     {
+         if (_drawKnowledgeRisks.Count > 0)
+             throw new InvalidOperationException("PIMC does not sample remembered draw order");
+@@ -105,8 +109,27 @@
+         for (var i = 0; i < registered.Count; ++i) instanceOrder.Add(registered[i], i);
+         // When public variants tie, use stable registration order rather than
+         // the position of those instances in the actual hidden draw pile.
+-        var canonical = pile.OrderBy(PimcCardVariant, StringComparer.Ordinal)
+-            .ThenBy(card => instanceOrder[card]).ToArray();
++        // PublicPile emits id as its first JSON field. Distinct card IDs
++        // sort independently of the rest of the public variant. Only equal
++        // IDs require the original full comparison and registry tie-break.
++        var canonical = pile.ToArray();
++        var keys = new string[canonical.Length];
++        for (int i = 0; i < keys.Length; i++)
++        {
++            if (!instanceOrder.ContainsKey(canonical[i]))
++                throw new InvalidOperationException("Unregistered draw-pile card in sampled world");
++            keys[i] = PileIdKey(canonical[i].Id.ToString());
++        }
++        keys.AsSpan().Sort(canonical.AsSpan(), StringComparer.Ordinal);
++        for (int start = 0, end; start < keys.Length; start = end)
++        {
++            end = start + 1;
++            while (end < keys.Length && keys[end] == keys[start]) end++;
++            if (end == start + 1) continue;
++            var variants = canonical[start..end].OrderBy(PimcCardVariant, StringComparer.Ordinal)
++                .ThenBy(card => instanceOrder[card]).ToArray();
++            variants.CopyTo(canonical, start);
++        }
+         var master = new Rng(seed);
+         var shuffle = new Rng(master.NextUnsignedLong());
+         PimcShuffle(canonical, shuffle);
+@@ -114,7 +137,10 @@
+         pile.AddRange(canonical);
+         PimcSetRunSeed(seed);
+         PimcReseed(master, shuffle);
+-        PimcSampleRelicBags(new Rng(master.NextUnsignedLong()));
++        var candidates = checkpoint.BagCandidates ??= PimcBagCandidates();
++        var bagRng = new Rng(master.NextUnsignedLong());
++        PimcLoadRelicBag(_runState!.Players.Single().RelicGrabBag, candidates.Personal, bagRng);
++        PimcLoadRelicBag(_runState.SharedRelicGrabBag, candidates.Shared, bagRng);
+     }
+ 
+     private string PimcCardVariant(CardModel card) => JsonSerializer.Serialize(PublicPile(new[] { card })[0]);
+@@ -146,7 +172,7 @@
+     private static readonly RelicRarity[] PimcBagRarities =
+         [RelicRarity.Common, RelicRarity.Uncommon, RelicRarity.Rare, RelicRarity.Shop];
+ 
+-    private void PimcSampleRelicBags(Rng rng)
++    private (ModelId[][] Personal, ModelId[][] Shared) PimcBagCandidates()
+     {
+         var run = _runState!;
+         var player = run.Players.Single();
+@@ -162,19 +188,23 @@
+ 
+         // Recreate membership as well as order. Missing entries in the saved bags
+         // can reveal what was rolled in past shops even if it wasn't observed.
+-        PimcLoadRelicBag(player.RelicGrabBag, personal, seen, rng);
+-        PimcLoadRelicBag(run.SharedRelicGrabBag, shared, seen, rng);
+-    }
+-
+-    private static void PimcLoadRelicBag(RelicGrabBag bag, IEnumerable<RelicModel> pool,
+-        HashSet<ModelId> seen, Rng rng)
+-    {
+-        var byRarity = pool.Where(relic => !seen.Contains(relic.Id)).ToLookup(relic => relic.Rarity);
++        ModelId[][] Candidates(IEnumerable<RelicModel> models)
++        {
++            var byRarity = models.Where(relic => !seen.Contains(relic.Id)).ToLookup(relic => relic.Rarity);
++            return PimcBagRarities.Select(rarity => byRarity[rarity].Select(relic => relic.Id).Distinct()
++                .OrderBy(id => id.Entry, StringComparer.Ordinal).ToArray()).ToArray();
++        }
++        return (Candidates(personal), Candidates(shared));
++    }
++
++    private static void PimcLoadRelicBag(RelicGrabBag bag, ModelId[][] candidates, Rng rng)
++    {
++        // Always draw into fresh lists. Preserve the number and order of RNG calls.
+         var sampled = new SerializableRelicGrabBag();
+-        foreach (var rarity in PimcBagRarities)
+-        {
+-            var ids = byRarity[rarity].Select(relic => relic.Id).Distinct()
+-                .OrderBy(id => id.Entry, StringComparer.Ordinal).ToList();
++        for (int i = 0; i < PimcBagRarities.Length; i++)
++        {
++            var rarity = PimcBagRarities[i];
++            var ids = new List<ModelId>(candidates[i]);
+             PimcShuffle(ids, rng);
+             sampled.RelicIdLists.Add(rarity, ids);
+         }
+diff --git a/src/Sts2Headless/Program.cs b/src/Sts2Headless/Program.cs
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -184,6 +184,7 @@
+             root = new(id, checkpoint,
+                 definition.GetProperty("act_list").GetString()!, definition.GetProperty("prefix").Clone(),
+                 definition.GetProperty("observation").Clone());
++            checkpoint.HasPrefix = root.Prefix.GetArrayLength() > 0;
+         }
+         if (root == null || root.Id != id)
+             throw new InvalidOperationException("Missing cached PIMC root");
+@@ -221,8 +222,14 @@
+ 
+         // Verify every replay. A previously checked byte-for-byte match can
+         // skip parsing and transmitting the identical public observation.
+-        var bytes = JsonSerializer.SerializeToUtf8Bytes(result, FastJsonOpts);
+-        var identical = root.Verified != null && bytes.AsSpan().SequenceEqual(root.Verified);
++        // Reuse the synchronous pipe writer's storage for the verification
++        // pass. Only the verified reference survives the next writer reset.
++        OutputBuffer.ResetWrittenCount();
++        OutputWriter.Reset(OutputBuffer);
++        TrainingJson.Write(OutputWriter, result, FastJsonOpts);
++        OutputWriter.Flush();
++        var bytes = OutputBuffer.WrittenMemory;
++        var identical = root.Verified != null && bytes.Span.SequenceEqual(root.Verified);
+         if (!identical)
+         {
+             using var document = JsonDocument.Parse(bytes);
+@@ -236,13 +243,13 @@
+                 return new() { ["type"] = "error", ["message"] = "PIMC root mismatch: " + string.Join(",", keys),
+                     ["runtime_identity"] = sim.RuntimeIdentity() };
+             }
+-            root.Verified = bytes;
++            root.Verified = bytes.ToArray();
+         }
+ 
+         var sampleStart = Stopwatch.GetTimestamp();
+         var probeRandom = cmd.TryGetProperty("test_probe_rng", out var probe) && probe.GetBoolean();
+         if (probeRandom && !testEnabled) throw new InvalidOperationException("PIMC test controls disabled");
+-        sim.PimcSampleWorld(cmd.GetProperty("world_seed").GetUInt64());
++        sim.PimcSampleWorld(cmd.GetProperty("world_seed").GetUInt64(), root.Checkpoint);
+         var world = Stopwatch.GetElapsedTime(sampleStart).TotalMilliseconds;
+         var restore = Stopwatch.GetElapsedTime(started).TotalMilliseconds - world;
+         if (cmd.GetProperty("beam").GetBoolean()) sim.PimcAddRules(result);
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -138,10 +138,18 @@
+     public string? Zh(string table, string key) => _zhs.GetValueOrDefault(table)?.GetValueOrDefault(key);
+ 
+     /// <summary>Strip BBCode tags like [gold], [/blue], [b], [sine], etc.</summary>
++    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string>
++        Stripped = new(StringComparer.Ordinal);
++
+     private static string StripBBCode(string text)
+     {
+         if (!text.Contains('[')) return text;
+-        return System.Text.RegularExpressions.Regex.Replace(text, @"\[/?[a-zA-Z_][a-zA-Z0-9_=]*\]", "");
++        // The same localized string is exported for the hand, deck and piles.
++        // Cache by source text so a language change never serves stale text.
++        if (Stripped.TryGetValue(text, out var stripped)) return stripped;
++        stripped = System.Text.RegularExpressions.Regex.Replace(text, @"\[/?[a-zA-Z_][a-zA-Z0-9_=]*\]", "");
++        if (Stripped.Count < 8192) Stripped.TryAdd(text, stripped);
++        return stripped;
+     }
+ 
+     /// <summary>Language for JSON output: "en" or "zh". Default: "en".</summary>
+@@ -667,7 +675,11 @@
+                 Log($"Preserving saved room: {savedRoom.GetType().Name}");
+             }
+ 
+-            return DetectDecisionPoint();
++            // The pre-room map never leaves this process when a prefix follows.
++            // Still enter the act, run map hooks and evaluate all legal choices.
++            _pimcOmitMapSummary = checkpoint?.HasPrefix == true;
++            try { return DetectDecisionPoint(); }
++            finally { _pimcOmitMapSummary = false; }
+         }
+         catch (Exception ex)
+         {
+@@ -1988,6 +2000,8 @@
+         };
+     }
+ 
++    private bool _pimcOmitMapSummary;
++
+     private Dictionary<string, object?> MapSelectState()
+     {
+         var map = _runState?.Map;
+@@ -2020,8 +2034,8 @@
+             ["decision"] = "map_select",
+             ["context"] = RunContext(),
+             ["choices"] = choices,
+-            ["player"] = PlayerSummary(_runState!.Players[0]),
+-            ["act"] = _runState.CurrentActIndex + 1,
++            ["player"] = _pimcOmitMapSummary ? null : PlayerSummary(_runState!.Players[0]),
++            ["act"] = _runState!.CurrentActIndex + 1,
+             ["act_name"] = _loc.Act(_runState.Act?.Id.Entry ?? "OVERGROWTH"),
+             ["floor"] = _runState.ActFloor,
+         };
+@@ -2064,6 +2078,10 @@
+             intermediate = new() { ["type"] = "decision", ["decision"] = "combat_play", ["round"] = round };
+             if (!NeedsPublicEnemies(combatState, round)) return intermediate;
+         }
++
++        // Waits, game actions and engine pumps must remain outside this scope.
++        using var listeners = !PimcIntermediate && IsPlayPhase()
++            ? ObservationListeners.Begin(combatState) : null;
+ 
+         // Alive enemies in the same order play_card's AnyEnemy targeting uses, so
+         // damage_by_target[i].target_index aligns with the target_index clients pass.
+@@ -3043,7 +3061,10 @@
+         int Cost, IReadOnlyDictionary<string, object?>? Stats, string Description,
+         IReadOnlyList<string> AddedKeywords, IReadOnlyList<string> RemovedKeywords);
+ 
+-    private readonly Dictionary<(string Card, int Level, bool Chinese), UpgradePreview> _upgradePreviews = new();
++    // Only the audited detached, static previews below are reusable across
++    // simulators. Apply live enchantment adjustments on each observation.
++    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
++        (string Card, int Level, bool Chinese), UpgradePreview> _upgradePreviews = new();
+ 
+     // Audited against a7b9a9c0: these detached clones have constant canonical
+     // cost/keywords/BaseValue and upgrades that only edit those constants.
+@@ -3120,7 +3141,7 @@
+                 _loc.Bilingual("cards", card.Id.Entry + ".description"),
+                 Array.AsReadOnly(newKeywords.Except(oldKeywords).ToArray()),
+                 Array.AsReadOnly(oldKeywords.Except(newKeywords).ToArray()));
+-            if (cacheable) _upgradePreviews.Add(key, preview);
++            if (cacheable) _upgradePreviews.TryAdd(key, preview);
+             return UpgradeInfo(preview, card);
+         }
+         catch { return null; }
+@@ -3275,6 +3296,7 @@
+         PatchTaskYield();
+         if (Environment.GetEnvironmentVariable("STS2_TRAINING") == "1") SegmentOptimization.Install();
+         if (Environment.GetEnvironmentVariable("STS2_TRAINING") == "1") SnapshotOptimization.Install();
++        ObservationListeners.Install();
+ 
+         // Patch Cmd.Wait to be a no-op in headless mode.
+         // Cmd.Wait(duration) is used for UI animations (e.g., PreviewCardPileAdd during

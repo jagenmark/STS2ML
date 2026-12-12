@@ -33,25 +33,32 @@ class ResponseWire(local):
 
     def _float(self, text):
         # Preserve Python's rounding, negative zero and exponent formatting.
-        self._has_float = True
+        self._floats += 1
         return float(text)
 
     def loads(self, line):
         self._pending = None
-        self._has_float = False
+        self._floats = 0
         try:
             response = self._decoder.decode(line)
         except (self._decode_error, UnicodeError, RecursionError):
             # Keep the bridge's original exceptions and legacy JSON extensions.
             return json.loads(line)
-        if not self._has_float and isinstance(response, dict):
-            self._pending = response
+        if isinstance(response, dict):
+            if not self._floats:
+                self._pending = response
+            else:
+                # Search lanes drop their flat timing object before hashing.
+                # Only allow the fast digest when it accounts for *all* floats.
+                profile = response.get("_pimc_profile")
+                if isinstance(profile, dict) and sum(type(v) is float for v in profile.values()) == self._floats:
+                    self._pending = response
         return response
 
     def digest(self, response):
         # NativeSession._request hashes the untouched object immediately after _read.
         pending, self._pending = self._pending, None
-        if pending is not None and pending is response:
+        if pending is not None and pending is response and (not self._floats or "_pimc_profile" not in response):
             wire = self._encoder.encode(response)
             # The pinned bridge uses ensure_ascii=True, including U+007F.
             if wire.isascii() and b"\x7f" not in wire:

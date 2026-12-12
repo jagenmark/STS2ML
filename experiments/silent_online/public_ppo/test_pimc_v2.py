@@ -18,7 +18,7 @@ from pimc_v2 import (
 )
 
 
-@pytest.mark.parametrize("filename", ["schema13_actor.dll", "schema13_tokens.dll"])
+@pytest.mark.parametrize("filename", ["schema13_actor.dll", "schema13_tokens.dll", "schema13_tokens2.dll"])
 def test_isolated_search_rejects_training_dll(tmp_path, monkeypatch, filename):
     import numpy as np
     import pimc_v2
@@ -51,6 +51,17 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     assert preferred_runtime(tmp_path, compact) == tmp_path
     (compact / "runtime.json").write_text('{"pimc_v2": 1, "pimc_prefix": 1, "pimc_compact": 1}')
     assert preferred_runtime(tmp_path, compact) == compact
+    exact = tmp_path / "exact"
+    exact.mkdir()
+    flags = json.loads((compact / "runtime.json").read_text())
+    (exact / "runtime.json").write_text(json.dumps(flags))
+    assert preferred_runtime(tmp_path, compact, exact) == compact
+    flags["pimc_exact_restore"] = 1
+    (exact / "runtime.json").write_text(json.dumps(flags))
+    assert preferred_runtime(tmp_path, compact, exact) == exact
+    del flags["pimc_compact"]
+    (exact / "runtime.json").write_text(json.dumps(flags))
+    assert preferred_runtime(tmp_path, compact, exact) == compact
 
 
 def test_streaming_batches_all_ready_rows_in_one_call():
@@ -408,6 +419,35 @@ def test_retry_profiles_only_the_final_attempt(cpu_runtime):
     assert result["retries"] == 1
     assert result["seconds"] == pytest.approx(result["retry_seconds"] + result["attempt_seconds"])
     assert samples == {"search_ms": [3]}
+
+
+def test_paired_inference_reuses_exact_inputs_only(cpu_runtime):
+    from pimc_v2 import PairedPrefix
+
+    work, _ = cpu_runtime
+    game = work.game_open()
+    prefix = PairedPrefix()
+    try:
+        game.reset("PIMC-PAIR-CACHE")
+        for step in range(32):
+            ticket, row, reference = work.policy_step(game, step, prefix, None)
+            _, matched, prediction = work.policy_step(game, step, None, prefix)
+            assert prediction is reference
+            if game.phase == "combat_play":
+                assert matched is None
+                game.cursor += 1
+                _, encoded, fresh = work.policy_step(game, step, None, prefix)
+                assert fresh is not reference and encoded is not None
+                game.cursor -= 1
+                _, _, fresh = work.policy_step(game, step, None, None)
+                assert fresh is not reference  # No cache after intervention.
+                return
+            assert matched is not None
+            ticket, _ = game.features(include_teacher=False)
+            game.step(ticket, 0)
+        pytest.fail("The paired fixture did not reach combat")
+    finally:
+        game.close()
 
 
 def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEETLE_WEAK",

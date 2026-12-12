@@ -1,0 +1,18 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1938,8 +1938,13 @@
+             WaitForActionExecutor();
+ 
+             var combat = CombatManager.Instance;
+-            // Combat setup can await the previous fight's cancellation.
+-            var deadline = Environment.TickCount64 + (combat.IsStarting ? 5000 : 100);
++            // IsStarting clears before BeforeCombatStart and the first player turn.
++            // Keep the setup budget only through the first observed decision.
++            // All later observations, including the rest of round one, keep 100 ms.
++            var entering = combat.IsStarting || (combat.IsInProgress &&
++                combat.DebugOnlyGetState() is { RoundNumber: 1 } initial &&
++                !ReferenceEquals(_historyCombat, initial));
++            var deadline = Environment.TickCount64 + (entering ? 5000 : 100);
+             while (true)
+             {
+                 if (PendingSelectionState(player) is { } selection)

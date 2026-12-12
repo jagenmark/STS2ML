@@ -1,0 +1,184 @@
+Apply to an isolated copy of the v0.114 fast host. Compatible with headless-public-pile.patch. Rebuild Release and refresh runtime.json.
+
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -271,7 +271,7 @@
+         {
+             OutputBuffer.ResetWrittenCount();
+             OutputWriter.Reset(OutputBuffer);
+-            JsonSerializer.Serialize(OutputWriter, data, FastJsonOpts);
++            TrainingJson.Write(OutputWriter, data, FastJsonOpts);
+             OutputWriter.Flush();
+             OutputBuffer.GetSpan(1)[0] = (byte)'\n';
+             OutputBuffer.Advance(1);
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -3238,6 +3238,8 @@
+         // Install the Task.Yield patch but keep SuppressYield=false by default.
+         // SuppressYield is toggled to true only during EndTurn to prevent boss fight deadlocks.
+         PatchTaskYield();
++        if (Environment.GetEnvironmentVariable("STS2_TRAINING") == "1") SegmentOptimization.Install();
++        if (Environment.GetEnvironmentVariable("STS2_TRAINING") == "1") SnapshotOptimization.Install();
+ 
+         // Patch Cmd.Wait to be a no-op in headless mode.
+         // Cmd.Wait(duration) is used for UI animations (e.g., PreviewCardPileAdd during
+--- /dev/null
++++ b/src/Sts2Headless/SegmentOptimization.cs
+@@ -0,0 +1,66 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Map;
++
++namespace Sts2Headless;
++
++internal static class SegmentOptimization
++{
++    private static readonly Func<MapPoint, bool> ValidStart =
++        AccessTools.Method(typeof(MapPathPruning), "IsValidSegmentStartMapPoint").CreateDelegate<Func<MapPoint, bool>>();
++    private static readonly Func<MapPoint, bool> ValidEnd =
++        AccessTools.Method(typeof(MapPathPruning), "IsValidSegmentEndMapPoint").CreateDelegate<Func<MapPoint, bool>>();
++    private static readonly Func<IReadOnlyList<MapPoint>, string> Key =
++        AccessTools.Method(typeof(MapPathPruning), "GenerateSegmentKey").CreateDelegate<Func<IReadOnlyList<MapPoint>, string>>();
++
++    internal static void Install()
++    {
++        var harmony = new Harmony("sts2headless.segment-groups");
++        harmony.Patch(AccessTools.Method(typeof(MapPathPruning), nameof(MapPathPruning.FindMatchingSegments)),
++            new HarmonyMethod(typeof(SegmentOptimization), nameof(FindMatches)));
++    }
++
++    private static bool FindMatches(MapPoint __0, ref List<List<MapPoint[]>> __result)
++    {
++        // v0.114: the canonical key comprises both endpoints (only the row for
++        // a row-zero start) and the entire sequence of point types. Preserve
++        // traversal and comparison order; defer text sorting to matching groups.
++        var groups = new Dictionary<(MapCoord, MapCoord, UInt128), List<MapPoint[]>>();
++        foreach (var path in MapPathPruning.FindAllPaths(__0))
++        {
++            // Reserve a leading one nibble for length, so leading zeros survive.
++            // Out-of-domain inputs use the original method before any mutation.
++            if (path.Count > 31 || path.Exists(p => (uint)p.PointType > 15)) return true;
++            for (int first = 0; first + 2 < path.Count; first++)
++            {
++                if (!ValidStart(path[first])) continue;
++                var start = path[first].coord;
++                if (start.row == 0) start.col = 0;
++                UInt128 kinds = 1;
++                for (int last = first; last < path.Count; last++)
++                {
++                    kinds = (kinds << 4) | (uint)path[last].PointType;
++                    if (last < first + 2 || !ValidEnd(path[last])) continue;
++                    var signature = (start, path[last].coord, kinds);
++                    if (!groups.TryGetValue(signature, out var members))
++                        groups.Add(signature, members = new List<MapPoint[]>(1));
++                    else if (Overlaps(members, path, first)) continue;
++                    var segment = new MapPoint[last - first + 1];
++                    path.CopyTo(first, segment, 0, segment.Length);
++                    members.Add(segment);
++                }
++            }
++        }
++        __result = groups.Values.Where(g => g.Count > 1)
++            .OrderBy(g => Key(g[0]), StringComparer.Ordinal).ToList();
++        return false;
++    }
++
++    private static bool Overlaps(List<MapPoint[]> group, List<MapPoint> path, int first)
++    {
++        // The game tests equal offsets strictly inside the segment.
++        foreach (var segment in group)
++            for (int k = 1; k < segment.Length - 1; k++)
++                if (object.Equals(segment[k], path[first + k])) return true;
++        return false;
++    }
++}
+--- /dev/null
++++ b/src/Sts2Headless/SnapshotOptimization.cs
+@@ -0,0 +1,36 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Entities.Players;
++using MegaCrit.Sts2.Core.Entities.Creatures;
++
++namespace Sts2Headless;
++
++internal static class SnapshotOptimization
++{
++    internal static void Install()
++    {
++        var harmony = new Harmony("sts2headless.player-snapshots");
++        harmony.Patch(AccessTools.PropertyGetter(typeof(CombatState), nameof(CombatState.Players)),
++            new HarmonyMethod(typeof(SnapshotOptimization), nameof(Players)));
++    }
++
++    private static bool Players(CombatState __instance, ref IReadOnlyList<Player> __result)
++    {
++        // CombatState.Players is a fresh snapshot in ally-then-enemy order.
++        // Project directly without forming two intermediate creature lists.
++        var players = new List<Player>(1);
++        AddPlayers(__instance.Allies, players);
++        AddPlayers(__instance.Enemies, players);
++        __result = players;
++        return false;
++    }
++
++    private static void AddPlayers(IReadOnlyList<Creature> creatures, List<Player> players)
++    {
++        for (int i = 0; i < creatures.Count; i++)
++        {
++            var c = creatures[i];
++            if (c.IsPlayer) players.Add(c.Player!);
++        }
++    }
++}
+--- /dev/null
++++ b/src/Sts2Headless/TrainingJson.cs
+@@ -0,0 +1,49 @@
++using System.Text.Json;
++
++namespace Sts2Headless;
++
++internal static class TrainingJson
++{
++    // Fast path for the few container and scalar types that dominate training
++    // observations. Keep System.Text.Json's encoding, number formatting and
++    // handling of uncommon types. Dictionary nulls are part of the wire.
++    internal static void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
++    {
++        switch (value)
++        {
++            case null: writer.WriteNullValue(); return;
++            case string text: writer.WriteStringValue(text); return;
++            case int n: writer.WriteNumberValue(n); return;
++            case bool flag: writer.WriteBooleanValue(flag); return;
++            case decimal number: writer.WriteNumberValue(number); return;
++            case double real: writer.WriteNumberValue(real); return;
++            case Dictionary<string, object?> fields:
++                writer.WriteStartObject();
++                foreach (var field in fields)
++                {
++                    writer.WritePropertyName(field.Key);
++                    Write(writer, field.Value, options);
++                }
++                writer.WriteEndObject();
++                return;
++            case List<Dictionary<string, object?>> rows:
++                writer.WriteStartArray();
++                foreach (var row in rows) Write(writer, row, options);
++                writer.WriteEndArray();
++                return;
++            case Dictionary<string, decimal> stats:
++                writer.WriteStartObject();
++                foreach (var pair in stats) writer.WriteNumber(pair.Key, pair.Value);
++                writer.WriteEndObject();
++                return;
++            case List<string> strings:
++                writer.WriteStartArray();
++                foreach (var item in strings) writer.WriteStringValue(item);
++                writer.WriteEndArray();
++                return;
++            default:
++                JsonSerializer.Serialize(writer, value, options);
++                return;
++        }
++    }
++}

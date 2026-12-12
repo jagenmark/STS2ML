@@ -1,0 +1,58 @@
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -135,8 +135,8 @@
+         PimcReseed(master, shuffle);
+         var candidates = checkpoint.BagCandidates ??= PimcBagCandidates();
+         var bagRng = new Rng(master.NextUnsignedLong());
+-        PimcLoadRelicBag(_runState!.Players.Single().RelicGrabBag, candidates.Personal, bagRng);
+-        PimcLoadRelicBag(_runState.SharedRelicGrabBag, candidates.Shared, bagRng);
++        PimcLoadRelicBag(_runState!.Players.Single().RelicGrabBag, candidates.Personal, PimcBagRarities, bagRng);
++        PimcLoadRelicBag(_runState.SharedRelicGrabBag, candidates.Shared, PimcSharedBagRarities, bagRng);
+     }
+ 
+     private string PimcCardVariant(CardModel card) => JsonSerializer.Serialize(PublicPile(new[] { card })[0]);
+@@ -167,6 +167,12 @@
+ 
+     private static readonly RelicRarity[] PimcBagRarities =
+         [RelicRarity.Common, RelicRarity.Uncommon, RelicRarity.Rare, RelicRarity.Shop];
++
++    // Unlike the player's bag, the shared bag is populated from the entire
++    // unlocked pool. LoadFromSerializable leaves omitted deques untouched.
++    // Append these *after* all prior draws so reward RNG is unchanged.
++    private static readonly RelicRarity[] PimcSharedBagRarities =
++        [..PimcBagRarities, RelicRarity.Event, RelicRarity.Ancient];
+ 
+     private (ModelId[][] Personal, ModelId[][] Shared) PimcBagCandidates()
+     {
+@@ -184,22 +190,22 @@
+ 
+         // Recreate membership as well as order. Missing entries in the saved bags
+         // can reveal what was rolled in past shops even if it wasn't observed.
+-        ModelId[][] Candidates(IEnumerable<RelicModel> models)
++        ModelId[][] Candidates(IEnumerable<RelicModel> models, RelicRarity[] rarities)
+         {
+             var byRarity = models.Where(relic => !seen.Contains(relic.Id)).ToLookup(relic => relic.Rarity);
+-            return PimcBagRarities.Select(rarity => byRarity[rarity].Select(relic => relic.Id).Distinct()
++            return rarities.Select(rarity => byRarity[rarity].Select(relic => relic.Id).Distinct()
+                 .OrderBy(id => id.Entry, StringComparer.Ordinal).ToArray()).ToArray();
+         }
+-        return (Candidates(personal), Candidates(shared));
+-    }
+-
+-    private static void PimcLoadRelicBag(RelicGrabBag bag, ModelId[][] candidates, Rng rng)
++        return (Candidates(personal, PimcBagRarities), Candidates(shared, PimcSharedBagRarities));
++    }
++
++    private static void PimcLoadRelicBag(RelicGrabBag bag, ModelId[][] candidates, RelicRarity[] rarities, Rng rng)
+     {
+         // Always draw into fresh lists. Preserve the number and order of RNG calls.
+         var sampled = new SerializableRelicGrabBag();
+-        for (int i = 0; i < PimcBagRarities.Length; i++)
+-        {
+-            var rarity = PimcBagRarities[i];
++        for (int i = 0; i < rarities.Length; i++)
++        {
++            var rarity = rarities[i];
+             var ids = new List<ModelId>(candidates[i]);
+             PimcShuffle(ids, rng);
+             sampled.RelicIdLists.Add(rarity, ids);

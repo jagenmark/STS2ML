@@ -3,13 +3,21 @@ param(
     [Parameter(Mandatory)][ValidateSet('Training','Pimc')][string]$Mode,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]+$')][string]$Name,
     [switch]$CompactRestore,
-    [switch]$PublicPile
+    [switch]$PublicPile,
+    [switch]$ThroughputV2,
+    [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
 if ($PublicPile -and $pimc) { throw 'PublicPile was verified on the training host only' }
+if ($ThroughputV2 -and $pimc -and !$CompactRestore) { throw 'PIMC ThroughputV2 requires CompactRestore' }
+if ($Schema13Actor -and !$pimc) { throw 'Training pins PUBLIC_SCHEMA13_DLL separately' }
+if ($pimc) {
+    if (!$Schema13Actor) { $Schema13Actor = "$repo/artifacts/public-ppo-schema13-fp32/schema13_tokens.dll" }
+    $Schema13Actor = (Resolve-Path -LiteralPath $Schema13Actor).Path
+}
 if ($pimc) {
     $base = "$repo/artifacts/public-ppo-pimc-v2-staging"
     $pin = 'e20b9b1f4e2dfc9a7dd69c29edf39ab8352b542f'
@@ -39,7 +47,18 @@ $patches = @('headless-mock-save-history.patch')
 if ($pimc) { $patches += 'headless-pimc-prefix.patch' }
 $patches += 'headless-player-turn-wait.patch'
 if ($CompactRestore) { $patches += 'headless-pimc-compact.patch' }
-if ($PublicPile) { $patches += 'headless-public-pile.patch' }
+if ($PublicPile -or $ThroughputV2) { $patches += 'headless-public-pile.patch' }
+if ($ThroughputV2) {
+    $patches += 'headless-throughput-v2-core.patch'
+    if ($pimc) {
+        $patches += 'headless-pimc-exact.patch', 'headless-pimc-shared-bag.patch'
+        $manifest['pimc_exact_restore'] = 1
+    } else {
+        $patches += 'headless-throughput-v2-listeners.patch'
+    }
+    $patches += 'headless-first-combat-decision.patch'
+    $manifest['throughput_v2'] = 1
+}
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
     if ($LASTEXITCODE) { throw "Could not apply $patch" }
@@ -56,7 +75,7 @@ foreach ($key in @($manifest.files.Keys)) {
 }
 if ($pimc) {
     Copy-Item -LiteralPath "$base/schema12_actor.dll" -Destination "$runtime/schema12_actor.dll"
-    Copy-Item -LiteralPath "$repo/artifacts/public-ppo-schema13-fp32/schema13_tokens.dll" -Destination "$runtime/schema13_actor.dll"
+    Copy-Item -LiteralPath $Schema13Actor -Destination "$runtime/schema13_actor.dll"
     $manifest['pimc_prefix'] = 1
     if ($CompactRestore) { $manifest['pimc_compact'] = 1 }
 }
