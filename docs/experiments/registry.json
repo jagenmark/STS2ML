@@ -50,9 +50,9 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "Faster search gives more time for difficult decisions.",
-      "result": "At fixed load and budget on 96 roots twice, four-process search fell from 501 to 434 simulated steps per CPU-second with row references. All search results matched. Keep ordinary replies.",
+      "result": "The public row trial matched all 192 search results. Timing was withdrawn because a startup diagnostic wrote a file on every action of one variant. This affected only the isolated search benchmark.",
       "expectation": null,
-      "next": "Investigate the communication cost, then measure simultaneous search work and PPO impact before allocating CPU to Expert Iteration.",
+      "next": "Repeat the fixed-load comparison with a warmup-only audit, then measure simultaneous search work and PPO impact before allocating CPU to Expert Iteration.",
       "evidence": [
         "docs/row-transport-v21161.md",
         "docs/schema13-throughput-v19142.md",

@@ -41,18 +41,9 @@ C improved total throughput by 3.15% with an interval of +0.66 to +6.06% and com
 
 ## Equal-budget PIMC control
 
-The isolated CPU trial used the historical v18063 EMA panel and its original action rules. Both variants used the same CPython 3.14 client, v2 writer, four search processes, four lanes and one observation per inference. The two hosts were fast17-cards with full responses and fast18b-cards with references. The 96 roots ran twice, reversing both root and variant order. All 192 pairs reproduced the reference decisions, gates and full search digests, with 4,700 rollouts and 54,566 simulated steps per arm.
+The first timing for this arm is invalid. The A/B audit in `arena22.py` was supposed to confirm the new transport once at startup. The RPC retained a bound diagnostic method even after the class method was restored. For the reference-enabled arm that method wrote a file after every marked action. The four final serials were 13,822, 13,643, 13,744 and 13,540. The previous timing and CPU comparison cannot establish a regression. The collector benchmark inspected a lane counter after warmup and the PPO resumptions used production code. Neither used that diagnostic.
 
-| Isolated measure | Full responses | References |
-| --- | ---: | ---: |
-| Simulated steps per CPU-second | 501 | 434 |
-| Simulated steps/s | 1,821 | 1,576 |
-| Searches/s | 6.41 | 5.55 |
-| Median latency | 152 ms | 178 ms |
-| 95th percentile | 249 ms | 292 ms |
-| Peak sampled private memory | 1,002 MiB | 1,031 MiB |
-
-CPU time is summed user and kernel time from Windows process counters for Python and simulator processes during the search. Efficiency fell 13.32% with a paired 95% interval of −14.60 to −12.03% by root. The host communication and JSON timer rose from 375 to 648 microseconds per simulated step. The isolated test excludes training contention. Measure concurrent CPU cost and PPO impact separately before allocating resources to Expert Iteration.
+The 96 historical v18063 EMA roots were repeated twice. All 192 pairs matched decisions, gates and full search digests for 4,700 rollouts and 54,566 steps per arm. The corrected harness checks lane counters only after warmup and checks the audit files' modification times after the trial. Ordinary PIMC replies remain the default pending clean measurements.
 
 ## Reproduction and safeguards
 
@@ -60,4 +51,4 @@ CPU time is summed user and kernel time from Windows process counters for Python
 - Build the CPython codec with [build-schema12-wire.ps1](../experiments/silent_online/public_ppo/build-schema12-wire.ps1). On supported private sessions, `PUBLIC_SCHEMA13_FASTWIRE=1` and `PUBLIC_SCHEMA13_ROW_REFS=1` opt into references. The benchmark’s `--row-refs NAME` requires observed traffic on every lane of that variant. A frozen client requires the corresponding compiled module in its own directory.
 - The [host patch](../experiments/silent_online/public_ppo/patch-v0114/headless-public-row-wire.patch) only references immutable public rows. Each opted-in action response carries a sequence and initial table size. Tables hold at most 1,024 entries per simulator and reset between responses. Definitions and references follow JSON traversal order. The [decoder](../experiments/silent_online/public_ppo/_response_canonical_v2.pyx) reconstructs fresh nested values and the original sorted JSON for SHA-256. Invalid streams close the session. Save files and root verification keep their original representation.
 - A prototype changed the signature of the private training writer. The replay helper failed at startup, before collecting data. The accepted implementation preserves the old entry point and adds an optional one. Both clients passed the three-lane smoke comparison. The Windows lab runner also needed a string instead of a Path for its disk-space guard. It failed before launching its first training trial.
-- Local evidence is under `artifacts/throughput-v20787` in `grid22`, `grid22small`, `pair23`, `protocol22.txt`, `grid22pool.py`, `labstats23.py`, `arena22.py` and `pmetrics22.py`. The immutable search responses are summarized from `artifacts/throughput-v18063/wire22r.jsonl`. Historical checkpoints, game installations and compiled binaries are local prerequisites. Do not start simultaneous GPU jobs to repeat these tests.
+- Local evidence is under `artifacts/throughput-v20787` in `grid22`, `grid22small`, `pair23`, `protocol22.txt`, `grid22pool.py`, `labstats23.py`, `arena23.py` and `pmetrics22.py`. The immutable search responses are summarized from `artifacts/throughput-v18063/wire22r.jsonl`. Historical checkpoints, game installations and compiled binaries are local prerequisites. Do not start simultaneous GPU jobs to repeat these tests.
