@@ -4,6 +4,8 @@ The [register](experiments/README.md) tracks experiments and their status. This 
 
 ## Where should the next million decisions go?
 
+**REG-02 · Delayed policies.** Test [a separate clipping reference](schema13-ppo-reference.md) before changing the collection schedule. Monitor importance weights and the distance from the initial learner. Revisit synchronous collection if moving the reference cannot limit policy reversal.
+
 **RL-01 · Practice volume and selection.** The current encounter probability applies at episode start. One fight is much shorter than one run. Count decisions by origin. Start with an isolated control and a modest volume increase, for example three of 24 lanes, and measure realized share. Keep rewards and selection fixed. Compare full wins at matched time and at matched decisions. Monitor lost macro experience.
 
 Only then test selection at equal practice volume. [AlphaDefect, sections 2 and B](https://arxiv.org/pdf/2611.31076#page=7) assigned half its engines to practice. It favored uncertain Act 3 pairs using a calibrated win probability, with weight proportional to `[p(1-p)]³`. It treated second bosses separately. Retain a uniform sample, refresh the pool and test calibration by encounter. A death-only pool may oversample unwinnable positions. The late Ironclad ablation in Table 5 found no clear benefit from continuing practice. That leaves early Silent training open.
@@ -20,7 +22,7 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 - **Delayed outcome labels.** [AUX-01](schema13-aux-coverage.md) found lower reconstructed coverage on early decisions in winning games. Actor totals matched by block at v21292. Compare shared gradients over all minibatches before testing a change in sampling. Keep pre-fight weighting separate.
 
-- **Deck access.** [ARCH-08](schema13-strategy.md) separates the direct deck score from the complete policy. Consider a state-dependent query only if repeatable errors survive the presentation controls and a matched-capacity comparison supports the change.
+- **Deck access.** [ARCH-08](schema13-strategy.md) separates the direct deck score from the complete policy. [Some apparent synergy effects changed with card indices](schema13-strategy-history.md). Consider a state-dependent query only if repeatable errors survive the presentation controls and a matched-capacity comparison supports the change.
 
 - **Policy lag with smaller value changes.** The [last pair](schema13-critic-timeline.md) still disagreed on 9 of 118 non-forced combat probes. In the [two-epoch test](schema13-critic-update.md), compare against both the actor that supplied the data and the learner before fitting. [Sampling precision](schema13-critic-update.md#sampling-results) supports trialing a signed value gap on the first shuffled minibatch of each update. Group rarer macro choices over multiple updates.
 

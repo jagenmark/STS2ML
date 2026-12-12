@@ -14,7 +14,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 ## Research by question
 - **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md), [actor validation on all 12 blocks](schema13-aux-coverage.md#actor-validation-at-v21292).
 
-- **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md).
+- **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md) and [raw and EMA results through v21618](schema13-strategy-history.md).
 
 - **How noisy is the evaluation?** [EMA horizons and behavior panels](evaluation.md#ema-01--separate-evaluation-noise-from-model-drift).
 
@@ -24,7 +24,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 - **What broke during play?** [Decision rules](schema13-decisions-v17920.md), [campfire loop and menu audits](schema13-campfire.md#recorded-smith-menus), [combat stall](schema13-combat-stall.md).
 - **What does a training decision buy?** [Silent training audit](silent-training-v17941.md), [experiment procedures](schema13-experiments.md).
 - **Is the player getting stronger?** [Fresh wins and matched games](schema13-win-trend.md), [swapping players at each Act 3 boss](schema13-boss-crossover.md), [entry resources](schema13-boss-crossover.md#additional-diagnostic-comparisons), [identical campfires and card offers](schema13-boss-crossover.md#identical-campfires-and-card-offers), [raw and EMA checkpoint comparison](schema13-checkpoint-comparison.md), [training diagnostics through the pause](schema13-critic-timeline.md).
-- **How stable is the learner?** [Alternating value and policy estimates](schema13-critic-stability.md), [bootstrap tests and PPO signal](schema13-critic-stability.md#effects-on-policy-training), [partial refresh on held-out games](schema13-critic-refresh.md#held-out-result), [one matched Adam step](schema13-critic-step.md), [two-epoch controls](schema13-critic-update.md), [first-minibatch precision on four captures](schema13-critic-update.md#sampling-results).
+- **How stable is the learner?** [Alternating value and policy estimates](schema13-critic-stability.md), [bootstrap tests and PPO signal](schema13-critic-stability.md#effects-on-policy-training), [partial refresh on held-out games](schema13-critic-refresh.md#held-out-result), [one matched Adam step](schema13-critic-step.md), [two-epoch controls](schema13-critic-update.md), [first-minibatch precision on four captures](schema13-critic-update.md#sampling-results), [PPO clipping and the pull toward earlier policies](schema13-ppo-reference.md).
 - **How does search work?** [PIMC design](pimc_v2_design.md), [held-out comparison](pimc-heldout-v8727.md), [search yield](../experiments/silent_online/public_ppo/pimc_search_yield.md).
 - **Can search teach the model?** [Offline training](pimc_expert_iteration.md), [asynchronous prototype](pimc-feedback-v17920.md), [delivery and PPO](pimc-feedback-scale.md), [candidate selection](pimc-candidates.md), [confirmation](pimc-confirmation.md), [transfer](pimc-transfer.md).
 

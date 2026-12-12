@@ -4,7 +4,9 @@ The [offline probe](../experiments/silent_online/public_ppo/strategy_probe.py) c
 
 ## Measured on 12 December 2026
 
-The [encoding report](evidence/strategy-encoding-v1.json) covers four archived decisions and ten synthetic variants. All three four-cell cases produced four distinct inputs each. The two maps in the collision control produced identical inputs even though the relative cost of reaching a first elite changed. The menu, its bindings, candidate documents and base offsets stayed fixed within each case. The [tests](../experiments/silent_online/public_ppo/test_strategy_probe.py) exercise scoring and checkpoint comparisons with a small untrained network in memory. No trained policy was scored for this report.
+The [encoding report](evidence/strategy-encoding-v1.json) covers four archived decisions and ten synthetic variants. All three four-cell cases produced four distinct inputs each. The two maps in the collision control produced identical inputs even though the relative cost of reaching a first elite changed. The menu, its bindings, candidate documents and base offsets stayed fixed within each case. The [tests](../experiments/silent_online/public_ppo/test_strategy_probe.py) exercise scoring and checkpoint comparisons with a small untrained network in memory.
+
+The [historical comparison](schema13-strategy-history.md) scores this panel and 113 other unchanged menus with raw and EMA weights from eight checkpoints. It includes a [compact report](evidence/strategy-history-v21618.json) for later regression checks.
 
 ## Cases and limitations
 

@@ -20,13 +20,13 @@ Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) ·
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — Raw means reversed 63 times in 65 publications. Combat target projections were 0.973, 0.968, 1.037 and 0.983. A first-minibatch sample estimated the combat value gap with 95th absolute errors of 0.013–0.020 versus gaps of 0.262–0.417 in magnitude. The v21503 sample had 14.21% of non-forced combat actions muted by PPO before fitting.
+**Observed** — Raw means reversed 63 times in 65 publications. Combat target projections were 0.973, 0.968, 1.037 and 0.983. A first-minibatch sample estimated the combat value gap with 95th absolute errors of 0.013–0.020 versus gaps of 0.262–0.417 in magnitude. The v21503 sample had 14.21% of non-forced combat actions muted by PPO before fitting. On all four frozen batches, the clipped policy objective favored moving toward the older actor in both domains. Clipping reversed the initial slope in four of eight cases.
 
 **Expected** — A value-only change could reduce oscillation. Effect on play and runtime remains unknown.
 
-**Next** — Compare two private 48-step updates at fixed advantages. Measure the policy gap at entry, while optimizing and after the last step. Verify logging overhead and numerical parity separately before any live change.
+**Next** — Finish the paired value-label measurements and isolate the clipping reference at fixed behavior, advantages, labels and optimizer. Require both combat panels and safety checks before considering a longer test.
 
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-ppo-reference](../../docs/schema13-ppo-reference.md) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
 
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
@@ -64,13 +64,13 @@ Reviewed 2026-12-12 · [shared-panels-v21618](../../docs/shared-panels-v21618.md
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
 
-**Observed** — Three four-cell cases each had four distinct encodings. A future-room swap changed the minimum number of fights before an elite while all model inputs stayed identical. Scoring controls used synthetic weights only.
+**Observed** — All 16 policies reproduced the route collision. On 49 unchanged Act 1–2 offers, mean skip probability rose 9.47 points raw and 4.74 EMA from v19903 to v21618. The two REG-01 pairs moved in opposite directions.
 
-**Expected** — Checkpoint comparisons may identify changes worth testing in matched continuations.
+**Expected** — Specific card and deck combinations may matter more for outcomes than the average skip rate.
 
-**Next** — Compare named earlier and paused checkpoints separately for raw and EMA. Check index and prior sensitivity before judging changes on independent decisions.
+**Next** — Test close Act 1–2 offers and stable controls on independent menus. Pair continuations and check Act 2 survival and wins.
 
-Reviewed 2026-12-12 · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
+Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ## Planned trials
 

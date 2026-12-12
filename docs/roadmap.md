@@ -12,6 +12,8 @@
 
 **Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. The [later pairs](schema13-critic-timeline.md) show that the size of the policy gap matters separately. Follow the [held-out comparison](schema13-critic-refresh.md#held-out-result) and [one-step result](schema13-critic-step.md) with a [full offline update](schema13-critic-update.md) in each direction. Preserve behavior probabilities and advantages. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention. The [sampled value differences](schema13-critic-update.md#sampling-results) were large compared with sampling error. Validate the cost and numerical parity of a separate logging trial.
 
+**Isolate PPO clipping.** [The frozen probability mixtures](schema13-ppo-reference.md) show that clipping can favor a return to the older policy. Compare the original with a fixed learner reference and the original actor correction on identical samples. Use the same learning rate and value labels throughout.
+
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
 **In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
@@ -24,7 +26,7 @@
 
 **Next diagnostic window.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
 
-Use the [ARCH-08 offline panel](schema13-strategy.md) to check candidate explanations for earlier decisions and resource use. Review preference changes against independent outcomes before proposing architecture changes.
+On the [ARCH-08 panel](schema13-strategy-history.md) mean early skip probability rose from v19903 to v21618, but moved in opposite directions across the two REG-01 pairs. Test close Act 1–2 offers on independent menus with matched continuations and stable-choice controls. Check survival and wins before proposing policy changes.
 
 ## When to close a performance track
 

@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [The clipped PPO objective](schema13-ppo-reference.md) increased toward the earlier actor on eight of eight frozen comparisons. Specified a paired CPU test of a separate clipping reference with the original sampling correction.
+
+2026-12-12 - [ARCH-08 compared eight checkpoints](schema13-strategy-history.md) on 113 unchanged menus and 14 fixed cases. Mean Act 1–2 skip probability increased from v19903 to v21618 in raw and EMA. The two REG-01 pairs moved in opposite directions. Test close card offers independently before drawing conclusions about wins.
+
 2026-12-12 - [AUX-01 matched all 12 v21292 actor blocks](schema13-aux-coverage.md#actor-validation-at-v21292). The actor emitted 17,189 direct and 487 delayed win labels for 24,576 decisions. The full gradient trace remains separate from REG-02.
 
 2026-12-12 - Verified [first-minibatch estimates](schema13-critic-update.md#sampling-results) against four complete private batches. The value shifts exceeded the sampling errors. Macro policy estimates need aggregation over multiple updates.

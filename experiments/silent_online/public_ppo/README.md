@@ -56,12 +56,15 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 - [critic_step.py](critic_step.py) holds PPO inputs fixed while changing critic labels for one CPU optimizer step. It only writes measurements.
 - [critic_update.py](critic_update.py) replays two epochs on private fresh batches with verified training permutations. Its optional mask report records actor counts independently.
 - [policy_lag.py](policy_lag.py) checks sampling error in the first minibatch and counts how often PPO clips the selected action's gradient during private updates.
+- [policy_retrace.py](policy_retrace.py) measures shared changes in action probabilities and the clipped objective along a mixture of two frozen policies.
+- [critic_reference.py](critic_reference.py) checks a separate clipping reference against the complete private two-epoch control. Neither file runs in production.
 - [critic_timeline.py](critic_timeline.py) checks historical training diagnostics, policy differences between retained checkpoint pairs and the sensitivity of the win comparison to its endpoint.
 - [aux_coverage.py](aux_coverage.py) reconstructs long-term label masks from pinned fresh captures and pre-fight weights from recorded counts. [aux_gradients.py](aux_gradients.py) observes every minibatch of a separate, disposable CPU update. See [AUX-01](../../../docs/schema13-aux-coverage.md) for the frozen input contract.
 - [pimc_v2.py](pimc_v2.py) evaluates combat search over sampled hidden worlds. [pimc_process_lanes.py](pimc_process_lanes.py) and [pimc_paired_budget.py](pimc_paired_budget.py) handle process lanes and paired budgets. See the [search design](../../../docs/pimc_v2_design.md).
 - [expert_service.py](expert_service.py), [expert_stream.py](expert_stream.py) and [expert_update.py](expert_update.py) support experiments that feed search decisions back into learning. Check the [experiment register](../../../docs/experiments/README.md) for decisions and evidence before repeating a study.
 
 - [strategy_cases.py](strategy_cases.py) builds the public ARCH-08 cases from pinned archive slices. [strategy_probe.py](strategy_probe.py) compares raw and EMA preferences, index sensitivity and value shifts [offline](../../../docs/schema13-strategy.md).
+- [strategy_history.py](strategy_history.py) verifies historical weight identities and scores the ARCH-08 panel and unmodified pre-boss menus for the [eight-checkpoint comparison](../../../docs/schema13-strategy-history.md).
 
 ## Why the older files remain
 
