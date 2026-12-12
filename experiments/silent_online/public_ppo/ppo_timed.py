@@ -434,14 +434,14 @@ def read_rollout_shard(path, *, compact=False, map_boards=False, shared=None):
                     "pf_x", "pf_xo", "pf_a", "pf_ao", "pf_id", "pf_dead", "pf_hp")
         fields = (*keys, *AUX_FIELDS, *(key for key in optional if key in shard))
         if SCHEMA == 13 and "sx" in shard:
-            from rollout_shard import document_views
+            from rollout_shard import read_documents
             from sparse_wire import SparseBoard
 
-            data = {key: shard[key] for key in fields if key != "x"}
-            data["compact_x"] = [SparseBoard(bytes(doc)) for doc in document_views(shard["sx"], data["xo"])]
-            # Immutable action bytes can also back the native gather directly.
-            # Drop the full NPZ member before prefetch returns.
-            data["documents_a"] = [bytes(doc) for doc in document_views(data.pop("a"), data["ao"])]
+            data = {key: shard[key] for key in fields if key not in ("x", "a")}
+            # Both sets of documents own their immutable bytes after the
+            # mapping closes, including action records used by native gather.
+            data["compact_x"] = [SparseBoard(doc) for doc in read_documents(source, shard, "sx", data["xo"])]
+            data["documents_a"] = read_documents(source, shard, "a", data["ao"])
         elif map_boards and SCHEMA == 13:
             from rollout_shard import read_boards
 

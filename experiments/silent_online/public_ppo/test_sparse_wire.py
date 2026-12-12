@@ -65,12 +65,73 @@ def test_overlap_ownership_and_crc(tmp_path):
                     assert wire.SparseBoard(archive["sx"].tobytes()).unpack() == board(generation - 1)
             previous = receipt["shared"]
         mapping = owner.pending[-1]
-        mapping[mapping.find(b"test-action")] ^= 1
+        index = mapping.find(b"test-action")
+        assert index > 0
+        mapping[index] ^= 1
         with shards.shard_source(path, previous) as fp, np.load(fp) as archive, pytest.raises(BadZipFile):
             archive["a"]
     finally:
         owner.close()
     assert mapping.closed
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Named shared memory uses Windows map handles")
+def test_direct_sparse_read_owns_bytes_and_checks_full_member(tmp_path):
+    path = tmp_path / "actor.npz"
+    owner = shards.ShardPublisher()
+    actions = [b"", b"large:" + b"\x80" * (320 * 1024), b"", b"tail"]
+    arrays = dict(text=np.array(["Å", "漢"]), indices=np.arange(24, dtype=">i4").reshape(4, 6),
+                  non_contiguous=np.arange(40)[1::2], empty=np.empty((2, 0), np.float32), version=11)
+    try:
+        record = owner.save(path, [(board(0), actions[:2]), (board(1), actions[2:])], **arrays)
+        assert record["shared"] and not path.exists()
+        with shards.shard_source(path, record["shared"]) as fp, np.load(fp) as archive:
+            assert len(fp) == record["size"]
+            for name, value in arrays.items():
+                actual = archive[name]
+                assert actual.dtype == np.asarray(value).dtype
+                assert actual.shape == np.asarray(value).shape
+                assert actual.tobytes() == np.asarray(value).tobytes()
+            docs = shards.read_documents(fp, archive, "a", archive["ao"])
+            boards = shards.read_documents(fp, archive, "sx", archive["xo"])
+            with pytest.raises(ValueError, match="offsets"):
+                shards.read_documents(fp, archive, "a", np.array([0, 3, 1, sum(map(len, actions))]))
+        mapping = owner.pending[-1]
+        index = mapping.find(b"large:")
+        assert index > 0
+        mapping[index + 160 * 1024] ^= 1
+        with shards.shard_source(path, record["shared"]) as fp, np.load(fp) as archive:
+            with pytest.raises(BadZipFile):
+                shards.read_documents(fp, archive, "a", archive["ao"])
+    finally:
+        owner.close()
+    assert docs == actions and all(type(doc) is bytes for doc in docs + boards)
+    assert [wire.SparseBoard(doc).unpack() for doc in boards] == [board(0), board(1)]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Named shared memory uses Windows map handles")
+def test_shared_overflow_closes_incomplete_mapping_and_rewrites_on_disk(tmp_path, monkeypatch):
+    allocated = []
+    original = shards.ShardMap
+
+    def small_mapping(*args, **kwargs):
+        mapped = original(-1, 200, **kwargs)
+        allocated.append(mapped)
+        return mapped
+
+    monkeypatch.setattr(shards, "ShardMap", small_mapping)
+    owner = shards.ShardPublisher()
+    path = tmp_path / "actor.npz"
+    try:
+        info = owner.save(path, [(board(1), [b"abc", b"d"])], version=5)
+        assert not owner.pending and info["shared"] is None
+        assert allocated and all(mapped.closed for mapped in allocated)
+        assert info["size"] == path.stat().st_size
+        with shards.shard_source(path, None) as fp, np.load(fp) as archive:
+            assert shards.read_documents(fp, archive, "a", archive["ao"]) == [b"abc", b"d"]
+            assert wire.SparseBoard(shards.read_documents(fp, archive, "sx", archive["xo"])[0]).unpack() == board(1)
+    finally:
+        owner.close()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Named shared memory uses Windows map handles")
