@@ -20,6 +20,18 @@ and an early exit. A later SMITH uses the current deck, including any removals
 by Cook. Cook keeps its own two-card prompt and cancel behavior. Other selection
 prompts, including event upgrades, are unchanged.
 
+## Two-step alternative
+
+`PUBLIC_COMMIT_SMITH=1` preserves the first menu and removes cancel only
+after a genuine rest-site SMITH choice with a valid one-card prompt. It
+cannot be combined with the expanded menu. A resumed Schema 13 run also
+requires `PUBLIC_COMMIT_SMITH_FROM` set to the exact saved generation on
+the first transition. This only permits adding the menu flag to a matching
+protocol. The normal runtime compatibility checks still apply. Keep
+`PUBLIC_COMMIT_SMITH=1` in training and evaluation after that transition.
+Clear the one-time origin flag. Do not mix in a runtime change.
+No live transition was made by the [v17664 study](../../../docs/schema13-followup-v17664.md).
+
 ## Frozen-policy diagnostic
 
 Using the v0.114 fast host, seeded act list, Schema 13 native FP32 and EMA,

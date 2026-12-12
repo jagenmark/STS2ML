@@ -21,6 +21,12 @@ for action, row in zip(actions, board.choices, strict=True):
   Vid direkt seger (`combat_ended`) används omedelbar HP utan turavslut.
   Gift kan ge `won_during_turn` efter att t.ex. Burn redan orsakat skada.
 - Båda förlusterna räknas från ursprunglig HP. Nettoläkning ger negativ förlust.
+- En attack tar bort bonusen från aktiv Ripple Basin. Backflip räknar
+  möjliga drag för Cloak Clasp från synliga högstorlekar med handtak på tio.
+  Fairy in a Bottle ger 30 procent av max-HP avrundat nedåt vid sista
+  förväntade dödliga träffen. Vid oklar fortsättning blir värdet okänt.
+  Se [motorkontrollen](../../../docs/schema13-followup-v17664.md) för
+  begränsningar vid återställning.
   `hp_saved` är slut-HP minus referensens slut-HP och kan vara negativt.
 - `None` innebär att värdet saknas. Kontrollera med `is not None` så att noll behålls.
   `selection`, `random_target`, `end_unavailable`, `unsupported` och `missing_*` förklarar luckorna.

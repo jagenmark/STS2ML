@@ -1,0 +1,2638 @@
+{
+  "config": {
+    "version": 17664,
+    "seeds": 64,
+    "first": 50000,
+    "train_seed": 121214,
+    "generations": 16,
+    "horizon": 128,
+    "minibatch": 128,
+    "lr": 5e-05,
+    "arms": {
+      "control": [],
+      "map": [
+        "map_context"
+      ],
+      "routes": [
+        "map_context",
+        "route_options"
+      ],
+      "hand": [
+        "hand_damage"
+      ],
+      "turn": [
+        "end_turn_projection"
+      ],
+      "cards": [
+        "unordered_rewards"
+      ],
+      "position": [
+        "no_position_prior"
+      ],
+      "kind": [
+        "no_type_prior"
+      ],
+      "potions_control": [],
+      "potions": [
+        "potion_choices"
+      ],
+      "camp": [
+        "direct_smith"
+      ],
+      "deck": [
+        "extended_deck"
+      ]
+    },
+    "evaluation": "raw_sample",
+    "files": {
+      "initial.npz": "f18868ea336644ae6123922656540edc264fc8f6738a1f6d7d66eea5816e8a34",
+      "adam.pt": "36a594cf2dd9b6a0d98573aae5a523ea6508a666d9ee32ae8bcd6c523f766367"
+    },
+    "dll": "b6510c8f456b51084d82b79f2fa478a807463be84d292e5433dcd29d7382ebad",
+    "hosts": [
+      "af69eafd4c327d60c693c77eba5598d01644e64cec3fece80f476a43ddfbd383",
+      "5f0550ae0e5d89166833ff7264f9e22d28e0d08093fdd3d05a949e20110dce16"
+    ],
+    "panel_arms": [
+      "control",
+      "kind",
+      "routes"
+    ]
+  },
+  "arms": {
+    "control": {
+      "wins": 8,
+      "a1": 40,
+      "a2": 27,
+      "floors": 31.03125,
+      "caps": 0,
+      "training_seconds": 213.01292839995585,
+      "panel_seconds": 178.53995400015265,
+      "decisions": 30393,
+      "control": "control",
+      "paired": {
+        "gained": 0,
+        "lost": 0,
+        "exact_two_sided_p": 1.0,
+        "floor_delta": 0.0,
+        "win_delta": 0.0,
+        "bootstrap95": [
+          0.0,
+          0.0
+        ]
+      },
+      "prefight_rows": 193,
+      "logp_error": 2.8056532437648052e-05,
+      "outcomes": {
+        "TIME1129_EVAL_0050002": [
+          false,
+          9,
+          112
+        ],
+        "TIME1129_EVAL_0050003": [
+          false,
+          7,
+          164
+        ],
+        "TIME1129_EVAL_0050006": [
+          false,
+          9,
+          118
+        ],
+        "TIME1129_EVAL_0050001": [
+          false,
+          27,
+          409
+        ],
+        "TIME1129_EVAL_0050010": [
+          false,
+          37,
+          428
+        ],
+        "TIME1129_EVAL_0050005": [
+          false,
+          48,
+          630
+        ],
+        "TIME1129_EVAL_0050014": [
+          false,
+          17,
+          406
+        ],
+        "TIME1129_EVAL_0050000": [
+          false,
+          49,
+          1070
+        ],
+        "TIME1129_EVAL_0050007": [
+          false,
+          48,
+          925
+        ],
+        "TIME1129_EVAL_0050009": [
+          false,
+          9,
+          148
+        ],
+        "TIME1129_EVAL_0050011": [
+          false,
+          12,
+          143
+        ],
+        "TIME1129_EVAL_0050013": [
+          false,
+          17,
+          296
+        ],
+        "TIME1129_EVAL_0050018": [
+          false,
+          33,
+          426
+        ],
+        "TIME1129_EVAL_0050004": [
+          false,
+          46,
+          703
+        ],
+        "TIME1129_EVAL_0050015": [
+          true,
+          49,
+          775
+        ],
+        "TIME1129_EVAL_0050017": [
+          false,
+          37,
+          568
+        ],
+        "TIME1129_EVAL_0050008": [
+          false,
+          33,
+          330
+        ],
+        "TIME1129_EVAL_0050022": [
+          true,
+          49,
+          845
+        ],
+        "TIME1129_EVAL_0050019": [
+          false,
+          33,
+          533
+        ],
+        "TIME1129_EVAL_0050026": [
+          false,
+          17,
+          219
+        ],
+        "TIME1129_EVAL_0050021": [
+          true,
+          49,
+          639
+        ],
+        "TIME1129_EVAL_0050030": [
+          false,
+          14,
+          195
+        ],
+        "TIME1129_EVAL_0050012": [
+          false,
+          48,
+          657
+        ],
+        "TIME1129_EVAL_0050023": [
+          false,
+          30,
+          379
+        ],
+        "TIME1129_EVAL_0050016": [
+          false,
+          17,
+          244
+        ],
+        "TIME1129_EVAL_0050025": [
+          true,
+          49,
+          751
+        ],
+        "TIME1129_EVAL_0050034": [
+          false,
+          46,
+          705
+        ],
+        "TIME1129_EVAL_0050027": [
+          false,
+          48,
+          569
+        ],
+        "TIME1129_EVAL_0050020": [
+          false,
+          49,
+          604
+        ],
+        "TIME1129_EVAL_0050024": [
+          false,
+          13,
+          236
+        ],
+        "TIME1129_EVAL_0050029": [
+          false,
+          49,
+          632
+        ],
+        "TIME1129_EVAL_0050028": [
+          false,
+          17,
+          256
+        ],
+        "TIME1129_EVAL_0050031": [
+          false,
+          33,
+          615
+        ],
+        "TIME1129_EVAL_0050038": [
+          false,
+          49,
+          821
+        ],
+        "TIME1129_EVAL_0050033": [
+          false,
+          17,
+          338
+        ],
+        "TIME1129_EVAL_0050037": [
+          false,
+          9,
+          110
+        ],
+        "TIME1129_EVAL_0050042": [
+          false,
+          29,
+          431
+        ],
+        "TIME1129_EVAL_0050032": [
+          false,
+          46,
+          640
+        ],
+        "TIME1129_EVAL_0050035": [
+          true,
+          49,
+          729
+        ],
+        "TIME1129_EVAL_0050046": [
+          false,
+          8,
+          164
+        ],
+        "TIME1129_EVAL_0050036": [
+          false,
+          17,
+          278
+        ],
+        "TIME1129_EVAL_0050050": [
+          false,
+          17,
+          328
+        ],
+        "TIME1129_EVAL_0050040": [
+          false,
+          17,
+          248
+        ],
+        "TIME1129_EVAL_0050041": [
+          true,
+          49,
+          789
+        ],
+        "TIME1129_EVAL_0050039": [
+          false,
+          33,
+          493
+        ],
+        "TIME1129_EVAL_0050054": [
+          false,
+          48,
+          649
+        ],
+        "TIME1129_EVAL_0050044": [
+          true,
+          49,
+          692
+        ],
+        "TIME1129_EVAL_0050045": [
+          false,
+          48,
+          698
+        ],
+        "TIME1129_EVAL_0050043": [
+          false,
+          46,
+          687
+        ],
+        "TIME1129_EVAL_0050047": [
+          false,
+          9,
+          135
+        ],
+        "TIME1129_EVAL_0050058": [
+          false,
+          17,
+          306
+        ],
+        "TIME1129_EVAL_0050049": [
+          false,
+          13,
+          244
+        ],
+        "TIME1129_EVAL_0050053": [
+          false,
+          17,
+          265
+        ],
+        "TIME1129_EVAL_0050057": [
+          false,
+          7,
+          93
+        ],
+        "TIME1129_EVAL_0050051": [
+          false,
+          29,
+          481
+        ],
+        "TIME1129_EVAL_0050048": [
+          false,
+          48,
+          699
+        ],
+        "TIME1129_EVAL_0050062": [
+          false,
+          33,
+          541
+        ],
+        "TIME1129_EVAL_0050055": [
+          false,
+          28,
+          354
+        ],
+        "TIME1129_EVAL_0050061": [
+          false,
+          38,
+          558
+        ],
+        "TIME1129_EVAL_0050059": [
+          false,
+          27,
+          500
+        ],
+        "TIME1129_EVAL_0050052": [
+          true,
+          49,
+          839
+        ],
+        "TIME1129_EVAL_0050056": [
+          false,
+          17,
+          252
+        ],
+        "TIME1129_EVAL_0050060": [
+          false,
+          27,
+          438
+        ],
+        "TIME1129_EVAL_0050063": [
+          false,
+          48,
+          863
+        ]
+      },
+      "checkpoint": "82e0c1fdbe6a7599bd2a966ccbb9f05417bbc5bba93fb6b8a8c9650e98fcaf2a"
+    },
+    "routes": {
+      "wins": 2,
+      "a1": 45,
+      "a2": 26,
+      "floors": 31.671875,
+      "caps": 0,
+      "training_seconds": 230.6074695000425,
+      "panel_seconds": 202.25759449996985,
+      "decisions": 28387,
+      "control": "control",
+      "paired": {
+        "gained": 1,
+        "lost": 7,
+        "exact_two_sided_p": 0.0703125,
+        "floor_delta": 0.640625,
+        "win_delta": -0.09375,
+        "bootstrap95": [
+          -0.1875,
+          -0.015625
+        ]
+      },
+      "prefight_rows": 200,
+      "logp_error": 3.260545104932788e-05,
+      "outcomes": {
+        "TIME1129_EVAL_0050003": [
+          false,
+          7,
+          128
+        ],
+        "TIME1129_EVAL_0050002": [
+          false,
+          27,
+          322
+        ],
+        "TIME1129_EVAL_0050001": [
+          false,
+          28,
+          371
+        ],
+        "TIME1129_EVAL_0050006": [
+          false,
+          9,
+          116
+        ],
+        "TIME1129_EVAL_0050007": [
+          false,
+          30,
+          413
+        ],
+        "TIME1129_EVAL_0050010": [
+          false,
+          11,
+          184
+        ],
+        "TIME1129_EVAL_0050000": [
+          false,
+          48,
+          861
+        ],
+        "TIME1129_EVAL_0050011": [
+          false,
+          30,
+          430
+        ],
+        "TIME1129_EVAL_0050014": [
+          false,
+          17,
+          374
+        ],
+        "TIME1129_EVAL_0050005": [
+          false,
+          49,
+          650
+        ],
+        "TIME1129_EVAL_0050009": [
+          false,
+          17,
+          262
+        ],
+        "TIME1129_EVAL_0050004": [
+          false,
+          33,
+          457
+        ],
+        "TIME1129_EVAL_0050018": [
+          false,
+          45,
+          530
+        ],
+        "TIME1129_EVAL_0050022": [
+          false,
+          11,
+          109
+        ],
+        "TIME1129_EVAL_0050015": [
+          false,
+          49,
+          672
+        ],
+        "TIME1129_EVAL_0050008": [
+          false,
+          49,
+          528
+        ],
+        "TIME1129_EVAL_0050019": [
+          false,
+          17,
+          278
+        ],
+        "TIME1129_EVAL_0050013": [
+          true,
+          49,
+          688
+        ],
+        "TIME1129_EVAL_0050026": [
+          false,
+          48,
+          492
+        ],
+        "TIME1129_EVAL_0050023": [
+          false,
+          29,
+          369
+        ],
+        "TIME1129_EVAL_0050012": [
+          false,
+          43,
+          457
+        ],
+        "TIME1129_EVAL_0050030": [
+          false,
+          17,
+          240
+        ],
+        "TIME1129_EVAL_0050027": [
+          false,
+          30,
+          357
+        ],
+        "TIME1129_EVAL_0050017": [
+          false,
+          46,
+          762
+        ],
+        "TIME1129_EVAL_0050034": [
+          false,
+          48,
+          613
+        ],
+        "TIME1129_EVAL_0050016": [
+          false,
+          43,
+          697
+        ],
+        "TIME1129_EVAL_0050031": [
+          false,
+          28,
+          376
+        ],
+        "TIME1129_EVAL_0050021": [
+          false,
+          48,
+          557
+        ],
+        "TIME1129_EVAL_0050020": [
+          false,
+          30,
+          324
+        ],
+        "TIME1129_EVAL_0050024": [
+          false,
+          13,
+          222
+        ],
+        "TIME1129_EVAL_0050035": [
+          false,
+          33,
+          539
+        ],
+        "TIME1129_EVAL_0050038": [
+          false,
+          49,
+          762
+        ],
+        "TIME1129_EVAL_0050025": [
+          true,
+          49,
+          622
+        ],
+        "TIME1129_EVAL_0050028": [
+          false,
+          33,
+          394
+        ],
+        "TIME1129_EVAL_0050039": [
+          false,
+          49,
+          631
+        ],
+        "TIME1129_EVAL_0050042": [
+          false,
+          33,
+          520
+        ],
+        "TIME1129_EVAL_0050029": [
+          false,
+          31,
+          461
+        ],
+        "TIME1129_EVAL_0050046": [
+          false,
+          8,
+          138
+        ],
+        "TIME1129_EVAL_0050033": [
+          false,
+          14,
+          164
+        ],
+        "TIME1129_EVAL_0050032": [
+          false,
+          46,
+          616
+        ],
+        "TIME1129_EVAL_0050036": [
+          false,
+          17,
+          234
+        ],
+        "TIME1129_EVAL_0050050": [
+          false,
+          25,
+          416
+        ],
+        "TIME1129_EVAL_0050043": [
+          false,
+          46,
+          690
+        ],
+        "TIME1129_EVAL_0050037": [
+          false,
+          28,
+          428
+        ],
+        "TIME1129_EVAL_0050040": [
+          false,
+          17,
+          254
+        ],
+        "TIME1129_EVAL_0050047": [
+          false,
+          13,
+          221
+        ],
+        "TIME1129_EVAL_0050054": [
+          false,
+          48,
+          660
+        ],
+        "TIME1129_EVAL_0050041": [
+          false,
+          40,
+          513
+        ],
+        "TIME1129_EVAL_0050044": [
+          false,
+          49,
+          688
+        ],
+        "TIME1129_EVAL_0050051": [
+          false,
+          49,
+          838
+        ],
+        "TIME1129_EVAL_0050048": [
+          false,
+          25,
+          359
+        ],
+        "TIME1129_EVAL_0050045": [
+          false,
+          49,
+          629
+        ],
+        "TIME1129_EVAL_0050055": [
+          false,
+          30,
+          315
+        ],
+        "TIME1129_EVAL_0050049": [
+          false,
+          13,
+          236
+        ],
+        "TIME1129_EVAL_0050058": [
+          false,
+          49,
+          930
+        ],
+        "TIME1129_EVAL_0050062": [
+          false,
+          11,
+          155
+        ],
+        "TIME1129_EVAL_0050052": [
+          false,
+          43,
+          538
+        ],
+        "TIME1129_EVAL_0050056": [
+          false,
+          7,
+          123
+        ],
+        "TIME1129_EVAL_0050060": [
+          false,
+          12,
+          166
+        ],
+        "TIME1129_EVAL_0050059": [
+          false,
+          49,
+          693
+        ],
+        "TIME1129_EVAL_0050053": [
+          false,
+          48,
+          734
+        ],
+        "TIME1129_EVAL_0050057": [
+          false,
+          7,
+          87
+        ],
+        "TIME1129_EVAL_0050063": [
+          false,
+          25,
+          378
+        ],
+        "TIME1129_EVAL_0050061": [
+          false,
+          33,
+          416
+        ]
+      },
+      "checkpoint": "bbd4c80bcccbf07ec04f82e8aba144e38299a436f46a398307de66dc92ed15b4"
+    },
+    "kind": {
+      "wins": 6,
+      "a1": 41,
+      "a2": 23,
+      "floors": 29.671875,
+      "caps": 0,
+      "training_seconds": 131.7920802005101,
+      "panel_seconds": 76.9356601999607,
+      "decisions": 25888,
+      "control": "control",
+      "paired": {
+        "gained": 4,
+        "lost": 6,
+        "exact_two_sided_p": 0.75390625,
+        "floor_delta": -1.359375,
+        "win_delta": -0.03125,
+        "bootstrap95": [
+          -0.125,
+          0.0625
+        ]
+      },
+      "prefight_rows": 212,
+      "logp_error": 2.5845014119063592e-05,
+      "outcomes": {
+        "TIME1129_EVAL_0050001": [
+          false,
+          17,
+          208
+        ],
+        "TIME1129_EVAL_0050002": [
+          false,
+          24,
+          259
+        ],
+        "TIME1129_EVAL_0050000": [
+          false,
+          17,
+          306
+        ],
+        "TIME1129_EVAL_0050005": [
+          false,
+          11,
+          103
+        ],
+        "TIME1129_EVAL_0050003": [
+          false,
+          22,
+          337
+        ],
+        "TIME1129_EVAL_0050006": [
+          false,
+          9,
+          109
+        ],
+        "TIME1129_EVAL_0050009": [
+          false,
+          14,
+          191
+        ],
+        "TIME1129_EVAL_0050007": [
+          false,
+          17,
+          249
+        ],
+        "TIME1129_EVAL_0050010": [
+          false,
+          33,
+          387
+        ],
+        "TIME1129_EVAL_0050013": [
+          false,
+          24,
+          291
+        ],
+        "TIME1129_EVAL_0050004": [
+          false,
+          48,
+          641
+        ],
+        "TIME1129_EVAL_0050014": [
+          false,
+          17,
+          320
+        ],
+        "TIME1129_EVAL_0050011": [
+          false,
+          33,
+          521
+        ],
+        "TIME1129_EVAL_0050008": [
+          false,
+          17,
+          191
+        ],
+        "TIME1129_EVAL_0050017": [
+          false,
+          28,
+          346
+        ],
+        "TIME1129_EVAL_0050018": [
+          false,
+          15,
+          164
+        ],
+        "TIME1129_EVAL_0050022": [
+          false,
+          24,
+          448
+        ],
+        "TIME1129_EVAL_0050021": [
+          false,
+          49,
+          558
+        ],
+        "TIME1129_EVAL_0050012": [
+          false,
+          49,
+          596
+        ],
+        "TIME1129_EVAL_0050015": [
+          true,
+          49,
+          666
+        ],
+        "TIME1129_EVAL_0050026": [
+          false,
+          17,
+          204
+        ],
+        "TIME1129_EVAL_0050019": [
+          false,
+          17,
+          281
+        ],
+        "TIME1129_EVAL_0050016": [
+          false,
+          42,
+          436
+        ],
+        "TIME1129_EVAL_0050025": [
+          true,
+          49,
+          626
+        ],
+        "TIME1129_EVAL_0050030": [
+          false,
+          33,
+          517
+        ],
+        "TIME1129_EVAL_0050023": [
+          false,
+          33,
+          396
+        ],
+        "TIME1129_EVAL_0050029": [
+          false,
+          15,
+          201
+        ],
+        "TIME1129_EVAL_0050027": [
+          false,
+          11,
+          134
+        ],
+        "TIME1129_EVAL_0050033": [
+          false,
+          17,
+          247
+        ],
+        "TIME1129_EVAL_0050020": [
+          true,
+          49,
+          628
+        ],
+        "TIME1129_EVAL_0050037": [
+          false,
+          9,
+          107
+        ],
+        "TIME1129_EVAL_0050024": [
+          false,
+          8,
+          137
+        ],
+        "TIME1129_EVAL_0050034": [
+          false,
+          45,
+          663
+        ],
+        "TIME1129_EVAL_0050031": [
+          false,
+          46,
+          784
+        ],
+        "TIME1129_EVAL_0050028": [
+          false,
+          39,
+          597
+        ],
+        "TIME1129_EVAL_0050041": [
+          false,
+          49,
+          686
+        ],
+        "TIME1129_EVAL_0050038": [
+          false,
+          49,
+          670
+        ],
+        "TIME1129_EVAL_0050045": [
+          false,
+          24,
+          301
+        ],
+        "TIME1129_EVAL_0050032": [
+          false,
+          46,
+          582
+        ],
+        "TIME1129_EVAL_0050035": [
+          false,
+          48,
+          767
+        ],
+        "TIME1129_EVAL_0050042": [
+          false,
+          33,
+          452
+        ],
+        "TIME1129_EVAL_0050046": [
+          false,
+          8,
+          152
+        ],
+        "TIME1129_EVAL_0050049": [
+          false,
+          33,
+          499
+        ],
+        "TIME1129_EVAL_0050036": [
+          false,
+          48,
+          468
+        ],
+        "TIME1129_EVAL_0050039": [
+          false,
+          49,
+          516
+        ],
+        "TIME1129_EVAL_0050050": [
+          false,
+          28,
+          399
+        ],
+        "TIME1129_EVAL_0050053": [
+          false,
+          30,
+          388
+        ],
+        "TIME1129_EVAL_0050057": [
+          false,
+          7,
+          88
+        ],
+        "TIME1129_EVAL_0050040": [
+          true,
+          49,
+          569
+        ],
+        "TIME1129_EVAL_0050061": [
+          false,
+          30,
+          339
+        ],
+        "TIME1129_EVAL_0050043": [
+          false,
+          42,
+          569
+        ],
+        "TIME1129_EVAL_0050044": [
+          false,
+          7,
+          114
+        ],
+        "TIME1129_EVAL_0050054": [
+          true,
+          49,
+          567
+        ],
+        "TIME1129_EVAL_0050047": [
+          false,
+          9,
+          134
+        ],
+        "TIME1129_EVAL_0050058": [
+          false,
+          9,
+          130
+        ],
+        "TIME1129_EVAL_0050048": [
+          false,
+          28,
+          330
+        ],
+        "TIME1129_EVAL_0050062": [
+          false,
+          25,
+          365
+        ],
+        "TIME1129_EVAL_0050051": [
+          false,
+          49,
+          702
+        ],
+        "TIME1129_EVAL_0050052": [
+          false,
+          49,
+          757
+        ],
+        "TIME1129_EVAL_0050055": [
+          false,
+          33,
+          382
+        ],
+        "TIME1129_EVAL_0050056": [
+          false,
+          7,
+          119
+        ],
+        "TIME1129_EVAL_0050060": [
+          false,
+          17,
+          249
+        ],
+        "TIME1129_EVAL_0050059": [
+          true,
+          49,
+          914
+        ],
+        "TIME1129_EVAL_0050063": [
+          false,
+          48,
+          831
+        ]
+      },
+      "checkpoint": "feef7efedc129dbecd5e387567d3ff6b937e9d87e68df3d57d5110480e951a0e"
+    }
+  },
+  "exploratory": {},
+  "shifts": {
+    "pre": {
+      "kind": {
+        "combat_play": {
+          "menus": 358,
+          "changed": 16,
+          "mean_tv": 0.05192754967129028,
+          "expanded": 0,
+          "mean_probability": {
+            "end_turn/": [
+              0.17331034209823973,
+              0.22291446870342738
+            ],
+            "use_potion/": [
+              0.0029035758234080425,
+              0.0041356764836669255
+            ]
+          }
+        }
+      },
+      "routes": {
+        "map_select": {
+          "menus": 135,
+          "changed": 12,
+          "mean_tv": 0.09362194618051088,
+          "expanded": 0,
+          "mean_probability": {}
+        }
+      }
+    },
+    "post": {
+      "kind": {
+        "combat_play": {
+          "menus": 358,
+          "changed": 63,
+          "mean_tv": 0.15131107944664193,
+          "expanded": 0,
+          "mean_probability": {
+            "end_turn/": [
+              0.1815383086539583,
+              0.2034333657890047
+            ],
+            "use_potion/": [
+              0.0030070000244555705,
+              0.0056689653732170395
+            ]
+          }
+        }
+      },
+      "routes": {
+        "map_select": {
+          "menus": 135,
+          "changed": 14,
+          "mean_tv": 0.10046815258066978,
+          "expanded": 0,
+          "mean_probability": {}
+        }
+      }
+    }
+  },
+  "counterfactual_maps": {
+    "control": {
+      "n": 71,
+      "distinct": 0,
+      "pre": {
+        "mean_tv": 0.0,
+        "max_tv": 0.0,
+        "flips": 0
+      },
+      "post": {
+        "mean_tv": 0.0,
+        "max_tv": 0.0,
+        "flips": 0
+      }
+    },
+    "routes": {
+      "n": 71,
+      "distinct": 71,
+      "pre": {
+        "mean_tv": 0.07232937759973726,
+        "max_tv": 0.6894623610319875,
+        "flips": 6
+      },
+      "post": {
+        "mean_tv": 0.07362981832643202,
+        "max_tv": 0.711878222478709,
+        "flips": 5
+      }
+    }
+  },
+  "fairy": {
+    "digest": "8d4db839e4dbe1a1a122804b4d2d6f9a6d0e74f87334b292dc0798f05b9869af",
+    "ema": {
+      "17304": {
+        "value": [
+          1.2353618144989014,
+          0.09531958401203156
+        ],
+        "macro": [
+          1.2555392980575562,
+          0.12622037529945374
+        ],
+        "checkpoint": "1bbed857bcb94e62358af71214369565d25b8f877f9a2235901b7ef422c52e4a"
+      },
+      "17535": {
+        "value": [
+          1.2165842056274414,
+          0.0571436770260334
+        ],
+        "macro": [
+          1.0918694734573364,
+          0.046360187232494354
+        ],
+        "checkpoint": "a8521f0113fd80aa5d6a804865e49084147c5e96512eacc286764a5f11a6b6b8"
+      },
+      "17664": {
+        "value": [
+          1.6346439123153687,
+          0.13267117738723755
+        ],
+        "macro": [
+          1.1554687023162842,
+          0.07929234206676483
+        ],
+        "checkpoint": "f18868ea336644ae6123922656540edc264fc8f6738a1f6d7d66eea5816e8a34"
+      },
+      "17719": {
+        "value": [
+          1.0988786220550537,
+          0.08144962042570114
+        ],
+        "macro": [
+          0.8402025699615479,
+          0.05776948109269142
+        ],
+        "checkpoint": "0b0a2191c1e9a67b5edb6afe60ae5e32ea199e0a914d7352d2cae378a5847298"
+      }
+    },
+    "restore_repeats": [
+      {
+        "mode": "fresh",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "reset",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "warm",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "fresh",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "warm",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "reset",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "fresh",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "warm",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "reset",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "game_over",
+            0,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      }
+    ],
+    "dashboard": {
+      "id": "POTION.FAIRY_IN_A_BOTTLE",
+      "name": "Fairy in a Bottle",
+      "payload_source": "belt",
+      "delta_v": 0.30713320811628364,
+      "base_n": 256,
+      "stderr": 0.011202808517777002,
+      "by_act": {
+        "1": {
+          "delta_v": 0.21586807055034857,
+          "base_n": 87,
+          "stderr": 0.010343455101274966
+        },
+        "2": {
+          "delta_v": 0.296751164294341,
+          "base_n": 85,
+          "stderr": 0.012244509730986192
+        },
+        "3": {
+          "delta_v": 0.41216345446272973,
+          "base_n": 84,
+          "stderr": 0.025857137802738232
+        }
+      }
+    },
+    "replication": [
+      {
+        "mode": "fresh",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "reset",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "warm",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "fresh",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "warm",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "reset",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "fresh",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "warm",
+        "attempts": [
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      },
+      {
+        "mode": "reset",
+        "attempts": [
+          [
+            "game_over",
+            0,
+            1
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ],
+          [
+            "combat_play",
+            21,
+            0
+          ]
+        ]
+      }
+    ],
+    "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+  },
+  "historical": {
+    "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad",
+    "cases": [
+      {
+        "version": 16265,
+        "seed": "TIME1129_EVAL_0000174",
+        "checkpoint": "996192104f8d726239f3cb7b89cbd8939df9c6239c3460cd957636f7813d4a35",
+        "steps": 675,
+        "victory": false,
+        "menus": 10,
+        "upgrades": [
+          {
+            "step": 77,
+            "choices": 15,
+            "hp": 57,
+            "cancel_probability": 2.5943245919107556e-05,
+            "would_cancel": false
+          },
+          {
+            "step": 128,
+            "choices": 14,
+            "hp": 55,
+            "cancel_probability": 0.004052763737130078,
+            "would_cancel": false
+          },
+          {
+            "step": 341,
+            "choices": 17,
+            "hp": 60,
+            "cancel_probability": 0.9877344961802201,
+            "would_cancel": true
+          },
+          {
+            "step": 411,
+            "choices": 18,
+            "hp": 68,
+            "cancel_probability": 0.9931140531408482,
+            "would_cancel": true
+          },
+          {
+            "step": 559,
+            "choices": 19,
+            "hp": 56,
+            "cancel_probability": 0.9346893604909005,
+            "would_cancel": true
+          }
+        ]
+      },
+      {
+        "version": 16916,
+        "seed": "TIME1129_EVAL_0000160",
+        "checkpoint": "c1ba430d8ee81ff77ad4c252ee2bec417f2d3895ee51ed3733b2751eb5b9f33f",
+        "steps": 714,
+        "victory": false,
+        "menus": 12,
+        "upgrades": [
+          {
+            "step": 35,
+            "choices": 15,
+            "hp": 70,
+            "cancel_probability": 2.3716525336637936e-06,
+            "would_cancel": false
+          },
+          {
+            "step": 116,
+            "choices": 15,
+            "hp": 53,
+            "cancel_probability": 0.0018036232847773814,
+            "would_cancel": false
+          },
+          {
+            "step": 207,
+            "choices": 15,
+            "hp": 34,
+            "cancel_probability": 0.060379285893575725,
+            "would_cancel": false
+          },
+          {
+            "step": 293,
+            "choices": 11,
+            "hp": 75,
+            "cancel_probability": 1.2831886840807001e-05,
+            "would_cancel": false
+          },
+          {
+            "step": 323,
+            "choices": 10,
+            "hp": 71,
+            "cancel_probability": 0.08532023818585865,
+            "would_cancel": false
+          },
+          {
+            "step": 329,
+            "choices": 9,
+            "hp": 75,
+            "cancel_probability": 0.12042067511426538,
+            "would_cancel": false
+          },
+          {
+            "step": 399,
+            "choices": 9,
+            "hp": 67,
+            "cancel_probability": 0.30083685499407314,
+            "would_cancel": false
+          },
+          {
+            "step": 557,
+            "choices": 9,
+            "hp": 78,
+            "cancel_probability": 0.033400834001959284,
+            "would_cancel": false
+          },
+          {
+            "step": 562,
+            "choices": 6,
+            "hp": 78,
+            "cancel_probability": 0.9264691822505303,
+            "would_cancel": true
+          },
+          {
+            "step": 603,
+            "choices": 5,
+            "hp": 78,
+            "cancel_probability": 0.9901452217375922,
+            "would_cancel": true
+          }
+        ]
+      }
+    ]
+  },
+  "camp": {
+    "checkpoint": "82e0c1fdbe6a7599bd2a966ccbb9f05417bbc5bba93fb6b8a8c9650e98fcaf2a",
+    "paired": {
+      "gained": 0,
+      "lost": 0,
+      "exact_two_sided_p": 1.0,
+      "floor_delta": 0.0,
+      "win_delta": 0.0,
+      "bootstrap95": [
+        0.0,
+        0.0
+      ]
+    },
+    "outcomes": {
+      "TIME1129_EVAL_0050002": [
+        false,
+        9,
+        112
+      ],
+      "TIME1129_EVAL_0050003": [
+        false,
+        7,
+        164
+      ],
+      "TIME1129_EVAL_0050006": [
+        false,
+        9,
+        118
+      ],
+      "TIME1129_EVAL_0050001": [
+        false,
+        27,
+        409
+      ],
+      "TIME1129_EVAL_0050010": [
+        false,
+        37,
+        428
+      ],
+      "TIME1129_EVAL_0050005": [
+        false,
+        48,
+        630
+      ],
+      "TIME1129_EVAL_0050014": [
+        false,
+        17,
+        406
+      ],
+      "TIME1129_EVAL_0050000": [
+        false,
+        49,
+        1070
+      ],
+      "TIME1129_EVAL_0050007": [
+        false,
+        48,
+        925
+      ],
+      "TIME1129_EVAL_0050009": [
+        false,
+        9,
+        148
+      ],
+      "TIME1129_EVAL_0050011": [
+        false,
+        12,
+        143
+      ],
+      "TIME1129_EVAL_0050013": [
+        false,
+        17,
+        296
+      ],
+      "TIME1129_EVAL_0050018": [
+        false,
+        33,
+        426
+      ],
+      "TIME1129_EVAL_0050004": [
+        false,
+        46,
+        703
+      ],
+      "TIME1129_EVAL_0050015": [
+        true,
+        49,
+        775
+      ],
+      "TIME1129_EVAL_0050017": [
+        false,
+        37,
+        568
+      ],
+      "TIME1129_EVAL_0050008": [
+        false,
+        33,
+        330
+      ],
+      "TIME1129_EVAL_0050022": [
+        true,
+        49,
+        845
+      ],
+      "TIME1129_EVAL_0050019": [
+        false,
+        33,
+        533
+      ],
+      "TIME1129_EVAL_0050026": [
+        false,
+        17,
+        219
+      ],
+      "TIME1129_EVAL_0050021": [
+        true,
+        49,
+        639
+      ],
+      "TIME1129_EVAL_0050030": [
+        false,
+        14,
+        195
+      ],
+      "TIME1129_EVAL_0050012": [
+        false,
+        48,
+        657
+      ],
+      "TIME1129_EVAL_0050023": [
+        false,
+        30,
+        379
+      ],
+      "TIME1129_EVAL_0050016": [
+        false,
+        17,
+        244
+      ],
+      "TIME1129_EVAL_0050025": [
+        true,
+        49,
+        751
+      ],
+      "TIME1129_EVAL_0050034": [
+        false,
+        46,
+        705
+      ],
+      "TIME1129_EVAL_0050027": [
+        false,
+        48,
+        569
+      ],
+      "TIME1129_EVAL_0050020": [
+        false,
+        49,
+        604
+      ],
+      "TIME1129_EVAL_0050024": [
+        false,
+        13,
+        236
+      ],
+      "TIME1129_EVAL_0050029": [
+        false,
+        49,
+        632
+      ],
+      "TIME1129_EVAL_0050028": [
+        false,
+        17,
+        256
+      ],
+      "TIME1129_EVAL_0050031": [
+        false,
+        33,
+        615
+      ],
+      "TIME1129_EVAL_0050038": [
+        false,
+        49,
+        821
+      ],
+      "TIME1129_EVAL_0050033": [
+        false,
+        17,
+        338
+      ],
+      "TIME1129_EVAL_0050037": [
+        false,
+        9,
+        110
+      ],
+      "TIME1129_EVAL_0050042": [
+        false,
+        29,
+        431
+      ],
+      "TIME1129_EVAL_0050032": [
+        false,
+        46,
+        616
+      ],
+      "TIME1129_EVAL_0050035": [
+        true,
+        49,
+        729
+      ],
+      "TIME1129_EVAL_0050046": [
+        false,
+        8,
+        164
+      ],
+      "TIME1129_EVAL_0050036": [
+        false,
+        17,
+        278
+      ],
+      "TIME1129_EVAL_0050050": [
+        false,
+        17,
+        328
+      ],
+      "TIME1129_EVAL_0050040": [
+        false,
+        17,
+        248
+      ],
+      "TIME1129_EVAL_0050041": [
+        true,
+        49,
+        789
+      ],
+      "TIME1129_EVAL_0050039": [
+        false,
+        33,
+        493
+      ],
+      "TIME1129_EVAL_0050054": [
+        false,
+        48,
+        649
+      ],
+      "TIME1129_EVAL_0050044": [
+        true,
+        49,
+        692
+      ],
+      "TIME1129_EVAL_0050045": [
+        false,
+        48,
+        698
+      ],
+      "TIME1129_EVAL_0050043": [
+        false,
+        46,
+        687
+      ],
+      "TIME1129_EVAL_0050047": [
+        false,
+        9,
+        135
+      ],
+      "TIME1129_EVAL_0050058": [
+        false,
+        17,
+        306
+      ],
+      "TIME1129_EVAL_0050049": [
+        false,
+        13,
+        244
+      ],
+      "TIME1129_EVAL_0050053": [
+        false,
+        17,
+        265
+      ],
+      "TIME1129_EVAL_0050057": [
+        false,
+        7,
+        93
+      ],
+      "TIME1129_EVAL_0050051": [
+        false,
+        29,
+        481
+      ],
+      "TIME1129_EVAL_0050048": [
+        false,
+        48,
+        699
+      ],
+      "TIME1129_EVAL_0050062": [
+        false,
+        33,
+        541
+      ],
+      "TIME1129_EVAL_0050055": [
+        false,
+        28,
+        354
+      ],
+      "TIME1129_EVAL_0050061": [
+        false,
+        38,
+        558
+      ],
+      "TIME1129_EVAL_0050052": [
+        true,
+        49,
+        839
+      ],
+      "TIME1129_EVAL_0050059": [
+        false,
+        27,
+        500
+      ],
+      "TIME1129_EVAL_0050056": [
+        false,
+        17,
+        252
+      ],
+      "TIME1129_EVAL_0050060": [
+        false,
+        27,
+        438
+      ],
+      "TIME1129_EVAL_0050063": [
+        false,
+        48,
+        863
+      ]
+    }
+  },
+  "route_restart": [
+    {
+      "gen": 0,
+      "initial": "9c6b0e852ade2120635d25dd4ed73cec9107e2a5a7831d1ca9d058e3ed63ac65",
+      "rerun": "9c6b0e852ade2120635d25dd4ed73cec9107e2a5a7831d1ca9d058e3ed63ac65",
+      "same_shuffle": true
+    },
+    {
+      "gen": 1,
+      "initial": "ded65862132a4f8a53efce1ebe36b9bed617ee8bd3fc02ee0231d12bcfe1cc16",
+      "rerun": "ded65862132a4f8a53efce1ebe36b9bed617ee8bd3fc02ee0231d12bcfe1cc16",
+      "same_shuffle": true
+    },
+    {
+      "gen": 2,
+      "initial": "1eb17a1331ccee0943c0abb222c3dcbf422b8fe0c0d4079b49902707ad43a781",
+      "rerun": "1eb17a1331ccee0943c0abb222c3dcbf422b8fe0c0d4079b49902707ad43a781",
+      "same_shuffle": true
+    },
+    {
+      "gen": 3,
+      "initial": "100d889922edfb1f397a6b5a8ff8564db12796b9ba5ad2d5d82b10efe0a58fb7",
+      "rerun": "100d889922edfb1f397a6b5a8ff8564db12796b9ba5ad2d5d82b10efe0a58fb7",
+      "same_shuffle": true
+    },
+    {
+      "gen": 4,
+      "initial": "9cddb57e5644b3d2a6d85faad0b9d45b13cab57d07dc7332b337d652ffcbb4a0",
+      "rerun": "6c28379e9e172c925ff9816ea0e31210b3391c2105525e6377d1042b6a838ccd",
+      "same_shuffle": true
+    },
+    {
+      "gen": 5,
+      "initial": "58c28a3fb2ab0efd097a1ed7ce741464413de207d02b2da5003d4fe7fc414eee",
+      "rerun": "c0343be8445fcaff87e588119a0b97e07446f66929fcc636e2b10a98aba0df7c",
+      "same_shuffle": true
+    },
+    {
+      "gen": 6,
+      "initial": "9f05520aec9ced641f03ffdedcbcd843323bd2d07037265b06a818cee5bf8769",
+      "rerun": "62461db41235cb9b5052288756d311ae864baacac2f35772cbff922e1cb50d7c",
+      "same_shuffle": true
+    },
+    {
+      "gen": 7,
+      "initial": "454c17a2b6237a754d9457fbf8e7eff804d25d1ddf90b96a2319d7f7ee08d0fd",
+      "rerun": "7b71905f5e1e1aa758fb30b2846fe0837c7b3afcba014b9ff8d791e698150b9d",
+      "same_shuffle": true
+    },
+    {
+      "gen": 8,
+      "initial": "8594fdf20d48e29bb35d2b0feec3f01f0b2232148bfbd228a9b99f0066142d40",
+      "rerun": "d7c19bb70c2a8fdf462356dc792515485e6c0bbad008a01365b57e76f2ab7f10",
+      "same_shuffle": true
+    },
+    {
+      "gen": 9,
+      "initial": "ce4b83b4b4a59eef3aab30303c17c275753a347f4e65f091910f2626e934c253",
+      "rerun": "341830d1a2ae073f2c0353dfa9852562bf150e86ae71f10edfaa877b2f3ecf3f",
+      "same_shuffle": true
+    },
+    {
+      "gen": 10,
+      "initial": "9031087d7568399eabfab11a085f3b07d7ec2396ea88fd0a8947262b6d9a7267",
+      "rerun": "2b4995d176e8446c0e2ed3b8f09ccae91fbc45c8c8834a772d5120551c9cefac",
+      "same_shuffle": true
+    },
+    {
+      "gen": 11,
+      "initial": "190c649425bbd8df68ff1e4e9b03f96d1e83097dd4d5970a677d2d28bbbf4041",
+      "rerun": "f10ef26108f066c437d4ace21a661d4fc5bbbd7ed3d1f9e1128e0421f0e6f5b7",
+      "same_shuffle": true
+    },
+    {
+      "gen": 12,
+      "initial": "43747a28fe14b41b3aebcb413e34e039fa014505e7f6c10ccad18c7fddf90214",
+      "rerun": "8f82971a4c2a0d0087c5bb8f48948f4c2447cc3d1d8c2fbc235a607855ad03a5",
+      "same_shuffle": true
+    },
+    {
+      "gen": 13,
+      "initial": "0edf4be9877ed1f7b1bff274bfab740207bab542f412849d2d514cfb0835b232",
+      "rerun": "1228319dd2bbf41c81703dd9d510d90952c92f0bf49ef8109c5243fa449d6910",
+      "same_shuffle": true
+    },
+    {
+      "gen": 14,
+      "initial": "e3ad62dd1d219acddb344bbe595694d20f92410306bec72b4216e33e74bd9c64",
+      "rerun": "9f6210112e807c5697c017bfdae5e40df8f8cf42e74538dce9490b2ef143675d",
+      "same_shuffle": true
+    }
+  ],
+  "combat": {
+    "before": {
+      "inputs": [
+        {
+          "version": 17664,
+          "boundary": "1db1c2d4baf95b936cbffd5331a882055dd512c9a1422bf83ed04b11fd6cbc4e",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        },
+        {
+          "version": 17536,
+          "boundary": "2a205b58b369f7201261afa377c08e21a7424bbed71c10bd30fa0190020a1a7c",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        },
+        {
+          "version": 17535,
+          "boundary": "28d254486f8aba418db26089398dac4f5cd7b545a69bd3eb974116e05ea54cc1",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        }
+      ],
+      "boards": 124,
+      "skipped": {
+        "card_select": 3
+      },
+      "actions": {
+        "end_turn": {
+          "total": 124,
+          "coverage": 124,
+          "hp": {
+            "n": 119,
+            "exact": 118,
+            "total_error": 21,
+            "worst": 21
+          },
+          "saved": {
+            "n": 119,
+            "exact": 119,
+            "total_error": 0,
+            "worst": 0
+          },
+          "certain": {
+            "n": 7,
+            "exact": 7,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 1,
+          "outcomes": {
+            "next_turn": 113,
+            "death": 6,
+            "map_select": 1,
+            "card_select": 2,
+            "card_reward": 2
+          }
+        },
+        "play_card": {
+          "total": 809,
+          "coverage": 710,
+          "hp": {
+            "n": 693,
+            "exact": 672,
+            "total_error": 200,
+            "worst": 21
+          },
+          "saved": {
+            "n": 693,
+            "exact": 679,
+            "total_error": 53,
+            "worst": 5
+          },
+          "certain": {
+            "n": 33,
+            "exact": 30,
+            "total_error": 12,
+            "worst": 4
+          },
+          "death_mismatch": 7,
+          "outcomes": {
+            "next_turn": 716,
+            "card_select": 45,
+            "map_select": 4,
+            "death": 40,
+            "card_reward": 4
+          }
+        },
+        "use_potion": {
+          "total": 158,
+          "coverage": 64,
+          "hp": {
+            "n": 62,
+            "exact": 61,
+            "total_error": 5,
+            "worst": 5
+          },
+          "saved": {
+            "n": 62,
+            "exact": 61,
+            "total_error": 5,
+            "worst": 5
+          },
+          "certain": {
+            "n": 3,
+            "exact": 3,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 118,
+            "card_select": 36,
+            "death": 1,
+            "map_select": 1,
+            "card_reward": 2
+          }
+        }
+      },
+      "ranking": {
+        "boards": 106,
+        "informative": 70,
+        "best_in_tie": 70,
+        "all_tied_best": 67,
+        "worst_tie_loss_total": 10,
+        "correct": 1719,
+        "better_unscored": 6,
+        "tie": 42,
+        "reversed": 9
+      },
+      "hand": {
+        "n": 106,
+        "exact": 84,
+        "total_error": 117,
+        "worst": 21
+      },
+      "direct": {
+        "n": 112,
+        "exact": 100,
+        "total_error": 83,
+        "worst": 21
+      },
+      "hand_status": {
+        "checked": 106,
+        "ambiguous_target": 96,
+        "no_damage": 12,
+        "hand_changed": 5,
+        "game_over": 6
+      },
+      "lethal": {
+        "unknown": 6,
+        "true": 3
+      }
+    },
+    "after": {
+      "inputs": [
+        {
+          "version": 17664,
+          "boundary": "1db1c2d4baf95b936cbffd5331a882055dd512c9a1422bf83ed04b11fd6cbc4e",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        },
+        {
+          "version": 17536,
+          "boundary": "2a205b58b369f7201261afa377c08e21a7424bbed71c10bd30fa0190020a1a7c",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        },
+        {
+          "version": 17535,
+          "boundary": "28d254486f8aba418db26089398dac4f5cd7b545a69bd3eb974116e05ea54cc1",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        }
+      ],
+      "boards": 124,
+      "skipped": {
+        "card_select": 3
+      },
+      "actions": {
+        "end_turn": {
+          "total": 124,
+          "coverage": 124,
+          "hp": {
+            "n": 119,
+            "exact": 119,
+            "total_error": 0,
+            "worst": 0
+          },
+          "saved": {
+            "n": 119,
+            "exact": 119,
+            "total_error": 0,
+            "worst": 0
+          },
+          "certain": {
+            "n": 7,
+            "exact": 7,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 113,
+            "death": 6,
+            "map_select": 1,
+            "card_select": 2,
+            "card_reward": 2
+          }
+        },
+        "play_card": {
+          "total": 809,
+          "coverage": 710,
+          "hp": {
+            "n": 693,
+            "exact": 684,
+            "total_error": 35,
+            "worst": 5
+          },
+          "saved": {
+            "n": 693,
+            "exact": 684,
+            "total_error": 35,
+            "worst": 5
+          },
+          "certain": {
+            "n": 33,
+            "exact": 33,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 716,
+            "card_select": 45,
+            "map_select": 4,
+            "death": 40,
+            "card_reward": 4
+          }
+        },
+        "use_potion": {
+          "total": 158,
+          "coverage": 64,
+          "hp": {
+            "n": 62,
+            "exact": 61,
+            "total_error": 5,
+            "worst": 5
+          },
+          "saved": {
+            "n": 62,
+            "exact": 61,
+            "total_error": 5,
+            "worst": 5
+          },
+          "certain": {
+            "n": 3,
+            "exact": 3,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 118,
+            "card_select": 36,
+            "death": 1,
+            "map_select": 1,
+            "card_reward": 2
+          }
+        }
+      },
+      "ranking": {
+        "boards": 106,
+        "informative": 70,
+        "best_in_tie": 70,
+        "all_tied_best": 68,
+        "worst_tie_loss_total": 8,
+        "correct": 1733,
+        "better_unscored": 6,
+        "tie": 28,
+        "reversed": 9
+      },
+      "hand": {
+        "n": 106,
+        "exact": 93,
+        "total_error": 42,
+        "worst": 9
+      },
+      "direct": {
+        "n": 112,
+        "exact": 109,
+        "total_error": 8,
+        "worst": 6
+      },
+      "hand_status": {
+        "checked": 106,
+        "ambiguous_target": 96,
+        "no_damage": 12,
+        "hand_changed": 5,
+        "game_over": 6
+      },
+      "lethal": {
+        "unknown": 6,
+        "true": 3
+      }
+    },
+    "held_out": {
+      "inputs": [
+        {
+          "version": 17408,
+          "boundary": "d88ee3fae14a6131cbe9adcfcffddd1706bd28caef28dd7711b3da3e40b9b292",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        },
+        {
+          "version": 17331,
+          "boundary": "da4fe4aafd68348fa942c41933d4103ba8f54aefd686adf4dc61b40abce81a1e",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        },
+        {
+          "version": 17719,
+          "boundary": "4340489f5685fed69ec859f19a69e6ba7c04ec0d6abca21af9ed3afab21154d9",
+          "host": "6386a930d01a22323fafe2639844c46a852998d31459dba93812878e2274ffad"
+        }
+      ],
+      "boards": 113,
+      "skipped": {
+        "card_select": 3
+      },
+      "actions": {
+        "end_turn": {
+          "total": 113,
+          "coverage": 113,
+          "hp": {
+            "n": 107,
+            "exact": 99,
+            "total_error": 34,
+            "worst": 9
+          },
+          "saved": {
+            "n": 107,
+            "exact": 107,
+            "total_error": 0,
+            "worst": 0
+          },
+          "certain": {
+            "n": 3,
+            "exact": 3,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 105,
+            "card_reward": 2,
+            "card_select": 4,
+            "death": 2
+          }
+        },
+        "play_card": {
+          "total": 746,
+          "coverage": 661,
+          "hp": {
+            "n": 635,
+            "exact": 583,
+            "total_error": 280,
+            "worst": 11
+          },
+          "saved": {
+            "n": 635,
+            "exact": 603,
+            "total_error": 151,
+            "worst": 9
+          },
+          "certain": {
+            "n": 14,
+            "exact": 14,
+            "total_error": 0,
+            "worst": 0
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 676,
+            "card_select": 57,
+            "card_reward": 7,
+            "death": 6
+          }
+        },
+        "use_potion": {
+          "total": 137,
+          "coverage": 54,
+          "hp": {
+            "n": 50,
+            "exact": 48,
+            "total_error": 11,
+            "worst": 9
+          },
+          "saved": {
+            "n": 50,
+            "exact": 50,
+            "total_error": 0,
+            "worst": 0
+          },
+          "certain": {
+            "n": 0,
+            "exact": 0,
+            "total_error": 0,
+            "worst": null
+          },
+          "death_mismatch": 0,
+          "outcomes": {
+            "next_turn": 96,
+            "card_reward": 2,
+            "card_select": 37,
+            "death": 2
+          }
+        }
+      },
+      "ranking": {
+        "boards": 100,
+        "informative": 63,
+        "best_in_tie": 63,
+        "all_tied_best": 62,
+        "worst_tie_loss_total": 3,
+        "correct": 1299,
+        "better_unscored": 8,
+        "tie": 12
+      },
+      "hand": {
+        "n": 109,
+        "exact": 90,
+        "total_error": 108,
+        "worst": 30
+      },
+      "direct": {
+        "n": 112,
+        "exact": 108,
+        "total_error": 14,
+        "worst": 6
+      },
+      "hand_status": {
+        "checked": 109,
+        "no_damage": 12,
+        "card_select": 6,
+        "game_over": 2,
+        "ambiguous_target": 50
+      },
+      "lethal": {
+        "true": 8,
+        "unknown": 3
+      }
+    }
+  }
+}

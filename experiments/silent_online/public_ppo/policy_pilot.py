@@ -38,6 +38,7 @@ ARMS = {
 }
 SUPPLEMENT = {"fraction": ("turn_hp_fraction",), "commit": ("commit_smith",)}
 ALL_ARMS = {**ARMS, **SUPPLEMENT}
+FOLLOWUP = ("control", "kind", "routes")
 
 
 def digest(path):
@@ -48,7 +49,15 @@ def digest(path):
 def write(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
-    tmp.replace(path)
+    # A reader on Windows can briefly deny delete sharing on the old file.
+    for attempt in range(8):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 7:
+                raise
+            time.sleep(.025 * 2**attempt)
 
 
 def read(path):
@@ -74,6 +83,8 @@ def configure():
     import pipeline_state as ps
     # One native actor in this process only. Set lane count before any consumer imports.
     ps.LANES, ps.ACTORS = 4, 2
+    from pimc_eval import lower_priority
+    lower_priority()
     return ps
 
 
@@ -223,6 +234,18 @@ def paired(before, after):
                 floor_delta=sum(b[k]["floor"] - a[k]["floor"] for k in a) / len(a))
 
 
+def paired_win_summary(before, after):
+    """Percentile bootstrap over paired game seeds, conditional on the two trained policies."""
+    import numpy as np
+    result = paired(before, after)
+    n = len(before)
+    plus, minus = result["gained"], result["lost"]
+    rng = np.random.default_rng(17664)
+    counts = rng.multinomial(n, [plus/n, minus/n, (n-plus-minus)/n], size=20_000)
+    sample = (counts[:, 0] - counts[:, 1]) / n
+    return dict(result, win_delta=(plus-minus)/n, bootstrap95=np.quantile(sample, [.025, .975]).tolist())
+
+
 def confirmation(path, cfg):
     dest = path / "confirmation.json"
     plan = dict(first=40000, seeds=48, checkpoints={
@@ -258,10 +281,14 @@ def confirmation(path, cfg):
 
 def report(path):
     cfg = read(path / "manifest.json")
+    if "panel_arms" in cfg and cfg["panel_arms"] != list(FOLLOWUP):
+        raise ValueError("Unexpected follow-up plan")
     panels = {}
     summary = {}
     orders = {}
     for arm, options in ALL_ARMS.items():
+        if "panel_arms" in cfg and arm not in cfg["panel_arms"]:
+            continue
         folder = path / arm
         if arm in SUPPLEMENT and not (folder / "panel.json").exists():
             continue
@@ -293,17 +320,19 @@ def report(path):
             wins=sum(r["win"] for r in rows), a1=sum(r["a1"] for r in rows), a2=sum(r["a2"] for r in rows),
             floors=sum(r["floor"] for r in rows) / len(rows), caps=sum(r["status"] == "step_limit" for r in rows),
             training_seconds=sum(item["seconds"] for item in history), panel_seconds=panel["seconds"],
-            decisions=sum(r["steps"] for r in rows), control=baseline, paired=paired(panels[baseline], rows),
+            decisions=sum(r["steps"] for r in rows), control=baseline,
+            paired=paired_win_summary(panels[baseline], rows) if "panel_arms" in cfg else paired(panels[baseline], rows),
             prefight_rows=sum(item["metrics"]["prefight_rows"] for item in history),
             logp_error=max(item["metrics"]["behavior_logp_max_error"] for item in history),
             outcomes={r["seed"]: [r["win"], r["floor"], r["steps"]] for r in rows}, checkpoint=sha,
         )
-    summary["routes"]["vs_map"] = paired(panels["map"], panels["routes"])
+    if "map" in panels and "routes" in panels:
+        summary["routes"]["vs_map"] = paired(panels["map"], panels["routes"])
     write(path / "report.json", dict(config=cfg, arms=summary,
                                      exploratory={k: v for k, v in SUPPLEMENT.items() if k in summary}))
 
 
-def initialize(path, version, seeds, generations):
+def initialize(path, version, seeds, generations, followup=False):
     if min(version, seeds, generations) <= 0:
         raise ValueError("Positive version, seeds and generations required")
     path.mkdir(parents=True, exist_ok=False)
@@ -313,6 +342,8 @@ def initialize(path, version, seeds, generations):
                horizon=128, minibatch=128, lr=5e-5, arms=ARMS, evaluation="raw_sample",
                files={name: digest(path / name) for name in ("initial.npz", "adam.pt")},
                dll=digest(DLL), hosts=[digest(host / "runtime.json") for host in (RUNTIME, POTION)])
+    if followup:
+        cfg.update(panel_arms=FOLLOWUP, first=50000, train_seed=121214)
     write(path / "manifest.json", cfg)
 
 
@@ -320,13 +351,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
     parser.add_argument("--version", type=int)
+    parser.add_argument("--followup", action="store_true", help="New control, type and map panel on separate seeds")
     parser.add_argument("--seeds", type=int, default=12)
     parser.add_argument("--generations", type=int, default=2)
     parser.add_argument("--worker", choices=ALL_ARMS)
     parser.add_argument("--learner", choices=ALL_ARMS)
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--confirm", action="store_true")
-    parser.add_argument("--arms", nargs="+", choices=ALL_ARMS, default=list(ARMS))
+    parser.add_argument("--arms", nargs="+", choices=ALL_ARMS)
     args = parser.parse_args()
     path = args.path.resolve()
     if not path.is_relative_to(ART / "schema13-pilots"):
@@ -337,21 +369,26 @@ def main():
         return learner(path, args.learner)
     if args.worker:
         return worker(path, args.worker, args.confirm)
+    if args.followup and not args.version:
+        parser.error("--followup is for new runs only")
     if args.version:
-        initialize(path, args.version, args.seeds, args.generations)
+        initialize(path, args.version, args.seeds, args.generations, args.followup)
     cfg = read(path / "manifest.json")
+    required = cfg.get("panel_arms", list(ARMS))
+    if "panel_arms" in cfg and (args.confirm or not set(args.arms or ()) <= set(required)):
+        parser.error("Use only the planned follow-up arms and seed panel")
     if cfg["dll"] != digest(DLL) or cfg["hosts"] != [digest(h / "runtime.json") for h in (RUNTIME, POTION)]:
         raise RuntimeError("The pilot requires the original host and DLL")
     if args.confirm:
         return confirmation(path, cfg)
-    for arm in args.arms:
+    for arm in args.arms or required:
         if (path / "STOP").exists():
             return
         if (path / arm / "panel.json").exists():
             continue
         cmd = [sys.executable, "-B", "-u", __file__, str(path), "--worker", arm]
         subprocess.run(cmd, check=True, env=environment(arm, cfg), cwd=ROOT)
-    if all((path / arm / "panel.json").is_file() for arm in ARMS):
+    if all((path / arm / "panel.json").is_file() for arm in required):
         report(path)
 
 

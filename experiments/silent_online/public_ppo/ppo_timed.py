@@ -683,7 +683,7 @@ def run(
     )
     if TRAIN_SEED is not None:
         expected_protocol["train_seed"] = TRAIN_SEED
-    from policy_options import experiment_protocol
+    from policy_options import enable_smith_at_boundary, experiment_protocol
     policy_options = experiment_protocol()
     if policy_options and SCHEMA != 13:
         raise ValueError("Policy experiments require Schema 13")
@@ -740,7 +740,9 @@ def run(
     # Batch sizing may change at a published generation boundary.
     if saved_horizon is not None:
         protocol["horizon"] = HORIZON
-    migrate = protocol != expected_protocol
+    # A menu-only transition retains the runtime, encounter state and replay pools.
+    change_smith = enable_smith_at_boundary(protocol, expected_protocol, resume)
+    migrate = not change_smith and protocol != expected_protocol
     if migrate and not (
         previous_runtime
         and protocol == {**expected_protocol, **verify_runtime(previous_runtime)}
@@ -888,11 +890,12 @@ def run(
         if lagged:
             protected.update(mark - 1 for mark in marks if mark > 0)
         initial = saved["seconds"] if saved else 0
-        if migrate:
+        if migrate or change_smith:
             # Wait for lane recovery before rebinding the copy.
             request("snapshot")
         effective_lr = initialization["learning_rate"]
-        if (not resume or migrate or saved_lr != effective_lr or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
+        if (not resume or migrate or change_smith or saved_lr != effective_lr
+                or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
                 or saved_gamma != gamma or saved_mask != mask_config or saved_replay != metadata.get("encounter_replay", {})
                 or saved_seed_config != metadata["seed_replay"] or saved_elite_bonus != act1_elite_bonus):
             write(folder / "protocol.json",

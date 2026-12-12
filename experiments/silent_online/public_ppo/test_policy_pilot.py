@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from policy_pilot import ARMS, digest, environment, paired, report, validate, write
+from policy_pilot import ARMS, FOLLOWUP, digest, environment, paired, paired_win_summary, report, validate, write
 from policy_shift import compare
 
 
@@ -59,6 +59,16 @@ def test_shift_aligns_choices_and_handles_new_actions():
     assert result["mean_probability"]["use_potion/"] == [0, .5]
 
 
+def test_seed_interval_uses_pairs_and_does_not_depend_on_order():
+    a = [receipt(i, i < 8) for i in range(64)]
+    b = [receipt(i, 6 <= i < 12) for i in range(64)]
+    result = paired_win_summary(a, b)
+    assert result == paired_win_summary(a[::-1], b)
+    assert result["win_delta"] == -2 / 64
+    assert result["bootstrap95"][0] < 0 < result["bootstrap95"][1]
+    assert (result["gained"], result["lost"]) == (4, 6)
+
+
 def test_report_checks_checkpoint_chain_and_randomization(tmp_path):
     cfg = dict(first=10, seeds=1, generations=1, horizon=128, minibatch=128,
                files={"initial.npz": "input"}, arms=ARMS)
@@ -77,6 +87,13 @@ def test_report_checks_checkpoint_chain_and_randomization(tmp_path):
     report(tmp_path)
     result = json.loads((tmp_path / "report.json").read_text())
     assert result["arms"]["potions"]["paired"]["gained"] == 0
+    write(tmp_path / "manifest.json", dict(cfg, panel_arms=FOLLOWUP))
+    report(tmp_path)
+    result = json.loads((tmp_path / "report.json").read_text())
+    assert set(result["arms"]) == set(FOLLOWUP)
+    assert "vs_map" not in result["arms"]["routes"]
+    assert result["arms"]["routes"]["paired"]["bootstrap95"] == [0, 0]
+    write(tmp_path / "manifest.json", cfg)
     (tmp_path / "kind/v001.npz").write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="Changed weights"):
         report(tmp_path)

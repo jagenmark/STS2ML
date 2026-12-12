@@ -127,7 +127,7 @@ def main():
     cfg = read(folder / "manifest.json")
     label = "post" if args.post else "pre"
     report = {}
-    for name in ("control", *PHASES):
+    for name in cfg.get("panel_arms", ("control", *PHASES)):
         if args.post and not (folder / name / "panel.json").exists():
             if name in SUPPLEMENT:
                 continue

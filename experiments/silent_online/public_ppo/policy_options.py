@@ -28,5 +28,18 @@ def experiment_protocol():
     return enabled
 
 
+def enable_smith_at_boundary(previous, expected, resume):
+    """Allow one explicit menu-only transition, pinned to a saved generation."""
+    origin = os.environ.get("PUBLIC_COMMIT_SMITH_FROM")
+    if origin is None or previous == expected:
+        return False
+    if not resume or origin != str(resume) or previous.get("schema") != 13:
+        raise ValueError("PUBLIC_COMMIT_SMITH_FROM must match the resumed Schema 13 generation")
+    if ("commit_smith" in previous or "direct_smith" in previous
+            or expected != {**previous, "commit_smith": True}):
+        raise ValueError("The campfire migration only accepts adding PUBLIC_COMMIT_SMITH=1")
+    return True
+
+
 # Static for the hot encoding and inference paths, including native role binding.
 ACTIVE = experiment_protocol()

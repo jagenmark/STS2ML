@@ -7,6 +7,9 @@ policy isär. En jämn fördelning av kortval ger i sig inga poäng.
 [CPU-försöken från v17408](schema13-pilot-v17408.md) omfattar 14 varianter,
 264 utvärderingsspel och en separat analys av sökning och replay.
 
+[Uppföljningen från v17664](schema13-followup-v17664.md) omfattar längre
+träning, kartpar, lägereldar och separata motorkontroller av HP och skada.
+
 ## Vad som har ändrats
 
 * [Hjälpmålen](../experiments/silent_online/public_ppo/schema12_aux.py)

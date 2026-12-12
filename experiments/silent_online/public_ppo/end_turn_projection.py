@@ -88,13 +88,13 @@ class _Board(Effects):
             or (e.get("intends_attack") and not any(a.get("damage") is not None for a in e["intents"]))
         }
         self.passive = max(0, self.active.get("PLATING", 0))
-        if self.relics.get("RIPPLE_BASIN", {}).get("status") == "Active":
-            self.passive += self.relic_var("RIPPLE_BASIN", "Block", 4)
+        self.ripple = (self.relic_var("RIPPLE_BASIN", "Block", 4)
+                       if self.relics.get("RIPPLE_BASIN", {}).get("status") == "Active" else 0)
         self.clasp = self.relic_var("CLOAK_CLASP", "Block", 1)
         self.orichalcum = self.relic_var("ORICHALCUM", "Block", 6)
         self.scale = 2 ** max(0, self.active.get("SHADOWMELD", 0))
 
-    def finish(self, projected, player, hand, hp, block, uncertain=False):
+    def finish(self, projected, player, hand, hp, block, uncertain=False, *, attack=False, draws=0):
         uncertain |= self.uncertain
         direct = self.remove_amalgam({i: row[0] for i, row in projected.items()})
         if not hp or not self.enemy_remaining(direct):
@@ -104,7 +104,8 @@ class _Board(Effects):
             if any(survivors[i] for i in self.missing_intents):
                 return Projection(self.hp, "missing_intent", hp, block)
         # Re-evaluate the hand and zero-block trigger after the action.
-        bonus = self.passive + len(hand) * self.clasp + (0 if block else self.orichalcum)
+        bonus = (self.passive + (0 if attack else self.ripple)
+                 + (len(hand) + draws) * self.clasp + (0 if block else self.orichalcum))
         calc = self
         # Regen is a player end-of-turn heal. Ordering with hand damage or
         # other healing modifiers remains uncertain.
@@ -115,11 +116,20 @@ class _Board(Effects):
         if phase_hp != self.hp:
             calc = copy(self)
             calc.player = dict(self.player, hp=phase_hp)
-        _, survivors, final, *_ = calc.add_incoming({}, projected, player, hand, block=block + bonus * self.scale)
+        _, survivors, final, _, _, hits = calc.add_incoming({}, projected, player, hand, block=block + bonus * self.scale)
         status = "end_turn"
         if not final:
             status = "died_during_turn"
-            uncertain |= any(entry(p) == "FAIRY_IN_A_BOTTLE" for p in self.player.get("potions", ()))
+            if any(entry(p) == "FAIRY_IN_A_BOTTLE" for p in self.player.get("potions") or ()):
+                # The inherited damage calculation stops at the first zero. Only
+                # apply the heal if that hit was the last possible enemy attack.
+                planned = sum(i.get("hits", 1) for enemy, _ in self.targets.values()
+                              for i in enemy.get("intents") or () if "damage" in i)
+                maximum = self.player.get("max_hp")
+                if not hits or hits != planned or not maximum or "LIZARD_TAIL" in self.relics:
+                    return Projection(self.hp, "revival_unresolved", hp, block)
+                final = maximum * 3 // 10
+                status, uncertain = "fairy_revived", True
         elif not self.enemy_remaining(survivors):
             status = "won_during_turn"
         return Projection(self.hp, status, hp, block, final, uncertain)
@@ -193,12 +203,21 @@ class _Board(Effects):
                 return Projection(self.hp, "missing_damage")
             damage = {i: (stats["damage"],) for i in targets}
 
-        if not damage and name not in _DEBUFFS and not (skill and self.enrage):
-            return self.finish(self.initial, player, hand, hp, block, uncertain)
-        projected = self.project_enemies(damage, {}, envenom=player.get("ENVENOM", 0) if card else 0)
-        if missing := self.apply_powers(projected, targets, name, item, stats, skill, copies):
-            return Projection(self.hp, missing)
-        return self.finish(projected, player, hand, hp, block, uncertain)
+        projected = self.initial
+        if damage or name in _DEBUFFS or (skill and self.enrage):
+            projected = self.project_enemies(damage, {}, envenom=player.get("ENVENOM", 0) if card else 0)
+            if missing := self.apply_powers(projected, targets, name, item, stats, skill, copies):
+                return Projection(self.hp, missing)
+        return self.finish(projected, player, hand, hp, block, uncertain,
+                           attack=bool(card and item.get("type") == "Attack"),
+                           draws=self.extra_draws(name, stats, hand, copies))
+
+    def extra_draws(self, name, stats, hand, copies):
+        # Count public draw capacity only. The contents of the new cards are unknown.
+        if name != "BACKFLIP" or not self.clasp or self.active.get("NO_DRAW"):
+            return 0
+        available = self.board.get("draw_pile_count", 0) + self.board.get("discard_pile_count", 0)
+        return max(0, min(10 - len(hand), available, copies * stats.get("cards", 0)))
 
     def apply_powers(self, projected, targets, name, item, stats, skill, copies):
         # Each copy spends Artifact in application order, e.g. poison before

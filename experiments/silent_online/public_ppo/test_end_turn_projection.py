@@ -172,3 +172,36 @@ def test_tainted_and_regen_from_saved_transition_patterns():
     row, _ = project_end_turn(s, [action("use_potion", potion_index=0), END]).choices
     assert (row.immediate_hp, row.final_hp, row.final_loss) == (48, 50, -2)
     assert row.uncertain
+
+
+def test_ripple_basin_loses_its_trigger_only_after_an_attack():
+    s = state([attack(), card("FOOTWORK", 1)], relics=[dict(id="RELIC.RIPPLE_BASIN", status="Active")],
+              potions=[dict(id="POTION.FIRE_POTION", index=0, vars={"Damage": 6})])
+    actions = [play(0), play(index=1), action("use_potion", potion_index=0, target_index=0), END]
+    strike, skill, fire, now = project_end_turn(s, actions).choices
+    assert strike.final_loss == 10 and strike.hp_saved == -4
+    assert now.final_loss == skill.final_loss == fire.final_loss == 6
+    s["player"]["relics"][0]["status"] = "Normal"
+    assert all(r.final_loss == 10 for r in project_end_turn(s, actions).choices)
+
+
+@pytest.mark.parametrize("maximum,restored", [(70, 21), (73, 21), (74, 22), (75, 22), (79, 23)])
+def test_fairy_rounds_down_only_on_last_hit(maximum, restored):
+    s = state(hp=5, potions=[dict(id="POTION.FAIRY_IN_A_BOTTLE")])
+    s["player"]["max_hp"] = maximum
+    row = project_end_turn(s, [END]).end_now
+    assert row.final_hp == restored and row.uncertain and row.status == "fairy_revived"
+    s["enemies"] = [enemy(hits=2)]
+    row = project_end_turn(s, [END]).end_now
+    assert row.final_hp is None and row.status == "revival_unresolved"
+    s["player"]["hp"] = 15
+    assert project_end_turn(s, [END]).end_now.final_hp == restored
+
+
+def test_cloak_clasp_counts_available_backflip_draws_without_reading_hidden_cards():
+    s = state([card("BACKFLIP", stats=dict(block=5, cards=2))], relics=[dict(id="RELIC.CLOAK_CLASP")])
+    s.update(draw_pile_count=1, discard_pile_count=1)
+    row, now = project_end_turn(s, [play(), END]).choices
+    assert (row.final_loss, now.final_loss) == (3, 9) and row.uncertain
+    s["discard_pile_count"] = 0
+    assert project_end_turn(s, [play(), END]).choices[0].final_loss == 4

@@ -74,7 +74,12 @@ som även används av Schema 12. Schema 13 delar observationsformatet.
   Snakebite och Poisoned Stab kan öka giftet med publik `poisonpower`.
   Artifact kan stoppa appliceringen. Andra debuffer som förbrukar Artifact,
   extra spelningar, ny Accelerant, Envenom och andra passiva källor utelämnas.
-- Sökningen testar delmängder i handordning. Antalet tillstånd kan växa
+- Assassinate får ligga först när det kan tillföra Vulnerable och varken
+  Vigor eller aktiv Pen Nib konkurrerar om första attacken. Efterföljande
+  träffar får då uppskattningsvis 1,5 gånger visad skada, avrundat nedåt.
+  Aktiv Pen Nib räknas en gång. Senare aktivering, kombinationer med andra
+  multiplikatorer och exakt avrundning efter dem återstår att modellera.
+- I övrigt testar sökningen delmängder i handordning. Antalet tillstånd kan växa
   exponentiellt med antalet kort. Priser, spelbarhet och förhandsvisningar
   är frysta. `frozen_sequence` markerar flerkortsföljder. Med Vigor tillåts
   högst en attack eftersom senare skada saknar en separat förhandsvisning.

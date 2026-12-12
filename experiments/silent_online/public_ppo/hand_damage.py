@@ -64,6 +64,8 @@ class _Option(NamedTuple):
     hits: int
     poison: int
     risky: bool
+    grants_vulnerable: bool
+    dismantle: bool
 
 
 def _option(card, idx, active, warnings):
@@ -114,7 +116,9 @@ def _option(card, idx, active, warnings):
         warnings.add("modified_card")
         risky = True
     if damage * hits or poison:
-        return _Option(play, cost, max(0, stars), damage, hits, poison, risky)
+        grants = (name == "ASSASSINATE" and not active.get("VULNERABLE") and not active.get("ARTIFACT")
+                  and (card.get("stats") or {}).get("vulnerablepower", 0) > 0)
+        return _Option(play, cost, max(0, stars), damage, hits, poison, risky, grants, name == "DISMANTLE")
 
 
 class _State(NamedTuple):
@@ -126,27 +130,42 @@ class _State(NamedTuple):
     slippery: int
     poison: int
     artifact: int
-    vigor_spent: bool
+    attack_spent: bool
+    new_vulnerable: bool
 
 
-def _max_direct(options, energy, stars, vigor):
+def _preview(opt, spent, vulnerable, nib):
+    # Current previews already include existing Vulnerable and an armed Pen Nib.
+    # Only update the modifiers that change during this sequence.
+    damage, hits = opt.damage, opt.hits
+    if nib and spent:
+        damage //= 2
+    if vulnerable:
+        damage = damage * 3 // 2
+        if opt.dismantle:
+            hits = 2
+    return damage, hits
+
+
+def _max_direct(options, energy, stars, vigor, nib):
     """AlphaDefect-style attack potential regardless of remaining HP or poison."""
     if vigor:
         return max((o.damage * o.hits for o in options if o.energy <= energy and o.stars <= stars),
                    default=0)
-    best = {(0, 0): 0}
+    best = {(0, 0, False, False): 0}
     for opt in options:
-        damage = opt.damage * opt.hits
-        if not damage:
+        if not opt.hits:
             continue
-        for (e, t), raw in tuple(best.items()):
+        for (e, t, spent, vulnerable), raw in tuple(best.items()):
             cost = e + opt.energy, t + opt.stars
             if cost[0] <= energy and cost[1] <= stars:
-                best[cost] = max(best.get(cost, 0), raw + damage)
+                damage, hits = _preview(opt, spent, vulnerable, nib)
+                key = (*cost, nib, vulnerable or opt.grants_vulnerable)
+                best[key] = max(best.get(key, 0), raw + damage * hits)
     return max(best.values())
 
 
-def _project(enemy, player, hazards, hand, energy, stars):
+def _project(enemy, player, hazards, hand, energy, stars, nib):
     idx, hp, block = enemy["index"], enemy["hp"], enemy["block"]
     rows = _visible(enemy.get("powers"))
     active = powers(rows)
@@ -165,13 +184,17 @@ def _project(enemy, player, hazards, hand, energy, stars):
     warnings = set()
     options = [opt for card in hand if (opt := _option(card, idx, active, warnings))]
     vigor = bool(player.get("VIGOR"))
+    if any(o.grants_vulnerable for o in options):
+        warnings.add("vulnerable_sequence")
+        if not (vigor or nib):
+            options.sort(key=lambda o: not o.grants_vulnerable)
     if vigor and sum(opt.hits > 0 for opt in options) > 1:
         warnings.add("one_attack_only")
     if len(options) > 1 and (active.get("BUFFER") or active.get("SLIPPERY") or active.get("ARTIFACT")):
         warnings.add("hand_order")
 
     initial = _State(0, 0, hp, block, active.get("BUFFER", 0), active.get("SLIPPERY", 0),
-                     max(0, active.get("POISON", 0)), active.get("ARTIFACT", 0), False)
+                     max(0, active.get("POISON", 0)), active.get("ARTIFACT", 0), False, False)
 
     def poison_loss(s):
         if not s.poison or not s.hp:
@@ -187,17 +210,19 @@ def _project(enemy, player, hazards, hand, energy, stars):
     for opt in options:
         for s, (risky, plays, raw) in tuple(paths.items()):
             e, t = s.energy + opt.energy, s.stars + opt.stars
-            if not s.hp or e > energy or t > stars or (s.vigor_spent and opt.hits):
+            if not s.hp or e > energy or t > stars or (vigor and s.attack_spent and opt.hits):
                 continue
-            life, armor, left = damage_after(s.hp, s.block, opt.damage, opt.hits,
+            damage, hits = _preview(opt, s.attack_spent, s.new_vulnerable, nib)
+            life, armor, left = damage_after(s.hp, s.block, damage, hits,
                                             dict(active, BUFFER=s.buffer, SLIPPERY=s.slippery))
             poison = s.poison + (0 if s.artifact else opt.poison)
             artifact = max(0, s.artifact - bool(opt.poison))
             nxt = _State(e, t, max(floor, life), armor, left["BUFFER"], left["SLIPPERY"],
-                         poison, artifact, s.vigor_spent or (vigor and bool(opt.hits)))
+                         poison, artifact, s.attack_spent or ((vigor or nib) and bool(hits)),
+                         s.new_vulnerable or opt.grants_vulnerable)
             risk = risky or opt.risky
             if nxt not in paths or (paths[nxt][0] and not risk):
-                paths[nxt] = risk, plays + (opt.play,), raw + opt.damage * opt.hits
+                paths[nxt] = risk, plays + (opt.play,), raw + damage * hits
 
     def score(s):
         # Prefer credible finishes, then save resources on equivalent outcomes.
@@ -213,7 +238,7 @@ def _project(enemy, player, hazards, hand, energy, stars):
     if risky:
         warnings.add("risky_play")
     return Estimate(
-        target_index=idx, max_direct_preview=_max_direct(options, energy, stars, vigor),
+        target_index=idx, max_direct_preview=_max_direct(options, energy, stars, vigor, nib),
         plays=plays, energy_spent=best.energy, stars_spent=best.stars, preview_damage=raw,
         direct_hp_loss=hp - best.hp, poison_hp_loss=poison, passive_hp_loss=passive,
         hp_left=life, block_left=best.block,
@@ -232,12 +257,13 @@ def estimate_hand(state: dict) -> dict[int, Estimate]:
     hazards = set()
     if player.keys() - _PLAYER:
         hazards.add("player_power")
-    relics = {entry(r) for r in state["player"].get("relics", ()) if not r.get("is_used_up")}
-    if relics & (REACTIVE_RELICS | {"STONE_CALENDAR", "SCREAMING_FLAGON", "PEN_NIB"}):
+    relics = {entry(r): r for r in state["player"].get("relics", ()) if not r.get("is_used_up")}
+    nib = relics.get("PEN_NIB", {}).get("status") == "Active"
+    if relics.keys() & (REACTIVE_RELICS | {"STONE_CALENDAR", "SCREAMING_FLAGON", "PEN_NIB"}):
         hazards.add("relic_hook")
     return {
         enemy["index"]: _project(enemy, player, hazards, state["hand"],
-                                 max(0, state["energy"]), max(0, state.get("stars", 0)))
+                                 max(0, state["energy"]), max(0, state.get("stars", 0)), nib)
         for enemy in state["enemies"]
         if enemy["hp"] > 0 and enemy.get("targetable", True) and not enemy.get("is_reviving")
     }

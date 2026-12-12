@@ -113,6 +113,30 @@ def test_poison_competes_for_energy_and_consumes_artifact():
     assert row.block_left == 18 and row.damage_gap == 0
 
 
+def test_assassinate_changes_only_following_attacks_and_orders_the_witness():
+    opening = attack(2, 10, cost=0, name="ASSASSINATE", stats={"vulnerablepower": 1})
+    hand = [attack(0), attack(1, 3, cost=0), opening]
+    row = estimate_hand(board(hand))[0]
+    assert row.plays == (Play(2, 0), Play(0, 0), Play(1, 0))
+    assert row.max_direct_preview == row.preview_damage == row.direct_hp_loss == 10 + 9 + 4
+    for modifier in ("ARTIFACT", "VULNERABLE"):
+        row = estimate_hand(board(hand, enemy(50, 0, power(modifier))))[0]
+        assert row.direct_hp_loss == row.max_direct_preview == 19
+    row = estimate_hand(board([opening, attack(1, 4, name="DISMANTLE")]))[0]
+    assert row.direct_hp_loss == row.max_direct_preview == 22
+
+
+def test_active_pen_nib_is_spent_once_and_never_on_a_skill():
+    s = board([poison(0, 2), attack(1, 34, 0), attack(2, 18), attack(3, 12), attack(4, 12)],
+              enemy(535), energy=4)
+    s["player"]["relics"] = [dict(id="RELIC.PEN_NIB", status="Active", counter=9)]
+    row = estimate_hand(s)[0]
+    assert row.max_direct_preview == row.direct_hp_loss == 34 + 9 + 6 + 6
+    assert row.poison_hp_loss == 2 and "relic_hook" in row.warnings
+    s["player"]["relics"][0]["status"] = "Normal"
+    assert estimate_hand(s)[0].direct_hp_loss == 34 + 18 + 12 + 12
+
+
 def test_shell_current_allowance_then_fresh_poison_cap():
     for remaining in (0, 3):
         target = enemy(24, 2, power("HARDENED_SHELL", 20, display_amount=remaining),
