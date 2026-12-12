@@ -38,6 +38,32 @@ def write(folder, row, category="pairs"):
     (folder / category / f'elite-{row["index"]:04d}.json').write_text(json.dumps(row))
 
 
+def test_shared_receipts_are_explicit_and_never_hide_a_switch(tmp_path):
+    fixture(tmp_path)
+    same = pair()
+    same["roots"][0]["choice"] = 0
+    same.update(shared_episode=True, switches=0, pimc=deepcopy(same["baseline"]))
+    write(tmp_path, same)
+    with pytest.raises(ValueError, match="Shared receipt"):
+        report(tmp_path)
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(dict(json.loads(path.read_bytes()), share_unchanged=True, lane_processes=4)))
+    output = report(tmp_path)
+    assert output["share_unchanged"] is True and output["lane_processes"] == 4
+    assert output["groups"]["elite"]["shared_episodes"] == 1
+    changed = pair()
+    changed["shared_episode"] = True
+    write(tmp_path, changed)
+    with pytest.raises(ValueError, match="Shared receipt"):
+        report(tmp_path)
+    # A mismatched non-outcome field is invalid too, even when both
+    # reported the same fight, status and win.
+    same["pimc"]["steps"] = 100
+    write(tmp_path, same)
+    with pytest.raises(ValueError, match="Shared receipt"):
+        report(tmp_path)
+
+
 def test_keep_zero_search_caps_nonreach_and_failed_seeds(tmp_path):
     fixture(tmp_path)
     write(tmp_path, pair())

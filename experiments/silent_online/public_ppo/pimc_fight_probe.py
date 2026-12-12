@@ -136,12 +136,15 @@ def yield_reason():
 
 
 def run(folder, checkpoint, count, *, targets=tuple(GROUPS), seeds=192, seed_start=0,
-        greedy=False, gamma=None, switch_se=0.0):
+        greedy=False, gamma=None, switch_se=0.0, runtime=pimc.RUNTIME, lanes=BUDGET.lanes,
+        lane_processes=1, share_unchanged=False):
     if not 0 < count <= seeds or not 0 <= seed_start < seed_start + seeds <= 192:
         raise ValueError("Require pairs <= seeds within the 192-seed frozen panel")
     groups = {name.replace(":", "-"): parse_target(name) for name in targets}
     if not groups or len({name.casefold() for name in groups}) != len(targets):
         raise ValueError("Choose distinct targets")
+    if not 1 <= lane_processes <= lanes:
+        raise ValueError("Require 1 <= lane processes <= lanes")
     frozen = folder / "ema-source.npz"
     manifest_path = folder / "manifest.json"
     fresh = not manifest_path.exists()
@@ -151,18 +154,22 @@ def run(folder, checkpoint, count, *, targets=tuple(GROUPS), seeds=192, seed_sta
         shutil.copyfile(checkpoint, frozen)
     if sha(checkpoint) != sha(frozen):
         raise ValueError("Checkpoint does not match frozen experiment")
-    schema, dll = pimc.configure_runtime(frozen)
+    schema, dll = pimc.configure_runtime(frozen, runtime)
     from ppo_actor import MAX_EPISODE
 
     if gamma is None:
         gamma = pimc.checkpoint_gamma(checkpoint.resolve(), schema)
     batch_size = pimc.inference_batch_size(schema, 1, BUDGET.stream_lanes)
-    budgets = {group: replace(BUDGET, batch_size=batch_size, acts=(target.act,), rooms=(target.room,), max_roots_per_seed=4,
-                              reserve_act3_bosses=0, greedy=greedy, gamma=gamma, switch_se=switch_se)
+    budgets = {group: replace(BUDGET, lanes=lanes, batch_size=batch_size, acts=(target.act,), rooms=(target.room,),
+                              max_roots_per_seed=4, reserve_act3_bosses=0, greedy=greedy, gamma=gamma,
+                              switch_se=switch_se)
                for group, target in groups.items()}
-    protocol = describe(checkpoint, schema, "ema", "seeded", seeds, MAX_EPISODE, runtime=pimc.RUNTIME,
+    for budget in budgets.values():
+        pimc.validate_process_lanes(budget, lane_processes)
+    protocol = describe(checkpoint, schema, "ema", "seeded", seeds, MAX_EPISODE, runtime=runtime,
                         dll=dll, greedy=greedy, seed_start=seed_start, search_gamma=gamma)
     experiment = dict(protocol=protocol, pairs=count, code_sha256=source_hash(),
+                      lane_processes=lane_processes, share_unchanged=share_unchanged,
                       rollout_selection="greedy", targets={g: asdict(t) for g, t in groups.items()},
                       budgets={group: asdict(budget) for group, budget in budgets.items()})
     if fresh:
@@ -202,10 +209,10 @@ def run(folder, checkpoint, count, *, targets=tuple(GROUPS), seeds=192, seed_sta
                     time.sleep(20)
                 if worker is None:
                     work = TemporaryDirectory(prefix="host-", dir=folder)
-                    worker = Worker(frozen, budget, Path(work.name), "below_normal")
+                    worker = Worker(frozen, budget, Path(work.name), "below_normal", lane_processes=lane_processes)
                 worker.budget, worker.target = budget, groups[group]
                 try:
-                    result, _ = worker.pair(index)
+                    result, _ = worker.pair(index, share=share_unchanged)
                 except pimc.PairDiverged as error:
                     # The normal pair runner already retried in fresh hosts.
                     # Keep an audit record and continue with the next panel seed.
@@ -245,6 +252,7 @@ def summarize(folder, groups, count):
         hp = [b["hp_out"] - a["hp_out"] for a, b in complete if a["survived"] and b["survived"]]
         result[group] = dict(
             paired=len(rows), unmatched=skipped[group], reached=len(reached), requested=count,
+            shared_episodes=sum(bool(r.get("shared_episode")) for r in rows),
             panel_exhausted=len(reached) < count, completed=len(complete),
             searched=sum(r["searches"] > 0 for r in reached), switched=sum(r["switches"] > 0 for r in reached),
             saved=sum(not a["survived"] and b["survived"] for a, b in complete),
@@ -268,8 +276,15 @@ if __name__ == "__main__":
     cli.add_argument("--gamma", type=float)
     cli.add_argument("--greedy", action="store_true")
     cli.add_argument("--switch-se", type=float, default=0.0)
+    cli.add_argument("--runtime", type=Path, default=pimc.RUNTIME)
+    cli.add_argument("--lanes", type=int, default=BUDGET.lanes)
+    cli.add_argument("--lane-processes", type=int, default=1, help="Split one search across CPU interpreters.")
+    cli.add_argument("--share-unchanged", action="store_true",
+                     help="Reuse the searched receipt if no action changed. Omit for independent replay checks.")
     args = cli.parse_args()
     args.folder.mkdir(exist_ok=True, parents=True)
     with owner(args.folder):
         run(args.folder.resolve(), args.checkpoint, args.pairs, greedy=args.greedy, gamma=args.gamma,
-            switch_se=args.switch_se, targets=args.targets, seeds=args.seeds, seed_start=args.seed_start)
+            switch_se=args.switch_se, targets=args.targets, seeds=args.seeds, seed_start=args.seed_start,
+            runtime=args.runtime.resolve(), lanes=args.lanes, lane_processes=args.lane_processes,
+            share_unchanged=args.share_unchanged)

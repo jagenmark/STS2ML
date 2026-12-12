@@ -157,6 +157,12 @@ def report(folder, *, before_index=None):
                 failed[group].append(index)
             else:
                 validate(row, targets[group], legacy)
+                shared = row.get("shared_episode", False)
+                if type(shared) is not bool or shared != (manifest.get("share_unchanged", False)
+                                                           and row["switches"] == 0):
+                    raise ValueError("Shared receipt does not match probe settings and actions")
+                if shared and row["baseline"] != row["pimc"]:
+                    raise ValueError("Shared receipt has two different outcomes")
                 panels[group].append(row)
 
     buckets = {g: defaultdict(list) for g in targets}
@@ -178,6 +184,7 @@ def report(folder, *, before_index=None):
         groups[group] = dict(
             target=target, budget=manifest.get("budgets", {}).get(group),
             matched=len(paired), not_reached=len(paired) - len(reached), unmatched_indices=missing,
+            shared_episodes=sum(r.get("shared_episode", False) for r in paired),
             indices_without_receipt=stop - start - attempts, requested_reached=manifest["pairs"],
             retries=sum(r["retries"] for r in paired), skips=dict(skips),
             caps={arm: sum(r[arm]["status"] == "step_limit" for r in paired) for arm in ("baseline", "pimc")},
@@ -188,6 +195,8 @@ def report(folder, *, before_index=None):
             encounters={k: summarize(v, comparisons) for k, v in sorted(buckets[group].items())},
         )
     return dict(checkpoint_sha256=digest, legacy=legacy, protocol=protocol or None,
+                lane_processes=manifest.get("lane_processes", 1),
+                share_unchanged=manifest.get("share_unchanged", False),
                 seed_range_half_open=[start, stop], comparisons=comparisons, groups=groups)
 
 

@@ -8,6 +8,39 @@ py -3.14 -B experiments/silent_online/public_ppo/pimc_search_yield.py artifacts/
 py -3.14 -B -m pytest experiments/silent_online/public_ppo/test_pimc_search_yield.py -q
 ```
 
+## Snabbare mätning på en vald strid
+
+Följande exempel väljer första eliten i akt 1. Sätt `$ema` till en fryst
+Schema 13-checkpoint och `$out` till en ny katalog. Policyn använder regeln
+för uppgraderingar som infördes i huvudträningen vid v19926.
+
+```powershell
+$p = "experiments/silent_online/public_ppo"
+$env:PUBLIC_COMMIT_SMITH = "1"
+Remove-Item -LiteralPath Env:PUBLIC_COMMIT_SMITH_FROM -ErrorAction SilentlyContinue
+py -3.14 -B "$p/pimc_fight_probe.py" $out $ema --targets elite --pairs 4 --seeds 5 `
+    --lanes 2 --lane-processes 2 --share-unchanged
+py -3.14 -B "$p/pimc_search_yield.py" $out
+```
+
+`--lanes` anger antalet spelmotorer för sökningen. `--lane-processes` anger
+hur många Python-processer som delar på dem. Fler processer kan sänka
+väntetiden per sökning och kräver mer systemminne. Standard är en process.
+
+`--share-unchanged` spelar sökvarianten först och återanvänder resultatet
+när inget drag ändrades, även om spelet aldrig nådde den valda striden.
+Vid första ändrade drag spelas referensen självständigt och kontrolleras
+fram till ändringen. Fältet `shared_episodes` anger hur många hela spel som
+återanvändes. Utelämna flaggan för att kontrollera att två självständiga
+körningar faktiskt reproducerar varandra. Välj en ny katalog om du ändrar
+inställning, kod, modell eller spelmotor. Den isolerade motorn kan anges
+med `--runtime`.
+
+På EMA från v20630 med `pimc-restore-fast17-cards` gav två banor med en
+process och separata omspel samma fem par, 16 sökresultat och sex byten
+som två processer med delning. Två av de fem paren delade hela förloppet.
+Det lilla provet kontrollerar att alternativen går att kombinera.
+
 ## Resultat på det äldre v16265-materialet
 
 | Första valda striden | Parade seeds | Nådde striden | Sökte | Ändrade drag i minst ett läge | Helvinster utan / med sökning | Vunna / förlorade par | Sökrötter | Nettovinster per 100 sökrötter |
