@@ -1,0 +1,107 @@
+{
+  "experiment": "RL-01",
+  "checkpoint": 21618,
+  "window": "2026-12-12 22:00–22:06 CET",
+  "started": "2026-12-12T22:00:14+01:00",
+  "ended": "2026-12-12T22:00:21+01:00",
+  "test": "test_combat_practice.py::test_native_dedicated_boss_restore",
+  "test_source_revision": "76cd9d9962b2244e2cc7da14e88166960d6e806d",
+  "result": "pass",
+  "pytest_seconds": 5.97,
+  "environment": {
+    "python": "3.14.5",
+    "schema": 13,
+    "commit_smith": true,
+    "priority": "idle",
+    "logical_cpus": 1,
+    "helper_builds": 1,
+    "one_lane_actors_in_sequence": 2
+  },
+  "pins_reverified": "All nine input hashes and the boundary inventory match the prior dry run in combat-practice-v21618.json.",
+  "source_sha256": {
+    "combat_practice.py": "639a71cb79c20adb21822b7986c7055be73c7a940e838b11b904242e3384769f",
+    "combat_practice_run.py": "1927696107ad1eebbd55f46a43a5a35865763d2ce7b094aff73651c7b3669ca7",
+    "test_combat_practice.py": "ee0a5020ee65dcf9bba2055415e7879c74f39428c6b89ebcc02f90aebeb1d23f",
+    "test_encounter_replay.py": "772c842864cd04795df983af1bc1945e7be07ed511c8ed711b9ec65e28de5fa8",
+    "pimc_eval.py": "e0cf2184bad6fb30089794fbb9d702a3b52acd18e4ba0e1ef0608520dfdb0305"
+  },
+  "local_log_sha256": "38bc7fb59364799d0224160bbb2122358c0b082aa841a7d69cca18f82179155c",
+  "fixture": [
+    {
+      "start": 1,
+      "start_digest": "4095b4c5bf24da7c35d11237fcffad7cfa46358797a2378484cf5c421c2cf7ae",
+      "ordinary_restores": 6,
+      "decisions": 78,
+      "macro": 1,
+      "macro_choice": 0,
+      "combat_steps": [
+        44,
+        33
+      ],
+      "nonzero_rewards": [
+        1.5,
+        0.02,
+        4.0
+      ],
+      "terminal_cuts": 1,
+      "terminal_values": [
+        0,
+        0
+      ],
+      "outcome": "victory",
+      "command_and_successor_sha256": "99c83ac98e329163cb756303cfdc54965aeebf453869c3205ec64ffc4a0d58a4",
+      "last_digest": "5bbc44b6b7fed62f12085f1e8f571bb6936522f5f2454ebae0ffd558562e7779"
+    },
+    {
+      "start": 2,
+      "start_digest": "87b331ccb2e5b86286bd8ded745d86f12164d06ab6d3569dc1fbb5c4739faa83",
+      "ordinary_restores": 6,
+      "decisions": 33,
+      "macro": 0,
+      "macro_choice": 0,
+      "combat_steps": [
+        33
+      ],
+      "nonzero_rewards": [
+        4.0
+      ],
+      "terminal_cuts": 1,
+      "terminal_values": [
+        0,
+        0
+      ],
+      "outcome": "victory",
+      "command_and_successor_sha256": "49824311e40725a441fc36f8785b58c5f7f9e846da318166b331167f3a5e1785",
+      "last_digest": "5bbc44b6b7fed62f12085f1e8f571bb6936522f5f2454ebae0ffd558562e7779"
+    }
+  ],
+  "saved_starts": [
+    {
+      "lane": 23,
+      "boss": 1,
+      "remaining_commands": 36,
+      "start_digest": "ed9b9b05c5ae2dfe3a870d09eb0b4872d339e6586a842d5f1a3fd4cb131b3ead",
+      "boundary_digest": "4f673f61c2c2014b3900d11a42e9582720b4444c90c29166295b999f7cde350d",
+      "matched_start": true,
+      "matched_boundary": true,
+      "matched_commands": 36,
+      "commands_sha256": "9862cc8fab08e772d03a3b505debc3eb584ec9bc647986c4f0e4c56a89b31a6c"
+    },
+    {
+      "lane": 3,
+      "boss": 2,
+      "remaining_commands": 19,
+      "start_digest": "e76878d6fade4677d2f51826cf65df1a6fab32ed1239ea3fa39043738dccacce",
+      "boundary_digest": "826feec6c16f4dd57fda9bc2a0f5933b5445f8f2ce7b3d0c13d29d94e8775154",
+      "matched_start": true,
+      "matched_boundary": true,
+      "matched_commands": 19,
+      "commands_sha256": "0ebdc2003a70e8ee48cb32f1778512ed7b8cef165c8752d913de77ebfec520ff"
+    }
+  ],
+  "identical_boss2_suffix": 33,
+  "matched_saved_commands": 55,
+  "limitations": "The two saved games end at their recorded boundaries. The two fixture wins used a constructed deck, high HP and fixed actions. No policy strength, throughput or practice share was estimated.",
+  "decision": "Restore gate passed. Propose a separate private zero versus three lane volume trial at v21618 with uniform selection and unchanged rewards. No launch authorized.",
+  "volume_pair_executed": false
+}

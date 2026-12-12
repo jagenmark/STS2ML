@@ -48,13 +48,13 @@ Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-
 
 The player rarely trains on late bosses in isolation.
 
-**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. At v21618 the verified dry run checked 17 candidates, one pending save and both Act 3 boss positions. All 31 offline cases passed. No idle window was available for native verification. Realized volume and strength remain unmeasured.
+**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured.
 
 **Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
 
-**Next** — Hold zero versus three lanes. In a newly approved idle CPU window reproduce both fixture wins and the two v21618 starts through their saved boundaries. Only after a pass seek approval for a private volume pair. Keep rewards and selection fixed.
+**Next** — The restore prerequisite passed. Seek separate approval for a private zero versus three lane volume comparison at v21618. Keep uniform sampling and rewards fixed. Check encounter share, fresh macro loss and speed before any selection trial.
 
-Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
+Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
 
 ### EMA-01 · Separate EMA smoothing from evaluation noise
 

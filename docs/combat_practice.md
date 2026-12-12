@@ -1,18 +1,35 @@
 # RL-01 · Dedicated combat practice
 
-**Decision on 2026-12-12.** Hold the zero versus three lane comparison. The [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json) passed. The machine was in use during the approved window, so the native check did not run. Require a new idle window and a pass before requesting a volume pair. Keep main paused. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
+**Decision on 2026-12-12.** The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). Propose the private zero versus three lane A/B at v21618 with uniform selection and unchanged rewards. It requires separate approval and an exclusive training window. Keep main paused. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
 
 [Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
 
 ## Restore decision
 
-Use one logical CPU at idle priority, at most two one-lane actors in sequence and one helper build in a reserved window. Defer while a game or timing run is active. The 2026-12-12 window was 21:23–21:45 CET. Do not start a learner or copy a checkpoint. Preserve the 10 GiB reserve and the pause marker.
+Use one logical CPU at idle priority, at most two one-lane actors in sequence and one helper build in a reserved window. Defer while a game or timing run is active. The first 2026-12-12 window at 21:23–21:45 CET was busy. The follow-up ran in the approved 22:00–22:06 CET window. Do not start a learner or copy a checkpoint. Preserve the 10 GiB reserve and the pause marker.
 
 Use the stock fixture's original decisions as the baseline. Require both reserved starts to reproduce public inputs, commands and successor digests through victory. Count the first boss reward only from the first start. Require one terminal cut per suffix, zero terminal bootstrap, correct masks, no recursive sampling or calibration and agreement between the actor logs and shard macro counts. Also check the two distinct Act 3 boss candidates in the pinned boundary against their recorded starts. Report the two sources separately. A failure, skipped engine test or missing window keeps the volume pair on hold. Passing these checks grants no launch authorization.
 
-The scripted Boss 1 win produced five decisions, including one forced map choice. Its nonzero rewards were +1.50, +0.02 and +4.00. The Boss 2 start produced two combat decisions and only +4.00. Both ended once with zero values for both critics. Three scripted losses covered death at Boss 1, death at Boss 2 after clearing Boss 1 and death from a Boss 2 start. The evaluation fixture left the queue and calibration unchanged. These checks cover bookkeeping. The remaining engine check must reproduce the real starts and transitions.
+The scripted Boss 1 win produced five decisions, including one forced map choice. Its nonzero rewards were +1.50, +0.02 and +4.00. The Boss 2 start produced two combat decisions and only +4.00. Both ended once with zero values for both critics. Three scripted losses covered death at Boss 1, death at Boss 2 after clearing Boss 1 and death from a Boss 2 start. The evaluation fixture left the queue and calibration unchanged. These scripted checks cover bookkeeping. The native results below cover the actual restores and transitions.
 
 Two negative tests exposed gaps in the private checks. A training label on a save could conceal a different embedded seed. A report could accept more multi-option choices than macro rows or more inherited rows than decisions. Both conditions now stop the trial. The pinned inputs passed the stronger source checks.
+
+## Native restore results
+
+The [unchanged native test](../experiments/silent_online/public_ppo/test_combat_practice.py) passed at 22:00:21 CET. It built the helper once and used two one-lane actors in sequence on one idle-priority logical CPU. The [result record](evidence/combat-practice-native-v21618.json) includes the source hashes and separate evidence for the constructed game and the two saved games. All nine pinned inputs and the boundary inventory matched the earlier dry run before and after the check.
+
+**Constructed game.** Each boss passed six ordinary restores. The reserved actor then repeated both winning paths with the original decisions. All public inputs, commands and successor digests matched.
+
+| Start | Combat decisions | Forced map choices | Nonzero rewards | Terminal cuts | Final critic values |
+|---|---:|---:|---|---:|---|
+| Boss 1 | 44 + 33 | 1 | +1.50, +0.02, +4.00 | 1 | 0, 0 |
+| Boss 2 | 33 | 0 | +4.00 | 1 | 0, 0 |
+
+An independent read of the two private shards confirmed that the final 33 commands and successor digests matched across starts. The earlier boss bonus was paid only from Boss 1. The actor logs agreed with the shard counts and the single macro row offered no choice. Masks, terminal values and checks against recursive replay and calibration passed. The high-HP fixture and fixed actions cannot measure policy strength.
+
+**Saved games.** The reserved actor reproduced the Boss 1 start on lane 23 and the Boss 2 start on lane 3. It matched 36 and 19 commands respectively and both recorded boundary digests. These are independent games in progress. Both checks stopped at the recorded position. No winner was inferred.
+
+The restore prerequisite is complete. The [volume criteria](#read-the-result) still require measured exposure, macro retention and speed in a separately authorized pair. No learner ran.
 
 ## What changes in the private copy
 
