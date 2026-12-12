@@ -20,13 +20,13 @@ Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) ·
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — Raw means reversed direction 63 times in 65 publications. Combat target projections were 0.973, 0.968 and 1.037. On new seeds the 256-row fit left 44.9% of the RMS gap to a full refresh. At 1,609 rows the matched fit left 45.0% and the local method left 9.2%. Local and full combat advantage signs differed on 11.9% of choices.
+**Observed** — Raw means reversed direction 63 times in 65 publications. Combat target projections were 0.973, 0.968 and 1.037. On new seeds a local refresh left 9.2% of the combat target difference. A single CPU Adam step on 1,024 decisions reproduced the change in shared critic gradients with 1.54% residual. None of the 220 non-forced probes changed top action.
 
 **Expected** — A value-only change could reduce oscillation. Effect on play and runtime remains unknown.
 
-**Next** — Check critic labels independently of policy advantages. Measure the effect on shared parameters and actual cost before considering a controlled training comparison.
+**Next** — Measure a complete two-epoch update offline with the same advantages and different value targets. Check actual learner cost and independent wins before any adoption.
 
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
 
 ### PERF-01 · Sustained training throughput
 

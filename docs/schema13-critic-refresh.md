@@ -52,6 +52,8 @@ The combat target errors against realized returns were 1.845 for the behavior cr
 
 Limit any next prototype to the **critic labels**. Verify that behavior probabilities, normalized advantages and the update order are identical at entry, and measure the resulting change through the shared network. A first comparison should include unmodified targets and a full refresh as references. Assess cost on the actual learner. These offline tests evaluated all states so they could score the approximations. They did not save time during training.
 
+The [next controlled test](schema13-critic-step.md) holds the action and advantage vectors fixed in a CPU Adam step. It measures the change in gradient clipping, the shared network and held-out policy probabilities.
+
 ## Reproduction on the training workstation
 
 Use the [original private lab and frozen environment](schema13-critic-stability.md#reproduction-on-the-training-workstation) and both original captures. Use a new directory for the analysis scripts. The new collector supports the reserved seed prefix while the other imported modules still come from the frozen source manifest. Require v21292 and v21293 under the private checkpoints directory. The capture uses two additional CPU game hosts. Keep it outside benchmark and maintenance windows.

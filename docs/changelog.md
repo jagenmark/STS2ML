@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [One private CPU Adam step](schema13-critic-step.md) isolated the effects of refreshing value labels. Gradient clipping changed appreciably while all 220 non-forced first choices stayed fixed. No weights were saved or activated.
+
 2026-12-12 - Fixed the [eight-way Act 3 boss comparison](schema13-boss-crossover.md) before measuring the new panel. The assignment controls passed on separate seeds. The original decline endpoint and paused training run are unchanged.
 
 2026-12-12 - Set a 10 GiB planning reserve for new storage-heavy experiments and document [lossless storage management](windows-workstation.md#experiment-storage). The live supervisor is unchanged.

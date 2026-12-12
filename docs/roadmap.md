@@ -8,7 +8,7 @@
 
 **First decision — is the player getting weaker?** The 1,024-update comparison in [REG-01](schema13-win-trend.md) showed a 1.80-point decline. Changing only card rewards recovered one net win on 192 matched seeds. Finish both raw pairs and the [boss comparison](schema13-boss-crossover.md) before attributing the decline to drafting, combat or the runtime.
 
-**Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. The [held-out comparison](schema13-critic-refresh.md#held-out-result) supports a critic-only prototype. Preserve behavior probabilities and advantages. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention.
+**Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. Follow the [held-out comparison](schema13-critic-refresh.md#held-out-result) and [one-step result](schema13-critic-step.md) with a complete offline update. Preserve behavior probabilities and advantages. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention.
 
 **In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
 
