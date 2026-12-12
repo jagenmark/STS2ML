@@ -28,6 +28,16 @@ Bootstrapped values from a lagged actor may persist over two updates. Large chan
 
 Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
 
+### AUX-01 · Measure auxiliary label coverage and minibatch weights
+
+A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
+
+**Expected** — Long trajectories may receive fewer outcome labels per decision.
+
+**Next** — Reconstruct masks on three private fresh panels and prepare separate frozen gradient diagnostics.
+
+Reviewed 2026-12-12 · [schema12_aux](../../experiments/silent_online/public_ppo/schema12_aux.py) · [schema13-critic-stability](../../docs/schema13-critic-stability.md)
+
 ### PERF-01 · Sustained training throughput
 
 More decisions per hour shorten controlled training trials.

@@ -44,6 +44,20 @@
       ]
     },
     {
+      "id": "AUX-01",
+      "title": "Measure auxiliary label coverage and minibatch weights",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.",
+      "result": null,
+      "expectation": "Long trajectories may receive fewer outcome labels per decision.",
+      "next": "Reconstruct masks on three private fresh panels and prepare separate frozen gradient diagnostics.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema12_aux.py",
+        "docs/schema13-critic-stability.md"
+      ]
+    },
+    {
       "id": "PERF-01",
       "title": "Sustained training throughput",
       "status": "active",
