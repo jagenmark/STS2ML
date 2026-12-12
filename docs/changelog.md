@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [REG-04](schema13-ppo-start.md#timing-and-persistence) traced the recovery through both private hours and found increased SMITH preference by v22016. Retain ordinary PPO. Check that intermediate EMA separately before replication. Main remains paused.
+
 2026-12-12 - [ARCH-09](schema14_deck.md#neutral-start-and-order) matched v21618 at zero initialization on 55 offers. Freezing the direct deck contribution preserved all order-sensitive first choices. Defer a native port.
 
 2026-12-12 - Added the read-only [DISK-01 inventory and budget](windows-workstation.md#plan-a-private-job). Verified archive accounting and measured temporary logs separately from retained results. No scheduled action or restart changed.

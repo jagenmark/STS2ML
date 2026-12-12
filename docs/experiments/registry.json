@@ -196,18 +196,22 @@
     {
       "id": "REG-04",
       "title": "Measure the one-hour change from the paused EMA",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-12",
       "why": "The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoint comparison alone cannot establish recovery.",
-      "result": "On 4,096 matched seeds the starting EMA won 250 games (6.10%). Ordinary continuation won 446 (+4.79 percentage points, paired 95% interval +3.71 to +5.86). The alternative won 465 (+5.25 points, +4.17 to +6.32). Both improved on the start. The difference between endpoints remains inconclusive.",
+      "result": "On 4,096 matched seeds the starting EMA won 250 games (6.10%). Ordinary continuation won 446 (+4.79 percentage points, paired 95% interval +3.71 to +5.86). The alternative won 465 (+5.25 points, +4.17 to +6.32). Both improved on the start. The difference between endpoints remains inconclusive. Both exceeded the last 256 main updates in five consecutive 128-update windows. In windows three through five fresh wins reached 10.46% and 10.42%. Mean SMITH preference on 454 fixed inputs rose by 19.50 and 18.18 points. Its effect on wins is unknown.",
       "expectation": null,
-      "next": "Audit the timing of fresh wins in both private logs against the last 256 main updates. Check the same saved menus at intermediate and final weights. Preserve the endpoint decision and manual pause.",
+      "next": "Keep ordinary PPO and the manual pause. If separately authorized, compare the saved A v22016 EMA against the same starting games before deciding on an independent replication. No intermediate EMA win panel exists yet.",
       "evidence": [
         "docs/schema13-ppo-start.md",
         "experiments/silent_online/public_ppo/clip_start_report.py",
         "docs/evidence/ppo-start-v21618.json",
         "experiments/silent_online/public_ppo/clip_cap_report.py",
-        "experiments/silent_online/public_ppo/test_clip_start_report.py"
+        "experiments/silent_online/public_ppo/test_clip_start_report.py",
+        "docs/evidence/ppo-recovery-v21618.json",
+        "experiments/silent_online/public_ppo/clip_recovery.py",
+        "experiments/silent_online/public_ppo/clip_recovery_menus.py",
+        "experiments/silent_online/public_ppo/test_clip_recovery.py"
       ]
     },
     {

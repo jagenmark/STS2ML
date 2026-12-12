@@ -70,7 +70,7 @@ The [advice transfer cases](pimc-transfer.md) illustrate why the current player'
 
 ## Learning and retention
 
-- **Transient recovery.** [REG-04](schema13-ppo-start.md) found a large gain from the paused EMA in both private continuations. Compare successive saved EMAs on a common panel before treating a single rebound as sustained learning. If the gain disappears, prioritize checkpoint selection and regression alarms.
+- **Recovery and upgrading.** [REG-04](schema13-ppo-start.md#timing-and-persistence) found three late windows near 10% fresh wins in both arms. Check the saved ordinary v22016 EMA on the original panel before prioritizing replication over checkpoint selection. On [454 fixed inputs](schema13-ppo-start.md#rest-sites-and-card-offers), both EMAs already favored SMITH more by v22016. Earlier HP was lower and later HP higher on shared boss arrivals. Test whether this tradeoff helps with the [paired campfire design](counterfactual.md), including low-HP controls. A direction reversal in policy preference alone cannot justify a reward change.
 - **Damage availability in long fights.** [Five capped games](schema13-ppo-start.md#five-capped-games) offered no attack card in their final 200 decisions. Trace the last damage sources, including potions and passive effects, before deciding whether policy training, state representation or simulator behavior needs attention.
 
 Use the [outcome label audit](schema13-aux-coverage.md) to check which decisions have known outcomes before using completed returns. A missing win label is unknown. Treating it as a loss would change the comparison.
