@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Split [campfire probabilities by act and HP](schema13-boss-crossover.md#rest-preferences-at-high-hp) using the existing choices. The first 512 paired seeds retained all earlier results.
+
 2026-12-12 - [Two private 48-step updates](schema13-critic-update.md#two-complete-updates) separated combat value reversal from policy movement. Changing the critic labels left 73–79% of the earlier policy gap retraced.
 
 2026-12-12 - [Rehearsed seven recent checkpoints](schema13-resume-readiness.md). All 168 open games restored on the target host. Four complete lagged publications and fourteen temporary aligned starts returned the expected first actor on CPU.

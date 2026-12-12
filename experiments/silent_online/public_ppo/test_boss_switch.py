@@ -174,6 +174,30 @@ def test_offers_use_the_exact_menu_and_keep_donor_and_player_in_the_same_order()
         menu_comparison(ep, game, b, 1, "B", lambda x: a)
 
 
+def test_rest_intervals_keep_exact_hp_thresholds_both_probabilities_and_seed_counts():
+    def rest(hp, act):
+        return dict(act=act, hp=hp, max_hp=90, scores={"SMITH": [.5, .2], "HEAL": [.4, .55]},
+                    selected="HEAL", changed=True, max_gap=.3)
+
+    rewards = dict(rest(81, 3), scores={"skip_card_reward": [.3, .4]})
+    a = [dict(seed=i, menus=[rest(h, 2) for h in (29, 30, 60, 80, 81, 89, 90)] + [rewards])
+         for i in range(30)]
+    b = [dict(seed=7, menus=[rest(89, 1), rest(90, 3)])]
+    r = menu_effects({"AAA": a, "BBB": b})
+    first, second = [r[k]["rest_by_act_hp"] for k in ("AAA", "BBB")]
+    assert first["all"] == first["act2"]
+    assert first["act3"]["near_full"]["SMITH"] is None
+    counts = [v["SMITH"]["menus"] for v in first["all"].values()]
+    assert counts == [30, 30, 60, 60, 30] and sum(counts) == r["AAA"]["SMITH"]["all"]["menus"]
+    for key, delta in (("SMITH", -.3), ("HEAL", .15)):
+        near = first["act2"]["near_full"][key]
+        assert near["seeds"] == 30
+        np.testing.assert_allclose(near["cluster95"], [delta, delta])
+        assert second["act1"]["near_full"][key]["cluster95"] is None
+        assert second["act3"]["full"][key]["menus"] == 1
+        assert second["act1"]["full"][key] is None
+
+
 def test_probe_intervals_cluster_identical_offers_by_game():
     records = [(i, dict(scores={"HEAL": [.4, .4+(i%3)*.1]}, selected="SMITH", changed=False))
                for i in range(60)]

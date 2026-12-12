@@ -247,6 +247,32 @@ def menu_stats(records, option):
                 new=float(total[1]/n), difference=float(delta), cluster95=bounds)
 
 
+HP_BANDS = ("below_third", "middle_third", "upper_to_90", "near_full", "full")
+
+
+def campfire_groups(logs):
+    """Partition existing two-option offers, without replay or new model calls."""
+    groups = {name: {band: [] for band in HP_BANDS} for name in ("all", "act1", "act2", "act3")}
+    for seed_id, m in logs:
+        if "SMITH" not in m["scores"]:
+            continue
+        h, maximum = m["hp"], m["max_hp"]
+        if 3*h < maximum:
+            band = "below_third"
+        elif 3*h < 2*maximum:
+            band = "middle_third"
+        elif 10*h < 9*maximum:
+            band = "upper_to_90"
+        elif h < maximum:
+            band = "near_full"
+        else:
+            band = "full"
+        for key in ("all", f"act{m['act']}"):
+            groups[key][band].append((seed_id, m))
+    return {act: {band: {key: menu_stats(rows, key) for key in ("SMITH", "HEAL")}
+                  for band, rows in bands.items()} for act, bands in groups.items()}
+
+
 def menu_effects(by_mode):
     """Each origin is a distinct population. Both policies see every offer in it."""
     arms = ("AAA", "BBB")
@@ -270,6 +296,7 @@ def menu_effects(by_mode):
                     stats[name] = menu_stats([(i, m) for i, m in offered if
                                               min(2, 3*m["hp"]//m["max_hp"]) == j], option)
             out[option] = stats
+        out["rest_by_act_hp"] = campfire_groups(logs)
         out["max_gap"] = max((m["max_gap"] for _, m in logs), default=0.)
         result[mode] = out
     return result

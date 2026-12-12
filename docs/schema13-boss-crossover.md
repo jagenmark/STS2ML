@@ -41,6 +41,12 @@ The interim raw comparisons showed a higher share of healing relative to Smith. 
 
 Count a rest menu only if both HEAL and SMITH are legal. Group by act and by the lower, middle and upper thirds of current HP divided by max HP. Assign boundary values to the higher group. Card offers must include both a skip and at least one other action. Record both models' probabilities for each designated action and how often the top choice changes. The two origin cohorts are separate populations of offers. Estimate the mean difference per offer and its approximate pointwise 95% normal interval from the clustered sums of deviations by game, with a finite cluster correction. Omit the interval below 30 distinct games. Treat the results as exploratory. The original eight assignments and win contrasts stay fixed.
 
+### Rest preferences at high HP
+
+The additional analysis was requested after reviewing the first 512 paired seeds. It subdivides the upper third at 90% and at exactly full health and crosses all five health bands with act. Read the already recorded rest menus for each origin separately. Score HEAL and SMITH separately because other legal actions can also have positive probability. Use the same seed-clustered uncertainty calculation as for the original comparisons. Distinct seed counts within cells are not additive. A single run can present more than one campfire and enter multiple bands. The interval for each cell is descriptive and unadjusted for looking at other groups.
+
+Recomputing the first 512 seeds after this change reproduced every previously reported field exactly, including all eight outcomes per seed. No new game or model call was needed. The input rows do not identify which relic or alternative reward could make resting at full HP worthwhile. Do not infer mistakes or a causal change in wins from the difference alone.
+
 ## Controls
 
 On indices 0–15, assigning v19903 to both roles reproduced every recorded path and outcome across all eight modes. The implementation played 66 games to establish all 128 results. Both endpoints also matched all 16 earlier fast17 receipts, including decisions and floors. Indices 16–31 exercised real substitutions and matched the before-fight checks. Neither control contributes to the new panel.
