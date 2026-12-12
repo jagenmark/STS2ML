@@ -1,0 +1,1108 @@
+{
+  "sources": [
+    {
+      "start": 17111,
+      "end_exclusive": 17174,
+      "file": "metrics-17111-91cdc325a7ea490c81c4925964ca662f.jsonl",
+      "metrics_sha256": "125335aaf245a52812b8b44fce2970d0d80f49eff83fd73d4e3b7ab01d8a2b3f",
+      "episodes_sha256": "02770e108cbb14522a8b975b623f96c8d0b5122281a08fabeed2d435add6406c"
+    },
+    {
+      "start": 17174,
+      "end_exclusive": 17256,
+      "file": "metrics-17174-fc62165190f04dbeb878ab0466a58f68.jsonl",
+      "metrics_sha256": "913766a6000850f6c259439b4c158072d346c979db5d9b551e041d79cbf504d3",
+      "episodes_sha256": "ef0fdeeb254be07d2e4cf2f7c2d77b0867ccfab88d655d231445f431e66acea0"
+    },
+    {
+      "start": 17256,
+      "end_exclusive": 17275,
+      "file": "metrics-17256-f7a96ddd755140db9de726e2ef540f7e.jsonl",
+      "metrics_sha256": "0ab2cda317306aa2c4b59ea70f32f6d49d1860c9fa748a773a34a6af47b61a87",
+      "episodes_sha256": "78dd2441726121e2383441aede2fc294f3f75ef8f67f180826826609d2bad534"
+    },
+    {
+      "start": 17275,
+      "end_exclusive": 17304,
+      "file": "metrics-17275-cd5a7989aaa54dba828bd9f26491a4a5.jsonl",
+      "metrics_sha256": "373bacd14b8d28fdb8a7ba7db79c68ee18feca64e668c58b9b3b748a201ecc05",
+      "episodes_sha256": "315c62a79726b06847f5aece19d283779638eff04a9aec89845e62774e546de3"
+    },
+    {
+      "start": 17304,
+      "end_exclusive": 17331,
+      "file": "metrics-17304-3952cb5ef44845c2841a8865f1509d2e.jsonl",
+      "metrics_sha256": "ebe2523a7b991889e8756b080555a864f51f68ee3e72b91ae72757576a023bf7",
+      "episodes_sha256": "f1c8c2d13a64b298979d503d6d3a2ab87ee8d501c08acf8f1e7ae2727300ecb6"
+    },
+    {
+      "start": 17331,
+      "end_exclusive": 17535,
+      "file": "metrics-17331-6f1fe69e80544ea3a515b8fe5d4035b6.jsonl",
+      "metrics_sha256": "8e0be3d1dff70fa070b00d9ee9375cd56f6bc63a59ebf299c3e2caf77b224f55",
+      "episodes_sha256": "74c983b05612811bed6cccc1b0c57aaf56dd658fd24ee9d8c15e89dc84a96831"
+    },
+    {
+      "start": 17535,
+      "end_exclusive": 17719,
+      "file": "metrics-17535-578e6c09b18a4bacb328fd0d7756ec5f.jsonl",
+      "metrics_sha256": "416673e8249172b697689f3902c1188e10ac438afdcd7a5b49c50cb118af5f8b",
+      "episodes_sha256": "5afe0190c3f39d0e8ac1523b6beae49e75420d86b7e456a7658febe5a52c5148"
+    },
+    {
+      "start": 17719,
+      "end_exclusive": 17941,
+      "file": "metrics-17719-ca710d5bb9b544338184c2de4f07b530.jsonl",
+      "metrics_sha256": "4ff0b746984836d053a220b531db65daca5adba3dc864fc1ece0ace89eef0a54",
+      "episodes_sha256": "a4c197fe1332e1a5fde6844b7499ae44a180f0a4ab7af6b73e69668a66e7da93"
+    },
+    {
+      "start": 17941,
+      "end_exclusive": 18063,
+      "file": "metrics-17941-806472a1099c40a4b5d85ee47ee450fa.jsonl",
+      "metrics_sha256": "dc90702de43d5292bb4a0d42b8d088a56d823f024fe2e0aa58b11258f7342001",
+      "episodes_sha256": "3db084ca89902eee01bcfcb5e17c32308dbbb09c9de2126522464f8fac0deb87"
+    },
+    {
+      "start": 18063,
+      "end_exclusive": 18354,
+      "file": "metrics-18063-282b2f77c0d54076b49cd9ebbe345344.jsonl",
+      "metrics_sha256": "5781013783255188057b83b11b86d6785fb2ec47b7d23c0719e989724ada1e3b",
+      "episodes_sha256": "6d4691ab9b8e664be07893c2cda11cd254d96d3f0bc8f8034dce6a3bfe47ab37"
+    },
+    {
+      "start": 18354,
+      "end_exclusive": 18482,
+      "file": "metrics-18354-215d912c03f74d3895a85f3f07fb384d.jsonl",
+      "metrics_sha256": "a9228aeaed4045acd172e62024dc11fc93be10864aec500b8c8fbbfac5af410f",
+      "episodes_sha256": "52eff3aca104a96c5bc164bb4cd5daa4dc42b7149610fb03acb1998918a72598"
+    },
+    {
+      "start": 18482,
+      "end_exclusive": 18583,
+      "file": "metrics-18482-690ecfe304374f62af254a3c4bad8456.jsonl",
+      "metrics_sha256": "095f107d13f40d952fffc9f43678e407cd5ac66c212a407d455940777970f604",
+      "episodes_sha256": "0b9b381b3bbd760e0c161e5e3cc8051a4e636adb0cdfb2e2799dfe7f3a36960f"
+    },
+    {
+      "start": 18583,
+      "end_exclusive": 18702,
+      "file": "metrics-18583-bd1817b3142342e7bcd27c3299310cf9.jsonl",
+      "metrics_sha256": "24fdad4d4649c56c2717efa8a52ea9ca0bfaddb6fc745a26160adc8866a3d423",
+      "episodes_sha256": "1324d80ecbfde351a33ad41aed5c9906a45903ab28b1b9f874a49852ecd44127"
+    },
+    {
+      "start": 18702,
+      "end_exclusive": 18884,
+      "file": "metrics-18702-15363200ba7f4d3a9184c989b55ced9e.jsonl",
+      "metrics_sha256": "cd664192fe1969e797a7c1c5300985fdaf33298f72d4483e8649ddbde9d0c63e",
+      "episodes_sha256": "cbe14614a66c30ce52ccd1891e8c4d0c7384f95530060d88347b94981f409555"
+    },
+    {
+      "start": 18884,
+      "end_exclusive": 19142,
+      "file": "metrics-18884-42711e7e8f2c48d5a0d9eac3fa93e6f0.jsonl",
+      "metrics_sha256": "60ac0303be3dab2fece49092e1d0ecac1a039ff337423f200b3414a0873cc827",
+      "episodes_sha256": "209f916a42d9b6e4fa017666824cb91ab3b5bc139f56a8551fd143d34e5d86d0"
+    },
+    {
+      "start": 19142,
+      "end_exclusive": 19374,
+      "file": "metrics-19142-d917abe5aca040c9beb629daba9a2f6e.jsonl",
+      "metrics_sha256": "5141878fc10fabc72257a1d3ec7efc34f74835d761405c325a40f79bb0ed93ac",
+      "episodes_sha256": "258c412d396899437190820ac75cc57b4ad305f6e6e7f57276cab3b6a3b2d427"
+    },
+    {
+      "start": 19374,
+      "end_exclusive": 19678,
+      "file": "metrics-19374-d32701061dab4df888b5462546f430ce.jsonl",
+      "metrics_sha256": "5c4641fd74e2631f34fff5e6486c97584ca7141fad0718d18c7e4bfd20dc6bd3",
+      "episodes_sha256": "2956d887f81c29f7469a6c93c5d3260affc2b940654f968934071f4b95f05a68"
+    },
+    {
+      "start": 19678,
+      "end_exclusive": 19771,
+      "file": "metrics-19678-175ce8978478475bb01eb7d8df36e877.jsonl",
+      "metrics_sha256": "6c2873270fe7b2aa0e798c1a4bed34e5d9253927506084e21e0d19c10a984a85",
+      "episodes_sha256": "110a8184dc72d143aa832d33ac2b2ad6e4c665452374aaec6de8a4cabf404227"
+    },
+    {
+      "start": 19771,
+      "end_exclusive": 19903,
+      "file": "metrics-19771-483303a8ced443b296f4ef42e537b071.jsonl",
+      "metrics_sha256": "9a5f6ee6fee38772f929e8d317838ff19b64535c4a532377cd11bd6fb9f96036",
+      "episodes_sha256": "d14e5007e415fe0256d9c0f50e53b6309a7b6d1d8f72d2f0ab90e52b8974e1f7"
+    },
+    {
+      "start": 19903,
+      "end_exclusive": 19926,
+      "file": "metrics-19903-21c9727eac1647809ef7113ab8cd12e8.jsonl",
+      "metrics_sha256": "a8d99e3b83462638c8005cc7d392dd00334174e24d12a19f9c8a608dd1333def",
+      "episodes_sha256": "74bee4ba4925402a7a511a849e807f7b21c528f45855612634ad86f5e5a66879"
+    },
+    {
+      "start": 19926,
+      "end_exclusive": 20122,
+      "file": "metrics-19926-3806dcf328da4276bf320a68c20f328a.jsonl",
+      "metrics_sha256": "d8ef3b196c758559806fed5c332259ba3374a862377ad696ff3053db4184b849",
+      "episodes_sha256": "6d211a08695455e6238f0d9b52ee269ce5d72cfb4cc6e4778616808a34f629e0"
+    },
+    {
+      "start": 20122,
+      "end_exclusive": 20492,
+      "file": "metrics-20122-3c89a2a8189346d5b020533df6e2e193.jsonl",
+      "metrics_sha256": "b0bb1c5ad8fd976965fbd65a1da32579925f6adbaf17772eb4ccac01bea76102",
+      "episodes_sha256": "8740761a11ee5e5d27df961cae8a710b8d447c4903550cbebb504a1f3fcb19e4"
+    },
+    {
+      "start": 20492,
+      "end_exclusive": 20570,
+      "file": "metrics-20492-e500a6dbffb047aa9d7c9e648fcb33c0.jsonl",
+      "metrics_sha256": "f9f4d9e6fd337013ff5e4dfbd98813df7be3f39607e780db9c5c562f536fa0a8",
+      "episodes_sha256": "72661fb949019a0ccdf4f112086ea42f6e1db6330a4a7c0d6d8e894dbd9d57ff"
+    }
+  ],
+  "excluded_replays": {
+    "encounter_replay": 21212,
+    "seed": 8857
+  },
+  "fresh": 148888,
+  "stages": [
+    "games",
+    "act1_clear",
+    "act2_clear",
+    "act3_boss1",
+    "act3_boss2",
+    "win"
+  ],
+  "draws": 20000,
+  "seed": 20570,
+  "settings": {
+    "learning_rate": [
+      5e-05
+    ],
+    "gamma": [
+      1.0
+    ],
+    "optimizer_steps": [
+      48
+    ],
+    "unique": [
+      24576
+    ]
+  },
+  "dashboard": {
+    "sha256": "5e5fff6b61d033897b8cf8f0ec3c770d22621b49c0cc74c719a5d1a5b4852f33",
+    "points_verified": 181,
+    "decisions": 1009993728,
+    "terminal_window": 500,
+    "wins": 42
+  },
+  "windows": {
+    "256": {
+      "previous": {
+        "start": 20058,
+        "end_exclusive": 20314,
+        "decisions": 6291456,
+        "counts": [
+          10985,
+          8468,
+          5687,
+          4568,
+          2861,
+          1000
+        ],
+        "caps": 8,
+        "maps_games_wins": {
+          "Underdocks": [
+            5562,
+            486
+          ],
+          "Overgrowth": [
+            5423,
+            514
+          ]
+        },
+        "win_rate": 0.09103322712790168,
+        "terminal_only_rate": 0.0910995718320124,
+        "conversion": [
+          0.7708693673190714,
+          0.6715871516296646,
+          0.8032354492702655,
+          0.6263134851138353,
+          0.3495281370150297
+        ],
+        "diagnostics": {
+          "combat_entropy": {
+            "mean": 0.6084134194534272,
+            "observations": 256
+          },
+          "macro_entropy": {
+            "mean": 0.20116589445387945,
+            "observations": 256
+          },
+          "approximate_kl": {
+            "mean": 0.0034290323318499657,
+            "observations": 18
+          },
+          "combat_approximate_kl": {
+            "mean": 0.003643295481904513,
+            "observations": 18
+          },
+          "macro_approximate_kl": {
+            "mean": 0.00224046325052364,
+            "observations": 18
+          },
+          "clip_fraction": {
+            "mean": 0.03579372829861111,
+            "observations": 18
+          },
+          "macro_clip_fraction": {
+            "mean": 0.03656994359440051,
+            "observations": 18
+          },
+          "ema_raw_l2": {
+            "mean": 1.7145497580058873,
+            "observations": 256
+          },
+          "fresh_decision_fraction": {
+            "mean": 0.9262493451436361,
+            "observations": 256
+          },
+          "seed_decision_fraction": {
+            "mean": 0.06285683314005534,
+            "observations": 256
+          },
+          "encounter_decision_fraction": {
+            "mean": 0.010893821716308594,
+            "observations": 256
+          },
+          "hl_gauss_loss": {
+            "mean": 3.346824476029724,
+            "observations": 256
+          },
+          "behavior_logp_max_error": {
+            "mean": 5.98360650776206e-05,
+            "observations": 18
+          },
+          "replay_save_restore_failures": {
+            "mean": 0,
+            "observations": 256
+          }
+        },
+        "peak_preclip": [
+          20170,
+          100.59577941894531
+        ]
+      },
+      "recent": {
+        "start": 20314,
+        "end_exclusive": 20570,
+        "decisions": 6291456,
+        "counts": [
+          11663,
+          8813,
+          5645,
+          4295,
+          2574,
+          859
+        ],
+        "caps": 2,
+        "maps_games_wins": {
+          "Underdocks": [
+            5819,
+            418
+          ],
+          "Overgrowth": [
+            5844,
+            441
+          ]
+        },
+        "win_rate": 0.07365171911172083,
+        "terminal_only_rate": 0.0736643512563245,
+        "conversion": [
+          0.7556374860670496,
+          0.6405310337002156,
+          0.7608503100088574,
+          0.59930151338766,
+          0.3337218337218337
+        ],
+        "diagnostics": {
+          "combat_entropy": {
+            "mean": 0.6324213694315404,
+            "observations": 256
+          },
+          "macro_entropy": {
+            "mean": 0.2022090628161095,
+            "observations": 256
+          },
+          "approximate_kl": {
+            "mean": 0.002862083893786702,
+            "observations": 18
+          },
+          "combat_approximate_kl": {
+            "mean": 0.002967679666148292,
+            "observations": 18
+          },
+          "macro_approximate_kl": {
+            "mean": 0.002283889140623311,
+            "observations": 18
+          },
+          "clip_fraction": {
+            "mean": 0.029586226851851853,
+            "observations": 18
+          },
+          "macro_clip_fraction": {
+            "mean": 0.03664347767774761,
+            "observations": 18
+          },
+          "ema_raw_l2": {
+            "mean": 1.609365701675415,
+            "observations": 256
+          },
+          "fresh_decision_fraction": {
+            "mean": 0.9287177721659342,
+            "observations": 256
+          },
+          "seed_decision_fraction": {
+            "mean": 0.059639294942220054,
+            "observations": 256
+          },
+          "encounter_decision_fraction": {
+            "mean": 0.011642932891845703,
+            "observations": 256
+          },
+          "hl_gauss_loss": {
+            "mean": 3.4735289099626243,
+            "observations": 256
+          },
+          "behavior_logp_max_error": {
+            "mean": 4.1234894959151104e-05,
+            "observations": 18
+          },
+          "replay_save_restore_failures": {
+            "mean": 0,
+            "observations": 256
+          }
+        },
+        "peak_preclip": [
+          20506,
+          19.346282958984375
+        ]
+      },
+      "delta": -0.017381508016180852,
+      "delta_common_map_mix": -0.017422733628572683,
+      "stage_contributions": [
+        -0.0016379444517214102,
+        -0.0038839665673550193,
+        -0.004446588652027224,
+        -0.0036167432484724383,
+        -0.0037962650966047776
+      ],
+      "block_bootstrap95": {
+        "16": [
+          -0.02716831964970109,
+          -0.007788088689432823
+        ],
+        "32": [
+          -0.028460531671685944,
+          -0.006017922578597687
+        ]
+      }
+    },
+    "512": {
+      "previous": {
+        "start": 19546,
+        "end_exclusive": 20058,
+        "decisions": 12582912,
+        "counts": [
+          21695,
+          16273,
+          10731,
+          8568,
+          5226,
+          2034
+        ],
+        "caps": 16,
+        "maps_games_wins": {
+          "Overgrowth": [
+            10858,
+            993
+          ],
+          "Underdocks": [
+            10837,
+            1041
+          ]
+        },
+        "win_rate": 0.09375432127218253,
+        "terminal_only_rate": 0.09382351584482679,
+        "conversion": [
+          0.7500806637474072,
+          0.6594358753763904,
+          0.7984344422700587,
+          0.6099439775910365,
+          0.38920780711825487
+        ],
+        "diagnostics": {
+          "combat_entropy": {
+            "mean": 0.6330068692332134,
+            "observations": 512
+          },
+          "macro_entropy": {
+            "mean": 0.19547395664267242,
+            "observations": 512
+          },
+          "approximate_kl": {
+            "mean": 0.0035066373873119936,
+            "observations": 39
+          },
+          "combat_approximate_kl": {
+            "mean": 0.0037560281701959097,
+            "observations": 39
+          },
+          "macro_approximate_kl": {
+            "mean": 0.0023646171395786298,
+            "observations": 39
+          },
+          "clip_fraction": {
+            "mean": 0.03685062767094017,
+            "observations": 39
+          },
+          "macro_clip_fraction": {
+            "mean": 0.03605898881715867,
+            "observations": 39
+          },
+          "ema_raw_l2": {
+            "mean": 1.813121849205345,
+            "observations": 512
+          },
+          "fresh_decision_fraction": {
+            "mean": 0.9274489879608154,
+            "observations": 512
+          },
+          "seed_decision_fraction": {
+            "mean": 0.06163668632507324,
+            "observations": 512
+          },
+          "encounter_decision_fraction": {
+            "mean": 0.010914325714111328,
+            "observations": 512
+          },
+          "hl_gauss_loss": {
+            "mean": 3.251234294148162,
+            "observations": 512
+          },
+          "behavior_logp_max_error": {
+            "mean": 5.777223522279148e-05,
+            "observations": 39
+          },
+          "replay_save_restore_failures": {
+            "mean": 0,
+            "observations": 512
+          }
+        },
+        "peak_preclip": [
+          19663,
+          65.60681915283203
+        ]
+      },
+      "recent": {
+        "start": 20058,
+        "end_exclusive": 20570,
+        "decisions": 12582912,
+        "counts": [
+          22648,
+          17281,
+          11332,
+          8863,
+          5435,
+          1859
+        ],
+        "caps": 10,
+        "maps_games_wins": {
+          "Underdocks": [
+            11381,
+            904
+          ],
+          "Overgrowth": [
+            11267,
+            955
+          ]
+        },
+        "win_rate": 0.08208230307311903,
+        "terminal_only_rate": 0.08211856171039844,
+        "conversion": [
+          0.76302543270929,
+          0.6557490885944101,
+          0.7821214260501236,
+          0.6132235134830193,
+          0.3420423183072677
+        ],
+        "diagnostics": {
+          "combat_entropy": {
+            "mean": 0.6204173944424838,
+            "observations": 512
+          },
+          "macro_entropy": {
+            "mean": 0.20168747863499448,
+            "observations": 512
+          },
+          "approximate_kl": {
+            "mean": 0.003145558112818334,
+            "observations": 36
+          },
+          "combat_approximate_kl": {
+            "mean": 0.0033054875740264025,
+            "observations": 36
+          },
+          "macro_approximate_kl": {
+            "mean": 0.0022621761955734757,
+            "observations": 36
+          },
+          "clip_fraction": {
+            "mean": 0.03268997757523148,
+            "observations": 36
+          },
+          "macro_clip_fraction": {
+            "mean": 0.03660671063607406,
+            "observations": 36
+          },
+          "ema_raw_l2": {
+            "mean": 1.6619577298406512,
+            "observations": 512
+          },
+          "fresh_decision_fraction": {
+            "mean": 0.9274835586547852,
+            "observations": 512
+          },
+          "seed_decision_fraction": {
+            "mean": 0.061248064041137695,
+            "observations": 512
+          },
+          "encounter_decision_fraction": {
+            "mean": 0.011268377304077148,
+            "observations": 512
+          },
+          "hl_gauss_loss": {
+            "mean": 3.410176692996174,
+            "observations": 512
+          },
+          "behavior_logp_max_error": {
+            "mean": 5.053548001838585e-05,
+            "observations": 36
+          },
+          "replay_save_restore_failures": {
+            "mean": 0,
+            "observations": 512
+          }
+        },
+        "peak_preclip": [
+          20170,
+          100.59577941894531
+        ]
+      },
+      "delta": -0.011672018199063494,
+      "delta_common_map_mix": -0.011671252805911358,
+      "stage_contributions": [
+        0.0015045945519870628,
+        -0.0004928754001227417,
+        -0.0018144391043312955,
+        0.0004714710415235151,
+        -0.01134076928812004
+      ],
+      "block_bootstrap95": {
+        "16": [
+          -0.019652179833802838,
+          -0.0033275732393730577
+        ],
+        "32": [
+          -0.021496028555084215,
+          -0.0009280430945003615
+        ]
+      }
+    },
+    "1024": {
+      "previous": {
+        "start": 18522,
+        "end_exclusive": 19546,
+        "decisions": 25165824,
+        "counts": [
+          43534,
+          32947,
+          22270,
+          18144,
+          11224,
+          4124
+        ],
+        "caps": 66,
+        "maps_games_wins": {
+          "Overgrowth": [
+            21739,
+            2102
+          ],
+          "Underdocks": [
+            21795,
+            2022
+          ]
+        },
+        "win_rate": 0.09473055542794138,
+        "terminal_only_rate": 0.09487439035612405,
+        "conversion": [
+          0.7568107685946617,
+          0.6759340759401463,
+          0.8147283340817243,
+          0.6186067019400353,
+          0.36742694226657163
+        ],
+        "diagnostics": {
+          "combat_entropy": {
+            "mean": 0.6215231281821616,
+            "observations": 1024
+          },
+          "macro_entropy": {
+            "mean": 0.19754160743468674,
+            "observations": 1024
+          },
+          "approximate_kl": {
+            "mean": 0.0037943258585811063,
+            "observations": 74
+          },
+          "combat_approximate_kl": {
+            "mean": 0.003977436814583032,
+            "observations": 74
+          },
+          "macro_approximate_kl": {
+            "mean": 0.003011659977051455,
+            "observations": 74
+          },
+          "clip_fraction": {
+            "mean": 0.03881231084600225,
+            "observations": 74
+          },
+          "macro_clip_fraction": {
+            "mean": 0.03899194814229717,
+            "observations": 74
+          },
+          "ema_raw_l2": {
+            "mean": 1.7222248350735754,
+            "observations": 1024
+          },
+          "fresh_decision_fraction": {
+            "mean": 0.9273355007171631,
+            "observations": 1024
+          },
+          "seed_decision_fraction": {
+            "mean": 0.0614013671875,
+            "observations": 1024
+          },
+          "encounter_decision_fraction": {
+            "mean": 0.011263132095336914,
+            "observations": 1024
+          },
+          "hl_gauss_loss": {
+            "mean": 3.0361815068754368,
+            "observations": 1024
+          },
+          "behavior_logp_max_error": {
+            "mean": 6.126361366424727e-05,
+            "observations": 74
+          },
+          "replay_save_restore_failures": {
+            "mean": 0.001953125,
+            "observations": 1024
+          }
+        },
+        "peak_preclip": [
+          18701,
+          77.8454818725586
+        ]
+      },
+      "recent": {
+        "start": 19546,
+        "end_exclusive": 20570,
+        "decisions": 25165824,
+        "counts": [
+          44343,
+          33554,
+          22063,
+          17431,
+          10661,
+          3893
+        ],
+        "caps": 26,
+        "maps_games_wins": {
+          "Overgrowth": [
+            22125,
+            1948
+          ],
+          "Underdocks": [
+            22218,
+            1945
+          ]
+        },
+        "win_rate": 0.08779288726518278,
+        "terminal_only_rate": 0.08784439379921927,
+        "conversion": [
+          0.7566921498319915,
+          0.6575371043690768,
+          0.7900557494447717,
+          0.6116114967586483,
+          0.3651627427070631
+        ],
+        "diagnostics": {
+          "combat_entropy": {
+            "mean": 0.6267121318378486,
+            "observations": 1024
+          },
+          "macro_entropy": {
+            "mean": 0.19858071763883345,
+            "observations": 1024
+          },
+          "approximate_kl": {
+            "mean": 0.003333319335555037,
+            "observations": 75
+          },
+          "combat_approximate_kl": {
+            "mean": 0.003539768684034546,
+            "observations": 75
+          },
+          "macro_approximate_kl": {
+            "mean": 0.002315445486456156,
+            "observations": 75
+          },
+          "clip_fraction": {
+            "mean": 0.034853515625,
+            "observations": 75
+          },
+          "macro_clip_fraction": {
+            "mean": 0.036321895290238056,
+            "observations": 75
+          },
+          "ema_raw_l2": {
+            "mean": 1.737539789522998,
+            "observations": 1024
+          },
+          "fresh_decision_fraction": {
+            "mean": 0.9274662733078003,
+            "observations": 1024
+          },
+          "seed_decision_fraction": {
+            "mean": 0.06144237518310547,
+            "observations": 1024
+          },
+          "encounter_decision_fraction": {
+            "mean": 0.011091351509094238,
+            "observations": 1024
+          },
+          "hl_gauss_loss": {
+            "mean": 3.330705493572168,
+            "observations": 1024
+          },
+          "behavior_logp_max_error": {
+            "mean": 5.429859272467678e-05,
+            "observations": 75
+          },
+          "replay_save_restore_failures": {
+            "mean": 0,
+            "observations": 1024
+          }
+        },
+        "peak_preclip": [
+          20170,
+          100.59577941894531
+        ]
+      },
+      "delta": -0.006937668162758606,
+      "delta_common_map_mix": -0.006936765182140565,
+      "stage_contributions": [
+        -1.4300357811863896e-05,
+        -0.002517048154064851,
+        -0.002804948146646199,
+        -0.0010374541224629935,
+        -0.0005639173817727249
+      ],
+      "block_bootstrap95": {
+        "16": [
+          -0.011878943233420832,
+          -0.0018867555575884658
+        ],
+        "32": [
+          -0.012931198275558409,
+          -0.0008579641649603785
+        ]
+      }
+    }
+  },
+  "history": [
+    [
+      17114,
+      5660,
+      4321,
+      2860,
+      2272,
+      1390,
+      493,
+      4
+    ],
+    [
+      17242,
+      5666,
+      4303,
+      2847,
+      2277,
+      1283,
+      381,
+      2
+    ],
+    [
+      17370,
+      5717,
+      4371,
+      2901,
+      2346,
+      1359,
+      457,
+      2
+    ],
+    [
+      17498,
+      5709,
+      4315,
+      2861,
+      2296,
+      1371,
+      493,
+      1
+    ],
+    [
+      17626,
+      5885,
+      4365,
+      2925,
+      2377,
+      1398,
+      497,
+      2
+    ],
+    [
+      17754,
+      5591,
+      4233,
+      2991,
+      2425,
+      1462,
+      493,
+      2
+    ],
+    [
+      17882,
+      5549,
+      4300,
+      2956,
+      2426,
+      1426,
+      500,
+      2
+    ],
+    [
+      18010,
+      5465,
+      4222,
+      2912,
+      2323,
+      1354,
+      453,
+      2
+    ],
+    [
+      18138,
+      5488,
+      4156,
+      2824,
+      2308,
+      1384,
+      507,
+      4
+    ],
+    [
+      18266,
+      5454,
+      4154,
+      2825,
+      2326,
+      1399,
+      489,
+      2
+    ],
+    [
+      18394,
+      4693,
+      3489,
+      2393,
+      1937,
+      1197,
+      434,
+      54
+    ],
+    [
+      18522,
+      4929,
+      3759,
+      2591,
+      2089,
+      1279,
+      482,
+      39
+    ],
+    [
+      18650,
+      5341,
+      4068,
+      2809,
+      2320,
+      1397,
+      499,
+      9
+    ],
+    [
+      18778,
+      5376,
+      4121,
+      2847,
+      2334,
+      1422,
+      521,
+      3
+    ],
+    [
+      18906,
+      5532,
+      4264,
+      2828,
+      2306,
+      1448,
+      526,
+      3
+    ],
+    [
+      19034,
+      5617,
+      4271,
+      2806,
+      2271,
+      1394,
+      489,
+      5
+    ],
+    [
+      19162,
+      5605,
+      4195,
+      2741,
+      2244,
+      1440,
+      553,
+      2
+    ],
+    [
+      19290,
+      5620,
+      4189,
+      2846,
+      2321,
+      1439,
+      535,
+      2
+    ],
+    [
+      19418,
+      5514,
+      4080,
+      2802,
+      2259,
+      1405,
+      519,
+      3
+    ],
+    [
+      19546,
+      5438,
+      4105,
+      2798,
+      2304,
+      1433,
+      587,
+      4
+    ],
+    [
+      19674,
+      5272,
+      3976,
+      2696,
+      2189,
+      1328,
+      514,
+      2
+    ],
+    [
+      19802,
+      5533,
+      4109,
+      2536,
+      1945,
+      1179,
+      411,
+      7
+    ],
+    [
+      19930,
+      5452,
+      4083,
+      2701,
+      2130,
+      1286,
+      522,
+      3
+    ],
+    [
+      20058,
+      5322,
+      4067,
+      2848,
+      2317,
+      1482,
+      557,
+      4
+    ],
+    [
+      20186,
+      5663,
+      4401,
+      2839,
+      2251,
+      1379,
+      443,
+      4
+    ],
+    [
+      20314,
+      5801,
+      4458,
+      2833,
+      2126,
+      1255,
+      425,
+      1
+    ],
+    [
+      20442,
+      5862,
+      4355,
+      2812,
+      2169,
+      1319,
+      434,
+      1
+    ]
+  ]
+}
