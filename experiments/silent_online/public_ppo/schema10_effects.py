@@ -4,7 +4,7 @@ Damage and block use the host's resolved previews. Unknown draws, reaction
 hooks and uncertain enemy phases remain visible through the reliability fields.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 
 def entry(model):
@@ -72,6 +72,8 @@ def poison_hits(amount, accelerant):
 
 
 def before_attack(hp, amount, accelerant, active):
+    if not amount or not hp:
+        return hp
     return damage_after(hp, 0, amount, poison_hits(amount, accelerant), active, poison=True)[0]
 
 
@@ -124,13 +126,13 @@ class Effects:
         }
         self.relics = {entry(r): r for r in self.player.get("relics", ()) if not r.get("is_used_up")}
         hand = self.board.get("hand", ())
-        self.inventory = Counter(entry(c) for c in hand)
-        self.sly_available = sum(sly(c) for c in hand)
+        self.inventory = Counter(map(entry, hand))
+        self.sly_available = sum(map(sly, hand))
         self.unknown_action_powers = self.has_unhandled_powers(PLAYER_ACTION_POWERS, ENEMY_ACTION_POWERS)
 
     def has_unhandled_powers(self, player_powers, enemy_powers):
-        return bool(self.active.keys() - player_powers) or any(
-            active.keys() - enemy_powers for _, active in self.targets.values()
+        return not player_powers.issuperset(self.active) or any(
+            not enemy_powers.issuperset(active) for _, active in self.targets.values()
         )
 
     def relic_var(self, name, key, default=0):
@@ -297,8 +299,8 @@ class Effects:
         out["uncertain"] = not out or self.unknown_action_powers
         return out
 
-    def target_effect(self, out, ids, previews, applied_poison, *, resolved_poison=False):
-        totals = Counter()
+    def target_effect(self, out, ids, previews, applied_poison, *, resolved_poison=False, projection=None):
+        totals = defaultdict(int)
         complete = True
         for idx in ids:
             enemy, active = self.targets[idx]
@@ -306,9 +308,12 @@ class Effects:
             if idx in previews:
                 damage, repeat = previews[idx]
                 after_hp, after_block, remaining = damage_after(hp, block, damage, repeat, active)
-                totals.update(preview_damage=damage, hits=repeat, net_damage=hp - after_hp,
-                              enemy_hp_after=after_hp, enemy_block_after=after_block,
-                              lethal=int(not after_hp and "ADAPTABLE" not in active))
+                totals["preview_damage"] += damage
+                totals["hits"] += repeat
+                totals["net_damage"] += hp - after_hp
+                totals["enemy_hp_after"] += after_hp
+                totals["enemy_block_after"] += after_block
+                totals["lethal"] += int(not after_hp and "ADAPTABLE" not in active)
             else:
                 after_hp, remaining = hp, active
                 complete = False
@@ -316,9 +321,11 @@ class Effects:
             if applied_poison and (resolved_poison or not active.get("ARTIFACT")) and after_hp:
                 poison += applied_poison
                 totals["poison_applied"] += applied_poison
-            totals["poison_before_attack"] += after_hp - before_attack(
-                after_hp, poison, self.active.get("ACCELERANT", 0), remaining
-            )
+            poisoned_hp = before_attack(after_hp, poison, self.active.get("ACCELERANT", 0), remaining)
+            totals["poison_before_attack"] += after_hp - poisoned_hp
+            if projection is not None:
+                direct, poisoned = projection
+                direct[idx], poisoned[idx] = after_hp, poisoned_hp
         if not complete:
             # A missing attack preview cannot be interpreted as zero damage.
             totals = Counter({k: totals[k] for k in ("poison_before_attack", "poison_applied") if k in totals})

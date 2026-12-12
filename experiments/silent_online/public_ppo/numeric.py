@@ -51,7 +51,8 @@ def candidate_fields(state, action):
         bound["target"] = indexed(state["enemies"], args["target_index"])
         previews = bound.get("card", {}).get("damage_by_target")
         if "card" in bound:
-            bound["card"] = {k: v for k, v in bound["card"].items() if k != "damage_by_target"}
+            bound["card"] = bound["card"].copy()
+            bound["card"].pop("damage_by_target", None)
         for damage in previews or ():
             if damage["target_index"] == args["target_index"]:
                 bound["damage_on_target"] = damage
@@ -78,12 +79,9 @@ def candidate_fields(state, action):
             n for n in state["choices"] if all(n[k] == args[k] for k in ("row", "col"))
         ]
         if "map_rows" in state:
-            matches = [
-                node
-                for level in state["map_rows"]
-                for node in level
-                if all(node[k] == args[k] for k in ("row", "col"))
-            ]
+            row, col = args["row"], args["col"]
+            matches = [node for level in state["map_rows"] for node in level
+                       if node["row"] == row and node["col"] == col]
             if len(matches) > 1:
                 raise ValueError("Ambiguous map coordinates")
             bound["map_node"] = matches[0] if matches else None

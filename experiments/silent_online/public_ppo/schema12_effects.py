@@ -24,8 +24,13 @@ def projected_attack_damage(intent, old_enemy, new_enemy, old_player, new_player
 
 
 class Effects(Effects11):
-    def __init__(self, state):
-        super().__init__(state)
+    def __init__(self, state, inherited=None):
+        if inherited is None:
+            super().__init__(state)
+        else:
+            # Both versions read the same board. The base preview state is
+            # read-only, with a lifetime of exactly one decision.
+            self.__dict__.update(vars(inherited))
         self.reviving = {i: (enemy, active) for i, (enemy, active) in self.targets.items()
                          if enemy.get("is_reviving")}
         self.targets = {i: target for i, target in self.targets.items() if i not in self.reviving}
@@ -49,17 +54,11 @@ class Effects(Effects11):
         ))
 
     def target_effect(self, out, ids, previews, applied_poison, *, resolved_poison=False):
-        super().target_effect(out, ids, previews, applied_poison, resolved_poison=resolved_poison)
-        direct = {}
-        poisoned = {}
-        for idx in ids:
-            enemy, active = self.targets[idx]
-            hp, _, remaining = damage_after(enemy["hp"], enemy["block"], *previews.get(idx, (0, 0)), active)
-            direct[idx] = hp
-            poison = max(0, remaining.get("POISON", 0))
-            if resolved_poison or not remaining.get("ARTIFACT"):
-                poison += applied_poison
-            poisoned[idx] = before_attack(hp, poison, self.active.get("ACCELERANT", 0), remaining)
+        # The base pass already computes both HP values. Damage only consumes
+        # Buffer and Slippery, so Artifact and Poison retain their input amounts.
+        direct, poisoned = {}, {}
+        super().target_effect(out, ids, previews, applied_poison, resolved_poison=resolved_poison,
+                              projection=(direct, poisoned))
         if "lethal" in out:
             out["lethal"] = sum(not hp and not self.death_prevented(i, direct) for i, hp in direct.items())
         out["poison_lethal"] = any(

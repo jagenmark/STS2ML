@@ -100,13 +100,14 @@ def _reuse(role, payload, encode):
     # These are JSON-like public fields. Preserve insertion order (including
     # nested fields) and numeric types: both can matter to the sketch. Use
     # the complete bytes as a short-lived key, never deserialize them.
-    if not hasattr(_repeated, "records"):
-        _repeated.records = {}
-    cache = _repeated.records
+    try:
+        cache = _repeated.records
+    except AttributeError:
+        _repeated.records = cache = {}
     key = encode, role, _cache_key(payload)
     if (packed := cache.get(key)) is None:
         packed = encode(role, payload)
-        if len(cache) >= 512:
+        if len(cache) >= 1024:
             cache.clear()
         cache[key] = packed
     return packed
@@ -199,7 +200,7 @@ def intent_record(intent):
     if "damage" in intent:
         hits = intent.get("hits", 1)
         intent = dict(intent, hits=hits, total_damage=intent.get("total_damage", intent["damage"] * hits))
-    return model_record("intent", intent)
+    return _reuse("intent", intent, model_record)
 
 
 _card_groups = local()
@@ -219,7 +220,37 @@ class Models:
         return self.payloads[key][1]
 
     def record(self, role, item):
-        return _reuse(role, item, model_record)
+        if role != "hand":
+            return _reuse(role, item, model_record)
+        cache = self.groups.setdefault("hand", {})
+        # Per-target previews are bound separately and omitted by model_payload.
+        keyed = item
+        if "damage_by_target" in item:
+            keyed = item.copy()
+            del keyed["damage_by_target"]
+        key = _cache_key(keyed)
+        if (hit := cache.get(key)) is not None:
+            return hit
+        # The card's action normally follows immediately. Share its model
+        # payload within this decision and retain only bytes across frames.
+        payload = model_payload(item)
+        self.payloads[id(item)] = item, payload
+        packed = cached_record(role, _freeze(payload))
+        if len(cache) >= 512:
+            cache.clear()
+        cache[key] = packed
+        return packed
+
+    def equipment(self, player):
+        key = _cache_key((player.get("relics"), player.get("potions"), player.get("potion_slots")))
+        cache = self.groups.setdefault("equipment", {})
+        if (cached := cache.get(key)) is not None:
+            return cached
+        packed = b"".join(base.equipment_group(player, record, self.record))
+        if len(cache) >= 8:
+            del cache[next(iter(cache))]
+        cache[key] = packed
+        return packed
 
     def group(self, name, cards):
         if not cards and name != "deck":
@@ -251,11 +282,12 @@ def skill_counts(board):
     }
 
 
-def live_enemy_view(state):
+def live_enemy_view(state, *, history=True):
     # Reviving enemies belong to the combat rules. Summarize them on the
     # phase token to preserve the trainable S11 attention and pooling layout.
     view = state
-    for key in ("enemies", "public_combat_history", "combat_state"):
+    keys = ("enemies", "public_combat_history", "combat_state") if history else ("enemies", "combat_state")
+    for key in keys:
         if not (value := state.get(key)):
             continue
         if key == "enemies":
@@ -263,7 +295,7 @@ def live_enemy_view(state):
             if len(filtered) == len(value):
                 continue
         elif key == "combat_state":
-            filtered = live_enemy_view(value)
+            filtered = live_enemy_view(value, history=history)
             if filtered is value:
                 continue
         else:
@@ -274,6 +306,9 @@ def live_enemy_view(state):
             view = state.copy()
         view[key] = filtered
     return view
+
+
+_summary = record("pile_attention", {})
 
 
 def board_groups(state, routes, models=None):
@@ -290,7 +325,7 @@ def board_groups(state, routes, models=None):
             counts.update(is_reviving=len(reviving),
                           reviving_segments=sum(segments(enemy, {}) for enemy in reviving))
         state = dict(state, root_signals=dict(signals, counts=counts))
-    state = live_enemy_view(state)
+    state = live_enemy_view(state, history=False)
     codec = sys.modules[__name__]
     if (macro := state.get("macro_context")) and (odds := macro.get("public_odds")):
         current = macro.get("_schema12_public_odds") or patch_odds(odds)
@@ -305,7 +340,7 @@ def board_groups(state, routes, models=None):
     groups, cards, targets = base.board_groups(state, routes, codec=codec,
                                                selection=selection, models=Models() if models is None else models)
     board, links = [], []
-    summary = record("pile_attention", {})
+    summary = _summary
     for group in groups:
         links.append(len(board))
         board.append(group)
@@ -339,9 +374,9 @@ def pack_history(history):
 
 class PreviewCorrections:
     def __init__(self, state):
-        live = live_enemy_view(state)
+        live = live_enemy_view(state, history=False)
         self.inherited = previous.Effects(live)
-        self.current = Effects(state)
+        self.current = Effects(state, self.inherited if live is state else None)
         # Reattachment can change lethal inside the base play. Keep both
         # passes for those encounters and for filtered enemy views.
         self.share_play = live is state and not any(
