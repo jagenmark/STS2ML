@@ -34,6 +34,11 @@ def audit(lanes, metric, allocation):
         for origin, entry in row["origins"].items():
             if origin not in ("fresh", "seed", "encounter"):
                 raise ValueError("Unexpected episode origin")
+            n = entry["decisions"]
+            if (any(type(value) is not int or value < 0 for value in entry.values())
+                    or not entry.get("macro_choice", 0) <= entry.get("macro", 0) <= n
+                    or entry.get("inherited", 0) > n):
+                raise ValueError("Invalid macro or inherited exposure")
             counts[origin].update(entry)
     if metric["unique"] != LANES * metric["horizon"] or metric["macro_decisions"] != sum(
             c["macro"] for c in counts.values()):

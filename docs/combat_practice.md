@@ -1,14 +1,18 @@
 # RL-01 · Dedicated combat practice
 
-**Decision on 2026-12-12.** Keep main paused. The private two-boss check is in progress. A pass would support requesting a short volume pair. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
+**Decision on 2026-12-12.** Hold the zero versus three lane comparison. The [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json) passed. The machine was in use during the approved window, so the native check did not run. Require a new idle window and a pass before requesting a volume pair. Keep main paused. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
 
 [Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
 
 ## Restore decision
 
-Use one logical CPU at idle priority, at most two one-lane actors in sequence and one helper build in a reserved window. Defer while a game or timing run is active. The 2026-12-12 window is 21:23–21:45 CET. Do not start a learner or copy a checkpoint. Preserve the 10 GiB reserve and the pause marker.
+Use one logical CPU at idle priority, at most two one-lane actors in sequence and one helper build in a reserved window. Defer while a game or timing run is active. The 2026-12-12 window was 21:23–21:45 CET. Do not start a learner or copy a checkpoint. Preserve the 10 GiB reserve and the pause marker.
 
 Use the stock fixture's original decisions as the baseline. Require both reserved starts to reproduce public inputs, commands and successor digests through victory. Count the first boss reward only from the first start. Require one terminal cut per suffix, zero terminal bootstrap, correct masks, no recursive sampling or calibration and agreement between the actor logs and shard macro counts. Also check the two distinct Act 3 boss candidates in the pinned boundary against their recorded starts. Report the two sources separately. A failure, skipped engine test or missing window keeps the volume pair on hold. Passing these checks grants no launch authorization.
+
+The scripted Boss 1 win produced five decisions, including one forced map choice. Its nonzero rewards were +1.50, +0.02 and +4.00. The Boss 2 start produced two combat decisions and only +4.00. Both ended once with zero values for both critics. Three scripted losses covered death at Boss 1, death at Boss 2 after clearing Boss 1 and death from a Boss 2 start. The evaluation fixture left the queue and calibration unchanged. These checks cover bookkeeping. The remaining engine check must reproduce the real starts and transitions.
+
+Two negative tests exposed gaps in the private checks. A training label on a save could conceal a different embedded seed. A report could accept more multi-option choices than macro rows or more inherited rows than decisions. Both conditions now stop the trial. The pinned inputs passed the stronger source checks.
 
 ## What changes in the private copy
 
@@ -19,7 +23,7 @@ The supervisor copies the pinned v21618 boundary into each new arm with its opti
 - **Volume.** Compare zero reserved lanes with three of 24. Global lanes 0, 8 and 16 keep their identity across actor layouts. The count can range from zero to 23. Zero leaves the normal encounter and seed draws in place. A zero treatment gives an optional control versus control rehearsal.
 - **Timing.** Finish inherited episodes first. At a reserved training reset request one save from the same bounded FIFO pool. Reuse the normal second draw from the episode's private selector RNG. Preserve the new episode ID and policy RNG. Unreserved resets follow the original distribution. Keep the saved admission threshold, death filter, maximum uses and rewards in both arms. Empty queues and failed restores start a fresh run without a second draw. A failed restore invalidates the comparison. Recovery resets explicitly marked fresh bypass the reservation.
 - **Rollout semantics.** The existing [actor](../experiments/silent_online/public_ppo/ppo_actor.py) captures map saves, restores the command prefix, verifies the observation digest and computes rewards. An isolated survival cuts the trace with the actual successor values. Death zeroes the bootstrap. The step limit keeps its penalty and censors outcomes. [BUG-03](../experiments/silent_online/public_ppo/schema12_aux.py) masks run-win and floors-remaining labels on isolated rows and the next-boss label on isolated non-boss rows. The audit checks emitted masks and delegates delayed labels to the original backfill. Act 3 Boss 1 continues through Boss 2 on the same host. A Boss 2 start carries the earlier credit.
-- **Separation.** Only fresh training games supply encounter saves and calibration observations. The pinned source namespace is `TIME1129_TRAIN_` followed by at least seven digits. The boundary check covers saved lanes, candidates and seed replay sources. Evaluation never requests a draw or contributes labels. Archived practice panels are rejected. Selection metadata stays outside features, learning targets and rewards. Reserve disjoint evaluation seeds for later strength tests.
+- **Separation.** Only fresh training games supply encounter saves and calibration observations. The pinned source namespace is `TIME1129_TRAIN_` followed by at least seven digits. Check each compressed save's `rng.seed` against its declared training source at queue admission and at the boundary, including pending map captures. Match a candidate's command prefix to its lane's latest map entry. An earlier act can reuse the same coordinates. Evaluation never requests a draw or contributes labels. Archived practice panels are rejected. Selection metadata stays outside features, learning targets and rewards. Reserve disjoint evaluation seeds for later strength tests.
 
 ### Second question, after the volume decision
 
@@ -31,7 +35,11 @@ The report scores predictions before inserting each fresh outcome. Check counts,
 
 ## Verification and later commands
 
-Use Windows CPython 3.14 in a clean PowerShell session at the repository root with the pinned runtime and certified source export already present. The offline checks require NumPy, pytest and psutil. The [fixtures](../experiments/silent_online/public_ppo/test_combat_practice.py) ran on one logical CPU with single-threaded BLAS at idle priority. All 23 offline cases passed. They exercised the real Python save, digest, prefix, actor, auxiliary-mask and advantage paths against a scripted host. The private import, both arm plans and synthetic exposure reconciliation passed. No engine, GPU, full checkpoint copy or live evaluation ran.
+Use Windows CPython 3.14 in a clean PowerShell session at the repository root with the pinned runtime and certified source export already present. The offline checks require NumPy, pytest and psutil. All 31 offline [tests](../experiments/silent_online/public_ppo/test_combat_practice.py) passed on one logical CPU with single-threaded BLAS at idle priority. They exercised the actor, auxiliary masks and advantages against a scripted host. Both planned commands passed the actual Windows argument parser with supervision intercepted and subprocesses blocked.
+
+The verified dry run checks nine file hashes, the publication, source files, required interpreter and .NET paths, the destination and the saved lanes. It needs the local v21618 artifacts. It reads the saved optimizer as bytes and never loads it into a learner. It creates no trial directory, copies no checkpoint and starts no subprocess. Omit `--verify-inputs` for a plan alone. Resource checks for the future training pair still run at launch.
+
+The boundary contains 23 fresh lanes and one seed replay. All 17 encounter candidates and one pending map capture passed the embedded seed checks. The 8,192 seed replay records included 542 training sources. Lane 23 supplies a Boss 1 candidate with 36 subsequent commands and lane 3 supplies Boss 2 with 19. These are separate games in progress. They establish neither a paired victory nor the number of eligible saves available after restart.
 
 The local v21618 pause marker includes an explanatory note beyond the short phrase in the operating guide. The launcher checks its exact [recorded hash](evidence/ppo-cost-v21618.json). Preserve the entire marker. A different or missing marker stops the private trial.
 
@@ -41,19 +49,23 @@ $env:PYTHONPATH = $ppo
 $env:PUBLIC_MODEL_SCHEMA = "13"
 $env:PUBLIC_PATCH_RUNTIME = (Resolve-Path "artifacts/public-ppo-schema13-v114-fast18b").Path
 $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = "1"
-py -3.14 -B -c "import psutil,pytest; p=psutil.Process(); p.nice(psutil.IDLE_PRIORITY_CLASS); p.cpu_affinity(p.cpu_affinity()[-1:]); raise SystemExit(pytest.main())" -q -p no:cacheprovider "$ppo/test_combat_practice.py" -k "not native_dedicated"
-py -3.14 -B "$ppo/combat_practice_run.py" volume --lanes 3 --name volume01
+$low = "import psutil,sys; p=psutil.Process(); p.nice(psutil.IDLE_PRIORITY_CLASS); p.cpu_affinity(p.cpu_affinity()[-1:]); "
+$tests = $low + "import pytest; raise SystemExit(pytest.main())"
+py -3.14 -B -c $tests -q -p no:cacheprovider "$ppo/test_combat_practice.py" -k "not native_dedicated"
+$run = $low + "import runpy; sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')"
+py -3.14 -B -c $run "$ppo/combat_practice_run.py" volume --lanes 3 --name volume01 --verify-inputs
 ```
 
-**Only after separate approval and an idle CPU window**, run the engine gate below. It uses the [existing double-boss fixture](../experiments/silent_online/public_ppo/test_encounter_replay.py) to construct a late map, checks fixed command replays and feeds the actual two captured saves through reserved resets. It requires the staged .NET toolchain and a working helper build. Require a pass, including both restored digests. A skip leaves the gate open.
+**Only with a separate approved idle CPU window**, run the engine gate below. It uses the [existing double-boss fixture](../experiments/silent_online/public_ppo/test_encounter_replay.py) to construct a late map with high HP and a fixed deck. It checks ordinary restores, then passes both unmodified map saves through reserved resets. Fixed action logits drive the private actor to the original victory. The same dedicated host separately checks both real v21618 candidates, replaying their remaining commands up to the saved boundary. A pass requires the staged .NET toolchain, a successful helper build and matching digests. A skip leaves the gate open.
 
 ```powershell
 $env:PUBLIC_COMMIT_SMITH = "1"
 $env:COMBAT_PRACTICE_NATIVE_FIXTURE = "1"
+$env:DOTNET_PROCESSOR_COUNT = "1"
 try {
-    py -3.14 -B -m pytest -q -p no:cacheprovider "$ppo/test_combat_practice.py::test_native_dedicated_boss_restore"
+    py -3.14 -B -c $tests -q -s -p no:cacheprovider "$ppo/test_combat_practice.py::test_native_dedicated_boss_restore"
 } finally {
-    Remove-Item -LiteralPath Env:COMBAT_PRACTICE_NATIVE_FIXTURE
+    Remove-Item -LiteralPath Env:COMBAT_PRACTICE_NATIVE_FIXTURE, Env:DOTNET_PROCESSOR_COUNT
 }
 ```
 

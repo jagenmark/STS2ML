@@ -16,7 +16,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 ## Research by question
 
-- **How much full-run experience would dedicated combat practice displace?** [RL-01 restore criteria, lane allocation and decision accounting](combat_practice.md).
+- **How much full-run experience would dedicated combat practice displace?** [RL-01 restore criteria and lane accounting](combat_practice.md) and the [v21618 dry run](evidence/combat-practice-v21618.json). Native verification is pending.
 
 - **Which visible mechanics reach the policy?** [ARCH-10 public fields, action bindings and collision probes](mechanic_audit.md) and [machine-readable results](../experiments/silent_online/public_ppo/mechanic_audit_report.json).
 

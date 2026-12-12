@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [RL-01](combat_practice.md) verified the private plan and saved training sources at v21618. Added embedded seed, map prefix and macro count checks. All 31 offline cases passed. The machine was busy during the CPU window, so the two-boss engine check and the volume pair remain pending.
+
 2026-12-12 - [CKPT-01](schema13-checkpoint-retention.md#test-matrix) verified the offline restart review in 84 monitor cases and 15 inventory cases. Both monitors can misinterpret an earlier EMA stop. Proposed joint safeguards remain offline.
 
 2026-12-12 - [REG-04](schema13-ppo-start.md#timing-and-persistence) traced the recovery through both private hours and found increased SMITH preference by v22016. Retain ordinary PPO. Check that intermediate EMA separately before replication. Main remains paused.

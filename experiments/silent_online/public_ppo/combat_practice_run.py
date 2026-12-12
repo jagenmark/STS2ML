@@ -96,17 +96,21 @@ def plan(phase, lanes, name):
                 private_timed_sha256=hashlib.sha256(private).hexdigest(), jobs=jobs)
 
 
-def freeze(root, expected):
-    folder = root / "code"
-    folder.mkdir()
+def private_sources():
     files = [p for p in CODE.iterdir() if p.suffix in (".py", ".json", ".pyx")
              and not p.name.startswith("test_")]
     files.extend(CODE / (stem + ".cp314-win_amd64.pyd")
                  for stem in ("_schema12_wire_v4", "_root_roles_v3", "_response_canonical_v2"))
     if any(linked(p) for p in files) or sum(p.stat().st_size for p in files) >= .08 * GIB:
         raise ValueError("Unbudgeted or linked sources")
+    return files
+
+
+def freeze(root, expected):
+    folder = root / "code"
+    folder.mkdir()
     result = {}
-    for p in files:
+    for p in private_sources():
         dest = folder / p.name
         data = (instrument(p.read_text(encoding="utf-8")).encode() if p.name == "ppo_timed.py" else p.read_bytes())
         dest.write_bytes(data)
@@ -130,7 +134,6 @@ def verify_inputs():
         raise ValueError("Expected paused main")
     training = MAIN / "train"
     data = check_boundary(training, START)
-    validate_boundary(data)
     check_copy_protocol(read(training / "protocol.json"), data)
     evidence = REPO / "docs/evidence"
     pins = read(evidence / "ppo-cost-v21618.json")["frozen"]["source"]
@@ -144,7 +147,21 @@ def verify_inputs():
     commit = read(ART / "csv44dev-v92-certification/frozen-manifest.json")["arms"]["candidate"]["commit"]
     if not (ART / ("public-ppo-source-" + commit) / "src/sts2rl/native.py").is_file():
         raise ValueError("Stage the certified export before launching")
-    return pins
+    return pins, validate_boundary(data)
+
+
+def verify_plan(manifest):
+    """Run the read-only part of launch validation. Never allocate a trial directory."""
+    root = Path(manifest["root"])
+    if root.exists():
+        raise FileExistsError(root)
+    if sys.version_info[:2] != (3, 14) or os.name != "nt":
+        raise ValueError("Windows CPython 3.14 required")
+    for path in (HOST / "client/artifacts/tools/dotnet/dotnet.exe", REPO / ".venv/rocm/Scripts/python.exe"):
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    private_sources()
+    manifest["pins"], manifest["boundary"] = verify_inputs()
 
 
 def idle():
@@ -202,8 +219,6 @@ def run_job(root, job):
 
 
 def execute(manifest, volume_run):
-    if sys.version_info[:2] != (3, 14) or os.name != "nt":
-        raise ValueError("Windows CPython 3.14 required")
     if manifest["phase"] == "selection":
         if volume_run is None:
             raise ValueError("Supply the completed volume pair")
@@ -215,7 +230,7 @@ def execute(manifest, volume_run):
         manifest["volume_run"] = volume_run
     root = Path(manifest["root"])
     idle()
-    manifest["pins"] = verify_inputs()
+    verify_plan(manifest)
     root.mkdir(parents=True)
     (root / "tmp").mkdir()
     manifest["sources"] = freeze(root, manifest["private_timed_sha256"])
@@ -223,7 +238,7 @@ def execute(manifest, volume_run):
     summaries = []
     for job in manifest["jobs"]:
         idle()
-        if verify_inputs() != manifest["pins"] or {
+        if verify_inputs() != (manifest["pins"], manifest["boundary"]) or {
                 p.name: sha(p) for p in (root / "code").iterdir()} != manifest["sources"]:
             raise ValueError("Trial inputs changed")
         summaries.append(run_job(root, job))
@@ -239,12 +254,16 @@ def main():
     parser.add_argument("--lanes", type=int, default=3)
     parser.add_argument("--name", required=True)
     parser.add_argument("--volume-run", help="Completed volume pair name, required to execute selection")
-    parser.add_argument("--execute", action="store_true", help="Launch two GPU jobs sequentially after approval")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify-inputs", action="store_true", help="Check pinned inputs and print a read-only plan")
+    mode.add_argument("--execute", action="store_true", help="Launch two GPU jobs sequentially after approval")
     args = parser.parse_args()
     manifest = plan(args.phase, args.lanes, args.name)
     if args.execute:
         execute(manifest, args.volume_run)
     else:
+        if args.verify_inputs:
+            verify_plan(manifest)
         print(json.dumps(manifest, indent=2))
 
 

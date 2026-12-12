@@ -301,14 +301,15 @@
     {
       "id": "RL-01",
       "title": "Targeted combat practice",
-      "status": "active",
+      "status": "planned",
       "updated": "2026-12-12",
       "why": "The player rarely trains on late bosses in isolation.",
-      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. The private lane and accounting implementation passed 23 offline fixtures. Native restoration, realized volume and strength remain untested for RL-01.",
+      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. At v21618 the verified dry run checked 17 candidates, one pending save and both Act 3 boss positions. All 31 offline cases passed. No idle window was available for native verification. Realized volume and strength remain unmeasured.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
-      "next": "Check both private boss restores, rewards, terminal cuts and macro accounting against the original path. Hold zero versus three lanes until the native gate passes and the user approves a volume pair.",
+      "next": "Hold zero versus three lanes. In a newly approved idle CPU window reproduce both fixture wins and the two v21618 starts through their saved boundaries. Only after a pass seek approval for a private volume pair. Keep rewards and selection fixed.",
       "evidence": [
         "docs/combat_practice.md",
+        "docs/evidence/combat-practice-v21618.json",
         "experiments/silent_online/public_ppo/combat_practice_run.py",
         "experiments/silent_online/public_ppo/test_combat_practice.py",
         "docs/silent-training-v17941.md",

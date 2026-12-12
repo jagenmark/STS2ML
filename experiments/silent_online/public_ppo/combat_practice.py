@@ -1,5 +1,6 @@
 """RL-01 training-only reservation and selection. Loaded only by the private launcher."""
 
+from base64 import b64decode
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 import json
@@ -7,6 +8,7 @@ import os
 from random import Random
 import re
 from threading import RLock
+import zlib
 
 from encounter_replay import EncounterPool, ReplayManager, SAVE_REPLAY_KIND
 from pipeline_state import LANES
@@ -46,12 +48,67 @@ def source(snapshot):
     return training_seed(saved["specification"]["seed"])
 
 
+def check_save_seed(save, expected):
+    """A valid specification can still wrap a different engine save."""
+    encoded = save["continue_save"] if isinstance(save, dict) else save
+    try:
+        raw = zlib.decompress(b64decode(encoded, validate=True))
+        actual = json.loads(raw)["rng"]["seed"]
+    except (ValueError, KeyError, TypeError, zlib.error) as error:
+        raise ValueError("Invalid training save") from error
+    if training_seed(actual) != expected:
+        raise ValueError("Embedded save source mismatch")
+
+
+def candidate_suffix(lane):
+    """Match the most recent map entry. Earlier acts can repeat a coordinate."""
+    game = lane["ep"]["replay_candidate"]["game"]
+    history = lane["fork"]["history"]
+    prefix = game["commands"]
+    start = next((i for i in reversed(range(len(history))) if history[i].get("action") == "select_map_node"), None)
+    if start is None or not prefix or history[start:start + len(prefix)] != prefix:
+        raise ValueError("Encounter prefix differs from the active lane")
+    return history[start + len(prefix):]
+
+
 def validate_boundary(boundary):
-    for entry in boundary["seed_replay_state"]["entries"]:
+    """Inspect saved inputs without running the host or populating a live pool."""
+    entries = boundary["seed_replay_state"]["entries"]
+    sources = 0
+    for entry in entries:
         if entry.get("source") is not None:
             training_seed(entry["source"])
+            sources += 1
     for actor in boundary["actors"]:
         validate_actor(actor)
+    lanes = [lane for actor in boundary["actors"] for lane in actor["lanes"]]
+    if len(lanes) != LANES:
+        raise ValueError("Expected the complete training boundary")
+    origins, bosses = Counter(), []
+    candidates = pending = 0
+    for index, lane in enumerate(lanes):
+        if not lane:
+            origins["empty"] += 1
+            continue
+        ep = lane["ep"]
+        origins[ep["replay_kind"] if ep.get("replayed") else "fresh"] += 1
+        if "continue_save" in lane:
+            check_save_seed(lane, ep["source"])
+        if saved := ep.get("replay_map_save"):
+            if ep.get("replayed"):
+                raise ValueError("Pending map save on a replay")
+            check_save_seed(saved[0], ep["seed"])
+            pending += 1
+        if candidate := ep.get("replay_candidate"):
+            check_save_seed(candidate["game"], ep["seed"])
+            suffix = candidate_suffix(lane)
+            candidates += 1
+            if candidate["act"] == 3 and candidate["room"] == "Boss":
+                bosses.append(dict(lane=index, boss=1 + int(candidate["act3_boss1_paid"]),
+                                   remaining_commands=len(suffix), start_digest=candidate["game"]["expected_digest"],
+                                   boundary_digest=lane["fork"]["expected_digest"]))
+    return dict(origins=origins, seed_entries=len(entries), seed_sources=sources,
+                candidates=candidates, pending=pending, act3_bosses=sorted(bosses, key=lambda row: row["boss"]))
 
 
 def validate_actor(actor):
@@ -124,7 +181,7 @@ class PracticePool(EncounterPool):
         self.draws = defaultdict(Counter)
 
     def add(self, snapshot):
-        source(snapshot)
+        check_save_seed(snapshot["game"], source(snapshot))
         super().add(snapshot)
 
     def observe(self, seed, key, survived):

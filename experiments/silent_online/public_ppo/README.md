@@ -30,7 +30,7 @@ For a trace, match `rollout_id`, `behavior_version` and `behavior_sha` across th
 
 ## Builds and tests
 
-For [RL-01](../../../docs/combat_practice.md), [combat_practice_run.py](combat_practice_run.py) plans a private supervised pair. [combat_practice.py](combat_practice.py) reserves lanes and samples save-backed encounters. [combat_practice_report.py](combat_practice_report.py) reconciles learner exposure, macro loss and enemy outcomes. [The fixtures](test_combat_practice.py) keep the native gate separate from offline tests.
+For [RL-01](../../../docs/combat_practice.md), [combat_practice_run.py](combat_practice_run.py) plans a private supervised pair and checks the saved inputs with `--verify-inputs`. [combat_practice.py](combat_practice.py) checks source seeds and map prefixes, reserves lanes and samples save-backed encounters. [combat_practice_report.py](combat_practice_report.py) reconciles learner exposure, macro loss and enemy outcomes. [The fixtures](test_combat_practice.py) check rewards and termination offline and isolate the native test of both constructed and saved boss starts.
 
 For [ARCH-10](../../../docs/mechanic_audit.md), [mechanic_audit.py](mechanic_audit.py) checks public IDs, field responses and candidate addresses. [Paired inputs](mechanic_audit_fixtures.py) and [regressions](test_mechanic_audit.py) verify the [compact report](mechanic_audit_report.json). [mechanic_audit_intents.py](mechanic_audit_intents.py) supplies an optional offline array aligned with live intent rows.
 

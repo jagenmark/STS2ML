@@ -1,0 +1,142 @@
+{
+  "experiment": "RL-01",
+  "date": "2026-12-12",
+  "checkpoint": 21618,
+  "scope": "One logical CPU at idle priority. No learner, evaluation panel, main restart or checkpoint copy.",
+  "cpu_window": "2026-12-12 21:23–21:45 CET",
+  "dry_run": {
+    "command": "py -3.14 -B experiments/silent_online/public_ppo/combat_practice_run.py volume --lanes 3 --name volume01 --verify-inputs",
+    "status": "pass",
+    "private_timed_sha256": "9b215153770c47a78f197fc6cfc195a61564630da7474336c2698ed74f354637",
+    "verified_pins": {
+      "STOP": "66acb0bb0005fc0cd2885921b21c178bff79e2ce5ad384a6e4d57a185b862bc2",
+      "protocol.json": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+      "boundary-21618.json": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "v21617.npz": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+      "v21618.npz": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+      "opt-21618.pt": "236df5541d79f7e6a332d30eeb95945e7c11360ec988266e73f920f4c1780865",
+      "runtime.json": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e",
+      "Sts2Headless.dll": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+      "schema13_tokens7.dll": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319"
+    },
+    "boundary": {
+      "origins": {
+        "fresh": 23,
+        "seed": 1
+      },
+      "seed_entries": 8192,
+      "seed_sources": 542,
+      "candidates": 17,
+      "pending": 1,
+      "act3_bosses": [
+        {
+          "lane": 23,
+          "boss": 1,
+          "remaining_commands": 36,
+          "start_digest": "ed9b9b05c5ae2dfe3a870d09eb0b4872d339e6586a842d5f1a3fd4cb131b3ead",
+          "boundary_digest": "4f673f61c2c2014b3900d11a42e9582720b4444c90c29166295b999f7cde350d"
+        },
+        {
+          "lane": 3,
+          "boss": 2,
+          "remaining_commands": 19,
+          "start_digest": "e76878d6fade4677d2f51826cf65df1a6fab32ed1239ea3fa39043738dccacce",
+          "boundary_digest": "826feec6c16f4dd57fda9bc2a0f5933b5445f8f2ce7b3d0c13d29d94e8775154"
+        }
+      ]
+    },
+    "reserved": [
+      [],
+      [
+        0,
+        8,
+        16
+      ]
+    ],
+    "planned_updates_per_arm": 8,
+    "excluded_warmup_updates": 2,
+    "created_pair_directory": false
+  },
+  "offline": {
+    "passed": 31,
+    "fixture": "Scripted transport with the private actor, online pre-fight supervision enabled for the two winning suffixes and fixed action logits.",
+    "wins": [
+      {
+        "start": 1,
+        "decisions": 5,
+        "macro": 1,
+        "macro_choice": 0,
+        "nonzero_rewards": [
+          1.5,
+          0.02,
+          4
+        ],
+        "terminal_cuts": 1,
+        "terminal_values": [
+          0,
+          0
+        ]
+      },
+      {
+        "start": 2,
+        "decisions": 2,
+        "macro": 0,
+        "macro_choice": 0,
+        "nonzero_rewards": [
+          4
+        ],
+        "terminal_cuts": 1,
+        "terminal_values": [
+          0,
+          0
+        ]
+      }
+    ],
+    "death_paths": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "death_paths_fields": [
+      "starting_boss",
+      "fatal_boss"
+    ],
+    "negative_tests": [
+      "Mislabeled training or evaluation save",
+      "Corrupt compressed save",
+      "Earlier map entry",
+      "Contaminated pending map save",
+      "Invalid macro or inherited counts",
+      "Conflicting dry run and execution flags"
+    ],
+    "control_checks": [
+      "Complete evaluation episode without a draw or calibration update",
+      "Private arm argument parsing without supervision",
+      "Synthetic 24-lane report reconciliation"
+    ]
+  },
+  "volume_pair": {
+    "executed": false,
+    "encounter_change_pp": null,
+    "fresh_macro_loss": null,
+    "relative_speed": null,
+    "strength": "unmeasured"
+  },
+  "native": {
+    "status": "not_run",
+    "reason": "The machine was in use during the approved CPU window. No helper or host was started.",
+    "required": "Run test_native_dedicated_boss_restore in a newly approved idle window. Check both stock-fixture suffixes through victory and both v21618 candidate digests at entry and after the saved commands.",
+    "matched_starts": null,
+    "matched_boundaries": null
+  },
+  "decision": "Hold the zero versus three lane comparison pending a passing native check and separate approval."
+}
