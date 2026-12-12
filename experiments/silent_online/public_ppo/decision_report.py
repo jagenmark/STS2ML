@@ -82,23 +82,69 @@ def factorial(panel):
     return out
 
 
-def report(folder, partial=False):
+def report(folder, partial=False, *, export=False):
     cfg, panel = load_panel(folder, partial=partial)
     control = "sample" if "sample" in panel else next(iter(panel))
     summary = {k: summarize(rows) for k, rows in panel.items()}
-    return dict(protocol=cfg, modes=summary, control=control, paired={
+    result = dict(protocol=cfg, modes=summary, control=control, paired={
         k: paired_win_summary(panel[control], rows) for k, rows in panel.items() if k != control
     }, factorial=factorial(panel))
+    if export:
+        result.update(evidence(panel))
+    return result
+
+
+def compare_rules(original, trial):
+    """A rule experiment may change the menus, never the game or weights."""
+    before, base = load_panel(original)
+    after, variant = load_panel(trial)
+    for k in ("checkpoint_sha256", "schema", "weights", "act_list", "panel", "seed_start", "seeds",
+              "rng_entropy", "max_episode", "host_sha256", "actor_dll_sha256", "runtime_sha256", "lanes"):
+        if before[k] != after[k]:
+            raise ValueError(f"Different evaluation condition: {k}")
+    pairs = {}
+    for mode, rows in variant.items():
+        if before["action_selection"].get(mode) != after["action_selection"][mode]:
+            raise ValueError(f"Different policy selection for {mode}")
+        old = {r["seed"]: r for r in base[mode]}
+        changed = [r for r in rows if any(r[k] != old[r["seed"]][k]
+                                          for k in ("win", "floor", "status", "steps"))]
+        pairs[mode] = dict(paired=paired_win_summary(base[mode], rows), changed=len(changed),
+                           old_caps_won=sum(r["win"] and old[r["seed"]]["status"] == "step_limit" for r in rows),
+                           old_caps=sum(r["status"] == "step_limit" for r in old.values()),
+                           new_caps=sum(r["status"] == "step_limit" for r in rows),
+                           earlier_wins_lost=[r["seed"] for r in rows if old[r["seed"]]["win"] and not r["win"]])
+    return pairs
+
+
+def evidence(panel):
+    """Compact seed outcomes for recomputing paired effects without the local runs."""
+    result = {}
+    result["seed_columns"] = ["index", "a1", "a2", "boss1", "boss2", "win", "floor", "steps"]
+    result["seed_rows"] = {
+        k: [[int(r["seed"].split("_")[-1]), *map(int, milestones(r).values()), r["floor"], r["steps"]]
+            for r in sorted(rows, key=lambda x: x["seed"])] for k, rows in panel.items()}
+    return result
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--partial", action="store_true", help="Only inspect matching blocks, no report written")
+    cli.add_argument("--compare", type=Path, help="Paired control with the same seeds and policy")
+    cli.add_argument("--evidence", type=Path, help="Export compact per-seed outcomes")
     args = cli.parse_args()
-    result = report(args.folder, args.partial)
+    if args.partial and (args.compare or args.evidence):
+        cli.error("Comparison and evidence require all blocks")
+    result = report(args.folder, args.partial, export=bool(args.evidence))
     if not args.partial:
+        if args.compare:
+            result["menu_comparison"] = compare_rules(args.compare, args.folder)
+            print(json.dumps(result["menu_comparison"]))
         write(args.folder / "report.json", result)
+        if args.evidence:
+            args.evidence.write_text(json.dumps(result, separators=(",", ":"), allow_nan=False)
+                                     + "\n", encoding="utf-8")
     for name, arm in result["modes"].items():
         print(name, *(f"{k}={arm[k]}" for k in ("seeds", "a1", "a2", "boss1", "boss2", "win")),
               f"caps={len(arm['caps'])}", f"mean_floor={arm['mean_floor']:.2f}")

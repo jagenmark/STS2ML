@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from decision_panel import MODES, choose
-from decision_report import factorial, load_panel, report
+from decision_report import compare_rules, factorial, load_panel, report
 from policy_pilot import digest, write
 
 
@@ -27,7 +27,9 @@ def test_uniform_alignment_and_sample_parity(p):
 def create_panel(path):
     modes = {k: MODES[k] for k in ("sample", "macro", "combat", "greedy")}
     cfg = path / "manifest.json"
-    write(cfg, dict(seed_start=0, seeds=2, block=1, action_selection=modes))
+    write(cfg, dict(seed_start=0, seeds=2, block=1, action_selection=modes, lanes=2, weights="ema",
+                    schema=13, actor_dll_sha256="dll", host_sha256="host", runtime_sha256="files",
+                    checkpoint_sha256="ck", act_list="seeded", panel="eval", max_episode=3000, rng_entropy=[42]))
     for i in range(2):
         seed = f"TIME1129_EVAL_{i:07d}"
         for mode in modes:
@@ -51,6 +53,8 @@ def test_factorial_effect_separates_combat_from_macro_and_counts_caps(tmp_path):
     assert effects["combat"]["delta"] == .5
     assert effects["macro"]["delta"] == effects["interaction"]["delta"] == 0
     assert effects["combat"]["bootstrap95"] == [0, 1]
+    assert report(tmp_path, export=True)["seed_rows"]["greedy"][0][:6] == [0, 1, 1, 1, 1, 1]
+    assert all(r["changed"] == 0 for r in compare_rules(tmp_path, tmp_path).values())
 
 
 def test_partial_analysis_only_includes_complete_pairs(tmp_path):

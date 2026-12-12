@@ -6,7 +6,7 @@ import os
 OPTIONS = (
     "direct_smith", "map_context", "potion_choices", "no_type_prior", "no_position_prior",
     "unordered_rewards", "hand_damage", "end_turn_projection", "extended_deck", "route_options",
-    "turn_hp_fraction", "commit_smith",
+    "turn_hp_fraction", "commit_smith", "commit_removal",
 )
 
 

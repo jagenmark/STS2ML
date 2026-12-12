@@ -4,8 +4,6 @@ import argparse
 from collections import Counter
 from contextlib import closing
 import ctypes
-import json
-import math
 import os
 from pathlib import Path
 import tempfile
