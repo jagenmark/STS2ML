@@ -2,7 +2,19 @@ from collections import Counter
 
 import pytest
 
-from pimc_paired_budget import choose_order, compare, summarize
+from pimc_paired_budget import choose_order, compare, conservative_win_interval, summarize
+
+
+def test_conservative_interval_still_covers_unseen_disagreements():
+    radius = 1 - .0125 ** (1 / 1536)
+    assert conservative_win_interval(1536, 0, 0) == pytest.approx([-radius, radius])
+    assert conservative_win_interval(2, 1, 0) == pytest.approx(
+        [1 - .9875 ** .5 - (1 - .0125 ** .5), .9875 ** .5])
+    low, high = conservative_win_interval(20, 2, 16)
+    assert low < -.7 < high < 0
+    assert conservative_win_interval(20, 16, 2) == pytest.approx([-high, -low])
+    with pytest.raises(ValueError):
+        conservative_win_interval(2, 2, 1)
 
 
 def test_each_schedule_occupies_each_slot_equally():
@@ -41,6 +53,10 @@ def test_paired_results_use_games_and_account_for_cost_per_root():
     assert report["win"][0] == 0.
     assert report["relative_search_ms"] == pytest.approx([-.5] * 3)
     assert report["seconds"] == [0] * 3
+    assert report["relative_episode_seconds"] == pytest.approx([0.] * 3)
+    for row in rows:
+        row["arms"]["other"]["seconds"] = 8
+    assert compare(rows, "default", "other", draws=256)["relative_episode_seconds"] == pytest.approx([-.2] * 3)
 
 
 def test_no_eligible_roots_and_step_limit_remain_visible():
@@ -49,4 +65,5 @@ def test_no_eligible_roots_and_step_limit_remain_visible():
     assert report["arms"]["default"]["caps"] == report["retries"] == 1
     assert report["vs_policy"]["default"]["seeds"] == 1
     assert "relative_search_ms" not in report["vs_policy"]["default"]
+    assert report["vs_policy"]["default"]["conservative_win_95"] == pytest.approx([-.9875, .9875])
     assert compare([], "default", "other") is None

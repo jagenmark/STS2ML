@@ -11,7 +11,7 @@ from contextlib import closing
 from dataclasses import asdict, replace
 from itertools import permutations
 import json
-from math import isfinite
+from math import isfinite, lgamma, log, log1p
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -27,6 +27,46 @@ def choose_order(names, index):
         raise ValueError("Compare the default to at most two other policies")
     orders = list(permutations(names))
     return orders[index % len(orders)]
+
+
+def conservative_win_interval(seeds, gained, lost):
+    """Simultaneous 95% bounds for P(win only second) - P(win only first).
+
+    The two counts have binomial marginals across independent seeds, but are
+    dependent within each seed. Bound the four tails at .05/4 each and use
+    the union bound. This still gives uncertainty if every outcome agrees.
+    """
+    import numpy as np
+
+    if seeds <= 0 or min(gained, lost) < 0 or gained + lost > seeds:
+        raise ValueError("Invalid paired outcome counts")
+
+    def limits(k):
+        if k > seeds // 2:
+            low, high = limits(seeds - k)
+            return 1 - high, 1 - low
+        if not k:
+            return 0., 1 - .0125 ** (1 / seeds)
+        i = np.arange(k + 1)
+        total = lgamma(seeds + 1)
+        coeff = np.array([total - lgamma(j + 1) - lgamma(seeds - j + 1) for j in range(k + 1)])
+
+        def invert(length, target):
+            # P(X < length) decreases with p. Work in log space for long runs.
+            low, high = 0., 1.
+            for _ in range(50):
+                p = (low + high) / 2
+                terms = coeff[:length] + i[:length] * log(p) + (seeds - i[:length]) * log1p(-p)
+                if np.logaddexp.reduce(terms) > log(target):
+                    low = p
+                else:
+                    high = p
+            return (low + high) / 2
+
+        return invert(k, .9875), invert(k + 1, .0125)
+
+    a, b = limits(gained), limits(lost)
+    return [a[0] - b[1], a[1] - b[0]]
 
 
 def compare(rows, first, second, *, draws=8192):
@@ -53,13 +93,22 @@ def compare(rows, first, second, *, draws=8192):
             ratios = np.full((len(ids), 1), np.nan)
             ratios[nonzero, 0] = (other[nonzero, 6] * totals[nonzero, 7] /
                                   (totals[nonzero, 6] * other[nonzero, 7])) - 1
-            yield np.concatenate((sample, ratios), axis=1)
+            episode = np.full((len(ids), 1), np.nan)
+            timed = totals[:, 5] > 0
+            episode[timed, 0] = other[timed, 5] / totals[timed, 5] - 1
+            yield np.concatenate((sample, episode, ratios), axis=1)
     draws_array = np.concatenate(list(batches()))
     result = dict(seeds=len(a), won_instead=int((diff[:, 0] == 1).sum()),
                   lost_instead=int((diff[:, 0] == -1).sum()))
+    result["conservative_win_95"] = conservative_win_interval(
+        len(a), result["won_instead"], result["lost_instead"])
     labels = ("win", "floors", "clear_act2", "act3_boss", "clear_first", "seconds", "search_ms", "roots")
     for j, name in enumerate(labels):
         result[name] = [float(diff[:, j].mean()), *np.quantile(draws_array[:, j], [.025, .975]).tolist()]
+    elapsed = draws_array[:, -2]
+    if np.isfinite(elapsed).all() and a[:, 5].sum() > 0:
+        result["relative_episode_seconds"] = [float(b[:, 5].sum() / a[:, 5].sum() - 1),
+                                              *np.quantile(elapsed, [.025, .975]).tolist()]
     cost = draws_array[:, -1]
     if np.isfinite(cost).all():
         total_a, total_b = a.sum(axis=0), b.sum(axis=0)
