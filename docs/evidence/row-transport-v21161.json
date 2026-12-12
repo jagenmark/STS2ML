@@ -58,6 +58,61 @@
     "failed_host": 0,
     "failed_replay": 0
   },
+  "deployed": {
+    "windows": [
+      {
+        "segment_start": 21161,
+        "through": 21292,
+        "intervals": 130,
+        "decisions_per_second": 3937.30289,
+        "combat_per_second": 3336.515683,
+        "macro_per_second": 600.787207,
+        "macro_fraction": 0.152589,
+        "fresh_terminals": 5849,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 25949.464322,
+        "fresh_terminal_floors_per_hour": 883688.177818,
+        "fresh_steps_per_floor": 14.838405,
+        "diagnostics": 8,
+        "actors_last": 121,
+        "learner_last": 9,
+        "overlap_intervals_s": 811.438716,
+        "learner_wait_s": 102.313005,
+        "actor_wait_s": 10.140437,
+        "actor_wait_diagnostics_s": 10.121118,
+        "median_actor_s": 6.13071,
+        "median_learner_s": 5.342751,
+        "median_learner_wait_s": 0.761887,
+        "median_actor_wait_s": 0.0
+      }
+    ],
+    "wall_seconds": 838.864468,
+    "decisions": 3244032,
+    "wall_decisions_per_second": 3867.170591,
+    "wall_progress": {
+      "combat_per_second": 3276.836849,
+      "macro_per_second": 590.333742,
+      "macro_fraction": 0.152653,
+      "fresh_terminals": 5947,
+      "fresh_step_limits": 1,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 25521.643626,
+      "fresh_terminal_floors_per_hour": 868817.34522,
+      "fresh_steps_per_floor": 14.835174
+    },
+    "start": 21161,
+    "checkpoint": 21293,
+    "complete_dps": 3698.836863,
+    "seconds": 877.041113,
+    "emergency": false,
+    "peak_private": 9.202747,
+    "low_available": 5.438374,
+    "min_prefight": 420,
+    "step_limits": 1,
+    "failed_host": 0,
+    "failed_replay": 0
+  },
   "pooled": {
     "nonmatching": {
       "grid22": [

@@ -32,9 +32,9 @@ Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-st
 
 More decisions per hour shorten controlled training trials.
 
-**Observed** — At v21161, public row references improved paired end-to-end PPO throughput by 3.15% on two resumptions per arm. Full speed adopted them. Paced operation retains ordinary replies.
+**Observed** — At v21161, public row references improved paired end-to-end PPO throughput by 3.15% on two resumptions per arm. Full speed adopted them. Actors finished last in 121 of 130 live intervals at 3,937 decisions/s. Paced operation retains ordinary replies.
 
-**Next** — Check sustained throughput and memory, investigate one differing response in the unadopted inference handoff combination and reassess the dominant wait.
+**Next** — Profile actor cost in the new runtime and check end-to-end gains including the learner. Preserve both potion flags in observation comparisons.
 
 Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
@@ -44,7 +44,7 @@ Faster search gives more time for difficult decisions.
 
 **Observed** — The public row trial matched all 192 search results. Timing was withdrawn because a startup diagnostic wrote a file on every action of one variant. This affected only the isolated search benchmark.
 
-**Next** — Repeat the fixed-load comparison with a warmup-only audit, then measure simultaneous search work and PPO impact before allocating CPU to Expert Iteration.
+**Next** — Measure simultaneous PPO and search with a warmup-only audit, then confirm the result in isolation before allocating CPU to Expert Iteration.
 
 Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
