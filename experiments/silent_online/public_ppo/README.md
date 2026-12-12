@@ -53,6 +53,7 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 - [critic_signal.py](critic_signal.py) decomposes bootstrap changes and measures their effect on the PPO surrogate before fitting either batch.
 - [critic_refresh.py](critic_refresh.py) compares a local correction with a fit from a separate lane on the same archived decisions.
 - [critic_step.py](critic_step.py) holds PPO inputs fixed while changing critic labels for one CPU optimizer step. It only writes measurements.
+- [critic_update.py](critic_update.py) replays two epochs on private fresh batches with verified training permutations. Its optional mask report records actor counts independently.
 - [critic_timeline.py](critic_timeline.py) checks historical training diagnostics, policy differences between retained checkpoint pairs and the sensitivity of the win comparison to its endpoint.
 - [pimc_v2.py](pimc_v2.py) evaluates combat search over sampled hidden worlds. [pimc_process_lanes.py](pimc_process_lanes.py) and [pimc_paired_budget.py](pimc_paired_budget.py) handle process lanes and paired budgets. See the [search design](../../../docs/pimc_v2_design.md).
 - [expert_service.py](expert_service.py), [expert_stream.py](expert_stream.py) and [expert_update.py](expert_update.py) support experiments that feed search decisions back into learning. Check the [experiment register](../../../docs/experiments/README.md) for decisions and evidence before repeating a study.

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Prepared a [private two-epoch CPU comparison](schema13-critic-update.md) of three sets of critic labels at fixed PPO inputs. Verified the optimizer permutations against the records for v21293 and v21504.
+
 2026-12-12 - [Rechecked fresh wins through v21618 and compared every remaining pair of adjacent checkpoints after v21228](schema13-critic-timeline.md). The last 24 updates did not materially change the estimate. Both reporting parities showed a decline.
 
 2026-12-12 - [One private CPU Adam step](schema13-critic-step.md) isolated the effects of refreshing value labels. Gradient clipping changed appreciably while all 220 non-forced first choices stayed fixed. No weights were saved or activated.

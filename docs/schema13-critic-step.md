@@ -24,6 +24,8 @@ The local correction scored 1,609 of 24,576 decisions in the previous offline ap
 
 The full refresh and control differed by an average total variation distance of 0.00106 on 118 non-forced combat decisions and 0.00042 on 102 other non-forced decisions. All three kept the top action on every probe after one step. The held-out mean projection of each value change on the gap toward the older actor was small and negative. The first step alone cannot tell us whether the final model will follow the actor after all 48 steps, or whether the lag explains the loss of wins.
 
+The [next comparison](schema13-critic-update.md) follows all 48 steps of an update on each of two batches. It checks the gradient effect with both behavior parities, including the actual index permutations from each saved Adam state.
+
 ## Reproduction on the training workstation
 
 Use the [frozen environment](schema13-win-trend.md#historical-reproduction) through `DOTNET_TieredCompilation` in the second block, together with the existing [v21292 private capture](schema13-critic-refresh.md#reproduction-on-the-training-workstation) and corresponding checkpoint pair. This requires the recorded v21618 manual pause and the original v21293 optimizer file. Use a new directory and output name. Keep the two game hosts and single-threaded CPU PyTorch process outside exclusive benchmark windows.

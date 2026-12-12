@@ -83,12 +83,13 @@ def frozen_labels(d):
 
 
 class Recover:
-    def __init__(self, d, archive):
+    def __init__(self, d, archive, *, all_rows=False, observer=None):
         self.data = d
         self.labels = frozen_labels(d)
-        self.take = subset_indices(d["combat"].shape)
+        self.take = np.ones_like(d["combat"], dtype=bool) if all_rows else subset_indices(d["combat"].shape)
         self.archive = archive
         self.block = 0
+        self.observer = observer
 
     def begin(self):
         pass
@@ -107,17 +108,24 @@ class Recover:
                 exact = np.allclose(data[field], truth, rtol=0., atol=1e-5)
             if not exact:
                 raise ValueError(f"Different {field} in replayed block {self.block}")
+        if self.observer is not None:
+            self.observer(self.block, data)
         where = np.flatnonzero(self.take[:, cols])
-        selected = [expand_row(rows[j]) for j in where]
-        fields = {k: v[:, cols].reshape(-1, *v.shape[2:])[where] for k, v in self.labels.items()}
-        for name in ("aux_target", "aux_mask"):
-            fields[name] = data[name][where]
-        self.archive.writestr(f"train{self.block}", encode(selected, **fields))
+        # Keep expanded public observations bounded even for a whole rollout.
+        width = 256 if len(where) == WIDTH*LANES else WIDTH*LANES
+        for offset in range(0, len(where), width):
+            part = where[offset:offset+width]
+            selected = [expand_row(rows[j]) for j in part]
+            fields = {k: v[:, cols].reshape(-1, *v.shape[2:])[part] for k, v in self.labels.items()}
+            for name in ("aux_target", "aux_mask"):
+                fields[name] = data[name][part]
+            key = f"train{self.block}" if len(where) <= width else f"train{self.block}-{offset}"
+            self.archive.writestr(key, encode(selected, **fields))
         self.block += 1
         return {}
 
 
-def capture(path, models, archive, min_gib):
+def capture(path, models, archive, min_gib, *, behavior=OLDER, all_rows=False, observer=None):
     from boss_switch import paused_at
     from critic_stability import held_out
     from critic_targets import BLOCKS, report
@@ -133,16 +141,16 @@ def capture(path, models, archive, min_gib):
 
     prior = report(path)
     cfg = prior["config"]
-    if (cfg["behavior"] != OLDER or TRAIN_SEED != cfg["train_seed"] or not paused_at(SEED)
+    if (cfg["behavior"] != behavior or TRAIN_SEED != cfg["train_seed"] or not paused_at(SEED)
             or ACTIVE != cfg["policy_options"] or os.environ.get("PUBLIC_ACT_LIST") != cfg["act_list"]
             or verify_runtime(PATCH_RUNTIME)["runtime_sha256"] != cfg["runtime"]
             or digest(Path(os.environ["PUBLIC_SCHEMA13_DLL"])) != cfg["actor"]
             or cfg["source"] != {m.__name__: digest(Path(m.__file__)) for m in (ppo_actor, ppo_timed, schema10_credit)}
-            or any(digest(models/f"v{v}.npz") != cfg["hashes"][str(v)] for v in (OLDER, NEWER))):
+            or any(digest(models/f"v{v}.npz") != cfg["hashes"][str(v)] for v in (behavior, behavior+1))):
         raise ValueError("Wrong capture, host or models")
     with np.load(path / "shadow.npz", allow_pickle=False) as data:
-        recover = Recover(dict(data), archive)
-    raw = evaluation_weights(models/f"v{OLDER}.npz", "raw")
+        recover = Recover(dict(data), archive, all_rows=all_rows, observer=observer)
+    raw = evaluation_weights(models/f"v{behavior}.npz", "raw")
     probes, meta = held_out()
     archive.writestr("probe", encode(probes))
     with tempfile.TemporaryDirectory() as work, closing(TimedActor(

@@ -16,7 +16,7 @@ from schema10_credit import split_advantages, standardize
 VERSIONS = (21119, 21160)  # two original development captures
 SEED = 21162
 HOLDOUT = 21292
-TRAIN_SEEDS = {**dict.fromkeys(VERSIONS, SEED), HOLDOUT: 21163}
+TRAIN_SEEDS = {**dict.fromkeys(VERSIONS, SEED), HOLDOUT: 21163, 21503: 21164}
 WIDTH = 1024
 LANES = 2
 BLOCKS = 12
@@ -222,8 +222,16 @@ def collect(args):
     from settings import PATCH_RUNTIME
 
     out = args.folder
-    if (out.exists() or out.resolve().is_relative_to(MAIN.parent)
-            or not ready(out, args.min_gib) or (MAIN.parent / "STOP").exists()):
+
+    def available():
+        if not ready(out, args.min_gib):
+            return False
+        if args.paused_at is None:
+            return not (MAIN.parent / "STOP").exists()
+        from boss_switch import paused_at
+        return paused_at(args.paused_at)
+
+    if out.exists() or out.resolve().is_relative_to(MAIN.parent) or not available():
         raise ValueError("Require an unused private directory and sufficient headroom")
     if (SCHEMA != 13 or ACTIVE != dict(commit_smith=True) or not library()
             or TRAIN_SEED != TRAIN_SEEDS[args.behavior] or HORIZON != WIDTH or TimedActor.lanes != LANES
@@ -252,7 +260,7 @@ def collect(args):
         actor.shard_publisher = shadow
         initial = list(actor.generations)
         for i in range(BLOCKS+3):
-            if (MAIN.parent / "STOP").exists() or not ready(out, args.min_gib):
+            if not available():
                 raise RuntimeError("Yield to maintenance or memory pressure")
             receipts = actor.collect(i+1, models["behavior"])
             if actor.generations != initial or any(r["status"] not in ("terminal", "step_limit") for r in receipts):
@@ -297,6 +305,7 @@ if __name__ == "__main__":
     opt.add_argument("--report", type=Path)
     cli.add_argument("--checkpoints", type=Path)
     cli.add_argument("--min-gib", type=float, default=6.)
+    cli.add_argument("--paused-at", type=int, help="Require a verified user pause at this generation")
     args = cli.parse_args()
     if args.report is not None:
         if args.report.exists() or args.report.suffix != ".json" or args.report.resolve().is_relative_to(MAIN.parent):

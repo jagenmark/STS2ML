@@ -1,0 +1,50 @@
+# One two-epoch update on each of two frozen PPO batches
+
+[REG-02](schema13-critic-stability.md) found an alternating raw value and policy. Changing only the critic labels affected [one gradient step](schema13-critic-step.md). The question here is whether the effect persists after 48 steps, whether it changes the adjacent policy gap and whether a partial refresh captures the effect of a full one.
+
+## Protocol
+
+Use the original v21292 → v21293 capture and a new v21503 → v21504 capture with a separate game seed prefix. This reverses which parity plays and which parity fits the batch. The pairs differ in other ways. The two comparisons are checks of consistency, without estimating a causal parity effect. Both use a frozen two-lane actor and 12 consecutive blocks of 1,024 decisions per lane. Verify all 24,576 original choices and the training receipt for the behavior hash. Use the same frozen encoder, unmodified legal actions and fixed campfire rule as in [the earlier measurements](schema13-critic-refresh.md).
+
+For each pair, start three independent CPU copies at the later raw model and its saved Adam state. Check the exact sequence of 48 index sets against the hash in the corresponding historical training log. The ordering applies to the private batch. The private trajectories differ from the original training trajectories.
+
+| Arm | Value labels for both critic heads |
+|---|---|
+| Behavior | Original actor predictions and original bootstrap at every cut |
+| Current | Recompute with the learner before fitting, including the first successor outside the batch |
+| Local | Apply the most recent correction within each lane, measured at 32-step intervals, block and episode boundaries, and combat transitions. Retain the original bootstrap across block cuts |
+
+Hold actions, rewards, old log probabilities and normalized advantages fixed across all three arms. Recompute the policy gradient on each arm's own parameters at every step. Only the critic labels differ as inputs. Use the standard clipped surrogate, entropy, value losses, inline auxiliary losses, global gradient clipping and learning rate. Accumulate FP32 gradients over groups of 16 with full-minibatch denominators. Each step corresponds to one batch of 1,024 decisions. All arms use two complete epochs.
+
+No search, replay, delayed outcome backfill, pre-fight rows or EMA updates are included. An optional count of emitted outcome masks audits the actor data and stays outside the optimizer. This test measures one update conditional on a specific batch and the existing Adam state. No model file is written. Nothing is sent to the live actor.
+
+## How to read the measurements
+
+On the same [256 historical probes](schema13-critic-timeline.md) for all arms, measure progress toward the actor along the vector from the learner to the actor. A projection of 1 reproduces the component of the old predictions along the initial gap. Zero means no movement in that direction. Also inspect absolute RMS distances, since a model can move in an unrelated direction.
+
+The primary checks at step 48 are the value projection onto the actor gap, the policy distance from the initial learner and the policy distance from the old actor. Assess full and local updates against the same control. A method that keeps the model close to its initial policy may still have a large gap to its data source. Compare both combat and non-combat decisions. Inspect intermediate probes to see how quickly the effects arise.
+
+Re-score the original training rows only after the fit. Report sampled KL, ratios outside the PPO interval, gradients muted by objective clipping, the fraction of advantage magnitude muted, mean surrogate and the error against realized returns. These are in-sample measures. Predictions on the historical probes use no outcomes. Neither measurement establishes that a policy wins more games. The [code](../experiments/silent_online/public_ppo/critic_update.py) contains no main-run integration.
+
+## Reproduction on the training workstation
+
+Use the [frozen environment](schema13-win-trend.md#historical-reproduction) through `DOTNET_TieredCompilation` in the second block, the private v21292 capture and the saved raw checkpoint and optimizer pairs. Use a new directory for the study source. The program requires the v21618 user pause and a CPU-only PyTorch installation. It rechecks headroom between blocks and optimizer steps. Allow a single low-priority worker per comparison and run outside exclusive benchmark windows.
+
+```powershell
+$train = 'artifacts/public-ppo-schema13-v114-main/train'
+$cf = "$lab/update-src"
+New-Item -ItemType Directory -Path $cf | Out-Null
+foreach ($name in 'critic_update.py','critic_step.py','critic_targets.py','critic_stability.py','critic_refresh.py','critic_signal.py','boss_switch.py','draft_trial.py','frozen_win_audit.py','win_trend.py') {
+    Copy-Item -LiteralPath "$p/$name" -Destination "$cf/$name"
+}
+$env:PUBLIC_HORIZON = '1024'
+$env:PUBLIC_GAMMA = '1.0'
+$env:PUBLIC_TRAIN_SEED = '21163'
+py -3.14 -B "$cf/critic_update.py" $train --behavior 21292 --capture "$lab/targets-21292" --python ".venv/cpu/Scripts/python.exe" --out "$lab/paired-update-21293.json" --min-gib 5.5 --aux-out "$lab/aux-counts-21292.json"
+$env:PUBLIC_TRAIN_SEED = '21164'
+py -3.14 -B "$cf/critic_targets.py" "$lab/targets-21503" --behavior 21503 --checkpoints $train --min-gib 5.5 --paused-at 21618
+py -3.14 -B "$cf/critic_update.py" $train --behavior 21503 --capture "$lab/targets-21503" --python ".venv/cpu/Scripts/python.exe" --out "$lab/paired-update-21504.json" --min-gib 5.5
+.venv/cpu/Scripts/python.exe -B -m pytest "$p/test_critic_step.py" "$p/test_critic_update.py" -q
+```
+
+All JSON outputs require new file names. If a separate count of masks already exists after successful collection, omit the optional `--aux-out` on retry. A missing publication or policy mismatch invalidates the run.
