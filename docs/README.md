@@ -34,7 +34,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 - **Would upgrading have helped at this campfire?** [RL-05 paired continuations, restore checks and preference export](counterfactual.md).
 
 - **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md) and [raw and EMA results through v21618](schema13-strategy-history.md).
-- **Can a fixed candidate attend to different cards as HP changes?** [ARCH-09 independent offer protocol and CPU controls](schema14_deck.md).
+- **Can a fixed candidate attend to different cards as HP changes?** [ARCH-09 on 55 offers, six orders and two CPU backends](schema14_deck.md).
 
 - **How noisy is the evaluation?** [EMA horizons and behavior panels](evaluation.md#ema-01--separate-evaluation-noise-from-model-drift).
 

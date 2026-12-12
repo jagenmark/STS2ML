@@ -167,10 +167,20 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "The direct deck query cannot adapt to changing context for a fixed candidate and deck.",
-      "result": "Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.",
+      "result": "On 55 independent offers, v21618 raw and EMA retained exact CPU outputs at zero initialization. The active context gate changed attention and the direct margin across HP in all six orders for 45 raw and 46 EMA offers. Holding the direct deck score fixed preserved all seven raw and four EMA top-choice flips.",
       "expectation": "Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.",
-      "next": "Check v21618 on independent offers, all six orders and fixed HP contrasts. Join historical outcomes only after exact prefix verification. Retain the baseline on inconclusive evidence.",
-      "evidence": ["docs/schema14_deck.md", "experiments/silent_online/public_ppo/schema14_deck.py", "experiments/silent_online/public_ppo/test_schema14_deck.py", "docs/schema14_design.md", "docs/schema13-strategy-history.md"]
+      "next": "Defer the native port. Verify historical prefixes before joining archived continuations. Keep isolated unless a fitted gate beats both controls on fresh paired wins.",
+      "evidence": [
+        "docs/schema14_deck.md",
+        "experiments/silent_online/public_ppo/schema14_offers.py",
+        "experiments/silent_online/public_ppo/schema14_pairing.py",
+        "experiments/silent_online/public_ppo/test_schema14_offers.py",
+        "docs/evidence/arch09-offers-v21618.json",
+        "experiments/silent_online/public_ppo/schema14_deck.py",
+        "experiments/silent_online/public_ppo/test_schema14_deck.py",
+        "docs/schema14_design.md",
+        "docs/schema13-strategy-history.md"
+      ]
     },
     {
       "id": "RL-05",

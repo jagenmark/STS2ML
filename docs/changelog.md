@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [ARCH-09](schema14_deck.md#neutral-start-and-order) matched v21618 at zero initialization on 55 offers. Freezing the direct deck contribution preserved all order-sensitive first choices. Defer a native port.
+
 2026-12-12 - Added the read-only [DISK-01 inventory and budget](windows-workstation.md#plan-a-private-job). Verified archive accounting and measured temporary logs separately from retained results. No scheduled action or restart changed.
 
 2026-12-12 - [EI-01](expert_bridge.md#ei-01-queue-results) cut simulated queue wait 77% normally and 80% under disruption. Advance priority to a separate shadow comparison with FIFO. EI-02 now measures actual age, delay, policy drift and verified yield. Training stays disabled.

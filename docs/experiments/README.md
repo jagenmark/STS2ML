@@ -22,13 +22,13 @@ Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.
 
 The direct deck query cannot adapt to changing context for a fixed candidate and deck.
 
-**Observed** — Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.
+**Observed** — On 55 independent offers, v21618 raw and EMA retained exact CPU outputs at zero initialization. The active context gate changed attention and the direct margin across HP in all six orders for 45 raw and 46 EMA offers. Holding the direct deck score fixed preserved all seven raw and four EMA top-choice flips.
 
 **Expected** — Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.
 
-**Next** — Check v21618 on independent offers, all six orders and fixed HP contrasts. Join historical outcomes only after exact prefix verification. Retain the baseline on inconclusive evidence.
+**Next** — Defer the native port. Verify historical prefixes before joining archived continuations. Keep isolated unless a fitted gate beats both controls on fresh paired wins.
 
-Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
+Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_offers](../../experiments/silent_online/public_ppo/schema14_offers.py) · [schema14_pairing](../../experiments/silent_online/public_ppo/schema14_pairing.py) · [test_schema14_offers](../../experiments/silent_online/public_ppo/test_schema14_offers.py) · [arch09-offers-v21618](../../docs/evidence/arch09-offers-v21618.json) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
 
 ### REG-04 · Measure the one-hour change from the paused EMA
 

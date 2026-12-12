@@ -1,5 +1,7 @@
 # ARCH-09 · Contextual deck attention
 
+**Defer the native port.** The extra query can change how the model reads the deck at different HP. The intact player already changes its preferences with HP. On 55 real offers, every order-sensitive first choice remained sensitive after holding the direct deck contribution fixed. A change to this query alone has no demonstrated advantage in play.
+
 ## Independent offer protocol
 
 This second check asks whether a native port is justified. Freeze the following choices before scoring the prototype or comparing individual branch outcomes. Keep the saved training run paused. Use one low-priority CPU thread, small summaries and no parameter fitting.
@@ -9,6 +11,47 @@ This second check asks whether a native port is justified. Freeze the following 
 - Freeze the original EMA's highest scoring card against skip. Cross changes in HP with a matched starter replacement where available. Check both direct margin and attention sensitivity above 1e-5 with the fixed random matrix from the original test and its candidate-only control. Inspect the zero-gate gradient. Treat synthetic edits and random gates as sensitivity checks only.
 - Reuse the 24 v10941 pilot roots and their two paired continuations per action only if the historical checkpoint, observations, ordered actions and probabilities can be reproduced. Allow one serial prefix replay, up to ten minutes in a separately authorized idle window. Stop on mismatch. Never pair by card name alone. On the original 12 discovery and 12 holdout seeds separately, compare the frozen EMA's top choice with skip or, if skip leads, its best card. Require the preference to survive every rotation. Count repeated losses to the alternative in both draws for full wins and separately for Act 1 survival. Preserve ties. These continuations use the historical player.
 - Keep the prototype isolated if direct effects are unresolved, controls explain them or paired wins fail to show repeated mistakes. Even repeated mistakes would justify only a new held-out comparison. Require a trained context gate to beat the intact and equal-size controls under both presentations with positive lower paired 95% win bounds on fresh seeds before a native port. No training branch is authorized.
+
+## Frozen v21618 results on 12 December 2026
+
+[Measurements and input digests](evidence/arch09-offers-v21618.json) · [Offline scorer](../experiments/silent_online/public_ppo/schema14_offers.py) · [Verification tests](../experiments/silent_online/public_ppo/test_schema14_offers.py)
+
+The [protocol](#independent-offer-protocol) was recorded in commit `75821af`. Excluding 85 ARCH-08 seeds left 25 eligible offers from v21293, 17 more from v20630 and 13 from v19903, one per seed. The 28 Act 1 and 27 Act 2 menus are real observations reached by historical policies. Their original choices and receipts do not supply counterfactual outcomes. These seeds have been used in other evaluations. Reserve new seeds for any strength claim.
+
+### Neutral start and order
+
+The zero context and candidate gates reproduced the intact policy exactly in each CPU backend for both raw and EMA. The grid contained 55 unmodified observations, 275 reindexed presentations and 990 additional controlled edits. NumPy checked logits and value predictions. CPU Torch also checked both critic distributions, auxiliary outputs and the shared context. All four actions were legal and linked to the intended cards or skip. The largest cross-backend difference in macro value was below 0.0000021. With the test matrix active, the largest probability difference between backends was below 0.0000049.
+
+Reversing complete candidate documents with priors left aligned logits and macro values exactly unchanged in NumPy, including both active gates. Rebuilding physical card slots and re-encoding all public records had a different effect. Each count below is the number of offers with a different first choice in at least one of the other five orders. For each offer we took the largest total variation distance from its original distribution, aligning all four actions before comparison.
+
+| Intact player | Offers | First choice changed | Take versus skip changed | Changed without position penalty | Median / largest TV |
+|---|---:|---:|---:|---:|---:|
+| v21293 menus, EMA | 25 | 2 | 2 | 2 | .026 / .259 |
+| v21293 menus, raw | 25 | 4 | 3 | 3 | .014 / .415 |
+| All menus, EMA | 55 | 4 | 4 | 4 | .022 / .384 |
+| All menus, raw | 55 | 7 | 6 | 6 | .017 / .415 |
+
+Withdrawing position costs changed the original winner once per weight mode. The same four EMA and six of the seven raw menus still changed winners across orders. No type bonus applies to either action kind.
+
+**Exploratory decomposition.** For each reindexed action we subtracted its direct deck score and added that same card's or skip's original direct score. The other logits and offsets were left in place. All four EMA and seven raw menus still changed first choice. No other menus did. The direct branch can move scores, but variation elsewhere is sufficient for these flips. Check indexed card records and the ordinary policy path together before attributing them to deck attention. This calculation does not identify which order, if any, is better.
+
+### HP and deck contrasts
+
+Use the best card in the original EMA display against skip for both weight modes. For each original state, change HP to about one quarter or 85% of the feasible maximum, whichever lies across its midpoint. Subtract the recorded enemy HP loss from max HP to define this ceiling and update the end-of-combat HP fraction when present. Independently replace the first matching plain starter with an [ARCH-08 donor](../experiments/silent_online/public_ppo/strategy_cases.json), Dagger Throw for Strike or Cloak and Dagger for Defend. Require equal card type, energy cost and upgrade count. All 55 menus allowed a swap. Repeat both edits together. These cells hold history fixed and may be unreachable.
+
+Use the same untrained matrix in both gates, with independent Gaussian entries of standard deviation 0.05 from NumPy seed 34. Compare attention on the fixed card by the largest absolute weight change over deck entries. Compare the direct card-minus-skip logit margin before and after the HP edit. For a joint change require both magnitudes above 1e-5 on the original deck in every display. For sign consistency require the effect to exceed 1e-5 with the same sign in all six displays. The interaction is the HP effect after the starter swap minus the HP effect before it.
+
+| Readout across 55 offers | Joint change | Median absolute HP effect in original order | Consistent HP sign | Consistent interaction sign |
+|---|---:|---:|---:|---:|
+| Full intact EMA policy | — | 1.086 | 49 | 19 |
+| Full intact raw policy | — | .891 | 49 | 20 |
+| Direct context gate, EMA | 46 | .066 | 51 | 35 |
+| Direct context gate, raw | 45 | .055 | 49 | 37 |
+| Direct zero or candidate gate, either mode | 0 | 0 | 0 | 0 |
+
+For the 25 v21293 offers alone the joint change occurred on 22 EMA and 21 raw offers. Across all menus the active context gate changed the original first choice once in EMA and twice in raw. Six EMA and five raw first choices varied with order. The active candidate gate had seven and six order-sensitive first choices respectively. This is a perturbation test. Neither matrix was selected for its results or fitted to these examples.
+
+The inherited output projection had L2 norm .373 EMA and .376 raw. At zero initialization every first-order gate gradient for the original card-minus-skip margin was finite and nonzero. The median gradient norm for the **difference** in that margin across HP was 3.17 EMA and 3.21 raw for context. The candidate control reached at most 0.0000018. These gradients show a path for learning. They provide no target for which card to take.
 
 ## Original decision and budget
 
@@ -54,6 +97,19 @@ At width 256 and rank 32 each arm adds 8,192 FP32 weights (32 KiB). For `E` elig
 Keep ARCH-09 isolated. First verify repeatable decision errors on independent, reindexed offers with matched continuations. Compare with the intact baseline and equal-capacity control. Before live use, follow the [proposed release checks](schema14_design.md#proposed-gates-for-an-isolated-fork). A separate native ABI must bind the new weight, project the final context per eligible row, refresh after weight changes and use the modified query in both places. Verify raw and EMA import and reload on at least 512 frozen rows, native batches of one to four, active gates and packed GPU gradients. Full optimizer, replay, lagged actor and RNG migration, throughput measurements and paired strength tests remain open. No restart is authorized.
 
 ## Reproduce
+
+### Independent offers
+
+Use the CPU Torch environment with pytest and NumPy outside timing windows. The [ARCH-08 prerequisites](schema13-strategy.md#reproduce) include the certified export and v16916 slices. Also keep the main run's local `ema-eval/v{18583,19903,20630,21293}/macro-states.json` archives and `train/v21618.npz`. The [scorer](../experiments/silent_online/public_ppo/schema14_offers.py) pins each source, selects one thread at idle priority and only writes a new summary. The archived menus and models are local dependencies. Use a fresh output name.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'
+.venv/cpu/Scripts/python.exe -B "$p/schema14_offers.py" artifacts/arch09-local.json
+.venv/cpu/Scripts/python.exe -B -c "import sys; sys.path.insert(0, '$p'); import strategy_probe; strategy_probe.offline_process(); import torch, pytest; torch.set_num_threads(1); torch.set_num_interop_threads(1); sys.exit(pytest.main(['-q','-rs','-p','no:cacheprovider','$p/test_schema14_offers.py']))"
+```
+
+### Original small-model tests
 
 From the repository root, use the CPU Torch environment with pytest and NumPy. The last two tests require the local v16916 public archive and certified Python helpers described in [ARCH-08](schema13-strategy.md#reproduce). The helper reads only pinned slices. Check for skips. Use a clean shell outside timing windows.
 

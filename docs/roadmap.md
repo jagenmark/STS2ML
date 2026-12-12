@@ -30,7 +30,7 @@
 
 **Verify campfire replay before estimating preferences.** [RL-05](counterfactual.md) passed synthetic checks. Schedule the two-seed engine check separately. Confirm the selected upgrade and unchanged source replay before a held-out comparison. Keep all branches outside PPO.
 
-**Keep the contextual deck query isolated.** [ARCH-09](schema14_deck.md#independent-offer-protocol) is checking the paused policy across all six orderings and testing whether historical paired decisions can be linked.
+**Keep the contextual deck query isolated.** [ARCH-09](schema14_deck.md#neutral-start-and-order) preserved all order-sensitive choices even with fixed direct deck scores. Check historical pair identities before interpreting continuation costs.
 
 **Performance handoff.** PERF-01 closed the optimization search. The [PERF-04 launcher](perf04.md) passed fixture checks. Keep the ordinary PPO objective in both arms. With 22.625 GiB free and a quiet three-hour window, schedule [sustained verification](performance-v21618.md#perf-04-follow-up-before-activation) separately and retain the saved settings on mixed results. PERF-02 paused by request before timing the private iterator fix. Resume PIMC only if the [search decision](pimc-closeout-v21618.md#when-to-resume) justifies it.
 
