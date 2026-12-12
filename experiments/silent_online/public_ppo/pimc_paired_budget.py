@@ -142,6 +142,7 @@ def run(args):
     schema, dll = v.configure_runtime(checkpoint, runtime)
     if schema != 13:
         raise ValueError("This protocol requires a Schema 13 policy")
+    from policy_options import ACTIVE
     from settings import runtime_host
     base = replace(v.Budget(), gamma=v.checkpoint_gamma(checkpoint, schema), lanes=args.lanes, batch_size=1)
     variants = {"default": base}
@@ -161,7 +162,7 @@ def run(args):
     files = sorted(path for path in code.iterdir() if path.suffix in (".py", ".pyd", ".dll", ".json", ".gz")
                    and not path.name.startswith("test_"))
     plan = json.loads(json.dumps(dict(first=args.first, seeds=args.seeds, actor=sha(dll), host=sha(runtime_host(runtime)),
-        runtime=str(runtime), runtime_manifest=sha(runtime / "runtime.json"), model=sha(checkpoint),
+        runtime=str(runtime), runtime_manifest=sha(runtime / "runtime.json"), model=sha(checkpoint), policy_options=ACTIVE,
         variants={k: asdict(val) for k, val in variants.items()}, source={p.name: sha(p) for p in files})))
     if manifest.exists():
         if plan != json.loads(manifest.read_text(encoding="utf-8")):
@@ -190,6 +191,7 @@ def run(args):
                                   for k,a in row["arms"].items()], flush=True)
             rows.append(row)
     report = summarize(rows, variants)
+    report["policy_options"] = plan["policy_options"]
     report["complete"] = len(rows) == args.seeds
     write(target / "report.json", report)
     return report

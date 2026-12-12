@@ -76,7 +76,7 @@ def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=N
 
 RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME, WAKE_RUNTIME, MAP_RUNTIME,
                             SETTLED_RUNTIME, FAST_RUNTIME, CARDS_RUNTIME, SETUP_RUNTIME, SETTLED_MAP_RUNTIME,
-                            PATHS_RUNTIME, PILE_RUNTIME)
+                            PATHS_RUNTIME, PILE_RUNTIME, MELTED_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")
@@ -1032,13 +1032,18 @@ class Worker:
         return ticket, row, prediction
 
     def episode(self, index, *, record=None, match=None, collection_seed=None, on_root=None, fight_probe=None,
-                collect_only=False):
+                collect_only=False, probe_first=False, policy_replay=False):
         import numpy as np
         from ppo_actor import MAX_EPISODE, Episode, combat_active, distribution
         from rollout import native
 
         budget = self.budget
         game = self.game
+        if probe_first and (record is None or policy_replay or match is not None or on_root is not None):
+            raise ValueError("Search-first needs a separate prefix")
+        if policy_replay and (not match or record is not None or on_root is not None):
+            raise ValueError("Policy replay needs a nonempty prefix ending on the switch")
+        search_episode = probe_first or (match is not None and not policy_replay) or on_root is not None
         if (collection_seed is None) != (on_root is None):
             raise ValueError("Offline collection requires a seed and root sink together")
         if collect_only and (on_root is None or match is not None or record is not None):
@@ -1067,7 +1072,7 @@ class Worker:
             choice = baseline
             act, floor, room, *_ = game.progress()
             in_target = fight_probe.enter(game) if fight_probe is not None else True
-            if match is not None or on_root is not None:
+            if search_episode:
                 if game.phase == "map_select":
                     prefix_start = None
                     # The prior act's last map node may enter the next act
@@ -1119,6 +1124,12 @@ class Worker:
                             if on_root is not None:
                                 on_root(root, evidence, probabilities, combat, macro)
             switched |= choice != baseline
+            if probe_first and switched:
+                # The last recorded sample is the policy's choice at the first intervention.
+                record = None
+            if policy_replay and match is not None and episode.steps + 1 == len(match):
+                # Reuse nothing past this decision, even if a later state looks similar.
+                match = None
             was_in_combat = combat_active(game)
             if fight_probe is not None and in_target:
                 fight_probe.action(game._pending[1][choice])
@@ -1143,7 +1154,7 @@ class Worker:
                 return receipt, roots, dict(skipped), limits.by_stage
         raise RuntimeError(f"{seed}: exceeded {MAX_EPISODE} decisions")
 
-    def pair(self, index):
+    def pair(self, index, *, share=False):
         from rollout import native
         started = perf_counter()
         retry_errors = []
@@ -1156,11 +1167,22 @@ class Worker:
                 self.game = self.game_open()
             prefix = PairedPrefix()
             try:
-                baseline, _, _, _ = self.episode(index, record=prefix)
-                pimc, roots, skipped, stages = self.episode(index, match=prefix)
+                shared = False
+                if share:
+                    pimc, roots, skipped, stages = self.episode(index, record=prefix, probe_first=True)
+                    if any(root["choice"] != root["baseline"] for root in roots):
+                        baseline, _, _, _ = self.episode(index, match=prefix, policy_replay=True)
+                    else:
+                        # The policy would have taken exactly the same sampled actions.
+                        # This deliberately omits an independent determinism check.
+                        baseline = deepcopy(pimc)
+                        shared = True
+                else:
+                    baseline, _, _, _ = self.episode(index, record=prefix)
+                    pimc, roots, skipped, stages = self.episode(index, match=prefix)
                 finished = perf_counter()
                 return (dict(baseline=baseline, pimc=pimc, roots=roots, skipped=skipped, retries=attempt,
-                             boss_stages=stages, retry_errors=retry_errors, seconds=finished - started,
+                             shared_episode=shared, boss_stages=stages, retry_errors=retry_errors, seconds=finished - started,
                              attempt_seconds=finished - attempt_started, retry_seconds=attempt_started - started),
                         dict(self.profile.samples))
             except (native.NativeError, TimeoutError, json.JSONDecodeError, PairDiverged) as error:
@@ -1181,8 +1203,8 @@ def initialize_worker(checkpoint, budget, work, priority):
     Finalize(None, WORKER.close, exitpriority=10)
 
 
-def evaluate_pair(index):
-    return WORKER.pair(index)
+def evaluate_pair(index, share=False):
+    return WORKER.pair(index, share=share)
 
 
 def parse_schedule(value):
@@ -1206,6 +1228,9 @@ def main(argv=None):
     parser.add_argument("--seed-start", type=int, default=0)
     parser.add_argument("--seeds", type=int, default=192)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--share-unchanged", action="store_true",
+                        help="Play search first and reuse its episode if no action changed. "
+                             "Omit for independent replay checks.")
     parser.add_argument("--priority", choices=("below_normal", "normal"), default="below_normal")
     defaults = Budget()
     parser.add_argument("--acts", type=int, nargs="+", choices=(1, 2, 3), default=defaults.acts)
@@ -1262,6 +1287,7 @@ def main(argv=None):
         parser.error("Trigger thresholds must be within [0, 1]")
     if any(not 0 <= value < float("inf") for value in (budget.close_gap, budget.min_switch_gain)):
         parser.error("Close gap and minimum switch gain must be finite and nonnegative")
+    from policy_options import ACTIVE
     from settings import runtime_host
     host = runtime_host(args.runtime)
     started = perf_counter()
@@ -1270,7 +1296,8 @@ def main(argv=None):
         max_workers=args.workers, initializer=initialize_worker,
         initargs=(checkpoint, budget, Path(work), args.priority),
     ) as pool:
-        futures = [pool.submit(evaluate_pair, index) for index in range(args.seed_start, args.seed_start + args.seeds)]
+        futures = [pool.submit(evaluate_pair, index, args.share_unchanged)
+                   for index in range(args.seed_start, args.seed_start + args.seeds)]
         for future in as_completed(futures):
             pair, samples = future.result()
             results.append(pair)
@@ -1295,11 +1322,12 @@ def main(argv=None):
     switches = sum(root["choice"] != root["baseline"] for root in roots)
     retries = sum(pair["retries"] for pair in results)
     beam_blockers = Counter(root["beam"]["blocker"] for root in roots if not root["beam"]["root_edges"])
-    summary = dict(schema=schema, checkpoint=checkpoint.name,
+    summary = dict(schema=schema, checkpoint=checkpoint.name, policy_options=ACTIVE,
                    checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                    runtime=args.runtime.name, runtime_sha256=hashlib.sha256(host.read_bytes()).hexdigest(),
                    native_actor_sha256=hashlib.sha256(dll.read_bytes()).hexdigest(),
                    workers=args.workers, priority=args.priority, budget=asdict(budget), seeds=len(results),
+                   share_unchanged=args.share_unchanged, shared_episodes=sum(r["shared_episode"] for r in results),
                    wall_seconds=wall, worker_seconds=worker_seconds,
                    estimate_192_seconds=worker_seconds * 192 / (len(results) * args.workers),
                    profile=profile.summary(), baseline=metrics(baseline), pimc=metrics(pimc),

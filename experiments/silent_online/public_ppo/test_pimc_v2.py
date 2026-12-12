@@ -522,6 +522,35 @@ def test_retry_profiles_only_the_final_attempt(cpu_runtime):
     assert samples == {"search_ms": [3]}
 
 
+@pytest.mark.parametrize("choices,shared", [([], True), ([1], True), ([1, 0], False), ([0, 1], False)])
+def test_search_first_replays_policy_only_on_intervention(cpu_runtime, choices, shared):
+    worker = Worker.__new__(Worker)
+    worker.profile = Profile()
+    worker.budget = Budget(max_roots_per_seed=0)
+    worker.game = SimpleNamespace(close=lambda: None)
+    prefix = []
+    calls = []
+
+    def episode(index, *, record=None, match=None, probe_first=False, policy_replay=False):
+        calls.append((index, probe_first, policy_replay))
+        if probe_first:
+            record.append(("hash", 1))
+            prefix.append(record)
+            roots = [dict(choice=k, baseline=1) for k in choices]
+            return dict(won=True, nested=[]), roots, {"skipped": 1}, {"stage": 1}
+        assert match is prefix[0] and record is None
+        return dict(won=False), [], {}, {}
+
+    worker.episode = episode
+    result, samples = worker.pair(5, share=True)
+    assert calls == [(5, True, False)] + ([] if shared else [(5, False, True)])
+    assert result["shared_episode"] == shared == result["baseline"]["won"]
+    assert result["pimc"]["won"] and result["boss_stages"] == {"stage": 1}
+    assert result["skipped"] == {"skipped": 1} and samples == {}
+    if shared:
+        assert result["baseline"]["nested"] is not result["pimc"]["nested"]
+
+
 def test_paired_inference_reuses_exact_inputs_only(cpu_runtime):
     from pimc_v2 import PairedPrefix
 

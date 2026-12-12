@@ -175,6 +175,7 @@ def run(args):
     schema, dll = v.configure_runtime(checkpoint, runtime)
     if schema != 13:
         raise ValueError("This probe requires Schema 13")
+    from policy_options import ACTIVE
     from settings import runtime_host
 
     budget = replace(v.Budget(), gamma=v.checkpoint_gamma(checkpoint, schema), lanes=args.lanes, batch_size=1)
@@ -185,7 +186,7 @@ def run(args):
     folder.mkdir(parents=True, exist_ok=True)
     manifest = folder / "probe.json"
     config = dict(model=sha(checkpoint), actor=sha(dll), runtime=str(runtime), host=sha(runtime_host(runtime)),
-                  runtime_manifest=sha(runtime / "runtime.json"),
+                  runtime_manifest=sha(runtime / "runtime.json"), policy_options=ACTIVE,
                   search=sha(Path(v.__file__)), probe=sha(Path(__file__)), budget=asdict(budget),
                   schedules=schedules, prefix=args.prefix, worlds=args.worlds, deep=not args.short,
                   keep_final=args.keep_final, nonfinal_stop_gain=args.nonfinal_stop_gain,
@@ -237,6 +238,7 @@ def report(folder):
     data = [json.loads(p.read_text(encoding="utf-8")) for p in paths if p.exists()]
     rows = [r for seed in data for r in seed["rows"]]
     result = dict(episodes=len(data), complete=len(data) == len(paths), positions=len(rows),
+                  policy_options=config.get("policy_options"),
                   step_limits=sum(seed["status"] == "step_limit" for seed in data),
                   skipped=sum(sum(seed["skipped"].values()) for seed in data), comparisons={})
     names = list(config["schedules"])
