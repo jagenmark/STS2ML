@@ -1,0 +1,2614 @@
+{
+  "start": 21618,
+  "updates": 18,
+  "samples": 20000,
+  "seed": 21618,
+  "frozen": {
+    "manifest_sha": "40a13cb646a60db8d8f6de12e4bf80fafc6c272aaa54a5d4f2f8a0015f2a522a",
+    "runner": "281931dc43386cbf6f0f9b4bacdc2d3898188b4932df529c4acade2bf42e2089",
+    "private": true,
+    "source": {
+      "STOP": "66acb0bb0005fc0cd2885921b21c178bff79e2ce5ad384a6e4d57a185b862bc2",
+      "protocol.json": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+      "boundary-21618.json": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "v21617.npz": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+      "v21618.npz": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+      "opt-21618.pt": "236df5541d79f7e6a332d30eeb95945e7c11360ec988266e73f920f4c1780865",
+      "runtime.json": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e",
+      "Sts2Headless.dll": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774"
+    },
+    "arms": [
+      "A1",
+      "B1",
+      "B2",
+      "A2"
+    ],
+    "updates": 18,
+    "limit": 1797090480.0,
+    "keep": true
+  },
+  "learner_sha": {
+    "A": "7d21192d371b028278ea1f429e3aa11e765b321e1f5f862a8bfeeef35d23fabf",
+    "B": "fa404912ac1f5d86943dc03119f0f5a30f9bec23d91915bedf6b328d3a94d0e6"
+  },
+  "trial_sha": "bddd0788ffc6b68d24e3302dba63b5c4a57d1e3afce1b384a4b3092fa65477fb",
+  "blocks": {
+    "A1": {
+      "tag": "A1",
+      "intervals": [
+        {
+          "version": 21619,
+          "duration": 5.269279200118035,
+          "actor": 5.268558799987659,
+          "learner": 4.786488600075245,
+          "combat": 20905,
+          "prepass": 0.0,
+          "update": 4.748012300115079,
+          "epochs": 4.052694000070915,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21620,
+          "duration": 5.1972331998404115,
+          "actor": 5.196509300032631,
+          "learner": 4.965773700037971,
+          "combat": 20746,
+          "prepass": 0.0,
+          "update": 4.930396899813786,
+          "epochs": 4.404279800131917,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21621,
+          "duration": 5.10282180015929,
+          "actor": 5.088655299972743,
+          "learner": 4.904773300047964,
+          "combat": 20738,
+          "prepass": 0.0,
+          "update": 4.874363099923357,
+          "epochs": 4.485019100131467,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21622,
+          "duration": 5.359560400014743,
+          "actor": 5.3526197001338005,
+          "learner": 4.7664381000213325,
+          "combat": 20795,
+          "prepass": 0.0,
+          "update": 4.725931700086221,
+          "epochs": 4.262393100187182,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21623,
+          "duration": 4.874979599844664,
+          "actor": 4.868027799995616,
+          "learner": 4.804038199828938,
+          "combat": 20800,
+          "prepass": 0.0,
+          "update": 4.775932000018656,
+          "epochs": 4.255799900041893,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21624,
+          "duration": 4.995519499992952,
+          "actor": 4.863750799791887,
+          "learner": 4.991041400004178,
+          "combat": 20963,
+          "prepass": 0.0,
+          "update": 4.95725870016031,
+          "epochs": 4.39386390009895,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21625,
+          "duration": 5.142540000146255,
+          "actor": 4.770726299844682,
+          "learner": 5.137082000030205,
+          "combat": 20647,
+          "prepass": 0.0,
+          "update": 5.108177699847147,
+          "epochs": 4.451579800108448,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21626,
+          "duration": 5.165791600011289,
+          "actor": 4.6165378000587225,
+          "learner": 5.162276600021869,
+          "combat": 20732,
+          "prepass": 0.0,
+          "update": 5.13432399998419,
+          "epochs": 4.584479799959809,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21627,
+          "duration": 5.059217799920589,
+          "actor": 5.058454399928451,
+          "learner": 4.908002899959683,
+          "combat": 20581,
+          "prepass": 0.0,
+          "update": 4.880291099892929,
+          "epochs": 4.3800093999598175,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21628,
+          "duration": 5.027947700116783,
+          "actor": 4.694461500039324,
+          "learner": 5.023851699894294,
+          "combat": 20926,
+          "prepass": 0.0,
+          "update": 4.996696199988946,
+          "epochs": 4.5432374000083655,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21629,
+          "duration": 5.064556299941614,
+          "actor": 4.821040499955416,
+          "learner": 5.0614105998538435,
+          "combat": 20639,
+          "prepass": 0.0,
+          "update": 5.033303000032902,
+          "epochs": 4.4222860999871045,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21630,
+          "duration": 5.0828553000465035,
+          "actor": 5.073843100108206,
+          "learner": 5.076923799933866,
+          "combat": 20962,
+          "prepass": 0.0,
+          "update": 5.000585500150919,
+          "epochs": 4.377382300095633,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21631,
+          "duration": 6.989077199948952,
+          "actor": 5.16176150017418,
+          "learner": 6.984299100004137,
+          "combat": 20738,
+          "prepass": 0.0,
+          "update": 6.915873700054362,
+          "epochs": 4.070895199896768,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": true
+        },
+        {
+          "version": 21632,
+          "duration": 5.086245599901304,
+          "actor": 4.775301800109446,
+          "learner": 5.080284100025892,
+          "combat": 20879,
+          "prepass": 0.0,
+          "update": 5.053747300058603,
+          "epochs": 4.54987660003826,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21633,
+          "duration": 5.201060099992901,
+          "actor": 4.867196199949831,
+          "learner": 5.1961819001007825,
+          "combat": 20585,
+          "prepass": 0.0,
+          "update": 5.168339400086552,
+          "epochs": 4.551366100087762,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21634,
+          "duration": 5.156782600097358,
+          "actor": 4.887924699811265,
+          "learner": 5.152313299942762,
+          "combat": 20928,
+          "prepass": 0.0,
+          "update": 5.124724500114098,
+          "epochs": 4.4853761999402195,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        }
+      ],
+      "window": {
+        "segment_start": 21618,
+        "through": 21635,
+        "intervals": 16,
+        "decisions_per_second": 4693.689093672737,
+        "combat_per_second": 3969.7062676701357,
+        "macro_per_second": 723.9828260026012,
+        "macro_fraction": 0.15424601236979166,
+        "fresh_terminals": 741,
+        "fresh_step_limits": 0,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 31842.257248640424,
+        "fresh_terminal_floors_per_hour": 1078425.4897596221,
+        "fresh_steps_per_floor": 14.565627988524067,
+        "diagnostics": 1,
+        "actors_last": 6,
+        "learner_last": 10,
+        "overlap_intervals_s": 83.77546790009364,
+        "learner_wait_s": 1.6961556999012828,
+        "actor_wait_s": 4.3349240000825375,
+        "actor_wait_diagnostics_s": 1.8227015000302345,
+        "median_actor_s": 4.8779762499034405,
+        "median_learner_s": 5.042631149874069,
+        "median_learner_wait_s": 0.0,
+        "median_actor_wait_s": 0.1840303500648588
+      },
+      "wall_seconds": 142.02855829987675,
+      "all_decisions_per_second": 3114.6412052285395,
+      "cpu": {
+        "wall_s": 82.47376970015466,
+        "process_s": 1047.421875,
+        "background_s": 98.53125,
+        "cpu_cores": 12.70006062300843,
+        "background_cores": 1.1946980277271748,
+        "coverage": 0.9844620599255701
+      },
+      "peak_private_gib": 8.440338134765625,
+      "min_disk_gib": 14.766777038574219,
+      "min_ram_gib": 6.636829376220703,
+      "min_commit_gib": 6.823642730712891,
+      "preflight": {
+        "before": {
+          "game": 0,
+          "python": 15,
+          "dotnet": 0,
+          "learner": [],
+          "evaluations": []
+        },
+        "graphics": [
+          {},
+          {}
+        ],
+        "disk_gib": 15.428924560546875,
+        "available_gib": 16.410343170166016,
+        "commit_free_gib": 22.966514587402344,
+        "retain": true,
+        "cpu_load": [
+          6.6,
+          0.7
+        ]
+      },
+      "vram_peak_allocated": 2970758144,
+      "max_gradient": 3.9667439460754395,
+      "median_max_gradient": 2.1070622205734253,
+      "mean_entropy": [
+        0.5730272034804026,
+        0.5698425434529781,
+        0.5601263555387656,
+        0.5848690258959929,
+        0.5946648741761843,
+        0.5478488256533941,
+        0.5698535069823265,
+        0.5831779961784681,
+        0.5672646636764208,
+        0.5707181319594383,
+        0.5472686228652796,
+        0.5560241676867008,
+        0.5669680337111155,
+        0.5825518146157265,
+        0.5617551592489084,
+        0.5726117504139742,
+        0.5533540745576223,
+        0.5958290907243887
+      ],
+      "prefight_rows": 9178,
+      "backfill_rows": 8502,
+      "step_limits": 0,
+      "prepass": [],
+      "initial_combat": 20628,
+      "initial_actions": 24576,
+      "orders": [
+        "35a2dd572edb72be544b3338d73738e0019ab56be40faf4c29f1b02fd97d93dd",
+        "f418c153c9dbd8e154d61d9d408a364e2999bb2a1a9ab425d418b8713c842496",
+        "d7e5a39d9ea509acc187e5786ef874ef23e5304943ea3982c8245f1be3aee9fa",
+        "47b77c210c781b46f6d7dcf6df5a893db47480cdc1a35f51c7ea874462501ded",
+        "561c07d6c1a70f3fa0baf123655ffc749b352874c49b5767b68210e9e92f136c",
+        "c26921e865d7ac2c9414bfd477ddf61729cd66d5e093a307f6066fe9ca7b5b4c",
+        "040575c47179693afeda724f645003fc71d318045c5caaa846c241e543b375c8",
+        "6f6a6b31e373089022c8fe25658ab66eb41ff28212c9e6be9bfabac22303ed16",
+        "89a85031ac20c6289b26814938fd5943669c0eaf2d6bfa36ea92f517048f8ae2",
+        "11dd49a0c8b3982b85ec179c879a08df98b646f3b8f0a1bb2d1c1daf47070287",
+        "7b522df6de707a12286d8ec9d98d49bb55ca8d091ab0d9dc07e34f35f84814a4",
+        "dbab3db7428bb7326022f63aa1924d4595632f38e90ae4557cf8908ed02c3aaf",
+        "eee9a0dc9aa782874002b700b6ecd71411cd7b2343737948958f62a38c22769e",
+        "ff3664829b7cdda1fd4feb9a26b5c056b46534504c1c8cb54caa087ba5fa26b6",
+        "0fdaba2113bdbca5348020b7690de581c369959ab07d7d6491af9e3cab064c45",
+        "dbad7a46ebc79c60dc56e3a4142d1aeaeadba9426137c57f12ac935448656035",
+        "03ccc8408725ac8cc3b1261b06bfdad419ae9be56bb0adca3ef54eae3401a313",
+        "65d98f536ba42a65709c72d4333911eb8ef6bcdc371082521df27b473aa58c22"
+      ],
+      "chain": [
+        "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+        "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+        "0040aa3c423b862a9ae6dba32f94a561f2c12540dc97791b1b4e44c21e146210",
+        "35b5f5c7b940cd9fc3bd3edcc4a5b5cbd4d769230a85583818775d91f8d4a0d0",
+        "5623f3212a7dbcc58ecbc86b5bdc0cc4f3212569debd419db72cb2473367f825",
+        "045dcbf4ab745ffa5d36ea5357b6b0a55a00fc26e115e82f1f1de61d94769d9f",
+        "d24374b2b527ee4320654042f6f6d915708a7769a9c08a868f71e9b54c0a560c",
+        "0f1ddc9a5559a3ae8940135377025508905bf3aa990cb059720c4b396868039a",
+        "958c855b979cf85ee3173f460df8a9cf02a294eb584feb5d8794448d78e4bcd1",
+        "80ea95761019c8c88ed8be04bb9d69672a52ed562232c648f6120fc6e9eff1ec",
+        "5fef70ec984561c7e59fe934756232f6ed65415a2790fb7a57307bfaa63c8a60",
+        "316e6f166d3a3795f09332d933602ae961c36138ec4b28f21262f3f97cf2fc12",
+        "83ac5206cdd81753d29f455fc245e27fb49c1bd1ca1d0f6bd01246766daa0ab8",
+        "4cad1174b8d1f4c4620d1ad50df3f93f78c66d3e9585989d3c34ea954042b873",
+        "7c2f1f7614a92ac6dd80fc562a6896ce707ec75a175ac2d68eb792653d6beaed",
+        "d15c5e32247f447222b56f5f5051367523e4ce5d8755d5542ba00022bf40509a",
+        "5f3c3f40ba5d999efb079ed9454517ea2b2ff87703d6ee1f1cc5b86a465caad4",
+        "4ceedf5b312b970ad40b13b5d17ac1505f8375cf9b5ddecbe817ee01ceb3fc26",
+        "a4c27a8ef694185a8ef9262b05edbf9bef1170b36b342985e8f3ae412ca5c125",
+        "9e7fc43fe680b14ae877088e054e5a1affee5147edcc5761888b586c9931b064"
+      ],
+      "metrics_sha": "ca031505d75a87a9fbd17ae3f263dbc9eedbf88c2dbcd48201abc8628322233b",
+      "episodes_sha": "b1818abb0319ea036141b067caad7a5d379e0b57dfda6e9a5b481b2c0f67a68f",
+      "protocol": {
+        "schema": 13,
+        "host": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "topology": [
+          12,
+          2
+        ],
+        "horizon": 1024,
+        "panel_sha": null,
+        "act_list": "seeded",
+        "commit_smith": true,
+        "runtime_sha256": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e",
+        "width": 256,
+        "heads": 8,
+        "id_version": 3,
+        "layers": 4,
+        "encounter_replay": {
+          "fraction": 0.12,
+          "min_hp_loss": 35,
+          "on_death": true,
+          "min_act": 1,
+          "max_uses": 3,
+          "pool_size": 256,
+          "save_backed": true,
+          "boss_only": false
+        },
+        "seed_replay": {
+          "fraction": 0.05,
+          "min_act": 3,
+          "max_uses": 1,
+          "window": 8192,
+          "min_visits": 8
+        },
+        "learning_rate": 5e-05,
+        "minibatch": 1024,
+        "act1_elite_bonus": 0.0,
+        "gamma": 1.0
+      }
+    },
+    "B1": {
+      "tag": "B1",
+      "intervals": [
+        {
+          "version": 21619,
+          "duration": 5.558493999997154,
+          "actor": 5.097270800033584,
+          "learner": 5.5542726998683065,
+          "combat": 20903,
+          "prepass": 0.4661185999866575,
+          "update": 5.526601999998093,
+          "epochs": 4.362913700053468,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21620,
+          "duration": 5.545301299775019,
+          "actor": 5.439294599927962,
+          "learner": 5.541010099928826,
+          "combat": 20773,
+          "prepass": 0.4248905999120325,
+          "update": 5.514470099937171,
+          "epochs": 4.426863699918613,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21621,
+          "duration": 5.445046300068498,
+          "actor": 5.387865500058979,
+          "learner": 5.440098100109026,
+          "combat": 20885,
+          "prepass": 0.5620490999426693,
+          "update": 5.3533918999601156,
+          "epochs": 4.185694300103933,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21622,
+          "duration": 5.645908999955282,
+          "actor": 5.131289400160313,
+          "learner": 5.641794000053778,
+          "combat": 21061,
+          "prepass": 0.5007710999343544,
+          "update": 5.615049900021404,
+          "epochs": 4.426171300001442,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21623,
+          "duration": 5.328177700052038,
+          "actor": 4.947906899964437,
+          "learner": 5.323132600169629,
+          "combat": 21025,
+          "prepass": 0.4499254000838846,
+          "update": 5.294501099968329,
+          "epochs": 4.1829695999622345,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21624,
+          "duration": 5.470153799979016,
+          "actor": 4.713702700100839,
+          "learner": 5.466315400088206,
+          "combat": 21149,
+          "prepass": 0.45476220012642443,
+          "update": 5.438421800034121,
+          "epochs": 4.318556500133127,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21625,
+          "duration": 5.398281200090423,
+          "actor": 4.804700800217688,
+          "learner": 5.394436900038272,
+          "combat": 20951,
+          "prepass": 0.42824359983205795,
+          "update": 5.367692200001329,
+          "epochs": 4.28432930004783,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21626,
+          "duration": 5.6670019000303,
+          "actor": 5.005848899949342,
+          "learner": 5.662063600029796,
+          "combat": 20983,
+          "prepass": 0.5432802001014352,
+          "update": 5.633614199934527,
+          "epochs": 4.506290899822488,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21627,
+          "duration": 5.479257199913263,
+          "actor": 5.091511300066486,
+          "learner": 5.47471209987998,
+          "combat": 20746,
+          "prepass": 0.44038640009239316,
+          "update": 5.446716600097716,
+          "epochs": 4.331701799994335,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21628,
+          "duration": 5.459414700046182,
+          "actor": 4.948274400085211,
+          "learner": 5.4563708999194205,
+          "combat": 20878,
+          "prepass": 0.462681399891153,
+          "update": 5.4292681000661105,
+          "epochs": 4.288685699924827,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21629,
+          "duration": 5.518091900041327,
+          "actor": 5.008966899942607,
+          "learner": 5.513303200015798,
+          "combat": 20931,
+          "prepass": 0.46433319989591837,
+          "update": 5.484717700164765,
+          "epochs": 4.334500800119713,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21630,
+          "duration": 5.630808599991724,
+          "actor": 5.3097051999066025,
+          "learner": 5.626385199837387,
+          "combat": 21090,
+          "prepass": 0.4617335998918861,
+          "update": 5.5996401000302285,
+          "epochs": 4.446805599844083,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21631,
+          "duration": 7.585022199898958,
+          "actor": 4.993801400065422,
+          "learner": 7.580981299979612,
+          "combat": 20764,
+          "prepass": 0.5156549999956042,
+          "update": 7.498957299860194,
+          "epochs": 4.105594599852338,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": true
+        },
+        {
+          "version": 21632,
+          "duration": 5.742506900103763,
+          "actor": 4.521933699958026,
+          "learner": 5.738119600107893,
+          "combat": 20936,
+          "prepass": 0.6713040000759065,
+          "update": 5.709081100067124,
+          "epochs": 4.489393699914217,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21633,
+          "duration": 5.320411199936643,
+          "actor": 4.857375399908051,
+          "learner": 5.31675019999966,
+          "combat": 20930,
+          "prepass": 0.48115130001679063,
+          "update": 5.290316300000995,
+          "epochs": 4.326722400030121,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21634,
+          "duration": 5.514510399894789,
+          "actor": 5.062672599917278,
+          "learner": 5.509758499916643,
+          "combat": 21068,
+          "prepass": 0.45808400004170835,
+          "update": 5.482743900036439,
+          "epochs": 4.3891753000207245,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        }
+      ],
+      "window": {
+        "segment_start": 21618,
+        "through": 21635,
+        "intervals": 16,
+        "decisions_per_second": 4354.147022253772,
+        "combat_per_second": 3710.319786548966,
+        "macro_per_second": 643.8272357048062,
+        "macro_fraction": 0.14786529541015625,
+        "fresh_terminals": 708,
+        "fresh_step_limits": 0,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 28223.291855673255,
+        "fresh_terminal_floors_per_hour": 951220.6077119706,
+        "fresh_steps_per_floor": 15.137918028664823,
+        "diagnostics": 1,
+        "actors_last": 0,
+        "learner_last": 16,
+        "overlap_intervals_s": 90.30838829977438,
+        "learner_wait_s": 0,
+        "actor_wait_s": 9.920205199858174,
+        "actor_wait_diagnostics_s": 2.587371699977666,
+        "median_actor_s": 5.007407899945974,
+        "median_learner_s": 5.511530849966221,
+        "median_learner_wait_s": 0.0,
+        "median_actor_wait_s": 0.48202385008335114
+      },
+      "wall_seconds": 151.50964229996316,
+      "all_decisions_per_second": 2919.734963958182,
+      "cpu": {
+        "wall_s": 89.04813200002536,
+        "process_s": 1069.015625,
+        "background_s": 120.453125,
+        "cpu_cores": 12.004919148665527,
+        "background_cores": 1.3526743604230316,
+        "coverage": 0.986044969648161
+      },
+      "peak_private_gib": 8.620716094970703,
+      "min_disk_gib": 14.143230438232422,
+      "min_ram_gib": 6.197746276855469,
+      "min_commit_gib": 6.009670257568359,
+      "preflight": {
+        "before": {
+          "game": 0,
+          "python": 15,
+          "dotnet": 0,
+          "learner": [],
+          "evaluations": []
+        },
+        "graphics": [
+          {},
+          {}
+        ],
+        "disk_gib": 14.815715789794922,
+        "available_gib": 16.446998596191406,
+        "commit_free_gib": 22.857009887695312,
+        "retain": true,
+        "cpu_load": [
+          29.8,
+          9.5
+        ]
+      },
+      "vram_peak_allocated": 2949844992,
+      "max_gradient": 9.929858207702637,
+      "median_max_gradient": 1.8773335814476013,
+      "mean_entropy": [
+        0.565345760434866,
+        0.562985010445118,
+        0.5795548943181833,
+        0.5803162852923075,
+        0.5860804058611393,
+        0.5747113910814127,
+        0.573793804893891,
+        0.5688334070146084,
+        0.5969869196414948,
+        0.5706707425415516,
+        0.5715413751701514,
+        0.5524034226934115,
+        0.5722586500147978,
+        0.5663984653850397,
+        0.5610285413761934,
+        0.5510515160858631,
+        0.5654590874910355,
+        0.5421228818595409
+      ],
+      "prefight_rows": 8788,
+      "backfill_rows": 9017,
+      "step_limits": 0,
+      "prepass": [
+        {
+          "rows": 24576,
+          "minimum": 0.02761322818696499,
+          "maximum": 12.919210433959961,
+          "mean": 1.0007922649383545,
+          "relative_ess": 0.8878291292596128,
+          "actor_kl": 0.054202720522880554,
+          "outside": 0.2249349057674408,
+          "seconds": 0.5423312999773771,
+          "learner": 21618,
+          "actor": 21617
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.12868762016296387,
+          "maximum": 3.4264767169952393,
+          "mean": 0.9991316795349121,
+          "relative_ess": 0.989554587665764,
+          "actor_kl": 0.005023641511797905,
+          "outside": 0.0509440116584301,
+          "seconds": 0.4661185999866575,
+          "learner": 21619,
+          "actor": 21618
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.16989633440971375,
+          "maximum": 3.1252095699310303,
+          "mean": 0.9995962977409363,
+          "relative_ess": 0.9919048906691311,
+          "actor_kl": 0.0040780287235975266,
+          "outside": 0.043701171875,
+          "seconds": 0.4248905999120325,
+          "learner": 21620,
+          "actor": 21619
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.15382537245750427,
+          "maximum": 2.891818046569824,
+          "mean": 0.9990302920341492,
+          "relative_ess": 0.9884602038572728,
+          "actor_kl": 0.005430485587567091,
+          "outside": 0.0594889335334301,
+          "seconds": 0.5620490999426693,
+          "learner": 21621,
+          "actor": 21620
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.22429873049259186,
+          "maximum": 2.5432097911834717,
+          "mean": 1.000267744064331,
+          "relative_ess": 0.9925603921179337,
+          "actor_kl": 0.0037158909253776073,
+          "outside": 0.0432535819709301,
+          "seconds": 0.5007710999343544,
+          "learner": 21622,
+          "actor": 21621
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.35156378149986267,
+          "maximum": 3.6559300422668457,
+          "mean": 0.9995441436767578,
+          "relative_ess": 0.9909996979092046,
+          "actor_kl": 0.004205615725368261,
+          "outside": 0.04443359375,
+          "seconds": 0.4499254000838846,
+          "learner": 21623,
+          "actor": 21622
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.21815581619739532,
+          "maximum": 2.341179370880127,
+          "mean": 0.9990041255950928,
+          "relative_ess": 0.9925772053233142,
+          "actor_kl": 0.003898467868566513,
+          "outside": 0.0426025390625,
+          "seconds": 0.45476220012642443,
+          "learner": 21624,
+          "actor": 21623
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.28332358598709106,
+          "maximum": 3.03627610206604,
+          "mean": 0.9988245964050293,
+          "relative_ess": 0.9912495140200828,
+          "actor_kl": 0.004146121442317963,
+          "outside": 0.0431722030043602,
+          "seconds": 0.42824359983205795,
+          "learner": 21625,
+          "actor": 21624
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.06770924478769302,
+          "maximum": 2.12271785736084,
+          "mean": 0.9997288584709167,
+          "relative_ess": 0.9932761954843938,
+          "actor_kl": 0.0036078295670449734,
+          "outside": 0.0403238944709301,
+          "seconds": 0.5432802001014352,
+          "learner": 21626,
+          "actor": 21625
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.1267581284046173,
+          "maximum": 2.8242485523223877,
+          "mean": 0.999809205532074,
+          "relative_ess": 0.9921845808358706,
+          "actor_kl": 0.0038882072549313307,
+          "outside": 0.0417887382209301,
+          "seconds": 0.44038640009239316,
+          "learner": 21627,
+          "actor": 21626
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.15179996192455292,
+          "maximum": 2.681396007537842,
+          "mean": 1.0001040697097778,
+          "relative_ess": 0.9936230908323672,
+          "actor_kl": 0.003251178190112114,
+          "outside": 0.0341389998793602,
+          "seconds": 0.462681399891153,
+          "learner": 21628,
+          "actor": 21627
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.28193801641464233,
+          "maximum": 3.065990686416626,
+          "mean": 1.0001184940338135,
+          "relative_ess": 0.9927717528799954,
+          "actor_kl": 0.0034164907410740852,
+          "outside": 0.0367838554084301,
+          "seconds": 0.46433319989591837,
+          "learner": 21629,
+          "actor": 21628
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.23988689482212067,
+          "maximum": 2.784310817718506,
+          "mean": 1.0008448362350464,
+          "relative_ess": 0.9901881331100019,
+          "actor_kl": 0.005043802782893181,
+          "outside": 0.0547688826918602,
+          "seconds": 0.4617335998918861,
+          "learner": 21630,
+          "actor": 21629
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.34729093313217163,
+          "maximum": 2.709214687347412,
+          "mean": 0.9994157552719116,
+          "relative_ess": 0.9919390374365092,
+          "actor_kl": 0.0037948619574308395,
+          "outside": 0.0414632186293602,
+          "seconds": 0.5156549999956042,
+          "learner": 21631,
+          "actor": 21630
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.08627776056528091,
+          "maximum": 3.901564836502075,
+          "mean": 0.9999316930770874,
+          "relative_ess": 0.9905478618524465,
+          "actor_kl": 0.004840001463890076,
+          "outside": 0.0516357421875,
+          "seconds": 0.6713040000759065,
+          "learner": 21632,
+          "actor": 21631
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.1779082715511322,
+          "maximum": 2.7235589027404785,
+          "mean": 1.0001025199890137,
+          "relative_ess": 0.9927802128734764,
+          "actor_kl": 0.0034866775386035442,
+          "outside": 0.0380045585334301,
+          "seconds": 0.48115130001679063,
+          "learner": 21633,
+          "actor": 21632
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.20843547582626343,
+          "maximum": 4.975189685821533,
+          "mean": 0.9998248815536499,
+          "relative_ess": 0.9877303026570116,
+          "actor_kl": 0.005907047539949417,
+          "outside": 0.0620524100959301,
+          "seconds": 0.45808400004170835,
+          "learner": 21634,
+          "actor": 21633
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.206413134932518,
+          "maximum": 3.556886672973633,
+          "mean": 1.000279426574707,
+          "relative_ess": 0.9925186692248247,
+          "actor_kl": 0.0034917020238935947,
+          "outside": 0.0382486991584301,
+          "seconds": 0.3350653999950737,
+          "learner": 21635,
+          "actor": 21634
+        }
+      ],
+      "initial_combat": 20625,
+      "initial_actions": 24576,
+      "orders": [
+        "35a2dd572edb72be544b3338d73738e0019ab56be40faf4c29f1b02fd97d93dd",
+        "f418c153c9dbd8e154d61d9d408a364e2999bb2a1a9ab425d418b8713c842496",
+        "d7e5a39d9ea509acc187e5786ef874ef23e5304943ea3982c8245f1be3aee9fa",
+        "47b77c210c781b46f6d7dcf6df5a893db47480cdc1a35f51c7ea874462501ded",
+        "561c07d6c1a70f3fa0baf123655ffc749b352874c49b5767b68210e9e92f136c",
+        "c26921e865d7ac2c9414bfd477ddf61729cd66d5e093a307f6066fe9ca7b5b4c",
+        "040575c47179693afeda724f645003fc71d318045c5caaa846c241e543b375c8",
+        "6f6a6b31e373089022c8fe25658ab66eb41ff28212c9e6be9bfabac22303ed16",
+        "89a85031ac20c6289b26814938fd5943669c0eaf2d6bfa36ea92f517048f8ae2",
+        "11dd49a0c8b3982b85ec179c879a08df98b646f3b8f0a1bb2d1c1daf47070287",
+        "7b522df6de707a12286d8ec9d98d49bb55ca8d091ab0d9dc07e34f35f84814a4",
+        "dbab3db7428bb7326022f63aa1924d4595632f38e90ae4557cf8908ed02c3aaf",
+        "eee9a0dc9aa782874002b700b6ecd71411cd7b2343737948958f62a38c22769e",
+        "ff3664829b7cdda1fd4feb9a26b5c056b46534504c1c8cb54caa087ba5fa26b6",
+        "0fdaba2113bdbca5348020b7690de581c369959ab07d7d6491af9e3cab064c45",
+        "dbad7a46ebc79c60dc56e3a4142d1aeaeadba9426137c57f12ac935448656035",
+        "03ccc8408725ac8cc3b1261b06bfdad419ae9be56bb0adca3ef54eae3401a313",
+        "65d98f536ba42a65709c72d4333911eb8ef6bcdc371082521df27b473aa58c22"
+      ],
+      "chain": [
+        "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+        "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+        "8074d160ace7b44df104ec0c9486fa1b3784e18b3e53c2b1f19b56810c600ad8",
+        "871135cc332f896638e5419afb9207f89029750a5606cb06eeb2f34ea4729301",
+        "51af5b4f174c9668e257ca5568e8791e4d782682f698a795a8548fd66fa7a130",
+        "6e770189cd416550f03e6d5d105aac7154efb115241871d745e56bd6cf9ee389",
+        "c9f7e8df2c0ab4fecacf416874a6270a73bcb33600d64832a9f216b9573e77f2",
+        "e2b100191326486e05d35523f660a828c3aef7431293a9d7521876ce6c9195c9",
+        "5cabd7b92ceaa2a587b551eeb02cc98854fb9add3f5aac92819827f660b7984e",
+        "272fab753cb2e9fde15ce8d59e95b2e54a478453c8b7501564d6d78d026b6572",
+        "5af35fdf2e9da62463fa2170470fa982bdf4b88ae3f88164a5c40ec99e293cbc",
+        "77028e2553ff9b6320184e4b5d372e6addc835e9e84f712bb892e8484e3a67cd",
+        "a65e52f862e7f58ef5cc3cf4f9d2eaa6e2611ad00f59e9eda03536f2caff550e",
+        "b565593c2e9c592eafe68d1c0382233b74ae5fc30ef85203d439e92135d758ae",
+        "e6774baf4d5b4e2455dbb2bf4096464806d71cd399c7340cc3fbce741ab47c1e",
+        "219732b3dcb8198813c2bb6928c16069ecaaca0dcedd885a0d370f7838020267",
+        "3fdb84b1848595a4db0985a9cca5b87932e6aa0ecfe8e0650f735603e76556ec",
+        "4f62a68f056ab5d5183591288e2885ed933fa9e09be7c07bcb3fdfe5aac5617c",
+        "611f8939ed061cbf9f87a3e38e4cc7d32179bf61300d1c60f89460660b398278",
+        "74d0ad73fa4f36f3b2665578b60ac28d20f6732ead3acd842086613cb048ed9b"
+      ],
+      "metrics_sha": "02f9ed87c81bcc4755cead1994fe960d2d871c75bef6bf54a9208adb72916a73",
+      "episodes_sha": "8c3210b6230064b7e9b78bb1af9f2ffbc98a62cd3c7053ba9c8df8572567d254",
+      "protocol": {
+        "schema": 13,
+        "host": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "topology": [
+          12,
+          2
+        ],
+        "horizon": 1024,
+        "panel_sha": null,
+        "act_list": "seeded",
+        "commit_smith": true,
+        "runtime_sha256": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e",
+        "width": 256,
+        "heads": 8,
+        "id_version": 3,
+        "layers": 4,
+        "encounter_replay": {
+          "fraction": 0.12,
+          "min_hp_loss": 35,
+          "on_death": true,
+          "min_act": 1,
+          "max_uses": 3,
+          "pool_size": 256,
+          "save_backed": true,
+          "boss_only": false
+        },
+        "seed_replay": {
+          "fraction": 0.05,
+          "min_act": 3,
+          "max_uses": 1,
+          "window": 8192,
+          "min_visits": 8
+        },
+        "learning_rate": 5e-05,
+        "minibatch": 1024,
+        "act1_elite_bonus": 0.0,
+        "gamma": 1.0
+      }
+    },
+    "B2": {
+      "tag": "B2",
+      "intervals": [
+        {
+          "version": 21619,
+          "duration": 5.406473800074309,
+          "actor": 5.043354900088161,
+          "learner": 5.40309220016934,
+          "combat": 20991,
+          "prepass": 0.5083486000075936,
+          "update": 5.375213299877942,
+          "epochs": 4.203245899872854,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21620,
+          "duration": 5.361484300112352,
+          "actor": 5.167391000082716,
+          "learner": 5.35729860002175,
+          "combat": 20751,
+          "prepass": 0.4969349999446422,
+          "update": 5.3305422000121325,
+          "epochs": 4.163376200012863,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21621,
+          "duration": 5.378992900019512,
+          "actor": 5.110905600013211,
+          "learner": 5.374113400001079,
+          "combat": 20947,
+          "prepass": 0.5877457999158651,
+          "update": 5.292695100186393,
+          "epochs": 4.090371999889612,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21622,
+          "duration": 5.535747499903664,
+          "actor": 5.020530599867925,
+          "learner": 5.530878499848768,
+          "combat": 20968,
+          "prepass": 0.5116786998696625,
+          "update": 5.503344500204548,
+          "epochs": 4.293334899935871,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21623,
+          "duration": 5.226243800017983,
+          "actor": 4.988373799948022,
+          "learner": 5.222850299905986,
+          "combat": 21144,
+          "prepass": 0.4340292999986559,
+          "update": 5.194200300145894,
+          "epochs": 4.102827599970624,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21624,
+          "duration": 5.215213400078937,
+          "actor": 4.869062600191683,
+          "learner": 5.21153729991056,
+          "combat": 21041,
+          "prepass": 0.4746767000760883,
+          "update": 5.1839999000076205,
+          "epochs": 4.061785799916834,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21625,
+          "duration": 5.204760199878365,
+          "actor": 4.648259999928996,
+          "learner": 5.20068069989793,
+          "combat": 20963,
+          "prepass": 0.4584745999891311,
+          "update": 5.17419459996745,
+          "epochs": 4.062195600010455,
+          "cap": 1,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21626,
+          "duration": 5.203818100038916,
+          "actor": 4.825932499952614,
+          "learner": 5.199495200067759,
+          "combat": 20805,
+          "prepass": 0.46684749983251095,
+          "update": 5.172313499962911,
+          "epochs": 4.146137800067663,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21627,
+          "duration": 5.314684699987993,
+          "actor": 4.956627400126308,
+          "learner": 5.310206199996173,
+          "combat": 20725,
+          "prepass": 0.46997469989582896,
+          "update": 5.282157300040126,
+          "epochs": 4.124685399932787,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21628,
+          "duration": 5.08939169999212,
+          "actor": 4.818969400133938,
+          "learner": 5.084013900021091,
+          "combat": 20745,
+          "prepass": 0.44298269995488226,
+          "update": 5.056117499945685,
+          "epochs": 3.9716638000681996,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21629,
+          "duration": 5.235758600058034,
+          "actor": 4.731957199983299,
+          "learner": 5.230894099920988,
+          "combat": 20827,
+          "prepass": 0.4524515001103282,
+          "update": 5.204281599959359,
+          "epochs": 4.138070699991658,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21630,
+          "duration": 5.315755899995565,
+          "actor": 4.90594739979133,
+          "learner": 5.311606999952346,
+          "combat": 20991,
+          "prepass": 0.45200959988869727,
+          "update": 5.284034699900076,
+          "epochs": 4.19439040008001,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21631,
+          "duration": 6.953963599866256,
+          "actor": 4.921151099959388,
+          "learner": 6.94914949988015,
+          "combat": 20775,
+          "prepass": 0.509174200007692,
+          "update": 6.867564300075173,
+          "epochs": 3.663963600061834,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": true
+        },
+        {
+          "version": 21632,
+          "duration": 5.494378700153902,
+          "actor": 4.839215600164607,
+          "learner": 5.489135100040585,
+          "combat": 21027,
+          "prepass": 0.5302855998743325,
+          "update": 5.461584799923003,
+          "epochs": 4.251820199890062,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21633,
+          "duration": 5.076387499924749,
+          "actor": 4.983300100080669,
+          "learner": 5.071399099892005,
+          "combat": 20776,
+          "prepass": 0.46070219995453954,
+          "update": 5.044716800097376,
+          "epochs": 4.068797199986875,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21634,
+          "duration": 5.380493999924511,
+          "actor": 4.928594299824908,
+          "learner": 5.376137800049037,
+          "combat": 21014,
+          "prepass": 0.4943381000775844,
+          "update": 5.349753800081089,
+          "epochs": 4.19903719983995,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        }
+      ],
+      "window": {
+        "segment_start": 21618,
+        "through": 21635,
+        "intervals": 16,
+        "decisions_per_second": 4551.450958049098,
+        "combat_per_second": 3871.7011285345525,
+        "macro_per_second": 679.7498295145449,
+        "macro_fraction": 0.14934794108072916,
+        "fresh_terminals": 718,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 29918.900645867176,
+        "fresh_terminal_floors_per_hour": 1014034.049048994,
+        "fresh_steps_per_floor": 14.862831312923772,
+        "diagnostics": 1,
+        "actors_last": 0,
+        "learner_last": 16,
+        "overlap_intervals_s": 86.39354870002717,
+        "learner_wait_s": 0,
+        "actor_wait_s": 7.565853300038725,
+        "actor_wait_diagnostics_s": 2.028177500003949,
+        "median_actor_s": 4.924872699892148,
+        "median_learner_s": 5.31090659997426,
+        "median_learner_wait_s": 0.0,
+        "median_actor_wait_s": 0.3668187001021579
+      },
+      "wall_seconds": 145.2635530999396,
+      "all_decisions_per_second": 3045.2786714893036,
+      "cpu": {
+        "wall_s": 85.4906000001356,
+        "process_s": 1072.328125,
+        "background_s": 78.078125,
+        "cpu_cores": 12.5432284367907,
+        "background_cores": 0.9132948534678217,
+        "coverage": 0.9895484244659661
+      },
+      "peak_private_gib": 8.470195770263672,
+      "min_disk_gib": 13.565666198730469,
+      "min_ram_gib": 6.525859832763672,
+      "min_commit_gib": 6.287288665771484,
+      "preflight": {
+        "before": {
+          "game": 0,
+          "python": 17,
+          "dotnet": 0,
+          "learner": [],
+          "evaluations": []
+        },
+        "graphics": [
+          {},
+          {}
+        ],
+        "disk_gib": 14.192401885986328,
+        "available_gib": 16.210010528564453,
+        "commit_free_gib": 22.606456756591797,
+        "retain": true,
+        "cpu_load": [
+          1.9,
+          3.8
+        ]
+      },
+      "vram_peak_allocated": 2911445504,
+      "max_gradient": 6.195363998413086,
+      "median_max_gradient": 2.4594008922576904,
+      "mean_entropy": [
+        0.5667821106811365,
+        0.5576748115321001,
+        0.5810978536804517,
+        0.5632793654998144,
+        0.5947127863764763,
+        0.5703681496282419,
+        0.5679483811060587,
+        0.5495779154201349,
+        0.5830022357404232,
+        0.5781689174473286,
+        0.584058920542399,
+        0.5389677987744411,
+        0.5586124795178572,
+        0.553497371574243,
+        0.5601165443658829,
+        0.5486728325486183,
+        0.5459914753834406,
+        0.5692273353536924
+      ],
+      "prefight_rows": 8937,
+      "backfill_rows": 9042,
+      "step_limits": 1,
+      "prepass": [
+        {
+          "rows": 24576,
+          "minimum": 0.03205817937850952,
+          "maximum": 12.919221878051758,
+          "mean": 1.0009355545043945,
+          "relative_ess": 0.8869601782119982,
+          "actor_kl": 0.0546366348862648,
+          "outside": 0.2251790463924408,
+          "seconds": 0.5043482999317348,
+          "learner": 21618,
+          "actor": 21617
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.10449707508087158,
+          "maximum": 2.9962809085845947,
+          "mean": 0.9989145994186401,
+          "relative_ess": 0.989212072783114,
+          "actor_kl": 0.005380251910537481,
+          "outside": 0.0550130233168602,
+          "seconds": 0.5083486000075936,
+          "learner": 21619,
+          "actor": 21618
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.2292627990245819,
+          "maximum": 2.750584363937378,
+          "mean": 1.0001552104949951,
+          "relative_ess": 0.9910143925621667,
+          "actor_kl": 0.0044975560158491135,
+          "outside": 0.050048828125,
+          "seconds": 0.4969349999446422,
+          "learner": 21620,
+          "actor": 21619
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.26834726333618164,
+          "maximum": 2.867666244506836,
+          "mean": 1.0003107786178589,
+          "relative_ess": 0.989406130463373,
+          "actor_kl": 0.00485887099057436,
+          "outside": 0.0513509139418602,
+          "seconds": 0.5877457999158651,
+          "learner": 21621,
+          "actor": 21620
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.1765947937965393,
+          "maximum": 4.027211666107178,
+          "mean": 1.0008387565612793,
+          "relative_ess": 0.9890106488862316,
+          "actor_kl": 0.005273680668324232,
+          "outside": 0.0560302734375,
+          "seconds": 0.5116786998696625,
+          "learner": 21622,
+          "actor": 21621
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.32757580280303955,
+          "maximum": 5.504061698913574,
+          "mean": 0.9997655749320984,
+          "relative_ess": 0.9866252053485859,
+          "actor_kl": 0.005751235410571098,
+          "outside": 0.0627034530043602,
+          "seconds": 0.4340292999986559,
+          "learner": 21623,
+          "actor": 21622
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.20418789982795715,
+          "maximum": 3.123634099960327,
+          "mean": 0.9991955161094666,
+          "relative_ess": 0.9909869867243354,
+          "actor_kl": 0.00488865002989769,
+          "outside": 0.0550130233168602,
+          "seconds": 0.4746767000760883,
+          "learner": 21624,
+          "actor": 21623
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.2510218024253845,
+          "maximum": 3.188328504562378,
+          "mean": 1.0000886917114258,
+          "relative_ess": 0.9907493020831634,
+          "actor_kl": 0.004332635551691055,
+          "outside": 0.0454508475959301,
+          "seconds": 0.4584745999891311,
+          "learner": 21625,
+          "actor": 21624
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.2245180606842041,
+          "maximum": 2.660301446914673,
+          "mean": 0.999748706817627,
+          "relative_ess": 0.9909515525767764,
+          "actor_kl": 0.004709187429398298,
+          "outside": 0.0523274764418602,
+          "seconds": 0.46684749983251095,
+          "learner": 21626,
+          "actor": 21625
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.30534306168556213,
+          "maximum": 7.05244255065918,
+          "mean": 1.001053810119629,
+          "relative_ess": 0.9885606104259301,
+          "actor_kl": 0.004669305868446827,
+          "outside": 0.0474853515625,
+          "seconds": 0.46997469989582896,
+          "learner": 21627,
+          "actor": 21626
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.25371766090393066,
+          "maximum": 3.5510857105255127,
+          "mean": 1.000213861465454,
+          "relative_ess": 0.9902478893614406,
+          "actor_kl": 0.004806890152394772,
+          "outside": 0.0482991561293602,
+          "seconds": 0.44298269995488226,
+          "learner": 21628,
+          "actor": 21627
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.18615300953388214,
+          "maximum": 12.194890975952148,
+          "mean": 0.9996621012687683,
+          "relative_ess": 0.9847364125869495,
+          "actor_kl": 0.005172092001885176,
+          "outside": 0.0511474609375,
+          "seconds": 0.4524515001103282,
+          "learner": 21629,
+          "actor": 21628
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.17612823843955994,
+          "maximum": 4.221878528594971,
+          "mean": 1.0013631582260132,
+          "relative_ess": 0.9897184730584123,
+          "actor_kl": 0.005215889774262905,
+          "outside": 0.0533854179084301,
+          "seconds": 0.45200959988869727,
+          "learner": 21630,
+          "actor": 21629
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.278469443321228,
+          "maximum": 5.531764984130859,
+          "mean": 0.9998437762260437,
+          "relative_ess": 0.9887871886107078,
+          "actor_kl": 0.005046981852501631,
+          "outside": 0.0528157576918602,
+          "seconds": 0.509174200007692,
+          "learner": 21631,
+          "actor": 21630
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.14867500960826874,
+          "maximum": 2.5230722427368164,
+          "mean": 1.0008680820465088,
+          "relative_ess": 0.9920907525212257,
+          "actor_kl": 0.004172762855887413,
+          "outside": 0.0450032576918602,
+          "seconds": 0.5302855998743325,
+          "learner": 21632,
+          "actor": 21631
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.07864393293857574,
+          "maximum": 2.4162545204162598,
+          "mean": 1.0005590915679932,
+          "relative_ess": 0.9914519488981924,
+          "actor_kl": 0.00416208989918232,
+          "outside": 0.0449625663459301,
+          "seconds": 0.46070219995453954,
+          "learner": 21633,
+          "actor": 21632
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.17615877091884613,
+          "maximum": 3.4749040603637695,
+          "mean": 1.0002063512802124,
+          "relative_ess": 0.9917583066972747,
+          "actor_kl": 0.004311287309974432,
+          "outside": 0.0448404960334301,
+          "seconds": 0.4943381000775844,
+          "learner": 21634,
+          "actor": 21633
+        },
+        {
+          "rows": 24576,
+          "minimum": 0.32756462693214417,
+          "maximum": 3.324537754058838,
+          "mean": 0.9994643926620483,
+          "relative_ess": 0.9930263914497981,
+          "actor_kl": 0.0032541060354560614,
+          "outside": 0.0364176444709301,
+          "seconds": 0.31340080010704696,
+          "learner": 21635,
+          "actor": 21634
+        }
+      ],
+      "initial_combat": 20643,
+      "initial_actions": 24576,
+      "orders": [
+        "35a2dd572edb72be544b3338d73738e0019ab56be40faf4c29f1b02fd97d93dd",
+        "f418c153c9dbd8e154d61d9d408a364e2999bb2a1a9ab425d418b8713c842496",
+        "d7e5a39d9ea509acc187e5786ef874ef23e5304943ea3982c8245f1be3aee9fa",
+        "47b77c210c781b46f6d7dcf6df5a893db47480cdc1a35f51c7ea874462501ded",
+        "561c07d6c1a70f3fa0baf123655ffc749b352874c49b5767b68210e9e92f136c",
+        "c26921e865d7ac2c9414bfd477ddf61729cd66d5e093a307f6066fe9ca7b5b4c",
+        "040575c47179693afeda724f645003fc71d318045c5caaa846c241e543b375c8",
+        "6f6a6b31e373089022c8fe25658ab66eb41ff28212c9e6be9bfabac22303ed16",
+        "89a85031ac20c6289b26814938fd5943669c0eaf2d6bfa36ea92f517048f8ae2",
+        "11dd49a0c8b3982b85ec179c879a08df98b646f3b8f0a1bb2d1c1daf47070287",
+        "7b522df6de707a12286d8ec9d98d49bb55ca8d091ab0d9dc07e34f35f84814a4",
+        "dbab3db7428bb7326022f63aa1924d4595632f38e90ae4557cf8908ed02c3aaf",
+        "eee9a0dc9aa782874002b700b6ecd71411cd7b2343737948958f62a38c22769e",
+        "ff3664829b7cdda1fd4feb9a26b5c056b46534504c1c8cb54caa087ba5fa26b6",
+        "0fdaba2113bdbca5348020b7690de581c369959ab07d7d6491af9e3cab064c45",
+        "dbad7a46ebc79c60dc56e3a4142d1aeaeadba9426137c57f12ac935448656035",
+        "03ccc8408725ac8cc3b1261b06bfdad419ae9be56bb0adca3ef54eae3401a313",
+        "65d98f536ba42a65709c72d4333911eb8ef6bcdc371082521df27b473aa58c22"
+      ],
+      "chain": [
+        "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+        "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+        "bf30e8e079de7f30a44925f0553b741530a56055d4ab59219be8de8d69480ecd",
+        "f9ce0bba430fd05fbbf9a58d730ad28d7f0138521a792091de2820812c69f91f",
+        "e07ba826364ac30a96346900bbf24f97d236836d1460ac6b420d22ad95407c16",
+        "c44c8a11afa18af69303574d484cec3015d191858b9f321c5ac45a133b523fb4",
+        "9e26588268f0f4fd375e1e9f749f6728a641ba806991a8e365bdf8addad55d45",
+        "5f3122adc4cbac1c03113a6f1e50fece71884c109f88aab39dddf2dae0f6da77",
+        "5208d51713fa6aa391061a539829c0c3e42faeef23daeb004a5b1d1c655f1559",
+        "6c119a06c3c546f96a85c56b7c5c0c8727c55a88c697e708d50d5b9c5af198ca",
+        "944d0c9aabc20b312b0a6ad9319f36231f67e4e7528cd7e03163907cfb54eaed",
+        "a787e9d3fa061e9d3c026f11b44624aa7a05fbab5fd2b014f7152f13f6f5f17c",
+        "c56db2efa448127d9fd554b1bf9c173dfa7c3c8f6f85ce7dde227b6b394e83f3",
+        "78d9ddeccd33df54778d93faeaaa916ae84a8e3fedbf563bc26d4a89656e4da7",
+        "18d083965c5a8cfbc50cce734701f879b4a2def805b5d86d1faa6a23d52f414c",
+        "f35d37202fcae2a236b73914007b0fb5c7324a7f0a7c78ea56ab067f0437eb45",
+        "5aa589cb44f0d716156cfaaa9fb7d59cc0dcbfc65db169bd5b179a3b73790436",
+        "7fd026fd324a823589cf281a10975c993a6a06ddcff0434b59d107135d9c56bf",
+        "bc3441ed189fc4a6f1e479227c60a80aaf78e067481eb092d86667a950f4000a",
+        "813901c6ac8258b28326a86c4da50c7e258f6412a286a29a46eefcd096f8339a"
+      ],
+      "metrics_sha": "751e21e90a1f4619d98ce0101f3133cdd26ac7eab20ed283386140d0085e6c1f",
+      "episodes_sha": "b73c5b6946089a37addbe9bd3e0004934083a20934c802f8d7eb6fea636c16cf",
+      "protocol": {
+        "schema": 13,
+        "host": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "topology": [
+          12,
+          2
+        ],
+        "horizon": 1024,
+        "panel_sha": null,
+        "act_list": "seeded",
+        "commit_smith": true,
+        "runtime_sha256": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e",
+        "width": 256,
+        "heads": 8,
+        "id_version": 3,
+        "layers": 4,
+        "encounter_replay": {
+          "fraction": 0.12,
+          "min_hp_loss": 35,
+          "on_death": true,
+          "min_act": 1,
+          "max_uses": 3,
+          "pool_size": 256,
+          "save_backed": true,
+          "boss_only": false
+        },
+        "seed_replay": {
+          "fraction": 0.05,
+          "min_act": 3,
+          "max_uses": 1,
+          "window": 8192,
+          "min_visits": 8
+        },
+        "learning_rate": 5e-05,
+        "minibatch": 1024,
+        "act1_elite_bonus": 0.0,
+        "gamma": 1.0
+      }
+    },
+    "A2": {
+      "tag": "A2",
+      "intervals": [
+        {
+          "version": 21619,
+          "duration": 5.4969784000422806,
+          "actor": 5.4853356999810785,
+          "learner": 4.848973500076681,
+          "combat": 20822,
+          "prepass": 0.0,
+          "update": 4.809883600100875,
+          "epochs": 4.107710799900815,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21620,
+          "duration": 5.280918000033125,
+          "actor": 5.280342000070959,
+          "learner": 4.9116998999379575,
+          "combat": 20802,
+          "prepass": 0.0,
+          "update": 4.880839700112119,
+          "epochs": 4.3558706000912935,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21621,
+          "duration": 5.081100400071591,
+          "actor": 4.912534199887887,
+          "learner": 5.077221099985763,
+          "combat": 20768,
+          "prepass": 0.0,
+          "update": 4.982645599870011,
+          "epochs": 4.5063813999295235,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21622,
+          "duration": 5.308136199833825,
+          "actor": 5.059581500012428,
+          "learner": 5.303168299840763,
+          "combat": 21060,
+          "prepass": 0.0,
+          "update": 5.276129700010642,
+          "epochs": 4.5889875998254865,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21623,
+          "duration": 5.06359070003964,
+          "actor": 5.055592600023374,
+          "learner": 4.980340500129387,
+          "combat": 20855,
+          "prepass": 0.0,
+          "update": 4.95248720003292,
+          "epochs": 4.272999500157312,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21624,
+          "duration": 4.91118080005981,
+          "actor": 4.837538299849257,
+          "learner": 4.906942900037393,
+          "combat": 21179,
+          "prepass": 0.0,
+          "update": 4.879431799985468,
+          "epochs": 4.3030396001413465,
+          "cap": 1,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21625,
+          "duration": 5.179890099912882,
+          "actor": 4.913313699886203,
+          "learner": 5.175609099911526,
+          "combat": 20587,
+          "prepass": 0.0,
+          "update": 5.149062699871138,
+          "epochs": 4.4873797001782805,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21626,
+          "duration": 5.073977800086141,
+          "actor": 4.711503100115806,
+          "learner": 5.069793400121853,
+          "combat": 20935,
+          "prepass": 0.0,
+          "update": 5.0422895001247525,
+          "epochs": 4.50222530006431,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21627,
+          "duration": 5.144052299903706,
+          "actor": 4.7092456999234855,
+          "learner": 5.140784499933943,
+          "combat": 20626,
+          "prepass": 0.0,
+          "update": 5.114360600011423,
+          "epochs": 4.446672999998555,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21628,
+          "duration": 5.191202700138092,
+          "actor": 4.893826500046998,
+          "learner": 5.187148099998012,
+          "combat": 20962,
+          "prepass": 0.0,
+          "update": 5.160312799969688,
+          "epochs": 4.528988600010052,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21629,
+          "duration": 5.300216499948874,
+          "actor": 4.928245299961418,
+          "learner": 5.296469599939883,
+          "combat": 20718,
+          "prepass": 0.0,
+          "update": 5.269196900073439,
+          "epochs": 4.6036686999723315,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21630,
+          "duration": 5.149372699903324,
+          "actor": 4.863132100086659,
+          "learner": 5.14446370000951,
+          "combat": 20840,
+          "prepass": 0.0,
+          "update": 5.11579449987039,
+          "epochs": 4.426055500051007,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21631,
+          "duration": 6.828557200031355,
+          "actor": 4.9926586002111435,
+          "learner": 6.824104800121859,
+          "combat": 20888,
+          "prepass": 0.0,
+          "update": 6.752126399893314,
+          "epochs": 4.01460099988617,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": true
+        },
+        {
+          "version": 21632,
+          "duration": 5.341511700069532,
+          "actor": 5.340882300166413,
+          "learner": 5.171693100128323,
+          "combat": 20725,
+          "prepass": 0.0,
+          "update": 5.14180240011774,
+          "epochs": 4.554422799963504,
+          "cap": 0,
+          "learner_last": false,
+          "diagnostics": false
+        },
+        {
+          "version": 21633,
+          "duration": 5.217152900062501,
+          "actor": 4.969142000190914,
+          "learner": 5.2132619000039995,
+          "combat": 20793,
+          "prepass": 0.0,
+          "update": 5.18707469990477,
+          "epochs": 4.687353199813515,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        },
+        {
+          "version": 21634,
+          "duration": 5.185279499972239,
+          "actor": 4.945266300113872,
+          "learner": 5.182250399840996,
+          "combat": 21076,
+          "prepass": 0.0,
+          "update": 5.154979000100866,
+          "epochs": 4.5068560999352485,
+          "cap": 0,
+          "learner_last": true,
+          "diagnostics": false
+        }
+      ],
+      "window": {
+        "segment_start": 21618,
+        "through": 21635,
+        "intervals": 16,
+        "decisions_per_second": 4639.546128125331,
+        "combat_per_second": 3936.563140877337,
+        "macro_per_second": 702.982987247994,
+        "macro_fraction": 0.151519775390625,
+        "fresh_terminals": 732,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 31092.661429941487,
+        "fresh_terminal_floors_per_hour": 1055961.1518420018,
+        "fresh_steps_per_floor": 14.629525341914723,
+        "diagnostics": 1,
+        "actors_last": 4,
+        "learner_last": 12,
+        "overlap_intervals_s": 84.75311790010892,
+        "learner_wait_s": 1.2486757999286056,
+        "actor_wait_s": 4.787393299862742,
+        "actor_wait_diagnostics_s": 1.8316510999575257,
+        "median_actor_s": 4.936755800037645,
+        "median_learner_s": 5.158078400068916,
+        "median_learner_wait_s": 0.0,
+        "median_actor_wait_s": 0.24402649991679937
+      },
+      "wall_seconds": 142.75728220003657,
+      "all_decisions_per_second": 3098.742096954033,
+      "cpu": {
+        "wall_s": 83.59818270010874,
+        "process_s": 1050.140625,
+        "background_s": 105.015625,
+        "cpu_cores": 12.561763797751002,
+        "background_cores": 1.2561950703727847,
+        "coverage": 0.98637294734854
+      },
+      "peak_private_gib": 8.675621032714844,
+      "min_disk_gib": 12.960151672363281,
+      "min_ram_gib": 6.017601013183594,
+      "min_commit_gib": 6.346973419189453,
+      "preflight": {
+        "before": {
+          "game": 0,
+          "python": 15,
+          "dotnet": 0,
+          "learner": [],
+          "evaluations": []
+        },
+        "graphics": [
+          {},
+          {}
+        ],
+        "disk_gib": 13.615528106689453,
+        "available_gib": 16.285877227783203,
+        "commit_free_gib": 22.936054229736328,
+        "retain": true,
+        "cpu_load": [
+          8.7,
+          4.9
+        ]
+      },
+      "vram_peak_allocated": 2911825408,
+      "max_gradient": 11.549860954284668,
+      "median_max_gradient": 1.9999629259109497,
+      "mean_entropy": [
+        0.5751726826032003,
+        0.5677190733452638,
+        0.559659194201231,
+        0.5891589696208636,
+        0.5898325790961584,
+        0.5593264152606329,
+        0.5357141165683666,
+        0.5872774086892605,
+        0.5781657000382742,
+        0.5897498639921347,
+        0.5674239372213682,
+        0.5858512744307518,
+        0.5669439298411211,
+        0.5692941173911095,
+        0.5575708374381065,
+        0.5560335529347261,
+        0.5522398588558038,
+        0.5715457002321879
+      ],
+      "prefight_rows": 9073,
+      "backfill_rows": 8575,
+      "step_limits": 1,
+      "prepass": [],
+      "initial_combat": 20622,
+      "initial_actions": 24576,
+      "orders": [
+        "35a2dd572edb72be544b3338d73738e0019ab56be40faf4c29f1b02fd97d93dd",
+        "f418c153c9dbd8e154d61d9d408a364e2999bb2a1a9ab425d418b8713c842496",
+        "d7e5a39d9ea509acc187e5786ef874ef23e5304943ea3982c8245f1be3aee9fa",
+        "47b77c210c781b46f6d7dcf6df5a893db47480cdc1a35f51c7ea874462501ded",
+        "561c07d6c1a70f3fa0baf123655ffc749b352874c49b5767b68210e9e92f136c",
+        "c26921e865d7ac2c9414bfd477ddf61729cd66d5e093a307f6066fe9ca7b5b4c",
+        "040575c47179693afeda724f645003fc71d318045c5caaa846c241e543b375c8",
+        "6f6a6b31e373089022c8fe25658ab66eb41ff28212c9e6be9bfabac22303ed16",
+        "89a85031ac20c6289b26814938fd5943669c0eaf2d6bfa36ea92f517048f8ae2",
+        "11dd49a0c8b3982b85ec179c879a08df98b646f3b8f0a1bb2d1c1daf47070287",
+        "7b522df6de707a12286d8ec9d98d49bb55ca8d091ab0d9dc07e34f35f84814a4",
+        "dbab3db7428bb7326022f63aa1924d4595632f38e90ae4557cf8908ed02c3aaf",
+        "eee9a0dc9aa782874002b700b6ecd71411cd7b2343737948958f62a38c22769e",
+        "ff3664829b7cdda1fd4feb9a26b5c056b46534504c1c8cb54caa087ba5fa26b6",
+        "0fdaba2113bdbca5348020b7690de581c369959ab07d7d6491af9e3cab064c45",
+        "dbad7a46ebc79c60dc56e3a4142d1aeaeadba9426137c57f12ac935448656035",
+        "03ccc8408725ac8cc3b1261b06bfdad419ae9be56bb0adca3ef54eae3401a313",
+        "65d98f536ba42a65709c72d4333911eb8ef6bcdc371082521df27b473aa58c22"
+      ],
+      "chain": [
+        "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+        "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+        "b5bdcaf98acb3b3283af6e747fefdd5be5df880a848605638b40205e95d1bef6",
+        "c00a66fedf3cd76f895348c42db2dca7ff31d7b2c98f8f712a0f6c8e2411681f",
+        "66ab50ff5ed82e7489c86a835e8c2842add101634d071110edea40b0666d1f24",
+        "ab6c3b1eeedf9aecf6f036bd965b83040ad757df72583134ae7ce05d292dea79",
+        "06e994bed4a1c714bf0d40cec089a31d073f149f45a14fff213bb0c1929ebf7f",
+        "378d9e185308ae981e6b4f67364110c2019ea09f2a415f2e3b09603b64626e95",
+        "6cefa7ac5a8e9f67f487ba3b0a479410c3d04787045a81e36468e03ff94deab4",
+        "f34f7851be6b790ef2cb38170fa72091b9061b1e3eb80826a70fd83521b3a55a",
+        "04f2a7d13c54fd81e2f22e3719fa5b33019c9283921b3067b829733992166a91",
+        "8afe82ab3a59bd03ded9f290197c638c664bdabee88991b9426114430c5560b5",
+        "d51a71e827118ada23191219ce6fa11c85b7cb779653b9682ac7a636e305493f",
+        "ff203f2db214f2c853ba03cefbc6ddff4efdba37dd6d129a64587c637094b3d9",
+        "6ac650064b751407fc5d57f7b7559ac6d1eeae9b8224022c47b44fe554f2d2c3",
+        "0f2b1b0ce53eca1cb8bfec548d26f8f7dadcbeac534f301e03a3cd60aa675076",
+        "b14b1c6ce3c4e53f02209e20ee06f1d814dd255c426ef1902a8d047ae8d89785",
+        "63a4b53c1516d40c9de8ea72eec118249167690cd65d65477feaba4de3919f7e",
+        "10a06d888d7287a2d4b907f9005a17fd92c24a883a5ffeec1c9382cf3f0b5470",
+        "5e3921d1d3d5f36bdda71dbc43f2a06a979ef1af5cc8242b779a0017d7894670"
+      ],
+      "metrics_sha": "02160e7f269b4d91a57992b2c97515206993c06891f69d87402861be4bb460c3",
+      "episodes_sha": "5fad44d3c4cd248d9c244d91bc78da95bbf55f7729bbebd73220fd9a72e68257",
+      "protocol": {
+        "schema": 13,
+        "host": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "topology": [
+          12,
+          2
+        ],
+        "horizon": 1024,
+        "panel_sha": null,
+        "act_list": "seeded",
+        "commit_smith": true,
+        "runtime_sha256": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e",
+        "width": 256,
+        "heads": 8,
+        "id_version": 3,
+        "layers": 4,
+        "encounter_replay": {
+          "fraction": 0.12,
+          "min_hp_loss": 35,
+          "on_death": true,
+          "min_act": 1,
+          "max_uses": 3,
+          "pool_size": 256,
+          "save_backed": true,
+          "boss_only": false
+        },
+        "seed_replay": {
+          "fraction": 0.05,
+          "min_act": 3,
+          "max_uses": 1,
+          "window": 8192,
+          "min_visits": 8
+        },
+        "learning_rate": 5e-05,
+        "minibatch": 1024,
+        "act1_elite_bonus": 0.0,
+        "gamma": 1.0
+      }
+    }
+  },
+  "pooled": {
+    "repetitions": [
+      "1",
+      "2"
+    ],
+    "positions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "arms": {
+      "A": {
+        "intervals": 32,
+        "decisions_per_second": 4666.460566709715,
+        "combat_per_second": 3953.0385710932565,
+        "mean": {
+          "duration": 5.26651830625633,
+          "actor": 4.97698466876318,
+          "learner": 5.169847003118775,
+          "combat": 20818.75,
+          "prepass": 0.0,
+          "update": 5.1342616937618,
+          "epochs": 4.411367253145727
+        },
+        "learner_last": 22
+      },
+      "B": {
+        "intervals": 32,
+        "decisions_per_second": 4450.6133512327215,
+        "combat_per_second": 3789.2227519880103,
+        "mean": {
+          "duration": 5.521935531243798,
+          "actor": 4.971302937512519,
+          "learner": 5.517562290609931,
+          "combat": 20923.84375,
+          "prepass": 0.48550076560059097,
+          "update": 5.48318432814267,
+          "epochs": 4.223189796852239
+        },
+        "learner_last": 32
+      }
+    },
+    "changes": {
+      "decisions_pct": {
+        "delta": -4.6255017564454715,
+        "bootstrap95": [
+          -5.509621268097015,
+          -3.6380864811960643
+        ]
+      },
+      "combat_pct": {
+        "delta": -4.144048082484087,
+        "bootstrap95": [
+          -5.059132551084266,
+          -3.0970849863764154
+        ]
+      },
+      "actor_pct": {
+        "delta": -0.11416011156958339,
+        "bootstrap95": [
+          -1.834201858055982,
+          1.520932813453945
+        ]
+      },
+      "learner_pct": {
+        "delta": 6.725833226426081,
+        "bootstrap95": [
+          5.098135053349504,
+          8.337227759862463
+        ]
+      },
+      "duration_s": {
+        "delta": 0.2554172249874682,
+        "bootstrap95": [
+          0.19831823317890668,
+          0.3067322744193006
+        ]
+      },
+      "learner_s": {
+        "delta": 0.3477152874911553,
+        "bootstrap95": [
+          0.26579608600131904,
+          0.42545778247294946
+        ]
+      },
+      "prepass_s": {
+        "delta": 0.48550076560059097,
+        "bootstrap95": [
+          0.4660817471025439,
+          0.5089754019969404
+        ]
+      },
+      "update_s": {
+        "delta": 0.34892263438086957,
+        "bootstrap95": [
+          0.2665294639462445,
+          0.42742627811730927
+        ]
+      },
+      "epochs_s": {
+        "delta": -0.18817745629348792,
+        "bootstrap95": [
+          -0.25781148620553723,
+          -0.11379347629335843
+        ]
+      }
+    }
+  },
+  "by_order": {
+    "1": {
+      "repetitions": [
+        "1"
+      ],
+      "positions": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "arms": {
+        "A": {
+          "intervals": 16,
+          "decisions_per_second": 4693.689093672737,
+          "combat_per_second": 3969.7062676701357,
+          "mean": {
+            "duration": 5.235966743755853,
+            "actor": 4.960335593743366,
+            "learner": 5.125073706236435,
+            "combat": 20785.25,
+            "prepass": 0.0,
+            "update": 5.089247318770504,
+            "epochs": 4.391908668796532
+          },
+          "learner_last": 10
+        },
+        "B": {
+          "intervals": 16,
+          "decisions_per_second": 4354.147022253772,
+          "combat_per_second": 3710.319786548966,
+          "mean": {
+            "duration": 5.644274268735899,
+            "actor": 5.020132531266427,
+            "learner": 5.63996902499639,
+            "combat": 20942.0625,
+            "prepass": 0.48658560623880476,
+            "update": 5.605324018761166,
+            "epochs": 4.337898074983968
+          },
+          "learner_last": 16
+        }
+      },
+      "changes": {
+        "decisions_pct": {
+          "delta": -7.234012833885394,
+          "bootstrap95": [
+            -8.23875483610284,
+            -6.168183953635186
+          ]
+        },
+        "combat_pct": {
+          "delta": -6.534147960357961,
+          "bootstrap95": [
+            -7.642617287099745,
+            -5.328041332299117
+          ]
+        },
+        "actor_pct": {
+          "delta": 1.20550185351338,
+          "bootstrap95": [
+            -0.7571010526526852,
+            3.205091486476225
+          ]
+        },
+        "learner_pct": {
+          "delta": 10.0465934398837,
+          "bootstrap95": [
+            8.313909912754495,
+            11.852050625681798
+          ]
+        },
+        "duration_s": {
+          "delta": 0.40830752498004586,
+          "bootstrap95": [
+            0.342480678240463,
+            0.4714623159528855
+          ]
+        },
+        "learner_s": {
+          "delta": 0.5148953187599545,
+          "bootstrap95": [
+            0.42923955590486,
+            0.598971979691123
+          ]
+        },
+        "prepass_s": {
+          "delta": 0.48658560623880476,
+          "bootstrap95": [
+            0.46077220735314767,
+            0.5193914523544663
+          ]
+        },
+        "update_s": {
+          "delta": 0.5160766999906627,
+          "bootstrap95": [
+            0.42907756892673204,
+            0.601984608463681
+          ]
+        },
+        "epochs_s": {
+          "delta": -0.05401059381256346,
+          "bootstrap95": [
+            -0.12503085067182837,
+            0.02043321027667838
+          ]
+        }
+      }
+    },
+    "2": {
+      "repetitions": [
+        "2"
+      ],
+      "positions": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "arms": {
+        "A": {
+          "intervals": 16,
+          "decisions_per_second": 4639.546128125331,
+          "combat_per_second": 3936.563140877337,
+          "mean": {
+            "duration": 5.297069868756807,
+            "actor": 4.993633743782993,
+            "learner": 5.2146203000011155,
+            "combat": 20852.25,
+            "prepass": 0.0,
+            "update": 5.179276068753097,
+            "epochs": 4.430825837494922
+          },
+          "learner_last": 12
+        },
+        "B": {
+          "intervals": 16,
+          "decisions_per_second": 4551.450958049098,
+          "combat_per_second": 3871.7011285345525,
+          "mean": {
+            "duration": 5.399596793751698,
+            "actor": 4.922473343758611,
+            "learner": 5.395155556223472,
+            "combat": 20905.625,
+            "prepass": 0.4844159249623772,
+            "update": 5.361044637524174,
+            "epochs": 4.1084815187205095
+          },
+          "learner_last": 16
+        }
+      },
+      "changes": {
+        "decisions_pct": {
+          "delta": -1.8987885375725155,
+          "bootstrap95": [
+            -3.0739012087238433,
+            -0.6414014102577175
+          ]
+        },
+        "combat_pct": {
+          "delta": -1.647681239232679,
+          "bootstrap95": [
+            -2.889326661228511,
+            -0.35587343633522084
+          ]
+        },
+        "actor_pct": {
+          "delta": -1.4250224120456623,
+          "bootstrap95": [
+            -3.3872556183992852,
+            0.41948685243537087
+          ]
+        },
+        "learner_pct": {
+          "delta": 3.462097829487565,
+          "bootstrap95": [
+            1.715879387879032,
+            5.237767573663866
+          ]
+        },
+        "duration_s": {
+          "delta": 0.10252692499489058,
+          "bootstrap95": [
+            0.034251255326307725,
+            0.16608937485507302
+          ]
+        },
+        "learner_s": {
+          "delta": 0.1805352562223561,
+          "bootstrap95": [
+            0.09011878053970576,
+            0.26880924890829166
+          ]
+        },
+        "prepass_s": {
+          "delta": 0.4844159249623772,
+          "bootstrap95": [
+            0.46699537056592816,
+            0.504352569484763
+          ]
+        },
+        "update_s": {
+          "delta": 0.1817685687710764,
+          "bootstrap95": [
+            0.0903493961377535,
+            0.2713983786059542
+          ]
+        },
+        "epochs_s": {
+          "delta": -0.3223443187744124,
+          "bootstrap95": [
+            -0.3992545852441253,
+            -0.24190057741871
+          ]
+        }
+      }
+    }
+  },
+  "low_background": {
+    "repetitions": [
+      "1",
+      "2"
+    ],
+    "positions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "arms": {
+      "A": {
+        "intervals": 32,
+        "decisions_per_second": 4666.460566709715,
+        "combat_per_second": 3953.0385710932565,
+        "mean": {
+          "duration": 5.26651830625633,
+          "actor": 4.97698466876318,
+          "learner": 5.169847003118775,
+          "combat": 20818.75,
+          "prepass": 0.0,
+          "update": 5.1342616937618,
+          "epochs": 4.411367253145727
+        },
+        "learner_last": 22
+      },
+      "B": {
+        "intervals": 32,
+        "decisions_per_second": 4450.6133512327215,
+        "combat_per_second": 3789.2227519880103,
+        "mean": {
+          "duration": 5.521935531243798,
+          "actor": 4.971302937512519,
+          "learner": 5.517562290609931,
+          "combat": 20923.84375,
+          "prepass": 0.48550076560059097,
+          "update": 5.48318432814267,
+          "epochs": 4.223189796852239
+        },
+        "learner_last": 32
+      }
+    },
+    "changes": {
+      "decisions_pct": {
+        "delta": -4.6255017564454715,
+        "bootstrap95": [
+          -5.509621268097015,
+          -3.6380864811960643
+        ]
+      },
+      "combat_pct": {
+        "delta": -4.144048082484087,
+        "bootstrap95": [
+          -5.059132551084266,
+          -3.0970849863764154
+        ]
+      },
+      "actor_pct": {
+        "delta": -0.11416011156958339,
+        "bootstrap95": [
+          -1.834201858055982,
+          1.520932813453945
+        ]
+      },
+      "learner_pct": {
+        "delta": 6.725833226426081,
+        "bootstrap95": [
+          5.098135053349504,
+          8.337227759862463
+        ]
+      },
+      "duration_s": {
+        "delta": 0.2554172249874682,
+        "bootstrap95": [
+          0.19831823317890668,
+          0.3067322744193006
+        ]
+      },
+      "learner_s": {
+        "delta": 0.3477152874911553,
+        "bootstrap95": [
+          0.26579608600131904,
+          0.42545778247294946
+        ]
+      },
+      "prepass_s": {
+        "delta": 0.48550076560059097,
+        "bootstrap95": [
+          0.4660817471025439,
+          0.5089754019969404
+        ]
+      },
+      "update_s": {
+        "delta": 0.34892263438086957,
+        "bootstrap95": [
+          0.2665294639462445,
+          0.42742627811730927
+        ]
+      },
+      "epochs_s": {
+        "delta": -0.18817745629348792,
+        "bootstrap95": [
+          -0.25781148620553723,
+          -0.11379347629335843
+        ]
+      }
+    }
+  },
+  "without_caps": {
+    "repetitions": [
+      "1",
+      "2"
+    ],
+    "positions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "arms": {
+      "A": {
+        "intervals": 28,
+        "decisions_per_second": 4640.124929275899,
+        "combat_per_second": 3930.0481476996965,
+        "mean": {
+          "duration": 5.296409121431809,
+          "actor": 4.995649296466062,
+          "learner": 5.186586739279197,
+          "combat": 20815.14285714286,
+          "prepass": 0.0,
+          "update": 5.150087260732627,
+          "epochs": 4.411710325004866
+        },
+        "learner_last": 18
+      },
+      "B": {
+        "intervals": 28,
+        "decisions_per_second": 4427.722651209025,
+        "combat_per_second": 3767.104485872083,
+        "mean": {
+          "duration": 5.550483157134814,
+          "actor": 5.001641710712907,
+          "learner": 5.546036535699386,
+          "combat": 20909.25,
+          "prepass": 0.48999526425697176,
+          "update": 5.510628214305533,
+          "epochs": 4.229114510684407
+        },
+        "learner_last": 28
+      }
+    },
+    "changes": {
+      "decisions_pct": {
+        "delta": -4.577512056340682,
+        "bootstrap95": [
+          -5.480021176655074,
+          -3.550851493889513
+        ]
+      },
+      "combat_pct": {
+        "delta": -4.14609836072839,
+        "bootstrap95": [
+          -5.001050837073163,
+          -3.1106709545667943
+        ]
+      },
+      "actor_pct": {
+        "delta": 0.11995266062980736,
+        "bootstrap95": [
+          -1.8143180278245596,
+          1.9325949788408239
+        ]
+      },
+      "learner_pct": {
+        "delta": 6.930372796004636,
+        "bootstrap95": [
+          5.1930191890239366,
+          8.69201674791664
+        ]
+      },
+      "duration_s": {
+        "delta": 0.25407403570300513,
+        "bootstrap95": [
+          0.19415525140502723,
+          0.30790648358982187
+        ]
+      },
+      "learner_s": {
+        "delta": 0.35944979642018904,
+        "bootstrap95": [
+          0.27211285116999184,
+          0.44318790294450355
+        ]
+      },
+      "prepass_s": {
+        "delta": 0.48999526425697176,
+        "bootstrap95": [
+          0.4687161642685948,
+          0.5158925814836819
+        ]
+      },
+      "update_s": {
+        "delta": 0.3605409535729063,
+        "bootstrap95": [
+          0.27229661039642167,
+          0.4457552372625544
+        ]
+      },
+      "epochs_s": {
+        "delta": -0.18259581432045913,
+        "bootstrap95": [
+          -0.25992379806204036,
+          -0.09796538889412268
+        ]
+      }
+    }
+  }
+}

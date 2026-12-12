@@ -28,6 +28,92 @@ This is the sum of the smaller absolute change for actions that moved in opposit
 
 A reduction in oscillation is more encouraging if both orders also retain movement over two steps and net displacement. Movement alone is not evidence that action choices improve. Check the importance-weight tails, effective sample size, finite losses and gradients. An increase in distance from the actor can coexist with a smaller distance from the learner. Report the two separately.
 
+## Timing results at v21618
+
+**The separate reference reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions per second.** Both orders were slower with the new reference. The sizes of the two differences varied. The [four timing records](evidence/ppo-cost-v21618.json) cover 1,769,472 collected decisions. The warm comparison uses 786,432 decisions per arm.
+
+| Block | Clip center | Warm decisions/s | Whole segment decisions/s | Median actor s | Median learner s | Learner last / 16 | Background CPU cores |
+|---|---|---:|---:|---:|---:|---:|---:|
+| A1 | Actor | 4,693.7 | 3,114.6 | 4.88 | 5.04 | 10 | 1.19 |
+| B1 | Learner | 4,354.1 | 2,919.7 | 5.01 | 5.51 | 16 | 1.35 |
+| B2 | Learner | 4,551.5 | 3,045.3 | 4.93 | 5.31 | 16 | 0.91 |
+| A2 | Actor | 4,639.5 | 3,098.7 | 4.94 | 5.16 | 12 | 1.26 |
+
+The first pair lost 7.23% and the reverse order lost 1.90%. The pooled bootstrap interval was −5.51% to −3.64%. This interval resamples positions within the two observed pairs and does not include uncertainty about repeating the experiment under other conditions. Every pair passed the background screen. Excluding the two positions with a step limit gave −4.58%. Combat decisions per second fell by 4.14%. Whole-segment throughput including start and finish was 3,106.7 versus 2,981.2 decisions/s. These short intervals use the experimental shared actor panels in both arms. They do not measure throughput of the paused production setup.
+
+| Mean per warm interval | A | B | Difference |
+|---|---:|---:|---:|
+| Actor time | 4.977 s | 4.971 s | −0.006 s |
+| Learner time | 5.170 s | 5.518 s | +0.348 s |
+| Reference scoring and validation | 0 s | 0.486 s | +0.486 s |
+| Two optimization epochs | 4.411 s | 4.223 s | −0.188 s |
+| Time between learner starts | 5.267 s | 5.522 s | +0.255 s |
+
+The extra scoring pass was similar in both orders at 0.487 and 0.484 s. The two optimization epochs were 0.054 and 0.322 s shorter respectively. The experiment cannot distinguish caching, scheduling and trajectory differences in that change. Assigning the whole difference between scoring time and elapsed cost to parallel collection would overstate what overlap saved. At the observed rates the learner needs **4.85% more improvement per decision** to break even in elapsed time under a local linear approximation.
+
+### Integrity and numerical checks
+
+Each arm completed 18 updates, all 48 steps per update, eight verified native actor DLL loads and 24 text readers. Actor SHA-256 values followed the one-step lag. The first combat counts were 20,628, 20,625, 20,643 and 20,622 of 24,576. The starting models and index permutations matched. We do not assume the same trajectories. No host errors, replay capture or restore failures, or reset lanes were observed. One cap occurred in each arm. Both arms trained with backfill and pre-fight labels. The minimum free disk space was 12.96 GiB and minimum available RAM was 6.02 GiB. Maximum private memory was 8.68 GiB in A and 8.62 GiB in B.
+
+The pre-pass scored all live actions, including forced moves. Relative effective sample size was 88.78% and 88.70% at the first update, then at least 98.47% across the remaining 34 updates. The fraction outside the original ratio range fell from about 22.5% to 3.4–6.3%. These fractions use the actor as denominator before the new update. The largest initial weights reached 12.92 and one later weight reached 12.19 despite the improved average. Peak pre-clip gradient norms were 3.97, 9.93, 6.20 and 11.55 in execution order. These tails justify monitoring even if typical weights stabilize.
+
+## Stability results
+
+**The raw combat policy retraced less of its previous step in both orders.** It also traveled at least as far from v21618 after 18 steps in each pair. The [archived measurements](evidence/ppo-cost-stability-v21618.json) cover 20 publications per block, including the two shared starting models. There were 74 distinct weight files by hash. All 64 intermediate files were available. The score archive was re-read and independently checked against the signed changes for every action in 288 combinations of update, domain, block and raw or EMA weights. Only the temporary private snapshot links were then removed.
+
+TV is total variation in action probabilities. All columns except the last show percentages. The final column is the value projection onto the direction of the previous actor.
+
+| Domain | Block | Retraced | Last six retraced | Step TV | Two-step TV | Remaining motion | Net TV from v21618 | Net EMA TV | Value projection |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Combat | A1 | 87.96 | 85.64 | 9.62 | 2.25 | 1.09 | 5.42 | 2.55 | 0.951 |
+| Combat | B1 | 51.18 | 55.12 | 2.76 | 2.69 | 1.15 | 5.45 | 3.99 | 0.981 |
+| Combat | B2 | 52.89 | 55.90 | 2.80 | 2.61 | 1.10 | 6.46 | 3.99 | 0.995 |
+| Combat | A2 | 84.66 | 82.49 | 7.96 | 2.31 | 1.06 | 5.35 | 2.58 | 0.980 |
+| Macro | A1 | 64.18 | 67.49 | 2.62 | 1.88 | 0.95 | 5.03 | 2.38 | 0.830 |
+| Macro | B1 | 45.42 | 48.21 | 2.11 | 2.30 | 1.16 | 9.07 | 3.65 | 0.935 |
+| Macro | B2 | 49.92 | 50.41 | 2.14 | 2.14 | 1.07 | 7.62 | 2.47 | 0.944 |
+| Macro | A2 | 64.96 | 66.13 | 2.50 | 1.76 | 0.89 | 5.59 | 1.61 | 0.944 |
+
+The first B update retraced only about 20% in each pair. That first step began with the large actor gap inherited from the original run. The effect diminished but persisted over the last six updates. Combat two-step TV in those six updates was mixed, 2.18% → 2.34% in the first pair and 2.11% → 2.00% in the second. Treating the first update alone as a steady effect would overstate the improvement.
+
+The mean raw combat value reversed direction on **18 of 18** possible occasions in every block. The near-unit projections in B show that the underlying value problem remains. Keep a critic intervention separate. The larger displacement in macro probabilities could reflect useful adaptation or a loss of good choices. Score the final player on fresh seeds before drawing a conclusion about skill.
+
+## Sizing a possible strength test
+
+The [earlier paired raw comparison](schema13-win-trend.md#frozen-checkpoints) had 226 different outcomes in 2,048 pairs. Use that discordance rate only as a planning assumption. A difference of 1.8 percentage points is the size of the historical fresh-game drop, chosen as a useful example. It is not a prediction of the benefit of changing the objective.
+
+| Paired seeds | Power for 1.0 point | Power for 1.8 points | Power for 2.0 points |
+|---:|---:|---:|---:|
+| 2,048 | 25% | 67% | 76% |
+| 3,072 | 37% | 84% | 91% |
+| 4,096 | 47% | 93% | 97% |
+| 9,216 | 82% | >99% | >99% |
+
+For discordance probability `q` and win difference `d`, sum over the binomial probabilities of `m` discordant pairs among `n` seeds. Given `m`, candidate-only wins follow a binomial distribution with success probability `(1 + d/q) / 2`. Sum the probability of counts rejected by the two-sided exact sign test at 0.05. This assumes independent game seeds and fixed players. If discordance were 16%, the power for a 1.8-point difference with 4,096 seeds would fall to about 81%.
+
+A fixed 4,096-seed comparison can screen for a difference on the scale of the original drop. It is weak for one point. Use a single preselected endpoint, the final EMA at equal training time, and report a paired interval and both disagreement counts. Use a common starting state and training seed stream within each pair, with a separate untouched range for evaluation. Separate repetitions of training are required to test the method across different optimization histories.
+
 ## Decision rule
 
-Use the result to decide whether a **separate** test of learning per hour is worth proposing. Do not rank players, estimate a win effect or promote a checkpoint from these short trajectories. A slowdown of fraction `s` requires about `1/(1-s) − 1` more improvement per collected decision to break even over equal elapsed time, assuming local linear improvement. A future test would need its own held-out evaluation and its own authorization.
+**Propose a separate strength comparison.** Both orders reduced policy reversal without suppressing net movement. The additional cost is small enough to test. These measurements do not authorize a longer trial or a main restart.
+
+- After approval, the proposed experiment would run two private copies sequentially for 60 minutes each from the common v21618 boundary. Hold all choices fixed except the clip reference. Compare the final EMA from each at unit temperature with no search on 4,096 new paired seeds. Fix the time cutoff in advance and include only the final eligible publication at each cutoff. No interim selection by wins.
+- Keep the existing process and resource guards. Reject either comparison on a broken hash chain, changed protocol, host or restore failure, non-finite updates, or a nonpositive or non-finite importance weight. Proposed early stop for B is relative effective sample size below 0.60 once or below 0.80 for three consecutive updates, computed over all 24,576 live rows before the first step of each update. Stop safely at a private checkpoint and report any incomplete comparison.
+- A positive lower bound of the paired 95% interval for the EMA win difference would justify an independent training repetition. A result spanning zero is inconclusive. Keep the current main run paused pending a separate decision.
+
+**Capacity estimate.** At the measured rates a one-hour block is roughly 650–680 updates before overhead. With snapshots every 512 updates and intervals bounded by those estimates, each arm would keep its initial boundary, v22016 and its final boundary. Reserve space for both model pins, optimizer and game state at every retained boundary. Six boundaries of about 125 MiB each, logs and in-progress writes suggest 1 GiB of new space with normal rotation, or about 2.25 GiB if two recent 555 MiB batches fall back to disk. Keep the 10 GiB working reserve and the earlier 10.72 GiB disk stop. Recheck actual space before any training. Do not retain all intermediate weights for a longer trial.
+
+The first 254 already recorded two-lane evaluation blocks of 16 games took a mean of 18.0 seconds per process per block under mixed load. For 8,192 games this projects to 154 process-minutes or about 26 minutes under ideal six-way parallelism. Allow 30–40 minutes for evaluation, subject to contention and retries. This is a planning estimate.
+
+## Rechecking the measurements
+
+On the original workstation, use the historical CPU environment with native tokens7, the public Schema 13 encoder, the binding Smith rule and the [same menu archives](schema13-critic-stability.md). The four local timing folders and compressed scores are required. The commands below only read them. Capture originally used `--capture` once before the temporary files were released. Recreating the complete trajectory from the two final pairs alone is impossible.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$run = 'artifacts/clip-reference-v21618/clipcost16'
+$env:OPENBLAS_NUM_THREADS = '1'
+py -3.14 -B "$p/clip_reference_cost.py" $run
+py -3.14 -B "$p/clip_reference_path.py" "$run/cost.json" "$run/policy-paths.json.gz"
+py -3.14 -B -m pytest "$p/test_clip_reference_cost.py" "$p/test_clip_reference_path.py" "$p/test_critic_stability.py" -q
+```

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [Two private timing pairs](schema13-ppo-cost.md#timing-results-at-v21618) measured a 4.63% throughput loss from the new PPO reference. The [full model paths](schema13-ppo-cost.md#stability-results) show less reversal of combat choices in both orders. The value oscillation persisted. Main stayed paused.
+
 2026-12-12 - Expanded the [research backlog](ideas.md) with decision criteria, evidence and cost estimates. Added the [Schema 14 proposal](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md). The [agent guide](../AGENTS.md#documentation-rules) now requires recording relevant discoveries across assignments. No experiment was activated.
 
 2026-12-12 - Specified [two private timing pairs and a frozen stability check](schema13-ppo-cost.md) for the separate PPO reference. Both orders retain the original one-generation delay.
