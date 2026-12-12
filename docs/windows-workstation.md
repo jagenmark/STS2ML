@@ -12,6 +12,66 @@ Check the free space on the actual output volume before allocating a new experim
 
 Keep the protocol, code version, seeds, results, evidence and any checkpoints needed for reproduction or rollback. Preserve dashboard paths. For closed runs, prefer transparent NTFS compression of cold text files outside timing windows. Check the content hash before and after, skip reparse points, shared files and active outputs, and report physical savings separately from changes in drive free space. A matching name and length alone do not prove duplicate content.
 
+### Plan a private job
+
+Use the [DISK-01 tool](../scripts/experiment_storage.py) with Python 3.14 on local NTFS. It prints JSON to stdout and never launches, modifies or stops a job. It has no role in [checkpoint recovery](schema13-checkpoint-retention.md). Use a dedicated output tree and a dedicated temporary tree. Both may be absent at planning time. The tool checks their nearest existing ancestors. For an authorized launch, make sure the job itself has an existing writable temporary directory and sets `TMPDIR`, `TEMP` and `TMP` to it before the workers start. Check that the actor logs actually appear there. Python may fall back to another directory.
+
+This example sizes a private pair with one hour per arm, sequential execution, the observed checkpoint cadence and no restarts. Adjust every component for the planned job. On one volume the example requires **21.50 GiB free before any output**, including the reserve. It assumes earlier temporary files are gone before the second arm. Recheck between arms.
+
+```powershell
+$storage = "scripts/experiment_storage.py"
+$job = "artifacts/planned-disk-01"
+$limits = @($job, "--temp", "$job/tmp", "--output-gib", "1.75", "--temp-gib", "0.25",
+    "--engine-gib", "2.25", "--fallback-gib", "6.50", "--margin-gib", "0.75")
+py -3.14 -B $storage budget @limits
+if ($LASTEXITCODE -ne 0) { throw "Review storage before proceeding" }
+```
+
+| Allowance | What to include |
+| --- | --- |
+| Output | Both arms, inputs, checkpoint pairs, optimizer state, snapshots, staged publications, logs and evaluation results. The historical pair and follow-ups retained 0.87 GiB. |
+| Temp | Host builds and other temporary files outside the engine logs. Include concurrent helpers and leftovers. |
+| Engine | All `engine.log` files under the temporary root. A historical sample reached 1.84 GiB before one hour. Re-estimate for longer segments, different lane counts or verbosity. |
+| Fallback | Published and in-progress `g*-actor*.npz` files under output, including `.tmp.npz`. Two overlapping batches at the observed maxima would require 1.19 GiB packed or about 5.85 GiB raw. Allow for the dense path unless sparse availability is assured in every actor. |
+| Margin | Additional room for growth between samples, unrelated writers and a graceful stop. Increase it for simultaneous commitments. |
+
+The allowances are estimates. The tool charges files already present against each allowance. On each volume it requires the [reserve](../AGENTS.md#safety-rules) once, plus the margin and each positive remaining allowance. Output and temporary paths on the same volume share that check. A nested temporary tree counts once. Separate volumes must each pass. Free space can change after the check.
+
+### Detect growth and reconcile the result
+
+Run the following in a separate low-priority terminal with the variables above. Start before an authorized private job and sample through shutdown. Adjust duration to the job. The example covers about 66 minutes for one arm. A single check has no wait.
+
+```powershell
+py -3.14 -B $storage budget @limits --interval 10 --samples 400
+```
+
+Each line gives current allocation, change since the first sample, sampled peaks, per-volume headroom and warnings in bytes. Watch the output as it arrives. A warning at 80% of any allowance prompts a review. Negative headroom or an overrun calls for deferring the next step or using the job's approved graceful stop. The observer keeps sampling and exits 1 if any sample warned, even if logs subsequently disappeared. Exit 2 indicates invalid input or an incomplete check. Treat missing output as inconclusive. The samples are lower bounds on peak use. They can miss renames, transient files and short bursts.
+
+For the saved local example, inspect the retained tree and the completed actor metrics separately. The optional temporary scan selects only `tmp????????/game-<lane>-<generation>/engine.log` and `sts2-encounter-host-????????` trees under the supplied directory. The eight characters follow Python's temporary name pattern. These matches alone cannot identify a job.
+
+```powershell
+$pair = "artifacts/clip-reference-v21618/strength1"
+py -3.14 -B $storage inventory $pair
+$metrics = (Get-ChildItem "$pair/A/train","$pair/B/train" -File -Filter "metrics-*.jsonl").FullName
+py -3.14 -B $storage shards @metrics
+py -3.14 -B $storage actor-temp $env:TEMP
+py -3.14 -B -m pytest -p no:cacheprovider tests/test_experiment_storage.py -q
+```
+
+- `inventory` accepts disjoint existing files and folders. It reads metadata only. `logical` counts all names. `unique_logical` and `allocated` count a file once by volume and file ID, assigning it to the first observed name. Windows reports allocation for the unnamed stream, including NTFS compression. Directory overhead, other streams and unrelated volume activity are outside this measure. `outside_link_bytes` covers files with names outside the scan. These totals never authorize cleanup.
+- The tool rejects linked roots and ancestors and skips nested reparse points, including junctions. A budget with skipped paths or allocation shared outside the job warns. Inspect access errors and repeat on stable directories. A walk is not an atomic snapshot. Preserve the immutable archive pairs listed by `artifacts/storage-safe-20261212-204828.txt` and its journal. Any future edits require independent copies under fresh names.
+- `shards` reads only the supplied metrics. The [actor](../experiments/silent_online/public_ppo/ppo_actor.py) can publish dense files without sparse support. The [shared publisher](../experiments/silent_online/public_ppo/rollout_shard.py) can fall back to packed disk files on a mapping error. The [training loop](../experiments/silent_online/public_ppo/ppo_timed.py) removes consumed files. Subtract shared shards from actor count for each completed update. For a mixed update, only total payload is available, so disk traffic is bounded between zero and that total. The cumulative traffic bounds exclude interrupted writes. Twice the largest batch is a planning scenario for overlap.
+
+### DISK-01 observations on 12 December 2026
+
+[Before and after measurements](evidence/experiment-storage-v21618.json) cover five selected scopes and new top-level JSON files. The check used one low-priority CPU thread, file metadata and small existing receipts. The baseline was logical size summed by name. Require agreement with both NTFS journals, distinguish temporary from retained bytes and reject a one-byte reserve shortfall. On any mismatch, defer the estimate and inspect the affected scope. No engine, file transformation or new performance trial was needed.
+
+- From 21:26 to 21:33 local time the same 36,899 paths represented 21.34 GiB by name and 15.22 GiB allocated. Both scans agreed across 25 throughput trees, the clip-reference tree, the pilots tree, 3,304 matching temporary logs and 124 helper trees. Two new top-level reports added 40 KiB while volume free space rose by 4.41 MiB. Other paths and writes between samples are unmeasured.
+- All 114 verified archive destinations shared their source file ID. Counting those names again would add 2.72 GiB. All 416 compressed files matched the journal's final allocation of 315,879,424 bytes. Its earlier values match logical lengths. Current metadata cannot establish earlier physical allocation or verify content.
+- In the [one-hour arms](schema13-ppo-strength.md#conditions-and-interruptions), A and B including their selected weights retained 0.40 and 0.42 GiB respectively. The 24 engine logs reached 1.84 and 1.78 GiB at the last reported samples, then disappeared. Using logical size as a proxy, A's sample at update 647 crossed the example's 80% warning line. The precise crossing and peak are unknown. All 10,808 shards used shared memory. The older `throughput-v17331/sparse-cpu/raw` CPU control deliberately disabled sparse support and recorded four disk shards totaling 20,615,142 bytes. No such files remained in that control.
+
+Use the tool for manual planning. Check actual peaks and temporary directory placement on the next independently authorized job before considering automation. The [tests](../tests/test_experiment_storage.py) simulate multi-volume shortages and disappearing files. Only a single physical volume was checked here.
+
 ## Inspect an existing run
 
 Set `$run` to the **training directory** specified in [Active Main Run](../AGENTS.md#active-main-run). The directory contains the supervisor journal and a `train` subdirectory. This example reads the latest files without starting or stopping anything.

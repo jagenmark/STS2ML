@@ -12,6 +12,8 @@
 
 **Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). The [frozen comparison](schema13-checkpoint-comparison.md#decision) supports a separate decision about the next experiment. Continue isolated performance studies separately. No restart has been approved.
 
+**Private experiment storage.** Use the [DISK-01 budget](windows-workstation.md#plan-a-private-job) for temporary hosts, engine logs and overlapping disk shards as well as retained files. Recheck each volume before separate trials. The observer remains manual.
+
 **Checkpoint recovery.** Keep scheduled pruning disabled. Use [CKPT-01](schema13-checkpoint-retention.md) to distinguish complete lagged points from branches requiring migration or new data. Check space and coordinate the hourly watchdog's response to a failed storage check before unattended operation.
 
 **Where did the player lose wins?** The 1,024-update comparison in [REG-01](schema13-win-trend.md) showed a 1.80-point decline. Both raw pairs lost wins under the same runtime. In the [Act 3 comparison](schema13-boss-crossover.md#swapping-combat-policies), the estimated 1.56-point EMA gap followed play outside both bosses. [Upgrade probability](schema13-boss-crossover.md#changes-in-expected-choices) fell 12.34 points at fixed menus. Prioritize a controlled test of earlier decisions over attributing the loss to the last fights. A change to card choices alone recovered one net win on a different 192-seed panel.

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Added the read-only [DISK-01 inventory and budget](windows-workstation.md#plan-a-private-job). Verified archive accounting and measured temporary logs separately from retained results. No scheduled action or restart changed.
+
 2026-12-12 - [EI-01](expert_bridge.md#ei-01-queue-results) cut simulated queue wait 77% normally and 80% under disruption. Advance priority to a separate shadow comparison with FIFO. EI-02 now measures actual age, delay, policy drift and verified yield. Training stays disabled.
 
 2026-12-12 - [RL-04](regression_watch.md#decision-after-independent-validation) retained manual comparisons. All 730 candidate win checks across three older runs lacked enough expected wins. Independent false alarm risk and warning time remain unknown.

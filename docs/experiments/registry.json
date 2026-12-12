@@ -2,6 +2,22 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "DISK-01",
+      "title": "Measure experiment storage and detect transient growth",
+      "status": "closed",
+      "updated": "2026-12-12",
+      "why": "Temporary engine logs and disk shards can disappear before an output inventory. Hard links and compression distort simple folder totals.",
+      "result": "Two metadata scans agreed on 15.22 GiB across five scopes. Two new JSON reports added 40 KiB. All 114 link pairs and 416 compression records matched. One-hour arms retained 0.87 GiB including follow-ups, with temporary logs reaching 1.84 GiB during A. All 10,808 shards were shared. An earlier raw control wrote four disk shards.",
+      "expectation": "At the observed batch maxima two overlapping publications would need about 1.19 GiB packed or 5.85 GiB raw. These are planning estimates.",
+      "next": "Use the manual budget before private jobs. Reopen for automation only after an authorized run checks temporary placement, sampled peaks and warning margins. Keep restart decisions with CKPT-01.",
+      "evidence": [
+        "docs/windows-workstation.md",
+        "docs/evidence/experiment-storage-v21618.json",
+        "scripts/experiment_storage.py",
+        "tests/test_experiment_storage.py"
+      ]
+    },
+    {
       "id": "CKPT-01",
       "title": "Preserve complete lagged checkpoints",
       "status": "live",

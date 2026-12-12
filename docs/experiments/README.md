@@ -300,6 +300,18 @@ Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md
 
 ## Closed trials
 
+### DISK-01 · Measure experiment storage and detect transient growth
+
+Temporary engine logs and disk shards can disappear before an output inventory. Hard links and compression distort simple folder totals.
+
+**Observed** — Two metadata scans agreed on 15.22 GiB across five scopes. Two new JSON reports added 40 KiB. All 114 link pairs and 416 compression records matched. One-hour arms retained 0.87 GiB including follow-ups, with temporary logs reaching 1.84 GiB during A. All 10,808 shards were shared. An earlier raw control wrote four disk shards.
+
+**Expected** — At the observed batch maxima two overlapping publications would need about 1.19 GiB packed or 5.85 GiB raw. These are planning estimates.
+
+**Next** — Use the manual budget before private jobs. Reopen for automation only after an authorized run checks temporary placement, sampled peaks and warning margins. Keep restart decisions with CKPT-01.
+
+Reviewed 2026-12-12 · [windows-workstation](../../docs/windows-workstation.md) · [experiment-storage-v21618](../../docs/evidence/experiment-storage-v21618.json) · [experiment_storage](../../scripts/experiment_storage.py) · [test_experiment_storage](../../tests/test_experiment_storage.py)
+
 ### REG-01 · Why did fresh wins fall?
 
 A decline can reflect play, sampling, or the engine.

@@ -13,6 +13,10 @@ Use the [roadmap](roadmap.md) to choose work and the [register](experiments/READ
 
 The estimates below are planning judgments. **Potential** describes the scope of benefit if the hypothesis holds. **Effort** covers implementation and validation. **Compute** covers the proposed next check. Low compute uses saved data, medium involves bounded replay or frozen inference, and high requires many continuations or training branches. These estimates do not predict win-rate gains.
 
+### Temporary storage during collection
+
+[DISK-01](windows-workstation.md#disk-01-observations-on-12-december-2026) found 3,304 matching engine logs in shared temporary storage. The [measurements](evidence/experiment-storage-v21618.json) cannot establish ownership or why they remained. Interrupted jobs might leave substantial data behind. At the next approved private trial, compare a dedicated temporary tree before, during and after shutdown and check the final shard counters. If residual files or missed peaks are material, increase the allowance and review job isolation before proposing any automated response.
+
 ## Where should the next million decisions go?
 
 **Mechanics and learning signals.** [ARCH-10](schema14_design.md) checks whether relevant distinctions reach the model. [RL-04](regression_watch.md) found a historical warning but could score no full-win comparison in three earlier runs. RL-01 and EI-02 prepare isolated tools for practice and advice. [Implementation status](experiments/README.md) is separate from evidence of improved play.

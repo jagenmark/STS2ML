@@ -1,0 +1,233 @@
+{
+  "id": "DISK-01",
+  "date": "2026-12-12",
+  "decision": "Use the manual inventory and budget for planning. No automatic action or restart.",
+  "scope": "Local NTFS. Reported allocation of unnamed file streams in bytes. No file content hashes, cleanup or engine starts. File names and logical bytes count all paths. Unique file counts and allocation use volume and file ID.",
+  "comparison": {
+    "before_local": "2026-12-12T21:26:05.638084+01:00",
+    "before_finished": "2026-12-12T21:26:08.690319+01:00",
+    "after_local": "2026-12-12T21:33:29.125651+01:00",
+    "after_finished": "2026-12-12T21:33:32.155934+01:00",
+    "method": "Initial independent metadata pass followed by experiment_storage.py over the same five scopes. File counts, logical, unique logical and allocation agreed in each scope. The additional top-level JSON cohort consists only of direct artifacts/*.json files whose Windows creation time was at or after the first observation.",
+    "selection": {
+      "throughput": "artifacts/throughput-v[0-9]+",
+      "clip": "artifacts/clip-reference-v21618",
+      "pilots": "artifacts/schema13-pilots",
+      "temp": "%TEMP%/tmp????????/game-<lane>-<generation>/engine.log",
+      "helpers": "%TEMP%/sts2-encounter-host-????????"
+    },
+    "scopes": [
+      {
+        "scope": "throughput",
+        "roots": 25,
+        "paths": 17401,
+        "logical": 14520675695,
+        "files": 17287,
+        "unique_logical": 11603088636,
+        "compressed": 1213,
+        "linked_paths": 134,
+        "skipped_reparse": 0,
+        "outside_link_bytes": 0,
+        "before_allocated": 8675466912,
+        "after_allocated": 8675466912
+      },
+      {
+        "scope": "clip",
+        "roots": 1,
+        "paths": 1390,
+        "logical": 1911837800,
+        "files": 1390,
+        "unique_logical": 1911837800,
+        "compressed": 8,
+        "linked_paths": 0,
+        "skipped_reparse": 0,
+        "outside_link_bytes": 0,
+        "before_allocated": 1615487400,
+        "after_allocated": 1615487400
+      },
+      {
+        "scope": "pilots",
+        "roots": 1,
+        "paths": 11483,
+        "logical": 5277256131,
+        "files": 11483,
+        "unique_logical": 5277256131,
+        "compressed": 89,
+        "linked_paths": 0,
+        "skipped_reparse": 0,
+        "outside_link_bytes": 0,
+        "before_allocated": 4831058248,
+        "after_allocated": 4831058248
+      },
+      {
+        "scope": "temp",
+        "paths": 3304,
+        "logical": 1160530260,
+        "files": 3304,
+        "unique_logical": 1160530260,
+        "compressed": 0,
+        "linked_paths": 0,
+        "skipped_reparse": 0,
+        "before_allocated": 1167216640,
+        "after_allocated": 1167216640
+      },
+      {
+        "scope": "helpers",
+        "roots": 124,
+        "paths": 3321,
+        "logical": 47135675,
+        "files": 3321,
+        "unique_logical": 47135675,
+        "compressed": 0,
+        "linked_paths": 0,
+        "skipped_reparse": 0,
+        "before_allocated": 51704336,
+        "after_allocated": 51704336
+      }
+    ],
+    "new_top_level_json": {
+      "arch09-offers-v1.json": {
+        "logical": 12848,
+        "allocated": 16384
+      },
+      "reg04-check1.json": {
+        "logical": 20491,
+        "allocated": 24576
+      }
+    },
+    "selected_allocated_before": 16340933536,
+    "selected_allocated_after": 16340974496,
+    "free_before": 26340130816,
+    "free_after": 26344759296,
+    "limits": "Other folders, new files that vanished between scans, unrelated activity and file-system metadata are outside the comparison. A name match in shared temp does not establish ownership."
+  },
+  "journal_checks": {
+    "artifacts/storage-safe-20261212-204828.jsonl": {
+      "verified_destinations": 114,
+      "aliased_logical": 2917587059,
+      "aliased_allocation": 2917679104,
+      "journal_cumulative_saved": 2917679104
+    },
+    "artifacts/storage-compact-20261212-204920.jsonl": {
+      "journal_rows": 416,
+      "compressed_now": 416,
+      "journal_before": 871675134,
+      "journal_after": 315879424,
+      "current_allocation": 315879424,
+      "current_logical": 871675134,
+      "matches_after": 416,
+      "matches_before_logical": 416,
+      "single_link": 416
+    },
+    "artifacts/public-ppo-schema13-v114-fast18b/client/artifacts/tools": {
+      "paths": 0,
+      "logical": 0,
+      "files": 0,
+      "unique_logical": 0,
+      "allocated": 0,
+      "compressed": 0,
+      "linked_paths": 0,
+      "skipped_reparse": 1,
+      "outside_link_bytes": 0,
+      "within_scope_bytes": 0
+    },
+    "method": "Match ordered src/dst and verified records by file ID and logical length. Compare current reported allocation and compression flag with each recorded after value. Journal before values match logical bytes. No historical allocation inferred from them."
+  },
+  "strength1": {
+    "path": "artifacts/clip-reference-v21618/strength1",
+    "complete": {
+      "paths": 940,
+      "logical": 934646886,
+      "files": 940,
+      "unique_logical": 934646886,
+      "allocated": 936629360,
+      "compressed": 0,
+      "linked_paths": 0,
+      "skipped_reparse": 0,
+      "outside_link_bytes": 0,
+      "within_scope_bytes": 936629360
+    },
+    "allocated_by_subtree": {
+      "A": 381698544,
+      "selected-A": 51077120,
+      "B": 401281520,
+      "selected-B": 51077120,
+      "eval": 14237696,
+      "selected-start": 25538560,
+      "start-eval": 6922240,
+      "cap-replay": 4472832
+    },
+    "logs_source": "docs/evidence/ppo-strength-v21618.json and docs/schema13-ppo-strength.md",
+    "logs": "24 temporary engine logs per arm, separate from the retained tree. Historical sizes are logical samples. Both sets disappeared on normal shutdown.",
+    "A_samples": [
+      {
+        "updates": 311,
+        "bytes": 949035856
+      },
+      {
+        "updates": 473,
+        "bytes": 1440326307
+      },
+      {
+        "updates": 647,
+        "bytes": 1973161668
+      }
+    ],
+    "B_sample": {
+      "updates": 624,
+      "approx_gib": 1.78
+    },
+    "sample_screen": "With a 2.25 GiB engine budget, only the last listed A sample exceeds the 80% warning line. The precise crossing time and peak are unknown."
+  },
+  "metrics_under_artifacts": {
+    "clip-reference-v21618/strength1/A/train/metrics-21618-e476c159e2b5428d867223c9ff8013e9.jsonl": {
+      "updates": 677,
+      "shards": 5416,
+      "disk_shards": 0,
+      "disk_payload_lower": 0,
+      "disk_payload_upper": 0,
+      "max_batch": 619584831,
+      "max_raw_batch": 2828530523,
+      "two_payload_batches": 1239169662,
+      "two_raw_batches": 5657061046
+    },
+    "clip-reference-v21618/strength1/B/train/metrics-21618-3d984263050b459fade161e147a2502d.jsonl": {
+      "updates": 674,
+      "shards": 5392,
+      "disk_shards": 0,
+      "disk_payload_lower": 0,
+      "disk_payload_upper": 0,
+      "max_batch": 639340832,
+      "max_raw_batch": 3140435565,
+      "two_payload_batches": 1278681664,
+      "two_raw_batches": 6280871130
+    },
+    "throughput-v17331/sparse-cpu/raw/train/metrics-0-ed69138523a14d648f79582063f94db1.jsonl": {
+      "updates": 4,
+      "shards": 4,
+      "disk_shards": 4,
+      "disk_payload_lower": 20615142,
+      "disk_payload_upper": 20615142,
+      "max_batch": 5926242,
+      "max_raw_batch": 5926242,
+      "two_payload_batches": 11852484,
+      "two_raw_batches": 11852484
+    }
+  },
+  "interpretation": "The raw CPU control deliberately disabled the sparse library. Disk payload is cumulative. Twice the maximum observed batch is an overlap planning scenario. Neither is a measured disk peak.",
+  "example_gib": {
+    "output": 1.75,
+    "temp": 0.25,
+    "engine": 2.25,
+    "fallback": 6.5,
+    "margin": 0.75,
+    "reserve": 10,
+    "total_single_volume": 21.5
+  },
+  "checks": {
+    "one_volume_two_samples": "Empty planned trees, 23085449216 bytes required, no paths created.",
+    "junction_as_root_exit": 2,
+    "short_by_one_byte": "Warning on synthetic boundary case.",
+    "multi_volume": "Synthetic only."
+  }
+}
