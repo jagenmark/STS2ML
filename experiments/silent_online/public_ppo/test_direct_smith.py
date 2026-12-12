@@ -18,6 +18,13 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture
 def camp(tmp_path, monkeypatch):
+    from policy_options import ACTIVE
+
+    # Each test opts into its own rule, including when started in the
+    # current training shell with PUBLIC_COMMIT_SMITH already set.
+    for mode in ("commit_smith", "retry_smith", "direct_smith"):
+        monkeypatch.delitem(ACTIVE, mode, raising=False)
+        monkeypatch.delenv("PUBLIC_" + mode.upper(), raising=False)
     monkeypatch.setenv("PUBLIC_DIRECT_SMITH", "1")
     game = Rollout(tmp_path / "host")
 
@@ -196,3 +203,51 @@ def test_mismatched_selection_never_upgrades_a_different_card(camp, monkeypatch)
         pick(game, 0)
     assert game.phase == "card_select"
     assert game._game.history[-1]["action"] == "choose_option"
+
+
+@pytest.mark.parametrize("line", [
+    ("HEAL", "SMITH", "select_cards"),
+    ("SMITH", "select_cards", "HEAL"),
+    ("SMITH", "select_cards", "leave_room"),
+])
+def test_committed_ema_campfire_log_uses_real_tent_actions(camp, monkeypatch, line):
+    """Match the actual EMA card record to the policy menus at a two-service campfire."""
+    from check_smith_ema import check_game
+    from eval_macro_choices import MacroChoices
+    from policy_options import ACTIVE
+    from policy_pilot import ART
+
+    monkeypatch.syspath_prepend(str(ART / "public-ppo-schema10-v114-main/ema-eval"))
+    from observations import EpisodeTrace
+
+    game = camp("MINIATURE_TENT", deck=["STRIKE_SILENT", "ASCENDERS_BANE", "STRIKE_SILENT"])
+    game.direct_smith = False
+    monkeypatch.setitem(ACTIVE, "commit_smith", True)
+    act = str(game._state["context"]["act"])
+    visit = dict(room="RestSite", floor=game._state["context"]["floor"])
+    macro, trace = MacroChoices(), EpisodeTrace()
+    for wanted in line:
+        ticket, _ = game.features(include_teacher=False)
+        macro.finish(0.)  # The scheduled evaluator closes the previous choice on the next inference.
+        previous, state, actions = game.previous_choice, game._state, game._pending[1]
+        menu = [describe(game._public_input, a) for a in actions]
+        if wanted == "select_cards":
+            assert [o["kind"] for o in menu] == ["select_cards", "select_cards"]
+            picked = 1  # Second eligible Strike, deck index 2.
+        else:
+            picked = next(i for i, o in enumerate(menu) if o.get("id", o["kind"]) == wanted)
+        view = game._public_input
+        game.step(ticket, picked)
+        if state["decision"] == "rest_site":
+            trace.rest_site_action(state, actions[picked], game._state)
+        else:
+            trace.smith_action(actions[picked])
+        macro.record(visit, view, actions, [1 / len(actions)] * len(actions), picked, 0., previous)
+    macro.finish()
+    route = dict(menus=macro.menus, acts={act: dict(visits=[visit])})
+    counts = check_game(route, dict(rest_site=trace.rest_site, smith=trace.smith), True)
+    assert counts["upgraded"] == counts["leave_offered"] == 1
+    assert counts["checked_card_options"] == 2 and counts["cancel_offered"] == 0
+    assert counts["healed_and_upgraded"] == int("HEAL" in line)
+    assert game.phase == "map_select"
+    assert [c["upgrades"] for c in game._state["player"]["deck"]] == [0, 0, 1]
