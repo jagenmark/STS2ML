@@ -113,20 +113,51 @@ def test_actor_bonus_shard_round_trip(monkeypatch, tmp_path, states, origin, bon
     (None, None, 0.0), (.02, None, .02), (.02, "0.04", .04), (.02, "0.0", 0.),
 ])
 def test_supervised_continue_bonus(monkeypatch, tmp_path, saved, override, expected):
+    protocol = {} if saved is None else {"act1_elite_bonus": saved}
+    flags = [] if override is None else ["--act1-elite-bonus", override]
+    launch = supervised_continue(monkeypatch, tmp_path, protocol, flags)
+    assert launch.kwargs["act1_elite_bonus"] == expected
+
+
+@pytest.mark.parametrize("half", [False, True])
+@pytest.mark.parametrize("saved,override,expected", [
+    (False, None, None), (True, None, "1"), (True, "1", "1"), (True, "0", "error"),
+])
+def test_supervised_continue_smith(monkeypatch, tmp_path, half, saved, override, expected):
+    monkeypatch.delenv("PUBLIC_COMMIT_SMITH", raising=False)
+    monkeypatch.delenv("PUBLIC_COMMIT_SMITH_FROM", raising=False)
+    if override is not None:
+        monkeypatch.setenv("PUBLIC_COMMIT_SMITH", override)
+    protocol = {"schema": 13, "act1_elite_bonus": 0.}
+    if saved:
+        protocol["commit_smith"] = True
+    flags = ["--half-speed"] if half else []
+    if expected == "error":
+        with pytest.raises(ValueError, match="PUBLIC_COMMIT_SMITH conflicts"):
+            supervised_continue(monkeypatch, tmp_path, protocol, flags)
+        return
+    launch = supervised_continue(monkeypatch, tmp_path, protocol, flags)
+    env = launch.args[3]
+    assert env.get("PUBLIC_COMMIT_SMITH") == expected and "PUBLIC_COMMIT_SMITH_FROM" not in env
+    assert launch.kwargs["act1_elite_bonus"] == 0.
+    supervisor = json.loads((tmp_path / "segments.jsonl").read_text().splitlines()[0])
+    assert supervisor["commit_smith"] is saved
+
+
+def supervised_continue(monkeypatch, tmp_path, protocol, flags):
     import ppo_long
 
+    monkeypatch.delenv("PUBLIC_ACT_LIST", raising=False)
     folder = tmp_path / "train"
     folder.mkdir()
-    protocol = {} if saved is None else {"act1_elite_bonus": saved}
     (folder / "protocol.json").write_text(json.dumps(protocol))
     boundary, weights, opt = ppo_long.boundary_files(folder, 1)
     boundary.write_text(json.dumps(dict(version=1, marks=[1], actors=[None] * ppo_long.ACTORS)))
     weights.write_bytes(b"weights")
     opt.write_bytes(b"optimizer")
-    args = ["ppo_long.py", str(tmp_path), "--runtime", str(tmp_path), "--continue"]
-    if override is not None:
-        args += ["--act1-elite-bonus", override]
+    args = ["ppo_long.py", str(tmp_path), "--runtime", str(tmp_path), "--continue", *flags]
     monkeypatch.setattr(sys, "argv", args)
+    monkeypatch.setattr(ppo_long.psutil, "Process", Mock())
     monkeypatch.setattr(ppo_long, "supervise", ppo_long.supervise_training)
     monkeypatch.setattr(ppo_long, "checkpoint_architecture", lambda *_: (13, 4, 256, 8))
     monkeypatch.setattr(ppo_long, "import_module", lambda _: SimpleNamespace(library=lambda _: None))
@@ -138,4 +169,4 @@ def test_supervised_continue_bonus(monkeypatch, tmp_path, saved, override, expec
 
     ppo_long.main()
 
-    assert segment.call_args.kwargs["act1_elite_bonus"] == expected
+    return segment.call_args

@@ -376,6 +376,11 @@ def supervise_training(args):
                PUBLIC_MODEL_WIDTH=str(width), PUBLIC_MODEL_HEADS=str(heads), PUBLIC_ACT_LIST=act_list)
     if "poison_card_mask" in protocol:
         env.setdefault("PUBLIC_POISON_MASK", protocol["poison_card_mask"]["mode"])
+    if protocol.get("commit_smith") is True:
+        # A saved menu carries over at either speed. Only ppo_timed can
+        # authorise the initial change using a matching checkpoint number.
+        if env.setdefault("PUBLIC_COMMIT_SMITH", "1") != "1":
+            raise ValueError("PUBLIC_COMMIT_SMITH conflicts with the saved upgrade menu")
     if args.lr is not None:
         env["PUBLIC_LR"] = str(args.lr)
     if args.gamma is not None:
@@ -417,6 +422,7 @@ def supervise_training(args):
                    target_unique_per_second=HALF_SPEED_DECISIONS_PER_SECOND if args.half_speed else None,
                    seconds=args.seconds, checkpoint_every=args.checkpoint_every,
                    schema=schema, layers=layers, width=width, heads=heads, inference=inference,
+                   commit_smith=env.get("PUBLIC_COMMIT_SMITH") == "1",
                    inference_library=inference_library, act_list=act_list,
                    restart_seconds=args.restart_seconds, available_gib=args.available_gib,
                    private_gib=args.private_gib, runtime=str(args.runtime), act1_elite_bonus=act1_elite_bonus,
