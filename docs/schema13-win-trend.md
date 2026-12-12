@@ -97,6 +97,20 @@ I [den fullständiga jämförelsen](evidence/decision-draft-shift-v20630.json) h
 
 De två råmodellparen uppvisar olika rörelser på samma menyer. Mellan v20096 och v20352 sjönk sannolikheten att avstå med 1,80 procentenheter. Mellan v20224 och v20480 steg den med 9,17. Därför räcker det inte att peka på den senare modellens mindre lekar för att förklara hela svackan.
 
+### Vad hände när bara kortvalen byttes?
+
+[De 192 parade spelen](evidence/decision-matched-ema-v20630.json) ger ett direkt test av att byta ut policyn för kortbelöningar. Kontrollens frön, våningar, beslut, akter och utfall stämde mot den ordinarie EMA-utvärderingen för samtliga spel. I ett separat kontrollprov med samma vikter på båda sidor stämde också samtliga registrerade fält i fyra spel, inklusive 49 kortmenyer.
+
+| Spelare | Klara akt 1 | Klara akt 2 | Nå boss 1 | Nå boss 2 | Vinster |
+|---|---:|---:|---:|---:|---:|
+| EMA v19903 | 145 | 88 | 74 | 51 | 23 |
+| EMA v20630 | 140 | 86 | 62 | 38 | 15 |
+| EMA v20630 med kortval från v19903 | 140 | 89 | 58 | 36 | 16 |
+
+Alla tre använder bindande uppgradering. V19903 vann ursprungligen 19 spel med den äldre menyn. När samma regel används som i v20630 blir skillnaden 23 mot 15, med 14 förlorade och 6 nya vinster för den nyare modellen. Det parade intervallet för ändringen är −8,85 till +0,52 procentenheter. Av de 42 spel där båda modellerna faktiskt fick agera mot samma första boss i akt 3 hade de i genomsnitt 70,2 respektive 70,7 HP vid första stridsvalet. De klarade bossen 32 respektive 29 gånger.
+
+När vi enbart bytte kortval sjönk antalet avstådda belöningar från 1 024 av 2 576 till 788 av 2 575. Sex förluster vändes till vinster och fem vinster till förluster. Netto blev det +0,52 procentenheter, med ett parat 95-procentsintervall på −2,60 till +4,17. Testet visar en tydlig ändring i hur ofta kort tas. Det är för litet för att avgöra om den äldre kortpolicyn skulle höja vinstandelen med några procentenheter.
+
 ## Reproduktion
 
 [win_trend.py](../experiments/silent_online/public_ppo/win_trend.py) kontrollerar att alla uppdateringar och avslut stämmer överens, skiljer nya spel från repriser och sparar kontrollsummor för de loggprefix som lästs. Den beräknar percentilintervall med 20 000 omdragningar av hela block om 16 respektive 32 generationer, oberoende inom varje period. Antalet spel i de valda blocken används som nämnare vid varje omdragning.

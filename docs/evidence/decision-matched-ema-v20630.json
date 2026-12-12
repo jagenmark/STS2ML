@@ -1,0 +1,339 @@
+{
+  "stages": [
+    "games",
+    "act1_clear",
+    "act2_clear",
+    "act3_boss1",
+    "act3_boss2",
+    "win"
+  ],
+  "weights": {
+    "19903": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5",
+    "20096": "c835f5f4bc99edf59cf25b9d6c6abe32d8fd1076c3f4f48266ff1e8d8ea66fac",
+    "20224": "19cd4608e566be28cdcb8f8e108a157f3632bb174e7d714502a74609d7187743",
+    "20352": "48545fd74e4c0e93ec6508b868d9b9c57b665f4234f106f320849d0577f04a84",
+    "20480": "07107db96adddba7d99a5cc3a0af36301c7b7afab315309c7663821da82bc34e",
+    "20630": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b"
+  },
+  "engines": {
+    "old_host": "3ad8f64cb71101db66b1f32bd83f7f58bb03cf8fb4dbbe82257dee8c1fc0891a",
+    "new_host": "3b160ef6632d06f6ab2805c4abe1ef137cc8a99f100e03236a292bc0794b0ec9",
+    "changed_source": [
+      "ppo_actor.py",
+      "rollout.py",
+      "policy_options.py"
+    ],
+    "receipt_matches": 192,
+    "probability_sum_changes": [
+      {
+        "seed": "TIME1129_EVAL_0000072",
+        "metric": "macro_top_sum",
+        "old": 72.28430702650581,
+        "new": 72.2827942273814
+      }
+    ]
+  },
+  "ema": {
+    "first": 0,
+    "games": 192,
+    "old": {
+      "counts": [
+        192,
+        145,
+        88,
+        74,
+        51,
+        23
+      ],
+      "caps": 0,
+      "steps": 99459,
+      "mean_floor": 33.932291666666664,
+      "choices": {
+        "macro": 10587,
+        "macro_non_top": 1219,
+        "macro_top_sum": 9380.270802391544,
+        "fight": 79592,
+        "fight_non_top": 23242,
+        "fight_top_sum": 56359.38810608708,
+        "end_turn": 17074,
+        "use_potion": 1212,
+        "rest_HEAL": 655,
+        "smith_select_cards": 747,
+        "rest_SMITH": 681,
+        "discard_potion": 64,
+        "smith_omit_card": 36,
+        "smith_include_card": 12
+      },
+      "boss_decisions": [
+        74,
+        50
+      ]
+    },
+    "new": {
+      "counts": [
+        192,
+        140,
+        86,
+        62,
+        38,
+        15
+      ],
+      "caps": 0,
+      "steps": 89869,
+      "mean_floor": 32.5,
+      "choices": {
+        "macro": 10022,
+        "macro_non_top": 1107,
+        "macro_top_sum": 8871.023551447624,
+        "fight": 70833,
+        "fight_non_top": 20920,
+        "fight_top_sum": 49885.07263821313,
+        "end_turn": 15952,
+        "reward_menus": 2576,
+        "reward_top_changed": 0,
+        "reward_skip": 1024,
+        "reward_skip_base_mass": 1019.7487976043519,
+        "reward_skip_mass": 1019.7487976043519,
+        "use_potion": 1166,
+        "rest_HEAL": 706,
+        "smith_select_cards": 614,
+        "rest_SMITH": 555,
+        "discard_potion": 45,
+        "rest_KINDLE": 3,
+        "smith_omit_card": 12,
+        "smith_include_card": 4
+      },
+      "boss_decisions": [
+        62,
+        38
+      ]
+    },
+    "paired": {
+      "gained": 6,
+      "lost": 14,
+      "exact_two_sided_p": 0.11531829833984375,
+      "floor_delta": -1.4322916666666667,
+      "win_delta": -0.041666666666666664,
+      "bootstrap95": [
+        -0.08854166666666667,
+        0.005208333333333333
+      ]
+    },
+    "bosses": {
+      "act1": {
+        "both_acted": 151,
+        "same_enemy": 151,
+        "old": {
+          "mean_hp": 50.13245033112583,
+          "mean_potions": 1.5496688741721854,
+          "cleared": 135
+        },
+        "new": {
+          "mean_hp": 53.70198675496689,
+          "mean_potions": 1.3774834437086092,
+          "cleared": 134
+        }
+      },
+      "act2": {
+        "both_acted": 82,
+        "same_enemy": 82,
+        "old": {
+          "mean_hp": 53.30487804878049,
+          "mean_potions": 1.7926829268292683,
+          "cleared": 66
+        },
+        "new": {
+          "mean_hp": 60.3780487804878,
+          "mean_potions": 1.6951219512195121,
+          "cleared": 70
+        }
+      },
+      "boss1": {
+        "both_acted": 42,
+        "same_enemy": 42,
+        "old": {
+          "mean_hp": 70.16666666666667,
+          "mean_potions": 1.880952380952381,
+          "cleared": 32
+        },
+        "new": {
+          "mean_hp": 70.73809523809524,
+          "mean_potions": 1.9047619047619047,
+          "cleared": 29
+        }
+      },
+      "boss2": {
+        "both_acted": 26,
+        "same_enemy": 26,
+        "old": {
+          "mean_hp": 37.53846153846154,
+          "mean_potions": 0.9230769230769231,
+          "cleared": 14
+        },
+        "new": {
+          "mean_hp": 37.07692307692308,
+          "mean_potions": 0.8846153846153846,
+          "cleared": 12
+        }
+      }
+    },
+    "old_stage": "050551311304112511342410401501301513413434545001045100430102011411120054551414221411151300024214415510311100255001441343121533514111400401303130101411102041033302000311001151301250000553441020",
+    "new_stage": "050401310014013501201330401002121422410053551111021103020100040241330053451134221531241200034304115110111240151504341302131132105204411110423030101442002031030121100331022241340055000151411120"
+  },
+  "draft": {
+    "protocol": "fed9d76a9fc8dcd4a13151dca12a7dddf1cda3b0d17e87508b2b1c937221da65",
+    "control_matches": 192,
+    "archived_receipts": "19cdea8c6c70a592c93a9f6e5115cd5ff0e62d22bee7d018deccf19325feed9e",
+    "first": 0,
+    "games": 192,
+    "old": {
+      "counts": [
+        192,
+        140,
+        86,
+        62,
+        38,
+        15
+      ],
+      "caps": 0,
+      "steps": 89869,
+      "mean_floor": 32.5,
+      "choices": {
+        "macro": 10022,
+        "macro_non_top": 1107,
+        "macro_top_sum": 8871.023551447624,
+        "fight": 70833,
+        "fight_non_top": 20920,
+        "fight_top_sum": 49885.07263821313,
+        "end_turn": 15952,
+        "reward_menus": 2576,
+        "reward_top_changed": 0,
+        "reward_skip": 1024,
+        "reward_skip_base_mass": 1019.7487976043519,
+        "reward_skip_mass": 1019.7487976043519,
+        "use_potion": 1166,
+        "rest_HEAL": 706,
+        "smith_select_cards": 614,
+        "rest_SMITH": 555,
+        "discard_potion": 45,
+        "rest_KINDLE": 3,
+        "smith_omit_card": 12,
+        "smith_include_card": 4
+      },
+      "boss_decisions": [
+        62,
+        38
+      ]
+    },
+    "new": {
+      "counts": [
+        192,
+        140,
+        89,
+        58,
+        36,
+        16
+      ],
+      "caps": 0,
+      "steps": 91467,
+      "mean_floor": 32.755208333333336,
+      "choices": {
+        "macro": 10081,
+        "macro_non_top": 1139,
+        "macro_top_sum": 8887.540775144844,
+        "fight": 72384,
+        "fight_non_top": 21346,
+        "fight_top_sum": 50925.714257889485,
+        "end_turn": 16036,
+        "reward_menus": 2575,
+        "reward_top_changed": 313,
+        "reward_skip": 788,
+        "reward_skip_base_mass": 1017.1351401003768,
+        "reward_skip_mass": 785.0034432983764,
+        "use_potion": 1164,
+        "rest_HEAL": 702,
+        "smith_select_cards": 627,
+        "rest_SMITH": 567,
+        "discard_potion": 40,
+        "rest_DIG": 1,
+        "smith_omit_card": 16,
+        "smith_include_card": 4
+      },
+      "boss_decisions": [
+        58,
+        36
+      ]
+    },
+    "paired": {
+      "gained": 6,
+      "lost": 5,
+      "exact_two_sided_p": 1.0,
+      "floor_delta": 0.2552083333333333,
+      "win_delta": 0.005208333333333333,
+      "bootstrap95": [
+        -0.026041666666666668,
+        0.041666666666666664
+      ]
+    },
+    "bosses": {
+      "act1": {
+        "both_acted": 154,
+        "same_enemy": 154,
+        "old": {
+          "mean_hp": 53.467532467532465,
+          "mean_potions": 1.3506493506493507,
+          "cleared": 137
+        },
+        "new": {
+          "mean_hp": 54.616883116883116,
+          "mean_potions": 1.4025974025974026,
+          "cleared": 134
+        }
+      },
+      "act2": {
+        "both_acted": 87,
+        "same_enemy": 87,
+        "old": {
+          "mean_hp": 63.13793103448276,
+          "mean_potions": 1.7471264367816093,
+          "cleared": 76
+        },
+        "new": {
+          "mean_hp": 61.89655172413793,
+          "mean_potions": 1.7241379310344827,
+          "cleared": 74
+        }
+      },
+      "boss1": {
+        "both_acted": 45,
+        "same_enemy": 45,
+        "old": {
+          "mean_hp": 72.55555555555556,
+          "mean_potions": 1.9111111111111112,
+          "cleared": 33
+        },
+        "new": {
+          "mean_hp": 72.15555555555555,
+          "mean_potions": 2,
+          "cleared": 29
+        }
+      },
+      "boss2": {
+        "both_acted": 25,
+        "same_enemy": 25,
+        "old": {
+          "mean_hp": 36.92,
+          "mean_potions": 0.88,
+          "cleared": 12
+        },
+        "new": {
+          "mean_hp": 43.08,
+          "mean_potions": 1.12,
+          "cleared": 11
+        }
+      }
+    },
+    "old_stage": "050401310014013501201330401002121422410053551111021103020100040241330053451134221531241200034304115110111240151504341302131132105204411110423030101442002031030121100331022241340055000151411120",
+    "new_stage": "030401410234012503201130501002120122402052553111025110000200030111220053451311241434141200214304115300221130332504531342031101104153011110421020101442102051141121500331022231140055000422301120"
+  }
+}
