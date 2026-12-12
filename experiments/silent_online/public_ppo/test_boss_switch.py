@@ -174,6 +174,44 @@ def test_offers_use_the_exact_menu_and_keep_donor_and_player_in_the_same_order()
         menu_comparison(ep, game, b, 1, "B", lambda x: a)
 
 
+def test_menu_sources_separate_composition_and_pair_seeds():
+    from boss_report import menu_sources
+
+    def game(seed, pairs):
+        return dict(seed=seed, menus=[dict(scores={"SMITH": pair}) for pair in pairs])
+
+    first = [game(1, [(.4, .2), (.8, .6)]), game(2, []), game(3, [(.6, .4)])]
+    other = [game(1, []), game(2, [(.1, .2)]), game(3, [(.3, .4)])]
+    effects = menu_sources({"AAA": first, "BBB": other})
+    assert effects["HEAL"] is None
+    item = effects["SMITH"]
+    assert item["offers"] == [3, 2] and item["seeds"] == [2, 2] and item["shared_seeds"] == 1
+    assert item["same_menu"]["difference"] == pytest.approx(-.05)
+    assert item["composition"]["difference"] == pytest.approx(-.25)
+    assert item["own"]["difference"] == pytest.approx(-.3)
+    assert item["composition"]["cluster95"] is None
+    with pytest.raises(ValueError, match="paired"):
+        menu_sources({"AAA": first, "BBB": other[::-1]})
+
+
+def test_menu_source_intervals_respect_covariance_and_repeated_offers():
+    from boss_report import menu_sources
+
+    old = [dict(seed=i, menus=[dict(scores={"HEAL": [.2 + .01*i, .4 + .01*i]})])
+           for i in range(50)]
+    new = [dict(seed=i, menus=[dict(scores={"HEAL": [.1 + .01*i, .2 + .01*i]})]*7)
+           for i in range(50)]
+    # Matched changes are constant despite wide variation across seeds.
+    q = menu_sources({"AAA": old, "BBB": new})["HEAL"]
+    assert q["offers"] == [50, 350]
+    assert q["own"]["cluster95"] == pytest.approx([0., 0.])
+    assert q["composition"]["cluster95"] == pytest.approx([-.15, -.15])
+    assert q["same_menu"]["cluster95"] == pytest.approx([.15, .15])
+    new[0]["menus"][0]["scores"]["HEAL"][1] = .8
+    q = menu_sources({"AAA": old, "BBB": new})["HEAL"]
+    assert q["own"]["cluster95"][0] < 0 < q["own"]["cluster95"][1]
+
+
 def test_rest_intervals_keep_exact_hp_thresholds_both_probabilities_and_seed_counts():
     def rest(hp, act):
         return dict(act=act, hp=hp, max_hp=90, scores={"SMITH": [.5, .2], "HEAL": [.4, .55]},

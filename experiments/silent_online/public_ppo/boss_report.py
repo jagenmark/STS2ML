@@ -302,6 +302,54 @@ def menu_effects(by_mode):
     return result
 
 
+def menu_sources(by_mode):
+    """Split an average change per offer into scoring and offer-distribution terms.
+
+    Within each source of offers, both models score exactly the same menus.
+    The two sources need not have equal numbers of offers, even for one seed.
+    Pair by seed when estimating covariance across sources.
+    """
+    sources = by_mode["AAA"], by_mode["BBB"]
+    if not any("menus" in r for games in sources for r in games):
+        return None
+    ids = [[g["seed"] for g in arm] for arm in sources]
+    if ids[0] != ids[1] or len(set(ids[0])) != len(ids[0]):
+        raise ValueError("Expected paired unique game seeds")
+    n = len(ids[0])
+    # Each row of the transform multiplies [AA, AB, BA, BB].
+    # The first character identifies the source, the second the scorer.
+    transform = np.array([[-1., 0., 0., 1.], [-.5, .5, -.5, .5], [-.5, -.5, .5, .5]])
+    out = {}
+    for option in ("SMITH", "HEAL", "skip_card_reward"):
+        totals = np.zeros((n, 2, 2))
+        sizes = np.zeros((n, 2), dtype=int)
+        for j, games in enumerate(sources):
+            for i, game in enumerate(games):
+                for offer in game["menus"]:
+                    if option in offer["scores"]:
+                        totals[i, j] += offer["scores"][option]
+                        sizes[i, j] += 1
+        counts = sizes.sum(axis=0)
+        if not counts.all():
+            out[option] = None
+            continue
+        means = totals.sum(axis=0) / counts[:, None]
+        estimates = transform @ means.ravel()
+        residuals = (totals - sizes[:, :, None]*means) / counts[:, None]
+        deviations = residuals.reshape(n, 4) @ transform.T
+        seeds = (sizes > 0).sum(axis=0)
+        bounds = [None]*3
+        if seeds.min() >= 30:
+            err = 1.96 * np.sqrt((deviations**2).sum(axis=0) * n/(n-1))
+            bounds = np.stack((estimates-err, estimates+err), axis=1).tolist()
+        result = dict(offers=counts.tolist(), seeds=seeds.tolist(),
+                      shared_seeds=int((sizes > 0).all(axis=1).sum()), means=means.tolist())
+        for name, effect, limits in zip(("own", "same_menu", "composition"), estimates, bounds, strict=True):
+            result[name] = dict(difference=float(effect), cluster95=limits)
+        out[option] = result
+    return out
+
+
 def summarize(games, draws=DRAWS):
     by_mode = {name: [g[name] for g in games] for name in MODES}
     wins = np.array([[g[m]["win"] for m in MODES] for g in games], dtype=int)
@@ -314,7 +362,8 @@ def summarize(games, draws=DRAWS):
     return dict(modes=MODES, draws=draws, seed=SEED, stages=encoded,
                 full=paired_win_summary(by_mode["AAA"], by_mode["BBB"]),
                 arms={k: summary(v) for k, v in by_mode.items()}, effects=est,
-                fights=fight_effects(by_mode), resources=openings(by_mode), menu_comparison=menu_effects(by_mode))
+                fights=fight_effects(by_mode), resources=openings(by_mode), menu_comparison=menu_effects(by_mode),
+                menu_sources=menu_sources(by_mode))
 
 
 if __name__ == "__main__":
