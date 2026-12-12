@@ -1,4 +1,4 @@
-# Hur förändrades Silent från v20058 till v20570?
+# Hur förändrades Silent efter v20058?
 
 ## Resultatet i huvudträningen
 
@@ -13,6 +13,18 @@ Vid v20570 fanns det stöd för en nedgång i hur ofta Silent vann nya spel i tr
 Varje rad jämför två angränsande perioder. De senare perioderna slutar alla med uppdatering v20569. Storlekarna överlappar varandra och är valda efter att kurvan väckte uppmärksamhet. Intervallen beskriver variationen vid just dessa gränser. De tar ingen hänsyn till att gränserna valdes i efterhand eller till hur en oberoende träningskörning skulle utvecklas.
 
 [Granskningen](evidence/decision-win-trend-v20570.json) bygger på uppdateringarna v17111–20569. Den räknar 148 888 unika nya spel från våning ett och utesluter 21 212 stridsövningar och 8 857 seed-repriser. Spelet hör till den generation där det avslutades. Spelets första och sista beslut kan ha tagits med olika vikter. Varje generation omfattar 24 576 beslut och 48 optimeringssteg, med gamma 1 och inlärningstakt 0,00005.
+
+### Fortsatte nedgången efter v20570?
+
+[Nästa 256 uppdateringar](evidence/decision-win-trend-v20826.json) låg helt utanför den första mätningen. Vinstandelen sjönk ytterligare 0,72 procentenheter. Med 32 generationer per block var intervallet −1,10 till −0,32 procentenheter. Bland de 9 932 nya spel som avslutades före bytet från sex till åtta aktörer vid v20787 var 655 vinster, 6,60 %. Tappet fanns därmed redan före bytet.
+
+| Uppdateringar | Nya vinster / spel | Andel | Våningar per nytt spel | Beslut per nytt spel | Belöning per uppdatering |
+|---|---:|---:|---:|---:|---:|
+| v20058–20313 | 1 000 / 10 985 | 9,10 % | 35,13 | 530,6 | 83,61 |
+| v20314–20569 | 859 / 11 663 | 7,37 % | 34,02 | 501,0 | 80,06 |
+| v20570–20825 | 777 / 11 695 | 6,64 % | 33,36 | 496,1 | 77,30 |
+
+Belöningen i sista kolumnen gäller hela träningsbatchen inklusive replay. Varje uppdatering har kontrollerats mot summan av sina fyra belöningskomponenter och stegtaksavdragen. Även det måttet gick alltså ned. Stegtaken i nya spel var åtta, två och fyra. Den genomsnittliga stridsentropin var 0,608, 0,632 och 0,633.
 
 ### Stämmer dashboarden?
 
@@ -88,6 +100,7 @@ $p = 'experiments/silent_online/public_ppo'
 $lab = 'artifacts/schema13-pilots/run-trend-v205xx'
 $env:OPENBLAS_NUM_THREADS = '1'
 py -3.14 -B "$p/win_trend.py" "$lab/recheck-v20570.json" --stop 20570 --dashboard "$lab/screen.json"
+py -3.14 -B "$p/win_trend.py" "$lab/recheck-v20826.json" --start 19926 --stop 20826 --widths 256
 py -3.14 -B -m pytest "$p/test_win_trend.py" -q
 ```
 

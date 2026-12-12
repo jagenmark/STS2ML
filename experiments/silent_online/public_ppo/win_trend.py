@@ -14,6 +14,7 @@ from statistics import mean
 import numpy as np
 
 from decision_training import segment
+from pipeline_state import REWARD_WEIGHTS, STEP_LIMIT_PENALTY
 from policy_pilot import MAIN, digest, read, write
 
 
@@ -52,6 +53,12 @@ def logs(folder, start, stop):
             if (m["terminal"] != receipts[v, "terminal"] or m["step_limits"] != receipts[v, "step_limit"]
                     or m["unique"] <= 0 or m["unique"] != m["combat_decisions"] + m["macro_decisions"]):
                 raise ValueError(f"Incomplete accounting at v{v}")
+            # The post-v17111 run has no elite bonus. The logged sum includes
+            # ordinary games and both kinds of replay, including cap penalties.
+            expected = sum(c*w for c, w in zip(m["components"], REWARD_WEIGHTS, strict=True))
+            expected += STEP_LIMIT_PENALTY * m["step_limits"]
+            if not isclose(expected, m["reward"], rel_tol=0, abs_tol=1e-6):
+                raise ValueError(f"Reward components do not reconcile at v{v}")
         for e in es:
             if e.get("replayed"):
                 replay[e["replay_kind"]] += 1
@@ -138,7 +145,7 @@ def window(metrics, episodes):
     start, stop = metrics[0]["version"], metrics[-1]["version"] + 1
     cells = np.zeros((stop - start, len(STAGES)), dtype=np.int64)
     by_map = {}
-    caps = 0
+    caps = floors = steps = 0
     for e in episodes:
         if start <= e["version"] < stop:
             row = counts(e)
@@ -146,6 +153,8 @@ def window(metrics, episodes):
                 raise ValueError(f"Unordered milestones for {e['seed']}")
             cells[e["version"] - start] += row
             caps += e["status"] == "step_limit"
+            floors += e["floor"]
+            steps += e["steps"]
             stats = by_map.setdefault(e["act1_name"], [0, 0])
             stats[0] += 1
             stats[1] += e["win"]
@@ -160,6 +169,8 @@ def window(metrics, episodes):
     peak = max(metrics, key=lambda m: m["gradient_norm_max"])
     report = dict(start=start, end_exclusive=stop, decisions=sum(m["unique"] for m in metrics),
                   counts=totals.tolist(), caps=caps, maps_games_wins=by_map,
+                  fresh_mean_floor=floors / int(totals[0]), fresh_mean_steps=steps / int(totals[0]),
+                  all_sources_mean_update_reward=mean(m["reward"] for m in metrics),
                   win_rate=float(totals[-1] / totals[0]),
                   terminal_only_rate=float(totals[-1] / (totals[0] - caps)),
                   conversion=(totals[1:] / totals[:-1]).tolist(),
@@ -206,11 +217,13 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--start", type=int, default=17111)
     cli.add_argument("--stop", type=int, required=True, help="Exclusive update boundary")
+    cli.add_argument("--widths", type=int, nargs="+", default=(256, 512, 1024),
+                     help="Updates per window, multiples of 32 with at least two blocks")
     cli.add_argument("--dashboard", type=Path, help="Frozen API response at the same generation")
     args = cli.parse_args()
     if args.out.resolve().is_relative_to(MAIN.parent) or args.out.exists() or args.out.suffix != ".json":
         cli.error("Use a new private report path")
-    data = audit(MAIN, args.start, args.stop, args.dashboard)
+    data = audit(MAIN, args.start, args.stop, args.dashboard, widths=args.widths)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     write(args.out, data)
     print(data.get("dashboard"), data["settings"])

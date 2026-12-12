@@ -223,6 +223,9 @@
             514
           ]
         },
+        "fresh_mean_floor": 35.13190714610833,
+        "fresh_mean_steps": 530.5654073736914,
+        "all_sources_mean_update_reward": 83.61203125,
         "win_rate": 0.09103322712790168,
         "terminal_only_rate": 0.0910995718320124,
         "conversion": [
@@ -318,6 +321,9 @@
             441
           ]
         },
+        "fresh_mean_floor": 34.0177484352225,
+        "fresh_mean_steps": 500.9761639372374,
+        "all_sources_mean_update_reward": 80.061875,
         "win_rate": 0.07365171911172083,
         "terminal_only_rate": 0.0736643512563245,
         "conversion": [
@@ -434,6 +440,9 @@
             1041
           ]
         },
+        "fresh_mean_floor": 34.34579396174234,
+        "fresh_mean_steps": 537.9765844664669,
+        "all_sources_mean_update_reward": 80.013046875,
         "win_rate": 0.09375432127218253,
         "terminal_only_rate": 0.09382351584482679,
         "conversion": [
@@ -529,6 +538,9 @@
             955
           ]
         },
+        "fresh_mean_floor": 34.55815083009537,
+        "fresh_mean_steps": 515.3278876722006,
+        "all_sources_mean_update_reward": 81.83695312500001,
         "win_rate": 0.08208230307311903,
         "terminal_only_rate": 0.08211856171039844,
         "conversion": [
@@ -645,6 +657,9 @@
             2022
           ]
         },
+        "fresh_mean_floor": 34.8740524647402,
+        "fresh_mean_steps": 536.0543483254468,
+        "all_sources_mean_update_reward": 82.44779296875,
         "win_rate": 0.09473055542794138,
         "terminal_only_rate": 0.09487439035612405,
         "conversion": [
@@ -740,6 +755,9 @@
             1945
           ]
         },
+        "fresh_mean_floor": 34.45425433552083,
+        "fresh_mean_steps": 526.4088582188846,
+        "all_sources_mean_update_reward": 80.925,
         "win_rate": 0.08779288726518278,
         "terminal_only_rate": 0.08784439379921927,
         "conversion": [
