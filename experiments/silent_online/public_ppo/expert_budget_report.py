@@ -8,7 +8,8 @@ from pathlib import Path
 import numpy as np
 
 from expert_budget import SCHEDULES, VARIANTS, CONFIRM, HOLDOUT
-from expert_stream import canonical
+from expert_search import DEFAULT_PROPOSAL, WIDER_PROPOSAL
+from expert_stream import canonical, decode_target, read_slot
 from policy_pilot import MAIN, digest, read, write
 
 
@@ -135,6 +136,50 @@ def check_common(study, reference):
                 fight_outcomes=outcomes)
 
 
+def check_cadence(study, clock):
+    """Verify the proposal for every consumed pair. Confirmation worlds differ by design."""
+    ref = read(study / "manifest.json")
+    meta = read(clock / "manifest.json")
+    run = read(clock / "cadence.json")
+    arm = {DEFAULT_PROPOSAL: "standard", WIDER_PROPOSAL: "six"}.get(meta["proposal"])
+    if (not arm or not meta["frozen"] or meta["checkpoint"] != ref["sha"]
+            or meta["schedule"] != ref["budget"] or meta["inputs"] != ref["sources"]
+            or meta["runtime"]["manifest"] != ref["runtime"] or meta["runtime"]["actor"] != ref["actor"]
+            or not meta["questions"].items() <= ref["files"].items()
+            or canonical(ref["schedules"]) != canonical(VARIANTS)
+            or run["manifest"] != digest(clock / "manifest.json")
+            or any(run.get(k) != val for k, val in meta.items() if k != "questions")):
+        raise ValueError("Mismatched frozen study, clock or proposal protocol")
+    if not run["fixtures"] or run["fixtures"].keys() != {r for p in run["trace"] for r in p["rows"]}:
+        raise ValueError("Need every used pair from --save-fixtures")
+    roots = {}
+    for i in range(len(ref["files"])):
+        r = read(study / f"result-{i:04d}.json")
+        if r["file"] not in meta["questions"]:
+            continue
+        if r["digest"] in roots or not r["file"].endswith(r["digest"] + ".z"):
+            raise ValueError("Ambiguous study question")
+        roots[r["digest"]] = i, r
+    checks = []
+    for key, sha in run["fixtures"].items():
+        path = clock / f"fixture-{key}.z"
+        data = read_slot(path)
+        if (digest(path) != sha or data["teacher_sha"] != ref["sha"] or data["row_digest"] != key
+                or data["digest"] not in roots):
+            raise ValueError("Changed or unknown public pair")
+        _, _, (winner, baseline), _ = decode_target(data)
+        i, r = roots[data["digest"]]
+        plan = r["choices"][arm]
+        if (baseline != r["top"] or winner != plan["candidate"] or plan.get("screen") != data["evidence"]["screen"]
+                or data["probabilities"] != r["probabilities"]):
+            raise ValueError(f"Different first pass at index {i}")
+        checks.append(dict(index=i, baseline=baseline, winner=winner, screen=plan["screen"],
+                           confirmed_in_study=plan["action"] == winner))
+    return dict(cadence=digest(clock / "cadence.json"), proposal=meta["proposal"],
+                checked=len(checks), confirmed_in_study=sum(c["confirmed_in_study"] for c in checks),
+                pairs=sorted(checks, key=lambda x: x["index"]))
+
+
 def report(folder):
     cfg = read(folder / "manifest.json")
     schedules = VARIANTS if canonical(cfg["schedules"]) == canonical(VARIANTS) else SCHEDULES
@@ -206,12 +251,15 @@ if __name__ == "__main__":
     cli.add_argument("folder", type=Path)
     cli.add_argument("out", type=Path)
     cli.add_argument("--check-common", type=Path, help="Verify shared schedules against an earlier study")
+    cli.add_argument("--check-cadence", type=Path, nargs="+", help="Compare consumed pairs with a frozen study")
     args = cli.parse_args()
     if args.out.resolve().is_relative_to(MAIN.parent):
         cli.error("Use a private report path")
     data = report(args.folder)
     if args.check_common:
         data["parity"] = check_common(args.folder, args.check_common)
+    if args.check_cadence:
+        data["cadence"] = [check_cadence(args.folder, clock) for clock in args.check_cadence]
     write(args.out, data)
     print(json.dumps({k: v for k, v in data.items() if k in (
         "eligible", "games", "worlds", "rooms", "final_boss", "failures", "retries")}))

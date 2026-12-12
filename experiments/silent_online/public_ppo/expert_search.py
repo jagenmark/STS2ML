@@ -18,6 +18,12 @@ import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
 
 
+DEFAULT_PROPOSAL = "4x2"
+WIDER_PROPOSAL = "6x1"
+WIDER_SCHEDULE = ((6, 1),)
+PROPOSALS = (DEFAULT_PROPOSAL, WIDER_PROPOSAL)
+
+
 def budget():
     # Keep the second round on exactly the same horizon. Use the inference
     # path selected by the PIMC implementation for a single streaming worker.
@@ -40,16 +46,28 @@ def deltas(stage, indices, baseline):
     return values
 
 
-def challenger_from(first, baseline):
-    pilot = deltas(first, range(2), baseline)
+def proposal_budget(base, stage, proposal):
+    """Keep the original screen at Boss 2 and the same independent verification everywhere."""
+    first = replace(base, halving_schedule=base.halving_schedule[:1])
+    if proposal == DEFAULT_PROPOSAL:
+        return first
+    if proposal != WIDER_PROPOSAL:
+        raise ValueError("Unknown proposal budget")
+    return pimc.StageBudget(**asdict(first), nonfinal_schedule=WIDER_SCHEDULE).at_stage(stage)
+
+
+def challenger_from(first, baseline, worlds=2):
+    if worlds not in (1, 2):
+        raise ValueError("Proposal must not consume confirmation worlds 2 through 5")
+    pilot = deltas(first, range(worlds), baseline)
     challenger = max((i for i in first["candidates"] if i != baseline), key=lambda k: fmean(pilot[k]))
     return challenger, fmean(pilot[challenger])
 
 
-def confirm(rounds, baseline, threshold):
+def confirm(rounds, baseline, threshold, *, worlds=2):
     """Freeze the challenger before examining the four confirmation worlds."""
     first, second = rounds
-    challenger, screen = challenger_from(first, baseline)
+    challenger, screen = challenger_from(first, baseline, worlds)
     matched = deltas(second, range(2, 6), baseline)[challenger]
     return confirmation(challenger, baseline, screen, matched, threshold)
 
@@ -116,9 +134,11 @@ def paired_worlds(worker, root, winner, baseline, indices):
     return [s - b for s, b in zip(scores[::2], scores[1::2], strict=True)]
 
 
-def teach(worker, job, teacher, teacher_sha, *, verify=False, prune=False):
+def teach(worker, job, teacher, teacher_sha, *, verify=False, prune=False, proposal=DEFAULT_PROPOSAL):
     from ppo_actor import distribution
 
+    if proposal not in PROPOSALS or (not prune and proposal != DEFAULT_PROPOSAL):
+        raise ValueError("Alternative proposals require a pruned teacher")
     root = bind(worker, job)
     (logits, value, _), = worker.inference.run([root.row])
     probs = distribution(logits)
@@ -131,22 +151,23 @@ def teach(worker, job, teacher, teacher_sha, *, verify=False, prune=False):
         return dict(stats, reason="ineligible"), None
     settings = worker.budget
     if prune:
-        settings = replace(settings, halving_schedule=settings.halving_schedule[:1])
+        settings = proposal_budget(settings, root.stage, proposal)
+    worlds = settings.halving_schedule[0][1]
     _, _, rounds, _ = pimc.search(root, probs, value, settings, worker.search_lanes(),
                                    worker.inference, worker.executor, worker.profile, baseline=baseline)
     if prune:
         # A teacher that freezes a single challenger can only use that pair.
         # Leave ordinary PIMC and its full set of finalists untouched.
         first, = rounds
-        winner, screen = challenger_from(first, baseline)
+        winner, screen = challenger_from(first, baseline, worlds)
         if screen < settings.min_switch_gain:
             return dict(stats, reason="screen", winner=winner, baseline=baseline, screen=screen,
-                        trees=2 * len(first["candidates"])), None
+                        trees=worlds * len(first["candidates"])), None
         indices = list(range(2, 6))
         scores = paired_worlds(worker, root, winner, baseline, indices)
         rounds.append(dict(candidates=[winner, baseline], world_indices=indices, extra_turns=0,
                            paired_deltas={winner: scores}))
-    pair = confirm(rounds, baseline, worker.budget.min_switch_gain)
+    pair = confirm(rounds, baseline, worker.budget.min_switch_gain, worlds=worlds)
     stats.update(pair)
     stats["trees"] = sum(len(r["candidates"]) * len(r["world_indices"]) for r in rounds)
     if pair["reason"] != "confirmed":
@@ -186,6 +207,10 @@ def rehearsal(args):
     sha = digest(path)
     manifest.update(teacher=teacher, sha=sha, verify=args.verify, restore_only=args.restore_only, prune=args.prune,
                     inputs={f.name: digest(f) for f in files})
+    if args.proposal != DEFAULT_PROPOSAL:
+        if not args.prune or args.restore_only:
+            raise ValueError("Use --prune with the alternative proposal")
+        manifest.update(proposal=args.proposal)
     folder.mkdir(exist_ok=True, parents=True)
     cfg = folder / "manifest.json"
     if cfg.exists():
@@ -220,7 +245,8 @@ def rehearsal(args):
                     stats = dict(digest=job["digest"], reason="restored")
                     target = None
                 else:
-                    stats, target = teach(worker, job, teacher, sha, verify=args.verify, prune=args.prune)
+                    stats, target = teach(worker, job, teacher, sha, verify=args.verify, prune=args.prune,
+                                          proposal=args.proposal)
             except (native.NativeError, TimeoutError, json.JSONDecodeError) as error:
                 stats = dict(digest=job["digest"], reason="clone_error", error=str(error)[:350])
                 target = None
@@ -245,6 +271,7 @@ if __name__ == "__main__":
     cli.add_argument("--runtime", type=Path, default=pimc.RUNTIME)
     cli.add_argument("--limit", type=int)
     cli.add_argument("--prune", action="store_true", help="Confirm just the selected pair after a positive screen")
+    cli.add_argument("--proposal", choices=PROPOSALS, default=DEFAULT_PROPOSAL)
     group = cli.add_mutually_exclusive_group()
     group.add_argument("--verify", action="store_true")
     group.add_argument("--restore-only", action="store_true")

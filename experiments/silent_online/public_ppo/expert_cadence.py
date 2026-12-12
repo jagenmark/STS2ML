@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from expert_learning import Inbox
+from expert_search import DEFAULT_PROPOSAL, PROPOSALS
 from expert_service import Session, protocol
 from expert_stream import Offer, decode_target, publish, read_slot, row_digest
 from pimc_eval import lower_priority
@@ -144,9 +145,10 @@ def run(args):
         raise ValueError("Insufficient independent questions or logged generations")
     timeline(rows, folder)
     cfg = protocol(folder, "shadow", schema=13, gamma=1., save_backed=True, act_list="seeded",
-                   options={}, runtime=args.runtime.resolve())
+                   options={}, runtime=args.runtime.resolve(), proposal=args.proposal)
     manifest = dict(checkpoint=digest(args.checkpoint), metrics=hashlib.sha256(b"".join(lines)).hexdigest(), frozen=True,
-                    runtime=cfg["pins"], schedule=cfg["budget"], inputs=digest(args.inputs / "sources.json"),
+                    runtime=cfg["pins"], schedule=cfg["budget"], proposal=args.proposal,
+                    inputs=digest(args.inputs / "sources.json"),
                     source_versions=dict(Counter(f.name.split("-")[1] for f in files)),
                     questions={f.name: digest(f) for f in files}, start=rows[0]["version"], stop=rows[-1]["version"]+1)
     folder.mkdir(parents=True)
@@ -167,4 +169,5 @@ if __name__ == "__main__":
     cli.add_argument("--generations", type=int, default=43)
     cli.add_argument("--save-fixtures", action="store_true", help="Save public pairs for a matched CPU update")
     cli.add_argument("--runtime", type=Path, default=v.RUNTIME)
+    cli.add_argument("--proposal", choices=PROPOSALS, default=DEFAULT_PROPOSAL)
     run(cli.parse_args())

@@ -370,6 +370,43 @@ def test_archived_cadence_pairs_never_reenter_feedback(tmp_path):
         save_fixtures(tmp_path, slots, [dict(rows=["x"])], SHA)
 
 
+def test_cadence_checks_frozen_first_pass_even_if_later_confirmation_differs(tmp_path):
+    from expert_budget import VARIANTS
+    from expert_budget_report import check_cadence
+    ready = label()
+    key = ready["row_digest"]
+    name = f"root-10-entry-{ready['digest']}.z"
+    study = tmp_path / "study"
+    study.mkdir()
+    ref = dict(sha=SHA, budget={}, sources="inputs", runtime="host", actor="cpu",
+               files={name: "file"}, schedules=VARIANTS)
+    write(study / "manifest.json", ref)
+    arm = dict(candidate=1, action=0, screen=ready["evidence"]["screen"])
+    row = dict(file=name, digest=ready["digest"], probabilities=ready["probabilities"], top=0,
+               choices=dict(six=arm, standard=dict(arm, candidate=2)))
+    output = study / "result-0000.json"
+    write(output, row)
+    meta = dict(proposal="6x1", checkpoint=SHA, frozen=True, runtime=dict(manifest="host", actor="cpu"),
+                inputs="inputs", schedule={}, questions={name: "file"})
+    write(tmp_path / "manifest.json", meta)
+    file = tmp_path / f"fixture-{key}.z"
+    publish(file, ready)
+    run = dict(meta, manifest=digest(tmp_path / "manifest.json"), fixtures={key: digest(file)}, trace=[dict(rows=[key])])
+    write(tmp_path / "cadence.json", run)
+    check = check_cadence(study, tmp_path)
+    assert check["checked"] == 1 and check["confirmed_in_study"] == 0
+    arm["screen"] += .001
+    write(output, row)
+    with pytest.raises(ValueError, match="first pass"):
+        check_cadence(study, tmp_path)
+    write(tmp_path / "cadence.json", dict(run, fixtures={}))
+    with pytest.raises(ValueError, match="every used pair"):
+        check_cadence(study, tmp_path)
+    write(study / "manifest.json", dict(ref, actor="another"))
+    with pytest.raises(ValueError, match="Mismatched"):
+        check_cadence(study, tmp_path)
+
+
 def test_separate_proposal_and_confirmation():
     # A runner-up passing confirmation must not replace the frozen challenger.
     def score(jobs, extra_turns):
@@ -420,6 +457,44 @@ def test_pruned_search_only_confirms_the_frozen_positive_pair(monkeypatch, lead,
         assert calls == [(1, 0, [2, 3, 4, 5]), (1, 0, [6, 7, 8, 9])]
         assert decode_target(target)[2] == (1, 0) and "unseen" not in target["evidence"]
     assert worker.budget.halving_schedule == ((4, 2), (2, 4))
+
+
+@pytest.mark.parametrize("stage,n,worlds,expected", [
+    ("other", 6, 1, 5), ("act3_boss1", 6, 1, 5), ("act3_boss2", 4, 2, 1)
+])
+def test_six_way_proposal_keeps_boss_two_and_disjoint_confirmation(monkeypatch, stage, n, worlds, expected):
+    import expert_search as search
+    probs = np.array([.50, .20, .10, .08, .06, .04, .02])
+    monkeypatch.setitem(sys.modules, "ppo_actor", SimpleNamespace(distribution=lambda x: probs))
+    row = (b"\x01", [bytes([a+1]) for a in range(7)], np.zeros(7))
+    root = SimpleNamespace(row=row, digest="frozen", stage=stage,
+                           observation={"context": {"act": 3, "room_type": "Boss"}})
+    worker = SimpleNamespace(inference=SimpleNamespace(run=lambda rows: [(probs, .5, None)]),
+                             budget=budget(), lanes=[SimpleNamespace(game=None)], search_lanes=lambda: [],
+                             executor=None, profile=pimc.Profile())
+    calls = []
+
+    def drive(lanes, jobs, *args, **kwargs):
+        calls.append(jobs)
+        return [{0: 0., 1: .08, 5: .1}.get(a, -.2) for a, _ in jobs]
+
+    monkeypatch.setattr(search, "bind", lambda *args: root)
+    monkeypatch.setattr(pimc, "eligible", lambda *args: True)
+    monkeypatch.setattr(pimc, "beam_search", lambda *args: list(range(7)))
+    monkeypatch.setattr(pimc, "drive", drive)
+    job = dict(generation=10, row_digest=row_digest(row), digest="b" * 64)
+    result, target = search.teach(worker, job, 10, SHA, prune=True, verify=True, proposal="6x1")
+    seeds = [pimc.world_seed(worker.budget.experiment_salt, root.digest, i) for i in range(10)]
+    assert calls == [[(a, s) for s in seeds[:worlds] for a in range(n)],
+                     [(a, s) for s in seeds[2:6] for a in (expected, 0)],
+                     [(a, s) for s in seeds[6:] for a in (expected, 0)]]
+    assert result["trees"] == n * worlds + 8
+    assert decode_target(target)[2] == (expected, 0)
+    assert worker.budget == budget()
+    with pytest.raises(ValueError, match="pruned"):
+        search.teach(worker, job, 10, SHA, proposal="6x1")
+    with pytest.raises(ValueError, match="consume"):
+        search.challenger_from({}, 0, 3)
 
 
 def test_public_pair_roundtrip():
@@ -581,9 +656,18 @@ def test_combat_teacher_can_attach_to_an_existing_smith_pilot(tmp_path, monkeypa
     cfg = dict(mode="shadow", schema=13, gamma=1., save_backed=True, act_list="seeded", runtime=tmp_path)
     teacher = protocol(tmp_path, options={"commit_smith": True}, **cfg)
     assert protocol(tmp_path, options={}, **cfg) == teacher
+    assert "proposal" not in teacher
+    monkeypatch.setenv("PUBLIC_PIMC_TEACHER_PROPOSAL", "6x1")
+    assert protocol(tmp_path, options={}, **cfg) == dict(teacher, proposal="6x1")
+    assert protocol(tmp_path, options={}, proposal="4x2", **cfg) == teacher
+    with pytest.raises(ValueError, match="proposal"):
+        protocol(tmp_path, options={}, proposal="unknown", **cfg)
     original = dict(schema=13, commit_smith=True)
     monkeypatch.setenv("PUBLIC_PIMC_FEEDBACK_FROM", "32")
     assert enable_at_boundary(original, dict(original, pimc_feedback=teacher), 32)
+    with pytest.raises(ValueError):
+        enable_at_boundary(dict(original, pimc_feedback=teacher),
+                           dict(original, pimc_feedback=dict(teacher, proposal="6x1")), 32)
     with pytest.raises(ValueError):
         enable_at_boundary(original, dict(schema=13, pimc_feedback=teacher), 32)
 
@@ -610,6 +694,8 @@ def test_busy_marker_retries_only_transient_windows_locks(tmp_path, monkeypatch)
     from expert_service import replace_marker
     replace = Path.replace
     calls = []
+    delays = []
+    monkeypatch.setattr("expert_service.time.sleep", delays.append)
 
     def locked(path, dest):
         calls.append(dest)
@@ -624,6 +710,14 @@ def test_busy_marker_retries_only_transient_windows_locks(tmp_path, monkeypatch)
     with pytest.raises(PermissionError):
         replace_marker(marker, {"generation": 2})
     assert read(marker)["generation"] == 1 and len(calls) == 5
+    assert not delays
+    calls.clear()
+    status = tmp_path / "stats.json"
+    assert replace_marker(status, {"generation": 3}, background=True) == 1
+    assert read(status)["generation"] == 3 and delays == [.002]
+    with pytest.raises(PermissionError):
+        replace_marker(status, {"generation": 4}, background=True)
+    assert read(status)["generation"] == 3 and delays == [.002, .002, .004]
 
 
 def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch):

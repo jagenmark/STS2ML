@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 from decision_panel import ready
 from expert_outcomes import finish
-from expert_search import bind, budget, confirmation, setup
+from expert_search import WIDER_SCHEDULE, bind, budget, confirmation, setup
 from expert_stream import canonical, checkpoint_body, read_slot
 from pimc_budget_probe import Panel
 import pimc_v2 as v
@@ -24,7 +24,7 @@ from policy_pilot import MAIN, digest, read, write
 # selecting a challenger. Every proposal gets the same independent verification.
 SCHEDULES = {"standard": ((4, 2),), "short": ((4, 1),), "wide": ((8, 1),),
              "halving": ((8, 1), (4, 1), (2, 2))}
-VARIANTS = {"standard": ((4, 2),), "short": ((4, 1),), "six": ((6, 1),), "wide": ((8, 1),),
+VARIANTS = {"standard": ((4, 2),), "short": ((4, 1),), "six": WIDER_SCHEDULE, "wide": ((8, 1),),
             "variants4": ((4, 1),), "variants6": ((6, 1),), "variants8": ((8, 1),)}
 CONFIRM = (4, 5, 6, 7)
 HOLDOUT = "S13-feedback-budget-outcome-1"

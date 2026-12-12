@@ -13,26 +13,29 @@ import time
 import zlib
 
 from expert_learning import DRIFT_LIMIT, LOG_ODDS_STEP, MARGIN_SCALE, MAX_PER_UPDATE, REFRESH, USES
-from expert_search import budget, setup, teach
+from expert_search import DEFAULT_PROPOSAL, PROPOSALS, budget, setup, teach
 from expert_stream import FORMAT, MAX_LABEL_AGE, MAX_LABELS, MAX_QUEUE_AGE, publish, read_slot
 import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
 
 
-def replace_marker(path, data):
+def replace_marker(path, data, *, background=False):
     """Absorb transient Windows read locks without sleeping on the PPO path."""
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
     for attempt in range(3):
         try:
             tmp.replace(path)
-            return
+            return attempt
         except PermissionError:
             if attempt == 2:
                 raise
+            if background:
+                # Only the private CPU worker may yield to a concurrent reader.
+                time.sleep(.002 * (attempt + 1))
 
 
-def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, runtime=None):
+def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, runtime=None, proposal=None):
     if mode not in ("train", "shadow") or folder.resolve().is_relative_to(MAIN.parent):
         raise ValueError("Choose shadow or train in a private PPO run")
     # commit_smith affects only card_select after choosing SMITH at a rest site.
@@ -41,6 +44,10 @@ def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, run
     if (schema != 13 or gamma != 1. or not save_backed or act_list != "seeded"
             or (options and options != {"commit_smith": True})):
         raise ValueError("Use seeded Schema 13, gamma 1, save-backed encounters and standard inputs")
+    if proposal is None:
+        proposal = os.getenv("PUBLIC_PIMC_TEACHER_PROPOSAL", DEFAULT_PROPOSAL)
+    if proposal not in PROPOSALS:
+        raise ValueError("Unknown teacher proposal")
     runtime = runtime or Path(os.getenv("PUBLIC_PIMC_RUNTIME", pimc.RUNTIME))
     config = runtime / "runtime.json"
     if read(config).get("pimc_map_odds") != 1:
@@ -52,7 +59,8 @@ def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, run
                 budget=json.loads(json.dumps(asdict(budget()))), max_age=MAX_LABEL_AGE,
                 max_pending=MAX_QUEUE_AGE, slots=MAX_LABELS, refresh=REFRESH, uses=USES,
                 batch_limit=MAX_PER_UPDATE, max_tv=DRIFT_LIMIT, step=LOG_ODDS_STEP, scale=MARGIN_SCALE,
-                prune=True, isolated_pair_forward=1)
+                prune=True, isolated_pair_forward=1,
+                **({"proposal": proposal} if proposal != DEFAULT_PROPOSAL else {}))
 
 
 def enable_at_boundary(previous, expected, resume):
@@ -187,8 +195,9 @@ def serve(folder, parent):
     settled = read(runtime / "runtime.json").get("settled_combat") == 1
     # protocol() resolves the host through settings, which pins the runtime on import.
     os.environ["PUBLIC_PATCH_RUNTIME"] = str(runtime)
+    proposal = cfg.get("proposal", DEFAULT_PROPOSAL)
     if cfg != protocol(folder, cfg["mode"], schema=13, gamma=1., save_backed=True,
-                       act_list="seeded", options={}, runtime=runtime):
+                       act_list="seeded", options={}, runtime=runtime, proposal=proposal):
         raise ValueError("Teacher protocol changed")
     offers = Offers()
     counts = offers.counts
@@ -197,8 +206,10 @@ def serve(folder, parent):
 
     def report():
         try:
-            replace_marker(folder / "stats.json", dict(teacher=teacher, generation=g,
-                                                      memory_paused=paused, **counts))
+            retries = replace_marker(folder / "stats.json", dict(teacher=teacher, generation=g,
+                                                                memory_paused=paused, **counts), background=True)
+            if retries:
+                counts["stats_retries"] += retries
         except OSError:
             counts["stats_failures"] += 1
 
@@ -252,7 +263,7 @@ def serve(folder, parent):
             from rollout import native
             started = time.monotonic()
             try:
-                result, target = teach(worker, job, teacher, sha, prune=cfg["prune"])
+                result, target = teach(worker, job, teacher, sha, prune=cfg["prune"], proposal=proposal)
                 counts["trees"] += result.get("trees", 0)
                 if target is not None:
                     index = counts["confirmed"] % MAX_LABELS
