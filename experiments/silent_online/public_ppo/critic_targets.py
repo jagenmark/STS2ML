@@ -13,8 +13,10 @@ from policy_pilot import MAIN, digest, read, write
 from schema10_credit import split_advantages, standardize
 
 
-VERSIONS = (21119, 21160)  # odd and even predecessor at the two latest saved boundaries
+VERSIONS = (21119, 21160)  # two original development captures
 SEED = 21162
+HOLDOUT = 21292
+TRAIN_SEEDS = {**dict.fromkeys(VERSIONS, SEED), HOLDOUT: 21163}
 WIDTH = 1024
 LANES = 2
 BLOCKS = 12
@@ -224,7 +226,7 @@ def collect(args):
             or not ready(out, args.min_gib) or (MAIN.parent / "STOP").exists()):
         raise ValueError("Require an unused private directory and sufficient headroom")
     if (SCHEMA != 13 or ACTIVE != dict(commit_smith=True) or not library()
-            or TRAIN_SEED != SEED or HORIZON != WIDTH or TimedActor.lanes != LANES
+            or TRAIN_SEED != TRAIN_SEEDS[args.behavior] or HORIZON != WIDTH or TimedActor.lanes != LANES
             or os.environ.get("PUBLIC_ACT_LIST") != "seeded" or os.environ.get("PUBLIC_POISON_MASK")):
         raise ValueError("Wrong shadow rollout setup")
     runtime = verify_runtime(PATCH_RUNTIME)
@@ -237,7 +239,7 @@ def collect(args):
     import ppo_actor
     import ppo_timed
     import schema10_credit
-    cfg = dict(behavior=v, hashes=hashes, train_seed=SEED, lanes=LANES, width=WIDTH, blocks=BLOCKS,
+    cfg = dict(behavior=v, hashes=hashes, train_seed=TRAIN_SEED, lanes=LANES, width=WIDTH, blocks=BLOCKS,
                source={m.__name__: digest(Path(m.__file__)) for m in (ppo_actor, ppo_timed, schema10_credit)},
                gamma=1., gae_lambda=.95, act_list="seeded", replay=0, elite_bonus=0.,
                policy_options=ACTIVE, runtime=runtime["runtime_sha256"],
@@ -274,8 +276,8 @@ def report(folder):
     manifest, file = folder / "manifest.json", folder / "shadow.npz"
     cfg, capture = read(manifest), read(folder / "capture.json")
     if (digest(file) != capture["arrays"] or digest(manifest) != capture["manifest"]
-            or cfg["behavior"] not in VERSIONS or cfg["lanes"] != LANES or cfg["width"] != WIDTH
-            or cfg["blocks"] != BLOCKS or cfg["train_seed"] != SEED
+            or cfg["behavior"] not in TRAIN_SEEDS or cfg["lanes"] != LANES or cfg["width"] != WIDTH
+            or cfg["blocks"] != BLOCKS or cfg["train_seed"] != TRAIN_SEEDS[cfg["behavior"]]
             or cfg["policy_options"] != dict(commit_smith=True) or cfg["gamma"] != 1 or cfg["gae_lambda"] != .95
             or cfg["act_list"] != "seeded" or cfg["replay"] or cfg["elite_bonus"]
             or capture["max_value_error"] > 1e-5 or capture["max_logp_error"] > 1e-4):
@@ -291,7 +293,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     opt = cli.add_mutually_exclusive_group(required=True)
-    opt.add_argument("--behavior", type=int, choices=VERSIONS)
+    opt.add_argument("--behavior", type=int, choices=tuple(TRAIN_SEEDS))
     opt.add_argument("--report", type=Path)
     cli.add_argument("--checkpoints", type=Path)
     cli.add_argument("--min-gib", type=float, default=6.)

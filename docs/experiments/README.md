@@ -20,13 +20,13 @@ Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) ·
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — The mean raw estimate reversed direction 63 times in 65 publications. The combat target projection on the gap between behavior and learner estimates was 0.973 and 0.968 on two private batches. Updating only combat exits changed the sign of 33% and 27% of multi-action combat advantages. No accuracy or strength gain established.
+**Observed** — Raw means reversed direction 63 times in 65 publications. The combat target projection was 0.973 and 0.968. Updating only combat exits changed 33% and 27% of combat advantage signs. Local corrections on about 7% of states left 13% and 12% of the target RMS gap in development. No strength result.
 
-**Expected** — A small sample of scores may identify the level shift across the whole batch without mixing levels at combat transitions.
+**Expected** — A local correction may generalize better than a fit across the batch.
 
-**Next** — Test a cross-fitted value correction, including the reserved v21292–21293 pair and new seeds. Maintain behavior probabilities. Keep changes outside main.
+**Next** — Check both methods on the reserved v21292–21293 pair with new seeds and an equal-cost control. Maintain behavior probabilities. Keep changes outside main.
 
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json)
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json)
 
 ### PERF-01 · Sustained training throughput
 

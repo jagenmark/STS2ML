@@ -14,7 +14,7 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
-- **Value targets under overlap.** [REG-02](schema13-critic-stability.md) confirmed that target differences inherit much of the alternating value gap. Updating only the states after combat creates abrupt changes in advantages. Test a consistent correction across a whole batch using a small sample. Preserve the behavior probabilities and measure cost before a training fork.
+- **Value targets under overlap.** [REG-02](schema13-critic-stability.md) confirmed that target differences inherit much of the alternating value gap. Updating only the states after combat creates abrupt changes in advantages. Compare [local corrections with a common adjustment](schema13-critic-refresh.md). Preserve the behavior probabilities and measure cost before a training fork.
 
 - **Deck flexibility.** Force one plausible rejected Act 1 reward on a cloned run. Pair continuations with fresh randomness. Check whether the player can use the card before incentivizing variety. Frequency alone cannot establish archetype strength.
 - **Strategic value of potions.** Follow both branches past the fight to measure reachable paths and elite risk. HP saved is only an intermediate outcome.

@@ -124,7 +124,7 @@ Replacing just the estimates after combat creates an inconsistency between the o
 
 Using learner values reduced the pre-fit discrepancy from 0.244 to 0.058 and from 0.224 to 0.042. The change in error against actual outcomes went in opposite directions. All six intervals above include zero. Each realization includes the rewards that helped form the target, so comparison with that realization alone cannot establish which critic is best. No win-rate gain follows from this experiment.
 
-### Next check on an independent batch
+### [Next check on an independent batch](schema13-critic-refresh.md)
 
 Estimate the change of value level across the batch from a small subset of states. Compare an additive offset and an affine fit with a full refresh, separately for combat values, macro values and combat continuations. Use the other lane's samples to fit each correction. Preselect 96 combat and 32 macro positions per lane without looking at outcomes. This budgets 256 additional scores per batch per reference model. Report prediction and target errors relative to a full refresh, residual projection, sign changes and error against actual returns. Keep the primary reference as the current learner and the EMA comparison exploratory.
 

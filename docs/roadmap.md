@@ -6,7 +6,7 @@
 
 **First decision — is the player getting weaker?** Fresh training wins fell. Changing only card rewards recovered one net win on 192 matched seeds. Finish the frozen comparisons in [REG-01](schema13-win-trend.md) before attributing the decline to drafting, combat or the runtime. Record a separate conclusion for each checkpoint pair.
 
-**Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. Check whether a small sample can recover a full refresh on new trajectories. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention.
+**Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. Compare [two partial refresh methods](schema13-critic-refresh.md) on new trajectories. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention.
 
 **In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
 
