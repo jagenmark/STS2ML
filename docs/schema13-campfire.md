@@ -66,6 +66,34 @@ Ett första startförsök med fast16 stannade före första uppdateringen. Power
 
 I [nästa period med 196 uppdateringar](schema13-combat-stall.md) såg vi sex nya spel och en seed-replay som nådde taket. Samtliga avslut skedde i elitstrider i akt 3. Vi kunde också återskapa en äldre strid på tur 11 och jämföra att spela Neutralize+ med att avsluta turen.
 
+### Fick den ordinarie EMA-utvärderingen rätt menyer?
+
+[Kontrollen av menyerna](../experiments/silent_online/public_ppo/check_smith_ema.py) jämför spelmotorns logg i `choices.json` med policyns faktiska alternativ och val i varje sparad rutt. Den kontrollerar att alla 192 frön finns en gång, att varje rutt stämmer med slutposten och att panelen kördes med rätt regel. Den jämför lägereldens aktiva tjänster i ordning. Vid uppgradering kontrolleras även varje kort-ID, valindex och vilket kort spelaren valde. På så sätt upptäcks ett oanvänt Avbryt och förväxling av två likadana kort. Uppgraderingar i händelser räknas separat från lägerelden.
+
+Det sista tillåtna beslutet i ett spel kan vara att öppna kortvalet. I det fallet finns korten i spelmotorns logg men inget nytt beslut i modellen. Kontrollen redovisar detta separat. I både v18583 och v19903 inträffade det en gång.
+
+[Motortesterna](../experiments/silent_online/public_ppo/test_direct_smith.py) använde den ordinarie EMA-loggningen av lagliga alternativ och val. Med Miniature Tent testade vi vila följt av uppgradering, uppgradering följt av vila samt uppgradering följt av att lämna. Vid varje uppgradering fanns två likadana Strike med ett kort som inte gick att uppgradera emellan. Båda Strike gick att välja. Den andra kopian uppgraderades i alla tre fallen.
+
+Varje rad gäller samma 192 startfrön. Vikterna och motorversionerna skiljer sig. Det går därför inte att tillskriva skillnaden i vinster eller speltid enbart menyregeln. [Jämförelsen med frysta vikter](#samma-192-spel-med-ema-v19903) ovan håller modellen konstant.
+
+| EMA | Lägereldar | Valde Uppgradera | Kort valda | Avbryt erbjöds | Avbröt | Valet vid stegtak |
+|---|---:|---:|---:|---:|---:|---:|
+| [v18583](evidence/decision-smith-menus-v18583.json) | 1 411 | 7 058 | 710 | 7 057 | 6 347 | 1 |
+| [v19903](evidence/decision-smith-menus-v19903.json) | 1 360 | 2 583 | 679 | 2 582 | 1 903 | 1 |
+| [v20630](evidence/decision-smith-menus-v20630.json) | 1 264 | 555 | 555 | 0 | 0 | 0 |
+
+I v20630 gav 1 264 lägereldar exakt 1 264 visningar av den första menyn. Modellen valde vila 706 gånger och Kindle tre gånger. Vid de övriga 555 besöken valdes uppgradering. Samtliga 8 483 kortalternativ stämde med motorn.
+
+För en ny granskning används en separat rapportfil. Lägg till `--original` för utvärderingar med den tidigare menyn. Om checkpointen har rensats kan dess innehåll inte längre verifieras och `--checkpoint` får utelämnas.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$run = 'artifacts/public-ppo-schema13-v114-main'
+$v = 20630
+$lab = 'artifacts/schema13-pilots/recheck-menus'
+py -3.14 -B "$p/check_smith_ema.py" "$lab/smith-ema-v$v.json" "$run/ema-eval/v$v" --checkpoint "$run/train/v$v.npz"
+```
+
 ## Huvudträningen
 
 [Granskningen av träningsloggarna](evidence/decision-training-v18482.json) räknar varje nytt spel från våning ett en gång. Replay, även seed replay, är utesluten. Ett spel hör till den generation där det avslutades. Stegtaket är 3 000 beslut. Andelen beslut utanför strid mäts över alla träningsrader, även replay.

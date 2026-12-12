@@ -1,0 +1,30 @@
+{
+  "version": "v18583",
+  "protocol": "12560a5b3cc18a39b02379244099cdbdb46b012672222dc4cedb9eac00a74d69",
+  "receipts": "c1257eab03d0126dd541989884f3991f79f6745b74b234cdf122f7832afef240",
+  "choices": "cf255ab1f4c91f9ead34e9e6aea29b5aee3215eabed5ed2a225562feb6f8174b",
+  "routes": "06344affeba3d9e49a6abffc68265c95f70650ddd7cce7416e3956b60895c333",
+  "checkpoint_checked": true,
+  "checkpoint_sha256": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+  "host_sha256": "f363762f980bc96e421ef2285076bb57ca583ea1792894774b355a0d2592ddd3",
+  "actor_dll_sha256": "76a44636ecf29a9e00adc2152fcf2e908da4b6e8b452fb15c4620682bb7f6b09",
+  "policy_options": {},
+  "games": 192,
+  "wins": 26,
+  "steps": 114328,
+  "caps": 2,
+  "counts": {
+    "visits": 1411,
+    "leave_offered": 0,
+    "rest_menus": 7757,
+    "chose_HEAL": 698,
+    "healed_and_upgraded": 0,
+    "chose_SMITH": 7058,
+    "upgraded": 710,
+    "checked_card_options": 83103,
+    "cancel_offered": 7057,
+    "cancelled": 6347,
+    "capped_before_selection": 1,
+    "chose_DIG": 1
+  }
+}
