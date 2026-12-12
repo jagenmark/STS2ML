@@ -25,11 +25,11 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 - **How are practice, search advice, mechanics coverage and regression warnings being tested?** See RL-01, EI-02, ARCH-10 and RL-04 in the [register](experiments/README.md).
 
-- **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for ARCH-09, RL-05, REG-03 and PERF-04.
+- **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for ARCH-09, RL-05 and PERF-04.
 
 - **Which optimizations still need a sustained trial?** [PERF-04 launcher and dry runs](perf04.md) and [the activation decision](performance-v21618.md#perf-04-follow-up-before-activation).
 - **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md), [actor validation on all 12 blocks](schema13-aux-coverage.md#actor-validation-at-v21292).
-- **How can we test longer strategic credit?** [REG-03 offline comparison of critic refresh, macro GAE and observed returns](credit_trial.md).
+- **How can we test longer strategic credit?** [REG-03 frozen protocol for four archived panels](credit_trial.md).
 - **Would upgrading have helped at this campfire?** [RL-05 paired continuations, restore checks and preference export](counterfactual.md).
 
 - **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md) and [raw and EMA results through v21618](schema13-strategy-history.md).

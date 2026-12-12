@@ -6,7 +6,7 @@
 
 **Additional offline work.** RL-01 prepares practice lanes, EI-02 prepares the advice bridge, [ARCH-10](mechanic_audit.md) keeps the intent prototype offline pending independent evidence of actionable differences and [RL-04](regression_watch.md) found a historical win warning at v20442 that confirmed at v20698. Keep that rule offline until independently calibrated. Only small CPU checks and saved evidence are in scope. Require repeatable fixture results before any live trial. Leave uncertain findings open. No automatic intervention or change to the blind evaluation is authorized.
 
-**Isolated implementation work.** ARCH-09, RL-05, REG-03 and PERF-04 cover prototypes and test tooling. Use small CPU fixtures and dry runs only. Reject a prototype that fails its control or integrity checks. Leave inconclusive candidates isolated. The [register](experiments/README.md) tracks each next decision. Training, game simulations and sustained benchmarks require separate scheduling.
+**Isolated implementation work.** ARCH-09, RL-05 and PERF-04 cover prototypes and test tooling. Use small CPU fixtures and dry runs only. Reject a prototype that fails its control or integrity checks. Leave inconclusive candidates isolated. The [register](experiments/README.md) tracks each next decision. Training, game simulations and sustained benchmarks require separate scheduling.
 
 **Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
 
@@ -24,7 +24,7 @@
 
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
-**Test longer macro credit offline.** The [REG-03 fixture](credit_trial.md) reproduced the control. Compare the frozen macro trace on archived fresh games in a separate CPU window. Keep delayed outcomes separate from original policy decisions and require independent evidence before adoption.
+**Test longer macro credit offline.** The [REG-03 fixture](credit_trial.md) reproduced the control. The archived comparison uses one CPU thread and a fixed macro lambda of 0.99. Keep delayed outcomes separate from original policy decisions and require independent evidence before adoption.
 
 **Verify campfire replay before estimating preferences.** [RL-05](counterfactual.md) passed synthetic checks. Schedule the two-seed engine check separately. Confirm the selected upgrade and unchanged source replay before a held-out comparison. Keep all branches outside PPO.
 

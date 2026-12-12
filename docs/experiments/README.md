@@ -28,6 +28,18 @@ The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoi
 
 Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py)
 
+### REG-03 · Separate critic refresh from strategic credit assignment
+
+Value targets oscillate and strategic actions can precede their outcomes by many decisions.
+
+**Observed** — The 16-row fixture matched REG-02 exactly and preserved PPO inputs in all four arms. Four of nine macro rows had direct outcomes, three had delayed outcomes and two stayed unknown. All 24 CPU tests passed.
+
+**Expected** — Longer macro traces may improve agreement with completed returns at the cost of higher variance. Private panels and strength remain untested.
+
+**Next** — Score the fixed 0.99 macro trace once per archive on one CPU thread. Check seed overlap and cut integrity. Keep control unless v21292 and v21503 separately meet all three criteria.
+
+Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
+
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -137,18 +149,6 @@ Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
 **Next** — Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.
 
 Reviewed 2026-12-12 · [counterfactual](../../docs/counterfactual.md) · [counterfactual_run](../../experiments/silent_online/public_ppo/counterfactual_run.py) · [test_counterfactual](../../experiments/silent_online/public_ppo/test_counterfactual.py) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
-
-### REG-03 · Separate critic refresh from strategic credit assignment
-
-Value targets oscillate and strategic actions can precede their outcomes by many decisions.
-
-**Observed** — The 16-row fixture matched REG-02 exactly and preserved PPO inputs in all four arms. Four of nine macro rows had direct outcomes, three had delayed outcomes and two stayed unknown. All 24 CPU tests passed.
-
-**Expected** — Longer macro traces may improve agreement with completed returns at the cost of higher variance. Private panels and strength remain untested.
-
-**Next** — In a separate CPU window, compare the frozen trace on the reserved panels. Keep control unless both meet the return error, variance and Act 1 criteria. Assess blending on independent outcomes after a separate fit.
-
-Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
 
 ### PERF-02 · PIMC search throughput
 

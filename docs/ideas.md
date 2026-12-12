@@ -17,7 +17,7 @@ The estimates below are planning judgments. **Potential** describes the scope of
 
 **Mechanics and learning signals.** [ARCH-10](schema14_design.md) checks whether relevant distinctions reach the model. [RL-04](regression_watch.md) found an earlier historical warning. RL-01 and EI-02 prepare isolated tools for practice and advice. [Implementation status](experiments/README.md) is separate from evidence of improved play.
 
-The [register](experiments/README.md) now tracks prototype work on contextual deck attention (ARCH-09), paired campfire continuations (RL-05), strategic credit assignment (REG-03) and the benchmark launcher (PERF-04). The broader training proposals below remain open.
+The [register](experiments/README.md) now tracks prototype work on contextual deck attention (ARCH-09), paired campfire continuations (RL-05) and the benchmark launcher (PERF-04). [REG-03](credit_trial.md) has moved to an offline comparison on saved games. The broader training proposals below remain open.
 
 **PERF-04 · Sustained speed.** The [actor benchmark](../experiments/silent_online/public_ppo/bench_schema13_actors.py) clears inherited policy options. An external direct-reader switch alone could leave both variants on the same reader. The [private trial](perf04.md) sets it per variant and requires reader evidence on every lane. If full and warm gains disagree, inspect the measured checkpoint, restart and disk costs before isolating an option. No sustained benefit has been established.
 

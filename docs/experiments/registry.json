@@ -154,7 +154,13 @@
       "result": "Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.",
       "expectation": "Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.",
       "next": "Keep isolated. Check independent offers with paired continuations before a native port. Require full checkpoint migration, backend parity and cost checks before a strength trial.",
-      "evidence": ["docs/schema14_deck.md", "experiments/silent_online/public_ppo/schema14_deck.py", "experiments/silent_online/public_ppo/test_schema14_deck.py", "docs/schema14_design.md", "docs/schema13-strategy-history.md"]
+      "evidence": [
+        "docs/schema14_deck.md",
+        "experiments/silent_online/public_ppo/schema14_deck.py",
+        "experiments/silent_online/public_ppo/test_schema14_deck.py",
+        "docs/schema14_design.md",
+        "docs/schema13-strategy-history.md"
+      ]
     },
     {
       "id": "RL-05",
@@ -165,7 +171,13 @@
       "result": "Ten deterministic CPU tests passed for isolated capture, restore checks, legal upgrade binding, paired sampling, failure handling and seed-grouped export. No game host or checkpoint was run.",
       "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
       "next": "Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.",
-      "evidence": ["docs/counterfactual.md", "experiments/silent_online/public_ppo/counterfactual_run.py", "experiments/silent_online/public_ppo/test_counterfactual.py", "docs/schema13-boss-crossover.md", "docs/ideas.md"]
+      "evidence": [
+        "docs/counterfactual.md",
+        "experiments/silent_online/public_ppo/counterfactual_run.py",
+        "experiments/silent_online/public_ppo/test_counterfactual.py",
+        "docs/schema13-boss-crossover.md",
+        "docs/ideas.md"
+      ]
     },
     {
       "id": "REG-04",
@@ -187,12 +199,12 @@
     {
       "id": "REG-03",
       "title": "Separate critic refresh from strategic credit assignment",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Value targets oscillate and strategic actions can precede their outcomes by many decisions.",
       "result": "The 16-row fixture matched REG-02 exactly and preserved PPO inputs in all four arms. Four of nine macro rows had direct outcomes, three had delayed outcomes and two stayed unknown. All 24 CPU tests passed.",
       "expectation": "Longer macro traces may improve agreement with completed returns at the cost of higher variance. Private panels and strength remain untested.",
-      "next": "In a separate CPU window, compare the frozen trace on the reserved panels. Keep control unless both meet the return error, variance and Act 1 criteria. Assess blending on independent outcomes after a separate fit.",
+      "next": "Score the fixed 0.99 macro trace once per archive on one CPU thread. Check seed overlap and cut integrity. Keep control unless v21292 and v21503 separately meet all three criteria.",
       "evidence": [
         "docs/credit_trial.md",
         "experiments/silent_online/public_ppo/credit_trial.py",
@@ -343,7 +355,16 @@
       "result": "Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.",
       "expectation": "Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.",
       "next": "Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.",
-      "evidence": ["docs/mechanic_audit.md", "experiments/silent_online/public_ppo/mechanic_audit_report.json", "experiments/silent_online/public_ppo/mechanic_audit.py", "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py", "experiments/silent_online/public_ppo/mechanic_audit_intents.py", "experiments/silent_online/public_ppo/test_mechanic_audit.py", "docs/schema14_design.md", "docs/schema13-policy-audit.md"]
+      "evidence": [
+        "docs/mechanic_audit.md",
+        "experiments/silent_online/public_ppo/mechanic_audit_report.json",
+        "experiments/silent_online/public_ppo/mechanic_audit.py",
+        "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py",
+        "experiments/silent_online/public_ppo/mechanic_audit_intents.py",
+        "experiments/silent_online/public_ppo/test_mechanic_audit.py",
+        "docs/schema14_design.md",
+        "docs/schema13-policy-audit.md"
+      ]
     },
     {
       "id": "ARCH-01",
