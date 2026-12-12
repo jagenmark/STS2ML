@@ -39,10 +39,11 @@ CARDS_RUNTIME = ARTIFACTS / "pimc-restore-fast8-cards"
 SETUP_RUNTIME = ARTIFACTS / "pimc-restore-fast9-cards"
 SETTLED_MAP_RUNTIME = ARTIFACTS / "pimc-restore-fast10-cards"
 PATHS_RUNTIME = ARTIFACTS / "pimc-restore-fast11-cards"
+PILE_RUNTIME = ARTIFACTS / "pimc-restore-fast12-cards"
 
 
 def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=None, settled=None,
-                      fast=None, cards=None, setup=None, settled_map=None, paths=None):
+                      fast=None, cards=None, setup=None, settled_map=None, paths=None, pile=None):
     """Choose the newest explicitly tagged host. --runtime still pins a build."""
     required = []
     levels = []
@@ -58,6 +59,7 @@ def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=N
         (setup, ("first_turn_setup",)),
         (settled_map, ("settled_map_entry",)),
         (paths, ("segment_paths",)),
+        (pile, ("direct_pile_lookup",)),
     ):
         required.extend(additions)
         levels.append((path, tuple(required)))
@@ -72,7 +74,7 @@ def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=N
 
 RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME, WAKE_RUNTIME, MAP_RUNTIME,
                             SETTLED_RUNTIME, FAST_RUNTIME, CARDS_RUNTIME, SETUP_RUNTIME, SETTLED_MAP_RUNTIME,
-                            PATHS_RUNTIME)
+                            PATHS_RUNTIME, PILE_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")

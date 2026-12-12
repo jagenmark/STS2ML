@@ -99,6 +99,14 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     shared = dict(entered, segment_paths=1)
     (paths / "runtime.json").write_text(json.dumps(shared))
     assert preferred_runtime(*levels, setup, ready, paths) == paths
+    pile = tmp_path / "pile"
+    pile.mkdir()
+    direct = dict(shared, direct_pile_lookup=1)
+    (pile / "runtime.json").write_text(json.dumps(direct))
+    assert preferred_runtime(*levels, setup, ready, paths, pile) == pile
+    for missing in direct:
+        (pile / "runtime.json").write_text(json.dumps({k: v for k, v in direct.items() if k != missing}))
+        assert preferred_runtime(*levels, setup, ready, paths, pile) == paths
     for missing in shared:
         (paths / "runtime.json").write_text(json.dumps({k: v for k, v in shared.items() if k != missing}))
         assert preferred_runtime(*levels, setup, ready, paths) == ready
