@@ -72,25 +72,17 @@ The player rarely trains on late bosses in isolation.
 
 Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
 
-### ARCH-02 · Remove action-type priors
+### EMA-01 · Separate EMA smoothing from evaluation noise
 
-Fixed offsets favor card play over ending a turn.
+A small fixed panel can fluctuate even with stable weights.
 
-**Observed** — In the v17664 pilot, the learned card/end-turn gap shifted back by 2.14 of 2.40 logits on average across 308 eligible menus. The effect on wins remains unresolved.
+**Observed** — All three offline shadow variants passed a one-step arithmetic and loading check at v21247–21248. No strength result yet.
 
-**Next** — After the stability review, compare frozen policies at several offset scales. Include a second unchanged training arm to estimate ordinary divergence.
+**Expected** — Longer averaging may reduce policy drift but can lag real improvements.
 
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [action-priors](../../docs/action-priors.md)
+**Next** — Estimate sampling noise at fixed weights and budget a rolling capture for 2M, 8M and 32M decision half-lives.
 
-### ARCH-03 · Remove irrelevant menu positions
-
-Menu order can affect interchangeable choices.
-
-**Observed** — Removing the position penalty changed 13 of 50 first choices in historical selections with at least 64 options. Visible card indices had a separate effect.
-
-**Next** — Prioritize large menus. Test position and visible index independently while preserving physical actions.
-
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [action-priors](../../docs/action-priors.md)
+Reviewed 2026-12-12 · [evaluation](../../docs/evaluation.md) · [ema_horizons](../../experiments/silent_online/public_ppo/ema_horizons.py)
 
 ## Hypotheses
 
@@ -157,6 +149,26 @@ Different future routes can have identical encodings.
 **Next** — Allow enough training for the new inputs and measure naturally occurring ambiguity.
 
 Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
+
+### ARCH-02 · Remove action-type priors
+
+Fixed offsets favor card play over ending a turn.
+
+**Observed** — Without type offsets v21248 EMA changed 19/358 first choices on one archived trajectory. In 18 cases it now preferred ending the turn.
+
+**Next** — Test paired continuations on fresh fights before comparing gradual and immediate withdrawal with two controls.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [action-priors](../../docs/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
+
+### ARCH-03 · Remove irrelevant menu positions
+
+Menu order can affect interchangeable choices.
+
+**Observed** — On v20630 EMA routes removing the position penalty changed 7/12 large selections including all three transforms and 5/2,576 card reward choices.
+
+**Next** — Sample more independent large menus. Test visible indices separately from the penalty. Preserve engine indices.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [action-priors](../../docs/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
 
 ### ARCH-04 · Estimate damage from the whole hand
 

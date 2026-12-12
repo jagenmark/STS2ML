@@ -52,3 +52,21 @@ The [audit](schema13-policy-audit.md) found 13 changed first choices in 50 large
 The [AlphaDefect Silent model](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/python/sts2rl/model.py) scores candidates with learned features. The reviewed scoring path showed no equivalent fixed offsets. That does not predict the effect of removing ours.
 
 Compare EMA in units of decisions. Our [learner](../experiments/silent_online/public_ppo/ppo_learner.py#L828) updates after each optimizer step. The [Silent training loop](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/python/sts2rl/train.py) averages per publication. At 0.999 decay the half-life is about 693 averaging events. Test longer shadow averages separately from critic changes. For [combat practice](ideas.md), separate volume, selection and rewards. Validate win calibration before prioritizing uncertain bosses.
+
+## Frozen diagnostic at v21248
+
+The [CPU receipt](evidence/frozen-offsets-v21248.json) uses one older v16916 trajectory with 358 non-forced combat decisions, rescored by four newer checkpoints, raw and EMA. These are repeated states, not independent games. Holding the candidate list and position term fixed, reducing the type offsets in v21248 EMA gave the following results.
+
+| Type scale | Mean probability of ending the turn | Changed first choices | Newly prefer ending |
+| --- | ---: | ---: | ---: |
+| 100% | 16.89% | 0 | 0 |
+| 75% | 17.70% | 4 | 3 |
+| 50% | 18.73% | 10 | 9 |
+| 25% | 20.00% | 16 | 15 |
+| 0% | 21.53% | 19 | 18 |
+
+The [probe](../experiments/silent_online/public_ppo/frozen_offsets.py) subtracts the encoded offset from each logit before softmax. It validates the zero-scale case against direct native scoring on the first batch. Repeat using the native Schema 13 CPU environment from the [run guide](../AGENTS.md), binding Smith only, one OpenBLAS thread and the listed local checkpoint files. Run `py -3.14 -B experiments/silent_online/public_ppo/frozen_offsets.py`. The older trajectory is hash checked.
+
+Separately, remove only the position cost on the 192 recorded v20630 EMA routes. Use bounds for probability rounding before counting changed winners. The top action changed on 61 of 1,084 card selections, including 7 of 12 with at least 64 choices (3/6 Smith, 1/3 removal, 3/3 transform). It changed on 5 of 2,576 card reward screens. An action can lose first place without changing the sampled action. The bounds identify a change, not necessarily its exact replacement.
+
+Use matched continuations on independent recent fights and large card menus before deciding on training. Keep the two interventions separate. The goal is to remove unnecessary manual rules if strength is preserved. No acceptable loss margin has been agreed.

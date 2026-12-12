@@ -1,0 +1,451 @@
+{
+  "fixture": "4ce75d76506f3503e1122f0f4b22b5b11a97729f4b389375b7015af017a5a910",
+  "menus": 358,
+  "policies": {
+    "20630": {
+      "sha256": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b",
+      "raw": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.1634445018315929,
+          "use_potion": 0.02182505574970689
+        },
+        "0.75": {
+          "changed": 3,
+          "new_end_turn": 3,
+          "tv": 0.01059298244503009,
+          "end_turn": 0.17307865907398076,
+          "use_potion": 0.021537770371347544
+        },
+        "0.5": {
+          "changed": 7,
+          "new_end_turn": 6,
+          "tv": 0.021980865650943687,
+          "end_turn": 0.1833569864069341,
+          "use_potion": 0.021419902891812368
+        },
+        "0.25": {
+          "changed": 11,
+          "new_end_turn": 10,
+          "tv": 0.03438801977759639,
+          "end_turn": 0.19448920425533464,
+          "use_potion": 0.02150528427132777
+        },
+        "0": {
+          "changed": 18,
+          "new_end_turn": 14,
+          "tv": 0.048158935909640745,
+          "end_turn": 0.20680171202564213,
+          "use_potion": 0.021828211347628967
+        },
+        "position_only_removed": {
+          "changed": 2,
+          "new_end_turn": 1,
+          "tv": 0.005499188826789532,
+          "end_turn": 0.16440487304400953,
+          "use_potion": 0.021851383649302766
+        }
+      },
+      "ema": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.16805212400015265,
+          "use_potion": 0.016746401903539248
+        },
+        "0.75": {
+          "changed": 3,
+          "new_end_turn": 3,
+          "tv": 0.010209461145533566,
+          "end_turn": 0.17739840155138745,
+          "use_potion": 0.01666323930204877
+        },
+        "0.5": {
+          "changed": 5,
+          "new_end_turn": 5,
+          "tv": 0.02146863779686889,
+          "end_turn": 0.18766323183832856,
+          "use_potion": 0.016759520728273903
+        },
+        "0.25": {
+          "changed": 12,
+          "new_end_turn": 10,
+          "tv": 0.03404242898511594,
+          "end_turn": 0.19910690044516707,
+          "use_potion": 0.017039782246318698
+        },
+        "0": {
+          "changed": 16,
+          "new_end_turn": 14,
+          "tv": 0.04823425100277588,
+          "end_turn": 0.21202649669501902,
+          "use_potion": 0.017508091067149983
+        },
+        "position_only_removed": {
+          "changed": 9,
+          "new_end_turn": 0,
+          "tv": 0.00515917167309944,
+          "end_turn": 0.16895762607854126,
+          "use_potion": 0.016780736644077945
+        }
+      }
+    },
+    "21161": {
+      "sha256": "4e14f3a2320e8370dffa1fc74728ab632c30e34f84dddd694ee035f30d55e1a5",
+      "raw": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.16580206787318008,
+          "use_potion": 0.025036624931906636
+        },
+        "0.75": {
+          "changed": 5,
+          "new_end_turn": 5,
+          "tv": 0.012003246018752323,
+          "end_turn": 0.17630785492165849,
+          "use_potion": 0.025770515266511165
+        },
+        "0.5": {
+          "changed": 17,
+          "new_end_turn": 15,
+          "tv": 0.02641487003109688,
+          "end_turn": 0.18905143717281844,
+          "use_potion": 0.026728219826835806
+        },
+        "0.25": {
+          "changed": 22,
+          "new_end_turn": 20,
+          "tv": 0.0431398960180732,
+          "end_turn": 0.2039436078415031,
+          "use_potion": 0.027906940487167183
+        },
+        "0": {
+          "changed": 27,
+          "new_end_turn": 25,
+          "tv": 0.06191543907864454,
+          "end_turn": 0.22072692407434158,
+          "use_potion": 0.029301094733183375
+        },
+        "position_only_removed": {
+          "changed": 3,
+          "new_end_turn": 0,
+          "tv": 0.005092636676288051,
+          "end_turn": 0.16669118654991866,
+          "use_potion": 0.02517373966041428
+        }
+      },
+      "ema": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.1663290949137198,
+          "use_potion": 0.02340373223063486
+        },
+        "0.75": {
+          "changed": 4,
+          "new_end_turn": 4,
+          "tv": 0.011459708847603091,
+          "end_turn": 0.17635307932922972,
+          "use_potion": 0.024069086590520677
+        },
+        "0.5": {
+          "changed": 14,
+          "new_end_turn": 13,
+          "tv": 0.025356778833229506,
+          "end_turn": 0.18857435261042327,
+          "use_potion": 0.02503931302868321
+        },
+        "0.25": {
+          "changed": 22,
+          "new_end_turn": 20,
+          "tv": 0.04178682364827264,
+          "end_turn": 0.20308163626747902,
+          "use_potion": 0.026320888133713707
+        },
+        "0": {
+          "changed": 26,
+          "new_end_turn": 23,
+          "tv": 0.06062797315620901,
+          "end_turn": 0.21975443993810043,
+          "use_potion": 0.027908956712879605
+        },
+        "position_only_removed": {
+          "changed": 4,
+          "new_end_turn": 0,
+          "tv": 0.005364625105816381,
+          "end_turn": 0.16718264450880904,
+          "use_potion": 0.02353920766970167
+        }
+      }
+    },
+    "21247": {
+      "sha256": "8cc6b5cd3687192eb77b997c2d098ca5ab87725dc2752b5abc03c9393140f38f",
+      "raw": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.161748917797398,
+          "use_potion": 0.014964797184467795
+        },
+        "0.75": {
+          "changed": 1,
+          "new_end_turn": 1,
+          "tv": 0.009041730432079531,
+          "end_turn": 0.17038204533857426,
+          "use_potion": 0.01452780779664653
+        },
+        "0.5": {
+          "changed": 6,
+          "new_end_turn": 5,
+          "tv": 0.020013111567625756,
+          "end_turn": 0.18085953757542775,
+          "use_potion": 0.014197858624137642
+        },
+        "0.25": {
+          "changed": 13,
+          "new_end_turn": 12,
+          "tv": 0.03328264142957132,
+          "end_turn": 0.19353690746451044,
+          "use_potion": 0.01398359769206759
+        },
+        "0": {
+          "changed": 17,
+          "new_end_turn": 16,
+          "tv": 0.048994779978905216,
+          "end_turn": 0.2085407930406055,
+          "use_potion": 0.013899403906816338
+        },
+        "position_only_removed": {
+          "changed": 1,
+          "new_end_turn": 0,
+          "tv": 0.005173468982002943,
+          "end_turn": 0.16254038500336368,
+          "use_potion": 0.014918077094782734
+        }
+      },
+      "ema": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.16892621944516212,
+          "use_potion": 0.01224245429076317
+        },
+        "0.75": {
+          "changed": 4,
+          "new_end_turn": 3,
+          "tv": 0.00863117242322516,
+          "end_turn": 0.17708657775645797,
+          "use_potion": 0.0120159113867301
+        },
+        "0.5": {
+          "changed": 10,
+          "new_end_turn": 9,
+          "tv": 0.019471207352780844,
+          "end_turn": 0.1873837491907145,
+          "use_potion": 0.011882004506961596
+        },
+        "0.25": {
+          "changed": 16,
+          "new_end_turn": 15,
+          "tv": 0.03285801700025535,
+          "end_turn": 0.2001424403660888,
+          "use_potion": 0.011851977993730414
+        },
+        "0": {
+          "changed": 19,
+          "new_end_turn": 18,
+          "tv": 0.04886124456286184,
+          "end_turn": 0.21541279728447252,
+          "use_potion": 0.011945706338063938
+        },
+        "position_only_removed": {
+          "changed": 3,
+          "new_end_turn": 1,
+          "tv": 0.004923400705576886,
+          "end_turn": 0.16967014736881553,
+          "use_potion": 0.012212456565773968
+        }
+      }
+    },
+    "21248": {
+      "sha256": "8fc6103c7a46824c058a0f524a35e3db61f6e588b97726fb8d33f4ba43e54196",
+      "raw": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.17148882583683064,
+          "use_potion": 0.013542536911995376
+        },
+        "0.75": {
+          "changed": 6,
+          "new_end_turn": 6,
+          "tv": 0.008205574212605997,
+          "end_turn": 0.17910760360591474,
+          "use_potion": 0.013348544755977687
+        },
+        "0.5": {
+          "changed": 8,
+          "new_end_turn": 7,
+          "tv": 0.018173715749824335,
+          "end_turn": 0.18840720210383274,
+          "use_potion": 0.013272152135546188
+        },
+        "0.25": {
+          "changed": 14,
+          "new_end_turn": 13,
+          "tv": 0.03037015109079327,
+          "end_turn": 0.19983413784585746,
+          "use_potion": 0.013334208012367116
+        },
+        "0": {
+          "changed": 18,
+          "new_end_turn": 17,
+          "tv": 0.04521617598567367,
+          "end_turn": 0.21378837182487026,
+          "use_potion": 0.013558203357179416
+        },
+        "position_only_removed": {
+          "changed": 6,
+          "new_end_turn": 1,
+          "tv": 0.00456068737393479,
+          "end_turn": 0.1722456847790795,
+          "use_potion": 0.013529647223279621
+        }
+      },
+      "ema": {
+        "1": {
+          "changed": 0,
+          "new_end_turn": 0,
+          "tv": 0.0,
+          "end_turn": 0.16887943902665553,
+          "use_potion": 0.012251794780767693
+        },
+        "0.75": {
+          "changed": 4,
+          "new_end_turn": 3,
+          "tv": 0.008619645542322698,
+          "end_turn": 0.17702847352848766,
+          "use_potion": 0.012020136902738747
+        },
+        "0.5": {
+          "changed": 10,
+          "new_end_turn": 9,
+          "tv": 0.019441015053057085,
+          "end_turn": 0.1873059146049955,
+          "use_potion": 0.011882736481790866
+        },
+        "0.25": {
+          "changed": 16,
+          "new_end_turn": 15,
+          "tv": 0.03280523504595305,
+          "end_turn": 0.20003963110720374,
+          "use_potion": 0.011851120366581064
+        },
+        "0": {
+          "changed": 19,
+          "new_end_turn": 18,
+          "tv": 0.04878821953279264,
+          "end_turn": 0.21528601374983883,
+          "use_potion": 0.011945378050953213
+        },
+        "position_only_removed": {
+          "changed": 3,
+          "new_end_turn": 1,
+          "tv": 0.004920566970221788,
+          "end_turn": 0.16962444816562003,
+          "use_potion": 0.012221193530435525
+        }
+      }
+    }
+  },
+  "position_v20630": {
+    "by_phase": {
+      "event_choice": {
+        "decisions": 1391,
+        "max_size": 4
+      },
+      "card_select": {
+        "decisions": 1084,
+        "max_size": 1001,
+        "flips": 61,
+        "large": 12,
+        "large_flips": 7
+      },
+      "map_select": {
+        "decisions": 2293,
+        "max_size": 6,
+        "flips": 1
+      },
+      "card_reward": {
+        "decisions": 2576,
+        "max_size": 5,
+        "flips": 5
+      },
+      "shop": {
+        "decisions": 1412,
+        "max_size": 18,
+        "flips": 9
+      },
+      "rest_site": {
+        "decisions": 1264,
+        "max_size": 3,
+        "flips": 1
+      },
+      "bundle_select": {
+        "decisions": 2,
+        "max_size": 2
+      }
+    },
+    "largest_change": [
+      1001,
+      "TIME1129_EVAL_0000013",
+      1,
+      "smith",
+      65,
+      999
+    ],
+    "total_steps": 89869,
+    "smith_cancels": 0,
+    "repeated_cancels": 0,
+    "repeated_seeds": 0,
+    "worst_visit": null
+  },
+  "large_by_purpose": {
+    "smith": {
+      "menus": 6,
+      "changed": 3
+    },
+    "remove": {
+      "menus": 3,
+      "changed": 1
+    },
+    "transform": {
+      "menus": 3,
+      "changed": 3
+    }
+  },
+  "panel_runs": 192,
+  "ema_design": [
+    {
+      "half_life_decisions": 2000000,
+      "decay_per_generation": 0.991518777668401
+    },
+    {
+      "half_life_decisions": 8000000,
+      "decay_per_generation": 0.9978729173148027
+    },
+    {
+      "half_life_decisions": 32000000,
+      "decay_per_generation": 0.99946780463155
+    }
+  ]
+}

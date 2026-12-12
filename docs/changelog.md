@@ -26,3 +26,5 @@ On 12 December, the [research review](roadmap.md) reopened ARCH-02 and ARCH-03 f
 Use [the register](experiments/README.md) to follow up unfinished work. For a later change, record the checkpoint, rationale and link to a result or reproducible test.
 
 The [fixed-offset review](action-priors.md) found substantial adaptation in one short pilot. ARCH-02 and ARCH-03 move to planned diagnostics. No training change was made.
+
+The v21248 [offset diagnostic](action-priors.md) separates type and menu effects. [EMA-01](evaluation.md) adds offline shadow preparation. No live weights changed.

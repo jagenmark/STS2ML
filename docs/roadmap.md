@@ -16,6 +16,8 @@
 
 **Expert Iteration depends on advice quality and freshness.** Measure EI-01 in shadow mode alongside training before EI-02 uses advice in an isolated branch. A fast search in isolation does not establish that the learner can use it in time.
 
+**Next diagnostic window.** Pair recent combat continuations for ARCH-02, then inspect large selections for ARCH-03. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
+
 ## When to close a performance track
 
 These are project review criteria. They do not stop or restart any process.

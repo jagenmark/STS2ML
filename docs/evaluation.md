@@ -26,3 +26,17 @@ Count decision caps as losses under the current protocol. Report host faults sep
 ## Reading results
 
 A mechanics test verifies correctness. A pilot establishes feasibility. A sufficiently powered comparison can support adoption. Record unresolved results and the next discriminating test in the [register](experiments/README.md). Historical [Silent](silent-training-v17941.md) and [PIMC](pimc-heldout-v8727.md) studies used different setups.
+
+## EMA-01 · Separate evaluation noise from model drift
+
+Use fresh training games in fixed decision windows to track the learning trend, split by act, map and policy rule. The repeating 192-seed panel is especially useful for behavior. Record upgrade versus rest per eligible visit, purchases and removals per shop, cards taken per offer, elite routes per eligible fork and encounter failures per arrival. Break down outcomes by act, remaining HP and resources. Keep sampled and greedy results separate.
+
+Repeat sampled evaluation of the same frozen weights with different action RNG streams on identical game seeds to estimate sampling variation. Compare neighboring checkpoints using common game seeds and matched policy randomness. Report changed outcomes and paired intervals. Longer EMA can smooth policy drift but cannot remove finite-panel noise. Use a reserved panel to decide on deployment.
+
+### Offline weight preparation
+
+The [shadow builder](../experiments/silent_online/public_ppo/ema_horizons.py) reads a contiguous sequence of offline Schema 13 snapshots with the current 48 optimizer steps per 24,576 decisions. It initializes three shadows from the first EMA, then updates using each publication's raw weights with decay 2^(-24576/H) for half-lives H of 2, 8 and 32 million decisions. The controls are the last raw policy and its original minibatch EMA. Publication averaging differs from minibatch averaging even at equal half-life.
+
+Run `py -3.14 experiments/silent_online/public_ppo/ema_horizons.py SOURCE FIRST LAST OUTPUT` with inclusive integer versions, an isolated source and a fresh output directory. Evaluate only the EMA fields of the generated copies. Never resume training from them. Use the manifest to quantify residual influence from the initial weights. Do not treat sparse historical snapshots as consecutive updates.
+
+The v21247–21248 smoke test loaded all three variants through the EMA evaluation reader and verified every shadow tensor against the analytic one-step update. This checks arithmetic only. A long prospective comparison needs an uninterrupted source or a rolling accumulator before pruning. Measure that cost before adding live collection.
