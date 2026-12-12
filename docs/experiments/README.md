@@ -54,11 +54,11 @@ Reviewed 2026-12-12 · [learner-overlap-v21618](../../docs/learner-overlap-v2161
 
 Faster search gives more time for difficult decisions.
 
-**Observed** — Direct replies raised steps per CPU-second by 9.19% on fast16 with four threaded lanes. Early public group reuse added 3.72% in a separate loaded single-lane screen. The earlier concurrent run with four active processes saw 12.26% lower PPO throughput.
+**Observed** — At fixed budget the two caches raised steps per CPU-second by 9.03% on fast18b. With v21618 EMA on older teacher questions, fast18b and both caches gained 14.93% vs fast16. All search results and targets matched. The earlier concurrent four-process trial cost 12.26% of PPO throughput.
 
-**Next** — Compare bounded public data reuse and native token reuse under light load. Check complete search outcomes and the teacher workload separately. Keep the concurrent cost estimate distinct.
+**Next** — Keep both controls optional. Review remaining engine and feature costs against the independent stop rule. Recheck concurrent cost only when a specific training decision depends on it.
 
-Reviewed 2026-12-12 · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 

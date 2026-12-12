@@ -20,7 +20,7 @@
 
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
-**In parallel — finish performance work.** PERF-01 measures [collection and learning together](learner-overlap-v21618.md). PERF-02 measures search throughput, CPU cost and latency at a fixed budget. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
+**In parallel — finish performance work.** PERF-01 measures [collection and learning together](learner-overlap-v21618.md). PERF-02 measures [search throughput, CPU cost and latency](search-reuse-v21618.md) at a fixed budget. Review remaining engine and encoding time separately from the cost of search during training. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
 

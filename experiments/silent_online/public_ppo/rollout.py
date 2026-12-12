@@ -478,7 +478,8 @@ class Rollout:
         self._state = self._game.reset(seed)
         self.macro = MacroMemory(self._state)
 
-    def features(self, *, include_teacher=True, share_history=False, schema10_pair=False, native_menu=False):
+    def features(self, *, include_teacher=True, share_history=False, schema10_pair=False, native_menu=False,
+                 combat_cache=None):
         g = self._game
         if self._state is None or g.closed:
             raise ValueError("A live reset observation is required")
@@ -519,6 +520,14 @@ class Rollout:
             if numeric.SCHEMA >= 12 and self.phase == "map_select":
                 view["macro_context"]["_schema12_public_odds"] = self.macro.odds.inputs(inherited_view, schema=12)
         view["observed_history"] = (self.observed_history if numeric.SCHEMA >= 8 else self.observed_history.export())
+        if (combat_cache is not None and numeric.SCHEMA == 13 and self.phase == "combat_play"
+                and self._encode is numeric.encode and self.bound_prior is None
+                and not (include_teacher or share_history or native_menu or schema10_pair)):
+            row = combat_cache.encode(view, inherited_view, legal, self._encode)
+            if row is not None:
+                token = object()
+                self._pending = (token, legal)
+                return token, row
         from root_signals import root_signals
 
         view["root_signals"] = root_signals(inherited_view)

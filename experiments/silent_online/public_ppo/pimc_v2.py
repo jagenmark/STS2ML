@@ -507,6 +507,10 @@ class Lane:
         self.game, self.profile = game, profile
         self.cached_root = None
         self.cached_observation = None
+        self.bodies = None
+        if os.getenv("PUBLIC_PIMC_BODY_CACHE") == "1" and os.getenv("PUBLIC_MODEL_SCHEMA") == "13":
+            from pimc_bodies import combat_cache
+            self.bodies = combat_cache()
         self.test_probe_rng = test_probe_rng
         self.rules = set()
         self.beam_blocker = None
@@ -541,6 +545,8 @@ class Lane:
         self.collect_rules = beam
         command = dict(cmd="pimc_v2_restore", root_id=root.digest, world_seed=seed, beam=beam)
         if root is not self.cached_root:
+            if self.bodies is not None:
+                self.bodies.clear()
             source = (dict(save_json=root.save_json) if getattr(root, "save_json", None) is not None
                       else dict(path=str(root.path)))
             command["root"] = dict(source, observation=root.observation, prefix=root.prefix, act_list="seeded")
@@ -572,7 +578,10 @@ class Lane:
 
     def features(self):
         started = perf_counter()
-        result = self.game.features(include_teacher=False)
+        if self.bodies is None:
+            result = self.game.features(include_teacher=False)
+        else:
+            result = self.game.features(include_teacher=False, combat_cache=self.bodies)
         self.profile.add("features_ms", started)
         return result
 

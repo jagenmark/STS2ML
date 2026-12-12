@@ -7,11 +7,13 @@ param(
     [int]$Jobs = 8,
     [switch]$Prepack,
     [switch]$TokenPanels,
+    [switch]$ReuseBoards,
     [switch]$SharePanels,
     [switch]$CheckTailExp,
     [switch]$ReuseOpenBLAS
 )
 $ErrorActionPreference = 'Stop'
+if ($ReuseBoards -and !$TokenPanels) { throw 'ReuseBoards requires -TokenPanels' }
 if ($CheckTailExp -and !$TokenPanels) { throw 'CheckTailExp requires -TokenPanels' }
 if ($SharePanels -and !$TokenPanels) { throw 'SharePanels requires -TokenPanels' }
 if ($TokenPanels -and ($Schema -ne 13 -or !$Prepack -or $Target -ne 'SKYLAKEX' -or !$Output)) {
@@ -69,6 +71,7 @@ if ($Prepack -and ($Schema -lt 11 -or $Target -eq 'ZEN')) { throw 'Prepack requi
 $flags = @('-std=c17', '-O3', '-march=x86-64-v3', '-fno-math-errno', '-Wall', '-Wextra', '-Werror', '-s',
            '-I', (Join-Path $Toolchain 'include'), '-shared', '-static', "-Wl,--no-insert-timestamp,--image-base,$base")
 if ($Prepack) { $flags += '-DPREPACK_SGEMM' }
+if ($ReuseBoards) { $flags += '-DSCHEMA13_TOKEN_MEMO' }
 if ($TokenPanels) { $flags += '-DSCHEMA13_TOKEN_PANELS' }
 $libraries = @($openblas)
 if ($SharePanels) {

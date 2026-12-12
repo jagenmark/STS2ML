@@ -341,8 +341,9 @@ def test_native_library_tracks_overrides_and_relative_paths(monkeypatch, tmp_pat
 
 def test_token_panels_match_prepacked_actor(initial, rows):
     candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
-    if not (candidate.match("schema13_tokens*.dll")
-            or hasattr(n13._library("native", (candidate.resolve(),)), "schema13_panel_status")):
+    dll = n13._library("native", (candidate.resolve(),))
+    if not (candidate.match("schema13_tokens*.dll") or hasattr(dll, "schema13_panel_status")
+            or hasattr(dll, "schema13_memo_hits")):
         pytest.skip("Set PUBLIC_SCHEMA13_DLL to the Schema 13 token panel build")
     with np.load(initial) as checkpoint:
         weights = activated(m13.load_weights(checkpoint, ema=True))
@@ -377,6 +378,54 @@ def test_token_panels_match_prepacked_actor(initial, rows):
                 assert logits[i, :sizes[i]].tobytes() == ref[0].tobytes()
                 assert values[i].tobytes() == v[0].tobytes()
                 assert macro[i].tobytes() == m[0].tobytes()
+
+
+def test_single_board_reuse(initial, rows):
+    """Compare changed history, priors, input tokens and model generations."""
+    candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
+    dll = n13._library("native", (candidate.resolve(),))
+    if not hasattr(dll, "schema13_memo_hits"):
+        pytest.skip("Set PUBLIC_SCHEMA13_DLL to a -ReuseBoards build")
+    shapes = m13.actor_shapes(256, 4)
+    with np.load(initial) as checkpoint:
+        weights = activated(m13.load_weights(checkpoint, ema=True))
+    reference = n13.NativeForward(n13._library("native", (n13.DLL.resolve(),)), (256, 8, 4), shapes)
+    test = n13.NativeForward(dll, (256, 8, 4), shapes)
+
+    def counters():
+        return dll.schema13_memo_probes(test.handle), dll.schema13_memo_hits(test.handle)
+
+    def compare(batch, *, borrow=True):
+        expected, actual = (fw(batch, with_value=True, all_values=True, borrow=borrow) for fw in (reference, test))
+        for x, y in zip(expected, actual, strict=True):
+            np.testing.assert_array_equal(x.view(np.uint32), y.view(np.uint32))
+        return tuple(v.tobytes() for v in actual)
+
+    # Old commands are stored before the token payload. Removing one of
+    # these leaves every transformer input unchanged but affects the context.
+    choices = [r for r in rows if r[0][0] and HEADER.unpack_from(r[0])[1] <= 40 and HEADER.unpack_from(r[0])[2] >= 2]
+    assert choices
+    board, docs, prior, *_ = choices[0]
+    domain, groups, old = HEADER.unpack_from(board)
+    offset = HEADER.size + 2 * groups
+    trimmed = HEADER.pack(domain, groups, old - 1) + board[HEADER.size:offset] + board[offset + f12.RECORD.size:]
+    for model in (weights, dict(weights, qkv0=-weights["qkv0"]), weights):
+        for fw in (reference, test):
+            fw.bind(model, shapes)
+        assert counters() == (0, 0)
+        first = compare([choices[0]])
+        assert counters() == (1, 0)
+        compare([(trimmed, docs, prior)])
+        shifted = compare([(board, docs, prior + np.float32(0.5))])
+        assert first[0] != shifted[0]
+        assert counters() == (3, 2)
+        compare([choices[0]], borrow=False)
+        compare(choices[:2] if len(choices) >= 2 else choices * 2)
+        compare([synthetic()])
+        assert counters() == (3, 2)
+        for row in choices[:32]:
+            compare([row])
+            compare([row])
 
 
 def test_shared_panels_rebind_and_fallback(initial, rows):

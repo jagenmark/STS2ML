@@ -9,6 +9,10 @@
 #include "schema13_shared_panels.h"
 #endif
 
+#ifdef SCHEMA13_TOKEN_MEMO
+#include "schema13_token_memo.h"
+#endif
+
 #define API __declspec(dllexport)
 #ifndef MAX_BATCH
 #define MAX_BATCH 2
@@ -54,6 +58,9 @@ typedef struct {
     float *embedding_values;
     unsigned char cached[EMBEDDING_SLOTS];
     int cache_embeddings;
+#ifdef SCHEMA13_TOKEN_MEMO
+    TokenMemo memo;
+#endif
 #ifdef SCHEMA13
     int deck_roles[8];
     struct {
@@ -120,8 +127,16 @@ API Actor *schema10_create(int width, int heads, int layers, int fields, int rol
     return actor;
 }
 
+#ifdef SCHEMA13_TOKEN_MEMO
+API uint64_t schema13_memo_hits(const Actor *actor) { return actor->memo.hits; }
+API uint64_t schema13_memo_probes(const Actor *actor) { return actor->memo.probes; }
+#endif
+
 API void schema10_destroy(Actor *actor)
 {
+#ifdef SCHEMA13_TOKEN_MEMO
+    release_memo(&actor->memo);
+#endif
 #ifdef SCHEMA13
     _aligned_free(actor->extra.buffer);
 #endif
@@ -144,6 +159,9 @@ API void schema10_destroy(Actor *actor)
 API void schema10_reset_embeddings(Actor *actor)
 {
     memset(actor->cached, 0, sizeof(actor->cached));
+#ifdef SCHEMA13_TOKEN_MEMO
+    reset_memo(&actor->memo);
+#endif
 #ifdef SCHEMA13_TOKEN_PANELS
     memset(actor->first_present, 0, sizeof(actor->first_present));
 #endif
@@ -792,6 +810,15 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     }
 
     const float *const *layer = weights + FIRST_LAYER;
+#ifdef SCHEMA13_TOKEN_MEMO
+    TokenEntry *pending = NULL;
+    if (batch == 1 && boards->domain && actor->cache_embeddings && actor->packed &&
+        width == TOKEN_WIDTH && total_tokens > 0 && total_tokens <= TOKEN_LIMIT &&
+        recall_tokens(&actor->memo, tokens, total_tokens, norm, &pending)) {
+        layer += actor->layers * LAYER_WEIGHTS;
+        goto transformer_ready;
+    }
+#endif
     for (int i = 0; i < actor->layers; ++i, layer += LAYER_WEIGHTS) {
         layer_norm(tokens, total_tokens, width, layer[ATTENTION_SCALE], layer[ATTENTION_BIAS], norm);
 #ifdef SCHEMA13_TOKEN_PANELS
@@ -813,6 +840,10 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
         transformer_matmul(actor, i, DOWN, total_tokens, width, 2 * width, hidden, layer[DOWN], 1.0f, tokens);
     }
     layer_norm(tokens, total_tokens, width, weights[FINAL_SCALE], weights[FINAL_BIAS], norm);
+#ifdef SCHEMA13_TOKEN_MEMO
+    store_tokens(pending, total_tokens, norm);
+transformer_ready:
+#endif
     for (int b = 0; b < batch; ++b)
         board_pool(norm + (size_t)boards[b].first_token * width, boards[b].length, width,
                    weights[QUERY], board_sum + (size_t)b * width);

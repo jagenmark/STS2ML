@@ -58,6 +58,9 @@ def _library(mode, candidates):
             if hasattr(dll, "schema13_panel_status"):
                 dll.schema13_panel_status.argtypes = [C.c_void_p]
                 dll.schema13_panel_status.restype = C.c_int
+            if hasattr(dll, "schema13_memo_hits"):
+                for counter in (dll.schema13_memo_hits, dll.schema13_memo_probes):
+                    counter.argtypes, counter.restype = [C.c_void_p], C.c_uint64
             dll.schema13_value_bins.argtypes, dll.schema13_value_bins.restype = [], C.c_int
             dll.schema13_value_max.argtypes, dll.schema13_value_max.restype = [], C.c_float
             if dll.schema13_value_bins() != VALUE_BINS or dll.schema13_value_max() != VALUE_MAX:
