@@ -4,6 +4,8 @@
 
 ## Learning priorities
 
+[PIMC-01](pimc-budget-v22016.md) has an independent CPU slot before 01:15 CET. Test search decisions on frozen games only. Preserve the overnight training handoff.
+
 **Goal for the next training cycle.** Improve unaided Silent A10 wins per hour of training and retain gains across consecutive checkpoints. In [one private continuation](schema13-ema-v22016.md), ordinary PPO went from 6.10% to 11.52% after 398 updates and 10.89% at the hour on the same 4,096 seeds. The middle-to-end difference was inconclusive. First check whether roughly 11-12% persists on fresh panels. Treat 15-20% as a longer-term aspiration, never a forecast or a reason to select a lucky checkpoint.
 
 **Approved work on 12-13 December, CET.** [REG-06](schema13-campfire-swap.md) released the CPU at 22:48:32 for the isolated [PIMC checks](pimc-teacher-fast18b.md). The [01:30 private check and 01:36 conditional review](perf04.md#overnight-handoff) cover throughput only. Full-speed B here means faster execution of ordinary PPO. B in REG-02 meant a different clipping rule. Only the designated reviewer may release the manual pause. Follow [live instructions](../AGENTS.md#active-main-run) for continuous training and safety holds. Review actual speed, errors and strength across checkpoints after handoff.

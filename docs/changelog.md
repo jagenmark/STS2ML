@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Registered [PIMC-01](pimc-budget-v22016.md) for early stopping and a separate Act 2 schedule on fresh paired games.
+
 2026-12-12 - Added an offline [REG-06 breakdown by losing stage](schema13-campfire-swap.md#where-paired-wins-changed) and counted shared wins and losses without rerunning games.
 
 2026-12-12 - Prepared [REG-08](reg08-refresh.md) for private local and full critic refresh with replay and real cut observations. Eleven CPU tests passed, including exact synthetic control parity. No training or scheduling changes.

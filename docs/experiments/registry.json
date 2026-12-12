@@ -716,6 +716,21 @@
         "docs/evaluation.md",
         "experiments/silent_online/public_ppo/ema_horizons.py"
       ]
+    },
+    {
+      "id": "PIMC-01",
+      "title": "Can cheaper search preserve complete-game strength?",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Search cost limits both interactive play and offline evaluation.",
+      "result": null,
+      "expectation": "Early stopping and a cheaper Act 2 schedule may save search time without losing full games.",
+      "next": "Compare the frozen v22016 EMA on paired seeds. Retain the default on inconclusive evidence.",
+      "evidence": [
+        "docs/pimc-budget-v22016.md",
+        "docs/pimc-closeout-v21618.md",
+        "docs/schema13-throughput-v19142.md"
+      ]
     }
   ]
 }

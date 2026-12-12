@@ -30,6 +30,16 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
+### PIMC-01 · Can cheaper search preserve complete-game strength?
+
+Search cost limits both interactive play and offline evaluation.
+
+**Expected** — Early stopping and a cheaper Act 2 schedule may save search time without losing full games.
+
+**Next** — Compare the frozen v22016 EMA on paired seeds. Retain the default on inconclusive evidence.
+
+Reviewed 2026-12-12 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md)
+
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
