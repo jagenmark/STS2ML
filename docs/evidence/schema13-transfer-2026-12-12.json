@@ -1,0 +1,344 @@
+{
+  "method": "Full-speed 6 actors x 4 lanes, 24576 decisions per update. Each warm interval pairs actor n+1 with learner n. Includes diagnostic and checkpoint work between learner starts. Sequential operating samples, different seeds. v17275 had a scheduled checkpoint at v17280. v17304 ran alongside development tests. The v17331 restart also loaded the non-boss practice supervision fix in 053ac42. Other load varies. These measurements do not isolate causality.",
+  "windows": [
+    {
+      "segment_start": 17275,
+      "through": 17292,
+      "intervals": 16,
+      "decisions_per_second": 1947.0902738930067,
+      "diagnostics": 1,
+      "actors_last": 15,
+      "learner_last": 1,
+      "median_actor_s": 12.245401199907064,
+      "median_learner_s": 9.240480300039053,
+      "median_learner_wait_s": 3.17899464990478,
+      "median_actor_wait_s": 0.0,
+      "interval_seconds": [
+        13.6354,
+        12.2509,
+        13.1359,
+        15.0482,
+        12.1279,
+        12.0933,
+        12.241,
+        12.142,
+        12.0242,
+        12.0825,
+        12.0709,
+        12.337,
+        12.6121,
+        12.4675,
+        12.1336,
+        13.548
+      ],
+      "diagnostic_intervals": [
+        17280
+      ],
+      "diagnostic_learner_seconds": [
+        14.7835
+      ],
+      "median_gpu_event_seconds": 8.341224609375,
+      "decisions_per_inference": 1.220801171023374,
+      "decisions_per_second_from_first_dispatch": 1730.2063449374796,
+      "gain_to_final_percent": 3.1611997197060315,
+      "estimated_minutes_to_break_even_from_previous_last_update_end": 29.510410209856953
+    },
+    {
+      "segment_start": 17304,
+      "through": 17321,
+      "intervals": 16,
+      "decisions_per_second": 1848.0234897271998,
+      "diagnostics": 1,
+      "actors_last": 15,
+      "learner_last": 1,
+      "median_actor_s": 13.244599350029603,
+      "median_learner_s": 10.121341350139119,
+      "median_learner_wait_s": 2.8993053999729455,
+      "median_actor_wait_s": 0.0,
+      "interval_seconds": [
+        13.2276,
+        13.4358,
+        13.244,
+        13.6283,
+        13.1697,
+        13.2224,
+        16.5144,
+        12.4856,
+        13.3202,
+        12.2472,
+        13.2763,
+        11.9887,
+        13.2469,
+        13.5311,
+        12.9296,
+        13.3089
+      ],
+      "diagnostic_intervals": [
+        17312
+      ],
+      "diagnostic_learner_seconds": [
+        16.3397
+      ],
+      "median_gpu_event_seconds": 9.325411132812501,
+      "decisions_per_inference": 1.2548045812865982,
+      "decisions_per_second_from_first_dispatch": 1642.8922204375986,
+      "gain_to_final_percent": 8.691350371863837,
+      "estimated_minutes_to_break_even_from_previous_last_update_end": 11.308852082677701
+    },
+    {
+      "segment_start": 17331,
+      "through": 17348,
+      "intervals": 16,
+      "decisions_per_second": 2008.641686173736,
+      "diagnostics": 1,
+      "actors_last": 15,
+      "learner_last": 1,
+      "median_actor_s": 12.282588450005278,
+      "median_learner_s": 8.83041629998479,
+      "median_learner_wait_s": 3.3225072500063106,
+      "median_actor_wait_s": 0.0,
+      "interval_seconds": [
+        12.3686,
+        11.7337,
+        11.9953,
+        12.3903,
+        12.5873,
+        12.3526,
+        11.6577,
+        12.2261,
+        12.3544,
+        11.7853,
+        11.8383,
+        12.6162,
+        12.8944,
+        12.7442,
+        12.3406,
+        11.8771
+      ],
+      "diagnostic_intervals": [
+        17344
+      ],
+      "diagnostic_learner_seconds": [
+        12.4458
+      ],
+      "median_gpu_event_seconds": 8.060888427734376,
+      "decisions_per_inference": 1.262784610350867,
+      "decisions_per_second_from_first_dispatch": 1788.7286997689716
+    }
+  ],
+  "live_checks": {
+    "through": 17348,
+    "prefight_rows": 8643,
+    "optimizer_steps_per_generation": [
+      48
+    ],
+    "max_checked_behavior_logp_error": 8.199577771772493e-05,
+    "host_errors": 0,
+    "closed_episodes": 988,
+    "segment_restore_resets": 0,
+    "replay_save_capture_failures": 0,
+    "replay_save_restore_failures": 0
+  },
+  "restart": {
+    "previous_final_update": 17330,
+    "first_new_update": 17331,
+    "gap_between_completed_updates_s": 66.49291729996912,
+    "estimated_excess_s": 54.25778339372482,
+    "elapsed_since_previous_update_s": 270.8993848999962,
+    "decisions_per_second_including_restart": 1632.9605183980104,
+    "decisions_per_second_both_segments": 1662.6973813475108,
+    "both_segments_seconds": 665.1360689001158,
+    "both_segments_decisions": 1105920,
+    "method": "Real monotonic times without a reboot. Both segments span first dispatch at v17304 to last completed learner update shown. Excess and break-even estimates assume constant observed warm rates and one restart. Break-even excludes later downtime."
+  },
+  "microbenchmarks": {
+    "transfer": "CPU pack plus staging, byte-identical input views. Median thread cycles in millions over eight timed alternating trials per size, using 500 frozen observations sampled with repetition. CPU PyTorch used pageable destination buffers.",
+    "size_256": [
+      82.45,
+      53.4
+    ],
+    "size_1066": [
+      338.1,
+      201.05
+    ],
+    "rpc": "4619 recorded host responses with matching digests. Two trials per implementation, elapsed CPU seconds. Host latency excluded.",
+    "rpc_before": [
+      2.09375,
+      2.03125
+    ],
+    "rpc_after": [
+      0.734375,
+      0.515625
+    ],
+    "native": "Identical policy and critic outputs on 500 inputs at batch sizes 1-4. Resolving the absolute path once saved 2.21 percent aggregate thread cycles at mean batch 1.22. No native binary change."
+  },
+  "extended_20_intervals": {
+    "windows": [
+      {
+        "segment_start": 17275,
+        "through": 17296,
+        "intervals": 20,
+        "decisions_per_second": 1923.8154076582325,
+        "diagnostics": 2,
+        "actors_last": 18,
+        "learner_last": 2,
+        "median_actor_s": 12.341649550013244,
+        "median_learner_s": 9.286072749993764,
+        "median_learner_wait_s": 3.17899464990478,
+        "median_actor_wait_s": 0.0,
+        "interval_seconds": [
+          13.6354,
+          12.2509,
+          13.1359,
+          15.0482,
+          12.1279,
+          12.0933,
+          12.241,
+          12.142,
+          12.0242,
+          12.0825,
+          12.0709,
+          12.337,
+          12.6121,
+          12.4675,
+          12.1336,
+          13.548,
+          13.3621,
+          12.6775,
+          12.3532,
+          15.1489
+        ],
+        "diagnostic_intervals": [
+          17280,
+          17296
+        ],
+        "diagnostic_learner_seconds": [
+          14.7835,
+          14.9851
+        ],
+        "median_gpu_event_seconds": 8.4517236328125,
+        "decisions_per_inference": 1.2226758372551845,
+        "decisions_per_second_from_first_dispatch": 1748.8673548581223,
+        "gain_to_final_percent": 4.119034244840747,
+        "estimated_minutes_to_break_even_from_previous_last_update_end": 22.84401536179665
+      },
+      {
+        "segment_start": 17304,
+        "through": 17325,
+        "intervals": 20,
+        "decisions_per_second": 1852.4425295195017,
+        "diagnostics": 1,
+        "actors_last": 19,
+        "learner_last": 1,
+        "median_actor_s": 13.244599350029603,
+        "median_learner_s": 10.181672850158066,
+        "median_learner_wait_s": 2.9086282999487594,
+        "median_actor_wait_s": 0.0,
+        "interval_seconds": [
+          13.2276,
+          13.4358,
+          13.244,
+          13.6283,
+          13.1697,
+          13.2224,
+          16.5144,
+          12.4856,
+          13.3202,
+          12.2472,
+          13.2763,
+          11.9887,
+          13.2469,
+          13.5311,
+          12.9296,
+          13.3089,
+          13.507,
+          12.6907,
+          12.5164,
+          13.8456
+        ],
+        "diagnostic_intervals": [
+          17312
+        ],
+        "diagnostic_learner_seconds": [
+          16.3397
+        ],
+        "median_gpu_event_seconds": 9.359770507812499,
+        "decisions_per_inference": 1.2593564205660817,
+        "decisions_per_second_from_first_dispatch": 1680.4722220933645,
+        "gain_to_final_percent": 8.130643255462488,
+        "estimated_minutes_to_break_even_from_previous_last_update_end": 12.01881347997645
+      },
+      {
+        "segment_start": 17331,
+        "through": 17352,
+        "intervals": 20,
+        "decisions_per_second": 2003.0580231071979,
+        "diagnostics": 1,
+        "actors_last": 19,
+        "learner_last": 1,
+        "median_actor_s": 12.338273800094612,
+        "median_learner_s": 8.85196190001443,
+        "median_learner_wait_s": 3.390952300047502,
+        "median_actor_wait_s": 0.0,
+        "interval_seconds": [
+          12.3686,
+          11.7337,
+          11.9953,
+          12.3903,
+          12.5873,
+          12.3526,
+          11.6577,
+          12.2261,
+          12.3544,
+          11.7853,
+          11.8383,
+          12.6162,
+          12.8944,
+          12.7442,
+          12.3406,
+          11.8771,
+          11.8816,
+          12.4782,
+          12.3375,
+          12.9253
+        ],
+        "diagnostic_intervals": [
+          17344
+        ],
+        "diagnostic_learner_seconds": [
+          12.4458
+        ],
+        "median_gpu_event_seconds": 8.094834228515625,
+        "decisions_per_inference": 1.2671351576843943,
+        "decisions_per_second_from_first_dispatch": 1818.3842249138027
+      }
+    ],
+    "live_checks": {
+      "through": 17352,
+      "prefight_rows": 10569,
+      "optimizer_steps_per_generation": [
+        48
+      ],
+      "max_checked_behavior_logp_error": 8.199577771772493e-05,
+      "host_errors": 0,
+      "closed_episodes": 1196,
+      "segment_restore_resets": 0,
+      "replay_save_capture_failures": 0,
+      "replay_save_restore_failures": 0
+    },
+    "restart": {
+      "previous_final_update": 17330,
+      "first_new_update": 17331,
+      "gap_between_completed_updates_s": 66.49291729996912,
+      "estimated_excess_s": 54.22367710997351,
+      "elapsed_since_previous_update_s": 320.9272789999377,
+      "decisions_per_second_including_restart": 1684.718113352106,
+      "decisions_per_second_both_segments": 1683.843233582931,
+      "both_segments_seconds": 715.1639630000573,
+      "both_segments_decisions": 1204224,
+      "method": "Real monotonic times without a reboot. Both segments span first dispatch at v17304 to last completed learner update shown. Excess and break-even estimates assume constant observed warm rates and one restart. Break-even excludes later downtime."
+    },
+    "note": "The v17275 window includes two full diagnostic intervals. The other windows have one each. Use the 16-interval figures above when matching the diagnostic frequency."
+  },
+  "measurement_code": "experiments/silent_online/public_ppo/ppo_throughput.py"
+}
