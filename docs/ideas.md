@@ -15,6 +15,8 @@ The estimates below are planning judgments. **Potential** describes the scope of
 
 ## Where should the next million decisions go?
 
+**PERF-04 · Sustained speed.** Check [the combined full-speed options](performance-v21618.md#perf-04-follow-up-before-activation) on the chosen learner after the strength evaluation. Use the saved performance settings as a matched control. Do not add gains from separate benchmarks.
+
 **PERF-01 · When the learner changes.** [The private full-speed comparison](ppo-closeout-v21618.md#what-is-on-the-critical-path) put the learner last in 48 of 64 intervals with early reads. Cutting learner time 10% at fixed collector timing would gain 3.62%. If the separate PPO reference is adopted, remeasure the new scoring pass under real collector load. Check both wall time and memory before carrying over the optimizations.
 
 **REG-01 · Rest versus upgrade.** The largest decline in [Smith probability on fixed menus](schema13-boss-crossover.md#identical-legal-menus-by-act-and-arrival-health) was at ⅔ to below 90% HP on both sets of games. A separate policy swap on the rest-site menu would test whether the older choices improve full wins under the same newer player. Keep card selection and every later decision under that player. Record relics and other useful rest effects before describing full-health decisions as errors.

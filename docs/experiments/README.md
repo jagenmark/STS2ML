@@ -44,6 +44,16 @@ Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-
 
 ## Planned trials
 
+### PERF-04 · Validate full-speed PPO optimizations before rollout
+
+The fastest private configuration has not been validated against the saved main configuration over sustained training.
+
+**Expected** — The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.
+
+**Next** — After the strength evaluation, compare private copies with the same objective and checkpoint. Verify throughput, numerical drift, replay, memory and resume before requesting an activation decision.
+
+Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
+
 ### EI-02 · Train with verified search advice
 
 A useful teacher should improve unaided play.

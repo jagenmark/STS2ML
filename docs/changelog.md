@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Planned [PERF-04](performance-v21618.md#perf-04-follow-up-before-activation) to verify the combined full-speed options after the strength evaluation. The original benchmarks remain historical and the saved main settings are unchanged.
+
 2026-12-12 - Locked the [private PPO strength protocol](schema13-ppo-strength.md) before either arm. Each gets one hour from first dispatch and one EMA endpoint on 4,096 new paired seeds. Main remains paused.
 
 2026-12-12 - [Seven frozen players](schema13-checkpoint-comparison.md#results-at-the-pause) completed 2,048 common seeds each. v18583 leads v21618 under both raw and EMA weights. Keep v18583 as the strength benchmark and v21618 as the intact control for a possible [PPO test](schema13-ppo-cost.md#decision-rule). Main remains paused.

@@ -20,7 +20,7 @@
 
 **Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
-**Performance handoff.** [PERF-01 and PERF-02](performance-v21618.md) document what remains optional. PERF-01 closed on cost and benefit. PERF-02 paused by request before timing the private iterator fix. Resume only if the [search decision](pimc-closeout-v21618.md#when-to-resume) justifies it.
+**Performance handoff.** PERF-01 closed the optimization search. After the strength evaluation, prioritize [PERF-04 sustained verification](performance-v21618.md#perf-04-follow-up-before-activation) before deciding which full-speed options to activate. PERF-02 paused by request before timing the private iterator fix. Resume PIMC only if the [search decision](pimc-closeout-v21618.md#when-to-resume) justifies it.
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
 

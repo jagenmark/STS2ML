@@ -14,6 +14,8 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | Follow the performance work | [Training and search measurements](schema13-throughput-v19142.md) → [Public row transport](row-transport-v21161.md) → [Shared weights and search costs](shared-panels-v21618.md) → [Full PPO and reader comparisons](paired-throughput-v21618.md) → [Collection and learning together](learner-overlap-v21618.md) → [Bounded search reuse](search-reuse-v21618.md) → [Training and memory](ppo-closeout-v21618.md) → [Search and teaching costs](pimc-closeout-v21618.md) → [Final performance report](performance-v21618.md) → [Independent exit criteria](roadmap.md#when-to-close-a-performance-track) |
 
 ## Research by question
+
+- **Which optimizations still need a sustained trial?** [PERF-04 and the main-run activation decision](performance-v21618.md#perf-04-follow-up-before-activation).
 - **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md), [actor validation on all 12 blocks](schema13-aux-coverage.md#actor-validation-at-v21292).
 
 - **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md) and [raw and EMA results through v21618](schema13-strategy-history.md).

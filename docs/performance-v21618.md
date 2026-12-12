@@ -2,6 +2,15 @@
 
 **12 December 2026.** [Training and memory](ppo-closeout-v21618.md) closed after a cost review. [Combat search](pimc-closeout-v21618.md) paused at the user's request before the second timed restore comparison. This concludes the assignment. The [saved main run](../AGENTS.md#active-main-run) remains paused at v21618 with its manual STOP intact. No later benchmark configuration was applied to it.
 
+## PERF-04 follow-up before activation
+
+The user requested sustained verification after the PPO strength study. PERF-01 closed the optimization search. PERF-04 covers the remaining rollout decision. The 3,799 decisions/s historical rate includes startup, shutdown and concurrent search. The 4,865 decisions/s private rate covers selected warm intervals. Subtracting these rates cannot establish the gain. The strength study already uses some optimizations in both arms and isolates a different change.
+
+1. After evaluation, freeze the selected PPO objective in both private arms. Use the same complete checkpoint, actor lag, replay, seeds, precision, hardware load and guards. Compare the saved full-speed performance settings against shared panels, direct replies, gradient gather and early loading together. Leave paced training unchanged.
+2. Before launch, budget both run orders, temporary engine logs, disk fallback and restart checks above the storage reserve. Predeclare equal durations long enough to exercise checkpoint rotation. Include a controlled private resume. Use no concurrent search. Report full elapsed throughput and matched warm intervals separately, plus peak RAM, commit and disk use.
+3. Check actor outputs, action bindings, replay hashes, optimizer and EMA restoration and FP32 gradient drift against declared tolerances. Investigate any replay rejection, including possible recurrence of v21359. Stop on integrity or resource failures.
+4. Propose adoption only for a repeatable net gain in both orders with all checks passing. If results disagree, retain the saved settings and isolate the failing component before reconsidering. Activation requires a separate user decision and coordinated updates to the operating guide and monitors.
+
 ## What to keep
 
 | Test on this Windows machine | Control → candidate | Decision |

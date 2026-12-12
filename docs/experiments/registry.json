@@ -128,6 +128,20 @@
       ]
     },
     {
+      "id": "PERF-04",
+      "title": "Validate full-speed PPO optimizations before rollout",
+      "status": "planned",
+      "updated": "2026-12-12",
+      "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
+      "result": null,
+      "expectation": "The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.",
+      "next": "After the strength evaluation, compare private copies with the same objective and checkpoint. Verify throughput, numerical drift, replay, memory and resume before requesting an activation decision.",
+      "evidence": [
+        "docs/performance-v21618.md",
+        "docs/ppo-closeout-v21618.md"
+      ]
+    },
+    {
       "id": "PERF-02",
       "title": "PIMC search throughput",
       "status": "pilot",
