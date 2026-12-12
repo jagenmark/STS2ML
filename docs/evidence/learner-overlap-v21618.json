@@ -1,0 +1,812 @@
+{
+  "date": "2026-12-12",
+  "ids": [
+    "PERF-01",
+    "PERF-02"
+  ],
+  "machine": "Windows 9800X3D RX 9070 XT, Europe/Stockholm",
+  "description": "Separate main-paused comparisons. Rate arrays contain percentage change and the paired exploratory 95% limits. Resample version positions for PPO and games for PIMC. Times in seconds unless noted. PPO intervals are [actor, learner, elapsed minus max(actor, learner), combat decisions]. complete_s denotes decisions per wall second including launch and shutdown. Simulated speed changes hold the other side and scheduling overhead fixed. See learner-overlap-v21618.md.",
+  "ppo": {
+    "order": [
+      "B1",
+      "C1",
+      "D1",
+      "D2",
+      "C2",
+      "B2"
+    ],
+    "shared_dll_sha256": "5261a09e5973b7805501d33221bc80ac000e3610209ef4d3dc6773f9a849d23f",
+    "main_paused": 21618,
+    "source_sha256": {
+      "STOP": "66acb0bb0005fc0cd2885921b21c178bff79e2ce5ad384a6e4d57a185b862bc2",
+      "protocol.json": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+      "boundary-21618.json": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "v21617.npz": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+      "v21618.npz": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+      "opt-21618.pt": "236df5541d79f7e6a332d30eeb95945e7c11360ec988266e73f920f4c1780865"
+    },
+    "settings": {
+      "updates_per_launch": 18,
+      "warmed_start_intervals_per_launch": 16,
+      "decisions_per_update": 24576,
+      "optimizer_steps": 48,
+      "initial_batch_sha": "35a2dd572edb72be544b3338d73738e0019ab56be40faf4c29f1b02fd97d93dd",
+      "lag": 1
+    },
+    "launches": {
+      "B1": {
+        "decisions_per_second": 4492.8980661,
+        "combat_per_second": 3810.7640366,
+        "median_actor_s": 4.968369,
+        "median_learner_s": 5.3347782,
+        "overlap_intervals_s": 87.5194572,
+        "median_gpu_seconds": 4.8303198,
+        "actors_last": 0,
+        "learner_last": 16,
+        "learner_wait_s": 0,
+        "actor_wait_s": 8.424551,
+        "step_limits": 2,
+        "fresh_terminals": 734,
+        "fresh_step_limits": 1,
+        "prefight_rows": 8947,
+        "peak_private_gib": 8.5542374,
+        "cost": {
+          "wall_s": 86.5335621,
+          "process_s": 1054.28125,
+          "background_s": 110.109375,
+          "cpu_cores": 12.1834953,
+          "background_cores": 1.272447,
+          "coverage": 0.9887351
+        },
+        "native_count": 8,
+        "min_disk": 16.5022964,
+        "min_commit_gib": 6.3360672,
+        "min_available_gib": 6.2673607,
+        "first_combat": 20630,
+        "first_macro": 3946,
+        "seconds_whole": 149.5728261,
+        "pipes": {
+          "TextIOWrapper": 432
+        },
+        "gather": {
+          "0": 18
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.149231,
+        "median_prepare_s": 0.4504873,
+        "median_decode_s": 0.1581085,
+        "median_epochs_s": 4.6026607,
+        "launch_headroom_gib": {
+          "disk": 16.7997627,
+          "available": 16.1285095,
+          "commit_free": 23.3760948
+        },
+        "intervals": [
+          [5.0246749, 5.2999499, 0.0039331, 21068],
+          [5.0787312, 5.3487876, 0.0049277, 20869],
+          [5.0306496, 5.0664707, 0.0045493, 20823],
+          [5.1100177, 5.3444685, 0.0061189, 20983],
+          [4.9523282, 5.2286725, 0.0059254, 20655],
+          [5.0258047, 5.6688776, 0.005909, 20918],
+          [4.7030629, 5.325088, 0.0059347, 20762],
+          [4.6733663, 5.1142935, 0.0055973, 20859],
+          [5.1825055, 5.4250378, 0.0048392, 20751],
+          [4.9844097, 5.1696447, 0.0051962, 20716],
+          [4.7517293, 5.4654815, 0.0049723, 20743],
+          [4.9254953, 5.3106182, 0.0050438, 20852],
+          [5.1369038, 7.52066, 0.0073776, 21062],
+          [4.858267, 5.5386658, 0.0065604, 20901],
+          [4.618957, 5.364762, 0.006702, 20851],
+          [4.9518206, 5.2389649, 0.0054271, 20703]
+        ]
+      },
+      "B2": {
+        "decisions_per_second": 4702.7002197,
+        "combat_per_second": 3992.3726215,
+        "median_actor_s": 4.7800333,
+        "median_learner_s": 5.1011521,
+        "overlap_intervals_s": 83.6149407,
+        "median_gpu_seconds": 4.6713474,
+        "actors_last": 3,
+        "learner_last": 13,
+        "learner_wait_s": 0.6539547,
+        "actor_wait_s": 5.9144586,
+        "step_limits": 0,
+        "fresh_terminals": 731,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9043,
+        "peak_private_gib": 8.6669502,
+        "cost": {
+          "wall_s": 82.2602926,
+          "process_s": 1048.421875,
+          "background_s": 78.5,
+          "cpu_cores": 12.7451756,
+          "background_cores": 0.9542879,
+          "coverage": 0.983799
+        },
+        "native_count": 8,
+        "min_disk": 15.3545113,
+        "min_commit_gib": 6.3456955,
+        "min_available_gib": 6.5369301,
+        "first_combat": 20629,
+        "first_macro": 3947,
+        "seconds_whole": 140.8660283,
+        "pipes": {
+          "TextIOWrapper": 432
+        },
+        "gather": {
+          "0": 18
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1415852,
+        "median_prepare_s": 0.4309955,
+        "median_decode_s": 0.1600711,
+        "median_epochs_s": 4.4471876,
+        "launch_headroom_gib": {
+          "disk": 15.6365166,
+          "available": 16.3814888,
+          "commit_free": 23.0590324
+        },
+        "intervals": [
+          [5.3037115, 5.1261024, 0.0008069, 20794],
+          [5.2824491, 4.9862691, 0.0006907, 20786],
+          [4.9940346, 5.0358353, 0.0071507, 20747],
+          [4.9659642, 4.7852761, 0.0007387, 20900],
+          [4.6682192, 4.8240216, 0.0055478, 20868],
+          [4.9839328, 5.1433631, 0.0048906, 21001],
+          [4.7404379, 5.1001522, 0.0054146, 20703],
+          [5.0133893, 5.0711876, 0.006173, 21025],
+          [4.6508537, 5.092443, 0.0064399, 20828],
+          [4.774339, 5.1177658, 0.0049389, 20754],
+          [4.6739185, 5.0904425, 0.0048469, 20738],
+          [4.7857277, 5.2458562, 0.0057383, 20981],
+          [4.8949602, 6.8046561, 0.0062571, 20981],
+          [4.7610404, 5.1021519, 0.0071918, 20859],
+          [4.5495007, 5.1287262, 0.0058535, 20942],
+          [4.5809457, 5.2268841, 0.0066509, 20915]
+        ]
+      },
+      "C1": {
+        "decisions_per_second": 4598.9877123,
+        "combat_per_second": 3896.6647826,
+        "median_actor_s": 4.8633433,
+        "median_learner_s": 5.1562208,
+        "overlap_intervals_s": 85.5005546,
+        "median_gpu_seconds": 4.7173447,
+        "actors_last": 2,
+        "learner_last": 14,
+        "learner_wait_s": 0.527464,
+        "actor_wait_s": 7.5654961,
+        "step_limits": 0,
+        "fresh_terminals": 749,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9080,
+        "peak_private_gib": 8.6835289,
+        "cost": {
+          "wall_s": 84.2365659,
+          "process_s": 1033.703125,
+          "background_s": 102.84375,
+          "cpu_cores": 12.27143,
+          "background_cores": 1.220892,
+          "coverage": 0.9852166
+        },
+        "native_count": 8,
+        "min_disk": 16.2735672,
+        "min_commit_gib": 6.9380722,
+        "min_available_gib": 6.5286446,
+        "first_combat": 20672,
+        "first_macro": 3904,
+        "seconds_whole": 145.4040538,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "0": 18
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1529416,
+        "median_prepare_s": 0.428863,
+        "median_decode_s": 0.1535571,
+        "median_epochs_s": 4.4988492,
+        "launch_headroom_gib": {
+          "disk": 16.5546646,
+          "available": 16.2890968,
+          "commit_free": 23.0296783
+        },
+        "intervals": [
+          [5.5136347, 5.0506266, 0.000858, 20912],
+          [5.1967378, 5.1317855, 0.0007203, 20761],
+          [4.9392588, 5.0209624, 0.0070379, 20831],
+          [4.8351188, 5.448359, 0.0053134, 20739],
+          [4.7439961, 5.1012665, 0.0057085, 20831],
+          [4.8538171, 5.2019459, 0.0059978, 21067],
+          [5.0842735, 5.3716653, 0.0053881, 20573],
+          [4.9348504, 4.9841926, 0.0047718, 20818],
+          [4.8728695, 5.2449896, 0.0062802, 20689],
+          [4.5336865, 5.179491, 0.00581, 20901],
+          [4.9163719, 5.231214, 0.0050694, 20587],
+          [4.7693327, 5.1329506, 0.0057069, 20973],
+          [4.9631408, 7.2496679, 0.0061257, 20725],
+          [4.6887033, 5.5639991, 0.005475, 21020],
+          [4.4380535, 4.9165902, 0.0071041, 20870],
+          [4.5704928, 5.0596052, 0.0059157, 20870]
+        ]
+      },
+      "C2": {
+        "decisions_per_second": 4787.8773132,
+        "combat_per_second": 4059.5091059,
+        "median_actor_s": 4.8876144,
+        "median_learner_s": 5.0408966,
+        "overlap_intervals_s": 82.1274177,
+        "median_gpu_seconds": 4.6009214,
+        "actors_last": 4,
+        "learner_last": 12,
+        "learner_wait_s": 0.3997632,
+        "actor_wait_s": 4.4459145,
+        "step_limits": 0,
+        "fresh_terminals": 729,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9052,
+        "peak_private_gib": 8.6548195,
+        "cost": {
+          "wall_s": 81.1638525,
+          "process_s": 1038.25,
+          "background_s": 92.578125,
+          "cpu_cores": 12.7920246,
+          "background_cores": 1.1406325,
+          "coverage": 0.9882674
+        },
+        "native_count": 8,
+        "min_disk": 15.5831451,
+        "min_commit_gib": 6.3197021,
+        "min_available_gib": 6.42342,
+        "first_combat": 20662,
+        "first_macro": 3914,
+        "seconds_whole": 140.5060154,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "0": 18
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1362748,
+        "median_prepare_s": 0.431502,
+        "median_decode_s": 0.1546667,
+        "median_epochs_s": 4.3704805,
+        "launch_headroom_gib": {
+          "disk": 15.8703384,
+          "available": 16.2355194,
+          "commit_free": 22.7709618
+        },
+        "intervals": [
+          [4.9549882, 4.772383, 0.0007558, 20712],
+          [5.0275379, 4.8945088, 0.0021623, 20689],
+          [4.8947722, 4.8565951, 0.0005965, 20888],
+          [4.8710873, 5.0435106, 0.0057281, 20911],
+          [4.8889357, 5.0382825, 0.0061398, 20802],
+          [4.8180872, 5.169498, 0.0056836, 20975],
+          [4.8862932, 4.8395741, 0.0112402, 20549],
+          [4.6765159, 4.7904404, 0.0050289, 20892],
+          [4.9924085, 5.1476912, 0.0051244, 20768],
+          [4.8927544, 5.1763944, 0.0066239, 20842],
+          [4.9591658, 5.1804183, 0.005844, 20707],
+          [4.9743579, 5.0312695, 0.0053185, 21152],
+          [4.7641869, 6.7178568, 0.0071134, 20782],
+          [4.4865603, 5.0878363, 0.0067356, 20934],
+          [4.7471933, 4.8275917, 0.0059069, 20619],
+          [4.7631959, 5.0674339, 0.0056007, 21175]
+        ]
+      },
+      "D1": {
+        "decisions_per_second": 4808.7917651,
+        "combat_per_second": 4084.6895912,
+        "median_actor_s": 4.8556268,
+        "median_learner_s": 4.8975863,
+        "overlap_intervals_s": 81.7702282,
+        "median_gpu_seconds": 4.5180864,
+        "actors_last": 5,
+        "learner_last": 11,
+        "learner_wait_s": 1.7712759,
+        "actor_wait_s": 3.218952,
+        "step_limits": 2,
+        "fresh_terminals": 716,
+        "fresh_step_limits": 2,
+        "prefight_rows": 8975,
+        "peak_private_gib": 8.5690041,
+        "cost": {
+          "wall_s": 81.1749741,
+          "process_s": 1047.46875,
+          "background_s": 105.8125,
+          "cpu_cores": 12.9038384,
+          "background_cores": 1.3035113,
+          "coverage": 0.9927204
+        },
+        "native_count": 8,
+        "min_disk": 16.0440369,
+        "min_commit_gib": 6.4546547,
+        "min_available_gib": 6.483017,
+        "first_combat": 20684,
+        "first_macro": 3892,
+        "seconds_whole": 139.3709273,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1375604,
+        "median_prepare_s": 0.388084,
+        "median_decode_s": 0.1547572,
+        "median_epochs_s": 4.2868359,
+        "launch_headroom_gib": {
+          "disk": 16.3261795,
+          "available": 16.3604698,
+          "commit_free": 23.0171165
+        },
+        "intervals": [
+          [5.1760753, 4.5696348, 0.0068885, 20950],
+          [5.111885, 4.7849963, 0.0006041, 20618],
+          [5.0399382, 4.8245945, 0.0026228, 20793],
+          [4.8929094, 4.8988899, 0.0057809, 20916],
+          [4.7967163, 4.9563745, 0.0047087, 20976],
+          [4.8183442, 4.9458685, 0.0059864, 21025],
+          [4.808684, 4.8455757, 0.0054511, 20852],
+          [4.7247022, 4.8962828, 0.0056333, 20967],
+          [4.7593377, 4.8693403, 0.00517, 20816],
+          [4.9284651, 5.0537477, 0.0057376, 20921],
+          [4.6424179, 5.0377592, 0.0070153, 21060],
+          [5.2789121, 4.8307645, 0.0007415, 20888],
+          [4.7415388, 6.6670955, 0.0062752, 20647],
+          [5.1222161, 4.9467676, 0.000785, 20958],
+          [4.6855815, 4.7383578, 0.0062583, 20673],
+          [4.9508524, 5.0570185, 0.0052324, 20946]
+        ]
+      },
+      "D2": {
+        "decisions_per_second": 4801.7492271,
+        "combat_per_second": 4077.0955949,
+        "median_actor_s": 4.7675668,
+        "median_learner_s": 4.9424355,
+        "overlap_intervals_s": 81.8901574,
+        "median_gpu_seconds": 4.5374636,
+        "actors_last": 5,
+        "learner_last": 11,
+        "learner_wait_s": 1.5201004,
+        "actor_wait_s": 4.515138,
+        "step_limits": 0,
+        "fresh_terminals": 742,
+        "fresh_step_limits": 0,
+        "prefight_rows": 9074,
+        "peak_private_gib": 8.5639114,
+        "cost": {
+          "wall_s": 81.1173977,
+          "process_s": 1035.28125,
+          "background_s": 88.828125,
+          "cpu_cores": 12.7627522,
+          "background_cores": 1.0950564,
+          "coverage": 0.9905635
+        },
+        "native_count": 8,
+        "min_disk": 15.8185425,
+        "min_commit_gib": 5.7688293,
+        "min_available_gib": 6.4516411,
+        "first_combat": 20644,
+        "first_macro": 3932,
+        "seconds_whole": 139.4114398,
+        "pipes": {
+          "ResponsePipe": 432
+        },
+        "gather": {
+          "48": 15,
+          "240": 3
+        },
+        "restores": 0,
+        "capture": 0,
+        "host_errors": 0,
+        "actor_skew": 0.1285515,
+        "median_prepare_s": 0.3851641,
+        "median_decode_s": 0.1518297,
+        "median_epochs_s": 4.3211115,
+        "launch_headroom_gib": {
+          "disk": 16.0939713,
+          "available": 16.2873573,
+          "commit_free": 22.942028
+        },
+        "intervals": [
+          [5.334055, 4.4960207, 0.000732, 20801],
+          [5.0481324, 4.8262931, 0.0007192, 20823],
+          [4.8652899, 4.756851, 0.0007858, 20910],
+          [4.9757178, 4.7235485, 0.0007992, 20919],
+          [4.6190276, 4.8261384, 0.0059613, 20850],
+          [4.8817024, 5.0200324, 0.004948, 21016],
+          [4.6871192, 4.9863717, 0.0055003, 20667],
+          [4.9690855, 4.8685612, 0.0007576, 20929],
+          [4.7475081, 4.8500976, 0.0055704, 20825],
+          [4.6226582, 5.0882131, 0.0062256, 20915],
+          [4.7720488, 5.1469381, 0.0058945, 20900],
+          [4.6637769, 4.9624495, 0.0049583, 20723],
+          [5.0920989, 6.7763142, 0.0063779, 20877],
+          [4.6116609, 5.0596395, 0.005306, 20940],
+          [4.657063, 4.9224215, 0.0063601, 20933],
+          [4.7630849, 4.9922492, 0.0061154, 20846]
+        ]
+      }
+    },
+    "aggregate": {
+      "B": {
+        "intervals": 32,
+        "decisions_s": 4595.4057726,
+        "combat_s": 3899.4965839,
+        "cpu_s_k": 2.7109528,
+        "learner_wait_s": 0.6539547,
+        "actor_wait_s": 14.3390096,
+        "diagnostics": 2,
+        "actors_last": 3,
+        "learner_last": 29,
+        "fresh_terminals": 1465,
+        "fresh_step_limits": 1,
+        "timed_decisions": 786432,
+        "all_decisions": 884736,
+        "complete_s": 3046.2039999,
+        "actor_median_s": 4.9386579,
+        "learner_median_s": 5.1982644,
+        "seconds_wo_diagnostic": 156.7954471,
+        "max_behavior_logp_error": 0.0001704,
+        "staged_gib": 5.248193,
+        "peak_reserved_gib": 5.34375,
+        "peak_allocated_gib": 2.728971,
+        "private_gib": 8.6669502,
+        "min_available_gib": 6.2673607,
+        "min_commit_gib": 6.3360672,
+        "panel_counts": {
+          "publisher": 36,
+          "reader": 252
+        },
+        "source_shares": {
+          "fresh": 0.9221485,
+          "encounter": 0.0127405,
+          "seed": 0.0651109
+        },
+        "first_starts": 1
+      },
+      "C": {
+        "intervals": 32,
+        "decisions_s": 4691.532023,
+        "combat_s": 3976.4485059,
+        "cpu_s_k": 2.6700211,
+        "learner_wait_s": 0.9272272,
+        "actor_wait_s": 12.0114106,
+        "diagnostics": 2,
+        "actors_last": 6,
+        "learner_last": 26,
+        "fresh_terminals": 1478,
+        "fresh_step_limits": 0,
+        "timed_decisions": 786432,
+        "all_decisions": 884736,
+        "complete_s": 3094.4555485,
+        "actor_median_s": 4.8795813,
+        "learner_median_s": 5.0945514,
+        "seconds_wo_diagnostic": 153.6472085,
+        "max_behavior_logp_error": 0.0000483,
+        "staged_gib": 5.2514961,
+        "peak_reserved_gib": 5.5625,
+        "peak_allocated_gib": 2.7648158,
+        "private_gib": 8.6835289,
+        "min_available_gib": 6.42342,
+        "min_commit_gib": 6.3197021,
+        "panel_counts": {
+          "publisher": 36,
+          "reader": 252
+        },
+        "source_shares": {
+          "fresh": 0.9221757,
+          "encounter": 0.012259,
+          "seed": 0.0655653
+        },
+        "first_starts": 1
+      },
+      "D": {
+        "intervals": 32,
+        "decisions_s": 4805.2679157,
+        "combat_s": 4080.8898106,
+        "cpu_s_k": 2.6706614,
+        "learner_wait_s": 3.2913763,
+        "actor_wait_s": 7.73409,
+        "diagnostics": 2,
+        "actors_last": 10,
+        "learner_last": 22,
+        "fresh_terminals": 1458,
+        "fresh_step_limits": 2,
+        "timed_decisions": 786432,
+        "all_decisions": 884736,
+        "complete_s": 3173.5723073,
+        "actor_median_s": 4.8135141,
+        "learner_median_s": 4.9106557,
+        "seconds_wo_diagnostic": 150.2043228,
+        "max_behavior_logp_error": 0.0000482,
+        "staged_gib": 5.317058,
+        "peak_reserved_gib": 6.0605469,
+        "peak_allocated_gib": 2.7160072,
+        "private_gib": 8.5690041,
+        "min_available_gib": 6.4516411,
+        "min_commit_gib": 5.7688293,
+        "panel_counts": {
+          "publisher": 36,
+          "reader": 252
+        },
+        "source_shares": {
+          "fresh": 0.9268833,
+          "encounter": 0.0124071,
+          "seed": 0.0607096
+        },
+        "first_starts": 1
+      }
+    },
+    "rate_changes": {
+      "B-C": {
+        "pairs": 2,
+        "dps": [2.092, 1.012, 3.234],
+        "actor_time": [-0.753, -2.026, 0.63],
+        "learner_time": [-2.22, -3.433, -0.954],
+        "combat_dps": [1.973, 0.898, 3.105]
+      },
+      "B-D": {
+        "pairs": 2,
+        "dps": [4.567, 3.429, 5.72],
+        "actor_time": [-0.539, -1.438, 0.407],
+        "learner_time": [-5.922, -7.202, -4.72],
+        "combat_dps": [4.652, 3.579, 5.739]
+      },
+      "C-D": {
+        "pairs": 2,
+        "dps": [2.424, 1.272, 3.587],
+        "actor_time": [0.216, -1.163, 1.603],
+        "learner_time": [-3.786, -4.879, -2.715],
+        "combat_dps": [2.626, 1.334, 3.911]
+      }
+    },
+    "matched_light": {
+      "B-C": {
+        "pairs": 2,
+        "dps": [2.092, 1.012, 3.234],
+        "actor_time": [-0.753, -2.026, 0.63],
+        "learner_time": [-2.22, -3.433, -0.954],
+        "combat_dps": [1.973, 0.898, 3.105]
+      },
+      "B-D": {
+        "pairs": 2,
+        "dps": [4.567, 3.429, 5.72],
+        "actor_time": [-0.539, -1.438, 0.407],
+        "learner_time": [-5.922, -7.202, -4.72],
+        "combat_dps": [4.652, 3.579, 5.739]
+      },
+      "C-D": {
+        "pairs": 2,
+        "dps": [2.424, 1.272, 3.587],
+        "actor_time": [0.216, -1.163, 1.603],
+        "learner_time": [-3.786, -4.879, -2.715],
+        "combat_dps": [2.626, 1.334, 3.911]
+      }
+    },
+    "removed_intervals": [2, 6, 12, 13],
+    "without_step_caps": {
+      "B-C": {
+        "pairs": 2,
+        "dps": [2.285, 0.871, 3.771],
+        "actor_time": [-0.653, -1.883, 0.72],
+        "learner_time": [-2.4, -3.975, -0.757],
+        "combat_dps": [2.236, 0.793, 3.706]
+      },
+      "B-D": {
+        "pairs": 2,
+        "dps": [4.428, 3.064, 5.909],
+        "actor_time": [-0.589, -1.709, 0.552],
+        "learner_time": [-5.973, -7.716, -4.332],
+        "combat_dps": [4.582, 3.242, 6.013]
+      },
+      "C-D": {
+        "pairs": 2,
+        "dps": [2.096, 0.785, 3.588],
+        "actor_time": [0.064, -1.371, 1.352],
+        "learner_time": [-3.661, -5.161, -2.273],
+        "combat_dps": [2.294, 0.802, 3.926]
+      }
+    },
+    "sensitivity": {
+      "B-C": {
+        "order_effects": [2.3612743, 1.811238],
+        "without_diagnostics": 2.0490047,
+        "including_startup_shutdown": 1.5839894,
+        "cpu_per_decision": -1.5011469
+      },
+      "B-D": {
+        "order_effects": [7.0309563, 2.1062156],
+        "without_diagnostics": 4.3881056,
+        "including_startup_shutdown": 4.181214,
+        "cpu_per_decision": -1.4800992
+      },
+      "C-D": {
+        "order_effects": [4.5619616, 0.2897299],
+        "without_diagnostics": 2.2921349,
+        "including_startup_shutdown": 2.5567263,
+        "cpu_per_decision": 0.0213685
+      }
+    },
+    "simulated_rate_percent": {
+      "B": {
+        "only_actors_10": 0.3839028,
+        "only_learner_10": 6.6126526,
+        "both_10": 11.098968,
+        "only_actors_unlimited": 0.3839028,
+        "only_learner_unlimited": 9.1414926
+      },
+      "C": {
+        "only_actors_10": 0.5569849,
+        "only_learner_10": 5.3784427,
+        "both_10": 11.0986742,
+        "only_actors_unlimited": 0.5569849,
+        "only_learner_unlimited": 7.715339
+      },
+      "D": {
+        "only_actors_10": 1.8038088,
+        "only_learner_10": 3.4542266,
+        "both_10": 11.1004077,
+        "only_actors_unlimited": 2.0535851,
+        "only_learner_unlimited": 4.9572577
+      }
+    }
+  },
+  "pimc_loaded": {
+    "p29l": {
+      "n_games": 75,
+      "n_roots": 96,
+      "jobs": 4700,
+      "steps": 54566,
+      "repeats": 2,
+      "parity": true,
+      "arms": {
+        "O": {
+          "steps_s": 505.29504,
+          "searches_s": 1.77797,
+          "steps_cpu_s": 520.91647,
+          "cpu_s": 104.75,
+          "python_s": 64.10938,
+          "host_s": 40.64062,
+          "gigacycles": 493.11944,
+          "median_ms": 547.30495,
+          "p95_ms": 869.8182,
+          "peak_mib": 258.61719
+        },
+        "J": {
+          "steps_s": 504.6786,
+          "searches_s": 1.7758,
+          "steps_cpu_s": 516.60118,
+          "cpu_s": 105.625,
+          "python_s": 64.10938,
+          "host_s": 41.51562,
+          "gigacycles": 494.60276,
+          "median_ms": 552.7696,
+          "p95_ms": 871.03203,
+          "peak_mib": 257.78125
+        },
+        "K": {
+          "steps_s": 516.12193,
+          "searches_s": 1.81607,
+          "steps_cpu_s": 532.83857,
+          "cpu_s": 102.40625,
+          "python_s": 62.73438,
+          "host_s": 39.67188,
+          "gigacycles": 483.12945,
+          "median_ms": 532.23935,
+          "p95_ms": 883.93988,
+          "peak_mib": 289.51562
+        },
+        "L": {
+          "steps_s": 517.7069,
+          "searches_s": 1.82164,
+          "steps_cpu_s": 533.08258,
+          "cpu_s": 102.35938,
+          "python_s": 61.17188,
+          "host_s": 41.1875,
+          "gigacycles": 481.65086,
+          "median_ms": 536.74165,
+          "p95_ms": 868.09356,
+          "peak_mib": 291.24609
+        }
+      },
+      "eligible_blocks": 0,
+      "blocks_total": 24,
+      "background_cores": {
+        "O": 6.7047136,
+        "J": 6.7403222,
+        "K": 6.7684192,
+        "L": 6.7087072
+      },
+      "minimum_available_gib": 11.7420959,
+      "minimum_commit_gib": 18.3289909,
+      "paired_change_pct": {
+        "O-J": {
+          "steps_s": [-0.122, -0.7013, 0.4545],
+          "steps_cpu_s": [-0.8284, -2.1192, 0.5657]
+        },
+        "O-K": {
+          "steps_s": [2.1427, 1.2079, 3.119],
+          "steps_cpu_s": [2.2887, 0.9006, 3.8122]
+        },
+        "O-L": {
+          "steps_s": [2.4564, 1.4349, 3.5118],
+          "steps_cpu_s": [2.3355, 1.0773, 3.7026]
+        },
+        "J-L": {
+          "steps_s": [2.5815, 1.494, 3.7171],
+          "steps_cpu_s": [3.1904, 1.7208, 4.6569]
+        },
+        "K-L": {
+          "steps_s": [0.3071, -0.2949, 0.8914],
+          "steps_cpu_s": [0.0458, -1.2515, 1.1766]
+        }
+      }
+    },
+    "p29m": {
+      "n_games": 75,
+      "n_roots": 96,
+      "jobs": 4700,
+      "steps": 54566,
+      "repeats": 2,
+      "parity": true,
+      "arms": {
+        "O": {
+          "steps_s": 511.24599,
+          "searches_s": 1.79891,
+          "steps_cpu_s": 526.57177,
+          "cpu_s": 103.625,
+          "python_s": 63.25,
+          "host_s": 40.375,
+          "gigacycles": 487.52951,
+          "median_ms": 537.2503,
+          "p95_ms": 870.6821,
+          "peak_mib": 259.52344
+        },
+        "M": {
+          "steps_s": 530.03523,
+          "searches_s": 1.86502,
+          "steps_cpu_s": 546.17204,
+          "cpu_s": 99.90625,
+          "python_s": 58.39062,
+          "host_s": 41.51562,
+          "gigacycles": 469.41216,
+          "median_ms": 521.8728,
+          "p95_ms": 845.92743,
+          "peak_mib": 283.46875
+        }
+      },
+      "eligible_blocks": 0,
+      "blocks_total": 24,
+      "background_cores": {
+        "O": 6.3521021,
+        "M": 6.6058917
+      },
+      "minimum_available_gib": 12.4567146,
+      "minimum_commit_gib": 19.4890137,
+      "paired_change_pct": {
+        "O-M": {
+          "steps_s": [3.6752, 2.44, 5.0018],
+          "steps_cpu_s": [3.7222, 2.1396, 5.3842]
+        }
+      }
+    }
+  }
+}

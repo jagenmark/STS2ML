@@ -44,21 +44,21 @@ Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.
 
 More decisions per hour shorten controlled training trials.
 
-**Observed** — Four private PPO launches from v21618 raised warmed throughput from 4,100 to 4,675 unique decisions/s with shared weights (+14.0%, +13.9% in combat). The actor and learner each finished last in 16 of 32 shared intervals. A PyTorch gradient gather improved isolated updates by 3.0% on six light blocks.
+**Observed** — Shared panels added 14.0% in the prior trial. In a separate six-launch comparison on shared panels, direct replies and a gradient gather raised warmed PPO from 4,595 to 4,805 decisions/s (+4.57%, +4.65% in combat). Gains by order were 7.03% and 2.11%. The learner finished last in 22/32 new intervals.
 
-**Next** — Measure the reader and gradient changes with the full learner and changing shared weights in private copies. Preserve the v21618 pause and the paced settings.
+**Next** — Test reading completed shards earlier in a private copy. Compare resumed CPU weights and full PPO throughput. Preserve the v21618 pause and the paced settings.
 
-Reviewed 2026-12-12 · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### PERF-02 · PIMC search throughput
 
 Faster search gives more time for difficult decisions.
 
-**Observed** — The direct reader raised steps per CPU-second by 9.19% and steps/s by 8.37% with four threaded lanes on fast16. All 384 search results matched. The earlier concurrent run with four active processes saw 12.26% lower PPO throughput. No concurrent improvement is assumed.
+**Observed** — Direct replies raised steps per CPU-second by 9.19% on fast16 with four threaded lanes. Early public group reuse added 3.72% in a separate loaded single-lane screen. The earlier concurrent run with four active processes saw 12.26% lower PPO throughput.
 
-**Next** — Measure the remaining cost of encoding observations and restoring states. Test promising changes on fixed search roots and separate desktop load from concurrent PPO.
+**Next** — Compare bounded public data reuse and native token reuse under light load. Check complete search outcomes and the teacher workload separately. Keep the concurrent cost estimate distinct.
 
-Reviewed 2026-12-12 · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
