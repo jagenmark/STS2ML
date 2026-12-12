@@ -24,7 +24,7 @@ This is a technical check alongside the [player comparison](schema13-checkpoint-
 - [All 168 lanes on fast18b](evidence/resume-lanes-fast18b.json) reproduced the recorded final state. The 919 available actions and 3,460 pending auxiliary observations span those seven publications. No host reset or fallback episode was accepted. The three earlier hosts supplied 72 additional restoration checks with identical public input fingerprints to their respective fast18b copies. For the three migrations, 22, 23 and 22 fresh lanes respectively had old host metadata invalidated. Their three sets of 8,192 seed replay entries would be dropped.
 - [All 18 learner starts](evidence/resume-probe-v21618.json) returned the expected learner and first actor. Four used the original markers. Fourteen were temporary aligned starts, one per version for each of the two lag settings. No model or optimizer was updated. The temporary folders were gone after the test.
 
-This result leaves a real choice. v21618 is the clean comparison for isolating a single change under the saved overlap regime. A stronger older frozen model, if one is identified, requires a separate control from the same aligned start. Comparing it directly with an untouched later boundary would confound policy age, lag reset and replay history.
+The [seven-policy panel](schema13-checkpoint-comparison.md#results-at-the-pause) found that v18583 leads the paused player under both raw and EMA weights. Use v21618 to isolate a single change under the saved overlap regime. A trial from v18583 would require a control from the same aligned start. Comparing it directly with an untouched later boundary would confound policy age, lag reset and replay history.
 
 ## What the checks prove
 

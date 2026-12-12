@@ -97,6 +97,8 @@ A fixed 4,096-seed comparison can screen for a difference on the scale of the or
 
 **Propose a separate strength comparison.** Both orders reduced policy reversal without suppressing net movement. The additional cost is small enough to test. These measurements do not authorize a longer trial or a main restart.
 
+The [checkpoint comparison](schema13-checkpoint-comparison.md#decision) favors v18583 for current playing strength. v21618 preserves the original one-step lag and the seed pool, which makes the effect of the new clipping reference easier to isolate. Any later test from v18583 needs its own matched migration control.
+
 - After approval, the proposed experiment would run two private copies sequentially for 60 minutes each from the common v21618 boundary. Hold all choices fixed except the clip reference. Compare the final EMA from each at unit temperature with no search on 4,096 new paired seeds. Fix the time cutoff in advance and include only the final eligible publication at each cutoff. No interim selection by wins.
 - Keep the existing process and resource guards. Reject either comparison on a broken hash chain, changed protocol, host or restore failure, non-finite updates, or a nonpositive or non-finite importance weight. Proposed early stop for B is relative effective sample size below 0.60 once or below 0.80 for three consecutive updates, computed over all 24,576 live rows before the first step of each update. Stop safely at a private checkpoint and report any incomplete comparison.
 - A positive lower bound of the paired 95% interval for the EMA win difference would justify an independent training repetition. A result spanning zero is inconclusive. Keep the current main run paused pending a separate decision.

@@ -4,6 +4,8 @@
 
 **At the paused endpoint.** The [eight-way EMA comparison](schema13-boss-crossover.md#results-on-2048-paired-seeds) on a separate panel found 149 versus 117 wins for v19903 and v21618. Swapping the two boss players while holding all other decisions under one policy gained six wins on one background and lost six on the other. The gap followed the player responsible for everything outside those fights. The [same-menu comparison](schema13-boss-crossover.md#changes-in-expected-choices) found a stronger preference for resting even at matched HP. An intervention is required to measure its contribution to wins.
 
+**Earlier benchmark.** The [seven-policy comparison](schema13-checkpoint-comparison.md#results-at-the-pause) reused both full EMA players from that panel. v18583 beat v21618 by 75 EMA wins and 60 raw wins. The v21618 advantage after Act 1 had reversed by the end of Act 2 for both weight types. Both final raw publications trailed v18583 after accounting for the 14 specified comparisons.
+
 The first study ended at v20569 and excluded seed replay and practice. Adjacent windows overlap across window sizes. The independent next 256 generations through v20825 fell a further 0.72 percentage points (32-generation blocks, 95% interval −1.10 to −0.32). The decline was already present before v20787. Distinguish reaching a room from surviving long enough to act.
 
 The v19903 EMA produced the same outcomes, floors and decision counts in all 192 games on fast14 and fast17. One probability sum differed. With the binding Smith rule fixed, [two raw checkpoint pairs](#frozen-checkpoints) also lost wins on disjoint seed ranges under one host.

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [Seven frozen players](schema13-checkpoint-comparison.md#results-at-the-pause) completed 2,048 common seeds each. v18583 leads v21618 under both raw and EMA weights. Keep v18583 as the strength benchmark and v21618 as the intact control for a possible [PPO test](schema13-ppo-cost.md#decision-rule). Main remains paused.
+
 2026-12-12 - The [Act 3 crossover](schema13-boss-crossover.md#swapping-combat-policies) found a 32-win gap in 2,048 paired games. It followed the player outside both boss fights. The [campfire analysis](schema13-boss-crossover.md#identical-legal-menus-by-act-and-arrival-health) separates each policy's offers by act and health and accounts for multiple offers per seed. No policy was changed.
 
 2026-12-12 - [Two private timing pairs](schema13-ppo-cost.md#timing-results-at-v21618) measured a 4.63% throughput loss from the new PPO reference. The [full model paths](schema13-ppo-cost.md#stability-results) show less reversal of combat choices in both orders. The value oscillation persisted. Main stayed paused.

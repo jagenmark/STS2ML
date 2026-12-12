@@ -6,28 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### REG-01 · Why did fresh wins fall?
-
-A decline can reflect play, sampling, or the engine.
-
-**Observed** — Fresh wins fell from 8.78% to 6.98% over two 1,024-update windows around v20570. Both frozen raw comparisons declined on one host, from 192 to 126 wins in 2,048 paired games. On a separate 2,048 seeds, EMA v19903 won 149 and v21618 won 117. The estimated contribution outside the two final fights was −1.56 points, versus 0.00 inside them. Smith probability fell 12.34 points on identical offers.
-
-**Next** — Reuse both complete EMA arms in the seven-policy comparison. Separate frozen strength from the four verified lagged starts among seven selected restore points. Measure wins before considering any change to campfire choices.
-
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [boss-crossover-v21618](../../docs/evidence/boss-crossover-v21618.json) · [schema13-checkpoint-comparison](../../docs/schema13-checkpoint-comparison.md) · [schema13-resume-readiness](../../docs/schema13-resume-readiness.md) · [resume-audit-v21618](../../docs/evidence/resume-audit-v21618.json) · [resume-probe-v21618](../../docs/evidence/resume-probe-v21618.json) · [resume-lanes-fast18b](../../docs/evidence/resume-lanes-fast18b.json) · [resume-lanes-fast7](../../docs/evidence/resume-lanes-fast7.json) · [resume-lanes-fast14](../../docs/evidence/resume-lanes-fast14.json) · [resume-lanes-fast17](../../docs/evidence/resume-lanes-fast17.json) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-matched-raw-v20570](../../docs/evidence/decision-matched-raw-v20570.json) · [raw-milestones-v20570](../../docs/evidence/raw-milestones-v20570.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
-
-### REG-02 · Check for alternating critic estimates
-
-Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
-
-**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block.
-
-**Expected** — Less policy reversal could improve learning per hour. The observed cost requires about 4.85% more improvement per decision under a linear approximation. Wins remain untested.
-
-**Next** — Await a separate decision on two private equal-time branches with a frozen EMA endpoint and 4,096 new paired seeds. Keep the existing critic labels. Do not start main from these measurements.
-
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-update-v21293](../../docs/evidence/critic-update-v21293.json) · [critic-update-v21504](../../docs/evidence/critic-update-v21504.json) · [schema13-ppo-reference](../../docs/schema13-ppo-reference.md) · [schema13-ppo-cost](../../docs/schema13-ppo-cost.md) · [ppo-cost-v21618](../../docs/evidence/ppo-cost-v21618.json) · [ppo-cost-stability-v21618](../../docs/evidence/ppo-cost-stability-v21618.json) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [ppo-reference-v21293](../../docs/evidence/ppo-reference-v21293.json) · [ppo-reference-v21504](../../docs/evidence/ppo-reference-v21504.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
-
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
@@ -154,6 +132,18 @@ Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
 
 ## Pilots awaiting a decision
 
+### REG-02 · Check for alternating critic estimates
+
+Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
+
+**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block.
+
+**Expected** — Less policy reversal could improve learning per hour. The observed cost requires about 4.85% more improvement per decision under a linear approximation. Wins remain untested.
+
+**Next** — Await a separate decision on two private equal-time branches with a frozen EMA endpoint and 4,096 new paired seeds. Keep the existing critic labels. Do not start main from these measurements.
+
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-update-v21293](../../docs/evidence/critic-update-v21293.json) · [critic-update-v21504](../../docs/evidence/critic-update-v21504.json) · [schema13-ppo-reference](../../docs/schema13-ppo-reference.md) · [schema13-ppo-cost](../../docs/schema13-ppo-cost.md) · [ppo-cost-v21618](../../docs/evidence/ppo-cost-v21618.json) · [ppo-cost-stability-v21618](../../docs/evidence/ppo-cost-stability-v21618.json) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [ppo-reference-v21293](../../docs/evidence/ppo-reference-v21293.json) · [ppo-reference-v21504](../../docs/evidence/ppo-reference-v21504.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
+
 ### EI-01 · Can search advice arrive in time?
 
 Training can outpace an asynchronous teacher.
@@ -279,6 +269,16 @@ Isolated encounters do not observe a full run.
 Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md)
 
 ## Closed trials
+
+### REG-01 · Why did fresh wins fall?
+
+A decline can reflect play, sampling, or the engine.
+
+**Observed** — Fresh wins fell from 8.78% to 6.98% around v20570. Two frozen raw comparisons also declined. On 2,048 separate seeds v18583 beat v21618 by 75 wins with EMA and 60 raw. Both gaps survived adjustment across 14 comparisons. In the v19903 to v21618 EMA swap, the 32-win deficit followed play outside the last two fights. Smith probability fell 12.34 points on identical offers. Its effect on wins remains unknown.
+
+**Next** — Keep v18583 as the frozen benchmark. Use v21618 for a controlled PPO trial only after approval. Reopen for a matched migration from v18583 or a separate test of campfire decisions on new seeds.
+
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [boss-crossover-v21618](../../docs/evidence/boss-crossover-v21618.json) · [schema13-checkpoint-comparison](../../docs/schema13-checkpoint-comparison.md) · [checkpoint-comparison-v21618](../../docs/evidence/checkpoint-comparison-v21618.json) · [schema13-resume-readiness](../../docs/schema13-resume-readiness.md) · [resume-audit-v21618](../../docs/evidence/resume-audit-v21618.json) · [resume-probe-v21618](../../docs/evidence/resume-probe-v21618.json) · [resume-lanes-fast18b](../../docs/evidence/resume-lanes-fast18b.json) · [resume-lanes-fast7](../../docs/evidence/resume-lanes-fast7.json) · [resume-lanes-fast14](../../docs/evidence/resume-lanes-fast14.json) · [resume-lanes-fast17](../../docs/evidence/resume-lanes-fast17.json) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-matched-raw-v20570](../../docs/evidence/decision-matched-raw-v20570.json) · [raw-milestones-v20570](../../docs/evidence/raw-milestones-v20570.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### AB-01 · Act 1 elite bonus
 
