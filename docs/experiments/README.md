@@ -30,18 +30,6 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
-### PERF-02 · PIMC search throughput
-
-Faster search gives more time for difficult decisions.
-
-**Observed** — Bounded reuse gained 9.03% per CPU-second on matched searches and 14.93% with fast18b on archived teacher questions versus fast16. The original turn snapshot gained 1.03% with an interval spanning zero. A private iterator extension matched 290 calls.
-
-**Expected** — A separately pinned teacher may reproduce the measured path. More usable snapshots could reduce restore cost.
-
-**Next** — Verify the isolated teacher against 96 questions. Test the private iterator extension twice on all 280 questions. Require exact outcomes and a repeatable 5% gain. Keep defaults unchanged.
-
-Reviewed 2026-12-12 · [pimc-teacher-fast18b](../../docs/pimc-teacher-fast18b.md) · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
-
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
@@ -125,6 +113,16 @@ Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
 **Next** — Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.
 
 Reviewed 2026-12-12 · [counterfactual](../../docs/counterfactual.md) · [counterfactual_run](../../experiments/silent_online/public_ppo/counterfactual_run.py) · [test_counterfactual](../../experiments/silent_online/public_ppo/test_counterfactual.py) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
+
+### PERF-02 · PIMC search throughput
+
+Faster search gives more time for difficult decisions.
+
+**Observed** — Two checks complete. Broader optimization paused before normal closure. The separate fast18b teacher reproduced 96 questions and all 10 targets. Its earlier gain over fast16 was 14.93% per CPU-second. The original snapshot gained 1.03%. The private iterator changed whole-panel steps per CPU-second by +4.17% (+2.33% to +6.20%), with all 1,120 calls matching.
+
+**Next** — Use the separate teacher for offline questions only. Keep T. Reopen snapshot work only for a changed workload with enough restore cost to make a repeatable 5% gain plausible. Require distinct timely corrections per lost PPO hour before any concurrent trial.
+
+Reviewed 2026-12-12 · [pimc-teacher-fast18b](../../docs/pimc-teacher-fast18b.md) · [pimc-teacher-fast18b](../../docs/evidence/pimc-teacher-fast18b.json) · [pimc_teacher_fast18b](../../scripts/pimc_teacher_fast18b.py) · [test_pimc_teacher_fast18b](../../scripts/test_pimc_teacher_fast18b.py) · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### EI-01 · Can search advice arrive in time?
 

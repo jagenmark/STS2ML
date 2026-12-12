@@ -1,6 +1,6 @@
 # Performance handoff at v21618
 
-**12 December 2026.** [Training and memory](ppo-closeout-v21618.md) closed after a cost review. [Combat search](pimc-closeout-v21618.md) paused at the user's request before the second timed restore comparison. This concludes the assignment. The [saved main run](../AGENTS.md#active-main-run) remains paused at v21618 with its manual STOP intact. No later benchmark configuration was applied to it.
+**12 December 2026.** [Training and memory](ppo-closeout-v21618.md) closed after a cost review. [Combat search](pimc-closeout-v21618.md) initially paused before the second timed restore comparison. A [limited follow-up](pimc-teacher-fast18b.md) completed that test and verified the offline teacher. The [saved main run](../AGENTS.md#active-main-run) remains paused at v21618 with its manual STOP intact. No later benchmark configuration was applied to it.
 
 ## PERF-04 follow-up before activation
 
@@ -33,7 +33,7 @@ Each row has its own control. The reports give wall time, CPU cost, uncertainty,
 
 **Search.** The direct reader is selected automatically for compatible Windows Schema 13 fast-wire PIMC sessions. The board and transformer caches are opt-in. The service and search budget were left unchanged. Earlier estimates affected by asymmetric per-step logging or a hard-coded host were withdrawn or restricted in the linked reports. Two incomplete game panels at 651/1,536 and 35/80 games yield no strength estimate.
 
-The original snapshot build gained 1.03% per CPU-second with an interval spanning zero. An encounter iterator disabled capture on repeated requests. The private extension matched 290 calls with 414 successful restores. Its paired speed test remains open. If search cost becomes limiting, require at least 5% reproducible gain at equal budget with exact outcomes. The cost of the new single-lane teacher during training is still unknown.
+The original snapshot build gained 1.03% per CPU-second with an interval spanning zero. An encounter iterator disabled capture on repeated requests. The private extension matched 290 calls with 414 successful restores. The [paired follow-up](pimc-teacher-fast18b.md#private-iterator-decision) measured +4.17% (+2.33% to +6.20%) per CPU-second. Retain T. The extension did not deliver a repeatable 5% gain on the complete workload. The cost of the new single-lane teacher during training is still unknown.
 
 ## Code and operating notes
 

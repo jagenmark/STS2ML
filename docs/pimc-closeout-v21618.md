@@ -1,6 +1,6 @@
 # Combat search throughput and its training cost
 
-**PERF-02 · Paused by request on 12 December 2026, before its normal exit criteria.** Keep bounded reuse optional for a one-lane teacher. More processes can reduce interactive latency at a substantial cost during PPO. A private fix for long histories passed an initial correctness screen. Its speed remains unknown.
+**PERF-02 · Paused by request on 12 December 2026, before its normal exit criteria.** Keep bounded reuse optional for a one-lane teacher. More processes can reduce interactive latency at a substantial cost during PPO. A later [limited follow-up](pimc-teacher-fast18b.md) verified the standalone teacher and finished the paired iterator test.
 
 ## What changed
 
@@ -68,7 +68,7 @@ Two isolated diagnostic builds on the same fixtures reported an unsupported LINQ
 
 The private build `pimc-restore-fast18b-codec35` retained all checks. In a one-arm pilot on the first 145 questions, **290 of 290 calls** matched the earlier results. It produced 414 hits, zero disabled captures and zero invalid snapshots. Both experimental builds passed the randomized-world test in [test_pimc_prefix.py](../experiments/silent_online/public_ppo/test_pimc_prefix.py). An initial diagnostic command with a rejected label stopped before running any question.
 
-**The 1.03% figure belongs to the original snapshot build.** No paired performance result exists for the iterator fix. It is local, absent from the default runtime and has no deployment recommendation. Agreement in this pilot cannot establish equivalent hidden state on all games.
+**The 1.03% figure belongs to the original snapshot build.** The [subsequent iterator trial](pimc-teacher-fast18b.md#private-iterator-decision) measured +4.17% on all requests. Keep codec35 private and retain T. Agreement in this pilot cannot establish equivalent hidden state on all games.
 
 ## Which questions produced confirmations?
 
@@ -86,8 +86,8 @@ A boss-heavy selection rule is a hypothesis worth checking against random select
 
 ## When to resume
 
-The user ended the performance assignment before the planned second paired test. Treat PERF-02 as a paused pilot in the register. There have been useful gains since the earlier sequence of small results. The [normal stop criteria](roadmap.md#when-to-close-a-performance-track) have not been met.
+The initial pause preceded the second paired test. The later [two approved checks](pimc-teacher-fast18b.md) are complete. The broader pilot remains paused. There have been useful gains since the earlier sequence of small results. The [normal stop criteria](roadmap.md#when-to-close-a-performance-track) have not been met.
 
-Resume only if a real search workload needs more CPU capacity. Start with the predefined comparison in `artifacts/throughput-v21293/plan35.txt`. Run `codec35.py` against the original T control on all 280 questions twice in opposite orders, one active lane, paused training and adequate memory. Compare every digest to `teach33a.jsonl`. Use `teacherstats33.py` for the whole panel, additional questions and long prefixes. The [record](evidence/pimc-closeout-v21618.json) has build hashes and pilot counts. Reject any invalid restore or changed job, score or decision. Require a reproducible 5% improvement in complete steps per CPU-second to pursue the extra state machinery. Validate on fresh cases before deployment.
+Keep T. Reopen snapshot work only for a changed workload with enough restore cost to make a repeatable 5% gain plausible. The completed follow-up used the protocol from `artifacts/throughput-v21293/plan35.txt`. The original plan called for testing `codec35.py` against the original T control on all 280 questions twice in opposite orders, one active lane, paused training and adequate memory. The [follow-up](pimc-teacher-fast18b.md#private-iterator-decision) checked every digest against `teach33a.jsonl` and used `teacherstats33.py` for the whole panel, additional questions and long prefixes. The [record](evidence/pimc-closeout-v21618.json) has build hashes and pilot counts. Reject any invalid restore or changed job, score or decision. Require a reproducible 5% improvement in complete steps per CPU-second to pursue the extra state machinery. Validate on fresh cases before deployment.
 
 For an online teacher, first specify what decision the additional CPU would change. Count distinct confirmed corrections still useful at training time per lost PPO hour. Changes to worlds, budgets, candidate selection or replay need separate strength tests.
