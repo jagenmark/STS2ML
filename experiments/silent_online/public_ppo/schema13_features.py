@@ -45,7 +45,8 @@ def encode_board(state, actions, bounds):
         return wire.base.encode_board(state, actions, bounds, codec=wire._CODEC,
                                       models=_RewardModels(state.get("cards") or ()))
     raw, docs = wire.encode_board(state, actions, bounds)
-    if state["decision"] == "combat_play" and ("hand_damage" in ACTIVE or "end_turn_projection" in ACTIVE):
+    if state["decision"] == "combat_play" and (
+            "hand_damage" in ACTIVE or "end_turn_projection" in ACTIVE or "turn_hp_fraction" in ACTIVE):
         from combat_observations import augment
         return augment(raw, docs, state, actions, ACTIVE)
     return raw, docs
