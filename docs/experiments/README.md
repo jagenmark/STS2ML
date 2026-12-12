@@ -18,16 +18,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### EI-02 · Train with verified search advice
-
-A useful teacher should improve unaided play.
-
-**Expected** — Better tactical choices may transfer to unseen fights.
-
-**Next** — Build an isolated advice bridge with drift checks and disabled-mode parity. Require EI-01 before forking identical optimizer states and comparing unaided wins.
-
-Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
-
 ### RL-01 · Targeted combat practice
 
 The player rarely trains on late bosses in isolation.
@@ -189,6 +179,18 @@ Training can outpace an asynchronous teacher.
 **Next** — Run shadow mode alongside PPO. Measure age, drift, usable advice, RAM and lost throughput.
 
 Reviewed 2026-12-12 · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
+
+### EI-02 · Train with verified search advice
+
+A useful teacher should improve unaided play.
+
+**Observed** — The isolated bridge retained two corrections from nine synthetic offers at a cost of 224 trees. One CPU policy step improved the advised gap against a third move by 0.000390 nats relative to control. Off and shadow matched control exactly.
+
+**Expected** — Better tactical choices may transfer to unseen fights.
+
+**Next** — Keep disabled. Require EI-01 to establish timely, safe delivery at acceptable cost with changing policies before a separate trial from identical optimizer states comparing unaided wins.
+
+Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
 
 ### ARCH-01 · Show reachable routes at macro decisions
 

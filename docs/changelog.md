@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Verified the [EI-02 advice bridge](expert_bridge.md) on synthetic fixtures. One CPU step responded to a correction against the student's third move. Off and shadow matched control. EI-01 remains a prerequisite for training.
+
 2026-12-12 - [One-hour PPO comparison](schema13-ppo-strength.md#result-after-one-hour-per-arm) completed. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The result is inconclusive. Main remains paused.
 
 2026-12-12 - Prepared the [PERF-04 private crossover](perf04.md) with one objective per experiment, paired orders, restart checks and independent reporting. Both dry runs and eight fixture tests passed. No sustained trial ran.

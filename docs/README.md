@@ -15,6 +15,8 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 ## Research by question
 
+- **Can a verified suggestion reach the current student?** [EI-02 shadow replay, CPU policy step and EI-01 prerequisites](expert_bridge.md).
+
 - **How are practice, search advice, mechanics coverage and regression warnings being tested?** See RL-01, EI-02, ARCH-10 and RL-04 in the [register](experiments/README.md).
 
 - **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for ARCH-09, RL-05, REG-03 and PERF-04.

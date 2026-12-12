@@ -230,13 +230,15 @@
     {
       "id": "EI-02",
       "title": "Train with verified search advice",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "A useful teacher should improve unaided play.",
-      "result": null,
+      "result": "The isolated bridge retained two corrections from nine synthetic offers at a cost of 224 trees. One CPU policy step improved the advised gap against a third move by 0.000390 nats relative to control. Off and shadow matched control exactly.",
       "expectation": "Better tactical choices may transfer to unseen fights.",
-      "next": "Build an isolated advice bridge with drift checks and disabled-mode parity. Require EI-01 before forking identical optimizer states and comparing unaided wins.",
+      "next": "Keep disabled. Require EI-01 to establish timely, safe delivery at acceptable cost with changing policies before a separate trial from identical optimizer states comparing unaided wins.",
       "evidence": [
+        "docs/expert_bridge.md",
+        "experiments/silent_online/public_ppo/test_expert_bridge.py",
         "docs/schema13-experiments.md",
         "docs/pimc-feedback-v17920.md"
       ]
