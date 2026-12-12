@@ -59,6 +59,14 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     flags["pimc_exact_restore"] = 1
     (exact / "runtime.json").write_text(json.dumps(flags))
     assert preferred_runtime(tmp_path, compact, exact) == exact
+    wake = tmp_path / "wake"
+    wake.mkdir()
+    complete = dict(flags, turn_wake=1, pimc_save_copy=1)
+    (wake / "runtime.json").write_text(json.dumps(complete))
+    assert preferred_runtime(tmp_path, compact, exact, wake) == wake
+    for missing in complete:
+        (wake / "runtime.json").write_text(json.dumps({k: v for k, v in complete.items() if k != missing}))
+        assert preferred_runtime(tmp_path, compact, exact, wake) == exact
     del flags["pimc_compact"]
     (exact / "runtime.json").write_text(json.dumps(flags))
     assert preferred_runtime(tmp_path, compact, exact) == compact

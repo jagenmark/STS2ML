@@ -1,0 +1,18 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -138,10 +138,14 @@
+     public string? Zh(string table, string key) => _zhs.GetValueOrDefault(table)?.GetValueOrDefault(key);
+ 
+     /// <summary>Strip BBCode tags like [gold], [/blue], [b], [sine], etc.</summary>
++    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, string> CleanText = new();
++
+     private static string StripBBCode(string text)
+     {
+         if (!text.Contains('[')) return text;
+-        return System.Text.RegularExpressions.Regex.Replace(text, @"\[/?[a-zA-Z_][a-zA-Z0-9_=]*\]", "");
++        // The language tables retain their immutable source strings. Only cache
++        // removal of literal formatting, never interpolated or model values.
++        return CleanText.GetValue(text, static value => System.Text.RegularExpressions.Regex.Replace(value, @"\[/?[a-zA-Z_][a-zA-Z0-9_=]*\]", ""));
+     }
+ 
+     /// <summary>Language for JSON output: "en" or "zh". Default: "en".</summary>

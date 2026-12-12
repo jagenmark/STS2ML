@@ -1,0 +1,134 @@
+--- a/src/Sts2Headless/ObservationListeners.cs
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -9,10 +9,10 @@
+ // Reading a combat observation runs many cost, keyword, damage and legality
+ // queries. Keep the engine's exact listener order just for this synchronous
+ // export. Never cache the result of any hook or share state between actions.
+-internal sealed class ObservationListeners : IDisposable
++internal sealed partial class ObservationListeners : IDisposable
+ {
+     [ThreadStatic] private static ObservationListeners? Current;
+-    private static ICollection? modSubscribers;
++    private static ICollection? modSubscribers, runSubscribers;
+     private readonly CombatState state;
+     private readonly AbstractModel[] listeners;
+ 
+@@ -22,8 +22,10 @@
+         modSubscribers = AccessTools.Field(typeof(ModHelper), "_combatHookSubscribers")?.GetValue(null) as ICollection;
+         if (modSubscribers == null) return;
++        runSubscribers = AccessTools.Field(typeof(ModHelper), "_runHookSubscribers")?.GetValue(null) as ICollection;
+         var harmony = new Harmony("sts2headless.observation-listeners");
+         harmony.Patch(AccessTools.Method(typeof(CombatState), nameof(CombatState.IterateHookListeners)),
+             new HarmonyMethod(typeof(ObservationListeners), nameof(ReuseObservers)));
++        if (runSubscribers != null) InstallPreviews(harmony);
+     }
+ 
+     private ObservationListeners(CombatState combat)
+--- /dev/null
++++ b/src/Sts2Headless/PreviewQueries.cs
+@@ -0,0 +1,105 @@
++using System.Collections.Concurrent;
++using System.Reflection;
++using System.Reflection.Emit;
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Hooks;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Runs;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    // Only the pinned synchronous preview queries below are eligible. Their
++    // AbstractModel defaults are pure identities (or the neutral predicate).
++    // No action, async event, choice context or ExecutionFinished is filtered.
++    private static readonly string[] Queries =
++    [
++        nameof(Hook.ModifyBlock), "ModifyDamageInternal", nameof(Hook.ModifyEnergyCostInCombat),
++        nameof(Hook.ModifyStarCost), nameof(Hook.ModifyKeywordsInCombat), nameof(Hook.ShouldPlay),
++        nameof(Hook.ShouldAllowTargeting), nameof(Hook.ShouldPayExcessEnergyCostWithStars),
++        nameof(Hook.ModifyMaxEnergy),
++    ];
++    private static readonly HashSet<string> Relevant = new(StringComparer.Ordinal)
++    {
++        nameof(AbstractModel.ModifyBlockAdditive), nameof(AbstractModel.ModifyBlockMultiplicative),
++        nameof(AbstractModel.ModifyDamageAdditive), nameof(AbstractModel.ModifyDamageMultiplicative),
++        nameof(AbstractModel.ModifyDamageMultiplicativeLate), nameof(AbstractModel.ModifyDamageCap),
++        nameof(AbstractModel.TryModifyEnergyCostInCombat), nameof(AbstractModel.TryModifyEnergyCostInCombatLate),
++        nameof(AbstractModel.TryModifyStarCost), nameof(AbstractModel.TryModifyKeywordsInCombat),
++        nameof(AbstractModel.ShouldPlay), nameof(AbstractModel.ShouldAllowTargeting),
++        nameof(AbstractModel.ShouldPayExcessEnergyCostWithStars), nameof(AbstractModel.ModifyMaxEnergy),
++    };
++    private static readonly ConcurrentDictionary<Type, bool> ActiveTypes = new();
++    private AbstractModel[]? preview, previewWithDeck;
++    private static bool Active(AbstractModel model) => ActiveTypes.GetOrAdd(model.GetType(), static type =>
++    {
++        for (var t = type; t != null && t != typeof(AbstractModel); t = t.BaseType)
++        {
++            if (t.Assembly != typeof(AbstractModel).Assembly) return true;
++            foreach (var method in t.GetMethods(BindingFlags.Instance | BindingFlags.Public |
++                BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
++                if (Relevant.Contains(method.Name)) return true;
++        }
++        return false;
++    });
++
++    private static readonly MethodInfo Iterate = AccessTools.Method(typeof(Hook), "IterateCombatHookListeners");
++    private static readonly Func<ICombatState,IEnumerable<AbstractModel>> IterateOriginal =
++        Iterate.CreateDelegate<Func<ICombatState,IEnumerable<AbstractModel>>>();
++
++    private static void InstallPreviews(Harmony harmony)
++    {
++        if (Relevant.Any(name => Harmony.GetPatchInfo(AccessTools.Method(typeof(AbstractModel), name)) != null))
++            return;
++        foreach (var query in Queries)
++            harmony.Patch(AccessTools.Method(typeof(Hook), query),
++                transpiler: new HarmonyMethod(typeof(ObservationListeners), nameof(SelectPreviews)));
++    }
++
++    private static IEnumerable<CodeInstruction> SelectPreviews(IEnumerable<CodeInstruction> body)
++    {
++        var run = AccessTools.Method(typeof(IRunState), nameof(IRunState.IterateHookListeners));
++        var direct = AccessTools.Method(typeof(ICombatState), nameof(ICombatState.IterateHookListeners));
++        foreach (var code in body)
++        {
++            if (code.Calls(Iterate))
++                code.operand = AccessTools.Method(typeof(ObservationListeners), nameof(PreviewCombat));
++            else if (code.Calls(run) || code.Calls(direct))
++            {
++                var method = code.Calls(run) ? nameof(PreviewRun) : nameof(PreviewDirect);
++                code.opcode = OpCodes.Call;
++                code.operand = AccessTools.Method(typeof(ObservationListeners), method);
++            }
++            yield return code;
++        }
++    }
++
++    private static bool InScope(ObservationListeners? scope, ICombatState? combat) =>
++        scope != null && ReferenceEquals(scope.state, combat)
++        && modSubscribers is { Count: 0 } && runSubscribers is { Count: 0 };
++
++    private static IEnumerable<AbstractModel> PreviewCombat(ICombatState combat)
++    {
++        var scope = Current;
++        if (!InScope(scope, combat)) return IterateOriginal(combat);
++        if (CombatManager.Instance.ShouldSkipCombatEffect) return Array.Empty<AbstractModel>();
++        return scope!.preview ??= scope.listeners.Where(Active).ToArray();
++    }
++
++    private static IEnumerable<AbstractModel> PreviewDirect(ICombatState combat)
++    {
++        var scope = Current;
++        if (!InScope(scope, combat)) return combat.IterateHookListeners();
++        return scope!.preview ??= scope.listeners.Where(Active).ToArray();
++    }
++
++    private static IEnumerable<AbstractModel> PreviewRun(IRunState run, ICombatState? combat)
++    {
++        var scope = Current;
++        if (run is not RunState || !InScope(scope, combat) || !ReferenceEquals(run, scope!.state.RunState))
++            return run.IterateHookListeners(combat);
++        return scope.previewWithDeck ??= run.IterateHookListeners(combat).Where(Active).ToArray();
++    }
++}

@@ -1,0 +1,221 @@
+--- a/src/Sts2Headless/ObservationExport.cs
++++ b/src/Sts2Headless/ObservationExport.cs
+@@ -13,7 +13,7 @@
+         // latent choices. These getters are the game's public relic UI contract.
+         var vars = relic.DynamicVars.Values.ToDictionary(v => v.Name, v => (object?)v.BaseValue);
+         int? counter = relic.ShowCounter ? relic.DisplayAmount : null;
+-        return new()
++        return new(11)
+         {
+             ["id"] = relic.Id.ToString(),
+             ["name"] = _loc.Relic(relic.Id.Entry),
+@@ -100,6 +100,15 @@
+             };
+     }
+ 
++    private static List<string> CardWords(IEnumerable<CardKeyword> keywords, bool sorted)
++    {
++        var words = new List<string>();
++        foreach (var keyword in keywords)
++            if (keyword != CardKeyword.None) words.Add(keyword.ToString());
++        if (sorted && words.Count > 1) words.Sort(StringComparer.Ordinal);
++        return words;
++    }
++
+     private List<Dictionary<string, object?>> PublicPile(IEnumerable<CardModel>? cards)
+     {
+         // Canonical multiset: sort the entire public representation, including
+@@ -119,8 +128,7 @@
+                 // target-sensitive preview already exported for hand cards.
+                 ["stats"] = card.DynamicVars.Values.ToDictionary(v => v.Name.ToLowerInvariant(), v => v.BaseValue),
+                 ["stats_mode"] = "base",
+-                ["keywords"] = card.Keywords.Where(k => k != CardKeyword.None)
+-                    .Select(k => k.ToString()).OrderBy(k => k, StringComparer.Ordinal).ToList(),
++                ["keywords"] = CardWords(card.Keywords, true),
+             };
+             AddPublicCardDetails(card, result);
+             return result;
+@@ -145,6 +153,11 @@
+             end = start + 1;
+             while (end < keys.Length && keys[end] == keys[start]) end++;
+             if (end == start + 1) continue;
++            // Identical public rows already have identical sort keys. Compare
++            // every exported field in order, never any hidden card attributes.
++            int next = start + 1;
++            while (next < end && SamePileRow(rows[start], rows[next])) next++;
++            if (next == end) continue;
+             for (int i = start; i < end; i++)
+                 keys[i] = JsonSerializer.Serialize(rows[i]);
+             keys.AsSpan(start, end - start).Sort(rows[start..end], StringComparer.Ordinal);
+@@ -153,4 +166,43 @@
+     }
+ 
++    private static bool SamePileRow(Dictionary<string, object?> a, Dictionary<string, object?> b)
++    {
++        if (a.Count != b.Count) return false;
++        var other = b.GetEnumerator();
++        foreach (var (name, value) in a)
++        {
++            if (!other.MoveNext() || other.Current.Key != name) return false;
++            var right = other.Current.Value;
++            if (ReferenceEquals(value, right)) continue;
++            switch (value)
++            {
++                case string text when right is string s && s == text:
++                case int number when right is int n && n == number:
++                case bool flag when right is bool f && f == flag:
++                    continue;
++                case List<string> list when right is List<string> words:
++                    if (list.Count != words.Count) return false;
++                    for (int i = 0; i < list.Count; i++)
++                        if (list[i] != words[i]) return false;
++                    continue;
++                case Dictionary<string, decimal> stats when right is Dictionary<string, decimal> fields:
++                    if (stats.Count != fields.Count) return false;
++                    var entries = fields.GetEnumerator();
++                    foreach (var (key, left) in stats)
++                    {
++                        if (!entries.MoveNext() || entries.Current.Key != key) return false;
++                        // Numeric equality alone would lose the lexical scale of 1.0.
++                        decimal x = entries.Current.Value;
++                        if (x != left || x.Scale != left.Scale || decimal.IsNegative(x) != decimal.IsNegative(left))
++                            return false;
++                    }
++                    continue;
++                default:
++                    return false;
++            }
++        }
++        return true;
++    }
++
+     private readonly Dictionary<string, string> _pileIdKeys = new(StringComparer.Ordinal);
+ }
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -2144,7 +2148,7 @@
+             }
+ 
+             var starCost = c.GetStarCostWithModifiers();
+-            var cardInfo = new Dictionary<string, object?>
++            var cardInfo = new Dictionary<string, object?>(20)
+             {
+                 ["index"] = i,
+                 ["id"] = c.Id.ToString(),
+@@ -2157,7 +2161,7 @@
+                 ["stats"] = stats.Count > 0 ? stats : null,
+                 ["description"] = _loc.Bilingual("cards", c.Id.Entry + ".description"),
+             };
+-            var kws = c.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
++            var kws = c.Keywords is { } words ? CardWords(words, false) : null;
+             if (kws?.Count > 0) cardInfo["keywords"] = kws;
+             if (c.Enchantment != null)
+             {
+@@ -2279,7 +2283,7 @@
+             ["display_amount"] = pw.DisplayAmount,
+         }).ToList();
+ 
+-        var result = new Dictionary<string, object?>
++        var result = new Dictionary<string, object?>(27)
+         {
+             ["type"] = "decision",
+             ["decision"] = "combat_play",
+@@ -2448,7 +2452,7 @@
+         {
+             var stats = new Dictionary<string, object?>();
+             try { foreach (var dv in c.DynamicVars.Values) stats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+-            var crkws = c.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
++            var crkws = c.Keywords is { } words ? CardWords(words, false) : null;
+             var info = new Dictionary<string, object?>
+             {
+                 ["index"] = i,
+@@ -3014,5 +3018,10 @@
+     private sealed record UpgradePreview(
+         int BeforeCost, IReadOnlyDictionary<string, object?>? BeforeStats,
+         int Cost, IReadOnlyDictionary<string, object?>? Stats, string Description,
+-        IReadOnlyList<string> AddedKeywords, IReadOnlyList<string> RemovedKeywords);
++        IReadOnlyList<string> AddedKeywords, IReadOnlyList<string> RemovedKeywords)
++    {
++        // Only the ordinary, unfiltered form of this already cached preview
++        // is shareable. Its nested members were frozen at construction.
++        public IReadOnlyDictionary<string, object?>? Plain { get; set; }
++    }
+ 
+@@ -3046,13 +3055,14 @@
+             card.DynamicVars.Values.ToDictionary(dv => dv.Name.ToLowerInvariant(), dv => (object?)(int)dv.BaseValue));
+     }
+ 
+-    private static Dictionary<string, object?> UpgradeInfo(UpgradePreview preview, CardModel live)
++    private static IReadOnlyDictionary<string, object?> UpgradeInfo(UpgradePreview preview, CardModel live)
+     {
+         // Steady still grants Retain after upgrading an intrinsically Retain card.
+         var steady = live.Enchantment?.Id.Entry == "STEADY";
++        if (!steady && preview.Plain is { } cached) return cached;
+         var removed = steady ? preview.RemovedKeywords.Where(k => k != "Retain").ToArray()
+             : preview.RemovedKeywords;
+-        return new Dictionary<string, object?>
++        var row = new Dictionary<string, object?>(7)
+         {
+             ["before_cost"] = preview.BeforeCost,
+             ["before_stats"] = preview.BeforeStats,
+@@ -3062,10 +3072,12 @@
+             ["added_keywords"] = preview.AddedKeywords.Count > 0 ? preview.AddedKeywords : null,
+             ["removed_keywords"] = removed.Count > 0 ? removed : null,
+         };
++        if (steady) return row;
++        return preview.Plain = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(row);
+     }
+ 
+     /// <summary>Compare adjacent upgrade levels of the same detached card.</summary>
+-    private Dictionary<string, object?>? GetUpgradedInfo(CardModel card)
++    private IReadOnlyDictionary<string, object?>? GetUpgradedInfo(CardModel card)
+     {
+         if (!card.IsUpgradable) return null;
+         try
+@@ -3102,7 +3114,7 @@
+     private Dictionary<string, object?> PlayerSummary(Player player)
+     {
+         var potionIndex = 0;
+-        return new Dictionary<string, object?>
++        return new Dictionary<string, object?>(17)
+         {
+             ["name"] = _loc.Bilingual("characters", (player.Character?.Id.Entry ?? "IRONCLAD") + ".title"),
+             ["hp"] = player.Creature?.CurrentHp ?? 0,
+@@ -3116,7 +3128,7 @@
+                 if (p == null) return null;
+                 var pvars = new Dictionary<string, object?>();
+                 try { foreach (var dv in p.DynamicVars.Values) pvars[dv.Name] = (int)dv.BaseValue; } catch { }
+-                var potion = new Dictionary<string, object?>
++                var potion = new Dictionary<string, object?>(7)
+                 {
+                     ["index"] = i,
+                     ["id"] = p.Id.ToString(),
+@@ -3135,8 +3147,8 @@
+             {
+                 var dstats = new Dictionary<string, object?>();
+                 try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
+-                var dkws = c.Keywords?.Where(k => k != CardKeyword.None).Select(k => k.ToString()).ToList();
+-                var dcard = new Dictionary<string, object?>(17)
++                var dkws = c.Keywords is { } words ? CardWords(words, false) : null;
++                var dcard = new Dictionary<string, object?>(18)
+                 {
+                     ["id"] = c.Id.ToString(),
+                     ["name"] = _loc.Card(c.Id.Entry),
+--- a/src/Sts2Headless/TrainingJson.cs
++++ b/src/Sts2Headless/TrainingJson.cs
+@@ -41,6 +41,15 @@
+                 foreach (var item in strings) writer.WriteStringValue(item);
+                 writer.WriteEndArray();
+                 return;
++            case System.Collections.ObjectModel.ReadOnlyDictionary<string, object?> stats:
++                writer.WriteStartObject();
++                foreach (var field in stats)
++                {
++                    writer.WritePropertyName(field.Key);
++                    Write(writer, field.Value, options);
++                }
++                writer.WriteEndObject();
++                return;
+             default:
+                 JsonSerializer.Serialize(writer, value, options);
+                 return;

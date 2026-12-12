@@ -30,24 +30,27 @@ BASE_RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
 PREFIX_RUNTIME = ARTIFACTS / "pimc-restore-opt-safe"
 COMPACT_RUNTIME = ARTIFACTS / "pimc-restore-fast"
 EXACT_RUNTIME = ARTIFACTS / "pimc-restore-fast3"
+WAKE_RUNTIME = ARTIFACTS / "pimc-restore-fast5"
 
 
-def preferred_runtime(candidate, compact=None, exact=None):
+def preferred_runtime(candidate, compact=None, exact=None, wake=None):
     """Choose the newest explicitly tagged host. --runtime still pins a build."""
-    for path in (exact, compact, candidate):
+    for path in (wake, exact, compact, candidate):
         if path is None or not (path / "runtime.json").is_file():
             continue
         flags = json.loads((path / "runtime.json").read_text(encoding="utf-8-sig"))
-        if path == exact and flags.get("pimc_exact_restore") != 1:
+        if path == wake and (flags.get("turn_wake") != 1 or flags.get("pimc_save_copy") != 1):
             continue
-        if path in (exact, compact) and flags.get("pimc_compact") != 1:
+        if path in (wake, exact) and flags.get("pimc_exact_restore") != 1:
+            continue
+        if path in (wake, exact, compact) and flags.get("pimc_compact") != 1:
             continue
         if flags.get("pimc_v2") == 1 and flags.get("pimc_prefix") == 1:
             return path
     return BASE_RUNTIME
 
 
-RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME)
+RUNTIME = preferred_runtime(PREFIX_RUNTIME, COMPACT_RUNTIME, EXACT_RUNTIME, WAKE_RUNTIME)
 CHECKPOINT = ARTIFACTS / "public-ppo-schema12-fp32/warm-start-s12-from-s11.npz"
 BOSS_STAGES = ("act3_boss1", "act3_boss2", "other")
 STAGE_COUNTS = ("eligible", "searched", "budget_blocked")

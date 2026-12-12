@@ -1,0 +1,88 @@
+diff --git a/src/Sts2Headless/TrainingSupport.cs b/src/Sts2Headless/TrainingSupport.cs
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -66,7 +66,11 @@
+     private void OnHeadlessTurn(CombatState state)
+     {
+         // The same event also fires before enemies act, while combat is unsettled.
+-        if (state.CurrentSide == CombatSide.Player) _turnStarted.Set();
++        if (state.CurrentSide == CombatSide.Player)
++        {
++            _turnStarted.Set();
++            _turnOrPrompt.Set();
++        }
+     }
+     private void OnHeadlessCombatEnd(CombatRoom room)
+     {
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -237,6 +237,9 @@
+     private static bool _modelDbInitialized;
+     private static readonly InlineSynchronizationContext _syncCtx = new();
+     private readonly ManualResetEventSlim _turnStarted = new(false);
++    // A card choice may interrupt an enemy turn. It is not a new player turn.
++    // Use this second event only to wake a bounded wait, never as a predicate.
++    private readonly ManualResetEventSlim _turnOrPrompt = new(false);
+     private readonly ManualResetEventSlim _combatEnded = new(false);
+     private static readonly LocLookup _loc = new();
+     // Event choices run outside ActionExecutor and may pause for external selections.
+@@ -264,7 +267,7 @@
+ 
+     public RunSimulator()
+     {
+-        _cardSelector = new HeadlessCardSelector(_runShutdown.Token);
++        _cardSelector = new HeadlessCardSelector(_runShutdown.Token, _turnOrPrompt);
+     }
+ 
+     public Dictionary<string, object?> StartRun(string character, int ascension = 0, string? seed = null, string lang = "en", string actList = "default")
+@@ -1234,6 +1237,7 @@
+         WaitForActionExecutor();
+ 
+         Log($"Ending turn (round={CombatManager.Instance.DebugOnlyGetState()?.RoundNumber ?? 0})");
++        _turnOrPrompt.Reset();
+         _turnStarted.Reset();
+         _combatEnded.Reset();
+ 
+@@ -1261,7 +1265,8 @@
+                 if (Environment.TickCount64 >= deadline) break;
+                 // Keep pumping for prompts and combat completion on timeout.
+                 // A signaled event without Play must not become a busy wait.
+-                if (!_turnStarted.IsSet) _turnStarted.Wait(5);
++                if (!_turnOrPrompt.IsSet) _turnOrPrompt.Wait(5);
++                else if (!_turnStarted.IsSet) _turnStarted.Wait(5);
+                 else Thread.Sleep(5);
+             }
+         }
+@@ -1966,7 +1971,10 @@
+ 
+                 if (Environment.TickCount64 >= deadline)
+                     break;
+-                Thread.Sleep(5);
++                // After a mid-turn choice, wake at the next player turn and
++                // re-evaluate all the same decision and timeout predicates.
++                if (!_turnStarted.IsSet) _turnStarted.Wait(5);
++                else Thread.Sleep(5);
+                 _syncCtx.Pump();
+             }
+ 
+@@ -3527,7 +3535,7 @@
+     /// When the game needs the player to choose cards (upgrade, remove, transform, bundle pick),
+     /// this stores the options and waits for the main loop to provide the answer.
+     /// </summary>
+-    internal class HeadlessCardSelector(CancellationToken shutdown) : MegaCrit.Sts2.Core.TestSupport.ICardSelector
++    internal class HeadlessCardSelector(CancellationToken shutdown, ManualResetEventSlim? wake = null) : MegaCrit.Sts2.Core.TestSupport.ICardSelector
+     {
+         // Pending card selection — set by game engine, read by main loop
+         public List<CardModel>? PendingOptions { get; private set; }
+@@ -3573,7 +3581,9 @@
+             Console.Error.WriteLine($"[SIM] Card selection pending: {optList.Count} options, select {minSelect}-{maxSelect}");
+ 
+             // Return the task — the main loop will complete it
+-            return pending.Task.WaitAsync(shutdown);
++            var selection = pending.Task.WaitAsync(shutdown);
++            wake?.Set();
++            return selection;
+         }
+ 
+         private TaskCompletionSource<IEnumerable<CardModel>>? TakePending()

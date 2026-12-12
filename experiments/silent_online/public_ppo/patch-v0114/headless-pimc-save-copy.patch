@@ -1,0 +1,185 @@
+diff --git a/src/Sts2Headless/PimcSaveCopy.cs b/src/Sts2Headless/PimcSaveCopy.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Sts2Headless/PimcSaveCopy.cs
+@@ -0,0 +1,128 @@
++using System.Linq.Expressions;
++using System.Reflection;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Localization;
++using MegaCrit.Sts2.Core.Localization.DynamicVars;
++using MegaCrit.Sts2.Core.Saves;
++
++namespace Sts2Headless;
++
++// Copy only pinned data transfer objects produced by the save JSON reader.
++// Never snapshot a live RunState, RNG, model, event, Task, or listener list.
++// No mutable part of a template may reach the running simulation.
++internal static class PimcSaveCopy
++{
++    internal static SerializableRun? TryCopy(SerializableRun template)
++    {
++        try { return Copy(template); }
++        catch (NotSupportedException) { return null; }
++    }
++
++    private static T Copy<T>(T value)
++    {
++        if (value is null) return value;
++        // Event history uses the game's LocStringVariablesJsonConverter.
++        // Match all of its boxed results, including the two mutable variables.
++        if (typeof(T) == typeof(object))
++        {
++            if (value is string or decimal or bool) return value;
++            if (value is DynamicVar v && (v.GetType() == typeof(DynamicVar) || v.GetType() == typeof(StringVar)))
++                return (T)SerializableDynamicVar.FromDynamicVar(v)!.Value.ToDynamicVar(v.Name);
++        }
++        if (!typeof(T).IsValueType && value.GetType() != typeof(T))
++            throw new NotSupportedException($"Unexpected save subtype {value.GetType()}");
++        return Copier<T>.Clone(value);
++    }
++
++    // Only strings, ModelId (two immutable strings) and plain value fields
++    // are shareable. Generic structs can contain lists or further DTOs.
++    private static bool Plain(Type type)
++    {
++        if (type == typeof(string) || type == typeof(ModelId)) return true;
++        if (!type.IsValueType) return false;
++        return type.IsPrimitive || type.IsEnum ||
++            type.GetFields(Fields).All(field => Plain(field.FieldType));
++    }
++
++    private static List<T> CopyList<T>(List<T> source)
++    {
++        if (source.Count == 0) return new();
++        if (Copier<T>.IsPlain) return new(source);
++        var target = new List<T>(source.Count);
++        foreach (var item in source) target.Add(Copy(item));
++        return target;
++    }
++
++    private static Dictionary<K,V> CopyDictionary<K,V>(Dictionary<K,V> source) where K : notnull
++    {
++        if (!Copier<K>.IsPlain || source.Comparer != EqualityComparer<K>.Default)
++            throw new NotSupportedException("Unsupported save dictionary");
++        var target = new Dictionary<K,V>(source.Count);
++        foreach (var entry in source) target.Add(entry.Key, Copy(entry.Value));
++        return target;
++    }
++
++    private static T[] CopyArray<T>(T[] source)
++    {
++        if (Copier<T>.IsPlain) return (T[])source.Clone();
++        return Array.ConvertAll(source, Copy<T>);
++    }
++
++    private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
++    private const BindingFlags Methods = BindingFlags.Static | BindingFlags.NonPublic;
++    private static class Copier<T>
++    {
++        internal static readonly bool IsPlain = Plain(typeof(T));
++        internal static readonly Func<T,T> Clone = Compile();
++
++        private static Func<T,T> Compile()
++        {
++            if (IsPlain) return value => value;
++            var t = typeof(T);
++            Func<T,T> Container(string name, params Type[] args) =>
++                typeof(PimcSaveCopy).GetMethod(name, Methods)!.MakeGenericMethod(args).CreateDelegate<Func<T,T>>();
++            if (t == typeof(LocString))
++                return value =>
++                {
++                    var text = (LocString)(object)value!;
++                    if (text.Variables.Count != 0) throw new NotSupportedException("Nonempty LocString variables");
++                    return (T)(object)new LocString(text.LocTable, text.LocEntryKey);
++                };
++            if (t.IsSZArray) return Container(nameof(CopyArray), t.GetElementType()!);
++            if (t.IsGenericType)
++            {
++                var definition = t.GetGenericTypeDefinition();
++                if (definition == typeof(List<>)) return Container(nameof(CopyList), t.GetGenericArguments());
++                if (definition == typeof(Dictionary<,>)) return Container(nameof(CopyDictionary), t.GetGenericArguments());
++            }
++
++            // Restrict field-by-field copies to data-only save and history types
++            // in the pinned assembly. Unsupported shapes fall back to fresh JSON.
++            if (t.Assembly != typeof(SerializableRun).Assembly ||
++                !(t.Namespace is "MegaCrit.Sts2.Core.Saves" or "MegaCrit.Sts2.Core.Saves.Runs"
++                    or "MegaCrit.Sts2.Core.Runs.History" or "MegaCrit.Sts2.Core.Runs"
++                    or "MegaCrit.Sts2.Core.Unlocks") ||
++                (!t.IsValueType && t.BaseType != typeof(object)))
++                return Unsupported;
++
++            var source = Expression.Parameter(t);
++            var target = Expression.Variable(t);
++            var statements = new List<Expression>();
++            Expression shallow = t.IsValueType ? source :
++                Expression.Convert(Expression.Call(source, typeof(object).GetMethod("MemberwiseClone", Fields)!), t);
++            statements.Add(Expression.Assign(target, shallow));
++            foreach (var field in t.GetFields(Fields))
++            {
++                if (Plain(field.FieldType)) continue;
++                if (field.IsInitOnly) return Unsupported;
++                var copy = typeof(PimcSaveCopy).GetMethod(nameof(Copy), Methods)!.MakeGenericMethod(field.FieldType);
++                statements.Add(Expression.Assign(Expression.Field(target, field),
++                    Expression.Call(copy, Expression.Field(source, field))));
++            }
++            statements.Add(target);
++            return Expression.Lambda<Func<T,T>>(Expression.Block([target], statements), source).Compile();
++        }
++
++        private static T Unsupported(T value) => throw new NotSupportedException($"Unsupported save type {typeof(T)}");
++    }
++}
+diff --git a/src/Sts2Headless/PimcSupport.cs b/src/Sts2Headless/PimcSupport.cs
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -21,6 +21,8 @@
+ {
+     // Both checks depend only on this immutable save string and the pinned schema.
+     internal bool SchemaValidated { get; set; }
++    // Never pass this untouched template to the game. A run mutates its history.
++    internal MegaCrit.Sts2.Core.Saves.SerializableRun? Template { get; set; }
+     internal bool? ResumeNeow { get; set; }
+     internal bool HasPrefix { get; set; }
+     // A checkpoint is deserialized anew for each supplied root definition.
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -575,9 +575,15 @@
+                 if (checkpoint != null) checkpoint.SchemaValidated = true;
+             }
+ 
+-            var readResult = SaveManager.FromJson<SerializableRun>(saveJson);
+-            if (!readResult.Success || readResult.SaveData == null)
+-                return Error($"Failed to parse save file: {readResult.Status} {readResult.ErrorMessage}");
++            var save = checkpoint?.Template is { } template ? PimcSaveCopy.TryCopy(template) : null;
++            if (save == null)
++            {
++                var readResult = SaveManager.FromJson<SerializableRun>(saveJson);
++                if (!readResult.Success || readResult.SaveData == null)
++                    return Error($"Failed to parse save file: {readResult.Status} {readResult.ErrorMessage}");
++                save = readResult.SaveData;
++                if (checkpoint != null) checkpoint.Template = PimcSaveCopy.TryCopy(save);
++            }
+ 
+             if (sim._runState != null)
+             {
+@@ -585,7 +591,7 @@
+                 sim.CleanUp();
+                 sim = new RunSimulator { _actList = actList };
+             }
+-            return sim.RestoreSave(saveJson, readResult.SaveData, lang, checkpoint);
++            return sim.RestoreSave(saveJson, save, lang, checkpoint);
+         }
+         catch (Exception ex) { return ErrorWithTrace("LoadSave failed", ex); }
+     }
+@@ -2085,7 +2091,7 @@
+         }
+ 
+         // Waits, game actions and engine pumps must remain outside this scope.
+-        using var listeners = !PimcIntermediate && IsPlayPhase()
++        using var listeners = IsPlayPhase()
+             ? ObservationListeners.Begin(combatState) : null;
+ 
+         // Alive enemies in the same order play_card's AnyEnemy targeting uses, so

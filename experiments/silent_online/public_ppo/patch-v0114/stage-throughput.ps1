@@ -5,11 +5,15 @@ param(
     [switch]$CompactRestore,
     [switch]$PublicPile,
     [switch]$ThroughputV2,
+    [switch]$ThroughputV3,
+    [switch]$TurnWake,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($TurnWake) { $ThroughputV3 = $true }
+if ($ThroughputV3) { $ThroughputV2 = $true }
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
 if ($PublicPile -and $pimc) { throw 'PublicPile was verified on the training host only' }
 if ($ThroughputV2 -and $pimc -and !$CompactRestore) { throw 'PIMC ThroughputV2 requires CompactRestore' }
@@ -58,6 +62,20 @@ if ($ThroughputV2) {
     }
     $patches += 'headless-first-combat-decision.patch'
     $manifest['throughput_v2'] = 1
+}
+if ($ThroughputV3) {
+    $patches += 'headless-throughput-v3.patch', 'headless-preview-queries.patch'
+    if ($pimc) {
+        $patches += 'headless-pimc-save-copy.patch'
+        $manifest['pimc_save_copy'] = 1
+    } else {
+        $patches += 'headless-throughput-v3-training.patch'
+    }
+    $manifest['throughput_v3'] = 1
+}
+if ($TurnWake) {
+    $patches += 'headless-fairy-wait.patch', 'headless-turn-wake.patch'
+    $manifest['turn_wake'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
