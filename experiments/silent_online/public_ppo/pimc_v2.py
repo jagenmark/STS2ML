@@ -135,6 +135,10 @@ def configure_runtime(checkpoint, runtime=RUNTIME, dll=None, priority="below_nor
             and any(find_spec(module) is not None
                     for module in ("_schema12_wire_v4", "_schema12_wire_v3", "_schema12_wire_v2", "_schema12_wire"))):
         os.environ.setdefault("PUBLIC_SCHEMA13_FASTWIRE", "1")
+        # A lane reads its own response. Keep the text bridge available for
+        # diagnostics and leave normal PPO launch environments unchanged.
+        if os.name == "nt" and os.environ["PUBLIC_SCHEMA13_FASTWIRE"] == "1":
+            os.environ.setdefault("PUBLIC_SCHEMA13_DIRECT_PIPE", "1")
     return schema, dll
 
 

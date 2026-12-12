@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 
-def pool_plan(plan):
+def pool_plan(plan, *, gather_gradient=False):
     """Split constant-zero queries from learned ones while preserving child order."""
     roots, root_mask, rows, offsets, owners, heads, pools = plan
     # A query is constant within each pool. Keep the existing dummy in the learned
@@ -24,9 +24,48 @@ def pool_plan(plan):
     # This inverse lets backward gather contributions without updating a dummy.
     parents = (np.flatnonzero(pools) // 2)[order[1:] - 1]
     info = np.stack((roots, root_mask, *remap[pools].T))
-    return (info, np.concatenate((rows[attended], rows[~attended])),
-            np.r_[0, counts[~learned_pool].cumsum()], np.r_[0, counts[learned_pool].cumsum()],
-            remap[owners[attended]], heads[attended], parents)
+    ordered = np.concatenate((rows[attended], rows[~attended]))
+    result = (info, ordered, np.r_[0, counts[~learned_pool].cumsum()], np.r_[0, counts[learned_pool].cumsum()],
+              remap[owners[attended]], heads[attended], parents)
+    if gather_gradient:
+        return (*result, _pool_sources(roots, ordered))
+    return result
+
+
+def _pool_sources(roots, rows):
+    """Map each record to one or two contributions in the concatenated gradient."""
+    uses = np.concatenate((roots, rows))
+    count = int(uses.max()) + 1
+    # Every record is either a token root or a child. A child can additionally
+    # feed the next pile summary. Record zero is also the dummy child.
+    if count > len(uses) or uses.min() < 0:
+        raise ValueError("Invalid pool record index")
+    pos = np.arange(len(uses), dtype=np.int64)
+    sources = np.full((2, count), len(uses), np.int64)
+    sources[0, uses] = pos
+    extra = sources[0, uses] != pos
+    sources[1, uses[extra]] = pos[extra]
+    if np.count_nonzero(sources[1] != len(uses)) != extra.sum() or (sources[0] == len(uses)).any():
+        raise ValueError("Expected one or two uses of each embedded record")
+    return sources
+
+
+class _ReadRecords(torch.autograd.Function):
+    """Replace two dense scatter-adds with two gathers in the backward pass."""
+
+    @staticmethod
+    def forward(ctx, embedded, roots, rows, sources):
+        if sources.shape != (2, embedded.shape[0]):
+            raise ValueError("Pool plan and record count disagree")
+        ctx.save_for_backward(sources)
+        return embedded.index_select(0, roots), embedded.index_select(0, rows)
+
+    @staticmethod
+    def backward(ctx, root, child):
+        (sources,) = ctx.saved_tensors
+        # The last row supplies the zero contribution of a missing second use.
+        values = torch.cat((root, child, root.new_zeros((1, root.shape[1]))))
+        return values.index_select(0, sources[0]) + values.index_select(0, sources[1]), None, None, None
 
 
 class _JoinPools(torch.autograd.Function):
@@ -48,10 +87,14 @@ class _JoinPools(torch.autograd.Function):
 
 def board_tokens(embedded, pool_query, plan):
     width = embedded.shape[1]
-    info, rows, plain_offsets, offsets, owners, heads, parents = plan
+    info, rows, plain_offsets, offsets, owners, heads, parents, *sources = plan
     # A deck row may belong to both branches and the candidate-to-deck head.
     # Gather once so their embedding gradients keep the original grouping.
-    all_children = embedded.index_select(0, rows)
+    if sources and torch.is_grad_enabled():
+        unmasked, all_children = _ReadRecords.apply(embedded, info[0], rows, *sources)
+    else:
+        all_children = embedded.index_select(0, rows)
+        unmasked = None
     children, plain = all_children.split((heads.numel(), rows.numel() - heads.numel()))
     queries = torch.cat((pool_query.new_zeros((1, width)), pool_query))
     # Thousands of rows refer to just a handful of query vectors. Embedding
@@ -64,7 +107,9 @@ def board_tokens(embedded, pool_query, plan):
     learned = sums[1:, :-1] / sums[1:, -1:]
     # For a zero query, exp(score - max) is one for every finite child.
     uniform = torch.segment_reduce(plain, "mean", offsets=plain_offsets) if plain.numel() else plain
-    root = embedded.index_select(0, info[0]) * info[1, :, None]
+    if unmasked is None:
+        unmasked = embedded.index_select(0, info[0])
+    root = unmasked * info[1, :, None]
     return _JoinPools.apply(root, learned, uniform, info[2:], parents)
 
 

@@ -44,21 +44,21 @@ Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.
 
 More decisions per hour shorten controlled training trials.
 
-**Observed** — Full-speed PPO gained 3.15% from row references at v21161. In the later manual pause, shared read-only weights accelerated frozen collection by 20.09% with identical rollout fields. The learner was absent from that comparison.
+**Observed** — Four private PPO launches from v21618 raised warmed throughput from 4,100 to 4,675 unique decisions/s with shared weights (+14.0%, +13.9% in combat). The actor and learner each finished last in 16 of 32 shared intervals. A PyTorch gradient gather improved isolated updates by 3.0% on six light blocks.
 
-**Next** — Verify the optional build on separate PPO copies including the learner and changing weights. Preserve the v21618 pause and the paced settings.
+**Next** — Measure the reader and gradient changes with the full learner and changing shared weights in private copies. Preserve the v21618 pause and the paced settings.
 
-Reviewed 2026-12-12 · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### PERF-02 · PIMC search throughput
 
 Faster search gives more time for difficult decisions.
 
-**Observed** — Four active search processes coincided with 12.26% lower PPO throughput. The replacement audit found a 5.36% CPU rate gain for row references during training and 1.81% in isolation. Direct Python reads added 6.64% in a separate isolated panel with all 576 search results matched.
+**Observed** — The direct reader raised steps per CPU-second by 9.19% and steps/s by 8.37% with four threaded lanes on fast16. All 384 search results matched. The earlier concurrent run with four active processes saw 12.26% lower PPO throughput. No concurrent improvement is assumed.
 
-**Next** — Confirm the integrated reader and compare CPU cost per complete search on other workloads. Keep reserved, mixed and concurrent timings separate.
+**Next** — Measure the remaining cost of encoding observations and restoring states. Test promising changes on fixed search roots and separate desktop load from concurrent PPO.
 
-Reviewed 2026-12-12 · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 

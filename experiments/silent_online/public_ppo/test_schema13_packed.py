@@ -49,8 +49,32 @@ def test_pools_preserve_masks_empty_branches_and_repeated_rows(groups):
         tokens = net.board_tokens(embedded, None, None, tuple(map(torch.from_numpy, plan)))
         return tokens, *torch.autograd.grad(tokens, (embedded, net.pool_query), upstream)
 
-    for actual, expected in zip(compute(pool_plan(ordinary)), compute(ordinary), strict=True):
-        torch.testing.assert_close(actual, expected, rtol=2e-6, atol=2e-6)
+    reference = compute(ordinary)
+    packed = compute(pool_plan(ordinary))
+    gathered = compute(pool_plan(ordinary, gather_gradient=True))
+    for normal, direct, expected in zip(packed, gathered, reference, strict=True):
+        torch.testing.assert_close(normal, expected, rtol=2e-6, atol=2e-6)
+        assert torch.equal(direct, normal)
+
+
+def test_record_gradient_counts_both_contributions_and_rejects_invalid_plans():
+    from schema13_packed import _pool_sources
+
+    rng = np.random.default_rng(21618)
+    for n in (1, 5, 37, 513):
+        roots = np.arange(0, n, 3)
+        rows = np.setdiff1d(np.arange(n), roots)
+        rows = rng.permutation(np.r_[0, rows, rows[::2]])
+        sources = _pool_sources(roots, rows)
+        order = np.r_[roots, rows]
+        grad = rng.normal(size=(len(order) + 1, 9)).astype(np.float32)
+        grad[-1].fill(0)
+        ref = np.zeros((n, 9), np.float32)
+        np.add.at(ref, order, grad[:-1])
+        np.testing.assert_array_equal(grad[sources[0]] + grad[sources[1]], ref)
+    for malformed in ([0, 0], [1, 3, 3], [-1, 1], [1, 1048576]):
+        with pytest.raises(ValueError):
+            _pool_sources(np.array([0]), np.asarray(malformed))
 
 
 def test_transfer_only_and_packed_torch_parity(monkeypatch):
@@ -64,11 +88,13 @@ def test_transfer_only_and_packed_torch_parity(monkeypatch):
     batch = GenerationBatch10(rows, "cpu", packed_attention=True)
     ix = np.array([2, 1, 0, 0])
 
-    def check(fast):
+    def check(fast, gather=False):
         monkeypatch.setenv("PUBLIC_SCHEMA13_GPU_FAST", str(int(fast)))
+        monkeypatch.setenv("PUBLIC_SCHEMA13_GATHER_GRADIENT", str(int(gather)))
         assert batch.collate(ix)[16].ndim == 1
         arrays = batch.collate(ix, transfer=True)
         assert arrays[16].ndim == 1 + fast
+        assert len(arrays) == 29 + (fast and gather)
         raw, views = pack_transfer(arrays, pin_memory=False)
         args = [raw[start:start+n].view(dtype).view(shape) for start, n, dtype, shape in views]
         net.zero_grad(set_to_none=True)
@@ -80,5 +106,9 @@ def test_transfer_only_and_packed_torch_parity(monkeypatch):
     for a, b in zip(ref[:2], actual[:2], strict=True):
         torch.testing.assert_close(a, b, atol=1e-6, rtol=1e-6)
     torch.testing.assert_close(ref[2], actual[2], atol=2e-5, rtol=2e-5)
+    torch.testing.assert_close(check(True, True), actual, atol=0, rtol=0)
+    torch.testing.assert_close(check(False, True), ref, atol=0, rtol=0)
+    assert batch.gather_plans == 1
     batch.packed_attention = False
     assert batch.collate(ix, transfer=True)[16].ndim == 1
+    assert batch.gather_plans == 1

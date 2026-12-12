@@ -36,6 +36,35 @@ def test_isolated_search_rejects_training_dll(tmp_path, monkeypatch, filename):
         configure_runtime(model, tmp_path, dll, priority="normal")
 
 
+@pytest.mark.parametrize("platform, version, schema, wire, fast, override, expected", [
+    ("nt", (3, 14), 13, True, None, None, "1"),
+    ("nt", (3, 14), 13, True, "1", "0", "0"),
+    ("nt", (3, 14), 13, True, "0", None, None),
+    ("nt", (3, 14), 13, False, None, None, None),
+    ("nt", (3, 14), 12, True, None, None, None),
+    ("nt", (3, 13), 13, True, None, None, None),
+    ("posix", (3, 14), 13, True, None, None, None),
+])
+def test_pimc_reader_default(tmp_path, monkeypatch, platform, version, schema, wire, fast, override, expected):
+    import numpy as np
+    import pimc_v2
+
+    env = {}
+    if fast is not None:
+        env["PUBLIC_SCHEMA13_FASTWIRE"] = fast
+    if override is not None:
+        env["PUBLIC_SCHEMA13_DIRECT_PIPE"] = override
+    monkeypatch.setattr(pimc_v2, "os", SimpleNamespace(name=platform, environ=env))
+    monkeypatch.setattr(pimc_v2, "sys", SimpleNamespace(version_info=version, modules={}))
+    monkeypatch.setattr(pimc_v2, "find_spec", lambda _: object() if wire else None)
+    (tmp_path / "runtime.json").write_text('{"pimc_v2": 1}')
+    model = tmp_path / "model.npz"
+    np.savez(model, schema=schema, width=256, heads=8, layers=4)
+    (tmp_path / f"schema{schema}_actor.dll").touch()
+    configure_runtime(model, tmp_path, priority="normal")
+    assert env.get("PUBLIC_SCHEMA13_DIRECT_PIPE") == expected
+
+
 def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     from pimc_v2 import BASE_RUNTIME, preferred_runtime
 

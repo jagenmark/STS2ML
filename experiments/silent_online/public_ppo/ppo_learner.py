@@ -378,6 +378,7 @@ class GenerationBatch10:
         self.packed_attention = packed_attention
         self.staging_seconds = self.staging_wait = 0.
         self.staging_bytes = 0
+        self.gather_plans = 0
 
     @property
     def fast_packed(self):
@@ -415,7 +416,10 @@ class GenerationBatch10:
             if transfer and self.fast_packed:
                 from schema13_packed import pool_plan
 
-                arrays = (*arrays[:16], *pool_plan(arrays[16:23]), *arrays[23:])
+                gather = os.getenv("PUBLIC_SCHEMA13_GATHER_GRADIENT") == "1"
+                plan = pool_plan(arrays[16:23], gather_gradient=gather)
+                self.gather_plans += int(gather)
+                arrays = (*arrays[:16], *plan, *arrays[23:])
             board_mask = arrays[4]
             offsets = np.empty(len(board_mask) + 1, dtype=np.int32)
             offsets[0] = 0
@@ -916,6 +920,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 result[f"{origin}_macro_decision_fraction"] = float(take[macro].mean()) if macro_count else None
         if SCHEMA == 13:
             result["learner_fast_packed"] = batch.fast_packed
+            result["learner_gather_plans"] = batch.gather_plans
         if os.getenv("PUBLIC_PPO_BENCHMARK") == "1":
             result.update(
                 board_token_histogram=np.bincount(summary[:, 0]).tolist(),

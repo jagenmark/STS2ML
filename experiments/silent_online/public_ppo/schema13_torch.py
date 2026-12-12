@@ -69,6 +69,8 @@ class Net13(Net12):
         if bf16:
             raise ValueError("Schema 13 requires FP32")
         split = inputs[16].ndim == 2 and torch.is_grad_enabled()
-        return self._forward(*inputs[:16], *inputs[28:], board_plan=inputs[16:23],
-                             deck_plan=inputs[23:28], all_values=all_values, training_heads=training_heads,
+        # A packed transfer can append the inverse record plan before the five deck tensors.
+        deck = 24 if len(inputs) == 30 else 23
+        return self._forward(*inputs[:16], *inputs[deck + 5:], board_plan=inputs[16:deck],
+                             deck_plan=inputs[deck:deck + 5], all_values=all_values, training_heads=training_heads,
                              context_stats=context_stats, project=schema13_packed.project if split else _project)

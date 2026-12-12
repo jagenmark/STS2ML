@@ -4,6 +4,8 @@ Perfect Information Monte Carlo evaluates legal root moves across sampled hidden
 
 ## Schema 13 compatibility
 
+On Windows CPython 3.14 with Schema 13 and the fast wire enabled, PIMC now defaults to the [direct reader](../experiments/silent_online/public_ppo/response_pipe.py). Each lane reads its own response. The text bridge remains available if setup cannot create the pipe. Set `PUBLIC_SCHEMA13_DIRECT_PIPE=0` before the process starts to request the text bridge. Other schemas, the public reference and the main PPO defaults are unchanged. See [measurements on the same host](paired-throughput-v21618.md#four-threaded-lanes-on-fast16).
+
 Idle simulators take the next candidate-world job. Results return in original order. Forced intermediate actions skip inference, while leaf evaluation remains active. Compare with `--no-stream-lanes`. Use gamma 1.0 from main v11801 and explicitly set `--gamma 0.995` for earlier external copies. Keep search budget unchanged on resume. The default samples actions outside search. With `--greedy` both arms take their highest score outside search. Monitor step caps. The optional `--switch-se 1` subtracts one paired standard error from the estimated gain. The default uses zero.
 
 For the CPU example, set `$checkpoint` to frozen weights and `$output` to a fresh path. The historical Schema 12 proposal covered deterministic in-turn expansion, sequential halving and offline distillation. Verify actual flags in [the evaluator](../experiments/silent_online/public_ppo/pimc_v2.py).

@@ -169,13 +169,16 @@ def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows, sparse, m
         for expected, result in zip(expected_arrays, actual.collate(indices), strict=True):
             np.testing.assert_array_equal(expected, result)
         # Only the fast packed transfer replaces the seven raw pooling arrays.
-        # Check both layouts against the same dense reference, irrespective of
+        # Check every layout against the same dense reference, irrespective of
         # the caller's live learner flags, including repeated and auxiliary rows.
-        for fast in ((False, True) if packed else (False,)):
+        modes = [(False, False), (True, False), (True, True)] if packed else [(False, False)]
+        for fast, gather in modes:
             monkeypatch.setenv("PUBLIC_SCHEMA13_GPU_FAST", str(int(fast)))
+            monkeypatch.setenv("PUBLIC_SCHEMA13_GATHER_GRADIENT", str(int(gather)))
             transferred = expected_arrays
             if fast:
-                transferred = (*expected_arrays[:16], *pool_plan(expected_arrays[16:23]), *expected_arrays[23:])
+                plan = pool_plan(expected_arrays[16:23], gather_gradient=gather)
+                transferred = (*expected_arrays[:16], *plan, *expected_arrays[23:])
             for batch in (actual, baseline):
                 packed_cpu, views = pack_transfer(batch.collate(indices, transfer=True), pin_memory=False)
                 for expected, (start, size, dtype, shape) in zip(transferred, views, strict=True):
