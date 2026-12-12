@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Fixed the [raw and EMA restart comparison](schema13-checkpoint-comparison.md) before collecting five additional arms. Added cross-runner controls and simultaneous bounds across 14 paired win differences. Both crossover controls matched all 256 recorded trajectories with menu scoring enabled.
+
 2026-12-12 - Confirmed [fewer wins in both frozen raw comparisons](schema13-win-trend.md#frozen-checkpoints). Both used the same host and upgrade rule. The later players lost 66 net wins on 2,048 paired seeds. The largest shortfall in players reaching a milestone was at the end of Act 2.
 
 2026-12-12 - Prepared a [same-menu comparison](schema13-boss-crossover.md#identical-campfires-and-card-offers) during the frozen boss study. Its only inputs are observed menus after choosing, with no additional sampling.

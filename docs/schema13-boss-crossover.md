@@ -45,6 +45,8 @@ Count a rest menu only if both HEAL and SMITH are legal. Group by act and by the
 
 On indices 0–15, assigning v19903 to both roles reproduced every recorded path and outcome across all eight modes. The implementation played 66 games to establish all 128 results. Both endpoints also matched all 16 earlier fast17 receipts, including decisions and floors. Indices 16–31 exercised real substitutions and matched the before-fight checks. Neither control contributes to the new panel.
 
+Repeating both controls with paired menu scoring reproduced all 256 original records exactly after excluding the newly recorded menu fields. The two control runs played 66 and 52 games. All identity-control menu differences were zero. The [checkpoint comparison](schema13-checkpoint-comparison.md) reuses the two complete EMA players on the main panel and checks their first 16 seeds with the ordinary evaluation runner.
+
 ## Reproduction on the training workstation
 
 Use the environment through `DOTNET_TieredCompilation` in the second block of [historical reproduction](schema13-win-trend.md#historical-reproduction). It relies on the private frozen source tree and binary hashes. Use a fresh private destination. The historical commands below require the recorded v21618 user pause and an existing v19903 snapshot. They never remove a stop file. The study also respects a private `STOP` in its output parent at arm boundaries. Hold the CPU workload during exclusive benchmarks. Worker counts can change between disjoint blocks.
