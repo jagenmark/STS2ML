@@ -1,0 +1,56 @@
+--- a/src/Sts2Headless/ObservationListeners.cs
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -26,6 +26,7 @@
+         harmony.Patch(AccessTools.Method(typeof(CombatState), nameof(CombatState.IterateHookListeners)),
+             new HarmonyMethod(typeof(ObservationListeners), nameof(ReuseObservers)));
+         if (runSubscribers != null) InstallPreviews(harmony);
++        if (runSubscribers != null) InstallPileLookup(harmony);
+         if (runSubscribers != null) InstallTurnQueries(harmony);
+         if (runSubscribers != null) InstallEmptyModifiers(harmony);
+         if (runSubscribers != null) InstallRunQueries(harmony);
+--- /dev/null
++++ b/src/Sts2Headless/FastQueries.cs
+@@ -0,0 +1,43 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Entities.Cards;
++using MegaCrit.Sts2.Core.Entities.Players;
++using MegaCrit.Sts2.Core.Models;
++
++namespace Sts2Headless;
++
++internal sealed partial class ObservationListeners
++{
++    private static AccessTools.FieldRef<Player, CardPile[]?>? RunPiles;
++
++    private static void InstallPileLookup(Harmony harmony)
++    {
++        var getter = AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.Pile));
++        if (getter == null || Harmony.GetPatchInfo(getter) != null ||
++            AccessTools.Field(typeof(CardModel), "_owner")?.FieldType != typeof(Player) ||
++            AccessTools.Field(typeof(Player), "_runPiles")?.FieldType != typeof(CardPile[])) return;
++        RunPiles = AccessTools.FieldRefAccess<Player, CardPile[]?>("_runPiles");
++        harmony.Patch(getter, new HarmonyMethod(typeof(ObservationListeners), nameof(FindPile)));
++    }
++
++    // Player.Piles concatenates AllPiles with the lazy run array. Let the
++    // original getter initialize that array. Never cache card membership.
++    private static bool FindPile(CardModel __instance, Player? ____owner, ref CardPile? __result)
++    {
++        if (____owner == null || RunPiles!(____owner) is not { } run ||
++            modSubscribers is not { Count: 0 } || runSubscribers is not { Count: 0 }) return true;
++        var combat = ____owner.PlayerCombatState?.AllPiles;
++        if (combat != null && combat is not CardPile[]) return true;
++        __result = Locate(__instance, (CardPile[]?)combat, run);
++        return false;
++    }
++
++    private static CardPile? Locate(CardModel card, CardPile[]? combat, CardPile[] run)
++    {
++        if (combat != null)
++            foreach (var pile in combat)
++                if (pile.Cards.Contains(card)) return pile;
++        foreach (var pile in run)
++            if (pile.Cards.Contains(card)) return pile;
++        return null;
++    }
++}

@@ -16,12 +16,14 @@ param(
     [switch]$ReuseListenerBuffers,
     [switch]$ReusePublicCards,
     [switch]$SegmentPaths,
+    [switch]$DirectPileLookup,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
 if ($SettleMapEntry) { $FirstTurnSetup = $true }
+if ($DirectPileLookup) { $ThroughputV5 = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
 if ($ThroughputV5) { $ThroughputV4 = $true }
 if ($ReusePublicCards) { $ThroughputV4 = $true }
@@ -142,6 +144,10 @@ if ($SegmentPaths) {
 if ($SeedTrial) {
     $patches += 'headless-training-trial.patch'
     $manifest['seeded_trial'] = 1
+}
+if ($DirectPileLookup) {
+    $patches += 'headless-direct-pile-lookup.patch'
+    $manifest['direct_pile_lookup'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
