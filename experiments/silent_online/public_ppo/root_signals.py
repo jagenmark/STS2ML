@@ -25,24 +25,34 @@ if hashlib.sha256(cfg_path.read_bytes()).hexdigest() != arm["bundle_sha256"][cfg
 config = Config(**json.loads(cfg_path.read_text()))
 
 
+# Only this reviewed source and feature configuration support the shortcut.
+# All original hash checks run first. Other revisions retain the full projection.
+_role_board = None
+if (arm["commit"] == "9fa35b1986a8e689bbd4b1040bb30c621738a9be" and
+        arm["bundle_sha256"][cfg_path.name] == "77ce94f44ccc3b3310c1deb2a791aeaa32b3c799afbd2abbda3fb1a5be8162bc"):
+    from root_roles import role_board as _role_board
+
+
 def root_signals(state):
     view = state.get("combat_state") or state
     if view["decision"] != "combat_play":
         return None
     ctx = view["context"]
-    try:
-        board = project(
-            state,
-            late_prompts=config.late_root(ctx["act"], ctx["room_type"]),
-            silent_cards_v67=config.silent_cards_v67,
-            resilient_v72=config.resilient_search_v72,
-            encounters_complete_v91=config.encounters_complete_v91,
-            combat_bugs_v91b=config.combat_bugs_v91b,
-            card_fidelity_v91b=config.card_fidelity_v91b,
-            draw_select_v91b_v2=config.draw_select_v91b_v2,
-        ).state
-    except Unsupported as exc:
-        return {"unsupported": str(exc)}
+    board = _role_board(view) if _role_board is not None and state is view else None
+    if board is None:
+        try:
+            board = project(
+                state,
+                late_prompts=config.late_root(ctx["act"], ctx["room_type"]),
+                silent_cards_v67=config.silent_cards_v67,
+                resilient_v72=config.resilient_search_v72,
+                encounters_complete_v91=config.encounters_complete_v91,
+                combat_bugs_v91b=config.combat_bugs_v91b,
+                card_fidelity_v91b=config.card_fidelity_v91b,
+                draw_select_v91b_v2=config.draw_select_v91b_v2,
+            ).state
+        except Unsupported as exc:
+            return {"unsupported": str(exc)}
     return dict(
         draw_roles=_kernels.draw_role_counts(board.draw),
         pile_roles={
