@@ -14,7 +14,8 @@
 | 18583–18701 | 4 859 | 22 | 63 | 20,4 % |
 | 18702–18883 | 7 566 | 9 | 23 | 16,7 % |
 | 18884–19141 | 11 185 | 9 | 13 | 15,6 % |
-| 19142–19161 | 888 | 0 | 0 | 15,5 % |
+| 19142–19373 | 10 189 | 4 | 9 | 15,5 % |
+| 19374–19393 | 861 | 0 | 1 | 16,4 % |
 
 Under de sista 32 generationerna före v18482 blev det 23 stegtak på 1 119 spel. Det går inte att avgöra i vilken meny varje träningsspel slutade enbart från dessa kvitton. Vissa långa spel är långa av andra skäl.
 
@@ -22,7 +23,11 @@ Under de sista 32 generationerna före v18482 blev det 23 stegtak på 1 119 spel
 
 I [de första 20 generationerna med fast10 från v18884](evidence/decision-training-v18884.json) blev motsvarande siffror 2 831 beslut/s, 2 391 stridsbeslut/s och 832 vanliga avslut på 833 nya spel. Ett spel nådde stegtaket. Dessa två 20-generationsfönster ligger före omstarten av de privata motortesterna. Korta fönster påverkas lätt av vilka spel som råkar pågå.
 
-[De sista tre raderna](evidence/decision-training-v19142.json) täcker två hela segment följda av de första 20 generationerna med fast11 från v19142. De 20 generationerna gav 2 902 beslut/s inklusive uppstart, varav 2 452 stridsbeslut/s. Alla 888 nya spel slutade normalt. De privata CPU-proven återupptogs under slutet av detta fönster. Dessa mätningar beskriver arbetslasten och räcker inte för att jämföra motorernas prestanda isolerat.
+[Rapporten från v19142](evidence/decision-training-v19142.json) täcker två hela segment följda av de första 20 generationerna med fast11 från v19142. De 20 generationerna gav 2 902 beslut/s inklusive uppstart, varav 2 452 stridsbeslut/s. Alla 888 nya spel slutade normalt. De privata CPU-proven återupptogs under slutet av detta fönster. Dessa mätningar beskriver arbetslasten och räcker inte för att jämföra motorernas prestanda isolerat.
+
+[Det kompletta segmentet från v19142](evidence/decision-training-v19374.json) hade fyra stegtak på 10 189 nya spel, jämfört med 40 på 4 838 vid v18354–18481. I [de första 20 generationerna från v19374](evidence/decision-training-v19374-steady.json) användes fast12 med tokens7. Då hann 861 nya spel avslutas, inget vid stegtaket. Det längsta spelet krävde 2 796 beslut. Kvittona räcker inte för att avgöra vad som hände i det spelet.
+
+I det senare fönstret gick det 169,51 sekunder mellan första utrullningen och sista uppdateringen. Det motsvarar 2 900 beslut/s, varav 2 425 i strid. Under de 18 kompletta överlappande intervallen i samma fönster var takten 3 181 beslut/s, varav 2 660 i strid. GPU-tränaren blev klar före aktörerna vid alla 18 tillfällen och väntade sammanlagt 41,88 sekunder. PIMC-läraren var avstängd i detta fönster.
 
 Mellan de två hela segmenten med start vid v18063 och v18354 steg beslutstakten från 2 495 till 2 571 per sekund. Stridsbeslut sjönk från 2 098 till 1 889 per sekund. Fullföljda nya spel per timme sjönk från 15 743 till 14 115. Tiderna omfattar första utrullningen till sista avslutade uppdateringen inom varje segment. Modell, motor och övrig last varierade. Här finns inget kontrollerat stöd för att motorbytet orsakade looparna.
 
@@ -121,6 +126,10 @@ $p = 'experiments/silent_online/public_ppo'
 py -3.14 -B "$p/decision_training.py" docs/evidence/decision-training-v18482.json 17719 17941 18063 18354 18482 18514 --snapshots docs/evidence/decision-training-smith-v18482.json --ema 16916 17304 18583
 py -3.14 -B "$p/decision_training.py" docs/evidence/decision-training-v18702.json 18482 18583 18702 18722 --ema 18583
 py -3.14 -B "$p/decision_training.py" docs/evidence/decision-training-v18884.json 18884 18904
+py -3.14 -B "$p/decision_training.py" docs/evidence/decision-training-v19142.json 18702 18884 19142 19162
+py -3.14 -B "$p/decision_training.py" docs/evidence/decision-training-v19374.json 19142 19374 19394
+$metrics = (Get-ChildItem 'artifacts/public-ppo-schema13-v114-main/train' -Filter 'metrics-19374-*.jsonl').FullName
+py -3.14 -B "$p/ppo_throughput.py" $metrics --intervals 18 --episodes
 ```
 
 För nya parade körningar med [beslutspanelen](../experiments/silent_online/public_ppo/decision_panel.py) anger man samma checkpoint och ändrar enbart menyflaggan. Om källan ligger i huvudkatalogen behåller panelen en egen verifierad viktfil för återstart. [Rapportverktyget](../experiments/silent_online/public_ppo/decision_report.py) stoppar jämförelser med olika kod, blockstorlek eller policyinställningar utöver menyvalen. Historiska försök med olika källkod kan granskas med `--allow-source-change`. Då sparas alla avvikande kontrollsummor i resultatet.
