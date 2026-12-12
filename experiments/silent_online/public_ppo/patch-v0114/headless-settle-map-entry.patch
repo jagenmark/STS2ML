@@ -1,0 +1,35 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1827,6 +1827,14 @@
+         // Check if there's a pending card selection (upgrade, remove, transform, start-of-turn powers)
+         if (_cardSelector.HasPending && _cardSelector.PendingOptions != null)
+         {
++            // The first player turn runs independently of EnterMapCoord.
++            // Gambling Chip can pause that turn while the room still has
++            // potions locked. Finish map entry before exporting either view.
++            if (_pendingMapEntry != null && _runState?.CurrentRoom is CombatRoom &&
++                player.PlayerCombatState?.Phase == PlayerTurnPhase.Start &&
++                CombatManager.Instance.DebugOnlyGetState() is { RoundNumber: 1 })
++                FinishPromptTask(ref _pendingMapEntry, stopAtSelection: false);
++
+             var opts = _cardSelector.PendingOptions.Select((card, i) =>
+             {
+                 var stats = new Dictionary<string, object?>();
+@@ -2958,7 +2966,7 @@
+ 
+     private void WaitForEventOption() => FinishPromptTask(ref _pendingEventOptionTask);
+ 
+-    private Task? FinishPromptTask(ref Task? pending)
++    private Task? FinishPromptTask(ref Task? pending, bool stopAtSelection = true)
+     {
+         var task = pending;
+         if (task == null) return null;
+@@ -2968,7 +2976,7 @@
+         {
+             _syncCtx.Pump();
+             if (task.IsCompleted) break;
+-            if (HasPendingSelection) return null;
++            if (stopAtSelection && HasPendingSelection) return null;
+             if (Environment.TickCount64 >= deadline)
+                 throw new TimeoutException("Room action did not finish or reach a selection within 3 seconds");
+             // Wake when the action finishes. Poll only while it can still open a prompt.

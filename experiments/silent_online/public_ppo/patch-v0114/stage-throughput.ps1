@@ -9,6 +9,7 @@ param(
     [switch]$ThroughputV4,
     [switch]$ThroughputV5,
     [switch]$FirstTurnSetup,
+    [switch]$SettleMapEntry,
     [switch]$TurnWake,
     [switch]$RestoreMapOdds,
     [switch]$ReuseListenerBuffers,
@@ -18,6 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($SettleMapEntry) { $FirstTurnSetup = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
 if ($ThroughputV5) { $ThroughputV4 = $true }
 if ($ReusePublicCards) {
@@ -122,6 +124,10 @@ if ($ReusePublicCards) {
 if ($FirstTurnSetup) {
     $patches += 'headless-first-turn-setup.patch'
     $manifest['first_turn_setup'] = 1
+}
+if ($SettleMapEntry) {
+    $patches += 'headless-settle-map-entry.patch'
+    $manifest['settled_map_entry'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
