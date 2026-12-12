@@ -211,6 +211,21 @@
       ]
     },
     {
+      "id": "REG-06",
+      "title": "Exchange only the rest-site policies of the paused and recovered players",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "The ordinary continuation chose more upgrades and won more games. Other decisions also changed.",
+      "result": null,
+      "expectation": "A's menu choices may improve A10 wins when the paused player retains all other decisions.",
+      "next": "Verify both archives and reproduce 192 control receipts exactly before the menu exchange. Prioritize a complete 4,096-seed primary comparison. Require a positive paired lower bound to propose an independent replication.",
+      "evidence": [
+        "docs/schema13-campfire-swap.md",
+        "docs/schema13-ppo-start.md",
+        "docs/evidence/ppo-start-v21618.json"
+      ]
+    },
+    {
       "id": "REG-04",
       "title": "Measure the one-hour change from the paused EMA",
       "status": "closed",

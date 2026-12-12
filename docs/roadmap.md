@@ -28,6 +28,8 @@
 
 **Keep the existing macro trace.** [REG-03](credit_trial.md) closed after both reserved panels missed the error and variance criteria for lambda 0.99. Skip the optimizer and strength trials. Reopen for a candidate that limits variance on new game seeds.
 
+**Test rest-site decisions separately.** [REG-06](schema13-campfire-swap.md) compares the paused and recovered EMA menu policies on the REG-04 seeds. Restore all control checks before interpreting a swap. Keep upgrade card selection with the recipient.
+
 **Verify campfire replay before estimating preferences.** [RL-05](counterfactual.md) passed synthetic checks. Schedule the two-seed engine check separately. Confirm the selected upgrade and unchanged source replay before a held-out comparison. Keep all branches outside PPO.
 
 **Defer the native deck port.** [ARCH-09](schema14_deck.md#historical-continuations) closed after verifying 24 historical roots. One repeated loss was confined to a single seed. Reopen only on repeated mistakes across independent offers with the current continuation player. Check presentation effects separately.

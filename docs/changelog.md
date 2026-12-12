@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Preregistered [REG-06](schema13-campfire-swap.md) for two rest-site menu exchanges on 4,096 paired seeds. Validate both frozen controls first and prioritize transferring A's menu to the paused player.
+
 2026-12-12 - Registered the [REG-05 intermediate EMA comparison](schema13-ema-v22016.md) on the REG-04 seeds. Only A v22016 may collect new evaluation receipts.
 
 2026-12-12 - [RL-01](combat_practice.md#native-restore-results) passed its follow-up CPU window. Both fixture starts reproduced the win. Two separate v21618 starts matched all 55 commands and both saved boundaries. The private volume A/B is ready for separate approval.

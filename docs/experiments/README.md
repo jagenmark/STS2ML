@@ -42,6 +42,16 @@ The training rise occurred under changing raw actors. Only the starting and fina
 
 Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
 
+### REG-06 · Exchange only the rest-site policies of the paused and recovered players
+
+The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
+
+**Expected** — A's menu choices may improve A10 wins when the paused player retains all other decisions.
+
+**Next** — Verify both archives and reproduce 192 control receipts exactly before the menu exchange. Prioritize a complete 4,096-seed primary comparison. Require a positive paired lower bound to propose an independent replication.
+
+Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json)
+
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
