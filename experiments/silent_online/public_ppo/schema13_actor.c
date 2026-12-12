@@ -15,6 +15,13 @@
 #define schema12_forward schema13_forward
 #include "schema12_actor.c"
 
+#ifdef SCHEMA13_SHARED_PANELS
+API int schema13_panel_status(const Actor *actor)
+{
+    return actor->panel_share.status;
+}
+#endif
+
 enum { RANK = 32, TILE = 32 };
 enum { CTX_SKIP, DECK_Q, DECK_KV, DECK_OUT };
 

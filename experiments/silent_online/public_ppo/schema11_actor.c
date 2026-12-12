@@ -33,6 +33,10 @@ static int depth_block(int left)
 API int schema11_pack_weights(Actor *actor, const float *const *weights)
 {
     const int width = actor->width;
+#ifdef SCHEMA13_SHARED_PANELS
+    /* A mapped panel is read-only. Rebinding always packs into private memory. */
+    detach_panels(&actor->panel_share, &actor->packed);
+#endif
     if (!actor->packed)
         actor->packed = _aligned_malloc((size_t)actor->layers * 8 * width * width * sizeof(float), 64);
     if (!actor->packed)
@@ -57,6 +61,10 @@ API int schema11_pack_weights(Actor *actor, const float *const *weights)
             }
         }
     }
+#ifdef SCHEMA13_SHARED_PANELS
+    share_panels(&actor->panel_share, &actor->packed,
+                 (size_t)actor->layers * 8 * width * width * sizeof(float));
+#endif
     return 1;
 }
 

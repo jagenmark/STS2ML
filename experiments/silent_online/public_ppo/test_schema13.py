@@ -338,7 +338,8 @@ def test_native_library_tracks_overrides_and_relative_paths(monkeypatch, tmp_pat
 
 def test_token_panels_match_prepacked_actor(initial, rows):
     candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
-    if not candidate.match("schema13_tokens*.dll"):
+    if not (candidate.match("schema13_tokens*.dll")
+            or hasattr(n13._library("native", (candidate.resolve(),)), "schema13_panel_status")):
         pytest.skip("Set PUBLIC_SCHEMA13_DLL to the Schema 13 token panel build")
     with np.load(initial) as checkpoint:
         weights = activated(m13.load_weights(checkpoint, ema=True))
@@ -373,6 +374,99 @@ def test_token_panels_match_prepacked_actor(initial, rows):
                 assert logits[i, :sizes[i]].tobytes() == ref[0].tobytes()
                 assert values[i].tobytes() == v[0].tobytes()
                 assert macro[i].tobytes() == m[0].tobytes()
+
+
+def test_shared_panels_rebind_and_fallback(initial, rows):
+    """Reuse only an exact model match. A previous reader survives a rebind."""
+    from multiprocessing.shared_memory import SharedMemory
+
+    candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
+    dll = n13._library("native", (candidate.resolve(),))
+    if not hasattr(dll, "schema13_panel_status"):
+        pytest.skip("Set PUBLIC_SCHEMA13_DLL to a -SharePanels build")
+    shapes = m13.actor_shapes(256, 4)
+    with np.load(initial) as checkpoint:
+        a = activated(m13.load_weights(checkpoint, ema=True))
+    b = dict(a, qkv0=-a["qkv0"])
+    writer, reader = (n13.NativeForward(dll, (256, 8, 4), shapes) for _ in range(2))
+    control = n13.NativeForward(n13._library("native", (n13.DLL.resolve(),)), (256, 8, 4), shapes)
+
+    def check(test, model):
+        control.bind(model, shapes)
+        for i in range(0, 16, 4):
+            ref, actual = (fw(rows[i:i+4], with_value=True, all_values=True, borrow=False)
+                           for fw in (control, test))
+            for x, y in zip(ref, actual, strict=True):
+                np.testing.assert_array_equal(x.view(np.uint32), y.view(np.uint32))
+
+    writer.bind(a, shapes)
+    reader.bind(a, shapes)
+    assert writer.panel_status in ("reader", "publisher")
+    assert reader.panel_status == "reader"
+    writer.bind(b, shapes)
+    check(reader, a)
+    check(writer, b)
+    reader.bind(b, shapes)
+    assert reader.panel_status == "reader"
+    check(reader, b)
+
+    # Every constant block has the same bytes under any token packing order.
+    # A name alone must never validate data, even if the mapping is large enough.
+    names = [f"{stem}{i}" for stem in ("qkv", "out", "up", "down") for i in range(4)]
+    uniform = dict(a)
+    for name in names:
+        uniform[name] = np.full_like(a[name], 1.0 / 8192)
+    digest = hashlib.sha256()
+    size = 0
+    for name in names:
+        digest.update(uniform[name].tobytes())
+        size += uniform[name].nbytes
+    mapping = SharedMemory(name="Local\\STS2ML-s13-v1-W" + digest.hexdigest(), create=True, size=size)
+    try:
+        # A fresh mapping is all zeroes. The actor must retain its private copy.
+        writer.bind(uniform, shapes)
+        assert writer.panel_status == "private"
+        check(writer, uniform)
+    finally:
+        mapping.close()
+        mapping.unlink()
+    writer.bind(uniform, shapes)
+    assert writer.panel_status == "publisher"
+    check(writer, uniform)
+
+
+def test_shared_panels_changing_generations(initial, rows):
+    """A changed panel has a new publisher. Rebinding an unchanged one can reuse a reader."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    candidate = Path(os.getenv("PUBLIC_SCHEMA13_DLL") or n13.DLL)
+    dll = n13._library("native", (candidate.resolve(),))
+    if not hasattr(dll, "schema13_panel_status"):
+        pytest.skip("Set PUBLIC_SCHEMA13_DLL to a -SharePanels build")
+    shapes = m13.actor_shapes(256, 4)
+    with np.load(initial) as checkpoint:
+        a = activated(m13.load_weights(checkpoint, ema=True))
+    actors = [n13.NativeForward(dll, (256, 8, 4), shapes) for _ in range(8)]
+    control = n13.NativeForward(n13._library("native", (n13.DLL.resolve(),)), (256, 8, 4), shapes)
+    rng = np.random.default_rng(os.getpid())  # Avoid a mapping shared with a concurrent test.
+    models = [dict(a, qkv0=a["qkv0"].copy()) for _ in range(3)]
+    for model in models:
+        model["qkv0"][0, :4] = rng.normal(0, .05, size=4)
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        for i in (0, 1, 2, 0):
+            weights = models[i]
+            list(executor.map(lambda fw: fw.bind(weights, shapes), actors))
+            assert sorted(actor.panel_status for actor in actors) == ["publisher"] + ["reader"] * 7
+            control.bind(weights, shapes)
+            expected = control(rows[:3], with_value=True, all_values=True, borrow=False)
+            for actor in actors:
+                result = actor(rows[:3], with_value=True, all_values=True, borrow=False)
+                for x, y in zip(expected, result, strict=True):
+                    np.testing.assert_array_equal(x.view(np.uint32), y.view(np.uint32))
+            # The other seven handles keep these exact pages alive while one rebinds.
+            for actor in actors:
+                actor.bind(dict(weights), shapes)
+                assert actor.panel_status == "reader"
 
 
 def test_supervised_cpu_resume(pair, tmp_path):

@@ -32,21 +32,21 @@ Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-st
 
 More decisions per hour shorten controlled training trials.
 
-**Observed** — At v21161, public row references improved paired end-to-end PPO throughput by 3.15% on two resumptions per arm. Full speed adopted them. Actors finished last in 121 of 130 live intervals at 3,937 decisions/s. Paced operation retains ordinary replies.
+**Observed** — Full-speed PPO gained 3.15% from row references at v21161. In the later manual pause, shared read-only weights accelerated frozen collection by 20.09% with identical rollout fields. The learner was absent from that comparison.
 
-**Next** — Main paused at v21618. Continue isolated actor benchmarks. Keep results separate from concurrent measurements and defer live validation until the user authorizes a restart.
+**Next** — Verify the optional build on separate PPO copies including the learner and changing weights. Preserve the v21618 pause and the paced settings.
 
-Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### PERF-02 · PIMC search throughput
 
 Faster search gives more time for difficult decisions.
 
-**Observed** — The public row trial matched all 192 search results. Timing was withdrawn because a startup diagnostic wrote a file on every action of one variant. This affected only the isolated search benchmark.
+**Observed** — Four active search processes coincided with 12.26% lower PPO throughput. The replacement audit found a 5.36% CPU rate gain for row references during training and 1.81% in isolation. Direct Python reads added 6.64% in a separate isolated panel with all 576 search results matched.
 
-**Next** — Measure simultaneous PPO and search with a warmup-only audit, then confirm the result in isolation before allocating CPU to Expert Iteration.
+**Next** — Confirm the integrated reader and compare CPU cost per complete search on other workloads. Keep reserved, mixed and concurrent timings separate.
 
-Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ## Planned trials
 

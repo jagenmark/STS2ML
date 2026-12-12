@@ -55,6 +55,9 @@ def _library(mode, candidates):
             dll.schema13_max_batch.argtypes, dll.schema13_max_batch.restype = [], C.c_int
             dll.schema13_pack_weights.argtypes = [C.c_void_p, C.POINTER(C.c_void_p)]
             dll.schema13_pack_weights.restype = C.c_int
+            if hasattr(dll, "schema13_panel_status"):
+                dll.schema13_panel_status.argtypes = [C.c_void_p]
+                dll.schema13_panel_status.restype = C.c_int
             dll.schema13_value_bins.argtypes, dll.schema13_value_bins.restype = [], C.c_int
             dll.schema13_value_max.argtypes, dll.schema13_value_max.restype = [], C.c_float
             if dll.schema13_value_bins() != VALUE_BINS or dll.schema13_value_max() != VALUE_MAX:
@@ -96,7 +99,17 @@ class NativeForward(NativeForward10):
         if not self.dll.schema13_pack_weights(self.handle, self.pointers):
             self.weights = None
             raise MemoryError("Could not prepack Schema 13 actor weights")
+        status = getattr(self.dll, "schema13_panel_status", None)
+        self.panel_status = ("private", "publisher", "reader")[status(self.handle)] if status else "private"
         self.weights = weights
+
+
+def panel_status():
+    """Report the latest successful binding on the current inference thread."""
+    workspace = getattr(_local, "workspace", None)
+    if workspace is None or workspace.weights is None:
+        return "inactive"
+    return workspace.panel_status
 
 
 def infer_native(dll, weights, rows, *, with_value=False, all_values=False, borrow=False):

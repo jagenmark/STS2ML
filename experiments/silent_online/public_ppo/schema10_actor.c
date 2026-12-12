@@ -5,6 +5,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef SCHEMA13_SHARED_PANELS
+#include "schema13_shared_panels.h"
+#endif
 
 #define API __declspec(dllexport)
 #ifndef MAX_BATCH
@@ -65,6 +68,9 @@ typedef struct {
 #ifdef PREPACK_SGEMM
     float *packed, *packed_input;
     size_t input_capacity;
+#ifdef SCHEMA13_SHARED_PANELS
+    PanelShare panel_share;
+#endif
 #endif
 #ifdef SCHEMA13_TOKEN_PANELS
     float *first;
@@ -122,6 +128,9 @@ API void schema10_destroy(Actor *actor)
 #ifdef PREPACK_SGEMM
 #ifdef SCHEMA13_TOKEN_PANELS
     _aligned_free(actor->first);
+#endif
+#ifdef SCHEMA13_SHARED_PANELS
+    detach_panels(&actor->panel_share, &actor->packed);
 #endif
     _aligned_free(actor->packed);
     _aligned_free(actor->packed_input);

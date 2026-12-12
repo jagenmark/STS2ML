@@ -174,6 +174,12 @@ class PrivateSession(PublicSession):
             _read = with_session_globals(native.NativeSession._read, json=_wire)
             _request = with_session_globals(native.NativeSession._request, json=_wire, digest=_wire.digest)
 
+            if os.name == "nt" and os.getenv("PUBLIC_SCHEMA13_DIRECT_PIPE") == "1":
+                from response_pipe import BinaryReplies, private_reader
+
+                __init__ = with_session_globals(native.NativeSession.__init__, subprocess=BinaryReplies)
+                _read = private_reader(_read, native.NativeError)
+
             if (PATCH_RUNTIME and runtime_manifest.get("public_row_wire") == 1
                     and os.getenv("PUBLIC_SCHEMA13_ROW_REFS") == "1"):
                 from response_wire import RowDecoder, row_request

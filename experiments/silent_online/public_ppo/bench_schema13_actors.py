@@ -135,6 +135,7 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
         import numpy as np
         import ppo_actor
         import schema12_features
+        import schema13_native
         from encounter_replay import ReplayConfig, SeedReplayConfig
         from ppo_timed import TimedActor
         from rollout_shard import ShardPublisher
@@ -195,6 +196,7 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
                         sl = slice(lane * args.steps, (lane + 1) * args.steps)
                         hashes.append({k: hashlib.sha256(v[sl].tobytes()).hexdigest() for k, v in arrays.items()})
                 pipe.send(("done", dict(actor=index, start=start, end=end, cycles=costs,
+                                        panel_status=schema13_native.panel_status(),
                                         batches=actor.inference_batches, private=psutil.Process().memory_info().private,
                                         host_private=sum(psutil.Process(game._game.process.pid).memory_info().private
                                                          for game in actor.games),

@@ -371,6 +371,10 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                                       inference_batches=actor.inference_batches,
                                       replay_restore_seconds=sum(actor.replay_restore_seconds),
                                       recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
+                        if SCHEMA == 13:
+                            from schema13_native import panel_status
+
+                            result["panel_status"] = panel_status()
                         if trim_hosts:
                             result.update(idle_trim_hosts=trimmed, idle_trim_seconds=result["completed"] - trim_start,
                                           slot_wait=slot_wait)
@@ -1114,6 +1118,7 @@ def run(
                     actor_weights_seconds=[receipt["weights_seconds"] for receipt in receipts],
                     actor_publish_seconds=[receipt["shard"]["seconds"] for receipt in receipts],
                     actor_timing_seconds=[receipt["timing"] for receipt in receipts],
+                    actor_panel_status=[receipt.get("panel_status") for receipt in receipts],
                     shard_bytes=sum(receipt["shard"]["size"] for receipt in receipts),
                     shard_raw_bytes=sum(receipt["shard"]["raw_size"] for receipt in receipts),
                     shared_shards=sum(receipt["shard"]["shared"] is not None for receipt in receipts),
