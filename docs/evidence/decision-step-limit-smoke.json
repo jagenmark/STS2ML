@@ -1,0 +1,91 @@
+{
+  "only_for_test": true,
+  "cap": 12,
+  "positions": [
+    11,
+    23
+  ],
+  "episodes": [
+    {
+      "seed": "TIME1129_TRAIN_0000000",
+      "status": "step_limit",
+      "steps": 12,
+      "act": 1,
+      "act1_name": "Underdocks",
+      "act_floor": 2,
+      "floor": 2,
+      "floors": [
+        2,
+        0,
+        0
+      ],
+      "reached_a1_boss": false,
+      "a1": false,
+      "a2": false,
+      "win": false,
+      "source": "TIME1129_TRAIN_0000000",
+      "start_floor": 1,
+      "step_limit_context": {
+        "room": "Monster",
+        "before": "combat_play",
+        "after": "combat_play",
+        "selection": null,
+        "commands": 12,
+        "tail": [
+          "play_card",
+          "play_card",
+          "end_turn",
+          "play_card",
+          "play_card",
+          "select_cards",
+          "play_card",
+          "end_turn"
+        ],
+        "period": 0,
+        "repetitions": 0
+      }
+    },
+    {
+      "seed": "TIME1129_TRAIN_0000001",
+      "status": "step_limit",
+      "steps": 12,
+      "act": 1,
+      "act1_name": "Underdocks",
+      "act_floor": 2,
+      "floor": 2,
+      "floors": [
+        2,
+        0,
+        0
+      ],
+      "reached_a1_boss": false,
+      "a1": false,
+      "a2": false,
+      "win": false,
+      "source": "TIME1129_TRAIN_0000001",
+      "start_floor": 1,
+      "step_limit_context": {
+        "room": "Monster",
+        "before": "combat_play",
+        "after": "combat_play",
+        "selection": null,
+        "commands": 12,
+        "tail": [
+          "play_card",
+          "play_card",
+          "play_card",
+          "end_turn",
+          "play_card",
+          "play_card",
+          "play_card",
+          "end_turn"
+        ],
+        "period": 0,
+        "repetitions": 0
+      }
+    }
+  ],
+  "runtime": "b053c74a9e6063bc4920f2dced83094ec7f0518016fd96584ce87b36e0eb3d9d",
+  "actor": "15349fac0079110c4c06e0a1aebceaf8a82a75dfd07d7eb3b32919db18f9d638",
+  "checkpoint": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5"
+}

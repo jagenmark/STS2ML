@@ -1,0 +1,116 @@
+{
+  "horizon": 128,
+  "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+  "runtime": "b053c74a9e6063bc4920f2dced83094ec7f0518016fd96584ce87b36e0eb3d9d",
+  "snapshots": {
+    "19903": {
+      "boundary": "ca0a965315f929a56d157cdc1139652415ad31d1a809653abd9c099dd06351f5",
+      "behavior": "962ac8767ae6981a0dd1cf4400ce9b695ffc016a369546a668f57dcb5fc3136a",
+      "checks": [
+        {
+          "seed": "TIME1129_TRAIN_0703129",
+          "steps": 2691,
+          "prior_repetitions": 917,
+          "original": {
+            "start": "card_select",
+            "steps": 128,
+            "cancels": 64,
+            "first_smith": 0.9973592031870763,
+            "first_cancel": 0.997688133315175,
+            "final": "choose_option",
+            "next_phase": "card_select"
+          },
+          "commit": {
+            "start": "card_select",
+            "steps": 1,
+            "cancels": 0,
+            "first_smith": null,
+            "first_cancel": 0,
+            "final": "select_cards",
+            "next_phase": "map_select"
+          }
+        },
+        {
+          "seed": "TIME1129_TRAIN_0704213",
+          "steps": 1967,
+          "prior_repetitions": 824,
+          "original": {
+            "start": "rest_site",
+            "steps": 128,
+            "cancels": 64,
+            "first_smith": 0.9994261321648078,
+            "first_cancel": 0.9997532559786318,
+            "final": "skip_select",
+            "next_phase": "rest_site"
+          },
+          "commit": {
+            "start": "rest_site",
+            "steps": 2,
+            "cancels": 0,
+            "first_smith": 0.9994261321648078,
+            "first_cancel": 0,
+            "final": "select_cards",
+            "next_phase": "map_select"
+          }
+        },
+        {
+          "seed": "TIME1129_TRAIN_0701951",
+          "steps": 1504,
+          "prior_repetitions": 60,
+          "original": {
+            "start": "card_select",
+            "steps": 36,
+            "cancels": 18,
+            "first_smith": 0.9914927018935391,
+            "first_cancel": 0.9973005124388485,
+            "final": "choose_option",
+            "next_phase": "map_select"
+          },
+          "commit": {
+            "start": "card_select",
+            "steps": 1,
+            "cancels": 0,
+            "first_smith": null,
+            "first_cancel": 0,
+            "final": "select_cards",
+            "next_phase": "map_select"
+          }
+        }
+      ]
+    },
+    "19926": {
+      "boundary": "7bfec3718afbef949c0cfe425d22e06a069b568dd802a635b7cb8e99916712ca",
+      "behavior": "29ad8c0fc6121615b2f74b123c5fca84457aacf529377a6bce68e8f4c10325d2",
+      "checks": [
+        {
+          "seed": "TIME1129_TRAIN_0706220",
+          "steps": 1530,
+          "prior_repetitions": 458,
+          "original": {
+            "start": "card_select",
+            "steps": 41,
+            "cancels": 20,
+            "first_smith": 0.9996676516801574,
+            "first_cancel": 0.9959880972779072,
+            "final": "select_cards",
+            "next_phase": "map_select"
+          },
+          "commit": {
+            "start": "card_select",
+            "steps": 1,
+            "cancels": 0,
+            "first_smith": null,
+            "first_cancel": 0,
+            "final": "select_cards",
+            "next_phase": "map_select"
+          }
+        }
+      ]
+    },
+    "19968": {
+      "boundary": "fb2d5c87fe224760502d826fa2de27fced0f57a3edb38b23f1cae7287086296f",
+      "behavior": "794b55f26f93d2c889800390ada001696ce7b9898e48709a432fa6f0c818fd4b",
+      "checks": []
+    }
+  }
+}

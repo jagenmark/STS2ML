@@ -1,5 +1,53 @@
 # Hur ofta fastnar Silent vid lägerelden?
 
+## Från v19926 krävs kortval efter Uppgradera
+
+Huvudträningen återupptogs på helfart från v19926 med `PUBLIC_COMMIT_SMITH=1`. I [träningsprotokollet](../AGENTS.md) tillkom en enda inställning, `commit_smith`. Vi behöll fast14, tokens7, båda replayköerna, inlärningstakt, belöningar och alla 24 spelbanor. Samma inställning gäller vid halvfart och när den aktuella spelaren utvärderas. Vid en senare [omstart](../experiments/silent_online/public_ppo/ppo_long.py) ärvs valet även om miljövariabeln saknas. Övergångsvariabeln `PUBLIC_COMMIT_SMITH_FROM=19926` användes en gång.
+
+[Regeln](../experiments/silent_online/public_ppo/rollout.py) gäller bara efter ett uttryckligt val av SMITH vid en lägereld, utanför strid, när motorn begär exakt ett kort och erbjuder minst ett giltigt kort. Då utgår alternativet att avbryta. Spelaren väljer fortfarande om den ska vila, uppgradera eller använda en annan tjänst. Motorn avgör vilka handlingar som blir tillgängliga efteråt. [Testerna med Miniature Tent](../experiments/silent_online/public_ppo/test_direct_smith.py) kontrollerar både vila följt av uppgradering och omvänd ordning. Butiksmenyn och uppgraderingar vid händelser är oförändrade.
+
+### Fyra sparade träningslägen
+
+Vi återställde [fyra lägen](evidence/decision-training-smith-v19926.json) från v19903 och v19926 med lägets lagrade slumptillstånd, råvikterna ett steg bakom respektive checkpoint och högst 128 nya beslut. Tre återställdes mitt i kortvalet och ett i första menyn.
+
+| Träningsseed | Upprepningar före omprovet | Beslut med originalmenyn | Beslut med bindande uppgradering |
+|---|---:|---:|---:|
+| 0703129 | 917 | Kvar efter 128 | 1 |
+| 0704213 | 824 | Kvar efter 128 | 2 |
+| 0701951 | 60 | 36 | 1 |
+| 0706220 | 458 | 41 | 1 |
+
+Seed 0706220 var redan inne i loopen vid den faktiska omstarten. I [huvudloggarna](evidence/decision-training-v19926.json) gick spelet från 1 530 till 1 649 beslut och avslutades med en förlust på våning 49. De två spelen som låg kvar efter 128 beslut med originalmenyn hade båda nått 3 000-gränsen i sin ursprungliga träning.
+
+### Samma 192 spel med EMA v19903
+
+Vi använde samma EMA, fast14, tokens7, sampling per beslut, spelfrön och index för slumpgeneratorn i båda försöken. Vi kontrollerade [originalmenyn](evidence/decision-panel-v19903.json) mot den redan publicerade EMA-utvärderingen. De 14 gemensamma fälten i varje spelresultat omfattar bland annat slutstatus, antal beslut, våningar per akt och vinst. Alla 192 spel matchade i samtliga 14 fält. Enskilda kortval kan ändå ha skilt sig. Den [andra körningen](evidence/decision-smith-v19903.json) ändrade endast uppgraderingsregeln.
+
+| Meny | Vinster | Klarade akt 1 | Klarade akt 2 | Stegtak | Val av vila | Avbrutna uppgraderingar | Beslut |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ursprunglig | 19 | 146 | 92 | 1 | 679 | 1 903 | 104 753 |
+| Bindande uppgradering | 23 | 145 | 88 | 0 | 655 | 0 | 99 459 |
+
+I den gamla panelen stod omedelbar återöppning av uppgraderingsmenyn för 1 884 av 1 903 avbrott. Övriga 19 följdes av vila. Spel 109 fastnade på våning 47 med 1 229 avbrutna uppgraderingar över hela spelet. Med bindande kortval vann modellen på 664 beslut. Samma resultat återkom vid ett separat omspel av just det fröet.
+
+I hela panelen tillkom sju vinster och tre försvann. Det ger +2,08 procentenheter med parat 95-procentigt bootstrapintervall −1,04 till +5,21 procentenheter och exakt tvåsidigt p = 0,344. I de övriga 182 spelen var vinstutfallet lika. Den ändrade menyn gav 5 294 färre beslut totalt och spelens slutvåning sjönk i snitt med 0,56. En del av skillnaden kan bero på tidigare förluster. Ett uteblivet menyval påverkar vilka framtida beslut som möter respektive slumptal.
+
+Fördelen med ändringen är att en särskild menyloop försvinner. Vinsteffekten med frysta vikter gick i olika riktningar för v18583 och v19903. Effekten efter träning med den nya menyn är ännu okänd.
+
+### Vad hände i träningen?
+
+[Logggranskningen](evidence/decision-training-v19926.json) delar upp tiden efter omstarterna. Första och sista perioden har båda 132 uppdateringar och 3 244 032 beslut. Mittenperioden är kort och omfattar de 23 uppdateringarna direkt före regeländringen. Ett spel räknas vid sitt slut. Vi räknar bara nya spel från våning ett i de tre första måttkolumnerna. Hastigheterna inkluderar replay och avser tiden från första utskick till sista färdiga uppdatering i varje period.
+
+| Period | Avslutade spel | Stegtak | Över 1 500 beslut | Andel utanför strid | Beslut/s | Stridsbeslut/s |
+|---|---:|---:|---:|---:|---:|---:|
+| v19771–19902 | 5 757 | 3 | 7 | 16,0 % | 2 845 | 2 388 |
+| v19903–19925 | 894 | 5 | 14 | 21,7 % | 2 450 | 1 919 |
+| v19926–20057 | 5 622 | 3 | 4 | 14,6 % | 2 834 | 2 419 |
+
+Ingen återställning av en spelbana eller sparad övningsstrid misslyckades under de första 132 uppdateringarna med den nya menyn. De tre spelen som nådde stegtaket efter bytet slutade i akt 3 på våning 43, 44 och 46. Det saknas sparade kommandon från dessa tre avslut, så vi kan inte knyta dem till en bestämd meny. Belastning, policyvikter och vilka spel som pågick varierade. Särskilt den korta periodens höga andel menybeslut kan därför ge en missvisande bild av hur mycket ändringen sparar.
+
+En senare ändring i [träningsaktören](../experiments/silent_online/public_ppo/ppo_actor.py) sparar `step_limit_context` i loggen över avslutade spel när ett spel i Schema 13 når stegtaket. Där finns menyn före och efter beslutet, typ av kortval och de sista åtta kommandonamnen. Loggen visar det längsta upprepade slutet med en period på högst åtta kommandon och minst tre likadana följder, inklusive argument. Det bevisar inte att spelbrädet var oförändrat. [Ett kort CPU-test](evidence/decision-step-limit-smoke.json) använde ett tak på tolv steg i två privata spel. Båda fick rätt slutpost, noll i nästa värde för båda kritikerna och samma avdrag som vid ordinarie stegtak. Diagnostiken stannade utanför PPO:s träningsdata. Gränsen i huvudträningen är fortsatt 3 000.
+
 ## Huvudträningen
 
 [Granskningen av träningsloggarna](evidence/decision-training-v18482.json) räknar varje nytt spel från våning ett en gång. Replay, även seed replay, är utesluten. Ett spel hör till den generation där det avslutades. Stegtaket är 3 000 beslut. Andelen beslut utanför strid mäts över alla träningsrader, även replay.
@@ -89,7 +137,7 @@ Val av vila och uppgradering räknas i den första lägereldsmenyn. Antalet avbr
 * Bindande uppgradering gav två nya vinster och nio tappade. Skillnaden var −3,65 procentenheter. Det parade bootstrapintervallet på 95 % var −7,29 till −0,52. Ett exakt dubbelsidigt teckentest över de elva avvikande paren gav p = 0,065. Med så få olika utfall kan metoderna hamna på varsin sida om 5 %.
 * Ett tillåtet avbrott gav en ny vinst och tio tappade. Skillnaden var −4,69 procentenheter, intervall −8,33 till −1,56 och exakt p = 0,012. Jämfört direkt med bindande uppgradering fick den fem nya vinster och sju tappade, exakt p = 0,774. Jämförelserna är explorativa och har ingen korrigering för flera försök.
 
-När en spelare slipper ett menyval kan efterföljande slumpdrag hamna på andra beslut. Skillnaden i vinster kan alltså inte tillskrivas ett visst kortval. Båda varianterna minskade ändå antalet viloval och tog bort båda avbrotten vid stegtaket. Med den nuvarande policyn rekommenderar jag att behålla originalmenyn för sampling. En eventuell förändring av träningen behöver ett separat träningsförsök.
+När en spelare slipper ett menyval kan efterföljande slumpdrag hamna på andra beslut. Skillnaden i vinster kan alltså inte tillskrivas ett visst kortval. Båda varianterna minskade antalet viloval och tog bort båda avbrotten vid stegtaket. Efter detta försök behöll vi originalmenyn till och med uppdateringen v19925.
 
 ## När modellen ångrar sig
 
@@ -115,9 +163,40 @@ Detta gör experimentet reproducerbart på den punkten. Modellen ser fortfarande
 
 [Kontrollen med fast deltagarnummer per frö](evidence/decision-trial-control-v18583.json) gav samma sparade rader per spel som originalmenyn med fast7. [Omprovet av genvägen](evidence/decision-trial-cycle-v18583.json) matchade kontrollens samtliga nio jämförda fält i 192 av 192 spel, även spel 70. Båda fick 26 vinster, två stegtak och 114 328 räknade beslut. Genvägen användes i 23 spel och behövde skicka 102 770 beslut till motorn. Det är 11 558 färre, eller 10,1 % av alla beslut.
 
-Detta är en kontroll av utfall och beslutsräkning i fryst utvärdering. Den visar varken 10,1 % kortare väggtid eller ett sätt att utelämna samma träningsrader utan effekt på PPO. Huvudträningen använder sedan v19142 ett reproducerbart deltagarnummer i fast11. Den använder fortfarande originalmenyn utan genvägen.
+Detta är en kontroll av utfall och beslutsräkning i fryst utvärdering. Den visar varken 10,1 % kortare väggtid eller ett sätt att utelämna samma träningsrader utan effekt på PPO. Huvudträningen fick ett reproducerbart deltagarnummer i fast11 vid v19142. Genvägen användes enbart i utvärdering.
 
 ## Reproduktion
+
+### Kontrollen vid omstarten från v19926
+
+Följande kommandon gäller den frysta modellen v19903 och bevarar den ursprungliga EMA-utvärderingen. De körs i ett separat PowerShell-fönster. Använd samma källversion i båda grenarna. Vid en senare kontroll kan vissa gamla checkpoints och råvikter för beteendepolicyn vara rensade från huvudkatalogen. Resultaten ovan innehåller kontrollsummor för de filer som faktiskt användes.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$run = 'artifacts/public-ppo-schema13-v114-main'
+$lab = 'artifacts/schema13-pilots/recheck-19926'
+$ck = "$run/train/v19903.npz"
+$rt = 'artifacts/public-ppo-schema13-v114-fast14'
+$dll = 'artifacts/public-ppo-schema13-fp32/schema13_tokens7.dll'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:PUBLIC_MODEL_SCHEMA = '13'
+$env:PUBLIC_ACT_LIST = 'seeded'
+$env:PUBLIC_PATCH_RUNTIME = (Resolve-Path $rt).Path
+$env:PUBLIC_SCHEMA13_DLL = (Resolve-Path $dll).Path
+$env:PUBLIC_SCHEMA13_INFERENCE = 'native'
+$env:PUBLIC_SCHEMA13_FASTWIRE = '1'
+$env:DOTNET_TieredCompilation = '0'
+foreach ($arm in 'control','smith') {
+  $env:PUBLIC_COMMIT_SMITH = [int]($arm -eq 'smith')
+  py -3.14 -B "$p/decision_panel.py" "$lab/$arm" $ck --runtime $rt --dll $dll --first 0 --seeds 192 --block 8 --modes sample
+}
+py -3.14 -B "$p/decision_report.py" "$lab/control" --verify-ema "$run/ema-eval/v19903" --evidence "$lab/control.json"
+py -3.14 -B "$p/decision_report.py" "$lab/smith" --compare "$lab/control" --evidence "$lab/smith.json"
+py -3.14 -B "$p/check_smith_boundary.py" "$lab/snapshots.json" 19903 19926 19968 --limit 128
+py -3.14 -B "$p/decision_training.py" "$lab/training.json" 19771 19903 19926 20058 --snapshots "$lab/snapshots.json" --tail 23 --ema 19903
+```
+
+### Tidigare experiment
 
 [Omspelsverktyget](../experiments/silent_online/public_ppo/check_smith_boundary.py) kräver originalgränserna samt beteendevikterna v18431 och v18481. Dessa tillfälliga filer har rensats ur huvudkatalogen efter utvärderingen v18583. Omspelsrapporten bevarar kontrollsummor, sannolikheter och faktiska val per fall. [Loggverktyget](../experiments/silent_online/public_ppo/decision_training.py) kan användas direkt med den sparade rapporten.
 

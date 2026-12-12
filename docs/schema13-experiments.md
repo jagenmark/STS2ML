@@ -46,6 +46,11 @@ varför en ändrad regel också kan påverka vinstfrekvensen vid frysta vikter.
 
 ## Vad som har ändrats
 
+* Från v19926 används [bindande uppgradering](schema13-campfire.md)
+  i huvudträningen. Sätt `PUBLIC_COMMIT_SMITH=1` även vid jämförbar
+  utvärdering. Den första menyn är oförändrad. Efter SMITH måste spelaren
+  välja ett giltigt kort när spelet begär precis ett kort. Miniature Tent
+  tillåter ytterligare tjänster enligt motorn.
 * [Hjälpmålen](../experiments/silent_online/public_ppo/schema12_aux.py)
   för våningar, nästa boss och helvinst är maskerade vid isolerad övning
   på vanliga fiender och eliter. Bossövningar behåller det observerade

@@ -1,0 +1,536 @@
+{
+  "segments": [
+    {
+      "start": 19771,
+      "end_exclusive": 19903,
+      "games": 5757,
+      "win": 437,
+      "caps": 3,
+      "above_1500": 7,
+      "steps": 3003188,
+      "steps_above_1500_games": 16283,
+      "median_steps": 516,
+      "wall_decisions_per_second": 2844.828421448573,
+      "combat_per_second": 2388.320396343814,
+      "macro_per_second": 456.50802510475876,
+      "macro_fraction": 0.16046944049873738,
+      "fresh_terminals": 5754,
+      "fresh_step_limits": 3,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 18165.33062967761,
+      "fresh_terminal_floors_per_hour": 610066.5601096265,
+      "fresh_steps_per_floor": 15.494418944023845,
+      "episode_sha256": "d14e5007e415fe0256d9c0f50e53b6309a7b6d1d8f72d2f0ab90e52b8974e1f7",
+      "metric_sha256": "9a5f6ee6fee38772f929e8d317838ff19b64535c4a532377cd11bd6fb9f96036",
+      "tail": {
+        "start": 19880,
+        "end_exclusive": 19903,
+        "games": 999,
+        "win": 68,
+        "caps": 2,
+        "above_1500": 3,
+        "steps": 511828,
+        "steps_above_1500_games": 7780,
+        "median_steps": 500,
+        "wall_decisions_per_second": 2887.5673788766285,
+        "combat_per_second": 2369.708880781135,
+        "macro_per_second": 517.8584980954937,
+        "macro_fraction": 0.17934074954710144,
+        "fresh_terminals": 997,
+        "fresh_step_limits": 2,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 18335.415315514598,
+        "fresh_terminal_floors_per_hour": 598025.1105615884,
+        "fresh_steps_per_floor": 15.5553232056092
+      }
+    },
+    {
+      "start": 19903,
+      "end_exclusive": 19926,
+      "games": 894,
+      "win": 80,
+      "caps": 5,
+      "above_1500": 14,
+      "steps": 530342,
+      "steps_above_1500_games": 33076,
+      "median_steps": 577.0,
+      "wall_decisions_per_second": 2450.0882690497137,
+      "combat_per_second": 1918.7694145936596,
+      "macro_per_second": 531.3188544560544,
+      "macro_fraction": 0.21685702558876813,
+      "fresh_terminals": 889,
+      "fresh_step_limits": 5,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 13872.251642229083,
+      "fresh_terminal_floors_per_hour": 481721.35033436894,
+      "fresh_steps_per_floor": 16.693401574293027,
+      "episode_sha256": "74bee4ba4925402a7a511a849e807f7b21c528f45855612634ad86f5e5a66879",
+      "metric_sha256": "a8d99e3b83462638c8005cc7d392dd00334174e24d12a19f9c8a608dd1333def",
+      "tail": {
+        "start": 19903,
+        "end_exclusive": 19926,
+        "games": 894,
+        "win": 80,
+        "caps": 5,
+        "above_1500": 14,
+        "steps": 530342,
+        "steps_above_1500_games": 33076,
+        "median_steps": 577.0,
+        "wall_decisions_per_second": 2450.0882690497137,
+        "combat_per_second": 1918.7694145936596,
+        "macro_per_second": 531.3188544560544,
+        "macro_fraction": 0.21685702558876813,
+        "fresh_terminals": 889,
+        "fresh_step_limits": 5,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 13872.251642229083,
+        "fresh_terminal_floors_per_hour": 481721.35033436894,
+        "fresh_steps_per_floor": 16.693401574293027
+      }
+    },
+    {
+      "start": 19926,
+      "end_exclusive": 20058,
+      "games": 5622,
+      "win": 540,
+      "caps": 3,
+      "above_1500": 4,
+      "steps": 3004169,
+      "steps_above_1500_games": 10649,
+      "median_steps": 547.0,
+      "wall_decisions_per_second": 2833.9975967002415,
+      "combat_per_second": 2418.9634416015433,
+      "macro_per_second": 415.0341550986984,
+      "macro_fraction": 0.14644830877130682,
+      "fresh_terminals": 5619,
+      "fresh_step_limits": 3,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 17671.600337201104,
+      "fresh_terminal_floors_per_hour": 606822.4390572972,
+      "fresh_steps_per_floor": 15.523031873542369,
+      "episode_sha256": "be245336309ef8fc3c6e96198365614d9472d4c4cfbf6882a74a7210669c3cb7",
+      "metric_sha256": "843f33b1ef12d22bc5aa127fb456ad1636c4c4d1269c9153ffb4bc83ccc57ef8",
+      "tail": {
+        "start": 20035,
+        "end_exclusive": 20058,
+        "games": 978,
+        "win": 96,
+        "caps": 1,
+        "above_1500": 1,
+        "steps": 519122,
+        "steps_above_1500_games": 3000,
+        "median_steps": 550.0,
+        "wall_decisions_per_second": 2849.3767640890383,
+        "combat_per_second": 2427.8389025779534,
+        "macro_per_second": 421.53786151108477,
+        "macro_fraction": 0.14794037307518115,
+        "fresh_terminals": 977,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 17729.966235447035,
+        "fresh_terminal_floors_per_hour": 613798.002028173,
+        "fresh_steps_per_floor": 15.259497974750909
+      }
+    }
+  ],
+  "tail_generations": 23,
+  "replays": {
+    "sha": "b721d1a6e46dbd73484afd17a55ff5caa9c50efd36988f79ec9410dc82f479a5",
+    "cases": 4,
+    "live_endings": {
+      "TIME1129_TRAIN_0701951": {
+        "version": 19903,
+        "steps": 1659,
+        "floor": 49,
+        "status": "terminal",
+        "win": false
+      },
+      "TIME1129_TRAIN_0703129": {
+        "version": 19903,
+        "steps": 3000,
+        "floor": 44,
+        "status": "step_limit",
+        "win": false
+      },
+      "TIME1129_TRAIN_0704213": {
+        "version": 19904,
+        "steps": 3000,
+        "floor": 24,
+        "status": "step_limit",
+        "win": false
+      },
+      "TIME1129_TRAIN_0706220": {
+        "version": 19926,
+        "steps": 1649,
+        "floor": 49,
+        "status": "terminal",
+        "win": false
+      }
+    },
+    "at_horizon": 2,
+    "original_steps": 333,
+    "commit_steps": 5
+  },
+  "ema": {
+    "19903": {
+      "receipts": "3718d1a6463bcd5aad61e9adc8676cdc0355be1b024943663c53dc9b63bd6213",
+      "routes": "636beb512b7ab18fdc0421442ee0f7f31dd63f2c0e13a0694be820ce38e8f614",
+      "protocol": "af8c1eab7b83efbbf460ad86d8321d33d2107e10a02f685395cef265579a7d04",
+      "games": 192,
+      "wins": 19,
+      "steps": 104753,
+      "caps": 1,
+      "impacted": 42,
+      "reopen_step_fraction": 0.035970330205340184,
+      "totals": {
+        "other": 14393,
+        "smith": 2583,
+        "cancel": 1903,
+        "paired": 1903,
+        "reopened": 1884,
+        "visits_with_cancel": 71,
+        "changed": 19,
+        "after_cancel_HEAL": 19,
+        "cancel_removal": 45
+      },
+      "cases": [
+        {
+          "seed": "TIME1129_EVAL_0000001",
+          "steps": 444,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000006",
+          "steps": 899,
+          "win": false,
+          "status": "terminal",
+          "cancel": 3,
+          "reopened": 3
+        },
+        {
+          "seed": "TIME1129_EVAL_0000011",
+          "steps": 594,
+          "win": false,
+          "status": "terminal",
+          "cancel": 8,
+          "reopened": 8
+        },
+        {
+          "seed": "TIME1129_EVAL_0000014",
+          "steps": 802,
+          "win": false,
+          "status": "terminal",
+          "cancel": 99,
+          "reopened": 97
+        },
+        {
+          "seed": "TIME1129_EVAL_0000022",
+          "steps": 519,
+          "win": false,
+          "status": "terminal",
+          "cancel": 9,
+          "reopened": 6
+        },
+        {
+          "seed": "TIME1129_EVAL_0000036",
+          "steps": 639,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000040",
+          "steps": 787,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000042",
+          "steps": 607,
+          "win": true,
+          "status": "terminal",
+          "cancel": 38,
+          "reopened": 37
+        },
+        {
+          "seed": "TIME1129_EVAL_0000048",
+          "steps": 248,
+          "win": false,
+          "status": "terminal",
+          "cancel": 3,
+          "reopened": 2
+        },
+        {
+          "seed": "TIME1129_EVAL_0000050",
+          "steps": 777,
+          "win": false,
+          "status": "terminal",
+          "cancel": 5,
+          "reopened": 5
+        },
+        {
+          "seed": "TIME1129_EVAL_0000064",
+          "steps": 475,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 2
+        },
+        {
+          "seed": "TIME1129_EVAL_0000070",
+          "steps": 699,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000073",
+          "steps": 618,
+          "win": true,
+          "status": "terminal",
+          "cancel": 3,
+          "reopened": 3
+        },
+        {
+          "seed": "TIME1129_EVAL_0000076",
+          "steps": 726,
+          "win": false,
+          "status": "terminal",
+          "cancel": 3,
+          "reopened": 2
+        },
+        {
+          "seed": "TIME1129_EVAL_0000081",
+          "steps": 723,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000084",
+          "steps": 371,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 0
+        },
+        {
+          "seed": "TIME1129_EVAL_0000087",
+          "steps": 663,
+          "win": false,
+          "status": "terminal",
+          "cancel": 15,
+          "reopened": 15
+        },
+        {
+          "seed": "TIME1129_EVAL_0000093",
+          "steps": 568,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000098",
+          "steps": 1237,
+          "win": false,
+          "status": "terminal",
+          "cancel": 350,
+          "reopened": 350
+        },
+        {
+          "seed": "TIME1129_EVAL_0000109",
+          "steps": 3000,
+          "win": false,
+          "status": "step_limit",
+          "cancel": 1229,
+          "reopened": 1228
+        },
+        {
+          "seed": "TIME1129_EVAL_0000110",
+          "steps": 789,
+          "win": true,
+          "status": "terminal",
+          "cancel": 13,
+          "reopened": 12
+        },
+        {
+          "seed": "TIME1129_EVAL_0000116",
+          "steps": 808,
+          "win": false,
+          "status": "terminal",
+          "cancel": 6,
+          "reopened": 6
+        },
+        {
+          "seed": "TIME1129_EVAL_0000120",
+          "steps": 714,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000121",
+          "steps": 710,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000124",
+          "steps": 817,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 2
+        },
+        {
+          "seed": "TIME1129_EVAL_0000125",
+          "steps": 747,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000128",
+          "steps": 697,
+          "win": true,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000129",
+          "steps": 313,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000133",
+          "steps": 497,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000134",
+          "steps": 870,
+          "win": false,
+          "status": "terminal",
+          "cancel": 11,
+          "reopened": 11
+        },
+        {
+          "seed": "TIME1129_EVAL_0000138",
+          "steps": 725,
+          "win": false,
+          "status": "terminal",
+          "cancel": 6,
+          "reopened": 5
+        },
+        {
+          "seed": "TIME1129_EVAL_0000140",
+          "steps": 721,
+          "win": false,
+          "status": "terminal",
+          "cancel": 3,
+          "reopened": 2
+        },
+        {
+          "seed": "TIME1129_EVAL_0000147",
+          "steps": 729,
+          "win": false,
+          "status": "terminal",
+          "cancel": 4,
+          "reopened": 4
+        },
+        {
+          "seed": "TIME1129_EVAL_0000152",
+          "steps": 829,
+          "win": false,
+          "status": "terminal",
+          "cancel": 17,
+          "reopened": 16
+        },
+        {
+          "seed": "TIME1129_EVAL_0000154",
+          "steps": 564,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 2
+        },
+        {
+          "seed": "TIME1129_EVAL_0000165",
+          "steps": 959,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000172",
+          "steps": 826,
+          "win": true,
+          "status": "terminal",
+          "cancel": 40,
+          "reopened": 39
+        },
+        {
+          "seed": "TIME1129_EVAL_0000177",
+          "steps": 671,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000183",
+          "steps": 834,
+          "win": false,
+          "status": "terminal",
+          "cancel": 10,
+          "reopened": 10
+        },
+        {
+          "seed": "TIME1129_EVAL_0000185",
+          "steps": 637,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000187",
+          "steps": 647,
+          "win": false,
+          "status": "terminal",
+          "cancel": 2,
+          "reopened": 1
+        },
+        {
+          "seed": "TIME1129_EVAL_0000188",
+          "steps": 849,
+          "win": false,
+          "status": "terminal",
+          "cancel": 1,
+          "reopened": 1
+        }
+      ]
+    }
+  }
+}
