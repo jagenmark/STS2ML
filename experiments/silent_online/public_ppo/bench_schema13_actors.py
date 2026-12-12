@@ -34,7 +34,20 @@ def check_module(paths, expected):
     return str(matches[0])
 
 
-def verify_modules(actor, runtime, native, encoder, roles):
+def check_canonical(source, module, instance):
+    if source and (source / "_response_canonical_v1.cp314-win_amd64.pyd").is_file():
+        if not module or Path(module.__file__).resolve().parent != source:
+            raise RuntimeError(f"Expected canonical encoder from {source}")
+    elif source and module:
+        raise RuntimeError(f"Unexpected canonical encoder in control {source}")
+    if module and type(instance) is not module.Encoder:
+        raise RuntimeError("Canonical encoder loaded but not in use by the session")
+    if instance is not None and not module:
+        raise RuntimeError("Unidentified session encoder")
+    return module.__file__ if module else None
+
+
+def verify_modules(actor, runtime, native, encoder, roles, canonical):
     from settings import runtime_host
 
     target = runtime_host(runtime)
@@ -50,7 +63,8 @@ def verify_modules(actor, runtime, native, encoder, roles):
     paths = [x.path for x in psutil.Process().memory_maps()]
     return dict(engines=engines, ready_to_run=os.environ["DOTNET_ReadyToRun"],
                 native=check_module(paths, native), encoder=check_module(paths, encoder),
-                roles=check_module(paths, roles) if roles else "python")
+                roles=check_module(paths, roles) if roles else "python",
+                canonical=check_module(paths, canonical) if canonical else "python")
 
 
 def cycles(handle):
@@ -79,6 +93,8 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
     try:
         if args.source_root:
             sys.path.insert(0, str(args.source_root))
+            if not (args.source_root / "_response_canonical_v1.cp314-win_amd64.pyd").is_file():
+                sys.modules["_response_canonical_v1"] = None
         # Keep the older installed encoder independently selectable after an upgrade.
         if codec != "v4":
             sys.modules["_schema12_wire_v4"] = None
@@ -97,6 +113,10 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
         from schema12_aux import EpisodeBackfill
         import root_signals
         from policy_options import ACTIVE
+        from rollout import PrivateSession
+
+        canonical = check_canonical(args.source_root, sys.modules.get("_response_canonical_v1"),
+                                    getattr(getattr(PrivateSession, "_wire", None), "_canonical", None))
 
         if ACTIVE != ({"commit_smith": True} if args.commit_smith else {}):
             raise RuntimeError(f"Unexpected policy options {ACTIVE}")
@@ -137,7 +157,7 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
                 end = time.perf_counter()
                 costs = [v - u for u, v in zip(before, snapshot(actor), strict=True)]
                 if window == 0:
-                    verified = verify_modules(actor, runtime, native, module.__file__, role_file)
+                    verified = verify_modules(actor, runtime, native, module.__file__, role_file, canonical)
                 check_hosts(actor, verified)
                 if any(x["status"] == "host_error" for x in actor.receipts) or any(actor.save_replay_failures):
                     raise RuntimeError(f"Failed host or restore on actor {index} in window {window}")

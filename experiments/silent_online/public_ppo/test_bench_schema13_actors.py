@@ -3,7 +3,24 @@ from types import SimpleNamespace
 
 import pytest
 
-from bench_schema13_actors import check_guard, check_hosts, check_module, differences
+from bench_schema13_actors import check_canonical, check_guard, check_hosts, check_module, differences
+
+
+def test_frozen_sources_cannot_silently_change_session_encoder(tmp_path):
+    path = tmp_path / "_response_canonical_v1.cp314-win_amd64.pyd"
+    module = SimpleNamespace(Encoder=dict, __file__=str(path))
+    assert check_canonical(tmp_path, None, None) is None
+    with pytest.raises(RuntimeError, match="Unexpected canonical"):
+        check_canonical(tmp_path, module, {})
+    path.touch()
+    assert check_canonical(tmp_path, module, {}) == str(path)
+    with pytest.raises(RuntimeError, match="not in use"):
+        check_canonical(tmp_path, module, None)
+    with pytest.raises(RuntimeError, match="Expected canonical"):
+        check_canonical(tmp_path, None, None)
+    module.__file__ = str(tmp_path.parent / path.name)
+    with pytest.raises(RuntimeError, match="Expected canonical"):
+        check_canonical(tmp_path, module, {})
 
 
 def test_restarted_game_invalidates_window():
