@@ -16,7 +16,7 @@ def fast():
 
     _schema12_wire = import_module(wire._record.__module__)
 
-    assert wire._record.__module__ in {"_schema12_wire", "_schema12_wire_v2", "_schema12_wire_v3"}
+    assert wire._record.__module__ in {"_schema12_wire", "_schema12_wire_v2", "_schema12_wire_v3", "_schema12_wire_v4"}
     assert wire._record is _schema12_wire.pack
     return wire._record
 
@@ -181,3 +181,77 @@ def test_native_payload_preserves_typed_order_and_mutations(fast_frame):
     item.clear()
     item.update(id="MONSTER.TEST", is_reviving=True, targetable=False, hp=0, max_hp=25)
     check()
+
+
+@pytest.fixture(scope="module")
+def prepared(fast):
+    if not hasattr(wire._native, "bind"):
+        pytest.skip("Optional v4 codec")
+    return wire._native
+
+
+def test_prepared_actions_preserve_shape_duplicates_and_failure_order(prepared):
+    from types import SimpleNamespace
+    import numeric
+
+    def action(**args):
+        return SimpleNamespace(kind="play_card", args=args)
+
+    card = dict(index=1, damage_by_target=[dict(target_index=2, damage=7)])
+    enemy = dict(index=2, id="MONSTER.TEST")
+    board = dict(hand=[card], enemies=[enemy])
+    one = action(card_index=1, target_index=2)
+    same = action(target_index=2, card_index=1)
+    for value in (1, 1.0, True):
+        actions = [one, same, action(card_index=value, target_index=2)]
+        bounds, keys = prepared.bind(board, actions, numeric._repeated_wire)
+        assert bounds == [numeric.candidate_fields(board, a) for a in actions]
+        assert len(keys) == len({numeric.wire([a.kind, a.args]) for a in actions})
+        assert bounds[0]["target"] is enemy
+        assert bounds[0]["damage_on_target"] is card["damage_by_target"][0]
+        assert "damage_by_target" not in bounds[0]["card"]
+    with pytest.raises(ValueError, match="invalid entity binding"):
+        prepared.bind(board, [one, same, action(card_index=9)], numeric._repeated_wire)
+
+
+def test_target_rules_replay_in_order_with_current_values(prepared):
+    import copy
+
+    nested = [0.25, 2.75, -3.0, 0.125, True] * 8
+    rule = {"id": "TEST", "moves": [{"hits": nested}, {"hits": [2, 1]}]}
+    data = {"nested": [0.05, 0.25], "target_rule": rule, "more": [4.1, 5.2],
+            "_schema12_overrides": {"target_rule": copy.deepcopy(rule)}}
+    for value in (False, 1, 1.5, None, 2**80, -0.0, "test"):
+        nested[0] = value
+        for _ in range(2):
+            assert prepared.pack("action/play_card", data) == wire._record_python("action/play_card", data)
+        rule["moves"].reverse()
+
+
+def test_prepared_discard_uses_current_order_multiplicity_and_types(prepared):
+    first = {"id": "CARD.DEFEND_SILENT", "stats": {"block": 5}}
+    other = {"id": "CARD.STRIKE_SILENT", "stats": {"damage": 6}}
+    for field in (5, 6, "6", False, 2**40):
+        first["stats"]["block"] = field
+        for cards in ([first, first, other], [other, first], [first], []):
+            assert prepared.Models().group("discard_pile", cards) == wire.Models().group("discard_pile", cards)
+
+
+@pytest.mark.parametrize("name", ["DEADLY_POISON", "SKEWER", "STRIKE_SILENT", "DISMANTLE"])
+def test_compiled_preview_tracks_mutated_combat(prepared, name):
+    import marshal
+
+    hit = dict(target_index=0, damage=7, repeat=2)
+    card = dict(id="CARD." + name, type="Attack", cost=1, index=0, damage_by_target=[hit])
+    target = dict(id="MONSTER.DUMMY", index=0, hp=10, block=0, powers=[])
+    other = dict(id="MONSTER.DUMMY", index=1, hp=10, block=0)
+    state = dict(decision="combat_play", energy=3, max_energy=3, player=dict(hp=31, block=0),
+                 hand=[card], enemies=[target, other])
+    for i in range(4):
+        other["is_reviving"] = bool(i % 2)
+        hit["schema12_legacy_repeat"] = i
+        target["powers"] = [{"id": "POWER.ARTIFACT_POWER", "amount": i}]
+        for kind, bound in (("play_card", dict(card=card, target=target, damage_on_target=hit)), ("end_turn", {})):
+            observed = prepared.PreviewCorrections(state).action(kind, bound)
+            expected = wire.PreviewCorrections(state).action(kind, bound)
+            assert marshal.dumps(observed, 2) == marshal.dumps(expected, 2)

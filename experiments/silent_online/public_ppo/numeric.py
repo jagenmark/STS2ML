@@ -192,8 +192,15 @@ def encode_fields(state, actions, *, include_teacher=False, share_history=False,
     if not canonical:
         state = public_board(state)
     if schema >= 10:
-        bounds = [candidate_fields(state, a) for a in actions]
-        unique = {_repeated_wire([a.kind, a.args]) for a in actions}
+        bind = None
+        if schema == SCHEMA == 13:
+            from schema12_features import _native
+            bind = getattr(_native, "bind", None)
+        if bind is None:
+            bounds = [candidate_fields(state, a) for a in actions]
+            unique = {_repeated_wire([a.kind, a.args]) for a in actions}
+        else:
+            bounds, unique = bind(state, actions, _repeated_wire)
     else:
         choices = [candidate(state, a) for a in actions]
         unique = set(choices)

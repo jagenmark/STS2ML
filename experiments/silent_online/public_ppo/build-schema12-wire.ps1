@@ -10,14 +10,17 @@ New-Item -ItemType Directory -Force $work | Out-Null
 $python = py -3.14 -c "import sys; print(sys.prefix)"
 $suffix = py -3.14 -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))"
 if ($LASTEXITCODE -or $suffix -ne '.cp314-win_amd64.pyd') { throw 'Requires Windows CPython 3.14 x64' }
-$src = Join-Path $work '_schema12_wire_v3.c'
+$src = Join-Path $work '_schema12_wire_v4.c'
 New-Item -ItemType Directory -Force $Destination | Out-Null
-$dest = Join-Path $Destination "_schema12_wire_v3$suffix"
-py -3.14 -m cython -3 --module-name _schema12_wire_v3 "$PSScriptRoot/_schema12_wire.pyx" -o $src
+$dest = Join-Path $Destination "_schema12_wire_v4$suffix"
+$generated = Join-Path $work '_schema12_wire_v4.pyx'
+py -3.14 "$PSScriptRoot/_schema12_build.py" $generated
+if ($LASTEXITCODE) { throw 'Failed to prepare the actor codec' }
+py -3.14 -m cython -3 $generated -o $src
 if ($LASTEXITCODE) { throw 'Requires Cython in the actor interpreter' }
-& "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_schema12_wire_v3$suffix" $src "$python/libs/python314.lib"
+& "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_schema12_wire_v4$suffix" $src "$python/libs/python314.lib"
 if ($LASTEXITCODE) { throw 'Failed to build the Schema 12 wire encoder' }
-Copy-Item -LiteralPath "$work/_schema12_wire_v3$suffix" -Destination $dest
+Copy-Item -LiteralPath "$work/_schema12_wire_v4$suffix" -Destination $dest
 
 # Compile the same role-only projection as the Python fallback, with Cython
 # signatures for the hottest per-card loops. Pin the module to its source.

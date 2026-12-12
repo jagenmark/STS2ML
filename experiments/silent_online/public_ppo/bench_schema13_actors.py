@@ -42,10 +42,14 @@ def verify_modules(actor, runtime, native, encoder, roles):
     for game in actor.games:
         process = psutil.Process(game._game.process.pid)
         engines[process.pid] = check_module((x.path for x in process.memory_maps()), target)
+        env = {key.upper(): value for key, value in process.environ().items()}
+        if env.get("DOTNET_READYTORUN") != os.environ["DOTNET_ReadyToRun"]:
+            raise RuntimeError(f"Unexpected ReadyToRun setting in host {process.pid}")
     if len(engines) != actor.lanes:
         raise RuntimeError("The engine process count does not match the lane count")
     paths = [x.path for x in psutil.Process().memory_maps()]
-    return dict(engines=engines, native=check_module(paths, native), encoder=check_module(paths, encoder),
+    return dict(engines=engines, ready_to_run=os.environ["DOTNET_ReadyToRun"],
+                native=check_module(paths, native), encoder=check_module(paths, encoder),
                 roles=check_module(paths, roles) if roles else "python")
 
 
@@ -73,7 +77,11 @@ class DiscardReplays:
 
 def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
     try:
+        if args.source_root:
+            sys.path.insert(0, str(args.source_root))
         # Keep the older installed encoder independently selectable after an upgrade.
+        if codec != "v4":
+            sys.modules["_schema12_wire_v4"] = None
         if codec == "v2":
             sys.modules["_schema12_wire_v3"] = None
         if roles == "python":
@@ -88,6 +96,14 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
         from rollout_shard import ShardPublisher
         from schema12_aux import EpisodeBackfill
         import root_signals
+        from policy_options import ACTIVE
+
+        if ACTIVE != ({"commit_smith": True} if args.commit_smith else {}):
+            raise RuntimeError(f"Unexpected policy options {ACTIVE}")
+        if args.source_root:
+            for name in ("ppo_actor", "rollout", "numeric", "schema12_features", "ppo_timed", "rollout_shard"):
+                if Path(sys.modules[name].__file__).resolve().parent != args.source_root:
+                    raise RuntimeError(f"{name} did not load from {args.source_root}")
 
         module = schema12_features._native
         if module is None or module.__name__ != "_schema12_wire_" + codec:
@@ -134,6 +150,9 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
                         sl = slice(lane * args.steps, (lane + 1) * args.steps)
                         hashes.append({k: hashlib.sha256(v[sl].tobytes()).hexdigest() for k, v in arrays.items()})
                 pipe.send(("done", dict(actor=index, start=start, end=end, cycles=costs,
+                                        batches=actor.inference_batches, private=psutil.Process().memory_info().private,
+                                        host_private=sum(psutil.Process(game._game.process.pid).memory_info().private
+                                                         for game in actor.games),
                                         hashes=hashes, timing=actor.timing, modules=verified if not window else None)))
         finally:
             actor.shard_publisher.close()
@@ -180,7 +199,10 @@ def differences(original, current):
 
 def trial(args, number, name, variant, helper, folder, reference):
     runtime, native, codec = variant
-    os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_SCHEMA13_DLL=str(native))
+    args.source_root = args.sources.get(name)
+    os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_SCHEMA13_DLL=str(native),
+                      DOTNET_ReadyToRun="0" if name in args.no_ready_to_run else "1")
+    started = time.perf_counter()
     workers = []
     pipes = []
     try:
@@ -209,6 +231,7 @@ def trial(args, number, name, variant, helper, folder, reference):
             hashes = [h for r in results for h in r["hashes"]]
             diff = differences(reference.setdefault(seed, hashes), hashes)
             row = dict(trial=number, name=name, window=window, measured=window >= 2, ordinal=seed,
+                       since_spawn=max(r["end"] for r in results) - started,
                        decisions=n, wall=elapsed, decisions_per_second=n / elapsed, differences=diff,
                        cycles=[sum(r["cycles"][k] for r in results) for k in (0, 1)], actors=results)
             with (args.output / "rollouts.jsonl").open("a", encoding="utf-8") as f:
@@ -236,6 +259,11 @@ def main():
     parser.add_argument("--order", nargs="+", required=True)
     parser.add_argument("--roles", nargs=2, action="append", default=[], metavar=("NAME", "DIRECTORY"),
                         help="Pin a variant to an optional role extension directory or 'python'.")
+    parser.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "DIRECTORY"),
+                        help="Import each variant's complete frozen actor source from this directory.")
+    parser.add_argument("--no-ready-to-run", action="append", default=[], metavar="NAME",
+                        help="Disable precompiled framework code in the named variant's child processes.")
+    parser.add_argument("--commit-smith", action="store_true", help="Use the main rest-site rule from v19926.")
     parser.add_argument("--actors", type=int, default=1)
     parser.add_argument("--lanes", type=int, default=4)
     parser.add_argument("--ordinal", type=int, default=24491)
@@ -251,16 +279,22 @@ def main():
         parser.error("Use 1–4 lanes per actor and at most 24 lanes total")
     variants = {n: (Path(r).resolve(strict=True), Path(d).resolve(strict=True), c) for n, r, d, c in args.variant}
     if (len(variants) != len(args.variant) or set(args.order) != set(variants)
-            or any(c not in ("v2", "v3") for _, _, c in variants.values())):
-        parser.error("Use distinct names and v2 or v3 encoders. Include each variant in the order.")
+            or any(c not in ("v2", "v3", "v4") for _, _, c in variants.values())):
+        parser.error("Use distinct names and v2, v3 or v4 encoders. Include each variant in the order.")
     if any(n not in variants for n, _ in args.roles) or len(dict(args.roles)) != len(args.roles):
         parser.error("Specify roles at most once per variant")
+    if any(n not in variants for n, _ in args.source) or len(dict(args.source)) != len(args.source):
+        parser.error("Specify a source at most once per variant")
+    if set(args.no_ready_to_run) - variants.keys():
+        parser.error("Unknown variant for --no-ready-to-run")
+    args.sources = {name: Path(root).resolve(strict=True) for name, root in args.source}
     args.roles = {n: (r if r == "python" else Path(r).resolve(strict=True)) for n, r in args.roles}
     for key in list(os.environ):
         if key.startswith(("PUBLIC_", "SILENT_", "STS2_", "PIMC_")):
             del os.environ[key]
     os.environ.update(PUBLIC_MODEL_SCHEMA="13", PUBLIC_MODEL_WIDTH="256", PUBLIC_MODEL_HEADS="8",
                       PUBLIC_MODEL_LAYERS="4", PUBLIC_GAMMA="1.0", PUBLIC_ACT_LIST="seeded",
+                      PUBLIC_COMMIT_SMITH=str(int(args.commit_smith)),
                       PUBLIC_SCHEMA13_INFERENCE="native", PUBLIC_SCHEMA13_FASTWIRE="1",
                       PUBLIC_PREFIGHT_HEAD="1", PUBLIC_ACTOR_LANES=str(args.lanes),
                       PUBLIC_HORIZON=str(args.steps), PUBLIC_MINIBATCH=str(args.steps),
@@ -278,6 +312,9 @@ def main():
     paths = {args.checkpoint}
     for runtime, native, _ in variants.values():
         paths.update((native, runtime_host(runtime)))
+    for source in set(args.sources.values()):
+        paths.update(path for path in source.iterdir() if path.suffix in (".py", ".pyx", ".pyd", ".dll")
+                     and not path.name.startswith("test_"))
     hashes = {}
     for path in sorted(map(Path, paths)):
         with path.open("rb") as file:

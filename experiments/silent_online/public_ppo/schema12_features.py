@@ -176,9 +176,21 @@ if (sys.version_info[:2] == (3, 14) and os.getenv("PUBLIC_MODEL_SCHEMA") == "13"
         and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
     from importlib import import_module
 
-    for name in ("_schema12_wire_v3", "_schema12_wire_v2", "_schema12_wire"):
+    for name in ("_schema12_wire_v4", "_schema12_wire_v3", "_schema12_wire_v2", "_schema12_wire"):
         try:
-            _native = import_module(name)
+            module = import_module(name)
+            if name == "_schema12_wire_v4":
+                from pathlib import Path
+
+                try:
+                    from _schema12_build import source_digest
+
+                    expected = source_digest(Path(__file__).parent)
+                except (FileNotFoundError, ModuleNotFoundError):
+                    continue
+                if getattr(module, "SOURCE_SHA256", None) != expected:
+                    continue
+            _native = module
             break
         except ModuleNotFoundError as exc:
             if exc.name != name or name == "_schema12_wire":
@@ -445,8 +457,14 @@ if hasattr(_native, "board_frame"):
     _CODEC.board_frame = _board_frame
 
 
+_actor_models = Models
+if hasattr(_native, "PreviewCorrections"):
+    _CODEC.Effects = _native.PreviewCorrections
+    _actor_models = _native.Models
+
+
 def encode_board(state, actions, bounds):
-    return base.encode_board(state, actions, bounds, codec=_CODEC, models=Models())
+    return base.encode_board(state, actions, bounds, codec=_CODEC, models=_actor_models())
 
 
 def collate(rows, *, decoded=False, board_fields=np.concatenate):
