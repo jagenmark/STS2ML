@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Prepared [REG-08](reg08-refresh.md) for private local and full critic refresh with replay and real cut observations. Eleven CPU tests passed, including exact synthetic control parity. No training or scheduling changes.
+
 2026-12-12 - Expanded [private value diagnostics](private-learning.md#diagnostic-coverage) to all lanes with absolute gap measurements. Archived acc4b results are unchanged.
 
 2026-12-12 - Prepared [REG-09](reg09-vtrace.md) for private value targets with separate GAE and unit-weight controls. All 22 CPU tests passed. Historical scoring and training remain deferred.

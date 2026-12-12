@@ -193,7 +193,13 @@
       "result": "Ten deterministic CPU tests passed for isolated capture, restore checks, legal upgrade binding, paired sampling, failure handling and seed-grouped export. No game host or checkpoint was run.",
       "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
       "next": "Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.",
-      "evidence": ["docs/counterfactual.md", "experiments/silent_online/public_ppo/counterfactual_run.py", "experiments/silent_online/public_ppo/test_counterfactual.py", "docs/schema13-boss-crossover.md", "docs/ideas.md"]
+      "evidence": [
+        "docs/counterfactual.md",
+        "experiments/silent_online/public_ppo/counterfactual_run.py",
+        "experiments/silent_online/public_ppo/test_counterfactual.py",
+        "docs/schema13-boss-crossover.md",
+        "docs/ideas.md"
+      ]
     },
     {
       "id": "REG-05",
@@ -438,7 +444,16 @@
       "result": "Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.",
       "expectation": "Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.",
       "next": "Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.",
-      "evidence": ["docs/mechanic_audit.md", "experiments/silent_online/public_ppo/mechanic_audit_report.json", "experiments/silent_online/public_ppo/mechanic_audit.py", "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py", "experiments/silent_online/public_ppo/mechanic_audit_intents.py", "experiments/silent_online/public_ppo/test_mechanic_audit.py", "docs/schema14_design.md", "docs/schema13-policy-audit.md"]
+      "evidence": [
+        "docs/mechanic_audit.md",
+        "experiments/silent_online/public_ppo/mechanic_audit_report.json",
+        "experiments/silent_online/public_ppo/mechanic_audit.py",
+        "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py",
+        "experiments/silent_online/public_ppo/mechanic_audit_intents.py",
+        "experiments/silent_online/public_ppo/test_mechanic_audit.py",
+        "docs/schema14_design.md",
+        "docs/schema13-policy-audit.md"
+      ]
     },
     {
       "id": "ARCH-01",
@@ -652,6 +667,23 @@
         "scripts/test_reg07.py",
         "docs/evidence/reg07-acc4b.json",
         "scripts/reg07_report.py"
+      ]
+    },
+    {
+      "id": "REG-08",
+      "title": "Refresh both critic labels before fitting the rollout",
+      "status": "planned",
+      "updated": "2026-12-12",
+      "why": "Two frozen updates showed less value reversal with refreshed labels. The cost and effect with replay remain open.",
+      "result": "Eleven CPU tests passed. The private control reproduced the original two-epoch learner exactly on synthetic data. Full and local refresh changed both label arrays while keeping policy inputs fixed. No GPU or game trial was run.",
+      "expectation": "Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.",
+      "next": "In a separately approved window, screen local against ordinary PPO at v21618. Compare full separately. Retain control if absolute reversal, policy movement or throughput is inconclusive.",
+      "evidence": [
+        "docs/reg08-refresh.md",
+        "docs/schema13-critic-update.md",
+        "scripts/reg08.py",
+        "scripts/reg08_refresh.py",
+        "scripts/test_reg08.py"
       ]
     },
     {
