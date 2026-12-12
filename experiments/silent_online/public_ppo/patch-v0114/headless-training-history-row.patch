@@ -1,0 +1,17 @@
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -126,5 +126,13 @@
+             if (view != null && _publicCombatHistory.Count < 64
+                 && (_publicCombatHistory.Count == 0 || !Equals(_publicCombatHistory[^1]["round"], view["round"])))
+-                _publicCombatHistory.Add(new() { ["round"] = view["round"], ["enemies"] = view["enemies"] });
++            {
++                // Both children are detached snapshots. Subsequent actions only append
++                // history entries, read the round marker or clear the whole history.
++                Dictionary<string, object?> row = _rootCards != null
++                    ? new TrainingJson.FrozenRow(2) : new Dictionary<string, object?>();
++                row["round"] = view["round"];
++                row["enemies"] = view["enemies"];
++                _publicCombatHistory.Add(row);
++            }
+             result["public_combat_history"] = _publicCombatHistory.ToList();
+             result["act1_search_support"] = new Dictionary<string, object?> {

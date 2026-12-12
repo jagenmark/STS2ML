@@ -17,6 +17,8 @@ param(
     [switch]$ReusePublicCards,
     [switch]$SegmentPaths,
     [switch]$DirectPileLookup,
+    [switch]$SkipMockProgress,
+    [switch]$ReusePublicRows,
     [switch]$TurnSnapshot,
     [string]$Schema13Actor
 )
@@ -31,6 +33,7 @@ if ($TurnSnapshot) {
 }
 if ($SettleMapEntry) { $FirstTurnSetup = $true }
 if ($DirectPileLookup) { $ThroughputV5 = $true }
+if ($ReusePublicRows) { $ReusePublicCards = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
 if ($ThroughputV5) { $ThroughputV4 = $true }
 if ($ReusePublicCards) { $ThroughputV4 = $true }
@@ -155,6 +158,15 @@ if ($SeedTrial) {
 if ($DirectPileLookup) {
     $patches += 'headless-direct-pile-lookup.patch'
     $manifest['direct_pile_lookup'] = 1
+}
+if ($SkipMockProgress) {
+    $patches += 'headless-mock-progress.patch'
+    $manifest['skip_mock_progress'] = 1
+}
+if ($ReusePublicRows) {
+    $patches += 'headless-public-rows.patch'
+    $patches += if ($pimc) { 'headless-pimc-history-row.patch' } else { 'headless-training-history-row.patch' }
+    $manifest['reuse_public_rows'] = 1
 }
 if ($TurnSnapshot) {
     $patches += 'headless-pimc-turn-snapshot.patch'

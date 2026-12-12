@@ -1,0 +1,54 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -3342,6 +3342,7 @@
+ 
+         // Progress now resolves character models, so register ModelDb first.
+         SaveManager.Instance.InitProgressData();
++        TrainingProgress.Install();
+ 
+         // The built-in test reward selector assumes every reward is taken.
+         // Mirror leaving the reward screen after our explicit take/skip prompts
+--- /dev/null
++++ b/src/Sts2Headless/TrainingProgress.cs
+@@ -0,0 +1,41 @@
++using HarmonyLib;
++using MegaCrit.Sts2.Core.Saves;
++using MegaCrit.Sts2.Core.Saves.Managers;
++using MegaCrit.Sts2.Core.Saves.Test;
++using MegaCrit.Sts2.Core.TestSupport;
++
++namespace Sts2Headless;
++
++internal static class TrainingProgress
++{
++    private static ProgressSaveManager? account;
++    private static MockGodotFileIo? files;
++
++    // The pinned headless host loads profile 0 once in EnsureModelDbInitialized.
++    // After that point gameplay reads ProgressState directly. In this private
++    // training store, serializing the profile only updates the unused mock
++    // progress.save, its backup and the mock call log. Do not intercept run
++    // saves, checkpoint serialization, profile loading or progression updates.
++    internal static void Install()
++    {
++        if (!TestMode.IsOn || Environment.GetEnvironmentVariable("STS2_TRAINING") != "1" ||
++            Environment.GetEnvironmentVariable("STS2_FULL_JSON") == "1") return;
++        var save = SaveManager.Instance;
++        if (!save.IsProfileInitialized || save.CurrentProfileId != 0 ||
++            AccessTools.Field(typeof(SaveManager), "_progressSaveManager")?.GetValue(save) is not ProgressSaveManager target ||
++            target.GetType() != typeof(ProgressSaveManager) ||
++            AccessTools.Field(typeof(ProgressSaveManager), "_saveStore")?.GetValue(target) is not MockGodotFileIo mock ||
++            mock.GetType() != typeof(MockGodotFileIo)) return;
++        var method = AccessTools.Method(typeof(ProgressSaveManager), nameof(ProgressSaveManager.SaveProgress));
++        if (method == null || Harmony.GetPatchInfo(method) != null) return;
++        account = target;
++        files = mock;
++        new Harmony("sts2headless.training-progress").Patch(method,
++            new HarmonyMethod(typeof(TrainingProgress), nameof(KeepWrite)));
++    }
++
++    private static bool KeepWrite(ProgressSaveManager __instance) =>
++        !ReferenceEquals(__instance, account) || !TestMode.IsOn ||
++        files is not { getCurrentTime: null, ShouldFailWrites: false, UnreadablePaths.Count: 0 } ||
++        !SaveManager.Instance.IsProfileInitialized || SaveManager.Instance.CurrentProfileId != 0;
++}

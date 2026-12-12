@@ -1,0 +1,99 @@
+--- a/src/Sts2Headless/ObservationExport.cs
++++ b/src/Sts2Headless/ObservationExport.cs
+@@ -14,4 +14,9 @@
+         var vars = relic.DynamicVars.Values.ToDictionary(v => v.Name, v => (object?)v.BaseValue);
+         int? counter = relic.ShowCounter ? relic.DisplayAmount : null;
++        if (_rootCards != null)
++            return CachedRelic(new RelicState(relic.Id.ToString(), _loc.Relic(relic.Id.Entry),
++                _loc.Bilingual("relics", relic.Id.Entry + ".description"), relic.ShowCounter,
++                counter, relic.Status.ToString(), relic.IsUsedUp, relic.StackCount),
++                vars, RelicCounterRule(relic, counter));
+         return new(11)
+         {
+@@ -27,4 +32,62 @@
+             ["counter_rule"] = RelicCounterRule(relic, counter),
+         };
++    }
++
++    private readonly Dictionary<string, RelicRow> _publicRelics = new(StringComparer.Ordinal);
++
++    private readonly record struct RelicState(string Id, string Name, string Desc, bool Show,
++        int? Counter, string Status, bool Used, int Stack);
++
++    // Every UI getter is evaluated in the original order at every export. Only
++    // reuse fully detached public data after an exact field-by-field comparison.
++    private Dictionary<string, object?> CachedRelic(RelicState state, Dictionary<string, object?> vars,
++        Dictionary<string, object?>? rule)
++    {
++        if (_publicRelics.TryGetValue(state.Id, out var item) && state == item.State &&
++            SameRelicFields(vars, item.Vars) && SameRelicFields(rule, item.Rule)) return item;
++        if (_publicRelics.Count >= 128) _publicRelics.Clear();
++        return _publicRelics[state.Id] = new RelicRow(state, vars, rule);
++    }
++
++    private static bool SameRelicFields(Dictionary<string, object?>? current, Dictionary<string, object?>? prior)
++    {
++        if (ReferenceEquals(current, prior)) return true;
++        if (current == null || prior == null || current.Count != prior.Count) return false;
++        var other = prior.GetEnumerator();
++        foreach (var (name, value) in current)
++        {
++            if (!other.MoveNext() || other.Current.Key != name) return false;
++            var old = other.Current.Value;
++            if (value is decimal x)
++            {
++                if (old is not decimal y || x != y || x.Scale != y.Scale ||
++                    decimal.IsNegative(x) != decimal.IsNegative(y)) return false;
++            }
++            else if (!Equals(value, old)) return false;
++        }
++        return true;
++    }
++
++    private sealed class RelicRow : TrainingJson.FrozenRow
++    {
++        internal readonly RelicState State;
++        internal readonly Dictionary<string, object?> Vars;
++        internal readonly Dictionary<string, object?>? Rule;
++        internal RelicRow(RelicState state, Dictionary<string, object?> vars, Dictionary<string, object?>? rule) : base(11)
++        {
++            State = state;
++            Vars = vars;
++            Rule = rule;
++            Add("id", state.Id);
++            Add("name", state.Name);
++            Add("description", state.Desc);
++            Add("vars", vars);
++            Add("show_counter", state.Show);
++            Add("counter", state.Counter);
++            Add("status", state.Status);
++            Add("is_used_up", state.Used);
++            Add("stack_count", state.Stack);
++            Add("counter_rule", rule);
++        }
+     }
+ 
+--- a/src/Sts2Headless/TrainingJson.cs
++++ b/src/Sts2Headless/TrainingJson.cs
+@@ -13,4 +13,13 @@
+         internal byte[] Json(JsonSerializerOptions options) =>
+             utf8 ??= JsonSerializer.SerializeToUtf8Bytes<IReadOnlyDictionary<string, object?>>(this, options);
++    }
++
++    // Detached public rows, never mutated after insertion. Only the compact
++    // training writer uses this representation, with a single options object.
++    internal class FrozenRow(int capacity) : Dictionary<string, object?>(capacity)
++    {
++        private byte[]? utf8;
++        internal byte[] Json(JsonSerializerOptions options) =>
++            utf8 ??= JsonSerializer.SerializeToUtf8Bytes<Dictionary<string, object?>>(this, options);
+     }
+ 
+@@ -30,4 +39,7 @@
+             case RunSimulator.CachedCard cached:
+                 writer.WriteRawValue(cached.Json(options), skipInputValidation: true);
++                return;
++            case FrozenRow frozenRow:
++                writer.WriteRawValue(frozenRow.Json(options), skipInputValidation: true);
+                 return;
+             case Dictionary<string, object?> fields:
