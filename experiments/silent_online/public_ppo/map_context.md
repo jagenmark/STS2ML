@@ -28,6 +28,24 @@ records reuse typed fields in the current wire format.
   use all complete paths. Distances are row offsets from the destination.
   Unknown rooms keep their displayed type. No seed or hidden outcome is used.
 
+### Joint options
+
+Set `PUBLIC_ROUTE_OPTIONS=1` together with `PUBLIC_MAP_CONTEXT=1` to distinguish
+facilities on the same path from mutually exclusive alternatives. When more
+than one combination is possible, each feasible combination gets one record
+with `index=2`, binary shop/rest presence and the minimum number of visible
+Monster rooms required for that exact combination. The horizon is identical
+to the two bound records. A memoized pass keeps at most four costs per node.
+The minimum is attainable on a printed path. Unknown rooms, travel relics
+and decisions made en route can still change the realized cost.
+
+In 340 archived map menus (524 destinations), 241 destinations offered
+multiple combinations. Of those, 148 allowed both facilities individually.
+Seven required choosing between them and 56 required more Monster rooms
+to get both than the overall minimum. These counts include repeated maps.
+They quantify ambiguity in the summaries, without establishing an effect
+on the policy or win rate.
+
 ## Verification
 
 From the repository root with the v0.114 host installed:

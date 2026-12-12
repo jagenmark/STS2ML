@@ -37,6 +37,10 @@ def test_options_are_opt_in_and_checked(monkeypatch):
     monkeypatch.setenv("PUBLIC_MAP_CONTEXT", "true")
     with pytest.raises(ValueError, match="PUBLIC_MAP_CONTEXT"):
         experiment_protocol()
+    monkeypatch.setenv("PUBLIC_MAP_CONTEXT", "0")
+    monkeypatch.setenv("PUBLIC_ROUTE_OPTIONS", "1")
+    with pytest.raises(ValueError, match="requires PUBLIC_MAP_CONTEXT"):
+        experiment_protocol()
 
 
 def test_reward_identity_and_history_survive_reindexing(monkeypatch):

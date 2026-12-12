@@ -75,6 +75,45 @@ def test_merged_paths_and_elite_bypass_have_separate_bounds():
     assert bypass["room_Monster"] == bypass["room_RestSite"] == 1
 
 
+def test_joint_options_resolve_mutually_exclusive_paths(monkeypatch):
+    from policy_options import ACTIVE
+    def graph(swap):
+        return dict(rows=[
+            [node(1, "Monster", point(2), point(2, 1))],
+            [node(2, "Shop", point(3, swap)), node(2, "Monster", point(3, 1 - swap), col=1)],
+            [node(3, "RestSite", point(4)), node(3, "Unknown", point(4), col=1)],
+            [node(4, "Elite", point(5))],
+            [node(5, "RestSite", point(6))],
+        ], boss=node(6, "Boss"))
+
+    together, apart = graph(0), graph(1)
+    assert summarize(view(), together) == summarize(view(), apart)
+    def combinations(layout):
+        records = summarize(view(), layout, joint=True)[1, 0]
+        return {(r["room_Shop"], r["room_RestSite"]): r["room_Monster"] for r in records[2:]}
+    assert combinations(together) == {(0, 0): 2, (1, 1): 1}
+    assert combinations(apart) == {(1, 0): 1, (0, 1): 2}
+    monkeypatch.setitem(ACTIVE, "route_options", True)
+    legal = [SimpleNamespace(kind="select_map_node", args=point(1))]
+    a, b = [augment(encoded(), view(), legal, m) for m in (together, apart)]
+    assert a[0] != b[0] and a[1] != b[1]
+    assert wire.decode(a[0])[1].tolist() == [1] * 5
+    assert wire.collate([a, b])[4].sum() == 10
+
+
+def test_joint_minimum_after_facility_merge_excludes_elite_bypass():
+    graph = dict(rows=[
+        [node(1, "Shop", point(2), point(2, 1), point(2, 2))],
+        [node(2, "Monster", point(3)), node(2, "Shop", point(3), col=1),
+         node(2, "RestSite", point(3, 1), col=2)],
+        [node(3, "Elite", point(4)), node(3, "Unknown", point(4), col=1)],
+    ], boss=node(4, "Boss"))
+    assert len(summarize(view(), graph, joint=True)[1, 0]) == 2
+    graph["rows"][2][1]["type"] = "Elite"
+    records = summarize(view(), graph, joint=True)[1, 0]
+    assert [(r["room_RestSite"], r["room_Monster"]) for r in records[2:]] == [(0, 0), (1, 0)]
+
+
 @pytest.mark.parametrize("phase", ["event_choice", "shop", "rest_site", "card_select", "card_reward", "bundle_select"])
 def test_macro_inputs_keep_original_choices_and_only_follow_future_edges(phase):
     graph = layout()
