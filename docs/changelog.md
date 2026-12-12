@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Added the [direct paired contrast between early play and boss decisions](schema13-boss-crossover.md#additional-diagnostic-comparisons) and a same-enemy resource check before the new panel. Rechecked the identity control with the extended report.
+
 2026-12-12 - Prepared a [private two-epoch CPU comparison](schema13-critic-update.md) of three sets of critic labels at fixed PPO inputs. Verified the optimizer permutations against the records for v21293 and v21504.
 
 2026-12-12 - [Rechecked fresh wins through v21618 and compared every remaining pair of adjacent checkpoints after v21228](schema13-critic-timeline.md). The last 24 updates did not materially change the estimate. Both reporting parities showed a decline.

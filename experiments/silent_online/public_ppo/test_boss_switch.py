@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from boss_report import FACTORS, MODES, effects, fight_effects, resources, summarize
+from boss_report import FACTORS, MODES, effects, fight_effects, paired_resources, resources, summarize
 from boss_switch import (Trace, boss_number, check_row, input_sha, paused_at, restore,
                          seed, variants)
 
@@ -112,6 +112,9 @@ def test_isolates_a_single_domain_and_direction(factor):
     out = summarize(games, draws=32)
     assert out["full"]["lost"] == 5 and out["full"]["gained"] == 0
     assert out["effects"][FACTORS[factor]]["delta"] == pytest.approx(-1)
+    assert out["effects"]["before_minus_late"]["delta"] == (-1. if factor == 0 else 1.)
+    assert out["fights"]["AAA-ABA"]["enemy_clear"]["enemy1"]["old"] == 5
+    assert out["fights"]["AAA-AAB"]["enemy_clear"]["enemy2"]["lost"] == (5 if factor == 2 else 0)
     for j in range(3):
         if j != factor:
             assert out["effects"][FACTORS[j]]["delta"] == pytest.approx(0., abs=1e-10)
@@ -128,6 +131,20 @@ def test_missing_replay_cannot_contribute_a_win_or_different_action():
     result = resources([r, dict(r, deck=None)])
     assert result["decks"] == 1 and result["cards"] == 3 and result["upgrades"] == 1
     assert result["decks_with_card"] == {"x": 1, "y": 1}
+
+
+def test_last_boss_resources_require_two_playable_entries_against_the_same_enemy():
+    a = row("AAA", 1)
+    b = row("ABA", 1)
+    b["openings"]["2"].update(hp=35, potions=[])
+    mismatch = deepcopy(b)
+    mismatch["openings"]["2"].update(enemy="other")
+    drop = [(a, mismatch), (row("AAA", 1, last=False), b)]
+    assert paired_resources(drop) is None
+    stats = paired_resources([*drop, (a, b)])
+    assert stats["n"] == stats["potions"]["lower"] == stats["hp"]["higher"] == 1
+    assert stats["potions"]["difference"] == -1.
+    assert stats["hp"]["bootstrap95"] == [6., 6.]
 
 
 def test_pause_guard_is_read_only_and_rejects_later_segments(tmp_path):

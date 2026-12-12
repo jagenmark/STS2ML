@@ -97,6 +97,7 @@ def coefficients():
     late_b = basis["BBB"]-basis["BAA"]
     return dict(total=basis["BBB"]-basis["AAA"], before=(before_a+before_b)*.5,
                 late=(late_a+late_b)*.5, late_on_a=late_a, late_on_b=late_b,
+                before_minus_late=basis["BAA"]-basis["ABB"],
                 before_with_a=before_a, before_with_b=before_b,
                 interaction=late_b-late_a, **phi)
 
@@ -125,6 +126,24 @@ def stage_change(left, right, stage):
     return dict(n=len(a), old=sum(r["win"] for r in a), new=sum(r["win"] for r in b), **obs)
 
 
+def paired_resources(games):
+    """Conditional on both players receiving a choice against the same second enemy."""
+    starts = [(a["openings"].get("2"), b["openings"].get("2")) for a, b in games]
+    same = [(x, y) for x, y in starts if x and y and x["enemy"] == y["enemy"]]
+    if not same:
+        return None
+    result = {"n": len(same)}
+    for metric, what in (("hp", lambda row: row["hp"]), ("potions", lambda row: len(row["potions"]))):
+        x, y = (np.array([what(pair[j]) for pair in same]) for j in (0, 1))
+        delta = y-x
+        values, freq = np.unique(delta, return_counts=True)
+        draws = np.random.default_rng(SEED).multinomial(len(same), freq/len(same), size=DRAWS)
+        result[metric] = dict(old=float(x.mean()), new=float(y.mean()), difference=float(delta.mean()),
+                              bootstrap95=np.quantile(draws @ values / len(same), [.025, .975]).tolist(),
+                              higher=int((delta > 0).sum()), lower=int((delta < 0).sum()))
+    return result
+
+
 def fight_effects(by_mode):
     """Switch exactly one player and condition solely on the common entry prefix."""
     results = {}
@@ -147,8 +166,19 @@ def fight_effects(by_mode):
                 continue
             old, new = zip(*games, strict=True)
             out = dict(win=stage_change(old, new, 5))
+            # The first-boss outcome here is reaching the next room, regardless
+            # of which policy plays there. Each enemy stratum stays descriptive.
+            groups = {}
+            for x, y in games:
+                enemy = x["openings"][str(j)]["enemy"]
+                tab = groups.setdefault(enemy, Counter())
+                u, v = bool(counts(x)[j+3]), bool(counts(y)[j+3])
+                tab.update(n=1, old=int(u), new=int(v), gained=int(v and not u), lost=int(u and not v))
+            out["enemy_clear"] = dict(sorted(groups.items()))
+            out["path_changes"] = sum(x["path"] != y["path"] for x, y in games)
             if j == 1:
                 out["reach_last"] = stage_change(old, new, 4)
+                out["same_second_enemy"] = paired_resources(games)
             results[f"{a}-{b}"] = out
     return results
 
@@ -186,7 +216,9 @@ def summarize(games, draws=DRAWS):
     wins = np.array([[g[m]["win"] for m in MODES] for g in games], dtype=int)
     encoded = {name: "".join(str(sum(counts(r))-1) for r in rows) for name, rows in by_mode.items()}
     est = effects(wins, draws)
-    if not np.isclose(sum(est[k]["delta"] for k in FACTORS), est["total"]["delta"]):
+    if (not np.isclose(sum(est[k]["delta"] for k in FACTORS), est["total"]["delta"]) or
+            not np.isclose(est["before"]["delta"]+est["late"]["delta"], est["total"]["delta"]) or
+            not np.isclose(est["before"]["delta"]-est["late"]["delta"], est["before_minus_late"]["delta"])):
         raise ValueError("Non-additive attribution")
     return dict(modes=MODES, draws=draws, seed=SEED, stages=encoded,
                 full=paired_win_summary(by_mode["AAA"], by_mode["BBB"]),

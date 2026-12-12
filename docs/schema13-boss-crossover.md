@@ -29,6 +29,12 @@ These two contributions sum to the primary difference. The [report](../experimen
 
 Resample complete eight-outcome vectors 20,000 times with seed 21618. Report pointwise percentile intervals, including for contrasts near zero. The separate paired sign-test summaries use the project's two-arm bootstrap seed 17664. The stage strings encode each seed's last milestone from 0 to 5 in increasing index order. Milestones are start, clear Act 1, clear Act 2, reach the first Act 3 boss, reach the second and win. They allow independent reconstruction of the fixed-denominator estimates. Treat all splits as diagnostic.
 
+### Additional diagnostic comparisons
+
+The direct difference between earlier-play and late-combat effects is `BAA − ABB`. Resample it on paired seeds to avoid inferring that the two effects differ just because one interval excludes zero. For each boss switch, also count changed action paths and paired outcomes by opening enemy. For the first switch the enemy table counts arrivals in the last room. For the second it counts wins.
+
+After switching the first boss, compare HP and potion counts for the subset where both players get a turn against the same second enemy. Resample those within-seed differences together for each resource. This describes the surviving subset. The primary outcome still counts every initial game.
+
 ## Controls
 
 On indices 0–15, assigning v19903 to both roles reproduced every recorded path and outcome across all eight modes. The implementation played 66 games to establish all 128 results. Both endpoints also matched all 16 earlier fast17 receipts, including decisions and floors. Indices 16–31 exercised real substitutions and matched the before-fight checks. Neither control contributes to the new panel.
