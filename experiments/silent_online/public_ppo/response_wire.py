@@ -8,6 +8,11 @@ from threading import local
 
 from public_cache import reuse_public
 
+try:
+    from _response_canonical_v1 import Encoder as CanonicalEncoder
+except ImportError:
+    CanonicalEncoder = None
+
 
 _ASCII = bytes(range(128))
 _dump_action = reuse_public(json.dumps)
@@ -57,6 +62,7 @@ class ResponseWire(local):
     def __init__(self, msgspec, reference_digest):
         self._decode_error = msgspec.DecodeError
         self._decoder = msgspec.json.Decoder(float_hook=self._float)
+        self._canonical = CanonicalEncoder() if CanonicalEncoder is not None else None
         self._encoder = msgspec.json.Encoder(order="sorted")
         self._choice_decoder = msgspec.json.Decoder(float_hook=float)
         self._reference = reference_digest
@@ -91,7 +97,7 @@ class ResponseWire(local):
             # Keep the bridge's original exceptions and legacy JSON extensions.
             return json.loads(line)
         if isinstance(response, dict):
-            if not self._floats:
+            if self._canonical is not None or not self._floats:
                 self._pending = response
             else:
                 # Search lanes drop their flat timing object before hashing.
@@ -104,8 +110,15 @@ class ResponseWire(local):
     def digest(self, response):
         # NativeSession._request hashes the untouched object immediately after _read.
         pending, self._pending = self._pending, None
-        if pending is not None and pending is response and (not self._floats or "_pimc_profile" not in response):
-            wire = _ascii_wire(self._encoder.encode(response))
+        if pending is not None and pending is response:
+            if self._canonical is not None:
+                # The optional writer handles Python float repr directly. It
+                # always visits the current tree, after PIMC strips telemetry.
+                wire = self._canonical.encode(response)
+            elif not self._floats or "_pimc_profile" not in response:
+                wire = _ascii_wire(self._encoder.encode(response))
+            else:
+                wire = None
             if wire is not None:
                 return hashlib.sha256(wire).hexdigest()
         return self._reference(response)

@@ -34,3 +34,10 @@ if ($LASTEXITCODE) { throw 'Failed to compile the role projection' }
 & "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_root_roles_v1$suffix" "$work/_root_roles_v1.c" "$python/libs/python314.lib"
 if ($LASTEXITCODE) { throw 'Failed to build the role projection' }
 Copy-Item -LiteralPath "$work/_root_roles_v1$suffix" -Destination $Destination
+
+# Optional serializer for ResponseWire's canonical SHA-256 input.
+py -3.14 -m cython -3 "$PSScriptRoot/_response_canonical_v1.pyx" -o "$work/_response_canonical_v1.c"
+if ($LASTEXITCODE) { throw 'Failed to compile the response writer' }
+& "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_response_canonical_v1$suffix" "$work/_response_canonical_v1.c" "$python/libs/python314.lib"
+if ($LASTEXITCODE) { throw 'Failed to build the response writer' }
+Copy-Item -LiteralPath "$work/_response_canonical_v1$suffix" -Destination $Destination

@@ -105,3 +105,53 @@ def test_action_commands_preserve_exact_wire_and_mutations(codec):
     assert codec.dumps(cmd) == json.dumps(cmd)
     for value in ({"cmd": "get_map"}, {"cmd": "restore", "path": "ö"}, {"type": "error"}):
         assert codec.dumps(value) == json.dumps(value)
+
+
+def test_response_digest_after_mutation_and_hint_replacement(codec):
+    first = codec.loads('{"x":{"hp":1},"z":[true,2]}')
+    first["x"]["hp"] = 2
+    first["a"] = -0.0
+    assert codec.digest(first) == reference(first)
+    first["z"][0] = 1
+    assert codec.digest(first) == reference(first)
+    old = codec.loads('{"x":true}')
+    new = codec.loads('{"x":1}')
+    assert codec.digest(old) == reference(old)
+    assert codec.digest(new) == reference(new)
+
+
+def test_canonical_writer_matches_sorted_bytes_and_resolves_collisions():
+    encoder = pytest.importorskip("_response_canonical_v1").Encoder()
+    slots = {}
+    for i in range(2049):
+        key = f"name-{i}"
+        h = hash(key) & ((1 << 64) - 1)
+        slot = (h ^ (h >> 21)) & 2047
+        if slot in slots:
+            pair = slots[slot], key
+            break
+        slots[slot] = key
+    text = "".join(map(chr, range(256))) + "🦊\ud800"
+    cases = [{k: i} for i, k in enumerate(pair * 10)]
+    cases += [{"z": text, "a": None}, {"a": False, "z": [True, -0.0]}]
+    cases += [{str(i): i, "common": [i, str(i)]} for i in range(520)]
+    cases += [{"\n": {"a": 2**31 - 1, "z": -(2**31)}, "🦊": [1e-7, 5e-324, 1.0, 1e90]}]
+    cases += [{str(i): i for i in range(64)}, {"x": "a" * 65528}]
+    for value in cases:
+        assert encoder.encode(value) == json.dumps(
+            value, separators=(",", ":"), sort_keys=True, allow_nan=False
+        ).encode()
+
+
+def test_canonical_writer_limits_keep_reference_digest(codec):
+    encoder = pytest.importorskip("_response_canonical_v1").Encoder()
+    deep = 1
+    for _ in range(40):
+        deep = [deep]
+    for value in ({"x": 1 << 80}, {"x": "a" * 65529}, {"key" * 100: 1}, {"a": deep},
+                  {str(i): i for i in range(65)}):
+        assert encoder.encode(value) is None
+        assert codec.digest(codec.loads(json.dumps(value))) == reference(value)
+        assert encoder.encode({"fresh": 1}) == b'{"fresh":1}'
+    for value in ({1: "int key"}, (1, 2), float("inf"), float("nan")):
+        assert encoder.encode(value) is None
