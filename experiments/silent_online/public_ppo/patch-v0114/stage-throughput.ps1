@@ -20,6 +20,7 @@ param(
     [switch]$SkipMockProgress,
     [switch]$ReusePublicRows,
     [switch]$MeltedCounters,
+    [switch]$DirectHooks,
     [switch]$TurnSnapshot,
     [string]$Schema13Actor
 )
@@ -33,6 +34,10 @@ if ($TurnSnapshot) {
     $SegmentPaths = $true
 }
 if ($SettleMapEntry) { $FirstTurnSetup = $true }
+if ($DirectHooks) {
+    $DirectPileLookup = $true
+    $SegmentPaths = $true
+}
 if ($DirectPileLookup) { $ThroughputV5 = $true }
 if ($ReusePublicRows) { $ReusePublicCards = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
@@ -173,6 +178,10 @@ if ($ReusePublicRows) {
 if ($MeltedCounters) {
     $patches += 'headless-pimc-melted-counters.patch'
     $manifest['melted_turn_counters'] = 1
+}
+if ($DirectHooks) {
+    $patches += 'headless-direct-hooks.patch'
+    $manifest['direct_hooks'] = 1
 }
 if ($TurnSnapshot) {
     $patches += 'headless-pimc-turn-snapshot.patch'

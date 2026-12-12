@@ -1,0 +1,247 @@
+--- a/src/Sts2Headless/ActionListeners.cs
++++ b/src/Sts2Headless/ActionListeners.cs
+@@ -4,6 +4,7 @@
+ using MegaCrit.Sts2.Core.Entities.Creatures;
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Modding;
++using MegaCrit.Sts2.Core.Runs;
+ 
+ namespace Sts2Headless;
+ 
+@@ -23,8 +24,70 @@
+         return false;
+     }
+ 
+-    private static IEnumerable<AbstractModel> Snapshot(CombatState combat)
++    private static bool inlineCombat, skipEmptySubscribers;
++
++    // The pinned Hook wrapper checks ShouldSkipCombatEffect on first
++    // MoveNext and then yields the combat iterator verbatim. Avoid relaying
++    // each model through a second iterator. Keep the unpatched path for
++    // different implementations, extra subscribers or an active export.
++    private static void InstallDirectHooks(Harmony harmony)
+     {
++        var installed = Harmony.GetPatchInfo(AccessTools.Method(
++            typeof(CombatState), nameof(CombatState.IterateHookListeners)));
++        inlineCombat = StillPresent != null && installed != null && installed.Owners.All(id => id == harmony.Id);
++        skipEmptySubscribers = Harmony.GetPatchInfo(AccessTools.Method(typeof(ModHelper),
++            nameof(ModHelper.IterateAllCombatStateSubscribers))) == null &&
++            Harmony.GetPatchInfo(AccessTools.Method(typeof(ModHelper),
++            nameof(ModHelper.IterateAllRunStateSubscribers))) == null;
++        if (!inlineCombat || Harmony.GetPatchInfo(Iterate) != null) return;
++        harmony.Patch(Iterate, new HarmonyMethod(typeof(ObservationListeners), nameof(HookSnapshot)));
++    }
++
++    private static bool HookSnapshot(ICombatState __0, ref IEnumerable<AbstractModel> __result)
++    {
++        if (__0?.GetType() != typeof(CombatState) || Current != null ||
++            modSubscribers is not { Count: 0 } || runSubscribers is not { Count: 0 }) return true;
++        __result = Snapshot((CombatState)__0, checkSkip: true);
++        return false;
++    }
++
++    private static IEnumerable<AbstractModel> Snapshot(CombatState combat, RunState? run = null, bool checkSkip = false)
++    {
++        if (checkSkip && CombatManager.Instance.ShouldSkipCombatEffect) yield break;
++        if (run != null)
++        {
++            var deck = freeCandidates ?? new List<AbstractModel>(96);
++            freeCandidates = null;
++            try
++            {
++                CollectDeck(run, deck);
++                for (int i = 0; i < deck.Count; i++)
++                {
++                    var current = deck[i];
++                    // The pinned combat and run Contains methods have the
++                    // same live check for a CardModel. Keep the engine predicate
++                    // for every other type and recheck before each yield.
++                    if (current is CardModel card
++                        ? !card.HasBeenRemovedFromState && card.Owner.IsActiveForHooks
++                        : RunContains!(current)) yield return current;
++                }
++            }
++            finally
++            {
++                deck.Clear();
++                if (deck.Capacity <= 384) freeCandidates ??= deck;
++            }
++            if (!skipEmptySubscribers || runSubscribers is not { Count: 0 })
++                foreach (var model in ModHelper.IterateAllRunStateSubscribers(run)) yield return model;
++        }
++        // A deck callback may have changed subscriptions or opened an
++        // export before the combat iterator is requested.
++        if ((checkSkip || run != null) && (Current != null || !inlineCombat ||
++            combat.GetType() != typeof(CombatState) || modSubscribers is not { Count: 0 }))
++        {
++            foreach (var model in combat.IterateHookListeners()) yield return model;
++            yield break;
++        }
+         // Match the native iterator: gather at the first MoveNext, then check
+         // live membership immediately before *each* yield. A previous callback
+         // may have removed, disabled or detached the next listener.
+@@ -56,8 +119,8 @@
+             candidates.Clear();
+             if (candidates.Capacity <= 384) freeCandidates ??= candidates;
+         }
+-        foreach (var extra in ModHelper.IterateAllCombatStateSubscribers(combat))
+-            yield return extra;
++        if (!skipEmptySubscribers || modSubscribers is not { Count: 0 })
++            foreach (var extra in ModHelper.IterateAllCombatStateSubscribers(combat)) yield return extra;
+     }
+ 
+     // The pinned game uses lists and arrays. All spans expire before any hook
+--- a/src/Sts2Headless/FastQueries.cs
++++ b/src/Sts2Headless/FastQueries.cs
+@@ -35,9 +35,21 @@
+     {
+         if (combat != null)
+             foreach (var pile in combat)
+-                if (pile.Cards.Contains(card)) return pile;
++                if (FastContains(pile, card)) return pile;
+         foreach (var pile in run)
+-            if (pile.Cards.Contains(card)) return pile;
++            if (FastContains(pile, card)) return pile;
+         return null;
+     }
++
++    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
++    private static bool FastContains(CardPile pile, CardModel card)
++    {
++        if (pile.Cards is not List<CardModel> cards) return pile.Cards.Contains(card);
++        // Match List<CardModel>.Contains in order and with its exact default
++        // equality operation. CardPile.Cards is the private storage list in
++        // this version. Never remember card locations between lookups.
++        foreach (var each in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(cards))
++            if (EqualityComparer<CardModel>.Default.Equals(each, card)) return true;
++        return false;
++    }
+ }
+--- a/src/Sts2Headless/ObservationListeners.cs
++++ b/src/Sts2Headless/ObservationListeners.cs
+@@ -30,6 +30,7 @@
+         if (runSubscribers != null) InstallTurnQueries(harmony);
+         if (runSubscribers != null) InstallEmptyModifiers(harmony);
+         if (runSubscribers != null) InstallRunQueries(harmony);
++        if (runSubscribers != null) InstallDirectHooks(harmony);
+     }
+ 
+     private ObservationListeners(CombatState combat)
+--- a/src/Sts2Headless/RunQueries.cs
++++ b/src/Sts2Headless/RunQueries.cs
+@@ -25,7 +25,7 @@
+         // Outside combat the native hook iterator also scans relics etc.
+         if (__0 is not CombatState || modSubscribers is not { Count: 0 }
+             || runSubscribers is not { Count: 0 }) return true;
+-        __result = RunSnapshot(__instance, __0);
++        __result = Snapshot((CombatState)__0, __instance);
+         return false;
+     }
+ 
+@@ -41,33 +41,4 @@
+             }
+         }
+     }
+-
+-    private static IEnumerable<AbstractModel> RunSnapshot(RunState run, ICombatState combat)
+-    {
+-        // The native run iterator snapshots the run deck first, then expands
+-        // live combat subscribers only after all run callbacks have finished.
+-        var candidates = freeCandidates ?? new List<AbstractModel>(96);
+-        freeCandidates = null;
+-        try
+-        {
+-            CollectDeck(run, candidates);
+-            for (int i = 0; i < candidates.Count; i++)
+-            {
+-                var current = candidates[i];
+-                // The pinned combat and run Contains methods have the
+-                // same live check for a CardModel. Keep the engine predicate
+-                // for every other type and recheck before each yield.
+-                if (current is CardModel card
+-                    ? !card.HasBeenRemovedFromState && card.Owner.IsActiveForHooks
+-                    : RunContains!(current)) yield return current;
+-            }
+-        }
+-        finally
+-        {
+-            candidates.Clear();
+-            if (candidates.Capacity <= 384) freeCandidates ??= candidates;
+-        }
+-        foreach (var model in ModHelper.IterateAllRunStateSubscribers(run)) yield return model;
+-        foreach (var model in combat.IterateHookListeners()) yield return model;
+-    }
+ }
+--- a/src/Sts2Headless/SegmentOptimization.cs
++++ b/src/Sts2Headless/SegmentOptimization.cs
+@@ -25,24 +25,39 @@
+         // Reuse a single path buffer. A path is copied at most once if one
+         // of its segments is the first in a group. Only a group that really
+         // matches needs separate arrays and a result list.
+-        var groups = new Dictionary<(MapCoord, MapCoord, UInt128),
++        var groups = new Dictionary<UInt128,
+             (MapPoint[] Path, int First, List<MapPoint[]>? Matches)>();
+-        var path = new MapPoint[31];
+-        bool Visit(MapPoint point, int depth)
++        var path = new MapPoint[23];
++        var seen = new HashSet<MapPoint>(ReferenceEqualityComparer.Instance);
++        int shared = 0;
++        bool Visit(MapPoint point, int depth, int firstLimit)
+         {
+             // Reserve a leading one nibble for length, so leading zeros survive.
+             // Unsupported paths fall back before mutating any map state.
+-            if (depth == path.Length || (uint)point.PointType > 15) return false;
++            if (depth == path.Length || (uint)point.PointType > 15 ||
++                (sbyte)point.coord.col != point.coord.col || (sbyte)point.coord.row != point.coord.row)
++                return false;
++            // A repeated exact segment can never be accepted. If accepted
++            // earlier it overlaps itself, and an earlier rejection still
++            // overlaps the same member because groups only grow.
++            //
++            // All prefixes above the first changed depth were processed
++            // on the preceding boss path. On a repeated node, every suffix
++            // starting at or below it was processed in its first DFS visit.
++            shared = Math.Min(shared, depth);
++            if (depth < firstLimit && !seen.Add(point)) firstLimit = depth;
+             path[depth] = point;
+             if (point.PointType != MapPointType.Boss)
+             {
+                 foreach (var child in point.Children)
+-                    if (!Visit(child, depth + 1)) return false;
++                    if (!Visit(child, depth + 1, firstLimit)) return false;
+                 return true;
+             }
+ 
++            int endFrom = shared;
++            shared = depth + 1;
+             MapPoint[]? frozen = null;
+-            for (int first = 0; first + 2 <= depth; first++)
++            for (int first = 0; first < firstLimit && first + 2 <= depth; first++)
+             {
+                 if (!ValidStart(path[first])) continue;
+                 var start = path[first].coord;
+@@ -51,8 +66,13 @@
+                 for (int last = first; last <= depth; last++)
+                 {
+                     kinds = (kinds << 4) | (uint)path[last].PointType;
+-                    if (last < first + 2 || !ValidEnd(path[last])) continue;
+-                    var signature = (start, path[last].coord, kinds);
++                    if (last < endFrom || last < first + 2 || !ValidEnd(path[last])) continue;
++                    // 32 bits for the four signed coordinates and 96 for
++                    // the leading nibble and up to 23 point type nibbles.
++                    var end = path[last].coord;
++                    uint coords = (uint)(byte)start.col | (uint)(byte)start.row << 8 |
++                                  (uint)(byte)end.col << 16 | (uint)(byte)end.row << 24;
++                    UInt128 signature = (UInt128)coords << 96 | kinds;
+                     ref var group = ref System.Runtime.InteropServices.CollectionsMarshal
+                         .GetValueRefOrAddDefault(groups, signature, out var exists);
+                     if (!exists)
+@@ -83,7 +103,7 @@
+             return true;
+         }
+ 
+-        if (!Visit(__0, 0)) return true;
++        if (!Visit(__0, 0, path.Length)) return true;
+         __result = groups.Values.Where(g => g.Matches != null).Select(g => g.Matches!)
+             .OrderBy(g => Key(g[0]), StringComparer.Ordinal).ToList();
+         return false;
