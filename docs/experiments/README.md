@@ -12,9 +12,9 @@ A decline can reflect play, sampling, or the engine.
 
 **Observed** — Fresh wins fell from 8.78% to 6.98% across 90,985 fresh games in the two 1,024-update windows around v20570. The last two boss transitions accounted for 1.37 points of the 1.80-point difference. Recovery over 256 updates did not hold.
 
-**Next** — Complete both pairs of frozen raw models. Compare earlier and paused EMA policies at matched Act 3 boss openings to separate arrival quality from choices during the fights.
+**Next** — Finish the two frozen raw pairs and all eight v19903 by v21618 EMA policy combinations on 2,048 new seeds. The identity control and the first real substitutions passed on separate seeds.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### REG-02 · Check for alternating critic estimates
 

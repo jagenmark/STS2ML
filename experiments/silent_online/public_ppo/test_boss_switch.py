@@ -1,0 +1,143 @@
+"""No game process is used by these paired late-boss policy controls."""
+from copy import deepcopy
+import json
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from boss_report import FACTORS, MODES, effects, fight_effects, resources, summarize
+from boss_switch import (Trace, boss_number, check_row, input_sha, paused_at, restore,
+                         seed, variants)
+
+
+def row(code, i, *, first=True, last=True, win=False):
+    a = [12, 3*int(first), 2*int(last)]
+    boss = {}
+    for j in (1, 2):
+        if a[j]:
+            boss[str(j)] = dict(step=sum(a[:j]), prefix="b"*64, inputs="i"*64, rng="r"*64,
+                                enemy=f"enemy{j}", hp=29, max_hp=71, potions=["p"], relics=["r"],
+                                deck=[["x", 1], ["x", 0], ["y", 0]])
+    floor = 16 if last else (15 if first else 11)
+    return dict(seed=seed(i), source=seed(i), status="terminal", start_floor=1,
+                act1_name="Overgrowth", act=3, a1=True, a2=True, steps=sum(a), floor=33+floor,
+                act_floor=floor, floors=[17, 16, floor], win=win, path="p"*64,
+                actions=a, multi=a, openings=boss, top_changed=[0, 0, 0],
+                substituted=[n if code[j] != code[0] else 0 for j, n in enumerate(a)])
+
+
+def test_parent_changed_only_at_the_intervention():
+    seen = set()
+    for prefix in "AB":
+        for name, parent, j in variants(prefix):
+            assert name[0] == prefix
+            if parent:
+                assert parent in seen and [k for k in range(3) if name[k] != parent[k]] == [j]
+            else:
+                assert j == 0 and name == prefix*3
+            seen.add(name)
+    assert seen == set(MODES)
+
+
+def test_no_boss_no_rerun():
+    old = {seed(1): row("AAA", 1, last=False), seed(2): row("AAA", 2)}
+    played = {seed(2): row("AAB", 2, win=True)}
+    both = restore("AAB", "AAA", 2, [1, 2], old, played)
+    assert both[seed(1)] is old[seed(1)] and both[seed(2)]["win"]
+    with pytest.raises(ValueError, match="redundant"):
+        restore("AAB", "AAA", 2, [1, 2], old, {})
+    with pytest.raises(ValueError, match="redundant"):
+        restore("AAB", "AAA", 2, [1, 2], old, dict(played, **{seed(1): row("AAB", 1, last=False)}))
+
+
+@pytest.mark.parametrize("field", ["prefix", "inputs", "rng", "hp", "deck", "enemy", "potions", "step"])
+def test_any_opener_change_fails(field):
+    old = {seed(0): row("AAA", 0)}
+    new = {seed(0): row("ABA", 0)}
+    new[seed(0)]["openings"]["1"][field] = "changed"
+    with pytest.raises(ValueError, match="Different entry"):
+        restore("ABA", "AAA", 1, [0], old, new)
+
+
+def test_no_missing_choices_or_policy_override_outside_combat():
+    check_row(row("ABB", 1), "ABB", 1)
+    for wrong in ("AAA", "ABA", "AAB"):
+        with pytest.raises(ValueError):
+            check_row(row(wrong, 1), "ABB", 1)
+    x = row("ABB", 2)
+    x["substituted"][0] += 1
+    with pytest.raises(ValueError, match="coverage"):
+        check_row(x, "ABB", 2)
+
+
+def test_selector_follows_the_combat_flag_not_the_prompt_label():
+    ep = SimpleNamespace(act=3, floors=[17, 16, 15], rng=np.random.default_rng(42))
+    a = SimpleNamespace(kind="choose", args={})
+    game = SimpleNamespace(phase="card_select", progress=lambda: (3, 15, "Boss"),
+                           current_row=lambda: 1, _pending=(None, [a, a]))
+    seen = Trace()
+    seen.openings["1"] = {}
+    p = np.array([1., 0.])
+    assert seen.select(ep, game, p, False, "ABA", lambda r: p[::-1]) == 0
+    assert seen.select(ep, game, p, True, "ABA", lambda r: p[::-1]) == 1
+    assert seen.substituted == [0, 1, 0]
+    ep.floors[2] = 16
+    assert boss_number(ep, True) == 2 and boss_number(ep, False) == 0
+    ep.act = 2
+    assert boss_number(ep, True) == 0
+
+
+def test_fingerprint_covers_boundaries_menu_order_and_priors():
+    def code(state=b"s", actions=(b"a", b"b"), prior=0.):
+        return input_sha((state, list(actions), np.array([prior], dtype=np.float32)))
+    assert len({code(), code(b"sa", (b"", b"b")), code(actions=(b"b", b"a")), code(prior=.01)}) == 4
+
+
+def test_contrast_splits_a_three_way_interaction_and_preserves_matching():
+    wins = np.array([[int(k == "BBB") for k in MODES]]*3)
+    out = effects(wins, draws=30)
+    assert out["total"]["delta"] == 1.
+    assert out["before"]["delta"] == out["late"]["delta"] == .5
+    for name in FACTORS:
+        assert out[name]["delta"] == pytest.approx(1/3)
+    same = effects(np.array([[0]*8, [1]*8, [0]*8]), draws=50)
+    for q in same.values():
+        np.testing.assert_allclose(q["bootstrap95"], [0., 0.], atol=1e-14)
+
+
+@pytest.mark.parametrize("factor", range(3))
+def test_isolates_a_single_domain_and_direction(factor):
+    games = [{k: row(k, i, win=k[factor] == "A") for k in MODES} for i in range(5)]
+    out = summarize(games, draws=32)
+    assert out["full"]["lost"] == 5 and out["full"]["gained"] == 0
+    assert out["effects"][FACTORS[factor]]["delta"] == pytest.approx(-1)
+    for j in range(3):
+        if j != factor:
+            assert out["effects"][FACTORS[j]]["delta"] == pytest.approx(0., abs=1e-10)
+    assert out["fights"]["AAA-AAB"]["win"]["lost"] == (5 if factor == 2 else 0)
+
+
+def test_missing_replay_cannot_contribute_a_win_or_different_action():
+    d = {k: [row(k, 0, first=False, last=False)] for k in MODES}
+    assert not fight_effects(d)
+    d["ABB"][0]["path"] = "3"*64
+    with pytest.raises(ValueError, match="Different result"):
+        fight_effects(d)
+    r = deepcopy(row("AAA", 0)["openings"]["1"])
+    result = resources([r, dict(r, deck=None)])
+    assert result["decks"] == 1 and result["cards"] == 3 and result["upgrades"] == 1
+    assert result["decks_with_card"] == {"x": 1, "y": 1}
+
+
+def test_pause_guard_is_read_only_and_rejects_later_segments(tmp_path):
+    train = tmp_path / "train"
+    train.mkdir()
+    stop, log = tmp_path / "STOP", tmp_path / "segments.jsonl"
+    assert not paused_at(21618, train)
+    stop.write_text("Manual pause requested")
+    data = dict(reason="user", event="end", end_generation=21618, emergency=False, returncode=0)
+    log.write_text(json.dumps(data))
+    assert paused_at(21618, train) and not paused_at(21619, train)
+    log.write_text(json.dumps(data)+"\n"+json.dumps({"event": "start"}))
+    assert not paused_at(21618, train) and stop.read_text() == "Manual pause requested"

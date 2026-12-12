@@ -70,6 +70,8 @@ The five conditional rates multiply to the win rate. Contributions average the e
 
 ## Frozen checkpoints
 
+The [separate Act 3 experiment](schema13-boss-crossover.md) assigns each late fight independently to v19903 or v21618. It uses EMA checkpoints and fresh seeds outside the two raw comparisons.
+
 | Earlier weights | Later weights | TIME1129_EVAL indices |
 |---|---|---|
 | v20096 | v20352 | 91000–92023 |

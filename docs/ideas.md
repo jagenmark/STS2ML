@@ -14,6 +14,8 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
+- **Arrival quality versus boss play.** Use the [Act 3 crossover](schema13-boss-crossover.md) to decide which phase to study. A decrease in conditional boss wins can arise from earlier choices, including the composition of the surviving group.
+
 - **Value targets under overlap.** [REG-02](schema13-critic-stability.md) confirmed that target differences inherit much of the alternating value gap. [Local corrections](schema13-critic-refresh.md#held-out-result) recovered most of a full refresh of combat targets. Keep the original advantages and measure changes through shared parameters before a training fork.
 
 - **Deck flexibility.** Force one plausible rejected Act 1 reward on a cloned run. Pair continuations with fresh randomness. Check whether the player can use the card before incentivizing variety. Frequency alone cannot establish archetype strength.

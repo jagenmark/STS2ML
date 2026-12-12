@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Fixed the [eight-way Act 3 boss comparison](schema13-boss-crossover.md) before measuring the new panel. The assignment controls passed on separate seeds. The original decline endpoint and paused training run are unchanged.
+
 2026-12-12 - Set a 10 GiB planning reserve for new storage-heavy experiments and document [lossless storage management](windows-workstation.md#experiment-storage). The live supervisor is unchanged.
 
 2026-12-12 - [Main paused at v21618](../AGENTS.md#active-main-run) to investigate the drop in fresh wins. The supervisor recorded a normal user stop and the current and previous weight hashes passed the boundary check. The user will decide when to resume. Transparent compression of archived files freed about 5.36 GiB with content hashes verified. No checkpoints were removed during cleanup.

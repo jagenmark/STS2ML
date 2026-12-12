@@ -47,6 +47,7 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 - [cli.py](cli.py) exposes frozen evaluation. [evaluation_protocol.py](evaluation_protocol.py) describes checkpoint identity, weights, seed panel, options and action selection. See the [evaluation guide](../../../docs/evaluation.md) for reporting rules.
 - [win_trend.py](win_trend.py) reconciles fresh games and dashboard windows. [frozen_win_audit.py](frozen_win_audit.py) checks paired CPU evaluations. [critic_stability.py](critic_stability.py) scores older positions on consecutive published checkpoints without a game host.
 - [paired_progress.py](paired_progress.py) checks paired stage transitions and computes uncertainty for raw checkpoint comparisons.
+- [boss_switch.py](boss_switch.py) changes players at matched Act 3 boss openings. [boss_report.py](boss_report.py) verifies the eight combinations for each seed and estimates the effect of each player assignment.
 - [draft_trial.py](draft_trial.py) swaps either the card-reward policy or all decisions outside combat. [critic_outcomes.py](critic_outcomes.py) checks archived estimates against remaining rewards. [critic_targets.py](critic_targets.py) recomputes GAE on private CPU trajectories with different bootstrap values.
 - [critic_signal.py](critic_signal.py) decomposes bootstrap changes and measures their effect on the PPO surrogate before fitting either batch.
 - [critic_refresh.py](critic_refresh.py) compares a local correction with a fit from a separate lane on the same archived decisions.
