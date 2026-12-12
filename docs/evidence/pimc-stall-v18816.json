@@ -1,0 +1,196 @@
+{
+  "settings": {
+    "runtime": "876b177c1fb8328b476fd539109e90fd219d787ef97f8d2054224853d58d44af",
+    "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "b6b0d724953e4405f86ec3d76a06fbce091a83bbd23d336c5c977d9f80f65102",
+      "expert_stream.py": "6f1f0b1503c851fc6117566adabe9a3cf1f1db4f0d4206b7c2866b15261cb730",
+      "pimc_v2.py": "8c24eaa14650bfe7bf0c7359bc46318979ffea3c8154554a764023f24d245e2d"
+    },
+    "policy_options": {
+      "commit_smith": true
+    },
+    "audit": "eb1b3e0d4138dec24d60bb1c2d27d6bcf3202742fa3241ffd6666eecc93fca57",
+    "question": "9dd26ff47f5b7fcb4ece5b9183dfa7d54864388bc2118beb242c8042720d90d7",
+    "checkpoint": "99b5502a692481f82dee479070e38abd1bfbd4db07d4804029ba256980ed2c8e",
+    "code": "6c39ae5818e94f3ce990ca1cd033876700c84de82b03b0400c41f812d753295e",
+    "panel": "8a7abeeb621a9dd764953fc7486d3d33d3e2ea02c23a172f5e74e44cb200b9b6",
+    "worlds": 8,
+    "salt": "s13-turns-independent"
+  },
+  "active": {
+    "digest": "40c215f6add6c76097bebd13722a23faf4ab05d6b7a6e76dd1500e4eff4dd606",
+    "search_digest": "c22d103e7debdb0189e4ed897c41f48f4d6cca71015296c1765a9a11cc36c108",
+    "generation": 18884,
+    "teacher": 18816,
+    "act": 3,
+    "room": "Elite",
+    "stage": "other",
+    "p1": 0.5238602102645383,
+    "choices": 3,
+    "reason": "confirmed",
+    "winner": 1,
+    "baseline": 0,
+    "screen": 0.09110021591186523,
+    "gain": 0.10424435138702393,
+    "se": 0.005891546015839161,
+    "margin": 0.09835280537118476,
+    "worlds": [
+      0.08861017227172852,
+      0.11321163177490234,
+      0.11347103118896484,
+      0.1016845703125
+    ],
+    "trees": 14
+  },
+  "turns": {
+    "1": [
+      {
+        "action": 0,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.795415937900543,
+        "hp": 45.0,
+        "steps": 16
+      },
+      {
+        "action": 1,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.932694613933563,
+        "hp": 45.0,
+        "steps": 16
+      },
+      {
+        "action": 2,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.8473557233810425,
+        "hp": 45.0,
+        "steps": 8
+      }
+    ],
+    "2": [
+      {
+        "action": 0,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.856809437274933,
+        "hp": 45.0,
+        "steps": 48
+      },
+      {
+        "action": 1,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.951221704483032,
+        "hp": 45.0,
+        "steps": 48
+      },
+      {
+        "action": 2,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.903783679008484,
+        "hp": 45.0,
+        "steps": 40
+      }
+    ],
+    "4": [
+      {
+        "action": 0,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.847449481487274,
+        "hp": 45.0,
+        "steps": 112
+      },
+      {
+        "action": 1,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.959320604801178,
+        "hp": 45.0,
+        "steps": 112
+      },
+      {
+        "action": 2,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.888346314430237,
+        "hp": 45.0,
+        "steps": 104
+      }
+    ],
+    "8": [
+      {
+        "action": 0,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.873093843460083,
+        "hp": 45.0,
+        "steps": 240
+      },
+      {
+        "action": 1,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.963151276111603,
+        "hp": 45.0,
+        "steps": 240
+      },
+      {
+        "action": 2,
+        "cleared": 0,
+        "resolved": 0,
+        "mean_score": 4.885345697402954,
+        "hp": 45.0,
+        "steps": 232
+      }
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "only_for_test": true,
+  "cap": 12,
+  "positions": [
+    11,
+    23
+  ],
+  "episodes": [
+    {
+      "version": 1,
+      "seed": "TIME1129_TRAIN_0000000",
+      "status": "step_limit",
+      "steps": 12,
+      "act": 1,
+      "act1_name": "Underdocks",
+      "act_floor": 2,
+      "floor": 2,
+      "floors": [
+        2,
+        0,
+        0
+      ],
+      "reached_a1_boss": false,
+      "a1": false,
+      "a2": false,
+      "win": false,
+      "source": "TIME1129_TRAIN_0000000",
+      "start_floor": 1,
+      "step_limit_context": {
+        "room": "Monster",
+        "before": "combat_play",
+        "after": "combat_play",
+        "selection": null,
+        "commands": 12,
+        "tail": [
+          "play_card",
+          "play_card",
+          "end_turn",
+          "play_card",
+          "select_cards",
+          "play_card",
+          "play_card",
+          "end_turn"
+        ],
+        "period": 0,
+        "repetitions": 0,
+        "combat": {
+          "encounter": "MONSTER.TOADPOLE+MONSTER.TOADPOLE",
+          "turn": 3,
+          "hp": 55,
+          "block": 0,
+          "enemies": [
+            [
+              "MONSTER.TOADPOLE",
+              24,
+              0
+            ],
+            [
+              "MONSTER.TOADPOLE",
+              1,
+              0
+            ]
+          ],
+          "powers": [],
+          "exhausted": 1,
+          "cards": 12,
+          "attacks": 6,
+          "remaining": [
+            [
+              "CARD.DEFEND_SILENT",
+              5
+            ],
+            [
+              "CARD.NEUTRALIZE",
+              1
+            ],
+            [
+              "CARD.STRIKE_SILENT",
+              5
+            ],
+            [
+              "CARD.SURVIVOR",
+              1
+            ]
+          ],
+          "omitted_kinds": 0
+        }
+      }
+    },
+    {
+      "version": 1,
+      "seed": "TIME1129_TRAIN_0000001",
+      "status": "step_limit",
+      "steps": 12,
+      "act": 1,
+      "act1_name": "Underdocks",
+      "act_floor": 2,
+      "floor": 2,
+      "floors": [
+        2,
+        0,
+        0
+      ],
+      "reached_a1_boss": false,
+      "a1": false,
+      "a2": false,
+      "win": false,
+      "source": "TIME1129_TRAIN_0000001",
+      "start_floor": 1,
+      "step_limit_context": {
+        "room": "Monster",
+        "before": "combat_play",
+        "after": "combat_play",
+        "selection": null,
+        "commands": 12,
+        "tail": [
+          "play_card",
+          "play_card",
+          "end_turn",
+          "play_card",
+          "play_card",
+          "play_card",
+          "end_turn",
+          "play_card"
+        ],
+        "period": 0,
+        "repetitions": 0,
+        "combat": {
+          "encounter": "MONSTER.CORPSE_SLUG+MONSTER.CORPSE_SLUG",
+          "turn": 3,
+          "hp": 55,
+          "block": 3,
+          "enemies": [
+            [
+              "MONSTER.CORPSE_SLUG",
+              24,
+              0
+            ]
+          ],
+          "powers": [
+            "POWER.FRAIL_POWER"
+          ],
+          "exhausted": 1,
+          "cards": 12,
+          "attacks": 6,
+          "remaining": [
+            [
+              "CARD.DEFEND_SILENT",
+              5
+            ],
+            [
+              "CARD.NEUTRALIZE",
+              1
+            ],
+            [
+              "CARD.STRIKE_SILENT",
+              5
+            ],
+            [
+              "CARD.SURVIVOR",
+              1
+            ]
+          ],
+          "omitted_kinds": 0
+        }
+      }
+    }
+  ],
+  "runtime": "30cb744095649a0a5b0af8a8ddc3130fb5f6cd9ab2fe943483232aea6913d137",
+  "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+  "checkpoint": "4ed519628dcd0d6fa1a76f85b9291f278e387857c3fe73373ae60e38e1b31632",
+  "identical_fields": 33,
+  "fields_sha256": "b2da195095e8a347233cade06a993b318e328e105f1581f0ced6a38e646a3a39",
+  "code": "c8e37679cdf386fa80e780cc6842d55bbb196668d3e5564b7f4b305312125838"
+}

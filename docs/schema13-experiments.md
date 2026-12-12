@@ -44,6 +44,10 @@ modellen extra gradienter.
 Håll [valet av spelregel](schema13-decisions-v17920.md) fast under
 jämförelsen. [Menylooparna vid lägereldar](schema13-campfire.md) visar
 varför en ändrad regel också kan påverka vinstfrekvensen vid frysta vikter.
+I [en sparad elitstrid](schema13-combat-stall.md) räckte ett drag för
+att ändra utfallet med v20122. En äldre modell behövde också hjälp på
+nästa tur. Där värderade sökningen ett dryckesval högt trots att
+fortsättningen nådde 3 000 beslut.
 
 ## Vad som har ändrats
 

@@ -1,0 +1,730 @@
+{
+  "settings": {
+    "entry": "19ccabc778c52d699b71c7c335e8ca5badfe23fa415814b5adf69f60f43b336c",
+    "late": "185b9707e7fed38c060874d97a83f4c1d4991de9629d4b1fb823e09b134f66ba",
+    "policy_options": {
+      "commit_smith": true
+    },
+    "models": {
+      "v18816.npz": "99b5502a692481f82dee479070e38abd1bfbd4db07d4804029ba256980ed2c8e",
+      "v19072.npz": "70586bb3f17e30dbae3fb40609d551882cb0c9d5bc15849667438d7c2cd44d7c",
+      "v19771.npz": "250d87052924cef3cddd391e12abfe361d7a0da8df90fbb26fef42b586505e00",
+      "v20122.npz": "4ed519628dcd0d6fa1a76f85b9291f278e387857c3fe73373ae60e38e1b31632"
+    },
+    "continuation": "v20122.npz",
+    "start": 574,
+    "recorded": 555,
+    "decision": 53,
+    "limit": 3000,
+    "runtime": {
+      "host": "f5b66f3972a3b6a7c47ae99aa371a00a06b92dd01606e649a3cceb74f4e3f44a",
+      "runtime_sha256": "30cb744095649a0a5b0af8a8ddc3130fb5f6cd9ab2fe943483232aea6913d137"
+    },
+    "code": "a5d2ae843b8e225f6d968d395cc1c961f288831fadd1dffa671c84681a5168b1",
+    "question": "9dd26ff47f5b7fcb4ece5b9183dfa7d54864388bc2118beb242c8042720d90d7"
+  },
+  "observed": {
+    "played": 2,
+    "board": {
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "turn": 11,
+      "hp": 45,
+      "block": 205,
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          16,
+          0
+        ]
+      ],
+      "powers": [
+        "POWER.ACCELERANT_POWER",
+        "POWER.BLOCK_NEXT_TURN_POWER",
+        "POWER.BLUR_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "exhausted": 25,
+      "cards": 4,
+      "attacks": 1,
+      "remaining": [
+        [
+          "CARD.BLUR",
+          1
+        ],
+        [
+          "CARD.DEFLECT",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ],
+        [
+          "CARD.NEUTRALIZE",
+          1
+        ]
+      ],
+      "omitted_kinds": 0
+    },
+    "legal": [
+      {
+        "index": 0,
+        "action": "play_card",
+        "id": "CARD.NEUTRALIZE",
+        "cost": 0,
+        "ethereal": true,
+        "upgrades": 1,
+        "target": 0
+      },
+      {
+        "index": 1,
+        "action": "use_potion",
+        "id": "POTION.MAZALETHS_GIFT"
+      },
+      {
+        "index": 2,
+        "action": "end_turn"
+      }
+    ],
+    "after": {
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "turn": 12,
+      "hp": 45,
+      "block": 202,
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          16,
+          0
+        ]
+      ],
+      "powers": [
+        "POWER.ACCELERANT_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "exhausted": 26,
+      "cards": 3,
+      "attacks": 0,
+      "remaining": [
+        [
+          "CARD.BLUR",
+          1
+        ],
+        [
+          "CARD.DEFLECT",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ]
+      ],
+      "omitted_kinds": 0
+    },
+    "late": {
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "turn": 137,
+      "hp": 45,
+      "block": 3633,
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          16,
+          0
+        ]
+      ],
+      "powers": [
+        "POWER.ACCELERANT_POWER",
+        "POWER.BLOCK_NEXT_TURN_POWER",
+        "POWER.BLUR_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "exhausted": 26,
+      "cards": 3,
+      "attacks": 0,
+      "remaining": [
+        [
+          "CARD.BLUR",
+          1
+        ],
+        [
+          "CARD.DEFLECT",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ]
+      ],
+      "omitted_kinds": 0
+    }
+  },
+  "estimates": {
+    "v18816.npz/raw": {
+      "choice": {
+        "p": [
+          0.5226847009592664,
+          2.096036880083152e-06,
+          0.4773132030038535
+        ],
+        "value": 4.060132026672363
+      },
+      "after": {
+        "p": [
+          0.04612165357828429,
+          0.0028945244869638467,
+          0.9509589743652077,
+          4.7540228397832025e-09,
+          2.4842815521312716e-05
+        ],
+        "value": 4.002994060516357
+      },
+      "late": {
+        "p": [
+          0.9981573690658343,
+          2.6757366132474363e-05,
+          0.0018158735680330665
+        ],
+        "value": 4.066503524780273
+      }
+    },
+    "v18816.npz/ema": {
+      "choice": {
+        "p": [
+          0.5238602102645383,
+          1.7955740863064756e-06,
+          0.4761379941613754
+        ],
+        "value": 4.952539443969727
+      },
+      "after": {
+        "p": [
+          0.043656985524661365,
+          0.002748429811915757,
+          0.9535692210809034,
+          6.512863850314203e-09,
+          2.5357069655535756e-05
+        ],
+        "value": 4.850925922393799
+      },
+      "late": {
+        "p": [
+          0.9981502171180759,
+          1.7349739377672378e-05,
+          0.0018324331425463788
+        ],
+        "value": 4.684112548828125
+      }
+    },
+    "v19072.npz/raw": {
+      "choice": {
+        "p": [
+          0.9096535105873202,
+          4.6640252610007525e-07,
+          0.0903460230101537
+        ],
+        "value": 5.179141521453857
+      },
+      "after": {
+        "p": [
+          0.022762193946087635,
+          0.0012182289158599302,
+          0.9760027835845583,
+          7.576779692931283e-09,
+          1.6785976714604302e-05
+        ],
+        "value": 5.170494556427002
+      },
+      "late": {
+        "p": [
+          0.9954250139327917,
+          1.641730330810467e-05,
+          0.004558568763900377
+        ],
+        "value": 5.1323161125183105
+      }
+    },
+    "v19072.npz/ema": {
+      "choice": {
+        "p": [
+          0.7850968067810803,
+          1.7677230385236345e-06,
+          0.21490142549588107
+        ],
+        "value": 4.885020732879639
+      },
+      "after": {
+        "p": [
+          0.03652582433252446,
+          0.0029185455109587443,
+          0.9605013703812366,
+          1.287573221773952e-08,
+          5.424689954805527e-05
+        ],
+        "value": 4.834977149963379
+      },
+      "late": {
+        "p": [
+          0.9935089461316393,
+          1.8728524757504446e-05,
+          0.0064723253436031825
+        ],
+        "value": 4.680634021759033
+      }
+    },
+    "v19771.npz/raw": {
+      "choice": {
+        "p": [
+          0.9212832704710296,
+          1.4795159331648916e-07,
+          0.07871658157737689
+        ],
+        "value": 3.36663556098938
+      },
+      "after": {
+        "p": [
+          0.053517796045842524,
+          0.00924145849423899,
+          0.9370870766991098,
+          2.050364892972878e-09,
+          0.00015366671044381524
+        ],
+        "value": 3.3166184425354004
+      },
+      "late": {
+        "p": [
+          0.9738903876467447,
+          1.1569562165724961e-06,
+          0.02610845539703875
+        ],
+        "value": 3.1746315956115723
+      }
+    },
+    "v19771.npz/ema": {
+      "choice": {
+        "p": [
+          0.9759645259568746,
+          1.0111107015448743e-07,
+          0.024035372932055352
+        ],
+        "value": 3.840754270553589
+      },
+      "after": {
+        "p": [
+          0.04765010552487169,
+          0.006662720368108221,
+          0.9454856725332949,
+          5.542778714628966e-09,
+          0.0002014960309464412
+        ],
+        "value": 3.7337119579315186
+      },
+      "late": {
+        "p": [
+          0.974743096913901,
+          3.554201325860805e-06,
+          0.025253348884773152
+        ],
+        "value": 3.620481252670288
+      }
+    },
+    "v20122.npz/raw": {
+      "choice": {
+        "p": [
+          0.9872226297739356,
+          1.8307543892701696e-07,
+          0.012777187150625363
+        ],
+        "value": 3.8024466037750244
+      },
+      "after": {
+        "p": [
+          0.022913681444768397,
+          0.0015557596596627054,
+          0.9755229765096084,
+          1.0563493533422088e-09,
+          7.581329611016452e-06
+        ],
+        "value": 3.7399239540100098
+      },
+      "late": {
+        "p": [
+          0.9950639802011084,
+          4.754353647210883e-06,
+          0.00493126544524442
+        ],
+        "value": 3.4230520725250244
+      }
+    },
+    "v20122.npz/ema": {
+      "choice": {
+        "p": [
+          0.9865401931026275,
+          3.36535494871499e-07,
+          0.013459470361877482
+        ],
+        "value": 4.350714206695557
+      },
+      "after": {
+        "p": [
+          0.02419048298894902,
+          0.001106288799344714,
+          0.974694779900866,
+          5.933700159811132e-09,
+          8.442377140039357e-06
+        ],
+        "value": 4.316317558288574
+      },
+      "late": {
+        "p": [
+          0.9944336250679298,
+          8.443422884622104e-06,
+          0.005557931509185687
+        ],
+        "value": 4.09389066696167
+      }
+    }
+  },
+  "outcomes": {
+    "recorded_first": {
+      "decisions": 2374,
+      "initial": [
+        {
+          "index": 2,
+          "action": "end_turn",
+          "forced": true,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 2,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        }
+      ],
+      "phase": "combat_play",
+      "at_limit": true,
+      "hp": 45,
+      "board": {
+        "encounter": "MONSTER.SPECTRAL_KNIGHT",
+        "turn": 605,
+        "hp": 45,
+        "block": 16303,
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            16,
+            0
+          ]
+        ],
+        "powers": [
+          "POWER.ACCELERANT_POWER",
+          "POWER.BLUR_POWER",
+          "POWER.DEXTERITY_POWER",
+          "POWER.HEX_POWER"
+        ],
+        "exhausted": 26,
+        "cards": 3,
+        "attacks": 0,
+        "remaining": [
+          [
+            "CARD.BLUR",
+            1
+          ],
+          [
+            "CARD.DEFLECT",
+            1
+          ],
+          [
+            "CARD.DODGE_AND_ROLL",
+            1
+          ]
+        ],
+        "omitted_kinds": 0
+      }
+    },
+    "other_first": {
+      "decisions": 6,
+      "initial": [
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": true,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": false,
+          "hp": []
+        }
+      ],
+      "phase": "card_reward",
+      "at_limit": false,
+      "hp": 45,
+      "board": null
+    },
+    "action_1": {
+      "decisions": 7,
+      "initial": [
+        {
+          "index": 1,
+          "action": "use_potion",
+          "id": "POTION.MAZALETHS_GIFT",
+          "forced": true,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": false,
+          "hp": []
+        }
+      ],
+      "phase": "card_reward",
+      "at_limit": false,
+      "hp": 45,
+      "board": null
+    },
+    "forced_line": {
+      "decisions": 3,
+      "initial": [
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": true,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": true,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": true,
+          "hp": []
+        }
+      ],
+      "phase": "card_reward",
+      "at_limit": false,
+      "hp": 45,
+      "board": null
+    }
+  }
+}

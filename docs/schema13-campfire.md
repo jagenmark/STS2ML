@@ -62,6 +62,10 @@ Ett första startförsök med fast16 stannade före första uppdateringen. Power
 
 [Omstartstesterna](../experiments/silent_online/public_ppo/test_act1_elite_bonus.py) omfattar helfart och halvfart, tomma värden, äldre startnummer, första migreringen samt ett avbrott före sparningen. [Övergångstesterna](../experiments/silent_online/public_ppo/test_followup_checks.py) kontrollerar att ett verkligt menybyte fortfarande kräver rätt checkpoint och oförändrade övriga inställningar.
 
+### Vad hände vid de senare stegtaken?
+
+I [nästa period med 196 uppdateringar](schema13-combat-stall.md) såg vi sex nya spel och en seed-replay som nådde taket. Samtliga avslut skedde i elitstrider i akt 3. Vi kunde också återskapa en äldre strid på tur 11 och jämföra att spela Neutralize+ med att avsluta turen.
+
 ## Huvudträningen
 
 [Granskningen av träningsloggarna](evidence/decision-training-v18482.json) räknar varje nytt spel från våning ett en gång. Replay, även seed replay, är utesluten. Ett spel hör till den generation där det avslutades. Stegtaket är 3 000 beslut. Andelen beslut utanför strid mäts över alla träningsrader, även replay.

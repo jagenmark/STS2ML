@@ -1,0 +1,226 @@
+{
+  "segments": [
+    {
+      "start": 20122,
+      "end_exclusive": 20318,
+      "games": 8536,
+      "win": 743,
+      "caps": 6,
+      "above_1500": 8,
+      "steps": 4475195,
+      "steps_above_1500_games": 22057,
+      "median_steps": 538.0,
+      "wall_decisions_per_second": 3029.5554937726147,
+      "combat_per_second": 2567.3612583291556,
+      "macro_per_second": 462.1942354434591,
+      "macro_fraction": 0.15256173270089285,
+      "fresh_terminals": 8530,
+      "fresh_step_limits": 6,
+      "fresh_other": 0,
+      "fresh_terminals_per_hour": 19313.597408532267,
+      "fresh_terminal_floors_per_hour": 676150.2524405352,
+      "fresh_steps_per_floor": 14.92562628295499,
+      "diagnosed_caps": [
+        {
+          "version": 20163,
+          "seed": "TIME1129_TRAIN_0714435",
+          "floor": 43,
+          "origin": "fresh",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn"
+            ],
+            "period": 2,
+            "repetitions": 770
+          }
+        },
+        {
+          "version": 20168,
+          "seed": "TIME1129_TRAIN_0714531",
+          "floor": 45,
+          "origin": "seed",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "end_turn",
+              "play_card",
+              "play_card",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "play_card",
+              "play_card"
+            ],
+            "period": 0,
+            "repetitions": 0
+          }
+        },
+        {
+          "version": 20170,
+          "seed": "TIME1129_TRAIN_0719258",
+          "floor": 42,
+          "origin": "fresh",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "play_card",
+              "play_card",
+              "play_card",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "play_card",
+              "play_card"
+            ],
+            "period": 0,
+            "repetitions": 0
+          }
+        },
+        {
+          "version": 20197,
+          "seed": "TIME1129_TRAIN_0717703",
+          "floor": 46,
+          "origin": "fresh",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card"
+            ],
+            "period": 2,
+            "repetitions": 389
+          }
+        },
+        {
+          "version": 20209,
+          "seed": "TIME1129_TRAIN_0718062",
+          "floor": 43,
+          "origin": "fresh",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "play_card",
+              "play_card",
+              "play_card",
+              "play_card",
+              "play_card",
+              "play_card",
+              "play_card",
+              "play_card"
+            ],
+            "period": 1,
+            "repetitions": 1357
+          }
+        },
+        {
+          "version": 20275,
+          "seed": "TIME1129_TRAIN_0719205",
+          "floor": 40,
+          "origin": "fresh",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "play_card",
+              "play_card",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "play_card",
+              "play_card",
+              "end_turn"
+            ],
+            "period": 0,
+            "repetitions": 0
+          }
+        },
+        {
+          "version": 20309,
+          "seed": "TIME1129_TRAIN_0723511",
+          "floor": 42,
+          "origin": "fresh",
+          "context": {
+            "room": "Elite",
+            "before": "combat_play",
+            "after": "combat_play",
+            "selection": null,
+            "commands": 3000,
+            "tail": [
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card",
+              "end_turn",
+              "play_card"
+            ],
+            "period": 2,
+            "repetitions": 552
+          }
+        }
+      ],
+      "episode_sha256": "1bf0146851a744da5cc77117753ed882645c28f0661bd93d8102609bd1d9233d",
+      "metric_sha256": "72a9100c9a72032cdb7c3609c4ee5ead6d1a1265202442278be5610be2d63442",
+      "tail": {
+        "start": 20286,
+        "end_exclusive": 20318,
+        "games": 1466,
+        "win": 111,
+        "caps": 1,
+        "above_1500": 1,
+        "steps": 732732,
+        "steps_above_1500_games": 3000,
+        "median_steps": 502.0,
+        "wall_decisions_per_second": 3006.0902707257706,
+        "combat_per_second": 2536.8014896009636,
+        "macro_per_second": 469.2887811248071,
+        "macro_fraction": 0.1561126708984375,
+        "fresh_terminals": 1465,
+        "fresh_step_limits": 1,
+        "fresh_other": 0,
+        "fresh_terminals_per_hour": 20159.556182616823,
+        "fresh_terminal_floors_per_hour": 690819.1395766074,
+        "fresh_steps_per_floor": 14.535914903788694
+      }
+    }
+  ],
+  "tail_generations": 32
+}

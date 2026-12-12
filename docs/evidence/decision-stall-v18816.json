@@ -1,0 +1,660 @@
+{
+  "settings": {
+    "entry": "19ccabc778c52d699b71c7c335e8ca5badfe23fa415814b5adf69f60f43b336c",
+    "late": "185b9707e7fed38c060874d97a83f4c1d4991de9629d4b1fb823e09b134f66ba",
+    "policy_options": {
+      "commit_smith": true
+    },
+    "models": {
+      "v18816.npz": "99b5502a692481f82dee479070e38abd1bfbd4db07d4804029ba256980ed2c8e"
+    },
+    "continuation": "v18816.npz",
+    "start": 574,
+    "recorded": 555,
+    "decision": 53,
+    "limit": 3000,
+    "runtime": {
+      "host": "f5b66f3972a3b6a7c47ae99aa371a00a06b92dd01606e649a3cceb74f4e3f44a",
+      "runtime_sha256": "30cb744095649a0a5b0af8a8ddc3130fb5f6cd9ab2fe943483232aea6913d137"
+    },
+    "code": "a5d2ae843b8e225f6d968d395cc1c961f288831fadd1dffa671c84681a5168b1",
+    "question": "9dd26ff47f5b7fcb4ece5b9183dfa7d54864388bc2118beb242c8042720d90d7"
+  },
+  "observed": {
+    "played": 2,
+    "board": {
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "turn": 11,
+      "hp": 45,
+      "block": 205,
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          16,
+          0
+        ]
+      ],
+      "powers": [
+        "POWER.ACCELERANT_POWER",
+        "POWER.BLOCK_NEXT_TURN_POWER",
+        "POWER.BLUR_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "exhausted": 25,
+      "cards": 4,
+      "attacks": 1,
+      "remaining": [
+        [
+          "CARD.BLUR",
+          1
+        ],
+        [
+          "CARD.DEFLECT",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ],
+        [
+          "CARD.NEUTRALIZE",
+          1
+        ]
+      ],
+      "omitted_kinds": 0
+    },
+    "legal": [
+      {
+        "index": 0,
+        "action": "play_card",
+        "id": "CARD.NEUTRALIZE",
+        "cost": 0,
+        "ethereal": true,
+        "upgrades": 1,
+        "target": 0
+      },
+      {
+        "index": 1,
+        "action": "use_potion",
+        "id": "POTION.MAZALETHS_GIFT"
+      },
+      {
+        "index": 2,
+        "action": "end_turn"
+      }
+    ],
+    "after": {
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "turn": 12,
+      "hp": 45,
+      "block": 202,
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          16,
+          0
+        ]
+      ],
+      "powers": [
+        "POWER.ACCELERANT_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "exhausted": 26,
+      "cards": 3,
+      "attacks": 0,
+      "remaining": [
+        [
+          "CARD.BLUR",
+          1
+        ],
+        [
+          "CARD.DEFLECT",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ]
+      ],
+      "omitted_kinds": 0
+    },
+    "late": {
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "turn": 137,
+      "hp": 45,
+      "block": 3633,
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          16,
+          0
+        ]
+      ],
+      "powers": [
+        "POWER.ACCELERANT_POWER",
+        "POWER.BLOCK_NEXT_TURN_POWER",
+        "POWER.BLUR_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "exhausted": 26,
+      "cards": 3,
+      "attacks": 0,
+      "remaining": [
+        [
+          "CARD.BLUR",
+          1
+        ],
+        [
+          "CARD.DEFLECT",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ]
+      ],
+      "omitted_kinds": 0
+    }
+  },
+  "estimates": {
+    "v18816.npz/raw": {
+      "choice": {
+        "p": [
+          0.5226847009592664,
+          2.096036880083152e-06,
+          0.4773132030038535
+        ],
+        "value": 4.060132026672363
+      },
+      "after": {
+        "p": [
+          0.04612165357828429,
+          0.0028945244869638467,
+          0.9509589743652077,
+          4.7540228397832025e-09,
+          2.4842815521312716e-05
+        ],
+        "value": 4.002994060516357
+      },
+      "late": {
+        "p": [
+          0.9981573690658343,
+          2.6757366132474363e-05,
+          0.0018158735680330665
+        ],
+        "value": 4.066503524780273
+      }
+    },
+    "v18816.npz/ema": {
+      "choice": {
+        "p": [
+          0.5238602102645383,
+          1.7955740863064756e-06,
+          0.4761379941613754
+        ],
+        "value": 4.952539443969727
+      },
+      "after": {
+        "p": [
+          0.043656985524661365,
+          0.002748429811915757,
+          0.9535692210809034,
+          6.512863850314203e-09,
+          2.5357069655535756e-05
+        ],
+        "value": 4.850925922393799
+      },
+      "late": {
+        "p": [
+          0.9981502171180759,
+          1.7349739377672378e-05,
+          0.0018324331425463788
+        ],
+        "value": 4.684112548828125
+      }
+    }
+  },
+  "outcomes": {
+    "recorded_first": {
+      "decisions": 2374,
+      "initial": [
+        {
+          "index": 2,
+          "action": "end_turn",
+          "forced": true,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 2,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        }
+      ],
+      "phase": "combat_play",
+      "at_limit": true,
+      "hp": 45,
+      "board": {
+        "encounter": "MONSTER.SPECTRAL_KNIGHT",
+        "turn": 605,
+        "hp": 45,
+        "block": 16303,
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            16,
+            0
+          ]
+        ],
+        "powers": [
+          "POWER.ACCELERANT_POWER",
+          "POWER.BLUR_POWER",
+          "POWER.DEXTERITY_POWER",
+          "POWER.HEX_POWER"
+        ],
+        "exhausted": 26,
+        "cards": 3,
+        "attacks": 0,
+        "remaining": [
+          [
+            "CARD.BLUR",
+            1
+          ],
+          [
+            "CARD.DEFLECT",
+            1
+          ],
+          [
+            "CARD.DODGE_AND_ROLL",
+            1
+          ]
+        ],
+        "omitted_kinds": 0
+      }
+    },
+    "other_first": {
+      "decisions": 2374,
+      "initial": [
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": true,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 2,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            8
+          ]
+        }
+      ],
+      "phase": "combat_play",
+      "at_limit": true,
+      "hp": 45,
+      "board": {
+        "encounter": "MONSTER.SPECTRAL_KNIGHT",
+        "turn": 605,
+        "hp": 45,
+        "block": 16298,
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            8,
+            0
+          ]
+        ],
+        "powers": [
+          "POWER.ACCELERANT_POWER",
+          "POWER.DEXTERITY_POWER",
+          "POWER.HEX_POWER"
+        ],
+        "exhausted": 26,
+        "cards": 3,
+        "attacks": 0,
+        "remaining": [
+          [
+            "CARD.BLUR",
+            1
+          ],
+          [
+            "CARD.DEFLECT",
+            1
+          ],
+          [
+            "CARD.DODGE_AND_ROLL",
+            1
+          ]
+        ],
+        "omitted_kinds": 0
+      }
+    },
+    "action_1": {
+      "decisions": 2374,
+      "initial": [
+        {
+          "index": 1,
+          "action": "use_potion",
+          "id": "POTION.MAZALETHS_GIFT",
+          "forced": true,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 2,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.DEFLECT",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "end_turn",
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.BLUR",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 1,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.DODGE_AND_ROLL",
+          "cost": 1,
+          "ethereal": true,
+          "upgrades": 0,
+          "forced": false,
+          "hp": [
+            16
+          ]
+        }
+      ],
+      "phase": "combat_play",
+      "at_limit": true,
+      "hp": 45,
+      "board": {
+        "encounter": "MONSTER.SPECTRAL_KNIGHT",
+        "turn": 605,
+        "hp": 45,
+        "block": 16290,
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            16,
+            0
+          ]
+        ],
+        "powers": [
+          "POWER.ACCELERANT_POWER",
+          "POWER.DEXTERITY_POWER",
+          "POWER.HEX_POWER",
+          "POWER.RITUAL_POWER",
+          "POWER.STRENGTH_POWER"
+        ],
+        "exhausted": 26,
+        "cards": 3,
+        "attacks": 0,
+        "remaining": [
+          [
+            "CARD.BLUR",
+            1
+          ],
+          [
+            "CARD.DEFLECT",
+            1
+          ],
+          [
+            "CARD.DODGE_AND_ROLL",
+            1
+          ]
+        ],
+        "omitted_kinds": 0
+      }
+    },
+    "forced_line": {
+      "decisions": 3,
+      "initial": [
+        {
+          "index": 0,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": true,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "end_turn",
+          "forced": true,
+          "hp": [
+            8
+          ]
+        },
+        {
+          "index": 1,
+          "action": "play_card",
+          "id": "CARD.NEUTRALIZE",
+          "cost": 0,
+          "ethereal": true,
+          "upgrades": 1,
+          "target": 0,
+          "forced": true,
+          "hp": []
+        }
+      ],
+      "phase": "card_reward",
+      "at_limit": false,
+      "hp": 45,
+      "board": null
+    }
+  }
+}

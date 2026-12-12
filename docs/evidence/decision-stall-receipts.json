@@ -1,0 +1,201 @@
+{
+  "start": 17111,
+  "end_exclusive": 20318,
+  "versions_with_episode_receipts": 3207,
+  "count_by_origin": {
+    "fresh": 167,
+    "encounter_replay": 3,
+    "seed": 15
+  },
+  "selection": "All capped encounter replays and one identified capped training seed",
+  "receipts": [
+    {
+      "version": 17960,
+      "seed": "TIME1129_TRAIN_0605071",
+      "status": "step_limit",
+      "steps": 3000,
+      "act": 3,
+      "act1_name": "Overgrowth",
+      "act_floor": 12,
+      "floor": 45,
+      "floors": [
+        17,
+        16,
+        12
+      ],
+      "reached_a1_boss": true,
+      "a1": true,
+      "a2": true,
+      "win": false,
+      "replayed": true,
+      "replay_act": 3,
+      "replay_floor": 12,
+      "source": "TIME1129_TRAIN_0603167",
+      "replay_kind": "encounter_replay",
+      "encounter_id": "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT",
+      "replay_fights": [
+        {
+          "act": 3,
+          "floor": 12,
+          "room": "Elite",
+          "encounter_id": "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT"
+        }
+      ],
+      "start_floor": 17
+    },
+    {
+      "version": 17977,
+      "seed": "TIME1129_TRAIN_0602787",
+      "status": "step_limit",
+      "steps": 3000,
+      "act": 3,
+      "act1_name": "Underdocks",
+      "act_floor": 13,
+      "floor": 46,
+      "floors": [
+        17,
+        16,
+        13
+      ],
+      "reached_a1_boss": true,
+      "a1": true,
+      "a2": true,
+      "win": false,
+      "replayed": true,
+      "replay_act": 3,
+      "replay_floor": 13,
+      "source": "TIME1129_TRAIN_0602739",
+      "replay_kind": "encounter_replay",
+      "encounter_id": "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT",
+      "replay_fights": [
+        {
+          "act": 3,
+          "floor": 13,
+          "room": "Elite",
+          "encounter_id": "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT"
+        }
+      ],
+      "start_floor": 17
+    },
+    {
+      "version": 18885,
+      "seed": "TIME1129_TRAIN_0649126",
+      "status": "step_limit",
+      "steps": 3000,
+      "act": 3,
+      "act1_name": "Overgrowth",
+      "act_floor": 7,
+      "floor": 40,
+      "floors": [
+        17,
+        16,
+        7
+      ],
+      "reached_a1_boss": true,
+      "a1": true,
+      "a2": true,
+      "win": false,
+      "source": "TIME1129_TRAIN_0649126",
+      "start_floor": 1
+    },
+    {
+      "version": 19115,
+      "seed": "TIME1129_TRAIN_0660990",
+      "status": "step_limit",
+      "steps": 3000,
+      "act": 3,
+      "act1_name": "Underdocks",
+      "act_floor": 12,
+      "floor": 45,
+      "floors": [
+        17,
+        16,
+        12
+      ],
+      "reached_a1_boss": true,
+      "a1": true,
+      "a2": true,
+      "win": false,
+      "replayed": true,
+      "replay_act": 3,
+      "replay_floor": 12,
+      "source": "TIME1129_TRAIN_0660237",
+      "replay_kind": "encounter_replay",
+      "encounter_id": "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT",
+      "replay_fights": [
+        {
+          "act": 3,
+          "floor": 12,
+          "room": "Elite",
+          "encounter_id": "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT"
+        }
+      ],
+      "start_floor": 17
+    }
+  ],
+  "latest": [
+    {
+      "seed": "TIME1129_TRAIN_0714435",
+      "version": 20163,
+      "act": 3,
+      "act_floor": 10,
+      "floor": 43,
+      "status": "step_limit",
+      "steps": 3000
+    },
+    {
+      "seed": "TIME1129_TRAIN_0714531",
+      "version": 20168,
+      "act": 3,
+      "act_floor": 12,
+      "floor": 45,
+      "status": "step_limit",
+      "steps": 3000
+    },
+    {
+      "seed": "TIME1129_TRAIN_0719258",
+      "version": 20170,
+      "act": 3,
+      "act_floor": 9,
+      "floor": 42,
+      "status": "step_limit",
+      "steps": 3000
+    },
+    {
+      "seed": "TIME1129_TRAIN_0717703",
+      "version": 20197,
+      "act": 3,
+      "act_floor": 13,
+      "floor": 46,
+      "status": "step_limit",
+      "steps": 3000
+    },
+    {
+      "seed": "TIME1129_TRAIN_0718062",
+      "version": 20209,
+      "act": 3,
+      "act_floor": 10,
+      "floor": 43,
+      "status": "step_limit",
+      "steps": 3000
+    },
+    {
+      "seed": "TIME1129_TRAIN_0719205",
+      "version": 20275,
+      "act": 3,
+      "act_floor": 7,
+      "floor": 40,
+      "status": "step_limit",
+      "steps": 3000
+    },
+    {
+      "seed": "TIME1129_TRAIN_0723511",
+      "version": 20309,
+      "act": 3,
+      "act_floor": 9,
+      "floor": 42,
+      "status": "step_limit",
+      "steps": 3000
+    }
+  ]
+}
