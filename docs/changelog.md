@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Prepared the [PERF-04 private crossover](perf04.md) with one objective per experiment, paired orders, restart checks and independent reporting. Both dry runs and eight fixture tests passed. No sustained trial ran.
+
 2026-12-12 - Added the isolated [RL-05 campfire replay and export harness](counterfactual.md). Synthetic checks passed. Engine replay and the effect on wins remain untested.
 
 2026-12-12 - Verified the [ARCH-09 contextual deck query](schema14_deck.md) on CPU with a neutral raw and EMA import, a candidate-only control and public ARCH-08 cases. Native parity and strength remain open.

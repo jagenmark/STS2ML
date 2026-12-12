@@ -30,16 +30,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### PERF-04 · Validate full-speed PPO optimizations before rollout
-
-The fastest private configuration has not been validated against the saved main configuration over sustained training.
-
-**Expected** — The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.
-
-**Next** — Prepare the isolated launcher and dry-run checks. Defer real benchmarks until after the strength evaluation and a separate scheduling decision.
-
-Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
-
 ### EI-02 · Train with verified search advice
 
 A useful teacher should improve unaided play.
@@ -143,6 +133,18 @@ More random combat choices may hide learned strength.
 Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
 
 ## Pilots awaiting a decision
+
+### PERF-04 · Validate full-speed PPO optimizations before rollout
+
+The fastest private configuration has not been validated against the saved main configuration over sustained training.
+
+**Observed** — Both objective choices produced ten planned jobs each. Eight standard-library tests passed, including synthetic crossover reconstruction, private stops and corrupt resume data. Actual speed, stability and numerical drift remain unmeasured.
+
+**Expected** — The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.
+
+**Next** — After the strength decision, obtain a separate quiet window, select one objective, check the storage budget and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.
+
+Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
 ### ARCH-09 · Condition deck attention on the public state
 

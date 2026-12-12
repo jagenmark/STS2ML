@@ -19,7 +19,7 @@ The estimates below are planning judgments. **Potential** describes the scope of
 
 The [register](experiments/README.md) now tracks prototype work on contextual deck attention (ARCH-09), paired campfire continuations (RL-05), strategic credit assignment (REG-03) and the benchmark launcher (PERF-04). The broader training proposals below remain open.
 
-**PERF-04 · Sustained speed.** Check [the combined full-speed options](performance-v21618.md#perf-04-follow-up-before-activation) on the chosen learner after the strength evaluation. Use the saved performance settings as a matched control. Do not add gains from separate benchmarks.
+**PERF-04 · Sustained speed.** The [actor benchmark](../experiments/silent_online/public_ppo/bench_schema13_actors.py) clears inherited policy options. An external direct-reader switch alone could leave both variants on the same reader. The [private trial](perf04.md) sets it per variant and requires reader evidence on every lane. If full and warm gains disagree, inspect the measured checkpoint, restart and disk costs before isolating an option. No sustained benefit has been established.
 
 **PERF-01 · When the learner changes.** [The private full-speed comparison](ppo-closeout-v21618.md#what-is-on-the-critical-path) put the learner last in 48 of 64 intervals with early reads. Cutting learner time 10% at fixed collector timing would gain 3.62%. If the separate PPO reference is adopted, remeasure the new scoring pass under real collector load. Check both wall time and memory before carrying over the optimizations.
 
