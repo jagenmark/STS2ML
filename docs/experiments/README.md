@@ -50,9 +50,9 @@ Card synergy, HP and boss context can affect preferences independently of menu o
 
 **Expected** — Specific card and deck combinations may matter more for outcomes than the average skip rate.
 
-**Next** — Test close Act 1–2 offers and stable controls on independent menus. Pair continuations and check Act 2 survival and wins.
+**Next** — Screen the same reward, shop and route menus for changes shared by the private continuations. Check fixed offsets, order, repeated positions and HP before selecting any follow-up.
 
-Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
+Reviewed 2026-12-12 · [schema13-strategy-recovery](../../docs/schema13-strategy-recovery.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ## Planned trials
 

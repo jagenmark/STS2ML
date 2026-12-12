@@ -512,8 +512,9 @@
       "why": "Card synergy, HP and boss context can affect preferences independently of menu order.",
       "result": "All 16 policies reproduced the route collision. On 49 unchanged Act 1–2 offers, mean skip probability rose 9.47 points raw and 4.74 EMA from v19903 to v21618. The two REG-01 pairs moved in opposite directions.",
       "expectation": "Specific card and deck combinations may matter more for outcomes than the average skip rate.",
-      "next": "Test close Act 1–2 offers and stable controls on independent menus. Pair continuations and check Act 2 survival and wins.",
+      "next": "Screen the same reward, shop and route menus for changes shared by the private continuations. Check fixed offsets, order, repeated positions and HP before selecting any follow-up.",
       "evidence": [
+        "docs/schema13-strategy-recovery.md",
         "docs/schema13-strategy-history.md",
         "docs/evidence/strategy-history-v21618.json",
         "experiments/silent_online/public_ppo/strategy_history.py",
