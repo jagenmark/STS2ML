@@ -14,6 +14,9 @@
 #define ADDRESS_BYTES 4
 #define PADDING -1000000.0f
 #define EMBEDDING_SLOTS 2048
+#ifdef SCHEMA13_TOKEN_PANELS
+#define FIRST_LAYER_SLOTS 128
+#endif
 
 typedef struct {
     const unsigned char *board;
@@ -62,6 +65,10 @@ typedef struct {
 #ifdef PREPACK_SGEMM
     float *packed, *packed_input;
     size_t input_capacity;
+#endif
+#ifdef SCHEMA13_TOKEN_PANELS
+    float *first;
+    unsigned char first_present[FIRST_LAYER_SLOTS];
 #endif
 } Actor;
 
@@ -113,6 +120,9 @@ API void schema10_destroy(Actor *actor)
     _aligned_free(actor->extra.buffer);
 #endif
 #ifdef PREPACK_SGEMM
+#ifdef SCHEMA13_TOKEN_PANELS
+    _aligned_free(actor->first);
+#endif
     _aligned_free(actor->packed);
     _aligned_free(actor->packed_input);
 #endif
@@ -125,6 +135,9 @@ API void schema10_destroy(Actor *actor)
 API void schema10_reset_embeddings(Actor *actor)
 {
     memset(actor->cached, 0, sizeof(actor->cached));
+#ifdef SCHEMA13_TOKEN_PANELS
+    memset(actor->first_present, 0, sizeof(actor->first_present));
+#endif
 }
 
 static int u16(const unsigned char *src)
@@ -344,6 +357,54 @@ static void layer_norm(const float *input, int rows, int width, const float *sca
     }
 }
 
+#ifdef SCHEMA13_TOKEN_PANELS
+__attribute__((target("avx512f,avx512dq")))
+static __m512 exp_nonpositive16(__m512 input)
+{
+    const __m512 one = _mm512_set1_ps(1.0f);
+    __m512 x = _mm512_max_ps(input, _mm512_set1_ps(-87.0f));
+    __m512 n = _mm512_roundscale_ps(_mm512_mul_ps(x, _mm512_set1_ps(1.4426950408889634f)),
+                               _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
+    __m512 r = _mm512_fnmadd_ps(n, _mm512_set1_ps(0.693359375f), x);
+    r = _mm512_fnmadd_ps(n, _mm512_set1_ps(-0.00021219444005469f), r);
+    __m512 p = _mm512_fmadd_ps(r, _mm512_set1_ps(1.0f / 5040), _mm512_set1_ps(1.0f / 720));
+    p = _mm512_fmadd_ps(r, p, _mm512_set1_ps(1.0f / 120));
+    p = _mm512_fmadd_ps(r, p, _mm512_set1_ps(1.0f / 24));
+    p = _mm512_fmadd_ps(r, p, _mm512_set1_ps(1.0f / 6));
+    p = _mm512_fmadd_ps(r, p, _mm512_set1_ps(0.5f));
+    p = _mm512_fmadd_ps(r, p, one);
+    p = _mm512_fmadd_ps(r, p, one);
+    __m512i exponent = _mm512_add_epi32(_mm512_cvttps_epi32(n), _mm512_set1_epi32(127));
+    return _mm512_mul_ps(p, _mm512_castsi512_ps(_mm512_slli_epi32(exponent, 23)));
+}
+
+/* With 16-23 tokens the generic softmax has two complete AVX2 chunks.
+   Use one AVX-512 polynomial evaluation, fold the same pairs of lanes
+   before the horizontal reduction, and keep CRT expf on the tail. */
+__attribute__((target("avx512f,avx512dq")))
+static void softmax16(float *scores, int length)
+{
+    __mmask16 tail = (1u << (length - 16)) - 1;
+    for (int row = 0; row < length; ++row) {
+        float *score = scores + row * length;
+        __m512 v = _mm512_loadu_ps(score);
+        __m512 rest = _mm512_mask_loadu_ps(v, tail, score + 16);
+        float maximum = _mm512_reduce_max_ps(_mm512_max_ps(v, rest));
+        v = exp_nonpositive16(_mm512_sub_ps(v, _mm512_set1_ps(maximum)));
+        __m256 pairs = _mm256_add_ps(_mm512_castps512_ps256(v), _mm512_extractf32x8_ps(v, 1));
+        float total = horizontal_sum(pairs);
+        for (int j = 16; j < length; ++j) {
+            score[j] = expf(score[j] - maximum);
+            total += score[j];
+        }
+        float inv = 1.0f / total;
+        _mm512_storeu_ps(score, _mm512_mul_ps(v, _mm512_set1_ps(inv)));
+        for (int j = 16; j < length; ++j)
+            score[j] *= inv;
+    }
+}
+#endif
+
 static void attention(const Actor *actor, int length, const float *qkv, float *out,
                       float *scores)
 {
@@ -353,6 +414,11 @@ static void attention(const Actor *actor, int length, const float *qkv, float *o
         const float *q = qkv + h, *k = q + width, *v = k + width;
         cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, length, length, size,
                     scale, q, stride, k, stride, 0.0f, scores, length);
+#ifdef SCHEMA13_TOKEN_PANELS
+        if (length >= 16 && length < 24)
+            softmax16(scores, length);
+        else
+#endif
         for (int row = 0; row < length; ++row) {
             float *score = scores + (size_t)row * length;
             __m256 maxima = _mm256_set1_ps(score[0]);
@@ -413,6 +479,52 @@ static void board_pool(const float *tokens, int length, int width,
         out[j] /= total;
 }
 
+#ifdef SCHEMA13_TOKEN_PANELS
+/* The first projection only depends on the token itself. Cache normalized
+   inputs by exact bytes and recompute every later projection in context. */
+static void first_projection(Actor *actor, int rows, const float *norm, const float *matrix,
+                             float *out, float *scratch)
+{
+    enum { W = 256, LIMIT = 256 };
+    if (!actor->first && rows <= LIMIT)
+        actor->first = _aligned_malloc(FIRST_LAYER_SLOTS * 4 * W * sizeof(float), 64);
+    if (!actor->first || rows > LIMIT) {
+        transformer_matmul(actor, 0, QKV, rows, W * 3, W, norm, matrix, 0, out);
+        return;
+    }
+    /* Hash only a prefix for placement. A full bitwise comparison is
+       required before any hit. Publish misses after reading every hit. */
+    int index[LIMIT], slots[LIMIT], count = 0;
+    for (int i = 0; i < rows; ++i) {
+        const float *x = norm + i * W;
+        int slot = embedding_slot((const unsigned char *)x, 24) & (FIRST_LAYER_SLOTS - 1);
+        const float *record = actor->first + slot * (4 * W);
+        if (actor->first_present[slot] && memcmp(x, record, W * sizeof(float)) == 0) {
+            memcpy(out + i * (3 * W), record + W, 3 * W * sizeof(float));
+        } else {
+            index[count] = i;
+            slots[count] = slot;
+            memcpy(scratch + count * W, x, W * sizeof(float));
+            ++count;
+        }
+    }
+    if (!count)
+        return;
+    /* The packed token path does not need the OpenBLAS input buffer.
+       Reuse it for compact projection output, then scatter to row order. */
+    float *projected = actor->packed_input;
+    transformer_matmul(actor, 0, QKV, count, 3 * W, W, scratch, matrix, 0, projected);
+    for (int j = 0; j < count; ++j) {
+        int slot = slots[j];
+        float *record = actor->first + slot * (4 * W);
+        memcpy(record, scratch + j * W, W * sizeof(float));
+        memcpy(record + W, projected + j * (3 * W), 3 * W * sizeof(float));
+        memcpy(out + index[j] * (3 * W), projected + j * (3 * W), 3 * W * sizeof(float));
+        actor->first_present[slot] = 1;
+    }
+}
+#endif
+
 API int schema10_forward(Actor *actor, const float *const *weights, const Row *rows, int batch,
                          float *logits, int stride, float *values, float *macro, int cache_embeddings)
 {
@@ -441,7 +553,12 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
 
     size_t token_floats = (size_t)total_tokens * width;
 #ifdef PREPACK_SGEMM
-    if (actor->packed && 2 * token_floats > actor->input_capacity) {
+    size_t input_floats = 2 * token_floats;
+#ifdef SCHEMA13_TOKEN_PANELS
+    if (width == 256 && cache_embeddings)
+        input_floats = 3 * token_floats;
+#endif
+    if (actor->packed && input_floats > actor->input_capacity) {
         float *input = _aligned_realloc(actor->packed_input, 4 * token_floats * sizeof(float), 64);
         if (!input)
             return 2;
@@ -522,6 +639,11 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
     const float *const *layer = weights + FIRST_LAYER;
     for (int i = 0; i < actor->layers; ++i, layer += LAYER_WEIGHTS) {
         layer_norm(tokens, total_tokens, width, layer[ATTENTION_SCALE], layer[ATTENTION_BIAS], norm);
+#ifdef SCHEMA13_TOKEN_PANELS
+        if (!i && actor->cache_embeddings && actor->packed && width == 256)
+            first_projection(actor, total_tokens, norm, layer[QKV], qkv, hidden);
+        else
+#endif
         transformer_matmul(actor, i, QKV, total_tokens, 3 * width, width, norm, layer[QKV], 0.0f, qkv);
         for (int b = 0; b < batch; ++b) {
             size_t start = (size_t)boards[b].first_token * width;

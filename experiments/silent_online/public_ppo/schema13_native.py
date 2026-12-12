@@ -42,7 +42,7 @@ def _library(mode, candidates):
     errors = []
     for path in candidates:
         try:
-            dll = open_library(13, path)
+            dll = open_library(13, Path(path))
             if dll is None:
                 continue
             dll.schema13_abi_version.argtypes, dll.schema13_abi_version.restype = [], C.c_int
