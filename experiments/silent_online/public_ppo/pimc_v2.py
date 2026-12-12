@@ -40,10 +40,11 @@ SETUP_RUNTIME = ARTIFACTS / "pimc-restore-fast9-cards"
 SETTLED_MAP_RUNTIME = ARTIFACTS / "pimc-restore-fast10-cards"
 PATHS_RUNTIME = ARTIFACTS / "pimc-restore-fast11-cards"
 PILE_RUNTIME = ARTIFACTS / "pimc-restore-fast12-cards"
+MELTED_RUNTIME = ARTIFACTS / "pimc-restore-fast15-cards"
 
 
 def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=None, settled=None,
-                      fast=None, cards=None, setup=None, settled_map=None, paths=None, pile=None):
+                      fast=None, cards=None, setup=None, settled_map=None, paths=None, pile=None, melted=None):
     """Choose the newest explicitly tagged host. --runtime still pins a build."""
     required = []
     levels = []
@@ -60,6 +61,7 @@ def preferred_runtime(candidate, compact=None, exact=None, wake=None, map_odds=N
         (settled_map, ("settled_map_entry",)),
         (paths, ("segment_paths",)),
         (pile, ("direct_pile_lookup",)),
+        (melted, ("melted_turn_counters", "skip_mock_progress", "reuse_public_rows")),
     ):
         required.extend(additions)
         levels.append((path, tuple(required)))

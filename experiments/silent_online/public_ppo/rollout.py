@@ -217,12 +217,20 @@ def snapshot_game(game, *, defer_prefix=False):
     return dict(fork=fork, **(deepcopy(memory) if defer_prefix else memory))
 
 
+MELTED_TURN_RELICS = frozenset({
+    "RELIC.LETTER_OPENER", "RELIC.ORNAMENTAL_FAN", "RELIC.KUNAI", "RELIC.SHURIKEN",
+    "RELIC.KUSARIGAMA", "RELIC.BRILLIANT_SCARF", "RELIC.POCKETWATCH",
+})
+
+
 def capture_continue_save(game, path):
     try:
         relics = game._state["player"].get("relics")
         request = {"cmd": "write_continue_save", "path": str(path.resolve())}
-        if any(r["id"] == "RELIC.LETTER_OPENER" for r in relics or ()):
-            request["capture_letter_opener"] = True
+        if any(r["id"] in MELTED_TURN_RELICS for r in relics or ()):
+            request["capture_melted_counters"] = True
+            if any(r["id"] == "RELIC.LETTER_OPENER" for r in relics):
+                request["capture_letter_opener"] = True  # older clone host
         result = game._game._request(request)
         if result.get("success") is not True:
             raise native.NativeError(result.get("message") or "The host did not write the encounter save")
@@ -234,14 +242,15 @@ def capture_continue_save(game, path):
         if relics is None:
             return encoded
         states = [[r["id"], r["status"]] for r in relics]
-        if "letter_counters" in result:
-            counters = result["letter_counters"]
+        if "melted_counters" in result or "letter_counters" in result:
+            counters = result.get("melted_counters", result.get("letter_counters"))
+            supported = MELTED_TURN_RELICS if "melted_counters" in result else ("RELIC.LETTER_OPENER",)
             if not isinstance(counters, list) or len(states) != len(counters):
                 raise native.NativeError("Encounter map relic count mismatch")
             for entry, counter in zip(states, counters, strict=True):
                 if counter is not None:
-                    if entry[0] != "RELIC.LETTER_OPENER" or type(counter) is not int or counter < 0:
-                        raise native.NativeError("Invalid melted Letter Opener counter")
+                    if entry[0] not in supported or type(counter) is not int or not 0 <= counter < 2**31:
+                        raise native.NativeError("Invalid melted relic turn counter")
                     entry.append(counter)
         return dict(continue_save=encoded, map_relics=states)
     finally:

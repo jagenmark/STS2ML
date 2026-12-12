@@ -92,14 +92,19 @@ object[] MapRelics(object run) {
     var player = ((System.Collections.IEnumerable)Property(run, "Players")).Cast<object>().Single();
     return ((System.Collections.IEnumerable)Property(player, "Relics")).Cast<object>().ToArray();
 }
-// Toy Box can melt Letter Opener before its turn counter resets. A melted
-// relic no longer receives BeforeCombatStart. Preserve its actual stored
-// count at map time, never an inferred count from the combat observation.
-FieldInfo? MeltedLetterCounter(object relic) =>
-    Property(relic, "Id").ToString() == "RELIC.LETTER_OPENER" && (bool)Property(relic, "IsMelted")
-        ? relic.GetType().GetField("_skillsPlayedThisTurn", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("Letter Opener counter unavailable")
-        : null;
+// Toy Box can interrupt turn callbacks before the counter has reset.
+// Read the actual stored count at the map, not the modulo display amount.
+FieldInfo? MeltedTurnCounter(object relic) {
+    if (!(bool)Property(relic, "IsMelted")) return null;
+    var name = Property(relic, "Id").ToString() switch {
+        "RELIC.LETTER_OPENER" => "_skillsPlayedThisTurn",
+        "RELIC.ORNAMENTAL_FAN" or "RELIC.KUNAI" or "RELIC.SHURIKEN" or "RELIC.KUSARIGAMA" => "_attacksPlayedThisTurn",
+        "RELIC.BRILLIANT_SCARF" or "RELIC.POCKETWATCH" => "_cardsPlayedThisTurn",
+        _ => null
+    };
+    return name is null ? null : relic.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("Melted relic turn counter unavailable");
+}
 void RestoreMapState(JsonElement load, JsonElement savedRelics) {
     // The pinned host re-enters the act to regenerate the map. This resets
     // unknown-room odds even though the continue save contains their exact values.
@@ -120,8 +125,8 @@ void RestoreMapState(JsonElement load, JsonElement savedRelics) {
     }
     for (int i = 0; i < relics.Length; i++) {
         if (savedRelics[i].GetArrayLength() != 3) continue;
-        if (MeltedLetterCounter(relics[i]) is not { } field || !savedRelics[i][2].TryGetInt32(out int count) || count < 0)
-            throw new InvalidOperationException("Invalid melted Letter Opener counter");
+        if (MeltedTurnCounter(relics[i]) is not { } field || !savedRelics[i][2].TryGetInt32(out int count) || count < 0)
+            throw new InvalidOperationException("Invalid melted relic turn counter");
         field.SetValue(relics[i], count);
     }
     foreach (var update in updates) update.Property.SetValue(update.Relic, update.Value);
@@ -167,10 +172,12 @@ while (Console.ReadLine() is { } line) {
                 break;
             case "write_continue_save":
                 result = Command(command);
-                if (Equals(result.GetValueOrDefault("success"), true)
-                    && command.TryGetProperty("capture_letter_opener", out var capture) && capture.GetBoolean()) {
-                    result["letter_counters"] = MapRelics(CurrentRun())
-                        .Select(r => MeltedLetterCounter(r)?.GetValue(r)).ToArray();
+                if (Equals(result.GetValueOrDefault("success"), true)) {
+                    bool all = command.TryGetProperty("capture_melted_counters", out var capture) && capture.GetBoolean();
+                    if (all || (command.TryGetProperty("capture_letter_opener", out var legacy) && legacy.GetBoolean()))
+                        result[all ? "melted_counters" : "letter_counters"] = MapRelics(CurrentRun())
+                            .Select(r => all || Property(r, "Id").ToString() == "RELIC.LETTER_OPENER"
+                                ? MeltedTurnCounter(r)?.GetValue(r) : null).ToArray();
                 }
                 // A failed save does not alter the current decision or its action ticket.
                 if (Equals(result.GetValueOrDefault("type"), "error"))

@@ -19,6 +19,7 @@ param(
     [switch]$DirectPileLookup,
     [switch]$SkipMockProgress,
     [switch]$ReusePublicRows,
+    [switch]$MeltedCounters,
     [switch]$TurnSnapshot,
     [string]$Schema13Actor
 )
@@ -49,6 +50,7 @@ if ($TurnWake) { $ThroughputV3 = $true }
 if ($ThroughputV3 -or $SegmentPaths) { $ThroughputV2 = $true }
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
 if ($RestoreMapOdds -and !$pimc) { throw 'RestoreMapOdds requires the PIMC host' }
+if ($MeltedCounters -and !$pimc) { throw 'MeltedCounters requires the PIMC host' }
 if ($SeedTrial -and $pimc) { throw 'SeedTrial is already included in PIMC v2' }
 if ($PublicPile -and $pimc) { throw 'PublicPile was verified on the training host only' }
 if ($ThroughputV2 -and $pimc -and !$CompactRestore) { throw 'PIMC ThroughputV2 requires CompactRestore' }
@@ -167,6 +169,10 @@ if ($ReusePublicRows) {
     $patches += 'headless-public-rows.patch'
     $patches += if ($pimc) { 'headless-pimc-history-row.patch' } else { 'headless-training-history-row.patch' }
     $manifest['reuse_public_rows'] = 1
+}
+if ($MeltedCounters) {
+    $patches += 'headless-pimc-melted-counters.patch'
+    $manifest['melted_turn_counters'] = 1
 }
 if ($TurnSnapshot) {
     $patches += 'headless-pimc-turn-snapshot.patch'

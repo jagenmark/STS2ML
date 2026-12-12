@@ -1035,6 +1035,29 @@ def test_melted_letter_counter_is_replay_metadata_only(tmp_path):
         assert not path.exists()
 
 
+def test_melted_turn_counters_are_ordered_private_metadata(tmp_path):
+    game = Mock()
+    game._state = map_before("Boss")
+    ids = ["RELIC.TOY_BOX", *sorted(rollout.MELTED_TURN_RELICS), "RELIC.ORNAMENTAL_FAN"]
+    game._state["player"]["relics"] = [dict(id=k, status="Normal", counter=None) for k in ids]
+    original = deepcopy(game._state)
+    counters = [None, *range(len(ids) - 2), None]
+    path = tmp_path / "capture.json"
+    path.write_text("{}")
+    game._game._request.return_value = dict(success=True, melted_counters=counters)
+    saved = rollout.capture_continue_save(game, path)
+    assert game._game._request.call_args.args[0]["capture_melted_counters"]
+    assert saved["map_relics"] == [[k, "Normal"] + ([] if n is None else [n])
+                                  for k, n in zip(ids, counters, strict=True)]
+    assert game._state == original and not path.exists()
+    for bad in ([1, *counters[1:]], [*counters[:-1], 2**31], [*counters[:-1], False], counters[:-1]):
+        path.write_text("{}")
+        game._game._request.return_value = dict(success=True, melted_counters=bad)
+        with pytest.raises(rollout.native.NativeError, match="counter|count mismatch"):
+            rollout.capture_continue_save(game, path)
+        assert not path.exists()
+
+
 def test_save_capture_checks_the_chosen_node_and_handles_a_failed_write(make_actor, monkeypatch, capsys):
     start = map_before("Monster")
     start["choices"].append(dict(row=4, col=4, type="Boss"))
@@ -1467,9 +1490,33 @@ def test_native_save_backed_replay_of_both_act3_bosses(tmp_path, monkeypatch):
         for boss, times in enumerate(latencies, start=1):
             print(f"Boss {boss} save replay: first {times[0]:.1f} ms, "
                   f"warm median {median(times[1:]):.1f} ms ({len(times) - 1} restores)")
+        _roundtrip_melted_counters(game, saved, tmp_path)
         wrong = deepcopy(saved)
         wrong["map_relics"][0][0] = "RELIC.WRONG_ID"
         with pytest.raises(rollout.native.NativeError, match="Encounter map relic identity or status mismatch"):
             rollout.restore_game(game, wrong)
     finally:
         actor.close()
+
+
+def _roundtrip_melted_counters(game, saved, tmp_path):
+    """Recreate a Toy Box map with every supported private counter on the real host."""
+    import base64
+    import zlib
+
+    data = json.loads(zlib.decompress(base64.b64decode(saved["continue_save"])))
+    relics = deepcopy(saved["map_relics"])
+    ids = sorted(rollout.MELTED_TURN_RELICS)
+    for i, rid in enumerate(ids, 4):
+        data["players"][0]["relics"].append(dict(
+            id=rid, floor_added_to_deck=1,
+            props=dict(bools=[dict(name=k, value=True) for k in ("IsMelted", "IsWax")])))
+        relics.append([rid, "Normal", i])
+    request = dict(cmd="save_restore", load=dict(cmd="load_save", json=json.dumps(data)),
+                   prefix=saved["commands"], act_list="seeded", map_relics=relics)
+    for _ in range(2):
+        state, _ = game._game._request_observation(request)
+        assert [r["id"] for r in state["player"]["relics"][-len(ids):]] == ids
+        counters = game._game._request(dict(cmd="write_continue_save", path=str(tmp_path / "counters.json"),
+                                           capture_melted_counters=True))
+        assert counters["melted_counters"][-len(ids):] == list(range(4, 4 + len(ids)))

@@ -1,0 +1,60 @@
+--- a/src/Sts2Headless/PimcSupport.cs
++++ b/src/Sts2Headless/PimcSupport.cs
+@@ -16,7 +16,38 @@
+ 
+ namespace Sts2Headless;
+ 
+-internal sealed record PimcRelicState(string Id, RelicStatus Status);
++internal sealed record PimcRelicState(string Id, RelicStatus Status)
++{
++    // Old checkpoints and non-melted relics retain exactly their original representation.
++    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
++    public int? MeltedTurnCounter { get; init; }
++
++    // Toy Box can stop turn callbacks before the counter has reset. It is
++    // absent from the game save. A display amount may be hidden or modulo N.
++    private static FieldInfo? Counter(RelicModel relic)
++    {
++        if (!relic.IsMelted) return null;
++        var name = relic.Id.ToString() switch {
++            "RELIC.LETTER_OPENER" => "_skillsPlayedThisTurn",
++            "RELIC.ORNAMENTAL_FAN" or "RELIC.KUNAI" or "RELIC.SHURIKEN" or "RELIC.KUSARIGAMA" => "_attacksPlayedThisTurn",
++            "RELIC.BRILLIANT_SCARF" or "RELIC.POCKETWATCH" => "_cardsPlayedThisTurn",
++            _ => null
++        };
++        return name is null ? null : relic.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
++            ?? throw new InvalidOperationException("Melted relic turn counter unavailable");
++    }
++
++    internal static PimcRelicState Capture(RelicModel relic) =>
++        new(relic.Id.ToString(), relic.Status) { MeltedTurnCounter = (int?)Counter(relic)?.GetValue(relic) };
++
++    internal void RestoreCounter(RelicModel relic)
++    {
++        if (MeltedTurnCounter is not int count) return;
++        if (count < 0 || Counter(relic) is not { } field)
++            throw new InvalidOperationException("Invalid melted relic turn counter");
++        field.SetValue(relic, count);
++    }
++}
+ internal sealed record PimcCheckpoint(string Save, PimcRelicState[][] Relics)
+ {
+     // Both checks depend only on this immutable save string and the pinned schema.
+@@ -60,8 +91,7 @@
+     {
+         // The game's save omits Status. Relic hooks can overwrite it even after
+         // a relic melts, so retain the precise display state at the map boundary.
+-        var relics = _runState!.Players.Select(player => player.Relics.Select(relic =>
+-            new PimcRelicState(relic.Id.ToString(), relic.Status)).ToArray()).ToArray();
++        var relics = _runState!.Players.Select(player => player.Relics.Select(PimcRelicState.Capture).ToArray()).ToArray();
+         return JsonSerializer.Serialize(new PimcCheckpoint(save, relics));
+     }
+ 
+@@ -80,6 +110,7 @@
+                 var (id, status) = saved[p][r];
+                 if (relics[r].Id.ToString() != id || !Enum.IsDefined(status))
+                     throw new InvalidOperationException("PIMC checkpoint relic state mismatch");
++                saved[p][r].RestoreCounter(relics[r]);
+                 relics[r].Status = status;
+             }
+         }
