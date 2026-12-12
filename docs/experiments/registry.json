@@ -23,14 +23,16 @@
       "status": "live",
       "updated": "2026-12-12",
       "why": "EMA evaluation can succeed after losing the previous behavior policy required for continuation.",
-      "result": "Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only.",
+      "result": "Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only. The offline monitor review passed 84 cases including a failed EMA handoff and two competing processes. Both scheduled prompts remain unchanged in this review.",
       "expectation": "At the v21618 size, 24 additional checkpoint sets need about 2.74 GiB before logs and temporary files.",
-      "next": "Keep all published dependencies. Review watchdog handling of low space before unattended training. Require independent restore evidence and explicit approval before considering any cleanup.",
+      "next": "Keep all published dependencies. Decide on both monitor edits together. Verify conditional STOP release and a single launch in isolation before enabling unattended recovery. Require independent restore evidence and explicit approval for any cleanup.",
       "evidence": [
         "docs/schema13-checkpoint-retention.md",
         "docs/evidence/checkpoint-inventory-v21618.json",
         "experiments/silent_online/public_ppo/checkpoint_inventory.py",
-        "experiments/silent_online/public_ppo/test_checkpoint_inventory.py"
+        "experiments/silent_online/public_ppo/test_checkpoint_inventory.py",
+        "experiments/silent_online/public_ppo/monitor_preflight.py",
+        "experiments/silent_online/public_ppo/test_monitor_preflight.py"
       ]
     },
     {

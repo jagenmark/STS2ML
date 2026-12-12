@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [CKPT-01](schema13-checkpoint-retention.md#test-matrix) verified the offline restart review in 84 monitor cases and 15 inventory cases. Both monitors can misinterpret an earlier EMA stop. Proposed joint safeguards remain offline.
+
 2026-12-12 - [REG-04](schema13-ppo-start.md#timing-and-persistence) traced the recovery through both private hours and found increased SMITH preference by v22016. Retain ordinary PPO. Check that intermediate EMA separately before replication. Main remains paused.
 
 2026-12-12 - [ARCH-09](schema14_deck.md#neutral-start-and-order) matched v21618 at zero initialization on 55 offers. Freezing the direct deck contribution preserved all order-sensitive first choices. Defer a native port.

@@ -102,6 +102,8 @@ The [Schema 14 proposal](schema14_design.md) connects the [historical strategy t
 - **ARCH-03 · Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Review the [position withdrawal](action-priors.md) and its observation window before activating the separate type stage.
 - **ARCH-07 · Potion choices.** Verify that a legal action exists before attributing an error to the player. The [isolated host](../experiments/silent_online/public_ppo/potion_choices.md) still needs checks for direct event and relic gifts. Compare on the same host with the feature disabled.
 
+- **Unattended restart safety.** The [monitor review](schema13-checkpoint-retention.md#monitor-review) found two recovery paths after an EMA storage failure. The [fixture checks](schema13-checkpoint-retention.md#test-matrix) cover lock contention. Before allowing automatic intervention, replace the marker during a private simulated handoff and interrupt the owner before PID verification. Any lost user pause or duplicate start rules out that coordinator.
+
 - **Earlier training branches.** Check [the saved dependencies](schema13-checkpoint-retention.md#what-survives-at-v21618) before planning a comparison. With a missing behavior policy, a new collection step changes the starting conditions and requires its own control.
 
 - **Which snapshot leads?** [Compare both weight types](schema13-checkpoint-comparison.md). A favorable EMA evaluation may coexist with a poor raw training policy. The last two raw snapshots give a check on sensitivity to one adjacent update.

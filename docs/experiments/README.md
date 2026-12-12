@@ -260,13 +260,13 @@ Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.
 
 EMA evaluation can succeed after losing the previous behavior policy required for continuation.
 
-**Observed** — Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only.
+**Observed** — Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only. The offline monitor review passed 84 cases including a failed EMA handoff and two competing processes. Both scheduled prompts remain unchanged in this review.
 
 **Expected** — At the v21618 size, 24 additional checkpoint sets need about 2.74 GiB before logs and temporary files.
 
-**Next** — Keep all published dependencies. Review watchdog handling of low space before unattended training. Require independent restore evidence and explicit approval before considering any cleanup.
+**Next** — Keep all published dependencies. Decide on both monitor edits together. Verify conditional STOP release and a single launch in isolation before enabling unattended recovery. Require independent restore evidence and explicit approval for any cleanup.
 
-Reviewed 2026-12-12 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py)
+Reviewed 2026-12-12 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py)
 
 ### BUG-01 · Complete selected campfire upgrades
 

@@ -6,6 +6,8 @@
 
 Preserve every published boundary and its dependencies. The scheduled EMA job has no permission to prune, replace, move or reconstruct any checkpoint. A successful preflight never authorizes cleanup. If space is tight, report it and plan additional capacity before a restart. Keep the user's pause in force.
 
+**Pending decision on 12 December 2026.** Require both monitors to leave every pre-existing STOP in place. The [restart review](#offline-restart-review) passed the [fixture matrix](#test-matrix) and remains offline. Review the [proposed instructions](#proposed-monitor-edits) together before any unattended operation. Neither job was edited or triggered in this review.
+
 ## What survives at v21618
 
 The [read-only inventory of 12 December 2026](evidence/checkpoint-inventory-v21618.json) covered 36 published boundaries, 36 optimizers and 41 weights in the main folder. All 36 current weights matched their pins. Exactly 32 predecessors were missing. The file names and SHA-256 values needed to identify them are in the report. The 33 saved EMA versions account for every boundary through v21293. The other three boundaries are newer.
@@ -84,3 +86,85 @@ The EMA preflight budgets 24 copies of the latest full dependency set above the 
 At v21618 the five files totaled 122,718,261 bytes (117.03 MiB). The 24-point estimate adds 2.743 GiB to the reserve. The latest check passed at 12.99 GiB free and later failed at 12.65 GiB free with the same intact files. Recheck space before any future start. The unchanged hourly watchdog recognizes the manual user pause and a running evaluation. It has no explicit low-space handoff rule for an EMA job that has already exited. Coordinate this before relying on an unattended storage stop.
 
 A second full inventory reproduced all 36 rows and all archive comparisons. Only free space changed, to 16.80 GiB at that observation.
+
+## Monitor review
+
+Read both enabled T3 tasks and their activity on 12 December 2026. The hourly watchdog and the two-hour EMA task share a conversation. That arrangement offers no documented exclusion across the interval between a check and a launch. The EMA task also skips a night tick when the latest evaluation is less than 3.5 hours old. Its title still mentions cleanup. Step 4 explicitly forbids it.
+
+| Current instruction | Failure path |
+| --- | --- |
+| Both start with the manual pause and batch reservation checks. | Both recognized the actual pause at v21618 (activity 6497–6501 and 6503–6507). The next hourly tick at 21:39 Swedish time also left it intact (6509–6513). Neither instruction covers every possible STOP. |
+| Watchdog steps 3–4 exclude a live evaluation and a user pause from crash recovery. | An EMA process can finish before the storage check fails. The watchdog can then select its restart path with the EMA marker still present. The prompt does not explicitly require marker removal. The [supervisor](../experiments/silent_online/public_ppo/ppo_long.py) can exit immediately on STOP. Even a failed launch is an unwanted intervention. |
+| EMA step 1 allows recovery of stalled training. Steps 4–5 require a successful inventory only after evaluation. | The next EMA tick has a separate path around the previous failure. Neither ordinary crash path requires the full space budget. Missed EMA ticks also extend the period that the estimate must cover. |
+| EMA step 5 removes STOP after success. | A replacement user marker could arrive while the evaluation or hashes are running. Activity 6425 and 6428 showed exclusive creation and tag comparisons in one previous execution. The current prompt does not guarantee that sequence through removal. |
+
+These are reachable instruction paths. No unintended restart after a storage failure was observed or induced. To repeat the audit, list the project's scheduled tasks read-only, fetch each enabled task by its scheduler ID and compare the instructions, enablement, intervals and recent activity. Prompt SHA-256 values at review, in UTF-8 with LF line endings, were `c715375390f63eebaffb72dcc953fc4ea0d97b5f0f2fe3cfec9ebf5c9153ee56` for the watchdog and `0f6dcdcb18d346a71f52b60ca3d84e03a900674f9b93352637c37f6eca2549b9` for EMA. Reconcile any subsequent differences before using the step numbers below.
+
+## Offline restart review
+
+[monitor_preflight.py](../experiments/silent_online/public_ppo/monitor_preflight.py) answers one question. Does a stopped run qualify for review under the proposed monitor rules? The baseline is the existing latest-only inventory and the two prompts above. The acceptance criterion was zero candidates on unsafe fixtures, with a candidate for each complete positive control. Use one low-priority CPU thread, small private publications and existing receipts. Stop on any unexpected candidate, input write or disagreement between competing owners. Leave unresolved cases paused. No job, model load, engine or GPU is needed.
+
+1. Both roles refuse any pre-existing STOP, including empty, unrecognized and old EMA markers. A manual pause takes precedence over liveness, age and capacity. The batch reservation also blocks entry. Absence of a running evaluator never transfers ownership. A disabled or uncertain next EMA storage check blocks review even with no STOP.
+2. The Windows context `monitor(run, role)` opens the existing empty `.train.lock` read-only. Byte 1 excludes a second monitor for the whole context. The supervisor uses byte 0. Review additionally takes byte 0 without waiting, only while checking the stopped run. A missing, changed or busy lock fails closed. Closing the handles releases the locks. Neither byte is written. The supervisor lock alone cannot serialize an EMA handoff.
+3. The context yields `(tag, review)`. The watchdog has no tag. It needs a matching `start` and `end` in the journal, a nonzero return code, no requested reason and no emergency. A silent process disappearance, incomplete journal or requested stop requires investigation. EMA requires a `start` at entry. Its unique tag exists in memory. Only the same context can review that exact marker after a matching user boundary request and clean end. The caller must establish liveness and create the marker exclusively. A review is single use, including on failure. No CLI option adopts a marker.
+4. EMA checks the versioned report, latest report, evaluation protocol and 192 unique TIME1129 receipts against the ordinary panel. It verifies capped outcomes, zero host errors, host and current weight digests and committed Smith. Older reports fail. Both roles check for known training, evaluation and simulator workers and reject changes to the marker, reservation, publication names and file identities around the inventory.
+5. Require the exact newest generation, the [lagged inventory](#reproduce-the-inventory), a separately approved protocol digest, a matching publication snapshot and optimizer digest. The new review deliberately defers older publications to an operator. This includes v21618, which predates the last two fields. Its [independent restore evidence](schema13-resume-readiness.md) remains valid. Never fall back to an older generation, switch to synchronous collection or reconstruct a missing file.
+6. Require the [reserve](#disk-budget) plus at least 24 complete sets and a positive, independently estimated peak for logs, shards, evaluation data, temporary files and concurrent writes. Increase the count if the actual interval requires it. Use the lower of two free-space readings. The monitor must verify the time to the next storage check, including night skips, delays and the generation threshold. If it cannot bound that time, hold.
+
+### Test matrix
+
+Windows CPython 3.14 on 12 December 2026 passed all 84 [monitor cases](../experiments/silent_online/public_ppo/test_monitor_preflight.py) and all 15 [inventory cases](../experiments/silent_online/public_ppo/test_checkpoint_inventory.py). Synthetic checks used private directories, mocked free space and process observations, and real Windows locks. A second Python process attempted both competing roles. There was no live handoff.
+
+| Scenario | Expected and observed | Cases |
+| --- | --- | ---: |
+| Both roles with a manual, stale EMA, low-space, empty, malformed or unknown STOP | Hold before opening the lock or inspecting the checkpoint | 16 |
+| Complete crash control, manual CLI exit, successful owned EMA and space failure followed by restored space | Only the two valid controls produced a candidate. The original owner could not retry and neither later tick inherited the marker. File bytes and write times survived. | 3 |
+| Partial EMA, wrong policy, host or panel, stale output, mismatched end, missing or changed marker, duplicate seed or error receipt | Hold | 17 |
+| Two competing processes, supervisor byte, missing or altered lock | Exclude the second monitor through context exit and reject review while the supervisor owns byte 0 | 4 |
+| Inactive training at EMA entry, disappeared user marker or unconfirmed crash | Hold | 9 |
+| Inactive or unknown EMA coverage, wrong budget or input, exact threshold and one byte short on recheck | Accept the exact threshold with complete evidence. Hold otherwise. | 8 |
+| Missing or corrupt dependency, wrong lag, legacy, partial or newer publication | Hold with no fallback | 13 |
+| Control or input changes during hashing, known workers or inaccessible process state | Hold on changes, busy workers and unresolved identity. A matching independent PID lookup can identify an unrelated system process. | 14 |
+
+The CLI returned `hold` with `Manual pause` and exit 1 on main before opening any lock or checkpoint. The report checker accepted the archived v21293 reports, protocol and receipts using the current-weight pin from the [CPU audit](evidence/resume-audit-v21618.json). This verifies the actual report format independently of the synthetic controls. A separate read-only process check found that psutil returned an empty name for Windows Secure System. The probe now checks a missing name through the system `tasklist.exe` filtered by PID. The local probe then completed. A missing or mismatched PID still blocks review.
+
+Reproduce on Windows outside timing windows. The last two checks require the local pause and the same latest EMA report respectively.
+
+```powershell
+[Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'Idle'
+$env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
+$p = 'experiments/silent_online/public_ppo'
+$env:PYTHONPATH = $p
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'
+py -3.14 -B -m pytest "$p/test_monitor_preflight.py" "$p/test_checkpoint_inventory.py" -q -p no:cacheprovider
+$run = 'artifacts/public-ppo-schema13-v114-main'
+$audit = Get-Content docs/evidence/resume-audit-v21618.json -Raw | ConvertFrom-Json
+# Negative control. No coverage assertion and no allowance for other writes.
+py -3.14 -B "$p/monitor_preflight.py" $run --latest 21618 --protocol-sha256 $audit.protocol --other-bytes 0
+$pin = ($audit.records | Where-Object version -eq 21293).weights.current.sha256
+py -3.14 -B -c "import sys, monitor_preflight as m; m.check_evaluation(m.Path(sys.argv[1]), 21293, sys.argv[2])" $run $pin
+```
+
+The CLI models only the watchdog path. Exit 0 and `candidate` describe a snapshot. All exceptions, missing output and any other result require a hold. `--ema-coverage` is an assertion by the caller about the next check. `--other-bytes` and optional `--checkpoints` are estimates. The tool cannot verify scheduler health, unrelated GPU users, future consumption or external authorization. The standalone process has already released its lock by the time a caller can use its exit code. Never chain a launch or STOP removal to that code.
+
+## Proposed monitor edits
+
+**For a later decision only.** Apply both changes together if approved. Retain the cadence, night and progress thresholds, launch configuration references, no-cleanup rule, metric checks and Swedish reporting. Do not copy launch flags into a second source of truth. The text below intentionally leaves both jobs in reporting mode for any intervention lacking a separately approved coordinator.
+
+**Both tasks.** Replace the first two paragraphs with the following text.
+
+> First read the main STOP and check the batch reservation. If any STOP already exists, including an old EMA stop, or either check is uncertain, report a hold and exit. Leave every marker, process, checkpoint and job untouched. Also exit on a reservation or a recorded user pause, even if a marker is missing. Never infer permission from elapsed time, free space, an idle process list or a previous success. Never prune, move, replace or reconstruct checkpoint dependencies. Report zero cleaned files.
+>
+> No intervention is permitted without the approved single-process coordinator and explicit authorization for unattended operation in the active run record. Otherwise report only. The coordinator must hold the same CKPT-01 monitor context from before the first intervention through launch verification. Abort on contention, stale evidence, unknown activity, another GPU job, unavailable EMA coverage, insufficient storage or any error. Preserve STOP on every failed check. Never retry a failed handoff in another tick.
+
+**Hourly watchdog.** Keep steps 1–2. Replace step 3 and the restart eligibility and direct launch instructions of step 4 with the following text. Keep the existing configuration and post-launch checks as requirements for the coordinator.
+
+> A running or uncertain training, evaluation or host process rules out recovery. A quiet metrics file is insufficient evidence. Diagnose the last matching segment and report its cause. Only an unrequested, non-emergency failure with a nonzero exit and no STOP may go to the watchdog coordinator. Require one fresh successful review of that exact newest end generation under the shared lock. Never remove STOP. If eligible, the coordinator alone may start one continuation and verify the PID and three advancing generations. Otherwise report the blocker and exit.
+
+**Two-hour EMA.** Replace the stalled-training sentence of step 1, the STOP handling of step 2 and the review and restart transition of steps 4–5 with the following text. Keep step 3's evaluation requirements and steps 6–7 after a verified restart.
+
+> If training is inactive or its progress is uncertain, report and exit. Only the watchdog may consider an unexpected crash. When due and advancing, use the EMA coordinator to confirm the live supervisor and segment, storage for evaluation and absence of an existing marker. Under the shared lock create STOP exclusively with this attempt's exact tag. Wait for a clean matching end and all workers to exit. If ownership changes, immediately abort. Evaluate the newest published end generation once with the approved settings. Refuse an existing versioned output.
+>
+> After successful evaluation, require one fresh review in that same EMA context, including receipts, both lagged pins and the full storage budget. Report free and required bytes. Any failure ends the attempt with STOP retained, even if space subsequently returns. Only the original coordinator may conditionally release its unchanged marker and launch one continuation. Verify the new PID and five advancing generations. A later invocation cannot complete or repeat this handoff.
+
+**Remaining adoption gate.** No such launch coordinator was installed or tested here. A future implementation must obtain fresh process, schedule, GPU and capacity evidence, call `review(latest=g, protocol_sha256=approved_digest, ema_coverage=confirmed, other_bytes=peak, checkpoints=count)` and keep byte 1 held. Revalidate ownership and reservations immediately before intervention. Test conditional removal by file identity against a replacing user marker, simultaneous ticks, owner death, lost coverage and failure between marker release and PID verification in a private harness. A read followed by a path deletion leaves a race. Require no lost user marker and at most one start. Keep a durable hold on uncertain launch outcomes. Until that is demonstrated and approved, use reporting only. Lifting the current user pause requires its own decision.
