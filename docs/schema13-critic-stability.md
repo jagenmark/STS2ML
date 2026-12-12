@@ -20,6 +20,8 @@ The policy moved too. On 118 combat menus with multiple choices, the top action 
 
 ## Why test consecutive weights?
 
+The [later checkpoint pairs](schema13-critic-timeline.md) still showed substantial policy mismatch, even for v21617 and v21618 where the value difference was smaller. A smaller gap in predicted value alone does not demonstrate a stable action distribution.
+
 On a rollout with a one-generation lag, update `t` starts with weights `t` and uses data collected by `t-1` to fit `t+1`. The current code computes [the return targets](../experiments/silent_online/public_ppo/ppo_learner.py) from the values stored by those actors. [Combat and macro GAE](../experiments/silent_online/public_ppo/schema10_credit.py) bootstrap in part from these predictions. Thus the model producing targets and the model published from those targets are **two generations apart**. The actor probabilities remain the behavior probabilities in the PPO ratio.
 
 This creates a possible route for two interleaved sets of estimates to persist. A disturbance can also affect the policy through shared parameters. There are several alternative explanations, including optimizer dynamics and noise in the batches. The endpoint comparison in REG-01 uses four even-numbered checkpoints, so it cannot identify a systematic odd/even effect.

@@ -10,6 +10,8 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 
 ## Window sensitivity
 
+The [additional check through the manual pause](schema13-critic-timeline.md) shifted both windows forward 24 updates. The 1,024-update difference remained negative at −1.74 percentage points. Even and odd reporting updates both showed fewer wins in the original comparison.
+
 | Generations per period | Earlier | Later | Change (pp) | 95% interval, blocks of 32 |
 |---:|---:|---:|---:|---:|
 | 256 | 9.10 % | 7.37 % | −1.74 | −2.85 to −0.60 |

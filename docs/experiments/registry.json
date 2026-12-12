@@ -28,9 +28,11 @@
       "why": "Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.",
       "result": "Raw means reversed direction 63 times in 65 publications. Combat target projections were 0.973, 0.968 and 1.037. On new seeds a local refresh left 9.2% of the combat target difference. A single CPU Adam step on 1,024 decisions reproduced the change in shared critic gradients with 1.54% residual. None of the 220 non-forced probes changed top action.",
       "expectation": "A value-only change could reduce oscillation. Effect on play and runtime remains unknown.",
-      "next": "Measure a complete two-epoch update offline with the same advantages and different value targets. Check actual learner cost and independent wins before any adoption.",
+      "next": "Test two full offline updates with opposite behavior parities at fixed advantages. Compare policy mismatch as well as predictions. Even at v21617 to v21618 the earlier policy assigns 28.39% of its mass outside the PPO interval on historical non-forced combat probes.",
       "evidence": [
         "docs/schema13-critic-stability.md",
+        "docs/schema13-critic-timeline.md",
+        "docs/evidence/critic-timeline-v21618.json",
         "docs/schema13-critic-refresh.md",
         "docs/schema13-critic-step.md",
         "docs/evidence/critic-step-v21293.json",

@@ -1,0 +1,1322 @@
+{
+  "sources": {
+    "sources": [
+      {
+        "start": 17111,
+        "end_exclusive": 17174,
+        "file": "metrics-17111-91cdc325a7ea490c81c4925964ca662f.jsonl",
+        "metrics_sha256": "125335aaf245a52812b8b44fce2970d0d80f49eff83fd73d4e3b7ab01d8a2b3f",
+        "episodes_sha256": "02770e108cbb14522a8b975b623f96c8d0b5122281a08fabeed2d435add6406c"
+      },
+      {
+        "start": 17174,
+        "end_exclusive": 17256,
+        "file": "metrics-17174-fc62165190f04dbeb878ab0466a58f68.jsonl",
+        "metrics_sha256": "913766a6000850f6c259439b4c158072d346c979db5d9b551e041d79cbf504d3",
+        "episodes_sha256": "ef0fdeeb254be07d2e4cf2f7c2d77b0867ccfab88d655d231445f431e66acea0"
+      },
+      {
+        "start": 17256,
+        "end_exclusive": 17275,
+        "file": "metrics-17256-f7a96ddd755140db9de726e2ef540f7e.jsonl",
+        "metrics_sha256": "0ab2cda317306aa2c4b59ea70f32f6d49d1860c9fa748a773a34a6af47b61a87",
+        "episodes_sha256": "78dd2441726121e2383441aede2fc294f3f75ef8f67f180826826609d2bad534"
+      },
+      {
+        "start": 17275,
+        "end_exclusive": 17304,
+        "file": "metrics-17275-cd5a7989aaa54dba828bd9f26491a4a5.jsonl",
+        "metrics_sha256": "373bacd14b8d28fdb8a7ba7db79c68ee18feca64e668c58b9b3b748a201ecc05",
+        "episodes_sha256": "315c62a79726b06847f5aece19d283779638eff04a9aec89845e62774e546de3"
+      },
+      {
+        "start": 17304,
+        "end_exclusive": 17331,
+        "file": "metrics-17304-3952cb5ef44845c2841a8865f1509d2e.jsonl",
+        "metrics_sha256": "ebe2523a7b991889e8756b080555a864f51f68ee3e72b91ae72757576a023bf7",
+        "episodes_sha256": "f1c8c2d13a64b298979d503d6d3a2ab87ee8d501c08acf8f1e7ae2727300ecb6"
+      },
+      {
+        "start": 17331,
+        "end_exclusive": 17535,
+        "file": "metrics-17331-6f1fe69e80544ea3a515b8fe5d4035b6.jsonl",
+        "metrics_sha256": "8e0be3d1dff70fa070b00d9ee9375cd56f6bc63a59ebf299c3e2caf77b224f55",
+        "episodes_sha256": "74c983b05612811bed6cccc1b0c57aaf56dd658fd24ee9d8c15e89dc84a96831"
+      },
+      {
+        "start": 17535,
+        "end_exclusive": 17719,
+        "file": "metrics-17535-578e6c09b18a4bacb328fd0d7756ec5f.jsonl",
+        "metrics_sha256": "416673e8249172b697689f3902c1188e10ac438afdcd7a5b49c50cb118af5f8b",
+        "episodes_sha256": "5afe0190c3f39d0e8ac1523b6beae49e75420d86b7e456a7658febe5a52c5148"
+      },
+      {
+        "start": 17719,
+        "end_exclusive": 17941,
+        "file": "metrics-17719-ca710d5bb9b544338184c2de4f07b530.jsonl",
+        "metrics_sha256": "4ff0b746984836d053a220b531db65daca5adba3dc864fc1ece0ace89eef0a54",
+        "episodes_sha256": "a4c197fe1332e1a5fde6844b7499ae44a180f0a4ab7af6b73e69668a66e7da93"
+      },
+      {
+        "start": 17941,
+        "end_exclusive": 18063,
+        "file": "metrics-17941-806472a1099c40a4b5d85ee47ee450fa.jsonl",
+        "metrics_sha256": "dc90702de43d5292bb4a0d42b8d088a56d823f024fe2e0aa58b11258f7342001",
+        "episodes_sha256": "3db084ca89902eee01bcfcb5e17c32308dbbb09c9de2126522464f8fac0deb87"
+      },
+      {
+        "start": 18063,
+        "end_exclusive": 18354,
+        "file": "metrics-18063-282b2f77c0d54076b49cd9ebbe345344.jsonl",
+        "metrics_sha256": "5781013783255188057b83b11b86d6785fb2ec47b7d23c0719e989724ada1e3b",
+        "episodes_sha256": "6d4691ab9b8e664be07893c2cda11cd254d96d3f0bc8f8034dce6a3bfe47ab37"
+      },
+      {
+        "start": 18354,
+        "end_exclusive": 18482,
+        "file": "metrics-18354-215d912c03f74d3895a85f3f07fb384d.jsonl",
+        "metrics_sha256": "a9228aeaed4045acd172e62024dc11fc93be10864aec500b8c8fbbfac5af410f",
+        "episodes_sha256": "52eff3aca104a96c5bc164bb4cd5daa4dc42b7149610fb03acb1998918a72598"
+      },
+      {
+        "start": 18482,
+        "end_exclusive": 18583,
+        "file": "metrics-18482-690ecfe304374f62af254a3c4bad8456.jsonl",
+        "metrics_sha256": "095f107d13f40d952fffc9f43678e407cd5ac66c212a407d455940777970f604",
+        "episodes_sha256": "0b9b381b3bbd760e0c161e5e3cc8051a4e636adb0cdfb2e2799dfe7f3a36960f"
+      },
+      {
+        "start": 18583,
+        "end_exclusive": 18702,
+        "file": "metrics-18583-bd1817b3142342e7bcd27c3299310cf9.jsonl",
+        "metrics_sha256": "24fdad4d4649c56c2717efa8a52ea9ca0bfaddb6fc745a26160adc8866a3d423",
+        "episodes_sha256": "1324d80ecbfde351a33ad41aed5c9906a45903ab28b1b9f874a49852ecd44127"
+      },
+      {
+        "start": 18702,
+        "end_exclusive": 18884,
+        "file": "metrics-18702-15363200ba7f4d3a9184c989b55ced9e.jsonl",
+        "metrics_sha256": "cd664192fe1969e797a7c1c5300985fdaf33298f72d4483e8649ddbde9d0c63e",
+        "episodes_sha256": "cbe14614a66c30ce52ccd1891e8c4d0c7384f95530060d88347b94981f409555"
+      },
+      {
+        "start": 18884,
+        "end_exclusive": 19142,
+        "file": "metrics-18884-42711e7e8f2c48d5a0d9eac3fa93e6f0.jsonl",
+        "metrics_sha256": "60ac0303be3dab2fece49092e1d0ecac1a039ff337423f200b3414a0873cc827",
+        "episodes_sha256": "209f916a42d9b6e4fa017666824cb91ab3b5bc139f56a8551fd143d34e5d86d0"
+      },
+      {
+        "start": 19142,
+        "end_exclusive": 19374,
+        "file": "metrics-19142-d917abe5aca040c9beb629daba9a2f6e.jsonl",
+        "metrics_sha256": "5141878fc10fabc72257a1d3ec7efc34f74835d761405c325a40f79bb0ed93ac",
+        "episodes_sha256": "258c412d396899437190820ac75cc57b4ad305f6e6e7f57276cab3b6a3b2d427"
+      },
+      {
+        "start": 19374,
+        "end_exclusive": 19678,
+        "file": "metrics-19374-d32701061dab4df888b5462546f430ce.jsonl",
+        "metrics_sha256": "5c4641fd74e2631f34fff5e6486c97584ca7141fad0718d18c7e4bfd20dc6bd3",
+        "episodes_sha256": "2956d887f81c29f7469a6c93c5d3260affc2b940654f968934071f4b95f05a68"
+      },
+      {
+        "start": 19678,
+        "end_exclusive": 19771,
+        "file": "metrics-19678-175ce8978478475bb01eb7d8df36e877.jsonl",
+        "metrics_sha256": "6c2873270fe7b2aa0e798c1a4bed34e5d9253927506084e21e0d19c10a984a85",
+        "episodes_sha256": "110a8184dc72d143aa832d33ac2b2ad6e4c665452374aaec6de8a4cabf404227"
+      },
+      {
+        "start": 19771,
+        "end_exclusive": 19903,
+        "file": "metrics-19771-483303a8ced443b296f4ef42e537b071.jsonl",
+        "metrics_sha256": "9a5f6ee6fee38772f929e8d317838ff19b64535c4a532377cd11bd6fb9f96036",
+        "episodes_sha256": "d14e5007e415fe0256d9c0f50e53b6309a7b6d1d8f72d2f0ab90e52b8974e1f7"
+      },
+      {
+        "start": 19903,
+        "end_exclusive": 19926,
+        "file": "metrics-19903-21c9727eac1647809ef7113ab8cd12e8.jsonl",
+        "metrics_sha256": "a8d99e3b83462638c8005cc7d392dd00334174e24d12a19f9c8a608dd1333def",
+        "episodes_sha256": "74bee4ba4925402a7a511a849e807f7b21c528f45855612634ad86f5e5a66879"
+      },
+      {
+        "start": 19926,
+        "end_exclusive": 20122,
+        "file": "metrics-19926-3806dcf328da4276bf320a68c20f328a.jsonl",
+        "metrics_sha256": "d8ef3b196c758559806fed5c332259ba3374a862377ad696ff3053db4184b849",
+        "episodes_sha256": "6d211a08695455e6238f0d9b52ee269ce5d72cfb4cc6e4778616808a34f629e0"
+      },
+      {
+        "start": 20122,
+        "end_exclusive": 20492,
+        "file": "metrics-20122-3c89a2a8189346d5b020533df6e2e193.jsonl",
+        "metrics_sha256": "b0bb1c5ad8fd976965fbd65a1da32579925f6adbaf17772eb4ccac01bea76102",
+        "episodes_sha256": "8740761a11ee5e5d27df961cae8a710b8d447c4903550cbebb504a1f3fcb19e4"
+      },
+      {
+        "start": 20492,
+        "end_exclusive": 20630,
+        "file": "metrics-20492-e500a6dbffb047aa9d7c9e648fcb33c0.jsonl",
+        "metrics_sha256": "4b678c11eea43db2106c91f5eafda698d143bf7893ad8ae606ca961ddeb7c8a3",
+        "episodes_sha256": "92da9a8a40c3d154130ae081b379079daafb818bb9af4ce9897b8afb48a90171"
+      },
+      {
+        "start": 20630,
+        "end_exclusive": 20787,
+        "file": "metrics-20630-edbd273a1cb54443851226a27d90a18e.jsonl",
+        "metrics_sha256": "0b6313421a51c6352d3e2fe977a3ff60746efbe8176c7b0e38ac412f13ab2c18",
+        "episodes_sha256": "c4a74314184e20658a3441c3d4e17fc5ccc9f7dfac6ace94dae55988c9945e3d"
+      },
+      {
+        "start": 20787,
+        "end_exclusive": 21161,
+        "file": "metrics-20787-92f9dee504b64b5390fb50633b9bb551.jsonl",
+        "metrics_sha256": "b31880d910d122db9560726564d14977020ff4c23ca6cc91c072bad1c243a1cd",
+        "episodes_sha256": "4eb1753f15b0a871ef02acf5b6576f308dc12c3eaeaf3a3f4390ba1c4c25b194"
+      },
+      {
+        "start": 21161,
+        "end_exclusive": 21293,
+        "file": "metrics-21161-660196bd7c664acaa546952f670a3946.jsonl",
+        "metrics_sha256": "4fad4a93952659cdba000bca40e7a488b5b1915cb68f86e3ad849362b0aba643",
+        "episodes_sha256": "81d7df4ceb9f0a56b81404104a7e4010c8f7ee6695e28b918f45c3b6c4384248"
+      },
+      {
+        "start": 21293,
+        "end_exclusive": 21618,
+        "file": "metrics-21293-53048f7223644ebf9c7ac895ba910002.jsonl",
+        "metrics_sha256": "9236fb912f0a6376832087226cd0f0950c7435b2412dccd307724f0bb0a848bc",
+        "episodes_sha256": "32b78a904197f7322f3efe591ac3f31c7604dbe221f1c4911bca5cc510864f15"
+      }
+    ],
+    "excluded_replays": {
+      "encounter_replay": 28065,
+      "seed": 11714
+    },
+    "fresh": 196636
+  },
+  "windows": [
+    {
+      "first": 17498,
+      "end_exclusive": 17754,
+      "counts": [
+        11594,
+        8680,
+        5786,
+        4673,
+        2769,
+        990
+      ],
+      "parity": {
+        "even": {
+          "games": 5735,
+          "wins": 481,
+          "diagnostics": 2,
+          "before": 0.11928439885377884,
+          "after": 0.07219791784882545
+        },
+        "odd": {
+          "games": 5859,
+          "wins": 509,
+          "diagnostics": 17,
+          "before": 0.18718530544463327,
+          "after": 0.09811685234308243
+        }
+      },
+      "observations": 19,
+      "before": 0.18003784159296438,
+      "after": 0.09538854344895012,
+      "continuation": 0.12530677020549774,
+      "mean_max_gradient": 3.2653169953264296
+    },
+    {
+      "first": 17754,
+      "end_exclusive": 18010,
+      "counts": [
+        11140,
+        8533,
+        5947,
+        4851,
+        2888,
+        993
+      ],
+      "parity": {
+        "even": {
+          "games": 5568,
+          "wins": 504,
+          "diagnostics": 1,
+          "before": 0.14495156705379486,
+          "after": 0.11028576642274857
+        },
+        "odd": {
+          "games": 5572,
+          "wins": 489,
+          "diagnostics": 17,
+          "before": 0.12801938197192023,
+          "after": 0.08526096953188672
+        }
+      },
+      "observations": 18,
+      "before": 0.12896005892091328,
+      "after": 0.08665123602582349,
+      "continuation": 0.11219039195566438,
+      "mean_max_gradient": 3.3154305648058653
+    },
+    {
+      "first": 18010,
+      "end_exclusive": 18266,
+      "counts": [
+        10953,
+        8378,
+        5736,
+        4631,
+        2738,
+        960
+      ],
+      "parity": {
+        "even": {
+          "games": 5471,
+          "wins": 465,
+          "diagnostics": 1,
+          "before": 0.1997479647397995,
+          "after": 0.07406965643167496
+        },
+        "odd": {
+          "games": 5482,
+          "wins": 495,
+          "diagnostics": 16,
+          "before": 0.18340315390378237,
+          "after": 0.08993830881081522
+        }
+      },
+      "observations": 17,
+      "before": 0.18436461336472454,
+      "after": 0.08900485867086579,
+      "continuation": 0.12909358306205831,
+      "mean_max_gradient": 4.261042423546314
+    },
+    {
+      "first": 18266,
+      "end_exclusive": 18522,
+      "counts": [
+        10147,
+        7643,
+        5218,
+        4263,
+        2596,
+        923
+      ],
+      "parity": {
+        "even": {
+          "games": 5086,
+          "wins": 472,
+          "diagnostics": 2,
+          "before": 0.17844293266534805,
+          "after": 0.11116882786154747
+        },
+        "odd": {
+          "games": 5061,
+          "wins": 451,
+          "diagnostics": 18,
+          "before": 0.16124585767587027,
+          "after": 0.07198507814771599
+        }
+      },
+      "observations": 20,
+      "before": 0.16296556517481803,
+      "after": 0.07590345311909914,
+      "continuation": 0.12363460619235411,
+      "mean_max_gradient": 4.131340524647385
+    },
+    {
+      "first": 18522,
+      "end_exclusive": 18778,
+      "counts": [
+        10270,
+        7827,
+        5400,
+        4409,
+        2676,
+        981
+      ],
+      "parity": {
+        "even": {
+          "games": 5137,
+          "wins": 520,
+          "diagnostics": 2,
+          "before": 0.19310900941491127,
+          "after": 0.11599398404359818
+        },
+        "odd": {
+          "games": 5133,
+          "wins": 461,
+          "diagnostics": 18,
+          "before": 0.13051439159446293,
+          "after": 0.07784080132842064
+        }
+      },
+      "observations": 20,
+      "before": 0.13677385337650777,
+      "after": 0.08165611959993839,
+      "continuation": 0.116438068143907,
+      "mean_max_gradient": 3.9243227750994265
+    },
+    {
+      "first": 18778,
+      "end_exclusive": 19034,
+      "counts": [
+        10908,
+        8385,
+        5675,
+        4640,
+        2870,
+        1047
+      ],
+      "parity": {
+        "even": {
+          "games": 5526,
+          "wins": 523,
+          "diagnostics": 1,
+          "before": 0.1564677357673645,
+          "after": 0.08576366305351257
+        },
+        "odd": {
+          "games": 5382,
+          "wins": 524,
+          "diagnostics": 17,
+          "before": 0.15185636501101887,
+          "after": 0.09189813562175807
+        }
+      },
+      "observations": 18,
+      "before": 0.1521125522752603,
+      "after": 0.09155733159018888,
+      "continuation": 0.11957281849754509,
+      "mean_max_gradient": 3.534916156437248
+    },
+    {
+      "first": 19034,
+      "end_exclusive": 19290,
+      "counts": [
+        11222,
+        8466,
+        5547,
+        4515,
+        2834,
+        1042
+      ],
+      "parity": {
+        "even": {
+          "games": 5658,
+          "wins": 518,
+          "diagnostics": 1,
+          "before": 0.09945408254861832,
+          "after": 0.07742827385663986
+        },
+        "odd": {
+          "games": 5564,
+          "wins": 524,
+          "diagnostics": 17,
+          "before": 0.1395825546453981,
+          "after": 0.09056715579593883
+        }
+      },
+      "observations": 18,
+      "before": 0.13735319508446586,
+      "after": 0.08983721791042222,
+      "continuation": 0.12186241432209499,
+      "mean_max_gradient": 3.657702391035855
+    },
+    {
+      "first": 19290,
+      "end_exclusive": 19546,
+      "counts": [
+        11134,
+        8269,
+        5648,
+        4580,
+        2844,
+        1054
+      ],
+      "parity": {
+        "even": {
+          "games": 5585,
+          "wins": 536,
+          "diagnostics": 1,
+          "before": 0.1663201004266739,
+          "after": 0.10107225179672241
+        },
+        "odd": {
+          "games": 5549,
+          "wins": 518,
+          "diagnostics": 17,
+          "before": 0.14142157619490342,
+          "after": 0.08857525096220129
+        }
+      },
+      "observations": 18,
+      "before": 0.1428048275411129,
+      "after": 0.08926952878634135,
+      "continuation": 0.12494617178163026,
+      "mean_max_gradient": 3.706532939337194
+    },
+    {
+      "first": 19546,
+      "end_exclusive": 19802,
+      "counts": [
+        10710,
+        8081,
+        5494,
+        4493,
+        2761,
+        1101
+      ],
+      "parity": {
+        "even": {
+          "games": 5411,
+          "wins": 567,
+          "diagnostics": 2,
+          "before": 0.2894173935055733,
+          "after": 0.09707830101251602
+        },
+        "odd": {
+          "games": 5299,
+          "wins": 534,
+          "diagnostics": 18,
+          "before": 0.20641703655322394,
+          "after": 0.08284463878307077
+        }
+      },
+      "observations": 20,
+      "before": 0.21471707224845887,
+      "after": 0.0842680050060153,
+      "continuation": 0.15112742394558154,
+      "mean_max_gradient": 4.548513702116907
+    },
+    {
+      "first": 19802,
+      "end_exclusive": 20058,
+      "counts": [
+        10985,
+        8192,
+        5237,
+        4075,
+        2465,
+        933
+      ],
+      "parity": {
+        "even": {
+          "games": 5417,
+          "wins": 462,
+          "diagnostics": 2,
+          "before": 0.138157457113266,
+          "after": 0.07613833248615265
+        },
+        "odd": {
+          "games": 5568,
+          "wins": 471,
+          "diagnostics": 17,
+          "before": 0.22303206298281164,
+          "after": 0.08227536783498876
+        }
+      },
+      "observations": 19,
+      "before": 0.2140978939439121,
+      "after": 0.08162936411405865,
+      "continuation": 0.15058112467522733,
+      "mean_max_gradient": 3.815382563509047
+    },
+    {
+      "first": 20058,
+      "end_exclusive": 20314,
+      "counts": [
+        10985,
+        8468,
+        5687,
+        4568,
+        2861,
+        1000
+      ],
+      "parity": {
+        "even": {
+          "games": 5379,
+          "wins": 478,
+          "diagnostics": 1,
+          "before": 0.11060065031051636,
+          "after": 0.06986624002456665
+        },
+        "odd": {
+          "games": 5606,
+          "wins": 522,
+          "diagnostics": 17,
+          "before": 0.23057875475462744,
+          "after": 0.07572632633587893
+        }
+      },
+      "observations": 18,
+      "before": 0.2239133045077324,
+      "after": 0.07540076598525047,
+      "continuation": 0.16065064191934653,
+      "mean_max_gradient": 5.148150775581598
+    },
+    {
+      "first": 20314,
+      "end_exclusive": 20570,
+      "counts": [
+        11663,
+        8813,
+        5645,
+        4295,
+        2574,
+        859
+      ],
+      "parity": {
+        "even": {
+          "games": 5668,
+          "wins": 450,
+          "diagnostics": 1,
+          "before": 0.2230156660079956,
+          "after": 0.07948186993598938
+        },
+        "odd": {
+          "games": 5995,
+          "wins": 409,
+          "diagnostics": 17,
+          "before": 0.2741418156553717,
+          "after": 0.07057181789594538
+        }
+      },
+      "observations": 18,
+      "before": 0.2713014740082953,
+      "after": 0.07106682078705893,
+      "continuation": 0.17741633058176376,
+      "mean_max_gradient": 5.145991311408579
+    },
+    {
+      "first": 20570,
+      "end_exclusive": 20826,
+      "counts": [
+        11695,
+        8608,
+        5478,
+        4255,
+        2465,
+        777
+      ],
+      "parity": {
+        "even": {
+          "games": 5610,
+          "wins": 413,
+          "diagnostics": 2,
+          "before": 0.243315227329731,
+          "after": 0.08229200914502144
+        },
+        "odd": {
+          "games": 6085,
+          "wins": 364,
+          "diagnostics": 18,
+          "before": 0.2756984473930465,
+          "after": 0.06098212239642938
+        }
+      },
+      "observations": 20,
+      "before": 0.27246012538671494,
+      "after": 0.06311311107128859,
+      "continuation": 0.16168214588833507,
+      "mean_max_gradient": 4.537165354937315
+    },
+    {
+      "first": 20826,
+      "end_exclusive": 21082,
+      "counts": [
+        11370,
+        8550,
+        5586,
+        4365,
+        2524,
+        779
+      ],
+      "parity": {
+        "even": {
+          "games": 5778,
+          "wins": 384,
+          "diagnostics": 0,
+          "before": null,
+          "after": null
+        },
+        "odd": {
+          "games": 5592,
+          "wins": 395,
+          "diagnostics": 16,
+          "before": 0.23263045260682702,
+          "after": 0.0766928237862885
+        }
+      },
+      "observations": 16,
+      "before": 0.23263045260682702,
+      "after": 0.0766928237862885,
+      "continuation": 0.13805980666074902,
+      "mean_max_gradient": 4.625316258054227
+    },
+    {
+      "first": 21082,
+      "end_exclusive": 21338,
+      "counts": [
+        11576,
+        8560,
+        5659,
+        4416,
+        2669,
+        946
+      ],
+      "parity": {
+        "even": {
+          "games": 5945,
+          "wins": 485,
+          "diagnostics": 2,
+          "before": 0.2798514738678932,
+          "after": 0.07787994667887688
+        },
+        "odd": {
+          "games": 5631,
+          "wins": 461,
+          "diagnostics": 18,
+          "before": 0.3341473779744572,
+          "after": 0.09884422934717602
+        }
+      },
+      "observations": 20,
+      "before": 0.3287177875638008,
+      "after": 0.09674780108034611,
+      "continuation": 0.16996702339383774,
+      "mean_max_gradient": 4.600472007878125
+    },
+    {
+      "first": 21338,
+      "end_exclusive": 21594,
+      "counts": [
+        12001,
+        8855,
+        5593,
+        4327,
+        2509,
+        754
+      ],
+      "parity": {
+        "even": {
+          "games": 6205,
+          "wins": 357,
+          "diagnostics": 0,
+          "before": null,
+          "after": null
+        },
+        "odd": {
+          "games": 5796,
+          "wins": 397,
+          "diagnostics": 16,
+          "before": 0.31099920719861984,
+          "after": 0.09585575317032635
+        }
+      },
+      "observations": 16,
+      "before": 0.31099920719861984,
+      "after": 0.09585575317032635,
+      "continuation": 0.14293202279077377,
+      "mean_max_gradient": 4.375282796099782
+    }
+  ],
+  "groups": [
+    {
+      "first": 17498,
+      "end_exclusive": 18522,
+      "counts": [
+        43834,
+        33234,
+        22687,
+        18418,
+        10991,
+        3866
+      ],
+      "parity": {
+        "even": {
+          "games": 21860,
+          "wins": 1922,
+          "diagnostics": 6,
+          "before": 0.15669236580530801,
+          "after": 0.0918481523791949
+        },
+        "odd": {
+          "games": 21974,
+          "wins": 1944,
+          "diagnostics": 68,
+          "before": 0.1646375821574646,
+          "after": 0.08606128411038834
+        }
+      },
+      "observations": 74,
+      "before": 0.16399337542620865,
+      "after": 0.08653048964569697,
+      "continuation": 0.12255633785389364,
+      "mean_max_gradient": 3.7432826270814985
+    },
+    {
+      "first": 18522,
+      "end_exclusive": 19546,
+      "counts": [
+        43534,
+        32947,
+        22270,
+        18144,
+        11224,
+        4124
+      ],
+      "parity": {
+        "even": {
+          "games": 21906,
+          "wins": 2097,
+          "diagnostics": 5,
+          "before": 0.16169198751449584,
+          "after": 0.09925043135881424
+        },
+        "odd": {
+          "games": 21628,
+          "wins": 2027,
+          "diagnostics": 69,
+          "before": 0.1406940214227939,
+          "after": 0.08708440064304117
+        }
+      },
+      "observations": 74,
+      "before": 0.14211280291547645,
+      "after": 0.08790642974545827,
+      "continuation": 0.12070486818629433,
+      "mean_max_gradient": 3.705868565477431
+    },
+    {
+      "first": 19546,
+      "end_exclusive": 20570,
+      "counts": [
+        44343,
+        33554,
+        22063,
+        17431,
+        10661,
+        3893
+      ],
+      "parity": {
+        "even": {
+          "games": 21875,
+          "wins": 1957,
+          "diagnostics": 6,
+          "before": 0.19812766959269842,
+          "after": 0.08263022949298222
+        },
+        "odd": {
+          "games": 22468,
+          "wins": 1936,
+          "diagnostics": 69,
+          "before": 0.23314929602370746,
+          "after": 0.07792685801784198
+        }
+      },
+      "observations": 75,
+      "before": 0.23034756590922673,
+      "after": 0.0783031277358532,
+      "continuation": 0.1599438802804798,
+      "mean_max_gradient": 4.664509588154033
+    },
+    {
+      "first": 20570,
+      "end_exclusive": 21594,
+      "counts": [
+        46642,
+        34573,
+        22316,
+        17363,
+        10167,
+        3256
+      ],
+      "parity": {
+        "even": {
+          "games": 23538,
+          "wins": 1639,
+          "diagnostics": 4,
+          "before": 0.2615833505988121,
+          "after": 0.08008597791194916
+        },
+        "odd": {
+          "games": 23104,
+          "wins": 1617,
+          "diagnostics": 68,
+          "before": 0.2893426384338561,
+          "after": 0.08290664062780492
+        }
+      },
+      "observations": 72,
+      "before": 0.28780045577635366,
+      "after": 0.08274993714359072,
+      "continuation": 0.1531602496834239,
+      "mean_max_gradient": 4.534559104242362
+    }
+  ],
+  "sensitivity": {
+    "previous": {
+      "start": 19570,
+      "end_exclusive": 20594,
+      "decisions": 25165824,
+      "counts": [
+        44434,
+        33577,
+        22070,
+        17417,
+        10647,
+        3861
+      ],
+      "caps": 25,
+      "maps_games_wins": {
+        "Underdocks": [
+          22268,
+          1928
+        ],
+        "Overgrowth": [
+          22166,
+          1933
+        ]
+      },
+      "fresh_mean_floor": 34.41117162533195,
+      "fresh_mean_steps": 525.2289237970923,
+      "all_sources_mean_update_reward": 80.831640625,
+      "win_rate": 0.0868929198361615,
+      "terminal_only_rate": 0.08694183611430116,
+      "conversion": [
+        0.7556600801188279,
+        0.657295172290556,
+        0.7891708201178069,
+        0.611299305276454,
+        0.3626373626373626
+      ],
+      "diagnostics": {
+        "combat_entropy": {
+          "mean": 0.6272287605097517,
+          "observations": 1024
+        },
+        "macro_entropy": {
+          "mean": 0.19881232993793674,
+          "observations": 1024
+        },
+        "approximate_kl": {
+          "mean": 0.003296643995369474,
+          "observations": 75
+        },
+        "combat_approximate_kl": {
+          "mean": 0.003496571285650134,
+          "observations": 75
+        },
+        "macro_approximate_kl": {
+          "mean": 0.0023118485525871315,
+          "observations": 75
+        },
+        "clip_fraction": {
+          "mean": 0.03443250868055556,
+          "observations": 75
+        },
+        "macro_clip_fraction": {
+          "mean": 0.03654949718530442,
+          "observations": 75
+        },
+        "ema_raw_l2": {
+          "mean": 1.731710327672772,
+          "observations": 1024
+        },
+        "fresh_decision_fraction": {
+          "mean": 0.9272652467091879,
+          "observations": 1024
+        },
+        "seed_decision_fraction": {
+          "mean": 0.06162869930267334,
+          "observations": 1024
+        },
+        "encounter_decision_fraction": {
+          "mean": 0.011106053988138834,
+          "observations": 1024
+        },
+        "hl_gauss_loss": {
+          "mean": 3.3398779300041497,
+          "observations": 1024
+        },
+        "behavior_logp_max_error": {
+          "mean": 5.4123697350398906e-05,
+          "observations": 75
+        },
+        "replay_save_restore_failures": {
+          "mean": 0,
+          "observations": 1024
+        }
+      },
+      "peak_preclip": [
+        20170,
+        100.59577941894531
+      ]
+    },
+    "recent": {
+      "start": 20594,
+      "end_exclusive": 21618,
+      "decisions": 25165824,
+      "counts": [
+        46623,
+        34605,
+        22301,
+        17342,
+        10149,
+        3240
+      ],
+      "caps": 27,
+      "maps_games_wins": {
+        "Underdocks": [
+          23169,
+          1593
+        ],
+        "Overgrowth": [
+          23454,
+          1647
+        ]
+      },
+      "fresh_mean_floor": 33.700920146708704,
+      "fresh_mean_steps": 498.8633292580915,
+      "all_sources_mean_update_reward": 78.62455078125001,
+      "win_rate": 0.06949359758059327,
+      "terminal_only_rate": 0.0695338655678599,
+      "conversion": [
+        0.7422302297149476,
+        0.6444444444444445,
+        0.7776332899869961,
+        0.5852266174605005,
+        0.31924327519952705
+      ],
+      "diagnostics": {
+        "combat_entropy": {
+          "mean": 0.6301153851673007,
+          "observations": 1024
+        },
+        "macro_entropy": {
+          "mean": 0.19785905514436308,
+          "observations": 1024
+        },
+        "approximate_kl": {
+          "mean": 0.0033567099918113794,
+          "observations": 73
+        },
+        "combat_approximate_kl": {
+          "mean": 0.0035772586276448548,
+          "observations": 73
+        },
+        "macro_approximate_kl": {
+          "mean": 0.002114975271580664,
+          "observations": 73
+        },
+        "clip_fraction": {
+          "mean": 0.03454924282962329,
+          "observations": 73
+        },
+        "macro_clip_fraction": {
+          "mean": 0.03345036251252545,
+          "observations": 73
+        },
+        "ema_raw_l2": {
+          "mean": 1.625853773090057,
+          "observations": 1024
+        },
+        "fresh_decision_fraction": {
+          "mean": 0.9242868820826212,
+          "observations": 1024
+        },
+        "seed_decision_fraction": {
+          "mean": 0.06444283326466878,
+          "observations": 1024
+        },
+        "encounter_decision_fraction": {
+          "mean": 0.011270284652709961,
+          "observations": 1024
+        },
+        "hl_gauss_loss": {
+          "mean": 3.336737169069238,
+          "observations": 1024
+        },
+        "behavior_logp_max_error": {
+          "mean": 4.583315162131793e-05,
+          "observations": 73
+        },
+        "replay_save_restore_failures": {
+          "mean": 0.0009765625,
+          "observations": 1024
+        }
+      },
+      "peak_preclip": [
+        20836,
+        28.115009307861328
+      ]
+    },
+    "delta": -0.017399322255568228,
+    "delta_common_map_mix": -0.01740367491412355,
+    "stage_contributions": [
+      -0.0013981208612951802,
+      -0.001539377004889865,
+      -0.001148348694392951,
+      -0.003396778389582114,
+      -0.009916697305408109
+    ],
+    "block_bootstrap95": {
+      "32": [
+        -0.024234088111272305,
+        -0.010760343472890628
+      ]
+    }
+  },
+  "snapshots": [
+    {
+      "first": 21292,
+      "hashes": [
+        "7f2296f7dd83443b3505c33289d80ddca5435a43260225ebb13faa724b9fb5d2",
+        "938c2f0d6becbcbd39f4053dd3538aec306a5718771128ff16231055ef625e48"
+      ],
+      "raw": {
+        "combat": {
+          "n": 128,
+          "actor": 2.4786847475916147,
+          "learner": 1.9299559146165848,
+          "rms": 0.6001654882599483,
+          "centered": 0.24309521007244037,
+          "menus": 118,
+          "changed_top": 10,
+          "tv": 0.09173336426078119,
+          "outside": 0.2671975426188301,
+          "kl": 0.05698537130886297
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.9469308100524358,
+          "learner": 1.4138384659599978,
+          "rms": 0.6621003108014968,
+          "centered": 0.3926695483908426,
+          "menus": 102,
+          "changed_top": 6,
+          "tv": 0.03334119690842318,
+          "outside": 0.10735913672476971,
+          "kl": 0.011561982152679345
+        }
+      },
+      "ema": {
+        "combat": {
+          "n": 128,
+          "actor": 2.303316432982683,
+          "learner": 2.296265543438494,
+          "rms": 0.009350182456495264,
+          "centered": 0.006140917570314584,
+          "menus": 118,
+          "changed_top": 0,
+          "tv": 0.0023841861776889794,
+          "outside": 0.0,
+          "kl": 6.81666646697025e-05
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.7510701622231863,
+          "learner": 1.7429352964973077,
+          "rms": 0.009604521402581829,
+          "centered": 0.005105956423098185,
+          "menus": 102,
+          "changed_top": 0,
+          "tv": 0.0015491771463012817,
+          "outside": 7.290643177670495e-05,
+          "kl": 2.6214977902210133e-05
+        }
+      }
+    },
+    {
+      "first": 21375,
+      "hashes": [
+        "3b9188b2e97d0e124138feaea6c95f738185d3aed496f1104757b312a309d12e",
+        "15511a1cc207ffdce292cb759cb1d0553a8adac204db801a06832bd3344fddc1"
+      ],
+      "raw": {
+        "combat": {
+          "n": 128,
+          "actor": 1.8959022779017687,
+          "learner": 2.510954928584397,
+          "rms": 0.6674521095704986,
+          "centered": 0.2592345568368188,
+          "menus": 118,
+          "changed_top": 14,
+          "tv": 0.10860937316625208,
+          "outside": 0.36201175949565617,
+          "kl": 0.09898801486676018
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.521139923366718,
+          "learner": 2.0117625508573838,
+          "rms": 0.6775415299677161,
+          "centered": 0.4672814593209846,
+          "menus": 102,
+          "changed_top": 3,
+          "tv": 0.03431435147296183,
+          "outside": 0.10365952929205118,
+          "kl": 0.012860732128206057
+        }
+      },
+      "ema": {
+        "combat": {
+          "n": 128,
+          "actor": 2.2106746560893953,
+          "learner": 2.2150622620247304,
+          "rms": 0.005623128052420768,
+          "centered": 0.003516885447399882,
+          "menus": 118,
+          "changed_top": 1,
+          "tv": 0.0021850618196388267,
+          "outside": 0.0,
+          "kl": 5.9106323946893534e-05
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.6952507937676273,
+          "learner": 1.7014935102779418,
+          "rms": 0.008747461497648636,
+          "centered": 0.00612752586487337,
+          "menus": 102,
+          "changed_top": 0,
+          "tv": 0.0019087879014345742,
+          "outside": 0.0,
+          "kl": 4.059964332789997e-05
+        }
+      }
+    },
+    {
+      "first": 21503,
+      "hashes": [
+        "41af99cddced7e5f646a9a3ddfe32686ec5c8b7acf5bd3e97edd4edb7747b20d",
+        "67d376c67b75ed49750003b7cffb965c786588741bab51451d1ae3a1f7bc2773"
+      ],
+      "raw": {
+        "combat": {
+          "n": 128,
+          "actor": 1.8585037142038345,
+          "learner": 2.3885221518576145,
+          "rms": 0.6158985621783123,
+          "centered": 0.3137060640796709,
+          "menus": 118,
+          "changed_top": 13,
+          "tv": 0.11666583933115862,
+          "outside": 0.3535996598089699,
+          "kl": 0.1170565926251527
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.4770840373821557,
+          "learner": 1.9170173087331932,
+          "rms": 0.520906413011783,
+          "centered": 0.2789304713995526,
+          "menus": 102,
+          "changed_top": 2,
+          "tv": 0.024646303697467245,
+          "outside": 0.06364375166980199,
+          "kl": 0.00736570877348939
+        }
+      },
+      "ema": {
+        "combat": {
+          "n": 128,
+          "actor": 2.0622872160747647,
+          "learner": 2.070711750537157,
+          "rms": 0.011311154900764184,
+          "centered": 0.007547810562079945,
+          "menus": 118,
+          "changed_top": 0,
+          "tv": 0.00223648333127325,
+          "outside": 0.0001763377743821216,
+          "kl": 4.688464004083118e-05
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.6099579277797602,
+          "learner": 1.6189769571647048,
+          "rms": 0.011723232150970356,
+          "centered": 0.007489411259842198,
+          "menus": 102,
+          "changed_top": 0,
+          "tv": 0.0014549054718865258,
+          "outside": 6.582153583217002e-05,
+          "kl": 3.5063314886438734e-05
+        }
+      }
+    },
+    {
+      "first": 21617,
+      "hashes": [
+        "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+        "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d"
+      ],
+      "raw": {
+        "combat": {
+          "n": 128,
+          "actor": 1.8786266860552132,
+          "learner": 2.094019883312285,
+          "rms": 0.25097683470241333,
+          "centered": 0.12882213370620246,
+          "menus": 118,
+          "changed_top": 9,
+          "tv": 0.09530504332824755,
+          "outside": 0.2839069947995535,
+          "kl": 0.08565752165015411
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.4313519294955768,
+          "learner": 1.6298474588547833,
+          "rms": 0.26596116832573297,
+          "centered": 0.1770165751606251,
+          "menus": 102,
+          "changed_top": 3,
+          "tv": 0.02600511635788244,
+          "outside": 0.06192393382877832,
+          "kl": 0.009521723230667705
+        }
+      },
+      "ema": {
+        "combat": {
+          "n": 128,
+          "actor": 2.0422613630071282,
+          "learner": 2.042089145630598,
+          "rms": 0.009653753282013523,
+          "centered": 0.009652217030569088,
+          "menus": 118,
+          "changed_top": 0,
+          "tv": 0.0026965790517194063,
+          "outside": 0.000170597414583112,
+          "kl": 6.197015300726946e-05
+        },
+        "macro": {
+          "n": 128,
+          "actor": 1.6080553780775517,
+          "learner": 1.6063414739328437,
+          "rms": 0.011336595870666067,
+          "centered": 0.011206290131776679,
+          "menus": 102,
+          "changed_top": 0,
+          "tv": 0.0013525588099546509,
+          "outside": 0.0,
+          "kl": 1.960329891456708e-05
+        }
+      }
+    }
+  ],
+  "fixture": {
+    "macro": "3a24f2433745f484d52e8e565c05c4639a2512c52367a7e7850c3e0dc110eff4",
+    "combat": "4ce75d76506f3503e1122f0f4b22b5b11a97729f4b389375b7015af017a5a910",
+    "ema": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "max_archive_error": 0.0,
+    "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319"
+  }
+}
