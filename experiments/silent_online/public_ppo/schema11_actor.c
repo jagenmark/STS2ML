@@ -110,8 +110,8 @@ static void add_attention(const float *child, const float *query, int width, flo
 {
     float score = dot(child, query, width) * scale;
     float next_max = fmaxf(score, *maximum);
-    float rescale = expf(*maximum - next_max);
-    float gate = expf(score - next_max);
+    float rescale = tail_exp(*maximum - next_max);
+    float gate = tail_exp(score - next_max);
     for (int k = 0; k < width; ++k)
         sum[k] = rescale * sum[k] + gate * child[k];
     *total = rescale * *total + gate;
