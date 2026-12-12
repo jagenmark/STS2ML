@@ -47,7 +47,7 @@ static int matches_down_zero(void)
 int main(void)
 {
     if (!matches_down_zero()) return 1;
-    const uint32_t first = 0xb2800000u, last = 0xc2800000u;
+    const uint32_t first = 0xb2800000u, last = 0xff7fffffu;
     if (!matches_exp(0) || !matches_exp(0x80000000u)) return 1;
     for (uint32_t i = first; i <= last; ++i) {
         if (!matches_exp(i)) return 1;

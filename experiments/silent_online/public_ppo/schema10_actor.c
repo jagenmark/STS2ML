@@ -208,8 +208,12 @@ static inline float tail_exp(float input)
     memcpy(&arg, &input, sizeof(arg));
     if ((arg << 1) == 0)
         return 1.0f;
-    /* Negative floats with magnitudes from 2^-26 through 64 inclusive. */
-    if (arg - 0xb2800000u > 0xc2800000u - 0xb2800000u)
+    /* For finite x <= -104, exp(x) is below half the smallest binary32
+       subnormal (2^-150) and rounds to +0. Keep non-finites on the CRT. */
+    if (arg >= 0xc2d00000u && arg < 0xff800000u)
+        return 0.0f;
+    /* Through -87, the result remains a normal float. */
+    if (arg - 0xb2800000u > 0xc2ae0000u - 0xb2800000u)
         return expf(input);
 
     /* Each entry is the binary64 representation of 2^(j/16), with
