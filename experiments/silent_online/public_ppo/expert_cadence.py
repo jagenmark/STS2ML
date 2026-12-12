@@ -130,6 +130,8 @@ def measure(folder, rows, files, cfg, checkpoint, *, fixtures=False):
 
 
 def run(args):
+    from policy_options import ACTIVE
+
     lower_priority()
     folder = args.folder.resolve()
     if args.generations < 1 or folder.is_relative_to(MAIN.parent) or folder.exists():
@@ -145,12 +147,14 @@ def run(args):
         raise ValueError("Insufficient independent questions or logged generations")
     timeline(rows, folder)
     cfg = protocol(folder, "shadow", schema=13, gamma=1., save_backed=True, act_list="seeded",
-                   options={}, runtime=args.runtime.resolve(), proposal=args.proposal)
+                   options=ACTIVE, runtime=args.runtime.resolve(), proposal=args.proposal)
     manifest = dict(checkpoint=digest(args.checkpoint), metrics=hashlib.sha256(b"".join(lines)).hexdigest(), frozen=True,
                     runtime=cfg["pins"], schedule=cfg["budget"], proposal=args.proposal,
                     inputs=digest(args.inputs / "sources.json"),
                     source_versions=dict(Counter(f.name.split("-")[1] for f in files)),
                     questions={f.name: digest(f) for f in files}, start=rows[0]["version"], stop=rows[-1]["version"]+1)
+    if ACTIVE:
+        manifest["policy_options"] = dict(ACTIVE)
     folder.mkdir(parents=True)
     write(folder / "manifest.json", manifest)
     result = measure(folder, rows, files, cfg, args.checkpoint, fixtures=args.save_fixtures)

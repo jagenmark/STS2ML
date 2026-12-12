@@ -106,8 +106,9 @@ def run(args):
             or cfg["salt"] != SALT or cfg.get("repeat_salt", REPEAT_SALT) != REPEAT_SALT):
         raise ValueError("Use the original inputs, continuation weights and world generation")
     settings = setup(args.checkpoint, args.runtime)
-    if any(canonical(settings[k]) != canonical(cfg[k]) for k in ("budget", "runtime", "actor")):
-        raise ValueError("Use the same runtime, search budget and actor")
+    if (settings.get("policy_options", {}) != cfg.get("policy_options", {})
+            or any(canonical(settings[k]) != canonical(cfg[k]) for k in ("budget", "runtime", "actor"))):
+        raise ValueError("Use the same menu, runtime, search budget and actor")
     settings.update(audit=digest(args.audit / "report.json"), actions=actions, code=digest(Path(__file__)))
     for name in (*cfg["source"], "expert_horizon.py"):
         settings["source"][name] = digest(Path(__file__).with_name(name))

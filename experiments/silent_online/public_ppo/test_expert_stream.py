@@ -860,6 +860,31 @@ def test_feedback_fails_closed_outside_compatible_experiment(tmp_path, override)
         protocol(tmp_path, **{**cfg, **override})
 
 
+def test_offline_teacher_records_the_campfire_menu_and_rejects_other_changes(tmp_path, monkeypatch):
+    from expert_search import setup
+    import policy_options
+
+    host = tmp_path / "runtime.json"
+    host.write_bytes(b"engine")
+    actor = tmp_path / "actor.dll"
+    actor.write_bytes(b"actor")
+    ck = tmp_path / "v1.npz"
+    monkeypatch.setattr(pimc, "configure_runtime", lambda checkpoint, runtime: (13, actor))
+    monkeypatch.setattr(pimc, "checkpoint_gamma", lambda checkpoint, schema: 1.)
+    monkeypatch.setattr(policy_options, "ACTIVE", {})
+    original = setup(ck, tmp_path)
+    assert "policy_options" not in original
+    policy_options.ACTIVE["commit_smith"] = True
+    current = setup(ck, tmp_path)
+    policy_options.ACTIVE["map_context"] = True
+    assert current == dict(original, policy_options={"commit_smith": True})
+    with pytest.raises(ValueError, match="standard inputs"):
+        setup(ck, tmp_path)
+    monkeypatch.setattr(policy_options, "ACTIVE", {"direct_smith": True})
+    with pytest.raises(ValueError, match="standard inputs"):
+        setup(ck, tmp_path)
+
+
 def test_combat_teacher_can_attach_to_an_existing_smith_pilot(tmp_path, monkeypatch):
     import settings
     host = tmp_path / "host"

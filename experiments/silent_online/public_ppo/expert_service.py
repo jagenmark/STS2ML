@@ -14,7 +14,7 @@ import zlib
 
 from decision_panel import memory_pressure
 from expert_learning import DRIFT_LIMIT, LOG_ODDS_STEP, MARGIN_SCALE, MAX_PER_UPDATE, REFRESH, USES
-from expert_search import DEFAULT_PROPOSAL, PROPOSALS, budget, setup, teach
+from expert_search import DEFAULT_PROPOSAL, PROPOSALS, budget, compatible_options, setup, teach
 from expert_stream import FORMAT, MAX_LABEL_AGE, MAX_LABELS, MAX_QUEUE_AGE, UnsupportedCounter, publish, read_slot
 import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
@@ -81,7 +81,7 @@ def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, run
     # The teacher starts in combat and stops at combat exit. PPO pins the menu
     # separately in the parent protocol, including during feedback migration.
     if (schema != 13 or gamma != 1. or not save_backed or act_list != "seeded"
-            or (options and options != {"commit_smith": True})):
+            or not compatible_options(options)):
         raise ValueError("Use seeded Schema 13, gamma 1, save-backed encounters and standard inputs")
     if proposal is None:
         proposal = os.getenv("PUBLIC_PIMC_TEACHER_PROPOSAL", DEFAULT_PROPOSAL)

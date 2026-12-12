@@ -183,16 +183,27 @@ def teach(worker, job, teacher, teacher_sha, *, verify=False, prune=False, propo
     return stats, target
 
 
+def compatible_options(options):
+    # A combat question ends before the next campfire. No other change to
+    # model inputs or legal actions has been verified against archived roots.
+    return not options or options == {"commit_smith": True}
+
+
 def setup(checkpoint, runtime):
     from policy_options import ACTIVE
-    if ACTIVE:
-        raise ValueError("Feedback requires the original observation contract")
+    if not compatible_options(ACTIVE):
+        raise ValueError("Feedback requires standard inputs with only the optional commit_smith menu")
     schema, dll = pimc.configure_runtime(checkpoint, runtime)
     if schema != 13 or pimc.checkpoint_gamma(checkpoint, schema) != 1.:
         raise ValueError("Feedback requires a Schema 13 policy with gamma 1")
-    return dict(runtime=digest(runtime / "runtime.json"), actor=digest(dll), budget=asdict(budget()),
-                source={f: digest(Path(__file__).with_name(f))
-                        for f in ("expert_search.py", "expert_stream.py", "pimc_v2.py")})
+    identity = dict(runtime=digest(runtime / "runtime.json"), actor=digest(dll), budget=asdict(budget()),
+                    source={f: digest(Path(__file__).with_name(f))
+                            for f in ("expert_search.py", "expert_stream.py", "pimc_v2.py")})
+    # Beyond combat, expert_continuation must also pin which menu it plays.
+    # Preserve the shape of the original manifests for archived controls.
+    if ACTIVE:
+        identity["policy_options"] = dict(ACTIVE)
+    return identity
 
 
 def rehearsal(args):
