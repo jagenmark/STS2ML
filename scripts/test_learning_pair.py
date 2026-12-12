@@ -149,6 +149,17 @@ def test_both_code_trees_exist_before_first_arm(monkeypatch):
     assert started == ["control", "candidate"]
 
 
+def test_value_summary_preserves_old_reports_and_rejects_mixed_rows():
+    from reg07_report import summary
+    old = dict(value_projection=.5, change=.1, retraced=.7, start_gap=.1,
+               remaining=.05, actor_kl_before=.02, learner_kl=.01)
+    new = dict(old, value_gap_rms=.4, value_step_rms=.3, value_remaining_rms=.25, value_return_rms=.2)
+    assert "value_gap_rms" not in summary([old])
+    assert summary([new])["value_return_rms"] == .2
+    with pytest.raises(ValueError, match="Incomplete value"):
+        summary([old, new])
+
+
 def test_screen_holds_on_missing_or_stalled_observations():
     from reg07_report import screen
 

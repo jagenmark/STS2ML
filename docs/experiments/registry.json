@@ -637,7 +637,7 @@
       "status": "closed",
       "updated": "2026-12-12",
       "why": "Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.",
-      "result": "In the private 4x pilot, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.",
+      "result": "In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.",
       "expectation": "Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.",
       "next": "Keep 1x. Revisit only with absolute value gaps and fixed-panel displacement. Prioritize refreshed critic targets before another accumulation trial.",
       "evidence": [

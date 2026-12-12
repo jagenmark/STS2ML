@@ -30,7 +30,7 @@ For a trace, match `rollout_id`, `behavior_version` and `behavior_sha` across th
 
 ## Builds and tests
 
-The [private pair runner](../../../scripts/learning_pair.py) runs either RL-01 or REG-07 in isolated trees. The [builder](../../../scripts/reg07.py) pins learner and supervisor sources. [Optimizer groups](../../../scripts/reg07_group.py) average losses and adjust EMA cadence. The [REG-07 reader](../../../scripts/reg07_report.py) reconstructs the 4x screening decision. See [commands and limits](../../../docs/private-learning.md). None is imported by live training.
+The [private pair runner](../../../scripts/learning_pair.py) runs either RL-01 or REG-07 in isolated trees. The [builder](../../../scripts/reg07.py) pins learner and supervisor sources. [Optimizer groups](../../../scripts/reg07_group.py) average losses and adjust EMA cadence. The same module samples all lanes and reports value gaps for private builds. The [REG-07 reader](../../../scripts/reg07_report.py) reconstructs the 4x screening decision. See [commands and limits](../../../docs/private-learning.md). None is imported by live training.
 
 [REG-09](../../../docs/reg09-vtrace.md) uses a [private builder](../../../scripts/reg09.py) for GAE, unit-weight refresh and V-trace. The [estimator](../../../scripts/reg09_vtrace.py) changes only the two critic labels. The [offline report](../../../scripts/reg09_report.py) compares pinned fresh captures without starting actors.
 

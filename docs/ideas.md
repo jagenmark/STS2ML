@@ -78,7 +78,7 @@ The [advice transfer cases](pimc-transfer.md) illustrate why the current player'
 
 ### Update frequency and policy lag
 
-The [4x pilot](private-learning.md#reg-07-result) reduced both the initial combat policy gap and total movement. A relative value projection near one leaves the absolute scale unresolved. Measure RMS value differences and two-step displacement on fixed inputs before reopening the proposal below.
+The [4x pilot](private-learning.md#reg-07-result) reduced both the initial combat policy gap and total movement. A relative value projection near one leaves the absolute scale unresolved. Use the [all-lane RMS diagnostics](private-learning.md#diagnostic-coverage) and measure two-step displacement on fixed inputs before reopening the proposal below.
 
 **Working hypothesis.** A large change between successive raw policies could amplify the effect of delayed data on both policy and value updates. [Policy clipping](schema13-ppo-reference.md) favored movement toward the actor in eight saved groups. A separate reference reduced combat retracing from about 85-88% to 51-53% in [two short comparisons](schema13-ppo-cost.md). The [hour endpoints](schema13-ppo-strength.md) differed by +0.46 percentage points with a paired 95% interval of [-0.68, +1.64]. This leaves the win effect open. The [elite preference reversal](schema13-strategy-recovery.md), rest-site changes and [missed combat wins](schema13-combat-stall.md) are behavioral leads, not proof of a shared cause.
 

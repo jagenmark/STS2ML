@@ -49,7 +49,8 @@ def instrument(name, source, factor):
     validate(SCHEMA, bf16, expert_pairs, len(rows), MINIBATCH, factor, ema)
     updates = 0""")
         replace("    training = perf_counter()", """    if diagnostics and lagged:
-        audit_ix = np.arange(min(MINIBATCH, len(rows)))
+        from reg07_group import audit_indices
+        audit_ix = audit_indices(len(rows), MINIBATCH)
         def probes(*models):
             context = batch.prefetch([audit_ix]) if gpu_batch else nullcontext([batch.select(audit_ix)])
             with context as staged:
@@ -61,7 +62,7 @@ def instrument(name, source, factor):
             end_probe, = probes(net)
             choices = tensor(np.array([len(rows[i][1]) > 1 for i in audit_ix]))
             extra["reg07_movement"] = movement(actor_probe, start_probe, end_probe,
-                                                combat[:len(audit_ix)], choices)
+                                                combat[tensor(audit_ix)], choices)
         after_lp, after_v, *_ = inspect()""")
         replace("    term_norms = None", """    group = Group(opt, ema, parameters, factor)
     term_norms = None""")

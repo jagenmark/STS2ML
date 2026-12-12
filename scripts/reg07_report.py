@@ -13,10 +13,16 @@ def summary(rows):
             return None
         return median(map(abs, values)) if absolute else median(values)
 
+    scale = ("value_gap_rms", "value_step_rms", "value_remaining_rms", "value_return_rms")
+    extra = {}
+    if any(k in row for row in rows for k in scale):
+        if not all(k in row for row in rows for k in scale):
+            raise ValueError("Incomplete value diagnostics")
+        extra = {key: metric(key) for key in scale}
     return dict(observations=len(rows), projection_abs=metric("value_projection", absolute=True),
                 projection=metric("value_projection"), start_gap=metric("start_gap"),
                 remaining=metric("remaining"), motion=metric("change"), retraced=metric("retraced"),
-                actor_kl=metric("actor_kl_before"), learner_kl=metric("learner_kl"))
+                actor_kl=metric("actor_kl_before"), learner_kl=metric("learner_kl"), **extra)
 
 
 def screen(report, start, end):

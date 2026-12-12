@@ -1,6 +1,15 @@
 """Optimizer groups for the private Schema 13 accumulation experiment."""
 
+import numpy as np
 import torch
+
+
+def audit_indices(size, budget):
+    """Draw one row per equal-width stratum without touching training RNG."""
+    if size <= 0 or budget <= 0:
+        raise ValueError("Expected positive row count and audit budget")
+    bounds = np.arange(min(size, budget) + 1, dtype=np.int64) * size // min(size, budget)
+    return np.random.default_rng(21618).integers(bounds[:-1], bounds[1:])
 
 
 def validate(schema, bf16, expert, rows, minibatch, factor, ema):
@@ -102,9 +111,15 @@ def movement(actor, start, end, combat, choices):
             return (u.exp() * (u - v).masked_fill(u.isneginf(), 0)).sum(1).mean()
         gap, step, left = distance(a, b), distance(b, c), distance(a, c)
         denom = (x - y).square().sum()
+        gap_rms = (x - y).square().mean().sqrt()
+        projection = ((z - y) * (x - y)).sum() / denom if denom > 1e-12 else None
         output[label] = dict(rows=int(take.sum()), actor_kl_before=float(kl(a, b)),
                              actor_kl_after=float(kl(a, c)), learner_kl=float(kl(b, c)),
                              start_gap=float(gap), change=float(step), remaining=float(left),
                              retraced=float((gap + step - left) / (2 * gap)) if gap > 1e-12 else None,
-                             value_projection=float(((z - y) * (x - y)).sum() / denom) if denom > 1e-12 else None)
+                             value_gap_rms=float(gap_rms),
+                             value_step_rms=float((z - y).square().mean().sqrt()),
+                             value_remaining_rms=float((z - x).square().mean().sqrt()),
+                             value_return_rms=float(projection * gap_rms) if projection is not None else None,
+                             value_projection=float(projection) if projection is not None else None)
     return output

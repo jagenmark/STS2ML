@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 import reg07
-from reg07_group import Group, check_resume, movement, validate
+from reg07_group import Group, audit_indices, check_resume, movement, validate
 
 sys.path.insert(0, str(reg07.CODE))
 from schema10_torch import EMA
@@ -59,6 +59,36 @@ def test_integrity():
     check_resume({"reg07_factor": 4}, 4)
     with pytest.raises(ValueError):
         reg07.instrument("ppo_timed.py", "unknown", 4)
+
+
+def test_probe_spreads_across_lanes_without_advancing_numpy():
+    state = np.random.get_state()
+    indices = audit_indices(24576, 1024)
+    np.testing.assert_equal(state, np.random.get_state())
+    np.testing.assert_array_equal(indices, audit_indices(24576, 1024))
+    np.testing.assert_array_equal(indices // 24, np.arange(1024))
+    assert set(np.bincount(indices // 1024)) <= {42, 43, 44}
+    np.testing.assert_array_equal(audit_indices(3, 5), np.arange(3))
+    with pytest.raises(ValueError):
+        audit_indices(0, 5)
+
+
+def test_signed_value_return_has_value_units():
+    lp = torch.zeros(2, 2).log_softmax(-1)
+    both = torch.ones(2, dtype=torch.bool)
+    start = lp, torch.zeros(2)
+    actor = lp, torch.tensor([3., 4.])
+    end = lp, -actor[1] / 2
+    result = movement(actor, start, end, both, both)["combat"]
+    rms = np.sqrt(12.5)
+    assert result["value_projection"] == pytest.approx(-.5)
+    assert result["value_return_rms"] == pytest.approx(-rms / 2)
+    assert result["value_gap_rms"] == pytest.approx(rms)
+    assert result["value_step_rms"] == pytest.approx(rms / 2)
+    assert result["value_remaining_rms"] == pytest.approx(1.5 * rms)
+    zero = movement(start, start, end, both, both)["combat"]
+    assert zero["value_return_rms"] is zero["value_projection"] is None
+    assert zero["value_gap_rms"] == 0
 
 
 def test_direction():

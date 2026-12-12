@@ -420,7 +420,7 @@ Reviewed 2026-12-12 · [changelog](../../docs/changelog.md)
 
 Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.
 
-**Observed** — In the private 4x pilot, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.
+**Observed** — In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.
 
 **Expected** — Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.
 

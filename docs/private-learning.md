@@ -36,7 +36,13 @@ The [source builder](../scripts/reg07.py) checks the reviewed learner and superv
 
 The 1x, 4x and 8x arms perform 48, 12 and 6 optimizer steps. Advance EMA once per step with decay 0.999 raised to the factor. This matches the retention of the initial shadow per generation. Intermediate model weights differ. Save the actual step count and the private factor. Never feed these endpoints to main or the existing 48-step EMA reconstruction tool.
 
-On diagnostic updates compare actor, initial learner and final learner on the same first 1,024 live rows. Separate combat and macro choices, excluding forced rows. Inspect both KL references, the initial and remaining gaps, total movement, fraction retraced and signed value projection. These are batch-local observations. They do not measure displacement on a fixed panel across generations. Retain the control if apparent stability comes from negligible movement. Before using a GPU slot, specify the acceptable cost and movement thresholds. An isolated saved-batch comparison across both directions of the value oscillation is still recommended.
+## Diagnostic coverage
+
+The archived acc4b pilot sampled the first 1,024 rows, all from lane 0 of 24. Its screening decision is unchanged. No absolute critic gap can be recovered from its relative projection alone.
+
+Future private builds sample 1,024 rows across the entire batch. One deterministic draw per consecutive 24-row stratum covers all 24 lanes before excluding forced decisions. Sampling uses its own RNG. Probe the actor, initial learner and final learner on the same indices and index the combat mask identically. Record RMS differences for actor versus initial learner, final versus initial learner and final versus actor. Multiply the signed projection by the initial RMS gap to report the component toward the actor in value units (`value_return_rms`). Negative means away. A negligible denominator leaves the direction undefined. These diagnostics passed CPU tests. No new GPU comparison has used them yet.
+
+Separate combat and macro choices, excluding forced rows. Inspect both KL references, the initial and remaining gaps, total movement, fraction retraced and signed value projection. These are batch-local observations. They do not measure displacement on a fixed panel across generations. Retain the control if apparent stability comes from negligible movement. Before using a GPU slot, specify the acceptable cost and movement thresholds. An isolated saved-batch comparison across both directions of the value oscillation is still recommended.
 
 ## Plan and reproduce
 
