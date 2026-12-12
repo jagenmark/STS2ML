@@ -6,7 +6,31 @@ from pathlib import Path
 from statistics import median
 
 
-def summarize(segments, intervals=None):
+def progress(rows, elapsed, episodes):
+    """Measure useful work alongside raw decisions. A menu loop can make raw speed rise."""
+    result = {}
+    if all("combat_decisions" in r and "macro_decisions" in r for r in rows):
+        combat = sum(r["combat_decisions"] for r in rows)
+        macro = sum(r["macro_decisions"] for r in rows)
+        result.update(combat_per_second=combat / elapsed, macro_per_second=macro / elapsed,
+                      macro_fraction=macro / (macro + combat) if macro + combat else None)
+    if episodes is not None:
+        # Episode receipts are written at the actor barrier. Credit the ending
+        # version, even if an episode began before the measured interval.
+        versions = {r["version"] for r in rows}
+        fresh = [e for e in episodes if e["version"] in versions and not e.get("replayed")]
+        complete = [e for e in fresh if e["status"] == "terminal"]
+        limited = sum(e["status"] == "step_limit" for e in fresh)
+        floors = sum(e["floor"] for e in complete)
+        result.update(fresh_terminals=len(complete), fresh_step_limits=limited,
+                      fresh_other=len(fresh) - len(complete) - limited,
+                      fresh_terminals_per_hour=len(complete) * 3600 / elapsed,
+                      fresh_terminal_floors_per_hour=floors * 3600 / elapsed,
+                      fresh_steps_per_floor=sum(e["steps"] for e in complete) / floors if floors else None)
+    return result
+
+
+def summarize(segments, intervals=None, *, episodes=None):
     """Include cold starts and stops in wall time. Match actor n+1 with learner n."""
     if not segments or (intervals is not None and len(segments) != 1):
         raise ValueError("Supply consecutive segments or limit one segment to a fixed window")
@@ -39,7 +63,9 @@ def summarize(segments, intervals=None):
         learner_wait = [max(0, w) for w in waits]
         windows.append(dict(
             segment_start=rows[0]["version"], through=rows[-1]["version"], intervals=len(pairs),
-            decisions_per_second=sum(a["unique"] for a, _ in pairs) / elapsed,
+            # While a trains, b collects and produces the receipts for this interval.
+            decisions_per_second=sum(b["unique"] for _, b in pairs) / elapsed,
+            **progress(rows[2:], elapsed, episodes),
             diagnostics=sum(diagnostic),
             actors_last=sum(w > 0 for w in waits), learner_last=sum(w < 0 for w in waits),
             overlap_intervals_s=elapsed,
@@ -55,18 +81,25 @@ def summarize(segments, intervals=None):
     wall_s = completed[-1]["learner_end"] - completed[0]["dispatch"]
     decisions = sum(r["unique"] for r in completed)
     return dict(windows=windows, wall_seconds=wall_s, decisions=decisions,
-                wall_decisions_per_second=decisions / wall_s)
+                wall_decisions_per_second=decisions / wall_s, wall_progress=progress(completed, wall_s, episodes))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("metrics", nargs="+", type=Path, help="Consecutive metrics JSONL files in time order")
     parser.add_argument("--intervals", type=int, help="Limit a single segment to N warm intervals")
+    parser.add_argument("--episodes", action="store_true",
+                        help="Read sibling episodes-*.jsonl files for fresh terminals, floors and step limits")
     args = parser.parse_args()
     if args.intervals is not None and len(args.metrics) != 1:
         parser.error("--intervals requires one segment")
-    segments = []
+    segments, receipts = [], [] if args.episodes else None
     for path in args.metrics:
         with path.open(encoding="utf-8") as stream:
             segments.append([json.loads(line) for line in stream if line.endswith("\n")])
-    print(json.dumps(summarize(segments, args.intervals), indent=2))
+        if args.episodes:
+            if not path.name.startswith("metrics-"):
+                parser.error("--episodes requires filenames beginning with metrics-")
+            with path.with_name("episodes-" + path.name[8:]).open(encoding="utf-8") as stream:
+                receipts.extend(json.loads(line) for line in stream if line.endswith("\n"))
+    print(json.dumps(summarize(segments, args.intervals, episodes=receipts), indent=2))
