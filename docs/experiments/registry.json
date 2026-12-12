@@ -51,13 +51,14 @@
     {
       "id": "REG-02",
       "title": "Check for alternating critic estimates",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.",
       "result": "A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block.",
       "expectation": "Less policy reversal could improve learning per hour. The observed cost requires about 4.85% more improvement per decision under a linear approximation. Wins remain untested.",
-      "next": "Await a separate decision on two private equal-time branches with a frozen EMA endpoint and 4,096 new paired seeds. Keep the existing critic labels. Do not start main from these measurements.",
+      "next": "Run the approved one-hour pair from v21618 after the performance window. Compare the two frozen EMA endpoints on 4,096 untouched paired seeds. Only a strictly positive lower 95% bound supports proposing a separate replication. Main stays paused.",
       "evidence": [
+        "docs/schema13-ppo-strength.md",
         "docs/schema13-critic-stability.md",
         "docs/schema13-critic-timeline.md",
         "docs/evidence/critic-timeline-v21618.json",

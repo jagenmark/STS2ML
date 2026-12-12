@@ -6,6 +6,18 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### REG-02 · Check for alternating critic estimates
+
+Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
+
+**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block.
+
+**Expected** — Less policy reversal could improve learning per hour. The observed cost requires about 4.85% more improvement per decision under a linear approximation. Wins remain untested.
+
+**Next** — Run the approved one-hour pair from v21618 after the performance window. Compare the two frozen EMA endpoints on 4,096 untouched paired seeds. Only a strictly positive lower 95% bound supports proposing a separate replication. Main stays paused.
+
+Reviewed 2026-12-12 · [schema13-ppo-strength](../../docs/schema13-ppo-strength.md) · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-update-v21293](../../docs/evidence/critic-update-v21293.json) · [critic-update-v21504](../../docs/evidence/critic-update-v21504.json) · [schema13-ppo-reference](../../docs/schema13-ppo-reference.md) · [schema13-ppo-cost](../../docs/schema13-ppo-cost.md) · [ppo-cost-v21618](../../docs/evidence/ppo-cost-v21618.json) · [ppo-cost-stability-v21618](../../docs/evidence/ppo-cost-stability-v21618.json) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [ppo-reference-v21293](../../docs/evidence/ppo-reference-v21293.json) · [ppo-reference-v21504](../../docs/evidence/ppo-reference-v21504.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
+
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
@@ -131,18 +143,6 @@ Full wins can hide lost skills in one act.
 Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
 
 ## Pilots awaiting a decision
-
-### REG-02 · Check for alternating critic estimates
-
-Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
-
-**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block.
-
-**Expected** — Less policy reversal could improve learning per hour. The observed cost requires about 4.85% more improvement per decision under a linear approximation. Wins remain untested.
-
-**Next** — Await a separate decision on two private equal-time branches with a frozen EMA endpoint and 4,096 new paired seeds. Keep the existing critic labels. Do not start main from these measurements.
-
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-update-v21293](../../docs/evidence/critic-update-v21293.json) · [critic-update-v21504](../../docs/evidence/critic-update-v21504.json) · [schema13-ppo-reference](../../docs/schema13-ppo-reference.md) · [schema13-ppo-cost](../../docs/schema13-ppo-cost.md) · [ppo-cost-v21618](../../docs/evidence/ppo-cost-v21618.json) · [ppo-cost-stability-v21618](../../docs/evidence/ppo-cost-stability-v21618.json) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [ppo-reference-v21293](../../docs/evidence/ppo-reference-v21293.json) · [ppo-reference-v21504](../../docs/evidence/ppo-reference-v21504.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
 
 ### EI-01 · Can search advice arrive in time?
 
