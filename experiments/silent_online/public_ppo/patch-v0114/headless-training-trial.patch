@@ -1,0 +1,27 @@
+--- a/src/Sts2Headless/PresentationFix.cs
++++ b/src/Sts2Headless/PresentationFix.cs
+@@ -43,6 +43,8 @@
+         }
+         harmony.Patch(AccessTools.Method(typeof(CrystalSphereMinigame), nameof(CrystalSphereMinigame.PlayMinigame)),
+             prefix: new HarmonyMethod(typeof(PresentationFix), nameof(PlayCrystalSphereWithoutScreen)));
++        harmony.Patch(AccessTools.DeclaredMethod(typeof(Trial), nameof(Trial.CalculateVars)),
++            prefix: new HarmonyMethod(typeof(PresentationFix), nameof(SeedTrialEntrantNumber)));
+         harmony.Patch(AccessTools.Method(typeof(Trial), "Accept"),
+             transpiler: new HarmonyMethod(typeof(PresentationFix), nameof(GuardTrialPortrait)));
+         harmony.Patch(AccessTools.Method(typeof(Trial), "AddVfxAnchoredToPortrait"),
+@@ -68,6 +70,15 @@
+         _installed = true;
+     }
+ 
++    private static void SeedTrialEntrantNumber(Trial __instance)
++    {
++        // Match PIMC v2's display-only draw without consuming the gameplay RNG.
++        var entrant = __instance.DynamicVars["EntrantNumber"];
++        if (entrant.BaseValue == -1m)
++            entrant.BaseValue = new MegaCrit.Sts2.Core.Random.Rng(
++                __instance.Owner!.RunState.Rng.Seed, "Trial.EntrantNumber").NextInt(101, 999);
++    }
++
+     private static bool HasLocalEventRoom(Player player) => NEventRoom.Instance != null && LocalContext.IsMe(player);
+ 
+     private static IEnumerable<CodeInstruction> GuardWaterfallPortrait(IEnumerable<CodeInstruction> instructions) =>

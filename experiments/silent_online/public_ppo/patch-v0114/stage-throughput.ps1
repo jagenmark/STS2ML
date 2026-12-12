@@ -10,6 +10,7 @@ param(
     [switch]$ThroughputV5,
     [switch]$FirstTurnSetup,
     [switch]$SettleMapEntry,
+    [switch]$SeedTrial,
     [switch]$TurnWake,
     [switch]$RestoreMapOdds,
     [switch]$ReuseListenerBuffers,
@@ -38,6 +39,7 @@ if ($TurnWake) { $ThroughputV3 = $true }
 if ($ThroughputV3) { $ThroughputV2 = $true }
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
 if ($RestoreMapOdds -and !$pimc) { throw 'RestoreMapOdds requires the PIMC host' }
+if ($SeedTrial -and $pimc) { throw 'SeedTrial is already included in PIMC v2' }
 if ($PublicPile -and $pimc) { throw 'PublicPile was verified on the training host only' }
 if ($ThroughputV2 -and $pimc -and !$CompactRestore) { throw 'PIMC ThroughputV2 requires CompactRestore' }
 if ($Schema13Actor -and !$pimc) { throw 'Training pins PUBLIC_SCHEMA13_DLL separately' }
@@ -128,6 +130,10 @@ if ($FirstTurnSetup) {
 if ($SettleMapEntry) {
     $patches += 'headless-settle-map-entry.patch'
     $manifest['settled_map_entry'] = 1
+}
+if ($SeedTrial) {
+    $patches += 'headless-training-trial.patch'
+    $manifest['seeded_trial'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
