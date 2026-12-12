@@ -20,4 +20,6 @@ This is a selective history for Schema 13. For current settings use [Active Main
 | v20787 | Change full-speed actor layout and GPU lookup. Keep paced layout separate. | [Measurements](schema13-throughput-v19142.md) |
 | v21082–21132 | Confirm a lower fresh win rate after the original cutoff and start a read-only check on consecutive raw and EMA estimates. | [Win audit](schema13-win-trend.md), [critic stability](schema13-critic-stability.md) |
 
+On 12 December, the [research review](roadmap.md) reopened ARCH-02 and ARCH-03 for analysis. The pilots showed behavioral changes but did not establish the effect on full wins. Main training remains unchanged by this decision.
+
 Use [the register](experiments/README.md) to follow up unfinished work. For a later change, record the checkpoint, rationale and link to a result or reproducible test.

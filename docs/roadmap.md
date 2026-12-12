@@ -12,7 +12,7 @@
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
 
-**Return to the unfinished pilots.** After REG-01, select one of ARCH-01 through ARCH-07. Prioritize a verified observation gap or a measured failure mode. Keep the others in the register. A small negative pilot is insufficient to retire an architecture.
+**Revisit fixed action offsets first.** Review ARCH-02 and ARCH-03 against AlphaDefect while REG-01 and REG-02 run. Separate changing a trained policy at inference from learning without the offsets. Design a type-only comparison before testing position effects. Keep the remaining pilots in the register. Decide on a training fork after reviewing stability.
 
 **Expert Iteration depends on advice quality and freshness.** Measure EI-01 in shadow mode alongside training before EI-02 uses advice in an isolated branch. A fast search in isolation does not establish that the learner can use it in time.
 

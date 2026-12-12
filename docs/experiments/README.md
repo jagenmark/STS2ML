@@ -48,6 +48,26 @@ Faster search gives more time for difficult decisions.
 
 Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
+### ARCH-02 · Remove action-type priors
+
+Fixed offsets favor card play over ending a turn.
+
+**Observed** — At v17408, removing type offsets changed 21 of 358 combat first choices. Mean end-turn probability rose from 17.44% to 23.25%. The follow-up won 6 of 64 games versus 8 for control.
+
+**Next** — Compare with AlphaDefect and design a controlled test of immediate removal versus gradual withdrawal. Research only. No live policy change.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
+
+### ARCH-03 · Remove irrelevant menu positions
+
+Menu order can affect interchangeable choices.
+
+**Observed** — Removing only the position penalty changed 4 of 1,199 first choices.
+
+**Next** — Audit order effects separately from ARCH-02. Design permutation tests that preserve legal engine indices.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md)
+
 ## Planned trials
 
 ### EI-02 · Train with verified search advice
@@ -137,26 +157,6 @@ Different future routes can have identical encodings.
 **Next** — Allow enough training for the new inputs and measure naturally occurring ambiguity.
 
 Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
-
-### ARCH-02 · Remove action-type priors
-
-Fixed offsets favor card play over ending a turn.
-
-**Observed** — The follow-up won 6 of 64 games versus 8 for control. The earlier direction reversed.
-
-**Next** — Repeat from multiple checkpoints with more than a smoke-test budget.
-
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
-
-### ARCH-03 · Remove irrelevant menu positions
-
-Menu order can affect interchangeable choices.
-
-**Observed** — Removing only the position penalty changed 4 of 1,199 first choices.
-
-**Next** — Test permutation stability and transfer while preserving actual engine indices.
-
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md)
 
 ### ARCH-04 · Estimate damage from the whole hand
 

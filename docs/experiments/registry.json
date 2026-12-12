@@ -169,13 +169,14 @@
     {
       "id": "ARCH-02",
       "title": "Remove action-type priors",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Fixed offsets favor card play over ending a turn.",
-      "result": "The follow-up won 6 of 64 games versus 8 for control. The earlier direction reversed.",
+      "result": "At v17408, removing type offsets changed 21 of 358 combat first choices. Mean end-turn probability rose from 17.44% to 23.25%. The follow-up won 6 of 64 games versus 8 for control.",
       "expectation": null,
-      "next": "Repeat from multiple checkpoints with more than a smoke-test budget.",
+      "next": "Compare with AlphaDefect and design a controlled test of immediate removal versus gradual withdrawal. Research only. No live policy change.",
       "evidence": [
+        "docs/evidence/schema13-pilot-v17408.json",
         "docs/schema13-pilot-v17408.md",
         "docs/schema13-followup-v17664.md"
       ]
@@ -183,12 +184,12 @@
     {
       "id": "ARCH-03",
       "title": "Remove irrelevant menu positions",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Menu order can affect interchangeable choices.",
       "result": "Removing only the position penalty changed 4 of 1,199 first choices.",
       "expectation": null,
-      "next": "Test permutation stability and transfer while preserving actual engine indices.",
+      "next": "Audit order effects separately from ARCH-02. Design permutation tests that preserve legal engine indices.",
       "evidence": [
         "docs/schema13-pilot-v17408.md"
       ]
