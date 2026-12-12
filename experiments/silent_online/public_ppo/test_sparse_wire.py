@@ -73,6 +73,38 @@ def test_overlap_ownership_and_crc(tmp_path):
     assert mapping.closed
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Named shared memory uses Windows map handles")
+def test_paced_release_keeps_current_mapping_and_handles_disk_fallback(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from ppo_timed import TimedActor
+
+    path = tmp_path / "actor.npz"
+    owner = shards.ShardPublisher()
+    actor = SimpleNamespace(shard_publisher=owner)
+    try:
+        first = owner.save(path, [(board(0), [b"abc"])], version=0)
+        actor.shard_info = owner.save(path, [(board(1), [b"def"])], version=1)
+        old, latest = owner.pending
+        assert TimedActor.release_consumed_shards(actor) == first["size"]
+        assert old.closed and not latest.closed
+        assert TimedActor.release_consumed_shards(actor) == 0
+        with shards.shard_source(path, actor.shard_info["shared"]) as fp, np.load(fp) as archive:
+            assert archive["version"] == 1
+
+        def unavailable(*args, **kwargs):
+            raise OSError("no mapping")
+
+        size = actor.shard_info["size"]
+        monkeypatch.setattr(shards, "ShardMap", unavailable)
+        actor.shard_info = owner.save(path, [(board(2), [b"ghi"])], version=2)
+        assert TimedActor.release_consumed_shards(actor) == size
+        assert latest.closed and not owner.pending
+        with np.load(path) as archive:
+            assert archive["version"] == 2
+    finally:
+        owner.close()
+
+
 def test_mapping_failure_publishes_to_disk(tmp_path, monkeypatch):
     def unavailable(*args, **kwargs):
         raise OSError("no mapping")

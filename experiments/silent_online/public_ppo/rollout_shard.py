@@ -121,13 +121,17 @@ class ShardPublisher:
     def __init__(self):
         self.pending = deque()
 
-    def begin(self):
-        while len(self.pending) > 1:
-            self.pending.popleft().close()
+    def begin(self, *, keep_latest=True):
+        """Release acknowledged mappings, retaining one for an overlapping update."""
+        released = 0
+        while len(self.pending) > int(keep_latest):
+            mapping = self.pending.popleft()
+            released += len(mapping)
+            mapping.close()
+        return released
 
     def close(self):
-        while self.pending:
-            self.pending.popleft().close()
+        self.begin(keep_latest=False)
 
     def save(self, path, rows, **arrays):
         from sparse_wire import SparseBoard

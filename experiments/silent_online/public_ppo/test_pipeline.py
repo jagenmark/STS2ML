@@ -16,6 +16,30 @@ from ppo_long import boundary_files, copy_boundary, latest_boundary, process_job
 
 
 class RestartTests(unittest.TestCase):
+    def test_pacing_considers_both_commit_and_physical_limits(self):
+        from ppo_timed import defer_rollout
+
+        gib = 2**30
+        for available, commit, delay in ((8, 8, False), (6, 8, True), (8, 6, True)):
+            self.assertEqual(defer_rollout(available * gib, 2 * gib, commit_free=commit * gib), delay)
+
+    def test_trim_requires_an_explicit_host_acknowledgement(self):
+        from unittest.mock import Mock
+        from ppo_timed import TimedActor
+
+        games = [Mock() for _ in range(3)]
+        actor = SimpleNamespace(games=games, save_replay_host=None)
+        self.assertEqual(TimedActor.trim_idle_hosts(actor), 0)
+        actor.save_replay_host = "clone"
+        for game in games:
+            game._game._request.return_value = {"type": "trim_result", "success": True}
+        self.assertEqual(TimedActor.trim_idle_hosts(actor), 3)
+        for game in games:
+            game._game._request.assert_called_once_with({"cmd": "training_trim"})
+        games[1]._game._request.return_value = {"type": "decision"}
+        with self.assertRaisesRegex(RuntimeError, "memory trim"):
+            TimedActor.trim_idle_hosts(actor)
+
     def test_wait_for_stable_headroom_and_back_off_when_stalled(self):
         import io
         import ppo_long as supervisor

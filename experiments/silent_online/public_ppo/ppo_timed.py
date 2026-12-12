@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import traceback
+from contextlib import nullcontext
 from importlib import import_module
 from pathlib import Path
 
@@ -31,11 +32,12 @@ DIAGNOSTICS_INTERVAL = 16
 MAX_SEGMENT_RESTORE_FAILURES = 2
 
 
-def defer_rollout(available, shard_bytes):
+def defer_rollout(available, shard_bytes, *, commit_free=None):
     # Allow for the incoming batch, minibatch staging and desktop applications.
     # Under pressure we can spend part of the 675 decisions/s pacing interval
     # on sequential work without changing which policy generates the rollout.
-    return available < shard_bytes + 5 * 2**30
+    floor = shard_bytes + 5 * 2**30
+    return available < floor or (commit_free is not None and commit_free < floor)
 
 
 def full_diagnostics(version, resume, target, checkpoint_every, stopping, *, through=0):
@@ -284,6 +286,25 @@ class TimedActor(Actor):
                 if SCHEMA >= 12:
                     self.aux_backfill[j].restore(ep.seed, lane.get("aux_backfill", []))
 
+    def trim_idle_hosts(self):
+        """Only issue this control after all lane threads have joined."""
+        if self.save_replay_host is None:
+            return 0
+        for game in self.games:
+            result = game._game._request({"cmd": "training_trim"})
+            if result.get("type") != "trim_result" or result.get("success") is not True:
+                raise RuntimeError("Training clone did not confirm memory trim")
+        return len(self.games)
+
+    def release_consumed_shards(self):
+        """Drop older mappings after the previous update has been acknowledged."""
+        publisher = self.shard_publisher
+        if publisher is None:
+            return 0
+        # A disk fallback has no current mapping. Otherwise the most recent
+        # mapping must remain readable for prefetch after the pacing wait.
+        return publisher.begin(keep_latest=self.shard_info["shared"] is not None)
+
     def recycle(self):
         state = self.snapshot()
         for j in range(len(self.games)):
@@ -293,8 +314,13 @@ class TimedActor(Actor):
 
 
 def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool,
-           save_replay_host=None, act1_elite_bonus=0.0, half_speed=False, feedback_path=None):
+           save_replay_host=None, act1_elite_bonus=0.0, half_speed=False, feedback_path=None, rollout_slots=None):
     try:
+        trim_hosts = half_speed and SCHEMA == 13 and save_replay_host is not None
+        if trim_hosts:
+            # Only the spawned actor and its training clones inherit these.
+            os.environ["STS2_TRAINING_TRIM"] = "1"
+            os.environ["DOTNET_GCConserveMemory"] = "9"
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool,
                                seed_replay=seed_replay, seed_pool=seed_pool, save_replay_host=save_replay_host,
@@ -326,17 +352,26 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                         else:
                             w = read_view(folder / f"v{rollout.behavior_version:03d}.npz", rollout.behavior_sha, view)
                         weights_seconds = time.perf_counter() - started
-                        if feedback_path is not None:
-                            from expert_stream import Offer
-                            offer = Offer(feedback_path, i, actor.lanes, HORIZON, rollout.rollout_id)
-                            episodes = actor.collect(rollout.rollout_id, w, rollout=rollout, offer=offer)
-                        else:
-                            episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
+                        queued = time.perf_counter()
+                        with rollout_slots if rollout_slots is not None else nullcontext():
+                            slot_wait = time.perf_counter() - queued
+                            if feedback_path is not None:
+                                from expert_stream import Offer
+                                offer = Offer(feedback_path, i, actor.lanes, HORIZON, rollout.rollout_id)
+                                episodes = actor.collect(rollout.rollout_id, w, rollout=rollout, offer=offer)
+                            else:
+                                episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
+                            if trim_hosts:
+                                trim_start = time.perf_counter()
+                                trimmed = actor.trim_idle_hosts()
                         result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter(),
                                       shard=actor.shard_info, timing=actor.timing,
                                       inference_batches=actor.inference_batches,
                                       replay_restore_seconds=sum(actor.replay_restore_seconds),
                                       recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
+                        if trim_hosts:
+                            result.update(idle_trim_hosts=trimmed, idle_trim_seconds=result["completed"] - trim_start,
+                                          slot_wait=slot_wait)
                         if feedback_path is not None:
                             result["expert_offer"] = offer.status
                         if save_replay_host is not None:
@@ -347,6 +382,8 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                         recovery_seconds = 0.0
                     elif mode == "snapshot":
                         result = actor.snapshot()
+                    elif mode == "release_consumed":
+                        result = actor.release_consumed_shards()
                     elif mode == "recycle":
                         result = actor.recycle()
                     else:
@@ -858,13 +895,17 @@ def run(
         pipes = []
         # A runtime migration requires saved fresh runs to pass the digest check.
         restore_budget = mp.BoundedSemaphore(MAX_SEGMENT_RESTORE_FAILURES) if saved and not migrate else None
+        # Keep every lane and the original policy lag. During paced training
+        # only half the actor groups need to grow their heaps at the same time.
+        limit = (actor_count + 1) // 2 if half_speed and SCHEMA == 13 and save_replay_host else actor_count
+        slots = mp.BoundedSemaphore(limit) if limit < actor_count else None
         for i in range(actor_count):
             parent, child = mp.Pipe()
             w = mp.Process(
                 target=worker,
                 args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
                       restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host, act1_elite_bonus,
-                      half_speed, feedback.path if feedback else None),
+                      half_speed, feedback.path if feedback else None, slots),
             )
             w.start()
             child.close()
@@ -945,8 +986,10 @@ def run(
                 barrier = max(receipt["completed"] for receipt in receipts)
                 write_episode_receipts(episodes, v, receipts)
                 defer = False
-                if half_speed:
+                if paced_shards:
                     # The prior GPU update has returned and all actor lanes are idle.
+                    released = sum(request("release_consumed"))
+                if half_speed:
                     # Gate the next rollout AND learner update. A slow cycle earns no credit.
                     anchor = dispatch if learner_start is None else learner_start
                     wait_start = time.perf_counter()
@@ -955,11 +998,15 @@ def run(
                         time.sleep(delay)
                     pacing_wait = time.perf_counter() - wait_start
                 if paced_shards:
-                    import psutil
-
                     # Preserve the conservative pre-compression headroom threshold.
                     size = sum(receipt["shard"]["raw_size"] for receipt in receipts)
-                    defer = rollout_mode == "overlap" and defer_rollout(psutil.virtual_memory().available, size)
+                    if os.name == "nt":
+                        from ppo_long import system_memory
+                        memory = system_memory()
+                    else:
+                        import psutil
+                        memory = dict(available=psutil.virtual_memory().available)
+                    defer = rollout_mode == "overlap" and defer_rollout(**memory, shard_bytes=size)
                     for actor, receipt in enumerate(receipts):
                         gpu("prefetch", compact=defer, shared=receipt["shard"]["shared"], **rollout.header(actor))
                 stopping = boundary_stop is not None and boundary_stop()
@@ -989,6 +1036,12 @@ def run(
                 if half_speed:
                     r["pacing_wait_seconds"] = pacing_wait
                     r["memory_deferred_rollout"] = defer
+                if paced_shards:
+                    r["idle_released_shard_bytes"] = released
+                    r["idle_trim_hosts"] = sum(receipt.get("idle_trim_hosts", 0) for receipt in receipts)
+                    r["idle_trim_seconds"] = [receipt.get("idle_trim_seconds", 0.) for receipt in receipts]
+                    r["actor_concurrency"] = limit
+                    r["actor_queue_seconds"] = [receipt.get("slot_wait", 0.) for receipt in receipts]
                 if save_replay_host is not None:
                     for phase in ("capture", "restore"):
                         field = f"replay_save_{phase}_failures"
