@@ -59,6 +59,7 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 - [critic_refresh.py](critic_refresh.py) compares a local correction with a fit from a separate lane on the same archived decisions.
 - [critic_step.py](critic_step.py) holds PPO inputs fixed while changing critic labels for one CPU optimizer step. It only writes measurements.
 - [critic_update.py](critic_update.py) replays two epochs on private fresh batches with verified training permutations. Its optional mask report records actor counts independently.
+- [credit_trial.py](credit_trial.py) separates critic refresh, macro trace length and observed returns with frozen PPO inputs. [credit_trial_compare.py](credit_trial_compare.py) runs the [REG-03 offline comparison](../../../docs/credit_trial.md) on synthetic lanes or a verified capture.
 - [policy_lag.py](policy_lag.py) checks sampling error in the first minibatch and counts how often PPO clips the selected action's gradient during private updates.
 - [policy_retrace.py](policy_retrace.py) measures shared changes in action probabilities and the clipped objective along a mixture of two frozen policies.
 - [critic_reference.py](critic_reference.py) checks a separate clipping reference against the complete private two-epoch control. Neither file runs in production.

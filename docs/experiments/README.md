@@ -60,16 +60,6 @@ Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
 
 Reviewed 2026-12-12 · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
 
-### REG-03 · Separate critic refresh from strategic credit assignment
-
-Value targets oscillate and strategic actions can precede their outcomes by many decisions.
-
-**Expected** — Independent controls could distinguish target age from macro trace length.
-
-**Next** — Reproduce the existing calculation offline and verify terminal, bootstrap and missing-label behavior before proposing a training branch.
-
-Reviewed 2026-12-12 · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -163,6 +153,18 @@ Full wins can hide lost skills in one act.
 Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
 
 ## Pilots awaiting a decision
+
+### REG-03 · Separate critic refresh from strategic credit assignment
+
+Value targets oscillate and strategic actions can precede their outcomes by many decisions.
+
+**Observed** — The 16-row fixture matched REG-02 exactly and preserved PPO inputs in all four arms. Four of nine macro rows had direct outcomes, three had delayed outcomes and two stayed unknown. All 24 CPU tests passed.
+
+**Expected** — Longer macro traces may improve agreement with completed returns at the cost of higher variance. Private panels and strength remain untested.
+
+**Next** — In a separate CPU window, compare the frozen trace on the reserved panels. Keep control unless both meet the return error, variance and Act 1 criteria. Assess blending on independent outcomes after a separate fit.
+
+Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
 
 ### PERF-02 · PIMC search throughput
 

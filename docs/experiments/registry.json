@@ -166,13 +166,20 @@
     {
       "id": "REG-03",
       "title": "Separate critic refresh from strategic credit assignment",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "Value targets oscillate and strategic actions can precede their outcomes by many decisions.",
-      "result": null,
-      "expectation": "Independent controls could distinguish target age from macro trace length.",
-      "next": "Reproduce the existing calculation offline and verify terminal, bootstrap and missing-label behavior before proposing a training branch.",
-      "evidence": ["docs/schema13-critic-update.md", "docs/schema13-aux-coverage.md"]
+      "result": "The 16-row fixture matched REG-02 exactly and preserved PPO inputs in all four arms. Four of nine macro rows had direct outcomes, three had delayed outcomes and two stayed unknown. All 24 CPU tests passed.",
+      "expectation": "Longer macro traces may improve agreement with completed returns at the cost of higher variance. Private panels and strength remain untested.",
+      "next": "In a separate CPU window, compare the frozen trace on the reserved panels. Keep control unless both meet the return error, variance and Act 1 criteria. Assess blending on independent outcomes after a separate fit.",
+      "evidence": [
+        "docs/credit_trial.md",
+        "experiments/silent_online/public_ppo/credit_trial.py",
+        "experiments/silent_online/public_ppo/credit_trial_compare.py",
+        "experiments/silent_online/public_ppo/test_credit_trial.py",
+        "docs/schema13-critic-update.md",
+        "docs/schema13-aux-coverage.md"
+      ]
     },
     {
       "id": "PERF-02",
