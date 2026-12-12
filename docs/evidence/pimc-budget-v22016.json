@@ -1,0 +1,2210 @@
+{
+  "experiment": "PIMC-01",
+  "model": "38c07fbb42a5370f9a366d4aa0b5dade0edeeb67add93a61864db53047955a16",
+  "runtime": {
+    "actor": "06b314401af83af6737caa53da5657147b90505791711079dcbdc7f7901c51d6",
+    "host": "044508ce0bf2eaab03cd479ec066c2342bda4804c9db9329e85d85655d1f131b",
+    "manifest": "2c71f079c2475c677fcb83cf8368a9007f4e35074127be9be84dccfbb3623377"
+  },
+  "workers": 8,
+  "design": [
+    {
+      "first": 6710000,
+      "protocol_sha": "b6440b75cf0502ce508e62d755d61983437d35f720793e91295b13a839a95bd1",
+      "ordered_rows_sha": "ebf1609f65988738133ba6ada22a2485d755af1c355659a6b3963c6f8b7ff487"
+    },
+    {
+      "first": 6720000,
+      "protocol_sha": "5ae869ebe3c327272b0cf97e068d383959c6d789ea8c5e68f902c1fe9e013c98",
+      "ordered_rows_sha": "c74ca7bd90d0f04446db22df21774765037db2673400a7a39290100e3ec91ca9"
+    }
+  ],
+  "panels": {
+    "6710000": {
+      "complete": true,
+      "seeds": 1536,
+      "draws": 8192,
+      "policy_options": {
+        "commit_smith": true
+      },
+      "slot_counts": {
+        "default": [
+          512,
+          512,
+          512
+        ],
+        "early": [
+          512,
+          512,
+          512
+        ],
+        "act2": [
+          512,
+          512,
+          512
+        ]
+      },
+      "retries": 0,
+      "method": "Paired games. Triples are estimate and 95% bootstrap limits. Positive savings lower cost. Search costs use actual search counts. Episode costs include prefix reuse. Positive episode or CPU change means higher cost. The conservative win bounds are a separate check. Passing a screen does not authorize adoption.",
+      "arms": {
+        "policy": {
+          "wins": 173,
+          "caps": 0,
+          "skipped": {},
+          "seconds_per_seed": 1.4372593617767961,
+          "cpu_seconds_per_seed": 1.352142333984375,
+          "searches": 0,
+          "switches": 0,
+          "stops": 0,
+          "trees": 0,
+          "steps": 0,
+          "steps_per_search": null,
+          "search_ms": 0,
+          "ms_per_search": null,
+          "search_cpu_seconds": 0,
+          "cpu_ms_per_search": null,
+          "act2": {
+            "searches": 0,
+            "switches": 0,
+            "stops": 0,
+            "trees": 0,
+            "steps": 0,
+            "steps_per_search": null,
+            "search_ms": 0,
+            "ms_per_search": null,
+            "search_cpu_seconds": 0,
+            "cpu_ms_per_search": null
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act2_boss": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss1": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss2": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            }
+          }
+        },
+        "default": {
+          "wins": 172,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 843
+          },
+          "seconds_per_seed": 1.4564382436208991,
+          "cpu_seconds_per_seed": 1.3717549641927083,
+          "searches": 2192,
+          "switches": 805,
+          "stops": 0,
+          "trees": 53404,
+          "steps": 579832,
+          "steps_per_search": 264.521897810219,
+          "search_ms": 1033817.1794053633,
+          "ms_per_search": 471.6319249112059,
+          "search_cpu_seconds": 1039.0625,
+          "cpu_ms_per_search": 474.02486313868616,
+          "act2": {
+            "searches": 1099,
+            "switches": 391,
+            "stops": 0,
+            "trees": 27156,
+            "steps": 254652,
+            "steps_per_search": 231.712465878071,
+            "search_ms": 446362.86330455914,
+            "ms_per_search": 406.1536517784888,
+            "search_cpu_seconds": 454.296875,
+            "cpu_ms_per_search": 413.3729526842584
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 949,
+              "switches": 342,
+              "stops": 0,
+              "trees": 23406,
+              "steps": 216453,
+              "steps_per_search": 228.08535300316123,
+              "search_ms": 383581.9799033925,
+              "ms_per_search": 404.19597460842203,
+              "search_cpu_seconds": 390.046875,
+              "cpu_ms_per_search": 411.00829820864067
+            },
+            "act2_boss": {
+              "searches": 150,
+              "switches": 49,
+              "stops": 0,
+              "trees": 3750,
+              "steps": 38199,
+              "steps_per_search": 254.66,
+              "search_ms": 62780.88340116665,
+              "ms_per_search": 418.5392226744443,
+              "search_cpu_seconds": 64.25,
+              "cpu_ms_per_search": 428.3333333333333
+            },
+            "act3_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss1": {
+              "searches": 666,
+              "switches": 265,
+              "stops": 0,
+              "trees": 15838,
+              "steps": 201272,
+              "steps_per_search": 302.2102102102102,
+              "search_ms": 365494.04899962246,
+              "ms_per_search": 548.7898633627965,
+              "search_cpu_seconds": 369.28125,
+              "cpu_ms_per_search": 554.4763513513514
+            },
+            "act3_boss2": {
+              "searches": 427,
+              "switches": 149,
+              "stops": 0,
+              "trees": 10410,
+              "steps": 123908,
+              "steps_per_search": 290.1826697892272,
+              "search_ms": 221960.26710118167,
+              "ms_per_search": 519.8132718997228,
+              "search_cpu_seconds": 215.484375,
+              "cpu_ms_per_search": 504.6472482435597
+            }
+          },
+          "steps_per_cpu_second": 558.0338045112782,
+          "steps_per_second": 560.8651234965074,
+          "searches_per_second": 2.1202975184266206,
+          "median_p95_ms": [
+            437.8203999949619,
+            816.4723900379608
+          ]
+        },
+        "early": {
+          "wins": 170,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 843
+          },
+          "seconds_per_seed": 1.2690064497364801,
+          "cpu_seconds_per_seed": 1.183135986328125,
+          "searches": 2188,
+          "switches": 762,
+          "stops": 788,
+          "trees": 40982,
+          "steps": 445714,
+          "steps_per_search": 203.70840950639854,
+          "search_ms": 791688.8597048819,
+          "ms_per_search": 361.8322027901654,
+          "search_cpu_seconds": 796.1875,
+          "cpu_ms_per_search": 363.8882541133455,
+          "act2": {
+            "searches": 1099,
+            "switches": 378,
+            "stops": 522,
+            "trees": 18896,
+            "steps": 178445,
+            "steps_per_search": 162.37033666969973,
+            "search_ms": 309198.2944018673,
+            "ms_per_search": 281.34512684428324,
+            "search_cpu_seconds": 316.53125,
+            "cpu_ms_per_search": 288.01751592356686
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 949,
+              "switches": 330,
+              "stops": 455,
+              "trees": 16230,
+              "steps": 151471,
+              "steps_per_search": 159.61116965226554,
+              "search_ms": 265230.2642031573,
+              "ms_per_search": 279.4839454195546,
+              "search_cpu_seconds": 271.3125,
+              "cpu_ms_per_search": 285.89304531085355
+            },
+            "act2_boss": {
+              "searches": 150,
+              "switches": 48,
+              "stops": 67,
+              "trees": 2666,
+              "steps": 26974,
+              "steps_per_search": 179.82666666666665,
+              "search_ms": 43968.03019871004,
+              "ms_per_search": 293.1202013247336,
+              "search_cpu_seconds": 45.21875,
+              "cpu_ms_per_search": 301.4583333333333
+            },
+            "act3_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss1": {
+              "searches": 666,
+              "switches": 237,
+              "stops": 266,
+              "trees": 11770,
+              "steps": 144604,
+              "steps_per_search": 217.12312312312312,
+              "search_ms": 266173.82840183564,
+              "ms_per_search": 399.66040300575924,
+              "search_cpu_seconds": 269.984375,
+              "cpu_ms_per_search": 405.38194444444446
+            },
+            "act3_boss2": {
+              "searches": 423,
+              "switches": 147,
+              "stops": 0,
+              "trees": 10316,
+              "steps": 122665,
+              "steps_per_search": 289.9881796690307,
+              "search_ms": 216316.73690117896,
+              "ms_per_search": 511.38708487276347,
+              "search_cpu_seconds": 209.671875,
+              "cpu_ms_per_search": 495.6781914893617
+            }
+          },
+          "steps_per_cpu_second": 559.8103461810189,
+          "steps_per_second": 562.9913753821785,
+          "searches_per_second": 2.763711997685077,
+          "median_p95_ms": [
+            332.78199995402247,
+            776.0332350386307
+          ]
+        },
+        "act2": {
+          "wins": 170,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 766
+          },
+          "seconds_per_seed": 1.3485683824868222,
+          "cpu_seconds_per_seed": 1.2649434407552083,
+          "searches": 2197,
+          "switches": 976,
+          "stops": 0,
+          "trees": 44178,
+          "steps": 495594,
+          "steps_per_search": 225.57760582612653,
+          "search_ms": 880402.4971975014,
+          "ms_per_search": 400.72940245675983,
+          "search_cpu_seconds": 885.640625,
+          "cpu_ms_per_search": 403.113620846609,
+          "act2": {
+            "searches": 1099,
+            "switches": 536,
+            "stops": 0,
+            "trees": 17808,
+            "steps": 170513,
+            "steps_per_search": 155.15286624203821,
+            "search_ms": 299743.3402999304,
+            "ms_per_search": 272.74189290257544,
+            "search_cpu_seconds": 305.5,
+            "cpu_ms_per_search": 277.97998180163785
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 949,
+              "switches": 466,
+              "stops": 0,
+              "trees": 15315,
+              "steps": 144511,
+              "steps_per_search": 152.27713382507903,
+              "search_ms": 256257.6026006136,
+              "ms_per_search": 270.0290859858942,
+              "search_cpu_seconds": 260.84375,
+              "cpu_ms_per_search": 274.86169652265545
+            },
+            "act2_boss": {
+              "searches": 150,
+              "switches": 70,
+              "stops": 0,
+              "trees": 2493,
+              "steps": 26002,
+              "steps_per_search": 173.34666666666666,
+              "search_ms": 43485.737699316815,
+              "ms_per_search": 289.90491799544543,
+              "search_cpu_seconds": 44.65625,
+              "cpu_ms_per_search": 297.7083333333333
+            },
+            "act3_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss1": {
+              "searches": 674,
+              "switches": 280,
+              "stops": 0,
+              "trees": 16026,
+              "steps": 202546,
+              "steps_per_search": 300.513353115727,
+              "search_ms": 363374.13689726964,
+              "ms_per_search": 539.1307669098956,
+              "search_cpu_seconds": 368.359375,
+              "cpu_ms_per_search": 546.527262611276
+            },
+            "act3_boss2": {
+              "searches": 424,
+              "switches": 160,
+              "stops": 0,
+              "trees": 10344,
+              "steps": 122535,
+              "steps_per_search": 288.99764150943395,
+              "search_ms": 217285.0200003013,
+              "ms_per_search": 512.4646698120314,
+              "search_cpu_seconds": 211.78125,
+              "cpu_ms_per_search": 499.48408018867923
+            }
+          },
+          "steps_per_cpu_second": 559.5881512323353,
+          "steps_per_second": 562.9175309901728,
+          "searches_per_second": 2.4954495324507757,
+          "median_p95_ms": [
+            351.45249986089766,
+            789.8865400813519
+          ]
+        }
+      },
+      "vs_default": {
+        "early": {
+          "won_instead": 1,
+          "lost_instead": 3,
+          "win_pp": [
+            -0.13020833333333331,
+            -0.390625,
+            0.13020833333333331
+          ],
+          "conservative_win_pp": [
+            -0.6318559122761691,
+            0.38381678527334984
+          ],
+          "conservative_support": false,
+          "clear_act2_pp": [
+            0.06510416666666666,
+            0.0,
+            0.1953125
+          ],
+          "act3_boss_pp": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clear_first_pp": [
+            -0.26041666666666663,
+            -0.5208333333333333,
+            -0.06510416666666666
+          ],
+          "episode_change_pct": [
+            -12.869189250238222,
+            -13.770489242063713,
+            -11.958070155935594
+          ],
+          "cpu_change_pct": [
+            -13.750194662177694,
+            -14.733869792767722,
+            -12.758454370291899
+          ],
+          "search_saving_pct": [
+            23.280807833717454,
+            21.73067416570003,
+            24.783246482818
+          ],
+          "search_cpu_saving_pct": [
+            23.23435279240148,
+            21.678168516062616,
+            24.76748681178465
+          ],
+          "paired_first_roots": 1099,
+          "first_choice_changes": 13,
+          "act2_first_changes": 13,
+          "review": [
+            "clear_first_pp"
+          ],
+          "screen": {
+            "min_saving_pct": 15,
+            "checks": {
+              "cost": true,
+              "win": true,
+              "episode": true,
+              "safety": false
+            },
+            "verdict": "inconclusive"
+          },
+          "first_different_action": {
+            "same": {
+              "games": 1493,
+              "gained": 0,
+              "lost": 0
+            },
+            "act3_boss1": {
+              "games": 30,
+              "gained": 1,
+              "lost": 2
+            },
+            "act2_elite": {
+              "games": 12,
+              "gained": 0,
+              "lost": 1
+            },
+            "act2_boss": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0
+            }
+          }
+        },
+        "act2": {
+          "won_instead": 16,
+          "lost_instead": 18,
+          "win_pp": [
+            -0.13020833333333331,
+            -0.9114583333333334,
+            0.6005859374999645
+          ],
+          "conservative_win_pp": [
+            -1.4025543108592053,
+            1.1436806818422518
+          ],
+          "conservative_support": false,
+          "clear_act2_pp": [
+            -0.390625,
+            -1.171875,
+            0.390625
+          ],
+          "act3_boss_pp": [
+            0.32552083333333337,
+            -0.5208333333333333,
+            1.171875
+          ],
+          "clear_first_pp": [
+            -0.32552083333333337,
+            -1.3020833333333335,
+            0.5859375
+          ],
+          "episode_change_pct": [
+            -7.406415040702175,
+            -8.614600325939476,
+            -6.185491096910817
+          ],
+          "cpu_change_pct": [
+            -7.786487107802065,
+            -9.056366950155889,
+            -6.492639226979347
+          ],
+          "search_saving_pct": [
+            15.033444241034955,
+            13.817366796636534,
+            16.20575965844389
+          ],
+          "search_cpu_saving_pct": [
+            14.959393020557766,
+            13.741896550201467,
+            16.15046840668926
+          ],
+          "paired_first_roots": 1099,
+          "first_choice_changes": 320,
+          "act2_first_changes": 320,
+          "review": [],
+          "screen": {
+            "min_saving_pct": 8,
+            "checks": {
+              "cost": true,
+              "win": false,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "inconclusive"
+          },
+          "screen_15": {
+            "min_saving_pct": 15,
+            "checks": {
+              "cost": true,
+              "win": false,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "inconclusive"
+          },
+          "first_different_action": {
+            "same": {
+              "games": 1216,
+              "gained": 0,
+              "lost": 0
+            },
+            "act2_elite": {
+              "games": 278,
+              "gained": 16,
+              "lost": 15
+            },
+            "act2_boss": {
+              "games": 42,
+              "gained": 0,
+              "lost": 3
+            }
+          }
+        }
+      },
+      "vs_policy": {
+        "default": {
+          "gained": 30,
+          "lost": 31,
+          "first_switch": {
+            "act2_boss": {
+              "games": 49,
+              "gained": 2,
+              "lost": 0,
+              "later_switches": 13
+            },
+            "act2_elite": {
+              "games": 342,
+              "gained": 19,
+              "lost": 19,
+              "later_switches": 140
+            },
+            "act3_boss1": {
+              "games": 163,
+              "gained": 7,
+              "lost": 10,
+              "later_switches": 38
+            },
+            "act3_boss2": {
+              "games": 60,
+              "gained": 2,
+              "lost": 2,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.06510416666666666,
+            -1.0416666666666665,
+            0.9765625
+          ],
+          "conservative_win_pp": [
+            -1.7334501078638986,
+            1.6037561394186106
+          ]
+        },
+        "early": {
+          "gained": 27,
+          "lost": 30,
+          "first_switch": {
+            "act2_boss": {
+              "games": 48,
+              "gained": 2,
+              "lost": 0,
+              "later_switches": 10
+            },
+            "act2_elite": {
+              "games": 330,
+              "gained": 17,
+              "lost": 19,
+              "later_switches": 126
+            },
+            "act3_boss1": {
+              "games": 150,
+              "gained": 6,
+              "lost": 9,
+              "later_switches": 35
+            },
+            "act3_boss2": {
+              "games": 63,
+              "gained": 2,
+              "lost": 2,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.1953125,
+            -1.171875,
+            0.78125
+          ],
+          "conservative_win_pp": [
+            -1.8108699061055944,
+            1.4218497561932608
+          ]
+        },
+        "act2": {
+          "gained": 34,
+          "lost": 37,
+          "first_switch": {
+            "act2_boss": {
+              "games": 70,
+              "gained": 1,
+              "lost": 2,
+              "later_switches": 21
+            },
+            "act2_elite": {
+              "games": 466,
+              "gained": 26,
+              "lost": 27,
+              "later_switches": 213
+            },
+            "act3_boss1": {
+              "games": 130,
+              "gained": 5,
+              "lost": 6,
+              "later_switches": 30
+            },
+            "act3_boss2": {
+              "games": 46,
+              "gained": 2,
+              "lost": 2,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.1953125,
+            -1.2516276041666663,
+            0.9114583333333334
+          ],
+          "conservative_win_pp": [
+            -1.984912804438732,
+            1.5957144149849611
+          ]
+        }
+      }
+    },
+    "6720000": {
+      "complete": true,
+      "seeds": 1536,
+      "draws": 8192,
+      "policy_options": {
+        "commit_smith": true
+      },
+      "slot_counts": {
+        "default": [
+          512,
+          512,
+          512
+        ],
+        "early": [
+          512,
+          512,
+          512
+        ],
+        "act2": [
+          512,
+          512,
+          512
+        ]
+      },
+      "retries": 0,
+      "method": "Paired games. Triples are estimate and 95% bootstrap limits. Positive savings lower cost. Search costs use actual search counts. Episode costs include prefix reuse. Positive episode or CPU change means higher cost. The conservative win bounds are a separate check. Passing a screen does not authorize adoption.",
+      "arms": {
+        "policy": {
+          "wins": 175,
+          "caps": 0,
+          "skipped": {},
+          "seconds_per_seed": 1.432257737956661,
+          "cpu_seconds_per_seed": 1.3441975911458333,
+          "searches": 0,
+          "switches": 0,
+          "stops": 0,
+          "trees": 0,
+          "steps": 0,
+          "steps_per_search": null,
+          "search_ms": 0,
+          "ms_per_search": null,
+          "search_cpu_seconds": 0,
+          "cpu_ms_per_search": null,
+          "act2": {
+            "searches": 0,
+            "switches": 0,
+            "stops": 0,
+            "trees": 0,
+            "steps": 0,
+            "steps_per_search": null,
+            "search_ms": 0,
+            "ms_per_search": null,
+            "search_cpu_seconds": 0,
+            "cpu_ms_per_search": null
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act2_boss": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss1": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss2": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            }
+          }
+        },
+        "default": {
+          "wins": 170,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 1337
+          },
+          "seconds_per_seed": 1.4511390285832324,
+          "cpu_seconds_per_seed": 1.364013671875,
+          "searches": 2162,
+          "switches": 828,
+          "stops": 0,
+          "trees": 52666,
+          "steps": 571058,
+          "steps_per_search": 264.1341350601295,
+          "search_ms": 1023463.3080954663,
+          "ms_per_search": 473.3872840404562,
+          "search_cpu_seconds": 1027.3125,
+          "cpu_ms_per_search": 475.1676688251619,
+          "act2": {
+            "searches": 1096,
+            "switches": 410,
+            "stops": 0,
+            "trees": 26954,
+            "steps": 253965,
+            "steps_per_search": 231.71989051094891,
+            "search_ms": 449724.7171010822,
+            "ms_per_search": 410.33277107762973,
+            "search_cpu_seconds": 458.015625,
+            "cpu_ms_per_search": 417.89746806569343
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 932,
+              "switches": 349,
+              "stops": 0,
+              "trees": 22964,
+              "steps": 212403,
+              "steps_per_search": 227.90021459227466,
+              "search_ms": 379259.457499953,
+              "ms_per_search": 406.9307483905075,
+              "search_cpu_seconds": 385.640625,
+              "cpu_ms_per_search": 413.77749463519314
+            },
+            "act2_boss": {
+              "searches": 164,
+              "switches": 61,
+              "stops": 0,
+              "trees": 3990,
+              "steps": 41562,
+              "steps_per_search": 253.4268292682927,
+              "search_ms": 70465.25960112922,
+              "ms_per_search": 429.6662170800562,
+              "search_cpu_seconds": 72.375,
+              "cpu_ms_per_search": 441.3109756097561
+            },
+            "act3_elite": {
+              "searches": 2,
+              "switches": 1,
+              "stops": 0,
+              "trees": 44,
+              "steps": 536,
+              "steps_per_search": 268.0,
+              "search_ms": 997.2284999676049,
+              "ms_per_search": 498.61424998380244,
+              "search_cpu_seconds": 1.03125,
+              "cpu_ms_per_search": 515.625
+            },
+            "act3_boss1": {
+              "searches": 650,
+              "switches": 275,
+              "stops": 0,
+              "trees": 15578,
+              "steps": 199069,
+              "steps_per_search": 306.26,
+              "search_ms": 360298.2055970933,
+              "ms_per_search": 554.3049316878358,
+              "search_cpu_seconds": 364.109375,
+              "cpu_ms_per_search": 560.1682692307693
+            },
+            "act3_boss2": {
+              "searches": 414,
+              "switches": 142,
+              "stops": 0,
+              "trees": 10090,
+              "steps": 117488,
+              "steps_per_search": 283.78743961352654,
+              "search_ms": 212443.1568973232,
+              "ms_per_search": 513.1477219742106,
+              "search_cpu_seconds": 204.15625,
+              "cpu_ms_per_search": 493.131038647343
+            }
+          },
+          "steps_per_cpu_second": 555.8756464074953,
+          "steps_per_second": 557.9662656032735,
+          "searches_per_second": 2.1124352801891884,
+          "median_p95_ms": [
+            442.44159990921617,
+            819.5608150679618
+          ]
+        },
+        "early": {
+          "wins": 169,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 1337
+          },
+          "seconds_per_seed": 1.2721620801406364,
+          "cpu_seconds_per_seed": 1.1863199869791667,
+          "searches": 2159,
+          "switches": 786,
+          "stops": 743,
+          "trees": 41154,
+          "steps": 446063,
+          "steps_per_search": 206.60629921259843,
+          "search_ms": 797000.2160042059,
+          "ms_per_search": 369.1524854118601,
+          "search_cpu_seconds": 799.484375,
+          "cpu_ms_per_search": 370.3030917091246,
+          "act2": {
+            "searches": 1096,
+            "switches": 394,
+            "stops": 499,
+            "trees": 19122,
+            "steps": 180433,
+            "steps_per_search": 164.6286496350365,
+            "search_ms": 314434.5153016038,
+            "ms_per_search": 286.89280593212027,
+            "search_cpu_seconds": 320.484375,
+            "cpu_ms_per_search": 292.41275091240874
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 932,
+              "switches": 335,
+              "stops": 424,
+              "trees": 16284,
+              "steps": 150975,
+              "steps_per_search": 161.99034334763948,
+              "search_ms": 266883.1044032704,
+              "ms_per_search": 286.3552622352687,
+              "search_cpu_seconds": 271.921875,
+              "cpu_ms_per_search": 291.7616684549356
+            },
+            "act2_boss": {
+              "searches": 164,
+              "switches": 59,
+              "stops": 75,
+              "trees": 2838,
+              "steps": 29458,
+              "steps_per_search": 179.6219512195122,
+              "search_ms": 47551.410898333415,
+              "ms_per_search": 289.9476274288623,
+              "search_cpu_seconds": 48.5625,
+              "cpu_ms_per_search": 296.1128048780488
+            },
+            "act3_elite": {
+              "searches": 2,
+              "switches": 1,
+              "stops": 0,
+              "trees": 44,
+              "steps": 536,
+              "steps_per_search": 268.0,
+              "search_ms": 1130.9143002144992,
+              "ms_per_search": 565.4571501072496,
+              "search_cpu_seconds": 1.140625,
+              "cpu_ms_per_search": 570.3125
+            },
+            "act3_boss1": {
+              "searches": 648,
+              "switches": 248,
+              "stops": 244,
+              "trees": 11938,
+              "steps": 147944,
+              "steps_per_search": 228.30864197530863,
+              "search_ms": 272299.79100171477,
+              "ms_per_search": 420.2157268544981,
+              "search_cpu_seconds": 276.375,
+              "cpu_ms_per_search": 426.5046296296296
+            },
+            "act3_boss2": {
+              "searches": 413,
+              "switches": 143,
+              "stops": 0,
+              "trees": 10050,
+              "steps": 117150,
+              "steps_per_search": 283.6561743341404,
+              "search_ms": 209134.99540067278,
+              "ms_per_search": 506.38013414206483,
+              "search_cpu_seconds": 201.484375,
+              "cpu_ms_per_search": 487.85562953995156
+            }
+          },
+          "steps_per_cpu_second": 557.9383587077608,
+          "steps_per_second": 559.6773890932623,
+          "searches_per_second": 2.708907672352007,
+          "median_p95_ms": [
+            337.25709980353713,
+            775.2314001787453
+          ]
+        },
+        "act2": {
+          "wins": 174,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 1357
+          },
+          "seconds_per_seed": 1.3457133591782622,
+          "cpu_seconds_per_seed": 1.2576700846354167,
+          "searches": 2169,
+          "switches": 978,
+          "stops": 0,
+          "trees": 43728,
+          "steps": 490076,
+          "steps_per_search": 225.9455970493315,
+          "search_ms": 872846.4832988102,
+          "ms_per_search": 402.41884891600284,
+          "search_cpu_seconds": 874.796875,
+          "cpu_ms_per_search": 403.31806131857996,
+          "act2": {
+            "searches": 1096,
+            "switches": 557,
+            "stops": 0,
+            "trees": 17892,
+            "steps": 171984,
+            "steps_per_search": 156.91970802919707,
+            "search_ms": 305528.95179763436,
+            "ms_per_search": 278.76729178616273,
+            "search_cpu_seconds": 310.75,
+            "cpu_ms_per_search": 283.5310218978102
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 932,
+              "switches": 473,
+              "stops": 0,
+              "trees": 15125,
+              "steps": 142816,
+              "steps_per_search": 153.23605150214593,
+              "search_ms": 256321.58689759672,
+              "ms_per_search": 275.0231619072926,
+              "search_cpu_seconds": 260.3125,
+              "cpu_ms_per_search": 279.30525751072963
+            },
+            "act2_boss": {
+              "searches": 164,
+              "switches": 84,
+              "stops": 0,
+              "trees": 2767,
+              "steps": 29168,
+              "steps_per_search": 177.85365853658536,
+              "search_ms": 49207.364900037646,
+              "ms_per_search": 300.04490792705883,
+              "search_cpu_seconds": 50.4375,
+              "cpu_ms_per_search": 307.5457317073171
+            },
+            "act3_elite": {
+              "searches": 2,
+              "switches": 1,
+              "stops": 0,
+              "trees": 44,
+              "steps": 536,
+              "steps_per_search": 268.0,
+              "search_ms": 1013.3212001528591,
+              "ms_per_search": 506.66060007642955,
+              "search_cpu_seconds": 1.046875,
+              "cpu_ms_per_search": 523.4375
+            },
+            "act3_boss1": {
+              "searches": 662,
+              "switches": 276,
+              "stops": 0,
+              "trees": 15918,
+              "steps": 202703,
+              "steps_per_search": 306.1978851963746,
+              "search_ms": 361942.40540103056,
+              "ms_per_search": 546.7407936571459,
+              "search_cpu_seconds": 365.4375,
+              "cpu_ms_per_search": 552.0203927492447
+            },
+            "act3_boss2": {
+              "searches": 409,
+              "switches": 144,
+              "stops": 0,
+              "trees": 9874,
+              "steps": 114853,
+              "steps_per_search": 280.81418092909536,
+              "search_ms": 204361.80489999242,
+              "ms_per_search": 499.66211466990814,
+              "search_cpu_seconds": 197.5625,
+              "cpu_ms_per_search": 483.0378973105135
+            }
+          },
+          "steps_per_cpu_second": 560.2169074963831,
+          "steps_per_second": 561.468722595778,
+          "searches_per_second": 2.4849730639946506,
+          "median_p95_ms": [
+            354.9372998531908,
+            781.7208599764854
+          ]
+        }
+      },
+      "vs_default": {
+        "early": {
+          "won_instead": 1,
+          "lost_instead": 2,
+          "win_pp": [
+            -0.06510416666666666,
+            -0.32552083333333337,
+            0.13020833333333331
+          ],
+          "conservative_win_pp": [
+            -0.5269212873609597,
+            0.4038157051046376
+          ],
+          "conservative_support": false,
+          "clear_act2_pp": [
+            -0.13020833333333331,
+            -0.32552083333333337,
+            0.0
+          ],
+          "act3_boss_pp": [
+            -0.13020833333333331,
+            -0.32552083333333337,
+            0.0
+          ],
+          "clear_first_pp": [
+            -0.06510416666666666,
+            -0.32552083333333337,
+            0.13020833333333331
+          ],
+          "episode_change_pct": [
+            -12.333549364827833,
+            -13.245807259259976,
+            -11.423221222669978
+          ],
+          "cpu_change_pct": [
+            -13.027265676272304,
+            -14.025963311138192,
+            -12.038067615796376
+          ],
+          "search_saving_pct": [
+            22.018926604646218,
+            20.530943346003628,
+            23.53502127239414
+          ],
+          "search_cpu_saving_pct": [
+            22.06896302000342,
+            20.56208549680691,
+            23.577904069600237
+          ],
+          "paired_first_roots": 1098,
+          "first_choice_changes": 16,
+          "act2_first_changes": 16,
+          "review": [],
+          "screen": {
+            "min_saving_pct": 15,
+            "checks": {
+              "cost": true,
+              "win": true,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "passes_screen"
+          },
+          "first_different_action": {
+            "same": {
+              "games": 1493,
+              "gained": 0,
+              "lost": 0
+            },
+            "act2_elite": {
+              "games": 14,
+              "gained": 1,
+              "lost": 1
+            },
+            "act3_boss1": {
+              "games": 27,
+              "gained": 0,
+              "lost": 1
+            },
+            "act2_boss": {
+              "games": 2,
+              "gained": 0,
+              "lost": 0
+            }
+          }
+        },
+        "act2": {
+          "won_instead": 21,
+          "lost_instead": 17,
+          "win_pp": [
+            0.26041666666666663,
+            -0.5208333333333333,
+            1.0416666666666665
+          ],
+          "conservative_win_pp": [
+            -1.0796486178606735,
+            1.5976526682858427
+          ],
+          "conservative_support": false,
+          "clear_act2_pp": [
+            0.32552083333333337,
+            -0.4557291666666667,
+            1.0416666666666665
+          ],
+          "act3_boss_pp": [
+            0.9114583333333334,
+            0.0,
+            1.8229166666666667
+          ],
+          "clear_first_pp": [
+            -0.1953125,
+            -1.171875,
+            0.78125
+          ],
+          "episode_change_pct": [
+            -7.26502887238164,
+            -8.462932490203414,
+            -6.042583547334026
+          ],
+          "cpu_change_pct": [
+            -7.7963725314718735,
+            -9.051968586676487,
+            -6.477837446652747
+          ],
+          "search_saving_pct": [
+            14.991622613671296,
+            13.775993866097846,
+            16.175620336689818
+          ],
+          "search_cpu_saving_pct": [
+            15.120895679671964,
+            13.88378235127082,
+            16.308334214323803
+          ],
+          "paired_first_roots": 1098,
+          "first_choice_changes": 332,
+          "act2_first_changes": 332,
+          "review": [],
+          "screen": {
+            "min_saving_pct": 8,
+            "checks": {
+              "cost": true,
+              "win": false,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "inconclusive"
+          },
+          "screen_15": {
+            "min_saving_pct": 15,
+            "checks": {
+              "cost": false,
+              "win": false,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "inconclusive"
+          },
+          "first_different_action": {
+            "act2_elite": {
+              "games": 290,
+              "gained": 19,
+              "lost": 15
+            },
+            "same": {
+              "games": 1204,
+              "gained": 0,
+              "lost": 0
+            },
+            "act2_boss": {
+              "games": 42,
+              "gained": 2,
+              "lost": 2
+            }
+          }
+        }
+      },
+      "vs_policy": {
+        "default": {
+          "gained": 31,
+          "lost": 36,
+          "first_switch": {
+            "act2_elite": {
+              "games": 349,
+              "gained": 17,
+              "lost": 23,
+              "later_switches": 127
+            },
+            "act2_boss": {
+              "games": 61,
+              "gained": 3,
+              "lost": 3,
+              "later_switches": 14
+            },
+            "act3_boss1": {
+              "games": 181,
+              "gained": 10,
+              "lost": 8,
+              "later_switches": 44
+            },
+            "act3_boss2": {
+              "games": 51,
+              "gained": 1,
+              "lost": 2,
+              "later_switches": 0
+            },
+            "act3_elite": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.32552083333333337,
+            -1.4322916666666665,
+            0.7161458333333333
+          ],
+          "conservative_win_pp": [
+            -2.0661536688366233,
+            1.4175612225368006
+          ]
+        },
+        "early": {
+          "gained": 30,
+          "lost": 36,
+          "first_switch": {
+            "act2_elite": {
+              "games": 335,
+              "gained": 15,
+              "lost": 23,
+              "later_switches": 111
+            },
+            "act2_boss": {
+              "games": 59,
+              "gained": 3,
+              "lost": 3,
+              "later_switches": 10
+            },
+            "act3_boss1": {
+              "games": 172,
+              "gained": 10,
+              "lost": 8,
+              "later_switches": 41
+            },
+            "act3_boss2": {
+              "games": 57,
+              "gained": 2,
+              "lost": 2,
+              "later_switches": 0
+            },
+            "act3_elite": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.390625,
+            -1.4322916666666665,
+            0.6510416666666667
+          ],
+          "conservative_win_pp": [
+            -2.1182876144077767,
+            1.340001199662666
+          ]
+        },
+        "act2": {
+          "gained": 44,
+          "lost": 45,
+          "first_switch": {
+            "act2_elite": {
+              "games": 473,
+              "gained": 27,
+              "lost": 30,
+              "later_switches": 187
+            },
+            "act2_boss": {
+              "games": 84,
+              "gained": 5,
+              "lost": 5,
+              "later_switches": 21
+            },
+            "act3_boss1": {
+              "games": 137,
+              "gained": 10,
+              "lost": 7,
+              "later_switches": 35
+            },
+            "act3_boss2": {
+              "games": 40,
+              "gained": 2,
+              "lost": 3,
+              "later_switches": 0
+            },
+            "act3_elite": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.06510416666666666,
+            -1.3020833333333335,
+            1.1067708333333335
+          ],
+          "conservative_win_pp": [
+            -2.0540567675390697,
+            1.924279256355188
+          ]
+        }
+      }
+    },
+    "pooled": {
+      "complete": true,
+      "seeds": 3072,
+      "draws": 8192,
+      "policy_options": {
+        "commit_smith": true
+      },
+      "slot_counts": {
+        "default": [
+          1024,
+          1024,
+          1024
+        ],
+        "early": [
+          1024,
+          1024,
+          1024
+        ],
+        "act2": [
+          1024,
+          1024,
+          1024
+        ]
+      },
+      "retries": 0,
+      "method": "Paired games. Triples are estimate and 95% bootstrap limits. Positive savings lower cost. Search costs use actual search counts. Episode costs include prefix reuse. Positive episode or CPU change means higher cost. The conservative win bounds are a separate check. Passing a screen does not authorize adoption.",
+      "arms": {
+        "policy": {
+          "wins": 348,
+          "caps": 0,
+          "skipped": {},
+          "seconds_per_seed": 1.4347585498667286,
+          "cpu_seconds_per_seed": 1.3481699625651042,
+          "searches": 0,
+          "switches": 0,
+          "stops": 0,
+          "trees": 0,
+          "steps": 0,
+          "steps_per_search": null,
+          "search_ms": 0,
+          "ms_per_search": null,
+          "search_cpu_seconds": 0,
+          "cpu_ms_per_search": null,
+          "act2": {
+            "searches": 0,
+            "switches": 0,
+            "stops": 0,
+            "trees": 0,
+            "steps": 0,
+            "steps_per_search": null,
+            "search_ms": 0,
+            "ms_per_search": null,
+            "search_cpu_seconds": 0,
+            "cpu_ms_per_search": null
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act2_boss": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_elite": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss1": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            },
+            "act3_boss2": {
+              "searches": 0,
+              "switches": 0,
+              "stops": 0,
+              "trees": 0,
+              "steps": 0,
+              "steps_per_search": null,
+              "search_ms": 0,
+              "ms_per_search": null,
+              "search_cpu_seconds": 0,
+              "cpu_ms_per_search": null
+            }
+          }
+        },
+        "default": {
+          "wins": 342,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 2180
+          },
+          "seconds_per_seed": 1.4537886361020658,
+          "cpu_seconds_per_seed": 1.3678843180338542,
+          "searches": 4354,
+          "switches": 1633,
+          "stops": 0,
+          "trees": 106070,
+          "steps": 1150890,
+          "steps_per_search": 264.329352319706,
+          "search_ms": 2057280.4875008296,
+          "ms_per_search": 472.50355707414553,
+          "search_cpu_seconds": 2066.375,
+          "cpu_ms_per_search": 474.592328892972,
+          "act2": {
+            "searches": 2195,
+            "switches": 801,
+            "stops": 0,
+            "trees": 54110,
+            "steps": 508617,
+            "steps_per_search": 231.71617312072894,
+            "search_ms": 896087.5804056413,
+            "ms_per_search": 408.24035553787763,
+            "search_cpu_seconds": 912.3125,
+            "cpu_ms_per_search": 415.63211845102506
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 1881,
+              "switches": 691,
+              "stops": 0,
+              "trees": 46370,
+              "steps": 428856,
+              "steps_per_search": 227.99362041467305,
+              "search_ms": 762841.4374033455,
+              "ms_per_search": 405.55100340422405,
+              "search_cpu_seconds": 775.6875,
+              "cpu_ms_per_search": 412.38038277511964
+            },
+            "act2_boss": {
+              "searches": 314,
+              "switches": 110,
+              "stops": 0,
+              "trees": 7740,
+              "steps": 79761,
+              "steps_per_search": 254.01592356687897,
+              "search_ms": 133246.14300229587,
+              "ms_per_search": 424.350773892662,
+              "search_cpu_seconds": 136.625,
+              "cpu_ms_per_search": 435.11146496815286
+            },
+            "act3_elite": {
+              "searches": 2,
+              "switches": 1,
+              "stops": 0,
+              "trees": 44,
+              "steps": 536,
+              "steps_per_search": 268.0,
+              "search_ms": 997.2284999676049,
+              "ms_per_search": 498.61424998380244,
+              "search_cpu_seconds": 1.03125,
+              "cpu_ms_per_search": 515.625
+            },
+            "act3_boss1": {
+              "searches": 1316,
+              "switches": 540,
+              "stops": 0,
+              "trees": 31416,
+              "steps": 400341,
+              "steps_per_search": 304.21048632218844,
+              "search_ms": 725792.2545967158,
+              "ms_per_search": 551.5138712741001,
+              "search_cpu_seconds": 733.390625,
+              "cpu_ms_per_search": 557.2877089665653
+            },
+            "act3_boss2": {
+              "searches": 841,
+              "switches": 291,
+              "stops": 0,
+              "trees": 20500,
+              "steps": 241396,
+              "steps_per_search": 287.0344827586207,
+              "search_ms": 434403.4239985049,
+              "ms_per_search": 516.5320142669499,
+              "search_cpu_seconds": 419.640625,
+              "cpu_ms_per_search": 498.97815101070154
+            }
+          },
+          "steps_per_cpu_second": 556.9608614118928,
+          "steps_per_second": 559.4229892288987,
+          "searches_per_second": 2.116386183825235,
+          "median_p95_ms": [
+            439.9582500336692,
+            819.0620098495855
+          ]
+        },
+        "early": {
+          "wins": 339,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 2180
+          },
+          "seconds_per_seed": 1.2705842649385584,
+          "cpu_seconds_per_seed": 1.1847279866536458,
+          "searches": 4347,
+          "switches": 1548,
+          "stops": 1531,
+          "trees": 82136,
+          "steps": 891777,
+          "steps_per_search": 205.14768806073153,
+          "search_ms": 1588689.0757090878,
+          "ms_per_search": 365.4679263190908,
+          "search_cpu_seconds": 1595.671875,
+          "cpu_ms_per_search": 367.0742753623188,
+          "act2": {
+            "searches": 2195,
+            "switches": 772,
+            "stops": 1021,
+            "trees": 38018,
+            "steps": 358878,
+            "steps_per_search": 163.49794988610478,
+            "search_ms": 623632.8097034711,
+            "ms_per_search": 284.1151752635404,
+            "search_cpu_seconds": 637.015625,
+            "cpu_ms_per_search": 290.2121298405467
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 1881,
+              "switches": 665,
+              "stops": 879,
+              "trees": 32514,
+              "steps": 302446,
+              "steps_per_search": 160.7900053163211,
+              "search_ms": 532113.3686064277,
+              "ms_per_search": 282.88855321979145,
+              "search_cpu_seconds": 543.234375,
+              "cpu_ms_per_search": 288.80083732057415
+            },
+            "act2_boss": {
+              "searches": 314,
+              "switches": 107,
+              "stops": 142,
+              "trees": 5504,
+              "steps": 56432,
+              "steps_per_search": 179.71974522292993,
+              "search_ms": 91519.44109704345,
+              "ms_per_search": 291.46318820714475,
+              "search_cpu_seconds": 93.78125,
+              "cpu_ms_per_search": 298.66640127388536
+            },
+            "act3_elite": {
+              "searches": 2,
+              "switches": 1,
+              "stops": 0,
+              "trees": 44,
+              "steps": 536,
+              "steps_per_search": 268.0,
+              "search_ms": 1130.9143002144992,
+              "ms_per_search": 565.4571501072496,
+              "search_cpu_seconds": 1.140625,
+              "cpu_ms_per_search": 570.3125
+            },
+            "act3_boss1": {
+              "searches": 1314,
+              "switches": 485,
+              "stops": 510,
+              "trees": 23708,
+              "steps": 292548,
+              "steps_per_search": 222.63926940639269,
+              "search_ms": 538473.6194035504,
+              "ms_per_search": 409.79727504075373,
+              "search_cpu_seconds": 546.359375,
+              "cpu_ms_per_search": 415.7986111111111
+            },
+            "act3_boss2": {
+              "searches": 836,
+              "switches": 290,
+              "stops": 0,
+              "trees": 20366,
+              "steps": 239815,
+              "steps_per_search": 286.8600478468899,
+              "search_ms": 425451.73230185173,
+              "ms_per_search": 508.9135553849901,
+              "search_cpu_seconds": 411.15625,
+              "cpu_ms_per_search": 491.8136961722488
+            }
+          },
+          "steps_per_cpu_second": 558.8724185540965,
+          "steps_per_second": 561.3288425250665,
+          "searches_per_second": 2.736218223228973,
+          "median_p95_ms": [
+            334.4204002059996,
+            776.0602300520985
+          ]
+        },
+        "act2": {
+          "wins": 344,
+          "caps": 0,
+          "skipped": {
+            "remembered_draw_order": 2123
+          },
+          "seconds_per_seed": 1.3471408708325423,
+          "cpu_seconds_per_seed": 1.2613067626953125,
+          "searches": 4366,
+          "switches": 1954,
+          "stops": 0,
+          "trees": 87906,
+          "steps": 985670,
+          "steps_per_search": 225.76042143838754,
+          "search_ms": 1753248.9804963116,
+          "ms_per_search": 401.56870831340166,
+          "search_cpu_seconds": 1760.4375,
+          "cpu_ms_per_search": 403.21518552450755,
+          "act2": {
+            "searches": 2195,
+            "switches": 1093,
+            "stops": 0,
+            "trees": 35700,
+            "steps": 342497,
+            "steps_per_search": 156.03507972665147,
+            "search_ms": 605272.2920975648,
+            "ms_per_search": 275.7504747597106,
+            "search_cpu_seconds": 616.25,
+            "cpu_ms_per_search": 280.751708428246
+          },
+          "stages": {
+            "act2_elite": {
+              "searches": 1881,
+              "switches": 939,
+              "stops": 0,
+              "trees": 30440,
+              "steps": 287327,
+              "steps_per_search": 152.75225943646996,
+              "search_ms": 512579.1894982103,
+              "ms_per_search": 272.50355635205227,
+              "search_cpu_seconds": 521.15625,
+              "cpu_ms_per_search": 277.0633971291866
+            },
+            "act2_boss": {
+              "searches": 314,
+              "switches": 154,
+              "stops": 0,
+              "trees": 5260,
+              "steps": 55170,
+              "steps_per_search": 175.70063694267515,
+              "search_ms": 92693.10259935446,
+              "ms_per_search": 295.20096369221164,
+              "search_cpu_seconds": 95.09375,
+              "cpu_ms_per_search": 302.84633757961785
+            },
+            "act3_elite": {
+              "searches": 2,
+              "switches": 1,
+              "stops": 0,
+              "trees": 44,
+              "steps": 536,
+              "steps_per_search": 268.0,
+              "search_ms": 1013.3212001528591,
+              "ms_per_search": 506.66060007642955,
+              "search_cpu_seconds": 1.046875,
+              "cpu_ms_per_search": 523.4375
+            },
+            "act3_boss1": {
+              "searches": 1336,
+              "switches": 556,
+              "stops": 0,
+              "trees": 31944,
+              "steps": 405249,
+              "steps_per_search": 303.33008982035926,
+              "search_ms": 725316.5422983002,
+              "ms_per_search": 542.9016035166918,
+              "search_cpu_seconds": 733.796875,
+              "cpu_ms_per_search": 549.2491579341317
+            },
+            "act3_boss2": {
+              "searches": 833,
+              "switches": 304,
+              "stops": 0,
+              "trees": 20218,
+              "steps": 237388,
+              "steps_per_search": 284.9795918367347,
+              "search_ms": 421646.8249002937,
+              "ms_per_search": 506.17866134489043,
+              "search_cpu_seconds": 409.34375,
+              "cpu_ms_per_search": 491.4090636254502
+            }
+          },
+          "steps_per_cpu_second": 559.9005928923918,
+          "steps_per_second": 562.1962487729355,
+          "searches_per_second": 2.490233873550617,
+          "median_p95_ms": [
+            353.46675012260675,
+            787.339000031352
+          ]
+        }
+      },
+      "vs_default": {
+        "early": {
+          "won_instead": 2,
+          "lost_instead": 5,
+          "win_pp": [
+            -0.09765625,
+            -0.29296875,
+            0.06510416666666666
+          ],
+          "conservative_win_pp": [
+            -0.4095688376635209,
+            0.2200514573912571
+          ],
+          "conservative_support": true,
+          "clear_act2_pp": [
+            -0.03255208333333333,
+            -0.16276041666666669,
+            0.06510416666666666
+          ],
+          "act3_boss_pp": [
+            -0.06510416666666666,
+            -0.16276041666666669,
+            0.0
+          ],
+          "clear_first_pp": [
+            -0.16276041666666669,
+            -0.35807291666666663,
+            0.0
+          ],
+          "episode_change_pct": [
+            -12.601857423698103,
+            -13.245073186050927,
+            -11.962643909251074
+          ],
+          "cpu_change_pct": [
+            -13.389752990477321,
+            -14.076600373919534,
+            -12.68933533161539
+          ],
+          "search_saving_pct": [
+            22.652873010701725,
+            21.591775840588465,
+            23.735907344032363
+          ],
+          "search_cpu_saving_pct": [
+            22.654823305182447,
+            21.578678769008548,
+            23.739820386768294
+          ],
+          "paired_first_roots": 2197,
+          "first_choice_changes": 29,
+          "act2_first_changes": 29,
+          "review": [],
+          "screen": {
+            "min_saving_pct": 15,
+            "checks": {
+              "cost": true,
+              "win": true,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "passes_screen"
+          },
+          "first_different_action": {
+            "same": {
+              "games": 2986,
+              "gained": 0,
+              "lost": 0
+            },
+            "act3_boss1": {
+              "games": 57,
+              "gained": 1,
+              "lost": 3
+            },
+            "act2_elite": {
+              "games": 26,
+              "gained": 1,
+              "lost": 2
+            },
+            "act2_boss": {
+              "games": 3,
+              "gained": 0,
+              "lost": 0
+            }
+          }
+        },
+        "act2": {
+          "won_instead": 37,
+          "lost_instead": 35,
+          "win_pp": [
+            0.06510416666666666,
+            -0.48828125,
+            0.5859375
+          ],
+          "conservative_win_pp": [
+            -0.8419956230137693,
+            0.9718905037869874
+          ],
+          "conservative_support": false,
+          "clear_act2_pp": [
+            -0.03255208333333333,
+            -0.5533854166666667,
+            0.48828125
+          ],
+          "act3_boss_pp": [
+            0.6184895833333333,
+            0.0,
+            1.2369791666666665
+          ],
+          "clear_first_pp": [
+            -0.26041666666666663,
+            -0.9440104166666666,
+            0.390625
+          ],
+          "episode_change_pct": [
+            -7.335850798467525,
+            -8.192393337559123,
+            -6.473131388896773
+          ],
+          "cpu_change_pct": [
+            -7.791415833447979,
+            -8.69328974445343,
+            -6.861400393229793
+          ],
+          "search_saving_pct": [
+            15.012553386897087,
+            14.179659497367334,
+            15.872656790466
+          ],
+          "search_cpu_saving_pct": [
+            15.039674900552614,
+            14.1946161134783,
+            15.900339337099869
+          ],
+          "paired_first_roots": 2197,
+          "first_choice_changes": 652,
+          "act2_first_changes": 652,
+          "review": [],
+          "screen": {
+            "min_saving_pct": 8,
+            "checks": {
+              "cost": true,
+              "win": true,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "passes_screen"
+          },
+          "screen_15": {
+            "min_saving_pct": 15,
+            "checks": {
+              "cost": true,
+              "win": true,
+              "episode": true,
+              "safety": true
+            },
+            "verdict": "passes_screen"
+          },
+          "first_different_action": {
+            "same": {
+              "games": 2420,
+              "gained": 0,
+              "lost": 0
+            },
+            "act2_elite": {
+              "games": 568,
+              "gained": 35,
+              "lost": 30
+            },
+            "act2_boss": {
+              "games": 84,
+              "gained": 2,
+              "lost": 5
+            }
+          }
+        }
+      },
+      "vs_policy": {
+        "default": {
+          "gained": 61,
+          "lost": 67,
+          "first_switch": {
+            "act2_boss": {
+              "games": 110,
+              "gained": 5,
+              "lost": 3,
+              "later_switches": 27
+            },
+            "act2_elite": {
+              "games": 691,
+              "gained": 36,
+              "lost": 42,
+              "later_switches": 267
+            },
+            "act3_boss1": {
+              "games": 344,
+              "gained": 17,
+              "lost": 18,
+              "later_switches": 82
+            },
+            "act3_boss2": {
+              "games": 111,
+              "gained": 3,
+              "lost": 4,
+              "later_switches": 0
+            },
+            "act3_elite": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.1953125,
+            -0.9187825520833331,
+            0.5208333333333333
+          ],
+          "conservative_win_pp": [
+            -1.3850627318367614,
+            0.9951133875234497
+          ]
+        },
+        "early": {
+          "gained": 57,
+          "lost": 66,
+          "first_switch": {
+            "act2_boss": {
+              "games": 107,
+              "gained": 5,
+              "lost": 3,
+              "later_switches": 20
+            },
+            "act2_elite": {
+              "games": 665,
+              "gained": 32,
+              "lost": 42,
+              "later_switches": 237
+            },
+            "act3_boss1": {
+              "games": 322,
+              "gained": 16,
+              "lost": 17,
+              "later_switches": 76
+            },
+            "act3_boss2": {
+              "games": 120,
+              "gained": 4,
+              "lost": 4,
+              "later_switches": 0
+            },
+            "act3_elite": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.29296875,
+            -1.0091145833333335,
+            0.4231770833333333
+          ],
+          "conservative_win_pp": [
+            -1.4598565930042717,
+            0.8749514514894585
+          ]
+        },
+        "act2": {
+          "gained": 78,
+          "lost": 82,
+          "first_switch": {
+            "act2_boss": {
+              "games": 154,
+              "gained": 6,
+              "lost": 7,
+              "later_switches": 42
+            },
+            "act2_elite": {
+              "games": 939,
+              "gained": 53,
+              "lost": 57,
+              "later_switches": 400
+            },
+            "act3_boss1": {
+              "games": 267,
+              "gained": 15,
+              "lost": 13,
+              "later_switches": 65
+            },
+            "act3_boss2": {
+              "games": 86,
+              "gained": 4,
+              "lost": 5,
+              "later_switches": 0
+            },
+            "act3_elite": {
+              "games": 1,
+              "gained": 0,
+              "lost": 0,
+              "later_switches": 0
+            }
+          },
+          "win_pp": [
+            -0.13020833333333331,
+            -0.9440104166666666,
+            0.6510416666666667
+          ],
+          "conservative_win_pp": [
+            -1.4527545823988852,
+            1.1927504680500967
+          ]
+        }
+      }
+    }
+  }
+}

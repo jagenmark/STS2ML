@@ -42,18 +42,6 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-12 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
-### PIMC-01 · Can cheaper search preserve complete-game strength?
-
-Search cost limits both interactive play and offline evaluation.
-
-**Observed** — Stopped the initial panel on a clone mismatch. The isolated ticket build restores the original public root on all three searches at 6710080. No partial comparison.
-
-**Expected** — Early stopping and a cheaper Act 2 schedule may save search time without losing full games.
-
-**Next** — Restart all arms from the original indices on the private ticket build. Retain the default on inconclusive evidence.
-
-Reviewed 2026-12-12 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [pimc_budget_panel](../../scripts/pimc_budget_panel.py) · [pimc_budget_seed](../../scripts/pimc_budget_seed.py) · [pimc_budget_variants](../../scripts/pimc_budget_variants.py) · [pimc_budget_report](../../scripts/pimc_budget_report.py) · [pimc_ticket_host](../../scripts/pimc_ticket_host.py)
-
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
@@ -451,3 +439,13 @@ Larger batches change learning and collection costs.
 **Next** — Repeat only if bottlenecks change. Later settings are a separate decision.
 
 Reviewed 2026-12-12 · [changelog](../../docs/changelog.md)
+
+### PIMC-01 · Can cheaper search preserve complete-game strength?
+
+Search cost limits both interactive play and offline evaluation.
+
+**Observed** — On 3,072 matched seeds, standard search won 342 games against 348 without search. Early stopping saved 22.65% per search with 339 wins, and the Act 2 schedule saved 15.01% with 344. Both pass the pooled screen. Panel-specific warnings and uncertainty keep the standard budget in place.
+
+**Next** — Reopen for an independent test protecting both Act 3 bosses, or tighter Act 2 win bounds. Check override quality before increasing search cost.
+
+Reviewed 2026-12-13 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [pimc_budget_panel](../../scripts/pimc_budget_panel.py) · [pimc_budget_seed](../../scripts/pimc_budget_seed.py) · [pimc_budget_variants](../../scripts/pimc_budget_variants.py) · [pimc_budget_report](../../scripts/pimc_budget_report.py) · [pimc_ticket_host](../../scripts/pimc_ticket_host.py) · [pimc_budget_evidence](../../scripts/pimc_budget_evidence.py) · [test_pimc_budget_evidence](../../scripts/test_pimc_budget_evidence.py) · [pimc-budget-v22016](../../docs/evidence/pimc-budget-v22016.json)

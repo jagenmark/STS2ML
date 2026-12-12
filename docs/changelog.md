@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Closed [PIMC-01](pimc-budget-v22016.md) with 12,288 completed games. Preserve the standard reference. The two private variants cut time per search by 22.65% and 15.01%.
+
 2026-12-12 - Reopened [REG-07](private-learning.md#learning-rate-follow-up) for a conditional four-arm CPU comparison after PIMC. No change to overnight training.
 
 2026-12-12 - Restarted [PIMC-01](pimc-budget-v22016.md) on an isolated host after reproducing a lost public ticket variable.

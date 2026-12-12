@@ -52,6 +52,8 @@ Local inputs are in `artifacts/throughput-v21293`. The private runner, `teach35e
 
 ## Using the separate teacher
 
+[The later complete-game trial](pimc-budget-v22016.md#private-restore-correction-before-restarting-the-trial) found a lost public value on Wongo’s Mystery Ticket in this host family. The correction is confined to that private trial. A root mismatch still invalidates the affected teacher request. Verify the map variable and both restore passes before considering a teacher migration.
+
 The [launcher](../scripts/pimc_teacher_fast18b.py) labels archived combat questions. It calls [the existing teacher](../experiments/silent_online/public_ppo/expert_search.py) directly in a fresh process, uses its EMA and budget, and checks its pins against [the service protocol](../experiments/silent_online/public_ppo/expert_service.py). It has no connection to a learner or an offer queue. The regular service clears inherited `PUBLIC_*` settings when spawning a child. Pointing that service at the new host alone would omit the row and body options.
 
 Use 64-bit Windows CPython 3.14 on the tested AVX-512 workstation with NumPy, psutil, the project’s pinned bridge, .NET tools, local msgspec and compiled v4 wire, v3 role and v2 response extensions. Staging requires the exact local `artifacts/pimc-restore-fast18b-cards` bundle and `artifacts/throughput-v21293/search-panels1.dll`. The latter was built with [transformer reuse](search-reuse-v21618.md#implementation-and-reproduction). The audit also needs the original `teach32a.jsonl`, archived inputs and v21618 weights. These files are local. A rebuild with a different binary hash needs its own review.
