@@ -7,9 +7,11 @@ param(
     [int]$Jobs = 8,
     [switch]$Prepack,
     [switch]$TokenPanels,
+    [switch]$CheckTailExp,
     [switch]$ReuseOpenBLAS
 )
 $ErrorActionPreference = 'Stop'
+if ($CheckTailExp -and !$TokenPanels) { throw 'CheckTailExp requires -TokenPanels' }
 if ($TokenPanels -and ($Schema -ne 13 -or !$Prepack -or $Target -ne 'SKYLAKEX' -or !$Output)) {
     throw 'TokenPanels requires -Schema 13 -Prepack -Target SKYLAKEX and an explicit -Output'
 }
@@ -66,5 +68,18 @@ $flags = @('-std=c17', '-O3', '-march=x86-64-v3', '-fno-math-errno', '-Wall', '-
            '-I', (Join-Path $Toolchain 'include'), '-shared', '-static', "-Wl,--no-insert-timestamp,--image-base,$base")
 if ($Prepack) { $flags += '-DPREPACK_SGEMM' }
 if ($TokenPanels) { $flags += '-DSCHEMA13_TOKEN_PANELS' }
+if ($CheckTailExp) {
+    # Compile the same translation unit, flags and CRT in a private executable.
+    $probe = Join-Path $directory ("check-tail-exp-" + [guid]::NewGuid().ToString('N') + ".exe")
+    $testFlags = @($flags | Where-Object { $_ -ne '-shared' })
+    try {
+        & $gcc @testFlags -o $probe (Join-Path $PSScriptRoot 'check_schema13_exp.c') $openblas
+        if ($LASTEXITCODE) { throw 'Scalar softmax check build failed' }
+        & $probe
+        if ($LASTEXITCODE) { throw 'Scalar softmax differs from expf' }
+    } finally {
+        if (Test-Path -LiteralPath $probe) { Remove-Item -LiteralPath $probe }
+    }
+}
 & $gcc @flags -o $Output (Join-Path $PSScriptRoot "schema${Schema}_actor.c") $openblas
 if ($LASTEXITCODE) { throw "Schema $Schema actor DLL build failed" }
