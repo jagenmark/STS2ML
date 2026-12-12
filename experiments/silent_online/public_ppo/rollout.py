@@ -129,6 +129,9 @@ class PublicSession(native.NativeSession):
         return state, fingerprint
 
 
+_canonical_action = reuse_public(native.canonical_json)
+
+
 class PrivateSession(PublicSession):
     # The pinned step/reset each call deepcopy only on the returned public observation.
     reset = with_session_globals(native.NativeSession.reset, deepcopy=lambda value: value)
@@ -142,7 +145,7 @@ class PrivateSession(PublicSession):
         if _msgspec is not None:
             _wire = ResponseWire(_msgspec, native.digest)
             _read = with_session_globals(native.NativeSession._read, json=_wire)
-            _request = with_session_globals(native.NativeSession._request, digest=_wire.digest)
+            _request = with_session_globals(native.NativeSession._request, json=_wire, digest=_wire.digest)
 
     def freeze_fork(self):
         if self.sampled:
@@ -497,13 +500,17 @@ class Rollout:
         self._pending = None
         self.cursor = 0
         self.selected = []
-        self.previous_choice = json.loads(candidate(self._public_input, action))
+        wire = getattr(self._game, "_wire", None)
+        document = candidate(self._public_input, action)
+        self.previous_choice = wire.choice(document) if wire is not None else json.loads(document)
         if numeric.SCHEMA >= 11 and action.kind == "choose_option" and "event_id" in self._public_input:
             self.previous_choice[2]["event_id"] = self._public_input["event_id"]
         self._state = self._game.step(action)
-        self.observed_history.observe(self._public_input, action.command())
+        command = action.command()
+        canonical = _canonical_action(command) if wire is not None else native.canonical_json(command)
+        self.observed_history.observe(self._public_input, command)
         self.macro.observe(self._public_input, action, self._state)
-        return native.canonical_json(action.command()), self._game._observation_digest()
+        return canonical, self._game._observation_digest()
 
     def progress(self):
         state = self._state

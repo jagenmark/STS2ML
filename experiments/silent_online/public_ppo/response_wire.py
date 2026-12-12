@@ -3,7 +3,37 @@
 import hashlib
 import json
 import sys
+from functools import lru_cache
 from threading import local
+
+from public_cache import reuse_public
+
+
+_ASCII = bytes(range(128))
+_dump_action = reuse_public(json.dumps)
+
+
+@lru_cache(maxsize=128)
+def _escape(char):
+    return char.encode("utf-8"), json.encoder.encode_basestring_ascii(char)[1:-1].encode("ascii")
+
+
+def _ascii_wire(data):
+    # The sorted encoder emits UTF-8. Removing ASCII leaves complete UTF-8
+    # sequences, so only the few non-ASCII characters need escaping. Bound
+    # the number of passes and use the pinned serializer for longer text.
+    if not data.isascii():
+        symbols = data.translate(None, _ASCII)
+        if len(symbols) > 96:
+            return None
+        unique = set(symbols.decode("utf-8"))
+        if len(unique) > 8:
+            return None
+        for char in unique:
+            data = data.replace(*_escape(char))
+    if 127 in data:
+        data = data.replace(b"\x7f", b"\\u007f")
+    return data
 
 
 def load_msgspec(directory):
@@ -28,8 +58,24 @@ class ResponseWire(local):
         self._decode_error = msgspec.DecodeError
         self._decoder = msgspec.json.Decoder(float_hook=self._float)
         self._encoder = msgspec.json.Encoder(order="sorted")
+        self._choice_decoder = msgspec.json.Decoder(float_hook=float)
         self._reference = reference_digest
         self._pending = None
+
+    @staticmethod
+    def dumps(value):
+        # The pinned request also serializes diagnostics and restore data.
+        # Only cache the immutable JSON text for ordinary action commands.
+        if isinstance(value, dict) and value.get("cmd") == "action":
+            return _dump_action(value)
+        return json.dumps(value)
+
+    def choice(self, data):
+        # Keep a fresh, detached choice and do not touch the one-shot RPC hint.
+        try:
+            return self._choice_decoder.decode(data)
+        except (self._decode_error, UnicodeError, RecursionError):
+            return json.loads(data)
 
     def _float(self, text):
         # Preserve Python's rounding, negative zero and exponent formatting.
@@ -59,8 +105,7 @@ class ResponseWire(local):
         # NativeSession._request hashes the untouched object immediately after _read.
         pending, self._pending = self._pending, None
         if pending is not None and pending is response and (not self._floats or "_pimc_profile" not in response):
-            wire = self._encoder.encode(response)
-            # The pinned bridge uses ensure_ascii=True, including U+007F.
-            if wire.isascii() and b"\x7f" not in wire:
+            wire = _ascii_wire(self._encoder.encode(response))
+            if wire is not None:
                 return hashlib.sha256(wire).hexdigest()
         return self._reference(response)
