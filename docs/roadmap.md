@@ -10,6 +10,8 @@
 
 **Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. The [later pairs](schema13-critic-timeline.md) show that the size of the policy gap matters separately. Follow the [held-out comparison](schema13-critic-refresh.md#held-out-result) and [one-step result](schema13-critic-step.md) with a [full offline update](schema13-critic-update.md) in each direction. Preserve behavior probabilities and advantages. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention.
 
+**Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md) reconstructed coverage on fresh trajectories. Verify the block totals using the optional actor export. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
+
 **In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.

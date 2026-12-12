@@ -14,6 +14,8 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
+- **Delayed outcome labels.** [AUX-01](schema13-aux-coverage.md) found lower coverage on early decisions in winning games. Confirm the actor masks and compare actual shared gradients over all minibatches before testing a change in sampling. Keep pre-fight weighting separate.
+
 - **Deck access.** [ARCH-08](schema13-strategy.md) separates the direct deck score from the complete policy. Consider a state-dependent query only if repeatable errors survive the presentation controls and a matched-capacity comparison supports the change.
 
 - **Policy lag with smaller value changes.** The [last pair](schema13-critic-timeline.md) still disagreed on 9 of 118 non-forced combat probes. In the [two-epoch test](schema13-critic-update.md), compare against both the actor that supplied the data and the learner before fitting.

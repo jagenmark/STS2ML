@@ -41,6 +41,8 @@ Schema 13 reuses the Schema 12 wire format. Its [deck plan](../experiments/silen
 
 The native CPU actor, NumPy reference and PyTorch learner implement the same inference contract. The learner also trains auxiliary predictions for combat HP, incoming damage, remaining floors, clearing the next boss and winning the run. Clean episode outcomes can supply delayed targets for earlier macro decisions. Training-only heads stay out of native inference.
 
+The [auxiliary label audit](schema13-aux-coverage.md) counts each original decision once per target. The buffer can recover the first eligible macro observation on a floor. Combat observations receive no delayed outcome labels. The ordinary heads share their per-output denominators with the delayed rows. Pre-fight risk and survivor HP each use a separate minibatch mean. The logged auxiliary norm samples the final optimizer step.
+
 ## What enters a rollout
 
 Fresh runs, encounter practice and seed replay answer different training needs. [Replay bookkeeping](../experiments/silent_online/public_ppo/encounter_replay.py) tracks eligibility and reuse.

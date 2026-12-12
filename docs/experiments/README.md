@@ -32,11 +32,13 @@ Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-st
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
 
-**Expected** — Long trajectories may receive fewer outcome labels per decision.
+**Observed** — Reconstructed win and floor coverage reached 72.93–75.25% on completed fresh trajectories after backfill. All three direct counts matched an earlier 1,024-row sample. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.
 
-**Next** — Reconstruct masks on three private fresh panels and prepare separate frozen gradient diagnostics.
+**Expected** — The last gradient norm may differ from a typical step. Full model impact remains unknown.
 
-Reviewed 2026-12-12 · [schema12_aux](../../experiments/silent_online/public_ppo/schema12_aux.py) · [schema13-critic-stability](../../docs/schema13-critic-stability.md)
+**Next** — Compare v21292 with the optional REG-02 actor counts. In a separate resource window trace one frozen full-input update before considering any training change.
+
+Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
 ### PERF-01 · Sustained training throughput
 
