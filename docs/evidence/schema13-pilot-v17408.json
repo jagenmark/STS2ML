@@ -1,0 +1,2370 @@
+{
+  "report": {
+    "config": {
+      "version": 17408,
+      "seeds": 12,
+      "first": 30000,
+      "train_seed": 121213,
+      "generations": 2,
+      "horizon": 128,
+      "minibatch": 128,
+      "lr": 5e-05,
+      "arms": {
+        "control": [],
+        "map": [
+          "map_context"
+        ],
+        "routes": [
+          "map_context",
+          "route_options"
+        ],
+        "hand": [
+          "hand_damage"
+        ],
+        "turn": [
+          "end_turn_projection"
+        ],
+        "cards": [
+          "unordered_rewards"
+        ],
+        "position": [
+          "no_position_prior"
+        ],
+        "kind": [
+          "no_type_prior"
+        ],
+        "potions_control": [],
+        "potions": [
+          "potion_choices"
+        ],
+        "camp": [
+          "direct_smith"
+        ],
+        "deck": [
+          "extended_deck"
+        ]
+      },
+      "evaluation": "raw_sample",
+      "files": {
+        "initial.npz": "5593a8765957cdde5c8c223b767fc4d291bf9b731ab238ac1d2160e359a39307",
+        "adam.pt": "7cccd40a39d934ed1986cf42574278c75760eb5169b4210b6f682a2bff11be69"
+      },
+      "dll": "b6510c8f456b51084d82b79f2fa478a807463be84d292e5433dcd29d7382ebad",
+      "hosts": [
+        "af69eafd4c327d60c693c77eba5598d01644e64cec3fece80f476a43ddfbd383",
+        "5f0550ae0e5d89166833ff7264f9e22d28e0d08093fdd3d05a949e20110dce16"
+      ]
+    },
+    "arms": {
+      "control": {
+        "wins": 2,
+        "a1": 10,
+        "a2": 9,
+        "floors": 40.583333333333336,
+        "caps": 0,
+        "training_seconds": 42.00199780007824,
+        "panel_seconds": 49.9365391000174,
+        "decisions": 6855,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 0,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": 0.0
+        },
+        "prefight_rows": 26,
+        "logp_error": 9.055815623604246e-06,
+        "outcomes": {
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            570
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            49,
+            704
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            716
+          ],
+          "TIME1129_EVAL_0030000": [
+            true,
+            49,
+            805
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            144
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            31,
+            362
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            8,
+            152
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            562
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            46,
+            615
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            741
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            49,
+            652
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            832
+          ]
+        },
+        "checkpoint": "2bd9d4b2cb081b82b94204a49afa6d4c1060ffb860c229b2152e606f1bd6cf19"
+      },
+      "map": {
+        "wins": 1,
+        "a1": 10,
+        "a2": 7,
+        "floors": 35.833333333333336,
+        "caps": 0,
+        "training_seconds": 27.38348239986226,
+        "panel_seconds": 29.93726669996977,
+        "decisions": 6137,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 1,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": -4.75
+        },
+        "prefight_rows": 26,
+        "logp_error": 1.701300141476736e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            17,
+            227
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            33,
+            515
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            627
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            8,
+            113
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            454
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            750
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            27,
+            398
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            40,
+            475
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            42,
+            569
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            573
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            40,
+            509
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            48,
+            927
+          ]
+        },
+        "checkpoint": "a7bc6f1e12dc63bfd8deff7b4ad12ce88b7604c24759619e608040511d1117d2"
+      },
+      "routes": {
+        "wins": 1,
+        "a1": 11,
+        "a2": 7,
+        "floors": 38.0,
+        "caps": 0,
+        "training_seconds": 15.702162199886516,
+        "panel_seconds": 27.13309199991636,
+        "decisions": 6671,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 1,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": -2.5833333333333335
+        },
+        "prefight_rows": 24,
+        "logp_error": 1.4199653857183137e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030002": [
+            false,
+            24,
+            410
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            137
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            551
+          ],
+          "TIME1129_EVAL_0030001": [
+            false,
+            49,
+            707
+          ],
+          "TIME1129_EVAL_0030000": [
+            true,
+            49,
+            845
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            30,
+            372
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            652
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            425
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            634
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            43,
+            598
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            27,
+            380
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            960
+          ]
+        },
+        "checkpoint": "0fa82897ffdf41b0116154b8ece7e5db26662c44465c86ed1ea5dfaae0d95458",
+        "vs_map": {
+          "gained": 1,
+          "lost": 1,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": 2.1666666666666665
+        }
+      },
+      "hand": {
+        "wins": 1,
+        "a1": 12,
+        "a2": 8,
+        "floors": 41.583333333333336,
+        "caps": 0,
+        "training_seconds": 25.37995900004171,
+        "panel_seconds": 45.88596019987017,
+        "decisions": 7559,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 1,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": 1.0
+        },
+        "prefight_rows": 27,
+        "logp_error": 1.0559742283700047e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            605
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            684
+          ],
+          "TIME1129_EVAL_0030000": [
+            false,
+            49,
+            708
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            48,
+            721
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            33,
+            355
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            421
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            48,
+            660
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            43,
+            683
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            27,
+            351
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            46,
+            670
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            31,
+            958
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            743
+          ]
+        },
+        "checkpoint": "e00e65e46987c24b884c16ee24798bc3478246651e0a94e131c5a46e193c9f0d"
+      },
+      "turn": {
+        "wins": 0,
+        "a1": 9,
+        "a2": 5,
+        "floors": 31.583333333333332,
+        "caps": 0,
+        "training_seconds": 25.474268699996173,
+        "panel_seconds": 31.505219700047746,
+        "decisions": 5828,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 2,
+          "exact_two_sided_p": 0.5,
+          "floor_delta": -9.0
+        },
+        "prefight_rows": 25,
+        "logp_error": 2.523323800041055e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030002": [
+            false,
+            24,
+            339
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            33,
+            377
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            7,
+            122
+          ],
+          "TIME1129_EVAL_0030001": [
+            false,
+            33,
+            534
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            17,
+            184
+          ],
+          "TIME1129_EVAL_0030000": [
+            false,
+            40,
+            642
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            33,
+            358
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            17,
+            321
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            40,
+            541
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            49,
+            845
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            40,
+            617
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            46,
+            948
+          ]
+        },
+        "checkpoint": "138742ec47397c386b1bbbc6863058249f8fbb0e67d31336b83e59e8b57c8031"
+      },
+      "cards": {
+        "wins": 1,
+        "a1": 10,
+        "a2": 8,
+        "floors": 38.833333333333336,
+        "caps": 0,
+        "training_seconds": 26.664038700051606,
+        "panel_seconds": 34.85763019998558,
+        "decisions": 6598,
+        "control": "control",
+        "paired": {
+          "gained": 1,
+          "lost": 2,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": -1.75
+        },
+        "prefight_rows": 26,
+        "logp_error": 1.4166494956668885e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            17,
+            220
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            603
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            425
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            48,
+            686
+          ],
+          "TIME1129_EVAL_0030001": [
+            false,
+            48,
+            696
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            138
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            31,
+            385
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            581
+          ],
+          "TIME1129_EVAL_0030008": [
+            true,
+            49,
+            726
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            44,
+            588
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            43,
+            543
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            1007
+          ]
+        },
+        "checkpoint": "a2d324a107adf3558690b94d9f2c178b8b575e9f04bbcf00cc8c5b4cd9e68402"
+      },
+      "position": {
+        "wins": 1,
+        "a1": 10,
+        "a2": 9,
+        "floors": 39.25,
+        "caps": 0,
+        "training_seconds": 26.30117049999535,
+        "panel_seconds": 35.34553809999488,
+        "decisions": 6581,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 1,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": -1.3333333333333333
+        },
+        "prefight_rows": 26,
+        "logp_error": 7.005961250738935e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            17,
+            244
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            563
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            430
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            48,
+            679
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            721
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            138
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            40,
+            500
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            44,
+            502
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            48,
+            719
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            40,
+            485
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            752
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            848
+          ]
+        },
+        "checkpoint": "7e123e3a0325a486f354c775a25a1a2683b7b579365112090e3d177405b4c633"
+      },
+      "kind": {
+        "wins": 3,
+        "a1": 11,
+        "a2": 9,
+        "floors": 42.416666666666664,
+        "caps": 0,
+        "training_seconds": 25.87037070002407,
+        "panel_seconds": 39.19247919996269,
+        "decisions": 7047,
+        "control": "control",
+        "paired": {
+          "gained": 1,
+          "lost": 0,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": 1.8333333333333333
+        },
+        "prefight_rows": 27,
+        "logp_error": 7.567815718867443e-06,
+        "outcomes": {
+          "TIME1129_EVAL_0030003": [
+            true,
+            49,
+            536
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            48,
+            611
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            715
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            140
+          ],
+          "TIME1129_EVAL_0030000": [
+            true,
+            49,
+            762
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            33,
+            425
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            49,
+            674
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            450
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            48,
+            669
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            48,
+            613
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            48,
+            622
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            830
+          ]
+        },
+        "checkpoint": "341eb6d9fa04a2ebd889de0ae598374b8f75d425f8acee93614030a53c703844"
+      },
+      "potions_control": {
+        "wins": 2,
+        "a1": 10,
+        "a2": 9,
+        "floors": 40.583333333333336,
+        "caps": 0,
+        "training_seconds": 27.830525000113994,
+        "panel_seconds": 53.12994290003553,
+        "decisions": 6842,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 0,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": 0.0
+        },
+        "prefight_rows": 26,
+        "logp_error": 1.0323075062212972e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            570
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            49,
+            704
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            716
+          ],
+          "TIME1129_EVAL_0030000": [
+            true,
+            49,
+            805
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            144
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            31,
+            362
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            8,
+            152
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            562
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            46,
+            615
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            728
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            49,
+            652
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            832
+          ]
+        },
+        "checkpoint": "8283b5b748548a2ca99d46e12241314ab48d9dc84c0cbab5aa15782376cd7bde"
+      },
+      "potions": {
+        "wins": 2,
+        "a1": 10,
+        "a2": 8,
+        "floors": 38.5,
+        "caps": 0,
+        "training_seconds": 33.52500110003166,
+        "panel_seconds": 52.889920899877325,
+        "decisions": 6458,
+        "control": "potions_control",
+        "paired": {
+          "gained": 1,
+          "lost": 1,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": -2.0833333333333335
+        },
+        "prefight_rows": 26,
+        "logp_error": 1.0323075062212972e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            17,
+            264
+          ],
+          "TIME1129_EVAL_0030003": [
+            true,
+            49,
+            542
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            638
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            48,
+            683
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            426
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            7,
+            107
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            31,
+            362
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            48,
+            578
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            40,
+            512
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            48,
+            735
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            740
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            871
+          ]
+        },
+        "checkpoint": "a999925b3a30ce1eb8a428c5da15f727c69012f6faed87916477d1d0b2b335c8"
+      },
+      "camp": {
+        "wins": 0,
+        "a1": 9,
+        "a2": 5,
+        "floors": 32.0,
+        "caps": 0,
+        "training_seconds": 29.883889900054783,
+        "panel_seconds": 31.897110000019893,
+        "decisions": 5487,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 2,
+          "exact_two_sided_p": 0.5,
+          "floor_delta": -8.583333333333334
+        },
+        "prefight_rows": 28,
+        "logp_error": 9.317571727951446e-06,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            15,
+            181
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            24,
+            359
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            12,
+            220
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            7,
+            104
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            576
+          ],
+          "TIME1129_EVAL_0030001": [
+            false,
+            48,
+            659
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            27,
+            377
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            28,
+            310
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            45,
+            474
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            703
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            33,
+            444
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            48,
+            1080
+          ]
+        },
+        "checkpoint": "a56f11c89c247937acd37f00c31288cae347acd969406b908fa0585f2854c979"
+      },
+      "deck": {
+        "wins": 0,
+        "a1": 11,
+        "a2": 9,
+        "floors": 42.083333333333336,
+        "caps": 0,
+        "training_seconds": 29.77789849974215,
+        "panel_seconds": 53.77558510005474,
+        "decisions": 7646,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 2,
+          "exact_two_sided_p": 0.5,
+          "floor_delta": 1.5
+        },
+        "prefight_rows": 26,
+        "logp_error": 9.827451617372418e-06,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            17,
+            243
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            633
+          ],
+          "TIME1129_EVAL_0030001": [
+            false,
+            49,
+            672
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            28,
+            440
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            49,
+            704
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            30,
+            353
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            48,
+            682
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            49,
+            710
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            46,
+            714
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            42,
+            542
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            49,
+            784
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            1169
+          ]
+        },
+        "checkpoint": "bc83b0b0aa58f4f71d0bec47454acaa7ba5194adc33ddb61917d15bc9168003d"
+      },
+      "fraction": {
+        "wins": 0,
+        "a1": 11,
+        "a2": 9,
+        "floors": 41.916666666666664,
+        "caps": 0,
+        "training_seconds": 32.82767049991526,
+        "panel_seconds": 58.064055799972266,
+        "decisions": 7312,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 2,
+          "exact_two_sided_p": 0.5,
+          "floor_delta": 1.3333333333333333
+        },
+        "prefight_rows": 26,
+        "logp_error": 1.7439125203910777e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030000": [
+            false,
+            48,
+            643
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            48,
+            697
+          ],
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            698
+          ],
+          "TIME1129_EVAL_0030001": [
+            false,
+            48,
+            778
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            7,
+            101
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            31,
+            388
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            30,
+            467
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            614
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            782
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            48,
+            672
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            49,
+            708
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            48,
+            764
+          ]
+        },
+        "checkpoint": "f8d69917e2c1485edbb6a7dcbf71c5f2ac37a4677c954641ceb15388767d224a"
+      },
+      "commit": {
+        "wins": 2,
+        "a1": 10,
+        "a2": 9,
+        "floors": 40.583333333333336,
+        "caps": 0,
+        "training_seconds": 32.53537330008112,
+        "panel_seconds": 47.809428700013086,
+        "decisions": 6857,
+        "control": "control",
+        "paired": {
+          "gained": 0,
+          "lost": 0,
+          "exact_two_sided_p": 1.0,
+          "floor_delta": 0.0
+        },
+        "prefight_rows": 26,
+        "logp_error": 1.132737852271859e-05,
+        "outcomes": {
+          "TIME1129_EVAL_0030003": [
+            false,
+            49,
+            570
+          ],
+          "TIME1129_EVAL_0030002": [
+            false,
+            49,
+            704
+          ],
+          "TIME1129_EVAL_0030001": [
+            true,
+            49,
+            716
+          ],
+          "TIME1129_EVAL_0030000": [
+            true,
+            49,
+            805
+          ],
+          "TIME1129_EVAL_0030006": [
+            false,
+            11,
+            144
+          ],
+          "TIME1129_EVAL_0030007": [
+            false,
+            31,
+            362
+          ],
+          "TIME1129_EVAL_0030004": [
+            false,
+            8,
+            152
+          ],
+          "TIME1129_EVAL_0030005": [
+            false,
+            49,
+            562
+          ],
+          "TIME1129_EVAL_0030011": [
+            false,
+            46,
+            615
+          ],
+          "TIME1129_EVAL_0030010": [
+            false,
+            48,
+            743
+          ],
+          "TIME1129_EVAL_0030008": [
+            false,
+            49,
+            652
+          ],
+          "TIME1129_EVAL_0030009": [
+            false,
+            49,
+            832
+          ]
+        },
+        "checkpoint": "bb343a18e45654b93cb7d7929f7be82abafd5cc291ff4e6a8d6bbde69cef7916"
+      }
+    },
+    "exploratory": {
+      "fraction": [
+        "turn_hp_fraction"
+      ],
+      "commit": [
+        "commit_smith"
+      ]
+    }
+  },
+  "confirmed": {
+    "plan": {
+      "first": 40000,
+      "seeds": 48,
+      "checkpoints": {
+        "control": "2bd9d4b2cb081b82b94204a49afa6d4c1060ffb860c229b2152e606f1bd6cf19",
+        "kind": "341eb6d9fa04a2ebd889de0ae598374b8f75d425f8acee93614030a53c703844"
+      }
+    },
+    "paired": {
+      "gained": 2,
+      "lost": 0,
+      "exact_two_sided_p": 0.5,
+      "floor_delta": -2.5625
+    },
+    "wins": {
+      "control": 1,
+      "kind": 3
+    },
+    "outcomes": {
+      "control": {
+        "TIME1129_EVAL_0040002": [
+          false,
+          17,
+          283
+        ],
+        "TIME1129_EVAL_0040001": [
+          false,
+          33,
+          329
+        ],
+        "TIME1129_EVAL_0040006": [
+          false,
+          17,
+          249
+        ],
+        "TIME1129_EVAL_0040003": [
+          false,
+          30,
+          543
+        ],
+        "TIME1129_EVAL_0040000": [
+          false,
+          49,
+          699
+        ],
+        "TIME1129_EVAL_0040005": [
+          false,
+          45,
+          618
+        ],
+        "TIME1129_EVAL_0040004": [
+          false,
+          33,
+          429
+        ],
+        "TIME1129_EVAL_0040010": [
+          false,
+          46,
+          638
+        ],
+        "TIME1129_EVAL_0040009": [
+          false,
+          17,
+          275
+        ],
+        "TIME1129_EVAL_0040007": [
+          false,
+          48,
+          692
+        ],
+        "TIME1129_EVAL_0040011": [
+          false,
+          14,
+          225
+        ],
+        "TIME1129_EVAL_0040008": [
+          false,
+          49,
+          957
+        ],
+        "TIME1129_EVAL_0040014": [
+          false,
+          17,
+          251
+        ],
+        "TIME1129_EVAL_0040018": [
+          false,
+          29,
+          427
+        ],
+        "TIME1129_EVAL_0040012": [
+          false,
+          48,
+          721
+        ],
+        "TIME1129_EVAL_0040013": [
+          false,
+          49,
+          780
+        ],
+        "TIME1129_EVAL_0040015": [
+          false,
+          49,
+          838
+        ],
+        "TIME1129_EVAL_0040022": [
+          false,
+          17,
+          260
+        ],
+        "TIME1129_EVAL_0040017": [
+          false,
+          17,
+          234
+        ],
+        "TIME1129_EVAL_0040016": [
+          false,
+          48,
+          839
+        ],
+        "TIME1129_EVAL_0040019": [
+          false,
+          48,
+          754
+        ],
+        "TIME1129_EVAL_0040021": [
+          true,
+          49,
+          640
+        ],
+        "TIME1129_EVAL_0040020": [
+          false,
+          17,
+          314
+        ],
+        "TIME1129_EVAL_0040023": [
+          false,
+          42,
+          702
+        ],
+        "TIME1129_EVAL_0040027": [
+          false,
+          15,
+          248
+        ],
+        "TIME1129_EVAL_0040026": [
+          false,
+          45,
+          546
+        ],
+        "TIME1129_EVAL_0040025": [
+          false,
+          48,
+          600
+        ],
+        "TIME1129_EVAL_0040024": [
+          false,
+          49,
+          747
+        ],
+        "TIME1129_EVAL_0040030": [
+          false,
+          23,
+          406
+        ],
+        "TIME1129_EVAL_0040028": [
+          false,
+          17,
+          247
+        ],
+        "TIME1129_EVAL_0040031": [
+          false,
+          49,
+          852
+        ],
+        "TIME1129_EVAL_0040029": [
+          false,
+          48,
+          897
+        ],
+        "TIME1129_EVAL_0040032": [
+          false,
+          48,
+          603
+        ],
+        "TIME1129_EVAL_0040034": [
+          false,
+          49,
+          660
+        ],
+        "TIME1129_EVAL_0040035": [
+          false,
+          49,
+          649
+        ],
+        "TIME1129_EVAL_0040033": [
+          false,
+          17,
+          277
+        ],
+        "TIME1129_EVAL_0040038": [
+          false,
+          31,
+          344
+        ],
+        "TIME1129_EVAL_0040037": [
+          false,
+          27,
+          429
+        ],
+        "TIME1129_EVAL_0040042": [
+          false,
+          9,
+          161
+        ],
+        "TIME1129_EVAL_0040036": [
+          false,
+          46,
+          704
+        ],
+        "TIME1129_EVAL_0040039": [
+          false,
+          46,
+          710
+        ],
+        "TIME1129_EVAL_0040046": [
+          false,
+          28,
+          440
+        ],
+        "TIME1129_EVAL_0040043": [
+          false,
+          17,
+          267
+        ],
+        "TIME1129_EVAL_0040041": [
+          false,
+          43,
+          679
+        ],
+        "TIME1129_EVAL_0040045": [
+          false,
+          15,
+          265
+        ],
+        "TIME1129_EVAL_0040040": [
+          false,
+          48,
+          835
+        ],
+        "TIME1129_EVAL_0040047": [
+          false,
+          48,
+          806
+        ],
+        "TIME1129_EVAL_0040044": [
+          false,
+          49,
+          596
+        ]
+      },
+      "kind": {
+        "TIME1129_EVAL_0040003": [
+          false,
+          17,
+          275
+        ],
+        "TIME1129_EVAL_0040000": [
+          false,
+          31,
+          418
+        ],
+        "TIME1129_EVAL_0040001": [
+          false,
+          49,
+          590
+        ],
+        "TIME1129_EVAL_0040002": [
+          false,
+          48,
+          655
+        ],
+        "TIME1129_EVAL_0040007": [
+          false,
+          30,
+          431
+        ],
+        "TIME1129_EVAL_0040011": [
+          false,
+          14,
+          189
+        ],
+        "TIME1129_EVAL_0040004": [
+          false,
+          28,
+          486
+        ],
+        "TIME1129_EVAL_0040005": [
+          false,
+          45,
+          576
+        ],
+        "TIME1129_EVAL_0040006": [
+          false,
+          48,
+          691
+        ],
+        "TIME1129_EVAL_0040008": [
+          false,
+          46,
+          728
+        ],
+        "TIME1129_EVAL_0040009": [
+          false,
+          25,
+          520
+        ],
+        "TIME1129_EVAL_0040010": [
+          false,
+          49,
+          922
+        ],
+        "TIME1129_EVAL_0040013": [
+          false,
+          9,
+          141
+        ],
+        "TIME1129_EVAL_0040015": [
+          false,
+          14,
+          221
+        ],
+        "TIME1129_EVAL_0040014": [
+          false,
+          33,
+          551
+        ],
+        "TIME1129_EVAL_0040012": [
+          false,
+          48,
+          613
+        ],
+        "TIME1129_EVAL_0040017": [
+          false,
+          38,
+          632
+        ],
+        "TIME1129_EVAL_0040018": [
+          false,
+          17,
+          270
+        ],
+        "TIME1129_EVAL_0040019": [
+          false,
+          48,
+          661
+        ],
+        "TIME1129_EVAL_0040022": [
+          false,
+          17,
+          303
+        ],
+        "TIME1129_EVAL_0040021": [
+          true,
+          49,
+          657
+        ],
+        "TIME1129_EVAL_0040016": [
+          false,
+          48,
+          839
+        ],
+        "TIME1129_EVAL_0040023": [
+          false,
+          48,
+          636
+        ],
+        "TIME1129_EVAL_0040020": [
+          false,
+          29,
+          424
+        ],
+        "TIME1129_EVAL_0040025": [
+          false,
+          17,
+          206
+        ],
+        "TIME1129_EVAL_0040026": [
+          false,
+          33,
+          371
+        ],
+        "TIME1129_EVAL_0040024": [
+          false,
+          48,
+          651
+        ],
+        "TIME1129_EVAL_0040027": [
+          false,
+          49,
+          775
+        ],
+        "TIME1129_EVAL_0040030": [
+          false,
+          23,
+          409
+        ],
+        "TIME1129_EVAL_0040028": [
+          false,
+          12,
+          162
+        ],
+        "TIME1129_EVAL_0040029": [
+          false,
+          44,
+          757
+        ],
+        "TIME1129_EVAL_0040032": [
+          false,
+          17,
+          188
+        ],
+        "TIME1129_EVAL_0040033": [
+          false,
+          17,
+          259
+        ],
+        "TIME1129_EVAL_0040034": [
+          false,
+          43,
+          479
+        ],
+        "TIME1129_EVAL_0040031": [
+          false,
+          49,
+          878
+        ],
+        "TIME1129_EVAL_0040035": [
+          true,
+          49,
+          714
+        ],
+        "TIME1129_EVAL_0040037": [
+          false,
+          12,
+          144
+        ],
+        "TIME1129_EVAL_0040041": [
+          false,
+          24,
+          364
+        ],
+        "TIME1129_EVAL_0040036": [
+          false,
+          48,
+          675
+        ],
+        "TIME1129_EVAL_0040038": [
+          true,
+          49,
+          681
+        ],
+        "TIME1129_EVAL_0040039": [
+          false,
+          46,
+          738
+        ],
+        "TIME1129_EVAL_0040045": [
+          false,
+          17,
+          275
+        ],
+        "TIME1129_EVAL_0040042": [
+          false,
+          13,
+          232
+        ],
+        "TIME1129_EVAL_0040043": [
+          false,
+          13,
+          182
+        ],
+        "TIME1129_EVAL_0040046": [
+          false,
+          28,
+          416
+        ],
+        "TIME1129_EVAL_0040047": [
+          false,
+          33,
+          462
+        ],
+        "TIME1129_EVAL_0040040": [
+          false,
+          48,
+          828
+        ],
+        "TIME1129_EVAL_0040044": [
+          false,
+          9,
+          139
+        ]
+      }
+    },
+    "clears": {
+      "control": {
+        "a1": 34,
+        "a2": 26
+      },
+      "kind": {
+        "a1": 33,
+        "a2": 22
+      }
+    }
+  },
+  "shift-pre": {
+    "map": {
+      "map_select": {
+        "menus": 135,
+        "changed": 12,
+        "mean_tv": 0.09099114390455475,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "routes": {
+      "map_select": {
+        "menus": 135,
+        "changed": 10,
+        "mean_tv": 0.08926874115491665,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "hand": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 5,
+        "mean_tv": 0.012902697722010453,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.1744485867124644,
+            0.1734896166888824
+          ],
+          "use_potion/": [
+            0.008190239093009326,
+            0.0090247527967911
+          ]
+        }
+      }
+    },
+    "turn": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 125,
+        "mean_tv": 0.3097816865876085,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.1744485867124644,
+            0.10884763413788329
+          ],
+          "use_potion/": [
+            0.008190239093009326,
+            0.07958906493410078
+          ]
+        }
+      }
+    },
+    "cards": {
+      "card_reward": {
+        "menus": 344,
+        "changed": 13,
+        "mean_tv": 0.04378047256188618,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "position": {
+      "event_choice": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0005923553993424319,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "combat_play": {
+        "menus": 358,
+        "changed": 2,
+        "mean_tv": 0.005770151053199525,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.1744485867124644,
+            0.17542631038673262
+          ],
+          "use_potion/": [
+            0.008190239093009326,
+            0.008165953163786849
+          ]
+        }
+      },
+      "card_select": {
+        "menus": 30,
+        "changed": 0,
+        "mean_tv": 0.0062670858936361125,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "rest_site": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.00048012572149798053,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.12956034308409828,
+            0.12908021736260028
+          ],
+          "SMITH": [
+            0.8704396569159016,
+            0.8709197826373997
+          ]
+        }
+      },
+      "card_reward": {
+        "menus": 344,
+        "changed": 0,
+        "mean_tv": 0.0016242349303388173,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "map_select": {
+        "menus": 135,
+        "changed": 0,
+        "mean_tv": 0.0005011017084545301,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "shop": {
+        "menus": 312,
+        "changed": 2,
+        "mean_tv": 0.0053614826052918165,
+        "expanded": 0,
+        "mean_probability": {
+          "use_potion/": [
+            7.114951678668922e-07,
+            7.232381738891938e-07
+          ]
+        }
+      }
+    },
+    "kind": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 21,
+        "mean_tv": 0.06087900496762871,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.1744485867124644,
+            0.23251873390936217
+          ],
+          "use_potion/": [
+            0.008190239093009326,
+            0.007954193802696073
+          ]
+        }
+      }
+    },
+    "potions": {
+      "event_choice": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "rest_site": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.12956034308409828,
+            0.12956034308409828
+          ],
+          "SMITH": [
+            0.8704396569159016,
+            0.8704396569159016
+          ]
+        }
+      },
+      "card_reward": {
+        "menus": 344,
+        "changed": 1,
+        "mean_tv": 0.003029634742924265,
+        "expanded": 5,
+        "mean_probability": {
+          "use_potion/": [
+            0.0,
+            0.003029634742924265
+          ]
+        }
+      },
+      "map_select": {
+        "menus": 135,
+        "changed": 0,
+        "mean_tv": 4.325690432405129e-11,
+        "expanded": 6,
+        "mean_probability": {
+          "use_potion/": [
+            0.0,
+            4.325690456916197e-11
+          ]
+        }
+      }
+    },
+    "camp": {
+      "rest_site": {
+        "menus": 10,
+        "changed": 1,
+        "mean_tv": 0.12162905891245859,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.12956034308409828,
+            0.007931284171639645
+          ],
+          "SMITH": [
+            0.8704396569159016,
+            0.9920687158283602
+          ]
+        }
+      }
+    },
+    "deck": {
+      "event_choice": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0037866842999615498,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "fraction": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 23,
+        "mean_tv": 0.04863010850168033,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.1744485867124644,
+            0.1678229504717321
+          ],
+          "use_potion/": [
+            0.008190239093009326,
+            0.018168780635808495
+          ]
+        }
+      }
+    },
+    "commit": {
+      "rest_site": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.12956034308409828,
+            0.12956034308409828
+          ],
+          "SMITH": [
+            0.8704396569159016,
+            0.8704396569159016
+          ]
+        }
+      }
+    }
+  },
+  "shift-post": {
+    "map": {
+      "map_select": {
+        "menus": 135,
+        "changed": 10,
+        "mean_tv": 0.0823162823317089,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "routes": {
+      "map_select": {
+        "menus": 135,
+        "changed": 11,
+        "mean_tv": 0.09108867295022384,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "hand": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 15,
+        "mean_tv": 0.02487425383124739,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.17672394469422725,
+            0.1721883560171879
+          ],
+          "use_potion/": [
+            0.007957172285284534,
+            0.010124237210690763
+          ]
+        }
+      }
+    },
+    "turn": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 127,
+        "mean_tv": 0.3151130571497251,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.17672394469422725,
+            0.10745543416036756
+          ],
+          "use_potion/": [
+            0.007957172285284534,
+            0.08340768719127714
+          ]
+        }
+      }
+    },
+    "cards": {
+      "card_reward": {
+        "menus": 344,
+        "changed": 20,
+        "mean_tv": 0.05020483680986478,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "position": {
+      "event_choice": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.001444784006139528,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "combat_play": {
+        "menus": 358,
+        "changed": 12,
+        "mean_tv": 0.017524284284091394,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.17672394469422725,
+            0.17800342174681064
+          ],
+          "use_potion/": [
+            0.007957172285284534,
+            0.007233064095290339
+          ]
+        }
+      },
+      "card_select": {
+        "menus": 30,
+        "changed": 0,
+        "mean_tv": 0.021344611744670217,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "rest_site": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.004974312070987067,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.1433678421015542,
+            0.14834215417254126
+          ],
+          "SMITH": [
+            0.8566321578984457,
+            0.8516578458274585
+          ]
+        }
+      },
+      "card_reward": {
+        "menus": 344,
+        "changed": 4,
+        "mean_tv": 0.010316855222050215,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "map_select": {
+        "menus": 135,
+        "changed": 0,
+        "mean_tv": 0.00395992339571919,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "shop": {
+        "menus": 312,
+        "changed": 13,
+        "mean_tv": 0.01734962148406053,
+        "expanded": 0,
+        "mean_probability": {
+          "use_potion/": [
+            6.096949356825561e-07,
+            6.349513438539604e-07
+          ]
+        }
+      }
+    },
+    "kind": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 30,
+        "mean_tv": 0.06727326832905528,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.17672394469422725,
+            0.2252996325172078
+          ],
+          "use_potion/": [
+            0.007957172285284534,
+            0.007745474135858312
+          ]
+        }
+      }
+    },
+    "potions": {
+      "event_choice": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0004133068611622539,
+        "expanded": 0,
+        "mean_probability": {}
+      },
+      "rest_site": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0003701960293355286,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.1433677362352927,
+            0.14315518734694016
+          ],
+          "SMITH": [
+            0.8566322637647072,
+            0.8568448126530599
+          ]
+        }
+      },
+      "card_reward": {
+        "menus": 344,
+        "changed": 1,
+        "mean_tv": 0.004001968574316196,
+        "expanded": 5,
+        "mean_probability": {
+          "use_potion/": [
+            0.0,
+            0.002999118116814491
+          ]
+        }
+      },
+      "map_select": {
+        "menus": 135,
+        "changed": 0,
+        "mean_tv": 0.0006922083928776916,
+        "expanded": 6,
+        "mean_probability": {
+          "use_potion/": [
+            0.0,
+            3.9831054177823314e-11
+          ]
+        }
+      }
+    },
+    "camp": {
+      "rest_site": {
+        "menus": 10,
+        "changed": 1,
+        "mean_tv": 0.1361741378292974,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.1433678421015542,
+            0.007193704272256765
+          ],
+          "SMITH": [
+            0.8566321578984457,
+            0.9928062957277433
+          ]
+        }
+      }
+    },
+    "deck": {
+      "event_choice": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 0.0038610403621568263,
+        "expanded": 0,
+        "mean_probability": {}
+      }
+    },
+    "fraction": {
+      "combat_play": {
+        "menus": 358,
+        "changed": 27,
+        "mean_tv": 0.05457182744925571,
+        "expanded": 0,
+        "mean_probability": {
+          "end_turn/": [
+            0.17672394469422725,
+            0.1694257419178263
+          ],
+          "use_potion/": [
+            0.007957172285284534,
+            0.01753838751722944
+          ]
+        }
+      }
+    },
+    "commit": {
+      "rest_site": {
+        "menus": 10,
+        "changed": 0,
+        "mean_tv": 9.129967656525736e-07,
+        "expanded": 0,
+        "mean_probability": {
+          "HEAL": [
+            0.1433678421015542,
+            0.14336875509831984
+          ],
+          "SMITH": [
+            0.8566321578984457,
+            0.8566312449016801
+          ]
+        }
+      }
+    }
+  },
+  "transfer": {
+    "checkpoint": "4d00987458c465b366ecca76a7fe55bafe2f8fafcafe87c745bd34c505f3e7e9",
+    "validation_runs": 27,
+    "gates": {
+      "roots": 202,
+      "selected": 101,
+      "matched_random": 0.011417213573181411,
+      "all": 0.022834427146362822,
+      "rules": {
+        "entropy": {
+          "per_root": 0.009333049711203181,
+          "vs_random": {
+            "mean": -0.002084163861978228,
+            "ci95": [
+              -0.00707443836984902,
+              0.0020864862870121413
+            ]
+          }
+        },
+        "close_top_two": {
+          "per_root": 0.007580389681400521,
+          "vs_random": {
+            "mean": -0.003836823891780888,
+            "ci95": [
+              -0.009274552026479666,
+              0.0007204653719946218
+            ]
+          }
+        },
+        "unlikely_sample": {
+          "per_root": 0.010288871683992727,
+          "vs_random": {
+            "mean": -0.001128341889188681,
+            "ci95": [
+              -0.00538922527940381,
+              0.002653278814593106
+            ]
+          }
+        },
+        "predicted_gain": {
+          "per_root": 0.014427083271348114,
+          "vs_random": {
+            "mean": 0.0030098696981667055,
+            "ci95": [
+              -0.0028705099254766582,
+              0.008775183394082654
+            ]
+          }
+        }
+      }
+    },
+    "replay": {
+      "train": 1801,
+      "selected": 450,
+      "validation": 202,
+      "matched_random": 2.6760552780486893e-05,
+      "methods": {
+        "screen_gain": {
+          "seeds": 190,
+          "per_root": 2.9798659944650195e-05,
+          "vs_random": {
+            "mean": 3.0381071641633057e-06,
+            "ci95": [
+              -2.2815279925955236e-05,
+              3.162188400751464e-05
+            ]
+          }
+        },
+        "absolute_confirmed": {
+          "seeds": 188,
+          "per_root": 2.6064979755933434e-05,
+          "vs_random": {
+            "mean": -6.955730245534501e-07,
+            "ci95": [
+              -4.329666946748966e-05,
+              3.924269256518948e-05
+            ]
+          }
+        },
+        "cross_seed_agreement": {
+          "seeds": 200,
+          "per_root": 2.021711232661132e-05,
+          "vs_random": {
+            "mean": -6.543440453875572e-06,
+            "ci95": [
+              -6.740255962518166e-05,
+              4.9384196687217064e-05
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,6 +4,9 @@ Målet är högre vinstfrekvens för Silent A10 per timme träning. Utvärdera �
 den färdiga spelaren med en fast tidsbudget per spel. Håll sökning och ren
 policy isär. En jämn fördelning av kortval ger i sig inga poäng.
 
+[CPU-försöken från v17408](schema13-pilot-v17408.md) omfattar 14 varianter,
+264 utvärderingsspel och en separat analys av sökning och replay.
+
 ## Vad som har ändrats
 
 * [Hjälpmålen](../experiments/silent_online/public_ppo/schema12_aux.py)
