@@ -49,6 +49,44 @@ One possible control is to separate the policy that generated the actions from t
 - Favor a longer isolated test if retracing decreases in both combat panels without increasing the distance from the initial learner in either total variation or KL. Treat mixed outcomes as unresolved. Look for deterioration in macro decisions and unstable importance weights before proposing a training branch. A smaller update alone could simply suppress learning.
 - The exposure report uses each arm's own reference and weighted advantage. The post-fit diagnostic uses the original actor for both arms. The sampled KL statistic relative to the changed reference uses actions drawn from a different distribution. Use exact full-menu KL on the fixed probes for the decision.
 
+## Results of the matched reference trial
+
+Both [v21293](evidence/ppo-reference-v21293.json) and [v21504](evidence/ppo-reference-v21504.json) passed the prespecified mechanism check. The original arms reproduced all 96 steps, including the sampled order, losses and gradient norms. Each pair used the same saved starting optimizer. Both cases have a one-generation delay. They differ in the size and direction of the initial gap. Neither comparison estimates the effect of adding that delay.
+
+Each cell goes from the original clip to the fixed learner reference. TV and KL compare the initial raw learner with the model after 48 steps on the full action distributions. The last column projects the change in predicted value onto the initial gap from learner to actor. The value probe includes forced moves. Values near one indicate a return to the older predictions.
+
+| Learner | Domain | Menus with a choice | Policy gap retraced | TV from start | KL from start | Value projection |
+|---|---|---:|---:|---:|---:|---:|
+| v21293 | combat | 118 | 91.83% → 38.90% | 9.40% → 5.03% | 0.0782 → 0.0208 | 0.945 → 0.936 |
+| v21504 | combat | 118 | 87.06% → 17.25% | 11.48% → 2.68% | 0.0875 → 0.0067 | 0.818 → 0.796 |
+| v21293 | macro | 102 | 80.02% → 42.63% | 3.43% → 2.56% | 0.0121 → 0.0072 | 0.886 → 0.849 |
+| v21504 | macro | 102 | 71.49% → 56.65% | 2.44% → 2.06% | 0.0073 → 0.0057 | 1.095 → 1.057 |
+
+On combat menus, the share of the gap retraced by step 24 fell from 61.89% to 33.57% and from 65.20% to 15.19%. In the first minibatch the fraction of non-forced combat actions muted by clipping fell from 10.89% and 16.06% to zero. In the second epoch that fraction rose from 2.50% to 5.52% and from 2.80% to 5.31%. Each arm is measured against its own reference. The candidate can still clip later changes.
+
+Total motion outside the part that retraced an earlier difference increased from 0.98 to 1.46 percentage points in the first combat panel and fell from 1.32 to 0.67 in the second. This quantity includes overshooting. The smaller second update could suppress useful learning too. At the end of the second case the candidate had KL 0.0898 from the **actor** despite KL 0.0067 from the **starting learner**. Logging only the former would reverse the interpretation of the step size.
+
+| Learner | Domain | Non-forced rows | Mean weight | 99th percentile | Maximum | Relative effective sample size |
+|---|---|---:|---:|---:|---:|---:|
+| v21293 | combat | 19,499 | 0.994 | 2.17 | 17.05 | 87.64% |
+| v21504 | combat | 18,621 | 0.998 | 2.21 | 16.74 | 86.31% |
+| v21293 | macro | 2,647 | 1.002 | 1.64 | 3.29 | 97.60% |
+| v21504 | macro | 3,096 | 0.998 | 1.30 | 2.59 | 98.96% |
+
+Relative effective sample size is the squared mean weight divided by the mean squared weight. It measures concentration across rows, ignoring correlation within games. The upper tail warrants monitoring in a longer run. Median pre-clip gradient norms fell from 1.181 to 1.121 and 1.084 to 0.948. Maxima fell from 4.333 to 4.255 and 3.527 to 3.377. The global norm limit of 0.5 still affected 48 and 46 steps in the two candidate arms.
+
+**Decision.** Test the cost of the fixed reference first. Keep collection, optimizer, value targets, learning rate, action biases and all rewards unchanged. The separate [critic-label trial](schema13-critic-update.md#two-complete-updates) strongly reduced the value reversal and left much of the policy reversal. This test has the complementary result. Neither outcome establishes better play or explains how much of the historical win decline came from PPO. The historical CPU controls use inline auxiliaries only and reproduce the earlier study's gradient accumulation. A training test must include delayed supervision and pre-fight labels.
+
+## Private implementation and cost protocol
+
+[The isolated prototype](../experiments/silent_online/public_ppo/clip_reference_trial.py) accepts reviewed source text and returns a candidate for a separate code directory. It checks the SHA-256 of the entire learner after normalizing line endings. There is no import from the production pipeline. Both the reference and the positive importance weight remain fixed for both epochs. Score only the live prefix in contiguous FP32 batches before the first optimizer step. Use the existing staging path on the GPU. The extra forward and one validation wait count toward cost. The original likelihood and advantages still feed parity, reward diagnostics and logged changes relative to the actor. The prototype records a separate pre-pass time and weight statistics over **all** live actions, including forced ones.
+
+Run [CPU tests](../experiments/silent_online/public_ppo/test_clip_reference_trial.py) with `PUBLIC_MODEL_SCHEMA=13` and the CPU Torch environment. They compare the loss and gradient with the explicit outer correction, exercise malformed weights and auxiliary suffixes, and run both epochs on synthetic menus with an unchanged actor, a delayed identical actor and a delayed distinct actor. These tests use no game processes. Source-dependent tests need the pinned revision of the learner.
+
+For a separate approved timing window only, use four fresh private directories in order control, candidate, candidate, control. Start each from the read-only v21618 boundary with v21617 as actor and the same Adam state. Each arm has 18 updates, 16 warm overlap intervals, the same full-speed trial8 shared panels, text reader, ordinary GPU path and existing memory guards. Compare completed decisions divided by pooled elapsed seconds, learner time, actor time, pre-pass time and effective sample size. Check the first behavior hash, decision split, order, version sequence, guard samples, actor DLLs, shared panels, host errors, restoration and replay failures. Review sensitivity to intervals with capped episodes and to background load. Preserve the manual pause and check the source hashes again at exit.
+
+The two orderings repeat the same initial conditions. Treat them as throughput replications. Later games can diverge once the policies change. A separate comparison with independent games and equal elapsed training time is needed to measure learning. No main training change is authorized by this protocol.
+
 ## Reproduction on the training workstation
 
 Keep the [capture environment](schema13-critic-update.md#reproduction-on-the-training-workstation), source tree and private outputs of the two previous updates. Use the same frozen source files so the earlier hash checks succeed. The commands require the manual pause at v21618.

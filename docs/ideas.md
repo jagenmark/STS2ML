@@ -8,7 +8,7 @@ The [register](experiments/README.md) tracks experiments and their status. This 
 
 **REG-01 · Starting point.** [The private loading test](schema13-resume-readiness.md) makes the first rollout explicit. For a test of the clipping rule, keep the same actor lag and seed replay state in both arms. Reserve the aligned start for a comparison that needs it.
 
-**REG-02 · Delayed policies.** Test [a separate clipping reference](schema13-ppo-reference.md) before changing the collection schedule. Monitor importance weights and the distance from the initial learner. Revisit synchronous collection if moving the reference cannot limit policy reversal. Keep [full or partial value refresh](schema13-critic-update.md#two-complete-updates) as a separate critic intervention. Its effect on future wins is unknown.
+**REG-02 · Delayed policies.** The [fixed learner reference](schema13-ppo-reference.md#results-of-the-matched-reference-trial) reduced policy reversal and total movement. Monitor the largest importance weights, step size and wins per training hour. Hold synchronous collection in reserve. Keep [critic target refresh](schema13-critic-update.md#two-complete-updates) separate so costs and mechanisms remain identifiable.
 
 **RL-01 · Practice volume and selection.** The current encounter probability applies at episode start. One fight is much shorter than one run. Count decisions by origin. Start with an isolated control and a modest volume increase, for example three of 24 lanes, and measure realized share. Keep rewards and selection fixed. Compare full wins at matched time and at matched decisions. Monitor lost macro experience.
 
@@ -34,7 +34,7 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 - **Arrival quality versus boss play.** Use the [Act 3 crossover](schema13-boss-crossover.md) to decide which phase to study. A decrease in conditional boss wins can arise from earlier choices, including the composition of the surviving group.
 
-- **Value targets under overlap.** [REG-02](schema13-critic-stability.md) confirmed that target differences inherit much of the alternating value gap. [Local corrections](schema13-critic-refresh.md#held-out-result) recovered most of a full refresh of combat targets. The [first step](schema13-critic-step.md) also changed clipping of the policy gradient. Test the accumulated effect at fixed advantages before a training fork.
+- **Value targets under overlap.** [REG-02](schema13-critic-stability.md) confirmed that target differences inherit much of the alternating value gap. [Local corrections](schema13-critic-refresh.md#held-out-result) recovered most of a full refresh of combat targets. The [first step](schema13-critic-step.md) also changed clipping of the policy gradient. The [48-step comparison](schema13-critic-update.md#two-complete-updates) confirmed a strong value effect at fixed advantages.
 
 - **Deck flexibility.** Force one plausible rejected Act 1 reward on a cloned run. Pair continuations with fresh randomness. Check whether the player can use the card before incentivizing variety. Frequency alone cannot establish archetype strength.
 - **Strategic value of potions.** Follow both branches past the fight to measure reachable paths and elite risk. HP saved is only an intermediate outcome.
