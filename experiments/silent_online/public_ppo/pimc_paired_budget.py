@@ -11,6 +11,8 @@ from contextlib import closing
 from dataclasses import asdict, replace
 from itertools import permutations
 import json
+from math import isfinite
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -124,8 +126,17 @@ def run_seed(worker, index, variants, order):
                 raise
 
 
-def run(args):
+def low_memory(available_gib, commit_gib):
+    if commit_gib:
+        from ppo_long import system_memory
+        headroom = system_memory()
+        return (headroom["available"] < available_gib * 2**30
+                or headroom["commit_free"] < commit_gib * 2**30)
     import psutil
+    return psutil.virtual_memory().available < available_gib * 2**30
+
+
+def run(args):
     checkpoint = args.checkpoint.resolve(strict=True)
     runtime = args.runtime.resolve(strict=True)
     schema, dll = v.configure_runtime(checkpoint, runtime)
@@ -170,7 +181,7 @@ def run(args):
                 if row["index"] != index or row["order"] != list(order):
                     raise ValueError(f"Unpaired seed {index}")
             else:
-                if ((target / "STOP").exists() or psutil.virtual_memory().available < args.available_gib * 2**30):
+                if (target / "STOP").exists() or low_memory(args.available_gib, args.commit_gib):
                     print(f"Paused after {len(rows)} games", flush=True)
                     break
                 row = run_seed(worker, index, variants, order)
@@ -195,9 +206,14 @@ def main():
     parser.add_argument("--first", type=int, required=True)
     parser.add_argument("--seeds", type=int, required=True)
     parser.add_argument("--available-gib", type=float, default=5.0)
+    parser.add_argument("--commit-gib", type=float, default=0.,
+                        help="Also pause between whole seed pairs below this Windows commit headroom")
     args = parser.parse_args()
-    if args.first < 0 or min(args.lanes, args.seeds) <= 0 or args.available_gib <= 0:
+    if (args.first < 0 or min(args.lanes, args.seeds) <= 0
+            or not isfinite(args.available_gib) or args.available_gib <= 0):
         parser.error("Use positive limits and nonnegative starting seed")
+    if not isfinite(args.commit_gib) or args.commit_gib < 0 or (args.commit_gib and os.name != "nt"):
+        parser.error("--commit-gib must be finite and nonnegative, and is only supported on Windows")
     print(run(args), flush=True)
 
 

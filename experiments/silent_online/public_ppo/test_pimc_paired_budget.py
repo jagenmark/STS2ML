@@ -21,6 +21,18 @@ def arm(won, searches, cost, cap=False):
                 seconds=10, search_ms=cost, roots=[{"switch": False}] * searches, skipped={})
 
 
+def test_optional_commit_headroom_protects_the_training_supervisor(monkeypatch):
+    from types import SimpleNamespace
+    import sys
+    from pimc_paired_budget import low_memory
+
+    memory = dict(available=9 * 2**30, commit_free=6 * 2**30)
+    monkeypatch.setitem(sys.modules, "ppo_long", SimpleNamespace(system_memory=lambda: memory))
+    assert not low_memory(5., 6.)
+    assert low_memory(5., 6.01)
+    assert low_memory(9.01, 5.)
+
+
 def test_paired_results_use_games_and_account_for_cost_per_root():
     rows = [dict(arms=dict(default=arm(False, 2, 20), other=arm(True, 4, 20))),
             dict(arms=dict(default=arm(True, 1, 10), other=arm(False, 2, 10)))]
