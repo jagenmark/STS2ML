@@ -18,3 +18,16 @@ if ($LASTEXITCODE) { throw 'Requires Cython in the actor interpreter' }
 & "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_schema12_wire_v3$suffix" $src "$python/libs/python314.lib"
 if ($LASTEXITCODE) { throw 'Failed to build the Schema 12 wire encoder' }
 Copy-Item -LiteralPath "$work/_schema12_wire_v3$suffix" -Destination $dest
+
+# Compile the same role-only projection as the Python fallback, with Cython
+# signatures for the hottest per-card loops. Pin the module to its source.
+$roles = Join-Path $work '_root_roles_v1.py'
+Copy-Item -LiteralPath "$PSScriptRoot/root_roles.py" -Destination $roles
+Copy-Item -LiteralPath "$PSScriptRoot/_root_roles_v1.pxd" -Destination $work
+$hash = (Get-FileHash -LiteralPath $roles -Algorithm SHA256).Hash.ToLowerInvariant()
+Add-Content -LiteralPath $roles -Encoding Ascii -Value "`nSOURCE_SHA256 = '$hash'"
+py -3.14 -m cython -3 $roles -o "$work/_root_roles_v1.c"
+if ($LASTEXITCODE) { throw 'Failed to compile the role projection' }
+& "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_root_roles_v1$suffix" "$work/_root_roles_v1.c" "$python/libs/python314.lib"
+if ($LASTEXITCODE) { throw 'Failed to build the role projection' }
+Copy-Item -LiteralPath "$work/_root_roles_v1$suffix" -Destination $Destination

@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+import sys
 from pathlib import Path
 from settings import REPO
 from sts2rl.combat_search_v2 import _kernels
@@ -31,6 +33,20 @@ _role_board = None
 if (arm["commit"] == "9fa35b1986a8e689bbd4b1040bb30c621738a9be" and
         arm["bundle_sha256"][cfg_path.name] == "77ce94f44ccc3b3310c1deb2a791aeaa32b3c799afbd2abbda3fb1a5be8162bc"):
     from root_roles import role_board as _role_board
+
+    # Compile the same Python source with typed Cython helpers. Never use a
+    # stale shortcut or bypass the certified source, kernel and config gates.
+    if (sys.version_info[:2] == (3, 14) and os.getenv("PUBLIC_MODEL_SCHEMA") == "13"
+            and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
+        try:
+            import _root_roles_v1
+        except ModuleNotFoundError as exc:
+            if exc.name != "_root_roles_v1":
+                raise
+        else:
+            source = Path(__file__).with_name("root_roles.py")
+            if hashlib.sha256(source.read_bytes()).hexdigest() == getattr(_root_roles_v1, "SOURCE_SHA256", None):
+                _role_board = _root_roles_v1.role_board
 
 
 def root_signals(state):

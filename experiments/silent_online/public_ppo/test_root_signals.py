@@ -91,3 +91,52 @@ def test_prompt_and_resurrection_use_full_projection(signals):
     state["enemies"] = []
     assert signals._role_board(state) is None
     _compare(signals, state)
+
+
+def test_role_extension_requires_matching_source(signals, monkeypatch):
+    import hashlib
+    import runpy
+    from pathlib import Path
+    from types import SimpleNamespace
+    import root_roles
+
+    def load():
+        return runpy.run_path(signals.__file__)["_role_board"]
+
+    monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "13")
+    monkeypatch.setenv("PUBLIC_SCHEMA13_FASTWIRE", "1")
+    fake = SimpleNamespace(role_board=object(), SOURCE_SHA256="0" * 64)
+    monkeypatch.setitem(sys.modules, "_root_roles_v1", fake)
+    assert load() is root_roles.role_board
+    fake.SOURCE_SHA256 = hashlib.sha256(Path(root_roles.__file__).read_bytes()).hexdigest()
+    assert load() is fake.role_board
+    monkeypatch.setenv("PUBLIC_SCHEMA13_FASTWIRE", "0")
+    assert load() is root_roles.role_board
+    monkeypatch.setenv("PUBLIC_SCHEMA13_FASTWIRE", "1")
+    monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "12")
+    assert load() is root_roles.role_board
+    monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "13")
+    monkeypatch.setitem(sys.modules, "_root_roles_v1", None)
+    assert load() is root_roles.role_board
+
+
+def test_native_role_rows_match_python(signals):
+    import hashlib
+    from pathlib import Path
+    import root_roles
+    from public_cache import with_session_globals
+
+    native = pytest.importorskip("_root_roles_v1")
+    if native.SOURCE_SHA256 != hashlib.sha256(Path(root_roles.__file__).read_bytes()).hexdigest():
+        pytest.skip("Optional role projection was built for a different source")
+    python = with_session_globals(signals.root_signals, _role_board=root_roles.role_board)
+    accelerated = with_session_globals(signals.root_signals, _role_board=native.role_board)
+    for enemy in ("SKULKING_COLONY", "CULTIST"):
+        state = _view()
+        state["enemies"][0]["id"] = "MONSTER." + enemy
+        assert native.role_board(state) is not None
+        for energy in (3, 3.0, False, 3.5):
+            state["energy"] = energy
+            before = pickle.dumps(state)
+            assert pickle.dumps(accelerated(state)) == pickle.dumps(python(state))
+            assert pickle.dumps(state) == before

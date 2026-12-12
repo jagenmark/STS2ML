@@ -1,5 +1,7 @@
+# cython: language_level=3, nonecheck=True
 """Role-only projection for ordinary public combat observations in the pinned v92 model."""
 
+from collections import namedtuple
 from functools import lru_cache
 from types import SimpleNamespace
 
@@ -7,8 +9,13 @@ from sts2rl.combat_search_v2 import encounters_v91, encounters_v91b
 from sts2rl.combat_search_v2.silent_cards import history_counts
 from sts2rl.combat_search_v2.state import (
     HAND_CAP, Card, Enemy, Intent, Relic, State, Variant,
-    _indices, _powers, entry, integer, power,
+    _powers, entry, integer, power,
 )
+
+
+def _number(value):
+    # Preserve the certified treatment of bools, floats and unusual numeric types.
+    return value if type(value) is int else integer(value)
 
 
 class _FullProjection(Exception):
@@ -58,10 +65,10 @@ def _enemy(slot, row):
     # Knowledge Demon also interprets the previous turns' selection history.
     if name in encounters_v91b.SEGMENTS or name == "KNOWLEDGE_DEMON" or row["hp"] <= 0:
         raise _FullProjection
-    powers = _powers(row.get("powers"))
-    intents = tuple(Intent(i["type"], integer(i["damage"]) if "damage" in i else None,
-                           integer(i.get("hits", 1))) for i in row.get("intents") or ())
-    return Enemy(slot, name, integer(row["hp"]), integer(row["max_hp"]), integer(row.get("block", 0)),
+    powers = _powers(row["powers"]) if row.get("powers") else ()
+    intents = tuple(Intent(i["type"], _number(i["damage"]) if "damage" in i else None,
+                           _number(i.get("hits", 1))) for i in row.get("intents") or ())
+    return Enemy(slot, name, _number(row["hp"]), _number(row["max_hp"]), _number(row.get("block", 0)),
                  powers, intents, power(powers, "STRENGTH"), power(powers, "WEAK") > 0)
 
 
@@ -76,8 +83,18 @@ def _relic(row):
     status = row.get("status", "Normal")
     if type(status) is not str:
         raise _FullProjection
-    return _relic_view(entry(row["id"]), integer(counter) if counter is not None else None,
-                       bool(row.get("is_used_up")), status, integer(row.get("stack_count", 1)))
+    return _relic_view(entry(row["id"]), _number(counter) if counter is not None else None,
+                       bool(row.get("is_used_up")), status, _number(row.get("stack_count", 1)))
+
+
+# For enemies without a v91 profile no transition or encounter projection
+# reads the other fields of State. Keep all input validation and counter
+# defaults identical, using an immutable record for these observations.
+_Roles = namedtuple("_Roles", (
+    "hp max_hp block energy max_energy round act room powers enemies hand "
+    "draw discard exhaust play relics floor seal_gold attacks_this_turn "
+    "discards_this_turn draws_this_combat shivs_this_turn"
+), defaults=(-1, -1, -1, -1))
 
 
 def _build(view):
@@ -89,8 +106,15 @@ def _build(view):
     ctx, player = view["context"], view["player"]
     hand, enemies, potions = view["hand"], view["enemies"], player["potions"]
     foes = tuple(_enemy(slot, e) for slot, e in enumerate(enemies))
+    # Validate exactly the physical indices checked by v92. Neither their
+    # order nor the tuple itself is consumed by the role reductions.
     for rows in (hand, enemies, potions):
-        _indices(rows)
+        seen = set()
+        for row in rows:
+            index = _number(row["index"])
+            if index in seen:
+                raise _FullProjection
+            seen.add(index)
     for potion in potions:
         if type(potion["id"]) is not str or "target_type" not in potion or "can_use" not in potion:
             return None
@@ -103,23 +127,24 @@ def _build(view):
     piles = []
     for key in ("draw", "discard", "exhaust", "play"):
         rows = view[key + "_pile"]
-        if integer(view.get(key + "_pile_count", len(rows))) != len(rows):
+        if _number(view.get(key + "_pile_count", len(rows))) != len(rows):
             return None
         # The two pile reductions count categories only, independent of order.
-        piles.append(tuple(map(_card, rows)))
-    powers = _powers(view.get("player_powers"))
-    relics = tuple(map(_relic, player.get("relics", ())))
+        piles.append(tuple([_card(row) for row in rows]))
+    powers = _powers(view["player_powers"]) if view.get("player_powers") else ()
+    relics = tuple([_relic(r) for r in player.get("relics", ())])
     # In v92 these are the only two state fields used for history inversion.
     counts = history_counts(hand, SimpleNamespace(powers=powers, relics=relics))
-    board = State(
-        integer(player["hp"]), integer(player["max_hp"]), integer(player.get("block", 0)),
-        integer(view["energy"]), integer(view["max_energy"]), integer(view["round"]),
-        integer(ctx["act"]), ctx["room_type"], powers, foes, tuple(cards), *piles,
-        relics=relics, floor=integer(ctx.get("floor", 0)),
-        seal_gold=integer(player["gold"]) if any(r.name == "SEAL_OF_GOLD" for r in relics) else 0,
+    profiled = any(e.name in encounters_v91.PROFILES for e in foes)
+    board = (State if profiled else _Roles)(
+        _number(player["hp"]), _number(player["max_hp"]), _number(player.get("block", 0)),
+        _number(view["energy"]), _number(view["max_energy"]), _number(view["round"]),
+        _number(ctx["act"]), ctx["room_type"], powers, foes, tuple(cards), *piles,
+        relics=relics, floor=_number(ctx.get("floor", 0)),
+        seal_gold=_number(player["gold"]) if any(r.name == "SEAL_OF_GOLD" for r in relics) else 0,
         **counts,
     )
-    if any(e.name in encounters_v91.PROFILES for e in foes):
+    if profiled:
         board = encounters_v91.project(board, view, view)
     return board
 
