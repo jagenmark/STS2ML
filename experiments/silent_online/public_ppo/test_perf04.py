@@ -129,6 +129,15 @@ class Perf04(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         self.dll = self.root.parent / "perf04_shared.dll"
 
+    def test_pinned_pause_marker(self):
+        marker = self.root / "STOP"
+        with patch.object(run, "MAIN", self.root):
+            marker.write_bytes(b"Manual pause requested at v21618 on 2026-12-12. Do not remove STOP or restart training without a new user decision.\r\n")
+            run.pause()
+            marker.write_bytes(b"Manual pause requested at v21619")
+            with self.assertRaisesRegex(ValueError, "manual pause"):
+                run.pause()
+
     def test_isolated_commands(self):
         for objective in ("actor", "learner"):
             with patch("subprocess.Popen", side_effect=AssertionError):

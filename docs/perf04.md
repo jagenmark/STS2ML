@@ -1,8 +1,10 @@
 # PERF-04 · Private full-speed crossover
 
-**12 December 2026 · Awaiting a trial decision.** Both dry runs generated ten jobs. Eight standard-library tests passed, including synthetic publication, restart, report reconstruction, corruption and private stop cases. No runtime, native actor, training checkpoint or GPU was exercised. The measured gain, numerical safety and peak resources remain unknown. The [saved run](../AGENTS.md#active-main-run) stays paused. This procedure never promotes a result or changes a monitor.
+**12 December 2026 · Private trial approved for 23:21 CET.** The user approved a single actor-objective run, ID `crossover01`, with manifest SHA-256 `5234dab88dffe2b3922994937d226e5303d0916a48df1c57d68b18720b55c7bd`. The local launcher is armed. No measured gain is available yet. The [saved run](../AGENTS.md#active-main-run) remains paused.
 
-The [strength decision](schema13-ppo-strength.md) retains the ordinary objective. Use `actor` for both sides in the next proposed test. The dry run produced ten jobs. The full trial still needs a separate scheduling decision and the disk check below.
+The first preflight rejected the full manual pause message. The launcher now recognizes the exact pinned v21618 marker by digest. It still checks the complete historical inputs before launch and between jobs. The marker was never changed. Nine launcher tests and five reader tests passed. The CPU Schema 13 suite passed 22 tests with one skip. Preflight found 24.62 GiB free, 17.59 GiB available RAM and 33.14 GiB commit headroom. The live checks run again before execution.
+
+The one-off local process needs the Windows session to stay running. Under `perf04-runs`, create `cancel01` to cancel before launch. After launch use `trial-crossover01/STOP` for a graceful stop. Check `events01.jsonl`, `output01.log` and the private trial's `report.json` or `failure.json`. A failed preflight may only produce the outer log. No automatic retry or promotion is authorized. The local process uses no agent calls.
 
 ## What the decision covers
 
@@ -28,7 +30,7 @@ py -3.14 -B $tool --id inspect --objective learner --shared-dll $dll --dry-run
 
 Inspect the JSON argument vectors, environment overlays, cleared prefixes, expected source hashes and generated module hashes. The resume target resolves to the new private endpoint plus four. The dry-run hash cannot authorize execution. Running an individual printed command bypasses the wrapper's checks.
 
-## Later supervised trial only
+## Reproduction for a separately approved trial
 
 Obtain explicit scheduling approval and the selected objective after evaluation. Reserve exclusive GPU access and comparable CPU load. Close other evaluation, search, training, game and .NET tasks. Confirm the [workstation prerequisites](windows-workstation.md) and [operating guide](../AGENTS.md#verification--test-commands). Use the same Windows machine, RX 9070 XT, ROCm environment, psutil, certified exported source, packed sparse library, msgspec and current wire, role and canonical extensions. Keep the existing runtime and .NET toolchain. The build below requires Rtools45 and the cached SKYLAKEX OpenBLAS build. Use a new DLL path and run the [native and pipe release checks](shared-panels-v21618.md#reproduction-and-limits) in the reserved slot.
 

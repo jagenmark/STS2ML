@@ -20,4 +20,5 @@ checkpoints/
 *.exe
 .env
 .env.*
+/perf04-runs/
 !.env.example

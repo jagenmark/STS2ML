@@ -114,7 +114,9 @@ def command(job, start):
 
 
 def pause():
-    require((MAIN / "STOP").read_text(encoding="utf-8-sig").strip() == "Manual pause requested",
+    marker = (MAIN / "STOP").read_bytes()
+    require(sha256(marker).hexdigest() == "66acb0bb0005fc0cd2885921b21c178bff79e2ce5ad384a6e4d57a185b862bc2"
+            or marker.decode("utf-8-sig").strip() == "Manual pause requested",
             "Main manual pause changed")
 
 

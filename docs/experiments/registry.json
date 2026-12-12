@@ -149,12 +149,12 @@
     {
       "id": "PERF-04",
       "title": "Validate full-speed PPO optimizations before rollout",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
-      "result": "Both objective choices produced ten planned jobs each. Eight standard-library tests passed, including synthetic crossover reconstruction, private stops and corrupt resume data. Actual speed, stability and numerical drift remain unmeasured.",
+      "result": "Both objective choices produced ten planned jobs each. Nine launcher tests passed and the pinned manual pause passed preflight. Actual speed, stability and numerical drift remain unmeasured.",
       "expectation": "The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.",
-      "next": "Use the ordinary actor objective in both arms. Reserve a quiet three-hour window with at least 22.625 GiB free and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.",
+      "next": "One approved ordinary PPO crossover is scheduled at 23:21 CET on 12 December. Review its private report or failure log. Require both orders to improve with all integrity checks passing before an activation review.",
       "evidence": [
         "docs/perf04.md",
         "experiments/silent_online/public_ppo/perf04.py",

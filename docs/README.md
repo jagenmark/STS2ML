@@ -28,7 +28,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 - **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for RL-05 and PERF-04.
 
-- **Which optimizations still need a sustained trial?** [PERF-04 launcher and dry runs](perf04.md) and [the activation decision](performance-v21618.md#perf-04-follow-up-before-activation).
+- **Which optimizations still need a sustained trial?** [PERF-04 private trial and launch checks](perf04.md) and [the activation decision](performance-v21618.md#perf-04-follow-up-before-activation).
 - **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md), [actor validation on all 12 blocks](schema13-aux-coverage.md#actor-validation-at-v21292).
 - **Did longer macro credit help?** [REG-03 error, variance and decision](credit_trial.md) and [four frozen panels](evidence/credit-trial-v21503.json).
 - **Would upgrading have helped at this campfire?** [RL-05 paired continuations, restore checks and preference export](counterfactual.md).
