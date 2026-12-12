@@ -5,6 +5,7 @@
 ## Active Main Run
 
 - **Git branch:** `main`
+- **Campfire upgrades:** From checkpoint v19926 set `PUBLIC_COMMIT_SMITH=1` for both training speeds and for current-policy EMA and PIMC evaluation. Verify `commit_smith: true` in `train/protocol.json` and in new evaluations under `policy_options`. The first rest-site menu stays unchanged. After choosing SMITH, require one legal upgrade when the host offers one. The engine can still grant additional actions with Miniature Tent. Keep `PUBLIC_DIRECT_SMITH` and `PUBLIC_RETRY_SMITH` unset. The one-time migration used `PUBLIC_COMMIT_SMITH_FROM=19926`. Omit that variable on future starts. Keep old evaluation protocols for historical reproduction.
 - **Discount factor:** Main training continues from v11801 with `--gamma 1.0` for both combat and macro decisions. Earlier generations used 0.995. GAE lambda is 0.95 for both. Restarts inherit gamma from `train/protocol.json`, and the learner logs `gamma` and `gae_lambda` per update.
 - **Completed elite-bonus A/B from v10941:** The +0.02 and 0.00 arms ran to v11197. Main continued with +0.02 until checkpoint v17111.
 - **Completed wall-time batch A/B from v12754:** Main continued from the 512/512 control endpoint v13659 at full speed with 16 GiB private RAM and 3 GiB available. The 1024/1024 endpoint v13191 won 52/576 paired eval runs versus 40/576 for control. Its advantage of 2.08 percentage points had a paired 95% bootstrap interval of [-0.52, 4.86], so the prespecified rule retained control. Results are in `artifacts/batch-walltime-ab/20261210-234317/report.json`.
