@@ -53,6 +53,23 @@ the per-root estimate drops in both splits. Test directing extra worlds to
 unstable close calls at a fixed simulation budget. Keep a separate set of
 worlds for final confirmation and compare full-run wins on fresh paired seeds.
 
+## Follow-up with a matched simulation budget
+
+Of the 78 validation challengers above the archived margin, 32 were unstable.
+For these 32, add two worlds, pool them with the screening pair, and revert
+to the baseline if the four-world mean drops below 0.005. Score the veto on
+the other two worlds. Average all six splits within each decision before
+bootstrapping by seed. The control checks the same number of uniformly
+selected eligible challengers, using its analytic expectation. This matches
+the number of paired worlds. Individual simulations can take different times.
+
+Against that control, the change in short-horizon return per root was
++0.00051 on train and −0.00034 on validation. The validation 95% interval
+was [−0.00123, +0.00024]. This exploratory rule reused the pilot after
+the first analysis. The data do not establish an advantage. Keep the current
+search defaults. A new test should measure full-run wins per CPU hour on
+fresh seeds, including positions where the system declines to search.
+
 Run locally with Python 3.14 and NumPy from the repository root.
 
 ```powershell

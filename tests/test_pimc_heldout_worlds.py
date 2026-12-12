@@ -1,6 +1,26 @@
 import pytest
 
-from scripts.pimc_heldout_worlds import Trial, summarize, trial
+from scripts.pimc_heldout_worlds import Trial, adaptive, extra_check, summarize, trial
+
+
+def test_veto_scores_only_the_two_worlds_not_used_to_choose():
+    # One fold vetoes on both negative worlds. The two unused worlds are positive.
+    t = Trial("a", 1, .2, .0, False, (-1., -1., 1., 1.))
+    assert extra_check(t, .005) == pytest.approx(-1 / 6)
+    with pytest.raises(ValueError):
+        extra_check(Trial("a", 1, .2, .0, False), .005)
+
+
+def test_random_control_pays_for_exactly_as_many_confirmation_pairs():
+    trials = [Trial("a", 1, .2, -1., False, (-1.,) * 4),
+              Trial("a", 1, .2, 1., True, (1.,) * 4),
+              Trial("a", 1, .001, -1., False, (-1.,) * 4)]
+    rows = adaptive(trials, .005)
+    assert rows["eligible"] == 2 and rows["rechecked"] == 1
+    assert rows["unstable"]["mean"] == pytest.approx(1/3)
+    assert rows["matched_random"]["mean"] == pytest.approx(1/6)
+    assert rows["difference"]["ci95"] == pytest.approx([1/6, 1/6])
+    assert adaptive(trials[2:], .005)["difference"]["mean"] == 0
 
 
 def evidence():

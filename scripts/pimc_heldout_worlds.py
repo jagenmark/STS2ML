@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from contextlib import closing
 from dataclasses import dataclass
+from itertools import combinations
 import hashlib
 import json
 import math
@@ -26,6 +27,7 @@ class Trial:
     screen: float
     heldout: float
     stable: bool
+    worlds: tuple = ()
 
 
 def paired(stage, indices):
@@ -57,7 +59,46 @@ def trial(seed, evidence):
     heldout = paired(second, range(2, 6))
     if winner not in heldout:
         raise ValueError("Missing confirmation for the selected challenger")
-    return Trial(seed, winner, gain, fmean(heldout[winner]), stable)
+    return Trial(seed, winner, gain, fmean(heldout[winner]), stable, tuple(heldout[winner]))
+
+
+def extra_check(t, threshold):
+    """Mean improvement over the initial switch across disjoint two/two folds."""
+    if len(t.worlds) != 4:
+        raise ValueError("Expected four new worlds")
+    gains = []
+    for pair in combinations(range(4), 2):
+        pooled = (2 * t.screen + sum(t.worlds[i] for i in pair)) / 4
+        # A veto reverts to baseline. Score it only on the two untouched worlds.
+        score = fmean(x for i, x in enumerate(t.worlds) if i not in pair)
+        gains.append(-score if pooled < threshold else 0.)
+    return fmean(gains)
+
+
+def adaptive(trials, threshold):
+    """Estimate the value of rechecking unstable winners vs equal random spend."""
+    seeds = {s: i for i, s in enumerate(sorted({t.seed for t in trials}))}
+    chunks = np.zeros((len(seeds), 5))
+    for t in trials:
+        group = chunks[seeds[t.seed]]
+        group[0] += 1
+        if t.screen >= threshold:
+            change = extra_check(t, threshold)
+            group[1:] += [1, not t.stable, change, change if not t.stable else 0.]
+    def measures(rows):
+        n, eligible, unstable, all_change, targeted = rows.T
+        random = all_change * np.divide(unstable, eligible, out=np.zeros_like(eligible), where=eligible > 0)
+        return np.stack((targeted / n, random / n, (targeted - random) / n, all_change / n), axis=-1)
+
+    total = chunks.sum(axis=0)
+    counts = np.random.default_rng(RNG_SEED).multinomial(
+        len(seeds), np.full(len(seeds), 1 / len(seeds)), size=BOOTSTRAPS)
+    intervals = np.quantile(measures(counts @ chunks), [.025, .975], axis=0)
+    result = dict(roots=int(total[0]), eligible=int(total[1]), rechecked=int(total[2]))
+    for name, avg, ci in zip(("unstable", "matched_random", "difference", "all_eligible"),
+                             measures(total), intervals.T, strict=True):
+        result[name] = dict(mean=float(avg), ci95=ci.tolist())
+    return result
 
 
 def load(folder, split, manifest_sha):
@@ -128,7 +169,8 @@ def report(folder):
     return dict(manifest_sha256=digest, threshold=threshold, bootstrap_draws=BOOTSTRAPS,
                 bootstrap_seed=RNG_SEED, rollout_turns=budget["rollout_turns"],
                 max_rollout_decisions=budget["max_rollout_decisions"],
-                splits={key: summarize(rows, threshold) for key, rows in splits.items()})
+                splits={key: summarize(rows, threshold) for key, rows in splits.items()},
+                adaptive={key: adaptive(rows, threshold) for key, rows in splits.items()})
 
 
 if __name__ == "__main__":
