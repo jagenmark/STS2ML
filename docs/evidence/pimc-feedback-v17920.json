@@ -1,0 +1,1113 @@
+{
+  "protocol": {
+    "runtime": "e2650a855f4e52dd03ed34d7af57b0a81a3705aba3f0e972a8f67218296afe0c",
+    "actor": "647afee942eda521abfd3bf8f37175e721696cb5a5040aff0951ca647eb61530",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "158659fb402d26a43e6d3704f298a3d525b4e2f811bce70ea105f6ca7ba77fef",
+      "expert_stream.py": "475d2ccc919267e0725b2009476fb914b888bc3f412a18779ee102feba91983a",
+      "pimc_v2.py": "3b9c1f3e009d7c5a9848905b33e00119d8e742b4142ff36e3f82480650b04db5"
+    },
+    "teacher": 17920,
+    "sha": "1d4df6340b68f5dcb48f06e884316b64e91231232d0bf911307ed1267a78b5d6",
+    "verify": true,
+    "restore_only": false
+  },
+  "roots": {
+    "sources": {
+      "17920": "9672e5e2d66f668561d1e5618eb460b16d841ee21e2c823642cf906e609b2d8d",
+      "17792": "3112f348f9a2ee81959749e2b85ee111a93c45e85215e4ce81308430784ce886",
+      "17719": "4340489f5685fed69ec859f19a69e6ba7c04ec0d6abca21af9ed3afab21154d9",
+      "17664": "1db1c2d4baf95b936cbffd5331a882055dd512c9a1422bf83ed04b11fd6cbc4e",
+      "17536": "2a205b58b369f7201261afa377c08e21a7424bbed71c10bd30fa0190020a1a7c",
+      "17535": "28d254486f8aba418db26089398dac4f5cd7b545a69bd3eb974116e05ea54cc1",
+      "17408": "d88ee3fae14a6131cbe9adcfcffddd1706bd28caef28dd7711b3da3e40b9b292",
+      "17331": "da4fe4aafd68348fa942c41933d4103ba8f54aefd686adf4dc61b40abce81a1e"
+    },
+    "stats": {
+      "current": 135,
+      "entry": 151,
+      "ineligible": 26,
+      "outside": 7
+    },
+    "runtime": "b2d20a590ce93c04169b2db22af824fbdac0aba601e3032192ad3b37f8fbb931"
+  },
+  "restore": {
+    "restored_to_restored": 275,
+    "clone_error_to_restored": 11
+  },
+  "count": 286,
+  "screen": {
+    "reversed": 20,
+    "ineligible": 81,
+    "screen": 140,
+    "confirmed": 24,
+    "weak": 21
+  },
+  "seconds": 228.97059239959344,
+  "confirmed": {
+    "independent_roots": 24,
+    "paired_worlds": 384,
+    "gain": {
+      "mean": 0.09330748609500006,
+      "median": 0.0387827530503273,
+      "bootstrap95": [
+        0.03868130903380612,
+        0.18689150941936533
+      ],
+      "positive": 23,
+      "negative": 1
+    },
+    "sums": {
+      "original": {
+        "dead": 28,
+        "hp": 13885,
+        "used": 131,
+        "potions": 459,
+        "win": 3,
+        "saves": 4
+      },
+      "proposed": {
+        "dead": 25,
+        "hp": 14316,
+        "used": 130,
+        "potions": 466,
+        "win": 6,
+        "saves": 7
+      }
+    },
+    "dead": {
+      "mean": -0.0078125,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.028645833333333332,
+        0.010416666666666666
+      ],
+      "positive": 1,
+      "negative": 3
+    },
+    "hp": {
+      "mean": 1.1223958333333333,
+      "median": 0.0625,
+      "bootstrap95": [
+        0.09635416666666667,
+        2.3880859374999943
+      ],
+      "positive": 12,
+      "negative": 6
+    },
+    "used": {
+      "mean": -0.0026041666666666665,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.17447916666666666,
+        0.17447916666666666
+      ],
+      "positive": 3,
+      "negative": 6
+    },
+    "potions": {
+      "mean": 0.018229166666666668,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.13020833333333334,
+        0.16666666666666666
+      ],
+      "positive": 6,
+      "negative": 3
+    }
+  },
+  "excluding_last_boss": {
+    "independent_roots": 23,
+    "paired_worlds": 368,
+    "gain": {
+      "mean": 0.05108386632459967,
+      "median": 0.0379101037979126,
+      "bootstrap95": [
+        0.03468630564976079,
+        0.06965937975986415
+      ],
+      "positive": 22,
+      "negative": 1
+    },
+    "sums": {
+      "original": {
+        "dead": 15,
+        "hp": 13880,
+        "used": 131,
+        "potions": 459,
+        "win": 0,
+        "saves": 4
+      },
+      "proposed": {
+        "dead": 15,
+        "hp": 14245,
+        "used": 130,
+        "potions": 466,
+        "win": 0,
+        "saves": 4
+      }
+    },
+    "dead": {
+      "mean": 0.0,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.010869565217391304,
+        0.01358695652173913
+      ],
+      "positive": 1,
+      "negative": 2
+    },
+    "hp": {
+      "mean": 0.9918478260869565,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.043478260869565216,
+        2.285326086956522
+      ],
+      "positive": 11,
+      "negative": 6
+    },
+    "used": {
+      "mean": -0.002717391304347826,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.18478260869565216,
+        0.18478260869565216
+      ],
+      "positive": 3,
+      "negative": 6
+    },
+    "potions": {
+      "mean": 0.019021739130434784,
+      "median": 0.0,
+      "bootstrap95": [
+        -0.1358695652173913,
+        0.1766304347826087
+      ],
+      "positive": 6,
+      "negative": 3
+    }
+  },
+  "roots_confirmed": [
+    {
+      "index": 10,
+      "owner": "9267fd1f8495ec191356a2c86db26de668cc16cb69768a16231043e1e11361f7",
+      "digest": "3c447dee98234e8c77cd12d223fb9c9744c822418c64af712d85a063a3ddf635",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "entry",
+      "worlds": 16,
+      "change": [
+        "CARD.DEADLY_POISON",
+        "CARD.SURVIVOR"
+      ],
+      "baseline_p": 0.9825921654701233,
+      "winner_p": 0.001710798591375351,
+      "screen": 0.040873169898986816,
+      "confirm": 0.06691904366016388,
+      "margin": 0.04872877311310579,
+      "heldout": 0.050326764583587646,
+      "original": {
+        "dead": 1,
+        "hp": 69,
+        "used": 16,
+        "potions": 8,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 1,
+        "hp": 66,
+        "used": 1,
+        "potions": 23,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 16,
+      "owner": "ec446e83556d71756e2d23bc09682bc1ad52d968a2515a37fd9f0efa99c0a53f",
+      "digest": "b4f28bb18ee5f8e7d9a01b11a00d440f39d0eaf3c7513e2291d55bca21bd0232",
+      "stage": "other",
+      "act": 1,
+      "room": "Monster",
+      "source": "entry",
+      "worlds": 16,
+      "change": [
+        "CARD.STRIKE_SILENT",
+        "CARD.STRIKE_SILENT"
+      ],
+      "baseline_p": 0.3439722955226898,
+      "winner_p": 0.029335204511880875,
+      "screen": 0.014927148818969727,
+      "confirm": 0.05187869071960449,
+      "margin": 0.02779257200013144,
+      "heldout": 0.02277970314025879,
+      "original": {
+        "dead": 0,
+        "hp": 878,
+        "used": 0,
+        "potions": 7,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 876,
+        "used": 0,
+        "potions": 7,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 27,
+      "owner": "d7f0d6c8f08a565a57c58df88ce7b1974a85cdb8ac9c08f81da0bf3d867ccc32",
+      "digest": "82c3f0032c21efa3ab5e5f75897e3b791dd50636a3b9a904f3d533b0ef6e4a99",
+      "stage": "act3_boss1",
+      "act": 3,
+      "room": "Boss",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.BACKFLIP",
+        "use_potion"
+      ],
+      "baseline_p": 0.6281750798225403,
+      "winner_p": 0.05389729142189026,
+      "screen": 0.31736958026885986,
+      "confirm": 0.18293869495391846,
+      "margin": 0.11254453003386267,
+      "heldout": 0.17585808038711548,
+      "original": {
+        "dead": 0,
+        "hp": 728,
+        "used": 24,
+        "potions": 24,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 754,
+        "used": 22,
+        "potions": 26,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 28,
+      "owner": "f167bfb48f4ce8ed3e6188d96d93ffe406c9dfd33809981201655a0ad1fd34db",
+      "digest": "28d7d6c4efb2d213e20fd0659089845b61d595777ed388fa1cb0c96202d0feba",
+      "stage": "other",
+      "act": 1,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.STRIKE_SILENT",
+        "CARD.NEUTRALIZE"
+      ],
+      "baseline_p": 0.4320145845413208,
+      "winner_p": 0.04100319370627403,
+      "screen": 0.015637457370758057,
+      "confirm": 0.01865154504776001,
+      "margin": 0.0138206263312389,
+      "heldout": 0.02982020378112793,
+      "original": {
+        "dead": 0,
+        "hp": 767,
+        "used": 0,
+        "potions": 23,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 782,
+        "used": 0,
+        "potions": 23,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 35,
+      "owner": "fdeca83e2c46cb83084576f03156789850728f131f5aa2e1d8864fcd1f18ac95",
+      "digest": "26445123aa5497322a1b4e7028d203881c5c5f05b8b26d602eee67e5db9a1d8d",
+      "stage": "other",
+      "act": 1,
+      "room": "Elite",
+      "source": "entry",
+      "worlds": 16,
+      "change": [
+        "CARD.SNAKEBITE",
+        "CARD.SNAKEBITE"
+      ],
+      "baseline_p": 0.5396629571914673,
+      "winner_p": 0.008300529792904854,
+      "screen": 0.06978082656860352,
+      "confirm": 0.16318732500076294,
+      "margin": 0.13356060605694947,
+      "heldout": 0.1096872091293335,
+      "original": {
+        "dead": 0,
+        "hp": 868,
+        "used": 16,
+        "potions": 3,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 912,
+        "used": 16,
+        "potions": 3,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 55,
+      "owner": "95390ab3019a6a82c53d98df28811a32c0601e63d27a2c443ceef11e66c8e03b",
+      "digest": "2a8b52967f44ee49326be864d48baa0c2d9c65bfd2a8ac8fd534aaa634e2077d",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.MURDER",
+        "CARD.DEFEND_SILENT"
+      ],
+      "baseline_p": 0.812947690486908,
+      "winner_p": 0.06121004745364189,
+      "screen": 0.08808046579360962,
+      "confirm": 0.08791728690266609,
+      "margin": 0.08413551187980793,
+      "heldout": 0.10413390025496483,
+      "original": {
+        "dead": 0,
+        "hp": 224,
+        "used": 0,
+        "potions": 10,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 416,
+        "used": 0,
+        "potions": 10,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 58,
+      "owner": "80f9b9bd796e66d4edccf9c84d1b7fcbd440657fba8bcb470a6e4dc3f1e427f8",
+      "digest": "823cbad7146cef7bcbde2029476e2737e0ed555abcf2b74bdea71da40bfa680b",
+      "stage": "other",
+      "act": 1,
+      "room": "Monster",
+      "source": "entry",
+      "worlds": 16,
+      "change": [
+        "CARD.BACKSTAB",
+        "CARD.BACKSTAB"
+      ],
+      "baseline_p": 0.24762853980064392,
+      "winner_p": 0.1955762803554535,
+      "screen": 0.0509638786315918,
+      "confirm": 0.056982576847076416,
+      "margin": 0.049649678317394315,
+      "heldout": 0.06995412707328796,
+      "original": {
+        "dead": 0,
+        "hp": 612,
+        "used": 17,
+        "potions": 19,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 598,
+        "used": 9,
+        "potions": 25,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 88,
+      "owner": "c8a4e0a3889acc81e772144dc4e8e1f6ad5834041c758901a5396fe2e652d1db",
+      "digest": "87c87b85583f987c2e06995602171fb4e254c0e8ade9748caa8a566ce8d1914b",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.FOOTWORK",
+        "CARD.LEG_SWEEP"
+      ],
+      "baseline_p": 0.5700911283493042,
+      "winner_p": 0.3358753025531769,
+      "screen": 0.009960412979125977,
+      "confirm": 0.015510916709899902,
+      "margin": 0.013253419069744277,
+      "heldout": 0.014666199684143066,
+      "original": {
+        "dead": 0,
+        "hp": 1168,
+        "used": 0,
+        "potions": 24,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 1167,
+        "used": 0,
+        "potions": 24,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 96,
+      "owner": "6f31c4532fd18006e97844185c5a111403d1ed2dcf88020906c20fb41a91a638",
+      "digest": "6880c618f49d8920b480f972de6cd3c7668f56d6382a9921d12767338081c16a",
+      "stage": "other",
+      "act": 3,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.STRIKE_SILENT",
+        "CARD.MIGHTY_SHIELD"
+      ],
+      "baseline_p": 0.4609414339065552,
+      "winner_p": 0.16881822049617767,
+      "screen": 0.043744564056396484,
+      "confirm": 0.039366960525512695,
+      "margin": 0.037830271832763815,
+      "heldout": 0.0379101037979126,
+      "original": {
+        "dead": 0,
+        "hp": 384,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 384,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 97,
+      "owner": "e37fe5bafba9e06696f5f171d92c0645a7baf61967602438ef81bdfb48bd5671",
+      "digest": "40faa1647c046ee06c45f79abbf65f622160e95b441310aa59587b0310ea846d",
+      "stage": "other",
+      "act": 2,
+      "room": "Boss",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.DEFEND_SILENT",
+        "use_potion"
+      ],
+      "baseline_p": 0.4785701632499695,
+      "winner_p": 0.0011529240291565657,
+      "screen": 0.02916926145553589,
+      "confirm": 0.03186213970184326,
+      "margin": 0.024024073848597484,
+      "heldout": 0.019785761833190918,
+      "original": {
+        "dead": 0,
+        "hp": 461,
+        "used": 0,
+        "potions": 19,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 458,
+        "used": 16,
+        "potions": 3,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 119,
+      "owner": "4fa71afca277e0a936e1ec167353fc991beab758cf4b1e3bb29377be5ab5470a",
+      "digest": "77967fb9c24dd698744adfae40f8c2cbabc84b629232248614857a92eb1641ac",
+      "stage": "act3_boss1",
+      "act": 3,
+      "room": "Boss",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.BACKFLIP",
+        "CARD.SNAKEBITE"
+      ],
+      "baseline_p": 0.7445363402366638,
+      "winner_p": 0.09372179955244064,
+      "screen": 0.13323286268860102,
+      "confirm": 0.15943929785862565,
+      "margin": 0.09724665444047902,
+      "heldout": 0.12763660727068782,
+      "original": {
+        "dead": 12,
+        "hp": 21,
+        "used": 16,
+        "potions": 0,
+        "win": 0,
+        "saves": 2
+      },
+      "proposed": {
+        "dead": 11,
+        "hp": 23,
+        "used": 16,
+        "potions": 0,
+        "win": 0,
+        "saves": 3
+      }
+    },
+    {
+      "index": 127,
+      "owner": "41d61a9583a1fdb61724adf1f9ef5e6fd10c3acb4b33374956a0e545a48cf24f",
+      "digest": "40d307f7f94995f35a86fc66458de1457086bdf2cf9915cbf2ba11e098ca58b9",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.DEFEND_SILENT",
+        "CARD.STRIKE_SILENT"
+      ],
+      "baseline_p": 0.49034780263900757,
+      "winner_p": 0.006432914175093174,
+      "screen": 0.045036911964416504,
+      "confirm": 0.11242532730102539,
+      "margin": 0.08966650835565486,
+      "heldout": 0.023707091808319092,
+      "original": {
+        "dead": 0,
+        "hp": 831,
+        "used": 22,
+        "potions": 28,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 761,
+        "used": 7,
+        "potions": 41,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 147,
+      "owner": "5dc31439f2c1086c6222772ed95b2ebb2b4fd7494f745d8dd0d63683cbe11c92",
+      "digest": "f81ef88d6d71b4b1b2f9d77fad883554f52293f1e8dd688d5ef9ef276ebd07ad",
+      "stage": "other",
+      "act": 2,
+      "room": "Boss",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.HAZE",
+        "CARD.DEFEND_SILENT"
+      ],
+      "baseline_p": 0.8333812952041626,
+      "winner_p": 0.020856991410255432,
+      "screen": 0.03377336263656616,
+      "confirm": 0.04256206750869751,
+      "margin": 0.038091079931329756,
+      "heldout": 0.039655402302742004,
+      "original": {
+        "dead": 1,
+        "hp": 278,
+        "used": 7,
+        "potions": 26,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 345,
+        "used": 5,
+        "potions": 28,
+        "win": 0,
+        "saves": 1
+      }
+    },
+    {
+      "index": 158,
+      "owner": "b5613fd65d54b62eafe244f3e5dbafe945490bb75a43d86470c1aa981d7ba09b",
+      "digest": "38c3a9ed29323d959ea3c4d63378c29b7fc9117317519adc529111755ab50052",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "entry",
+      "worlds": 16,
+      "change": [
+        "CARD.FOOTWORK",
+        "CARD.BACKFLIP"
+      ],
+      "baseline_p": 0.9916481971740723,
+      "winner_p": 0.0011301159393042326,
+      "screen": 0.04572486877441406,
+      "confirm": 0.0349278450012207,
+      "margin": 0.02435044773569057,
+      "heldout": -0.0024201571941375732,
+      "original": {
+        "dead": 0,
+        "hp": 699,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 735,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 175,
+      "owner": "6d122fdf55646d8605f920b4bb17d6d2e608289c9bbd7f49e85af9cea120cecf",
+      "digest": "2894c9acf7ad6044a93ec56e08d1cfe11619fca87c120219b09e5a66416176d8",
+      "stage": "other",
+      "act": 2,
+      "room": "Elite",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.CLOAK_AND_DAGGER",
+        "CARD.DEFEND_SILENT"
+      ],
+      "baseline_p": 0.43037644028663635,
+      "winner_p": 0.07595741748809814,
+      "screen": 0.030633121728897095,
+      "confirm": 0.06261004507541656,
+      "margin": 0.04302697172179415,
+      "heldout": 0.051841095089912415,
+      "original": {
+        "dead": 0,
+        "hp": 448,
+        "used": 0,
+        "potions": 4,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 448,
+        "used": 0,
+        "potions": 4,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 179,
+      "owner": "ead58075b1cb2b5c376366b1482061c300ef3bdb3b4316e6be44ba93d08e1f49",
+      "digest": "20e52b6f312c1e316831820a26f49e304fa8992d183bfa74b52caa20d79c594d",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.FINESSE",
+        "CARD.NOXIOUS_FUMES"
+      ],
+      "baseline_p": 0.9965460896492004,
+      "winner_p": 0.0026704890187829733,
+      "screen": 0.03333467245101929,
+      "confirm": 0.021793723106384277,
+      "margin": 0.014396017326982632,
+      "heldout": 0.018632709980010986,
+      "original": {
+        "dead": 0,
+        "hp": 853,
+        "used": 2,
+        "potions": 30,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 858,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 188,
+      "owner": "3fa962fdb52c248924152cb2e7368229ff7776393d56faac352daacaaa149348",
+      "digest": "3cf48a6fbfa879357967c0099a14d40bf74639ded23c82af97bad89e621b513a",
+      "stage": "other",
+      "act": 1,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.STRIKE_SILENT",
+        "end_turn"
+      ],
+      "baseline_p": 0.672427773475647,
+      "winner_p": 0.06848246604204178,
+      "screen": 0.08020901679992676,
+      "confirm": 0.04270118474960327,
+      "margin": 0.026945689136401246,
+      "heldout": 0.048005878925323486,
+      "original": {
+        "dead": 0,
+        "hp": 455,
+        "used": 0,
+        "potions": 22,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 464,
+        "used": 0,
+        "potions": 22,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 196,
+      "owner": "08cc02206d0e9fc74e20c86fa677b22cd48e6bc5be2d0605146a1cbdf4bed39c",
+      "digest": "feb339f99b2a03ecb9bd046e3ca51b340bc27079b2f6e973e702fa0737024f47",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.BACKFLIP",
+        "CARD.STRIKE_SILENT"
+      ],
+      "baseline_p": 0.8625637888908386,
+      "winner_p": 0.04266044497489929,
+      "screen": 0.0271567702293396,
+      "confirm": 0.02610507607460022,
+      "margin": 0.01361291527993528,
+      "heldout": 0.006361246109008789,
+      "original": {
+        "dead": 0,
+        "hp": 608,
+        "used": 0,
+        "potions": 25,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 608,
+        "used": 0,
+        "potions": 25,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 203,
+      "owner": "cd5c6e2b89ac219cd81d9806742eba5aa3cb20eafc50dea4b19e76b09390d81d",
+      "digest": "240aad3463c5c69f0db7d5834acafee52679ad0bc8e15a633eab5788ceaa675a",
+      "stage": "other",
+      "act": 1,
+      "room": "Boss",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.STRIKE_SILENT",
+        "use_potion"
+      ],
+      "baseline_p": 0.5740751624107361,
+      "winner_p": 0.034635063260793686,
+      "screen": 0.11056065559387207,
+      "confirm": 0.1365078091621399,
+      "margin": 0.07403080810356898,
+      "heldout": 0.09194335341453552,
+      "original": {
+        "dead": 1,
+        "hp": 78,
+        "used": 11,
+        "potions": 23,
+        "win": 0,
+        "saves": 2
+      },
+      "proposed": {
+        "dead": 3,
+        "hp": 138,
+        "used": 22,
+        "potions": 14,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 206,
+      "owner": "250dcb61a2f30d326df9a4b8ba6e07667bc05cde359fb84b7412b60cf2229122",
+      "digest": "9b22f0420be2002deffd372cf5a39d2ba29217ce7bc266ee81569711d707bad9",
+      "stage": "act3_boss2",
+      "act": 3,
+      "room": "Boss",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.SURVIVOR",
+        "CARD.DEFEND_SILENT"
+      ],
+      "baseline_p": 0.869706928730011,
+      "winner_p": 0.1302930861711502,
+      "screen": 0.9255548715591431,
+      "confirm": 1.4278451055288315,
+      "margin": 1.1013299604045705,
+      "heldout": 1.064450740814209,
+      "original": {
+        "dead": 13,
+        "hp": 5,
+        "used": 0,
+        "potions": 0,
+        "win": 3,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 10,
+        "hp": 71,
+        "used": 0,
+        "potions": 0,
+        "win": 6,
+        "saves": 3
+      }
+    },
+    {
+      "index": 216,
+      "owner": "390a65d52a726878348b08999194af9396318075cefe863488ac7ab035e78079",
+      "digest": "1d4a009c4e5851a2b206bf03148a357c060bd9d5dbb7803f4f2345d05b79792a",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.DEFEND_SILENT",
+        "CARD.SNAKEBITE"
+      ],
+      "baseline_p": 0.3635672330856323,
+      "winner_p": 0.3298431634902954,
+      "screen": 0.05343794822692871,
+      "confirm": 0.05007457733154297,
+      "margin": 0.028482887787445607,
+      "heldout": 0.03508567810058594,
+      "original": {
+        "dead": 0,
+        "hp": 752,
+        "used": 0,
+        "potions": 12,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 752,
+        "used": 0,
+        "potions": 12,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 231,
+      "owner": "ef1680b098d16338cbd30d078f2844b4ac0be85c069636bf6f4abdaaba7318ed",
+      "digest": "696086be0e7c940fc95f29416470bf0468488fd2d70d26d850c34e0d354417c9",
+      "stage": "other",
+      "act": 3,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "CARD.SLICE",
+        "end_turn"
+      ],
+      "baseline_p": 0.7951121926307678,
+      "winner_p": 0.2048874795436859,
+      "screen": 0.027342915534973145,
+      "confirm": 0.02463221549987793,
+      "margin": 0.023395386648412883,
+      "heldout": 0.022078126668930054,
+      "original": {
+        "dead": 0,
+        "hp": 752,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 752,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 236,
+      "owner": "5a5d2393f0ce8b4c3ff2cb6633bb7dc91f2ecf54065d8117e25472b5a1f0c1ad",
+      "digest": "308ed380176fb9db695b96927a9bb32fd3925e5a854f0608b596a185a478babc",
+      "stage": "other",
+      "act": 2,
+      "room": "Monster",
+      "source": "current",
+      "worlds": 16,
+      "change": [
+        "end_turn",
+        "CARD.STRIKE_SILENT"
+      ],
+      "baseline_p": 0.8389919996261597,
+      "winner_p": 0.049455903470516205,
+      "screen": 0.02859276533126831,
+      "confirm": 0.026543885469436646,
+      "margin": 0.02380610228204325,
+      "heldout": 0.015409529209136963,
+      "original": {
+        "dead": 0,
+        "hp": 1072,
+        "used": 0,
+        "potions": 24,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 1072,
+        "used": 0,
+        "potions": 24,
+        "win": 0,
+        "saves": 0
+      }
+    },
+    {
+      "index": 241,
+      "owner": "c1f93a29549dcaa7d0f0af40397cc8ebab7697fc212895b556e76fde16a8a6a3",
+      "digest": "100f0c095ca354a8808fbe07c139ed1fbf8471651d6502226b7a5720e5eefd01",
+      "stage": "other",
+      "act": 1,
+      "room": "Monster",
+      "source": "entry",
+      "worlds": 16,
+      "change": [
+        "CARD.BOUNCING_FLASK",
+        "use_potion"
+      ],
+      "baseline_p": 0.7406169772148132,
+      "winner_p": 0.002044862834736705,
+      "screen": 0.040351271629333496,
+      "confirm": 0.05418449640274048,
+      "margin": 0.04875148245864557,
+      "heldout": 0.06207031011581421,
+      "original": {
+        "dead": 0,
+        "hp": 874,
+        "used": 0,
+        "potions": 32,
+        "win": 0,
+        "saves": 0
+      },
+      "proposed": {
+        "dead": 0,
+        "hp": 876,
+        "used": 16,
+        "potions": 24,
+        "win": 0,
+        "saves": 0
+      }
+    }
+  ],
+  "pruning": {
+    "matched_roots": 286,
+    "identical_labels": 24,
+    "original_trees": 3544,
+    "pruned_trees": 2104,
+    "reduction": 0.4063205417607223,
+    "source": {
+      "expert_search.py": "b63ad23168f809f08414bd3e4829a5c0e207d2e47349796b15530e66c7217946",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "700cce3bf51d9a331ca39b36004a2147d8a15420156c020e56340da5d8e596de"
+    }
+  }
+}

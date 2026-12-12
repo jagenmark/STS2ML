@@ -1,0 +1,4300 @@
+{
+  "manifest": "943ee6fd13a6089efca583e3974c7de93e6ffa8b8493bd6e9112effac92a0a13",
+  "checkpoint": "99b5502a692481f82dee479070e38abd1bfbd4db07d4804029ba256980ed2c8e",
+  "runtime": "9042ce8df938080b6d10e0ce38febed7779ecf91c4c04fd318e2db207cb4d493",
+  "actor": "099ddaf9b5cc095e6060cd688a1a355a1e88b58189f122389e563f2f42b17098",
+  "schedules": {
+    "standard": [
+      [
+        4,
+        2
+      ]
+    ],
+    "short": [
+      [
+        4,
+        1
+      ]
+    ],
+    "wide": [
+      [
+        8,
+        1
+      ]
+    ],
+    "halving": [
+      [
+        8,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  "confirm": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "holdout": "S13-feedback-budget-outcome-1",
+  "search_code": {
+    "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+    "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+    "pimc_v2.py": "b5778a71b8a2020b7fd2d1090fc24cef3e981f15747e30585c5f11dd98c033ca",
+    "expert_outcomes.py": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+    "expert_budget.py": "5557e44d1a61efcd4d91aac47eefb95287d63764d4ae3ed9e3eb220bbb621da7",
+    "pimc_budget_probe.py": "7a89a23e940c6cb42bb1bf6eea997338de369c75e1e28bc60b91bf233220f83d"
+  },
+  "attempted": 122,
+  "ineligible": 37,
+  "retries": 0,
+  "failures": [],
+  "censored": [],
+  "eligible": 85,
+  "games": 52,
+  "worlds": 16,
+  "rooms": {
+    "Boss": 12,
+    "Elite": 7,
+    "Monster": 66
+  },
+  "final_boss": 2,
+  "studies": {
+    "standard": {
+      "jobs": 876,
+      "steps": 7856,
+      "relative_steps": 1.0,
+      "decisions": {
+        "weak": 8,
+        "insufficient_gain": 37,
+        "baseline_best": 21,
+        "confirmed": 14,
+        "reversed": 5
+      },
+      "same_confirmed": 14,
+      "vs_policy": {
+        "changed": 14,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 595,
+          "potions": 55
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.4375,
+          "bootstrap95": [
+            -0.0023148148148148147,
+            1.0138888888888888
+          ]
+        },
+        "potions": {
+          "mean": 0.04044117647058824,
+          "bootstrap95": [
+            0.0,
+            0.08814338235294097
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 0,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "short": {
+      "jobs": 538,
+      "steps": 4674,
+      "relative_steps": 0.594959266802444,
+      "decisions": {
+        "weak": 5,
+        "baseline_best": 24,
+        "insufficient_gain": 36,
+        "confirmed": 14,
+        "reversed": 6
+      },
+      "same_confirmed": 13,
+      "vs_policy": {
+        "changed": 14,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 819,
+          "potions": 71
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.6022058823529411,
+          "bootstrap95": [
+            0.07194296403962103,
+            1.2550902374031006
+          ]
+        },
+        "potions": {
+          "mean": 0.05220588235294118,
+          "bootstrap95": [
+            0.006859756097560976,
+            0.10391566265060241
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 1,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 224,
+          "potions": 16
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.16470588235294117,
+          "bootstrap95": [
+            0.0,
+            0.5121951219512195
+          ]
+        },
+        "potions": {
+          "mean": 0.011764705882352941,
+          "bootstrap95": [
+            0.0,
+            0.036585365853658534
+          ]
+        }
+      }
+    },
+    "wide": {
+      "jobs": 911,
+      "steps": 8428,
+      "relative_steps": 1.0728105906313645,
+      "decisions": {
+        "weak": 6,
+        "baseline_best": 15,
+        "insufficient_gain": 30,
+        "confirmed": 21,
+        "reversed": 13
+      },
+      "same_confirmed": 12,
+      "vs_policy": {
+        "changed": 21,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 7,
+          "lost": 0,
+          "hp": 1244,
+          "potions": 117
+        },
+        "survival": {
+          "mean": 0.005147058823529412,
+          "bootstrap95": [
+            0.0,
+            0.01430722891566265
+          ]
+        },
+        "hp": {
+          "mean": 0.9147058823529411,
+          "bootstrap95": [
+            0.2658130366292757,
+            1.7123569736262114
+          ]
+        },
+        "potions": {
+          "mean": 0.08602941176470588,
+          "bootstrap95": [
+            0.024691358024691357,
+            0.15701219512195122
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 9,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 7,
+          "lost": 0,
+          "hp": 649,
+          "potions": 62
+        },
+        "survival": {
+          "mean": 0.005147058823529412,
+          "bootstrap95": [
+            0.0,
+            0.01430722891566265
+          ]
+        },
+        "hp": {
+          "mean": 0.4772058823529412,
+          "bootstrap95": [
+            -0.005147058823529412,
+            1.1036985085227269
+          ]
+        },
+        "potions": {
+          "mean": 0.045588235294117645,
+          "bootstrap95": [
+            0.0,
+            0.10588235294117647
+          ]
+        }
+      }
+    },
+    "halving": {
+      "jobs": 1636,
+      "steps": 15126,
+      "relative_steps": 1.92540733197556,
+      "decisions": {
+        "weak": 6,
+        "insufficient_gain": 30,
+        "confirmed": 23,
+        "baseline_best": 19,
+        "reversed": 7
+      },
+      "same_confirmed": 13,
+      "vs_policy": {
+        "changed": 23,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 7,
+          "lost": 0,
+          "hp": 1192,
+          "potions": 122
+        },
+        "survival": {
+          "mean": 0.005147058823529412,
+          "bootstrap95": [
+            0.0,
+            0.01430722891566265
+          ]
+        },
+        "hp": {
+          "mean": 0.8764705882352941,
+          "bootstrap95": [
+            0.2889619134170522,
+            1.5900359623015867
+          ]
+        },
+        "potions": {
+          "mean": 0.08970588235294118,
+          "bootstrap95": [
+            0.03009259259259259,
+            0.16049426557239052
+          ]
+        }
+      },
+      "vs_standard": {
+        "changed": 10,
+        "owners": 52,
+        "roots": 85,
+        "totals": {
+          "saved": 7,
+          "lost": 0,
+          "hp": 597,
+          "potions": 67
+        },
+        "survival": {
+          "mean": 0.005147058823529412,
+          "bootstrap95": [
+            0.0,
+            0.01430722891566265
+          ]
+        },
+        "hp": {
+          "mean": 0.4389705882352941,
+          "bootstrap95": [
+            0.051420500649139896,
+            0.9662356321839081
+          ]
+        },
+        "potions": {
+          "mean": 0.04926470588235294,
+          "bootstrap95": [
+            0.0037639396873207125,
+            0.11008522727272728
+          ]
+        }
+      }
+    }
+  },
+  "plan_columns": [
+    "action",
+    "jobs",
+    "steps",
+    "saved",
+    "lost",
+    "hp",
+    "potions"
+  ],
+  "roots": [
+    {
+      "index": 0,
+      "owner": 0,
+      "room": "Boss",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          136,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          12,
+          100,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          16,
+          138,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          27,
+          240,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "owner": 1,
+      "room": "Elite",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          14,
+          123,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          3,
+          26,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          3,
+          26,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          17,
+          149,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "owner": 2,
+      "room": "Elite",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          8,
+          81,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          18,
+          171,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "owner": 3,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          9,
+          16,
+          189,
+          5,
+          0,
+          236,
+          0
+        ],
+        "halving": [
+          9,
+          27,
+          328,
+          5,
+          0,
+          236,
+          0
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "owner": 4,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          8,
+          67,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          16,
+          132,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "owner": 5,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          16,
+          116,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          12,
+          96,
+          0,
+          0,
+          224,
+          16
+        ],
+        "wide": [
+          3,
+          13,
+          103,
+          0,
+          0,
+          224,
+          16
+        ],
+        "halving": [
+          4,
+          22,
+          155,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "owner": 6,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          8,
+          83,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          16,
+          163,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "owner": 7,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          6,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          6,
+          16,
+          146,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          6,
+          19,
+          188,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 8,
+      "owner": 8,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          94,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          46,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          5,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          12,
+          129,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "owner": 9,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          5,
+          16,
+          189,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          5,
+          4,
+          42,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          5,
+          8,
+          94,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          5,
+          26,
+          316,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "owner": 2,
+      "room": "Elite",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          16,
+          158,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          6,
+          4,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          6,
+          16,
+          171,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          7,
+          27,
+          276,
+          0,
+          0,
+          32,
+          5
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "owner": 10,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          4,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          8,
+          71,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          18,
+          161,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 15,
+      "owner": 10,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          70,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          6,
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          16,
+          136,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 17,
+      "owner": 5,
+      "room": "Monster",
+      "stage": "other",
+      "top": 10,
+      "censored": false,
+      "plans": {
+        "standard": [
+          10,
+          8,
+          75,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          10,
+          4,
+          34,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          10,
+          8,
+          69,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          10,
+          16,
+          154,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 18,
+      "owner": 11,
+      "room": "Monster",
+      "stage": "other",
+      "top": 10,
+      "censored": false,
+      "plans": {
+        "standard": [
+          10,
+          8,
+          14,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          10,
+          4,
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          10,
+          8,
+          16,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          10,
+          16,
+          29,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 19,
+      "owner": 12,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          16,
+          152,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          26,
+          248,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 20,
+      "owner": 13,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          16,
+          150,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          16,
+          149,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 23,
+      "owner": 14,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          29,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          4,
+          29,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          10,
+          72,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 25,
+      "owner": 4,
+      "room": "Monster",
+      "stage": "other",
+      "top": 11,
+      "censored": false,
+      "plans": {
+        "standard": [
+          11,
+          8,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          11,
+          4,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          11,
+          8,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          11,
+          16,
+          125,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 26,
+      "owner": 15,
+      "room": "Monster",
+      "stage": "other",
+      "top": 11,
+      "censored": false,
+      "plans": {
+        "standard": [
+          11,
+          8,
+          97,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          11,
+          4,
+          49,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          11,
+          8,
+          99,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          11,
+          19,
+          234,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 27,
+      "owner": 16,
+      "room": "Boss",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          86,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          4,
+          4,
+          42,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          8,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          16,
+          172,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 28,
+      "owner": 17,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          4,
+          25,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          8,
+          53,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          16,
+          110,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 29,
+      "owner": 18,
+      "room": "Monster",
+      "stage": "other",
+      "top": 13,
+      "censored": false,
+      "plans": {
+        "standard": [
+          13,
+          16,
+          231,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          13,
+          12,
+          182,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          13,
+          16,
+          244,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          13,
+          27,
+          375,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 30,
+      "owner": 13,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          127,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          12,
+          95,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          16,
+          125,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          6,
+          27,
+          205,
+          0,
+          0,
+          84,
+          16
+        ]
+      }
+    },
+    {
+      "index": 31,
+      "owner": 19,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          12,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          12,
+          18,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          15,
+          24,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          15,
+          26,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 32,
+      "owner": 20,
+      "room": "Boss",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          16,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          6,
+          22,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          16,
+          62,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 33,
+      "owner": 21,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          4,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          16,
+          158,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 34,
+      "owner": 22,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          4,
+          6,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          2,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          2,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          8,
+          12,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 35,
+      "owner": 23,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          77,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          35,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          8,
+          70,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          18,
+          173,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 37,
+      "owner": 24,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          152,
+          0,
+          0,
+          -3,
+          0
+        ],
+        "short": [
+          2,
+          12,
+          120,
+          0,
+          0,
+          -3,
+          0
+        ],
+        "wide": [
+          2,
+          16,
+          151,
+          0,
+          0,
+          -3,
+          0
+        ],
+        "halving": [
+          2,
+          26,
+          237,
+          0,
+          0,
+          -3,
+          0
+        ]
+      }
+    },
+    {
+      "index": 38,
+      "owner": 25,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          165,
+          0,
+          0,
+          -58,
+          -7
+        ],
+        "short": [
+          2,
+          12,
+          123,
+          0,
+          0,
+          -58,
+          -7
+        ],
+        "wide": [
+          2,
+          16,
+          168,
+          0,
+          0,
+          -58,
+          -7
+        ],
+        "halving": [
+          2,
+          27,
+          275,
+          0,
+          0,
+          -58,
+          -7
+        ]
+      }
+    },
+    {
+      "index": 39,
+      "owner": 26,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          108,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          12,
+          83,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          16,
+          101,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          26,
+          164,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 40,
+      "owner": 27,
+      "room": "Boss",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          12,
+          92,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          13,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          14,
+          112,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 41,
+      "owner": 6,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          58,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          4,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          5,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          12,
+          96,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 44,
+      "owner": 28,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          14,
+          113,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          11,
+          91,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          11,
+          91,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          20,
+          159,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 46,
+      "owner": 29,
+      "room": "Elite",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          12,
+          106,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          13,
+          110,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          12,
+          106,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 48,
+      "owner": 25,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          16,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          8,
+          41,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          18,
+          82,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 50,
+      "owner": 24,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          12,
+          23,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          14,
+          28,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          24,
+          60,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 51,
+      "owner": 30,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          14,
+          78,
+          0,
+          0,
+          98,
+          16
+        ],
+        "short": [
+          1,
+          11,
+          62,
+          0,
+          0,
+          98,
+          16
+        ],
+        "wide": [
+          1,
+          11,
+          62,
+          0,
+          0,
+          98,
+          16
+        ],
+        "halving": [
+          1,
+          17,
+          89,
+          0,
+          0,
+          98,
+          16
+        ]
+      }
+    },
+    {
+      "index": 52,
+      "owner": 31,
+      "room": "Boss",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          16,
+          123,
+          0,
+          0,
+          -21,
+          0
+        ],
+        "short": [
+          4,
+          12,
+          88,
+          0,
+          0,
+          -21,
+          0
+        ],
+        "wide": [
+          4,
+          16,
+          113,
+          0,
+          0,
+          -21,
+          0
+        ],
+        "halving": [
+          4,
+          26,
+          194,
+          0,
+          0,
+          -21,
+          0
+        ]
+      }
+    },
+    {
+      "index": 54,
+      "owner": 32,
+      "room": "Boss",
+      "stage": "act3_boss2",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          8,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          8,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          8,
+          55,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 57,
+      "owner": 33,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          14,
+          82,
+          0,
+          0,
+          198,
+          11
+        ],
+        "short": [
+          1,
+          11,
+          64,
+          0,
+          0,
+          198,
+          11
+        ],
+        "wide": [
+          1,
+          11,
+          64,
+          0,
+          0,
+          198,
+          11
+        ],
+        "halving": [
+          1,
+          20,
+          117,
+          0,
+          0,
+          198,
+          11
+        ]
+      }
+    },
+    {
+      "index": 58,
+      "owner": 34,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          95,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          48,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          16,
+          190,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 60,
+      "owner": 35,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          4,
+          22,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          2,
+          11,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          2,
+          11,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          8,
+          52,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 61,
+      "owner": 35,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          91,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          46,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          8,
+          78,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          16,
+          160,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 64,
+      "owner": 36,
+      "room": "Boss",
+      "stage": "act3_boss1",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          101,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          8,
+          16,
+          222,
+          0,
+          0,
+          3,
+          0
+        ],
+        "halving": [
+          8,
+          24,
+          332,
+          0,
+          0,
+          3,
+          0
+        ]
+      }
+    },
+    {
+      "index": 65,
+      "owner": 11,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          176,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          12,
+          132,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          16,
+          180,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          27,
+          305,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 66,
+      "owner": 33,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          16,
+          141,
+          0,
+          0,
+          82,
+          3
+        ],
+        "short": [
+          6,
+          12,
+          108,
+          0,
+          0,
+          82,
+          3
+        ],
+        "wide": [
+          6,
+          16,
+          145,
+          0,
+          0,
+          82,
+          3
+        ],
+        "halving": [
+          6,
+          27,
+          243,
+          0,
+          0,
+          82,
+          3
+        ]
+      }
+    },
+    {
+      "index": 67,
+      "owner": 15,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          4,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          13,
+          99,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 68,
+      "owner": 32,
+      "room": "Boss",
+      "stage": "act3_boss2",
+      "top": 8,
+      "censored": false,
+      "plans": {
+        "standard": [
+          8,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          8,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          8,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          8,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 69,
+      "owner": 30,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          8,
+          75,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          16,
+          153,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 70,
+      "owner": 37,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          16,
+          169,
+          0,
+          0,
+          68,
+          16
+        ],
+        "short": [
+          6,
+          12,
+          127,
+          0,
+          0,
+          68,
+          16
+        ],
+        "wide": [
+          6,
+          16,
+          164,
+          0,
+          0,
+          68,
+          16
+        ],
+        "halving": [
+          6,
+          26,
+          270,
+          0,
+          0,
+          68,
+          16
+        ]
+      }
+    },
+    {
+      "index": 71,
+      "owner": 28,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          77,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          45,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          16,
+          183,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          24,
+          267,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 73,
+      "owner": 31,
+      "room": "Boss",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          122,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          12,
+          91,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          6,
+          16,
+          139,
+          2,
+          0,
+          212,
+          14
+        ],
+        "halving": [
+          6,
+          26,
+          217,
+          2,
+          0,
+          212,
+          14
+        ]
+      }
+    },
+    {
+      "index": 78,
+      "owner": 38,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          112,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          8,
+          98,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          18,
+          239,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 79,
+      "owner": 39,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          5,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          5,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          16,
+          172,
+          0,
+          0,
+          -5,
+          0
+        ],
+        "halving": [
+          4,
+          27,
+          288,
+          0,
+          0,
+          -5,
+          0
+        ]
+      }
+    },
+    {
+      "index": 81,
+      "owner": 9,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          4,
+          25,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          2,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          2,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          8,
+          52,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 82,
+      "owner": 23,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          42,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          12,
+          31,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          13,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          23,
+          59,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 83,
+      "owner": 40,
+      "room": "Boss",
+      "stage": "other",
+      "top": 9,
+      "censored": false,
+      "plans": {
+        "standard": [
+          9,
+          8,
+          124,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          9,
+          4,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          9,
+          8,
+          120,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          9,
+          19,
+          293,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 85,
+      "owner": 41,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          5,
+          8,
+          92,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          5,
+          4,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          5,
+          8,
+          82,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          5,
+          16,
+          174,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 86,
+      "owner": 14,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          8,
+          77,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          18,
+          172,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 87,
+      "owner": 22,
+      "room": "Monster",
+      "stage": "other",
+      "top": 10,
+      "censored": false,
+      "plans": {
+        "standard": [
+          10,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          10,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          10,
+          8,
+          72,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          10,
+          19,
+          182,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 88,
+      "owner": 8,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          4,
+          4,
+          48,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          8,
+          89,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          18,
+          218,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 89,
+      "owner": 42,
+      "room": "Elite",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          112,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          12,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          12,
+          84,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          18,
+          120,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 90,
+      "owner": 17,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          11,
+          16,
+          198,
+          0,
+          0,
+          32,
+          16
+        ],
+        "short": [
+          11,
+          12,
+          145,
+          0,
+          0,
+          32,
+          16
+        ],
+        "wide": [
+          11,
+          16,
+          193,
+          0,
+          0,
+          32,
+          16
+        ],
+        "halving": [
+          11,
+          26,
+          320,
+          0,
+          0,
+          32,
+          16
+        ]
+      }
+    },
+    {
+      "index": 92,
+      "owner": 43,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          88,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          6,
+          4,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          8,
+          16,
+          178,
+          0,
+          0,
+          8,
+          16
+        ],
+        "halving": [
+          8,
+          26,
+          291,
+          0,
+          0,
+          8,
+          16
+        ]
+      }
+    },
+    {
+      "index": 94,
+      "owner": 19,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          93,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          48,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          16,
+          176,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          24,
+          267,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 95,
+      "owner": 44,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          60,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          4,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          10,
+          78,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 96,
+      "owner": 45,
+      "room": "Monster",
+      "stage": "other",
+      "top": 11,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          16,
+          160,
+          0,
+          0,
+          -29,
+          0
+        ],
+        "short": [
+          0,
+          12,
+          120,
+          0,
+          0,
+          -29,
+          0
+        ],
+        "wide": [
+          1,
+          16,
+          160,
+          0,
+          0,
+          -11,
+          0
+        ],
+        "halving": [
+          0,
+          27,
+          270,
+          0,
+          0,
+          -29,
+          0
+        ]
+      }
+    },
+    {
+      "index": 98,
+      "owner": 44,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          4,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          8,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          19,
+          186,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 100,
+      "owner": 46,
+      "room": "Elite",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          104,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          6,
+          73,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          21,
+          271,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 102,
+      "owner": 47,
+      "room": "Elite",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          8,
+          96,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          48,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          3,
+          8,
+          91,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          3,
+          18,
+          199,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 103,
+      "owner": 48,
+      "room": "Boss",
+      "stage": "act3_boss1",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          108,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          6,
+          4,
+          52,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          6,
+          16,
+          234,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          6,
+          16,
+          225,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 105,
+      "owner": 39,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          8,
+          92,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          4,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          15,
+          165,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          17,
+          188,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 107,
+      "owner": 12,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          101,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          51,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          8,
+          99,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          18,
+          216,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 108,
+      "owner": 43,
+      "room": "Monster",
+      "stage": "other",
+      "top": 5,
+      "censored": false,
+      "plans": {
+        "standard": [
+          5,
+          8,
+          53,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          5,
+          4,
+          28,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          7,
+          16,
+          115,
+          0,
+          0,
+          0,
+          16
+        ],
+        "halving": [
+          7,
+          26,
+          188,
+          0,
+          0,
+          0,
+          16
+        ]
+      }
+    },
+    {
+      "index": 110,
+      "owner": 49,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          6,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          6,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          6,
+          8,
+          80,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          6,
+          18,
+          180,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 111,
+      "owner": 50,
+      "room": "Monster",
+      "stage": "other",
+      "top": 1,
+      "censored": false,
+      "plans": {
+        "standard": [
+          1,
+          16,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          1,
+          4,
+          13,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          1,
+          5,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          1,
+          22,
+          84,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 112,
+      "owner": 41,
+      "room": "Monster",
+      "stage": "other",
+      "top": 0,
+      "censored": false,
+      "plans": {
+        "standard": [
+          0,
+          8,
+          71,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          0,
+          4,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          0,
+          6,
+          51,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          0,
+          15,
+          132,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 113,
+      "owner": 50,
+      "room": "Monster",
+      "stage": "other",
+      "top": 4,
+      "censored": false,
+      "plans": {
+        "standard": [
+          4,
+          8,
+          92,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          4,
+          4,
+          44,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          4,
+          16,
+          171,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          4,
+          19,
+          215,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 114,
+      "owner": 51,
+      "room": "Boss",
+      "stage": "act3_boss1",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          7,
+          16,
+          111,
+          0,
+          0,
+          192,
+          0
+        ],
+        "short": [
+          7,
+          12,
+          82,
+          0,
+          0,
+          192,
+          0
+        ],
+        "wide": [
+          7,
+          16,
+          111,
+          0,
+          0,
+          192,
+          0
+        ],
+        "halving": [
+          7,
+          27,
+          187,
+          0,
+          0,
+          192,
+          0
+        ]
+      }
+    },
+    {
+      "index": 115,
+      "owner": 18,
+      "room": "Monster",
+      "stage": "other",
+      "top": 6,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          16,
+          170,
+          0,
+          0,
+          36,
+          0
+        ],
+        "short": [
+          2,
+          12,
+          126,
+          0,
+          0,
+          36,
+          0
+        ],
+        "wide": [
+          2,
+          16,
+          155,
+          0,
+          0,
+          36,
+          0
+        ],
+        "halving": [
+          2,
+          27,
+          267,
+          0,
+          0,
+          36,
+          0
+        ]
+      }
+    },
+    {
+      "index": 116,
+      "owner": 34,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          82,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          40,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          8,
+          79,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          16,
+          159,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 118,
+      "owner": 7,
+      "room": "Monster",
+      "stage": "other",
+      "top": 3,
+      "censored": false,
+      "plans": {
+        "standard": [
+          3,
+          16,
+          207,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          3,
+          4,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          7,
+          16,
+          200,
+          0,
+          0,
+          -47,
+          0
+        ],
+        "halving": [
+          6,
+          27,
+          329,
+          0,
+          0,
+          27,
+          0
+        ]
+      }
+    },
+    {
+      "index": 121,
+      "owner": 37,
+      "room": "Monster",
+      "stage": "other",
+      "top": 2,
+      "censored": false,
+      "plans": {
+        "standard": [
+          2,
+          8,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "short": [
+          2,
+          4,
+          29,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wide": [
+          2,
+          6,
+          46,
+          0,
+          0,
+          0,
+          0
+        ],
+        "halving": [
+          2,
+          13,
+          99,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

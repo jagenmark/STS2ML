@@ -1,0 +1,804 @@
+{
+  "conditions": {
+    "first": 0,
+    "seeds": 1,
+    "train_seed": 121221,
+    "horizon": 1024,
+    "minibatch": 1024,
+    "actors": 6,
+    "lanes": 24,
+    "gamma": 1.0,
+    "lr": 5e-05,
+    "replay": 0.0,
+    "lag": 0,
+    "version": 18583,
+    "checkpoint": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "adam": "569a5a896eb6f8523bb26e063dfd9e76951d5088ccd59cfca01a9073753d5eb6",
+    "runtime": "c2e59e6fdc721b781e2760a4b162f7ada890316b1a5f9b824d5f84ee965bf195",
+    "actor": "099ddaf9b5cc095e6060cd688a1a355a1e88b58189f122389e563f2f42b17098",
+    "code": {
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "ppo_learner.py": "3c85480446bb10e39238194d105b52182a45c214c34b663ca880df49740f284e",
+      "ppo_timed.py": "a6f74f91333f7f7d3305de1e5fec9f0cce6b14b3fc1fe9f35ccaeb44e0f52b75",
+      "schema13_torch.py": "b8f1eeb067c18476da3692479cbcc65769a2abdc109d4b79578bf2db47e359e6",
+      "expert_learning.py": "a4bc53679713ace5254aec509fe81a4e038c0d662dafcd84f9209fc077e44768",
+      "expert_update.py": "ebf4cd052f41cfbab0ee697d6f3c1282e9a2f6028112ece45e9c10c4e4d8daeb",
+      "pimc_eval.py": "cc79e9070f909f9b23aafbca2df1c62f39474692a316dc375d4fd2dce3e2f14c"
+    }
+  },
+  "shards": [
+    "6feb773953f1399c92552d5a0dbd5444601e229f06111930101e586b3c90a112",
+    "e3b087edf0da909e51e2af3fdd9dec554dda9c693551acf81a357edd11f08c8c",
+    "566dbefa5a3199df4fbed4b57eb487e73880e217ccd12fc3ca904c2a262381aa",
+    "8823d44cd2e3b1a35af77c93f99ae004a6e8cf1e8540a4a806de93c7ac3d71cd",
+    "7a8b788bbeed116e2e237ff1939007f047bf795b3a064a42a25469307c6a1e23",
+    "686f3eb384eddfd54f8e1f9f3ce4156d88c1db0e757d9fb47a728542e482681f"
+  ],
+  "favorites": {
+    "initial": {
+      "original": 17,
+      "proposed": 1,
+      "other": 5
+    },
+    "control": {
+      "original": 18,
+      "proposed": 1,
+      "other": 4
+    },
+    "treatment": {
+      "original": 18,
+      "proposed": 1,
+      "other": 4
+    }
+  },
+  "pairs": [
+    [
+      10,
+      4
+    ],
+    [
+      7,
+      9
+    ]
+  ],
+  "cadence": "c88ebe9549294b36d53bec6e2935d332ebbcb507b1698046d36b9eaf5da49687",
+  "poll": 18707,
+  "chunk": 64,
+  "active": [
+    "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+    "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9"
+  ],
+  "other": 21,
+  "matched": {
+    "unique": 24576,
+    "epochs": 2,
+    "optimizer_steps": 48,
+    "minibatch_order_sha256": "291125343f3236eebefdc8d424652863dd52c7c52ac2014c70d47226e9175d2b",
+    "behavior_sha": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "reward": 61.32000000000001,
+    "step_limits": 0,
+    "combat_decisions": 18643,
+    "prefight_rows": 492,
+    "aux_backfill_rows": 0
+  },
+  "examples": [
+    {
+      "row": "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+      "initial": {
+        "gap": -1.422715425491333,
+        "probability": 0.0364043302834034,
+        "top": 0
+      },
+      "control": {
+        "gap": -1.5724282264709473,
+        "probability": 0.0251698549836874,
+        "top": 0
+      },
+      "treatment": {
+        "gap": -1.4860177040100098,
+        "probability": 0.027398165315389633,
+        "top": 0
+      }
+    },
+    {
+      "row": "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9",
+      "initial": {
+        "gap": -6.3187408447265625,
+        "probability": 0.0017670240486040711,
+        "top": 9
+      },
+      "control": {
+        "gap": -6.609838962554932,
+        "probability": 0.0013248801697045565,
+        "top": 9
+      },
+      "treatment": {
+        "gap": -6.3255767822265625,
+        "probability": 0.0017527265008538961,
+        "top": 9
+      }
+    }
+  ],
+  "supervision": {
+    "expert_rows": 2,
+    "expert_pair_error": 0.5120909810066223,
+    "expert_tv": 0.11598765850067139,
+    "expert_drift_rejected": 0.0,
+    "expert_satisfied": 0.0,
+    "expert_weight": 0.503559947013855
+  },
+  "trace": [
+    {
+      "step": 1,
+      "gap": [
+        -3.4689903259277344e-05,
+        0.02622699737548828
+      ],
+      "probability": [
+        -1.399219036102295e-05,
+        4.785775672644377e-05
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.0009832382202148438
+    },
+    {
+      "step": 2,
+      "gap": [
+        -3.838539123535156e-05,
+        0.050131797790527344
+      ],
+      "probability": [
+        -2.4702399969100952e-05,
+        9.524205233901739e-05
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.0019016265869140625
+    },
+    {
+      "step": 3,
+      "gap": [
+        9.775161743164062e-06,
+        0.07175636291503906
+      ],
+      "probability": [
+        -3.538653254508972e-05,
+        0.0001446313690394163
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.0032889842987060547
+    },
+    {
+      "step": 4,
+      "gap": [
+        0.00018131732940673828,
+        0.09099769592285156
+      ],
+      "probability": [
+        -3.760680556297302e-05,
+        0.0001909751445055008
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.004205226898193359
+    },
+    {
+      "step": 5,
+      "gap": [
+        0.00040435791015625,
+        0.10871219635009766
+      ],
+      "probability": [
+        -4.3723732233047485e-05,
+        0.00023137032985687256
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.004741668701171875
+    },
+    {
+      "step": 6,
+      "gap": [
+        0.0008698701858520508,
+        0.12479257583618164
+      ],
+      "probability": [
+        -4.0922313928604126e-05,
+        0.00026931753382086754
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.005451083183288574
+    },
+    {
+      "step": 7,
+      "gap": [
+        0.0012787580490112305,
+        0.13600540161132812
+      ],
+      "probability": [
+        -3.4578144550323486e-05,
+        0.0002974232193082571
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.004171252250671387
+    },
+    {
+      "step": 8,
+      "gap": [
+        0.002597332000732422,
+        0.1429910659790039
+      ],
+      "probability": [
+        4.3958425521850586e-05,
+        0.0003194180317223072
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.00564265251159668
+    },
+    {
+      "step": 9,
+      "gap": [
+        0.003954529762268066,
+        0.14896917343139648
+      ],
+      "probability": [
+        0.00012052059173583984,
+        0.00033470173366367817
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.006569623947143555
+    },
+    {
+      "step": 10,
+      "gap": [
+        0.005988121032714844,
+        0.15360546112060547
+      ],
+      "probability": [
+        0.00022263824939727783,
+        0.0003511130344122648
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.004432201385498047
+    },
+    {
+      "step": 11,
+      "gap": [
+        0.008118033409118652,
+        0.15799808502197266
+      ],
+      "probability": [
+        0.00031254813075065613,
+        0.00037368969060480595
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.005528450012207031
+    },
+    {
+      "step": 12,
+      "gap": [
+        0.010349512100219727,
+        0.1604018211364746
+      ],
+      "probability": [
+        0.0004143398255109787,
+        0.00040298886597156525
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.004811763763427734
+    },
+    {
+      "step": 13,
+      "gap": [
+        0.013414263725280762,
+        0.16363286972045898
+      ],
+      "probability": [
+        0.0005294010043144226,
+        0.00042768847197294235
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.0057392120361328125
+    },
+    {
+      "step": 14,
+      "gap": [
+        0.017299175262451172,
+        0.1699690818786621
+      ],
+      "probability": [
+        0.0005649719387292862,
+        0.0004501775838434696
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.009209632873535156
+    },
+    {
+      "step": 15,
+      "gap": [
+        0.02274954319000244,
+        0.17565107345581055
+      ],
+      "probability": [
+        0.0006684232503175735,
+        0.0004635029472410679
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.009979724884033203
+    },
+    {
+      "step": 16,
+      "gap": [
+        0.026779770851135254,
+        0.17959928512573242
+      ],
+      "probability": [
+        0.0007453989237546921,
+        0.0004662394057959318
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.010331153869628906
+    },
+    {
+      "step": 17,
+      "gap": [
+        0.031137824058532715,
+        0.17986774444580078
+      ],
+      "probability": [
+        0.0008471943438053131,
+        0.0004503524396568537
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.010214805603027344
+    },
+    {
+      "step": 18,
+      "gap": [
+        0.03376114368438721,
+        0.18013477325439453
+      ],
+      "probability": [
+        0.000927165150642395,
+        0.0004239382687956095
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.009609699249267578
+    },
+    {
+      "step": 19,
+      "gap": [
+        0.0351862907409668,
+        0.18159818649291992
+      ],
+      "probability": [
+        0.000982280820608139,
+        0.00040513393469154835
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.00820910930633545
+    },
+    {
+      "step": 20,
+      "gap": [
+        0.03518509864807129,
+        0.18431758880615234
+      ],
+      "probability": [
+        0.0010230131447315216,
+        0.00038967281579971313
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.012443959712982178
+    },
+    {
+      "step": 21,
+      "gap": [
+        0.004046797752380371,
+        0.1981806755065918
+      ],
+      "probability": [
+        -0.00016252323985099792,
+        0.0003956177970394492
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.007171154022216797
+    },
+    {
+      "step": 22,
+      "gap": [
+        -0.024609684944152832,
+        0.2117166519165039
+      ],
+      "probability": [
+        -0.001360870897769928,
+        0.0003984231734648347
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.019315242767333984
+    },
+    {
+      "step": 23,
+      "gap": [
+        -0.05193519592285156,
+        0.22257471084594727
+      ],
+      "probability": [
+        -0.0025424137711524963,
+        0.00040560727939009666
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.024430274963378906
+    },
+    {
+      "step": 24,
+      "gap": [
+        -0.07305049896240234,
+        0.22076845169067383
+      ],
+      "probability": [
+        -0.003267623484134674,
+        0.0003878222778439522
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.028765201568603516
+    },
+    {
+      "step": 25,
+      "gap": [
+        -0.09033405780792236,
+        0.2673492431640625
+      ],
+      "probability": [
+        -0.003925275057554245,
+        0.0004660768900066614
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.03232860565185547
+    },
+    {
+      "step": 26,
+      "gap": [
+        -0.0854562520980835,
+        0.3072199821472168
+      ],
+      "probability": [
+        -0.0036752186715602875,
+        0.0005351807922124863
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.032450854778289795
+    },
+    {
+      "step": 27,
+      "gap": [
+        -0.08006536960601807,
+        0.3378281593322754
+      ],
+      "probability": [
+        -0.003384724259376526,
+        0.0005969302728772163
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.031200885772705078
+    },
+    {
+      "step": 28,
+      "gap": [
+        -0.07357442378997803,
+        0.3635687828063965
+      ],
+      "probability": [
+        -0.0030941255390644073,
+        0.0006426346953958273
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.02830636501312256
+    },
+    {
+      "step": 29,
+      "gap": [
+        -0.06828916072845459,
+        0.3833041191101074
+      ],
+      "probability": [
+        -0.0028392039239406586,
+        0.0006734473863616586
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.027830421924591064
+    },
+    {
+      "step": 30,
+      "gap": [
+        -0.06210815906524658,
+        0.4030733108520508
+      ],
+      "probability": [
+        -0.002697400748729706,
+        0.0007026324747130275
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.032404422760009766
+    },
+    {
+      "step": 31,
+      "gap": [
+        -0.05300796031951904,
+        0.41854286193847656
+      ],
+      "probability": [
+        -0.002442222088575363,
+        0.0007408041274175048
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.031585693359375
+    },
+    {
+      "step": 32,
+      "gap": [
+        -0.016637086868286133,
+        0.4317655563354492
+      ],
+      "probability": [
+        -0.001325853168964386,
+        0.000796862062998116
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.032645463943481445
+    },
+    {
+      "step": 33,
+      "gap": [
+        0.018903136253356934,
+        0.4346656799316406
+      ],
+      "probability": [
+        -0.0001670345664024353,
+        0.000850122538395226
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.02848052978515625
+    },
+    {
+      "step": 34,
+      "gap": [
+        0.0465317964553833,
+        0.4387497901916504
+      ],
+      "probability": [
+        0.0006077904254198074,
+        0.0009218560298904777
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.02726137638092041
+    },
+    {
+      "step": 35,
+      "gap": [
+        0.0664592981338501,
+        0.43441009521484375
+      ],
+      "probability": [
+        0.001070801168680191,
+        0.0009786848677322268
+      ],
+      "top_changes": 0,
+      "other_top_changes": 1,
+      "other_median_abs_gap": 0.03286170959472656
+    },
+    {
+      "step": 36,
+      "gap": [
+        0.06689643859863281,
+        0.43270015716552734
+      ],
+      "probability": [
+        0.0010254010558128357,
+        0.0010387373622506857
+      ],
+      "top_changes": 0,
+      "other_top_changes": 1,
+      "other_median_abs_gap": 0.03691864013671875
+    },
+    {
+      "step": 37,
+      "gap": [
+        0.07475864887237549,
+        0.4245624542236328
+      ],
+      "probability": [
+        0.0012233685702085495,
+        0.0010758566204458475
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.037819862365722656
+    },
+    {
+      "step": 38,
+      "gap": [
+        0.08206045627593994,
+        0.4168052673339844
+      ],
+      "probability": [
+        0.001372380182147026,
+        0.0010899817571043968
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.035758018493652344
+    },
+    {
+      "step": 39,
+      "gap": [
+        0.07462215423583984,
+        0.4029960632324219
+      ],
+      "probability": [
+        0.0014051012694835663,
+        0.001041435869410634
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.037184715270996094
+    },
+    {
+      "step": 40,
+      "gap": [
+        0.06869614124298096,
+        0.397860050201416
+      ],
+      "probability": [
+        0.0014750249683856964,
+        0.0009824326261878014
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.0348210334777832
+    },
+    {
+      "step": 41,
+      "gap": [
+        0.06783473491668701,
+        0.37602710723876953
+      ],
+      "probability": [
+        0.001629481092095375,
+        0.0008753263391554356
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.032158851623535156
+    },
+    {
+      "step": 42,
+      "gap": [
+        0.06744086742401123,
+        0.3597407341003418
+      ],
+      "probability": [
+        0.0017481297254562378,
+        0.0008073934586718678
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.02951812744140625
+    },
+    {
+      "step": 43,
+      "gap": [
+        0.06565868854522705,
+        0.34441280364990234
+      ],
+      "probability": [
+        0.0017848387360572815,
+        0.0007428969256579876
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.027332305908203125
+    },
+    {
+      "step": 44,
+      "gap": [
+        0.06458580493927002,
+        0.3203873634338379
+      ],
+      "probability": [
+        0.0018456969410181046,
+        0.0006537975277751684
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.042977333068847656
+    },
+    {
+      "step": 45,
+      "gap": [
+        0.07299244403839111,
+        0.30915403366088867
+      ],
+      "probability": [
+        0.0019425656646490097,
+        0.0005867212312296033
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.03286123275756836
+    },
+    {
+      "step": 46,
+      "gap": [
+        0.07422018051147461,
+        0.3010234832763672
+      ],
+      "probability": [
+        0.0019726883620023727,
+        0.0005184381734579802
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.03661680221557617
+    },
+    {
+      "step": 47,
+      "gap": [
+        0.0829777717590332,
+        0.28991127014160156
+      ],
+      "probability": [
+        0.002161836251616478,
+        0.0004610916366800666
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.039485931396484375
+    },
+    {
+      "step": 48,
+      "gap": [
+        0.0864105224609375,
+        0.28426218032836914
+      ],
+      "probability": [
+        0.0022283103317022324,
+        0.0004278463311493397
+      ],
+      "top_changes": 0,
+      "other_top_changes": 0,
+      "other_median_abs_gap": 0.0397791862487793
+    }
+  ]
+}

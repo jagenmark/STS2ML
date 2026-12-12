@@ -1,0 +1,1820 @@
+{
+  "settings": {
+    "runtime": "9042ce8df938080b6d10e0ce38febed7779ecf91c4c04fd318e2db207cb4d493",
+    "actor": "099ddaf9b5cc095e6060cd688a1a355a1e88b58189f122389e563f2f42b17098",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "b5778a71b8a2020b7fd2d1090fc24cef3e981f15747e30585c5f11dd98c033ca",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "study": "943ee6fd13a6089efca583e3974c7de93e6ffa8b8493bd6e9112effac92a0a13",
+    "original": "b9984c15432f54417daa8b5db37cc4652334ff80ff791c224e6f683dadea5bb7",
+    "weights": "99b5502a692481f82dee479070e38abd1bfbd4db07d4804029ba256980ed2c8e",
+    "previous_host": "9042ce8df938080b6d10e0ce38febed7779ecf91c4c04fd318e2db207cb4d493",
+    "code": "8600d7f37d1ddc97bbf1a34993fe2641f5c2de591b6ea0c3ad8a82e553fd543c",
+    "index": 5,
+    "holdout": "S13-feedback-budget-outcome-1",
+    "policy_salt": "S13-feedback-after-fight-1",
+    "worlds": 16
+  },
+  "top": 0,
+  "policy": {
+    "standard": 4,
+    "short": 3,
+    "wide": 3,
+    "halving": 4
+  },
+  "actions": {
+    "0": [
+      "play_card",
+      {
+        "card_index": 2,
+        "target_index": 0
+      }
+    ],
+    "3": [
+      "use_potion",
+      {
+        "potion_index": 1
+      }
+    ],
+    "4": [
+      "end_turn",
+      {}
+    ]
+  },
+  "summary": {
+    "0": {
+      "wins": 13,
+      "gained": 0,
+      "lost": 0,
+      "caps": 0,
+      "floors": 784,
+      "remaining": 4024
+    },
+    "3": {
+      "wins": 10,
+      "gained": 1,
+      "lost": 4,
+      "caps": 0,
+      "floors": 784,
+      "remaining": 4021
+    },
+    "4": {
+      "wins": 14,
+      "gained": 1,
+      "lost": 0,
+      "caps": 0,
+      "floors": 784,
+      "remaining": 4088
+    }
+  },
+  "outcomes": [
+    {
+      "0": {
+        "win": true,
+        "steps": 738,
+        "fight_end": 502,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 752,
+        "fight_end": 503,
+        "after_used": [
+          [
+            49,
+            "POTION.TOUCH_OF_INSANITY"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 737,
+        "fight_end": 501,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 734,
+        "fight_end": 499,
+        "after_used": [
+          [
+            49,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 728,
+        "fight_end": 499,
+        "after_used": [
+          [
+            45,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            49,
+            "POTION.CURE_ALL"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 733,
+        "fight_end": 498,
+        "after_used": [
+          [
+            49,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 762,
+        "fight_end": 497,
+        "after_used": [
+          [
+            38,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.BLOCK_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": false,
+        "steps": 747,
+        "fight_end": 498,
+        "after_used": [
+          [
+            48,
+            "POTION.POISON_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 761,
+        "fight_end": 496,
+        "after_used": [
+          [
+            38,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.BLOCK_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": false,
+        "steps": 741,
+        "fight_end": 498,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 762,
+        "fight_end": 497,
+        "after_used": [
+          [
+            40,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            49,
+            "POTION.POISON_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 740,
+        "fight_end": 497,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": false,
+        "steps": 740,
+        "fight_end": 497,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.FORTIFIER"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": false,
+        "steps": 776,
+        "fight_end": 498,
+        "after_used": [
+          [
+            49,
+            "POTION.TOUCH_OF_INSANITY"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 739,
+        "fight_end": 496,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.FORTIFIER"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 773,
+        "fight_end": 504,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 788,
+        "fight_end": 503,
+        "after_used": [
+          [
+            48,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            49,
+            "POTION.FORTIFIER"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 772,
+        "fight_end": 503,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 748,
+        "fight_end": 504,
+        "after_used": [
+          [
+            49,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 759,
+        "fight_end": 509,
+        "after_used": [
+          [
+            49,
+            "POTION.DEXTERITY_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 763,
+        "fight_end": 508,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": false,
+        "steps": 736,
+        "fight_end": 505,
+        "after_used": [
+          [
+            45,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            48,
+            "POTION.RADIANT_TINCTURE"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": false,
+        "steps": 740,
+        "fight_end": 506,
+        "after_used": [
+          [
+            49,
+            "POTION.FIRE_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 791,
+        "fight_end": 507,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 776,
+        "fight_end": 501,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            45,
+            "POTION.OROBIC_ACID"
+          ],
+          [
+            45,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            49,
+            "POTION.COLORLESS_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": false,
+        "steps": 731,
+        "fight_end": 502,
+        "after_used": [
+          [
+            49,
+            "POTION.OROBIC_ACID"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 775,
+        "fight_end": 500,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            45,
+            "POTION.OROBIC_ACID"
+          ],
+          [
+            45,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            49,
+            "POTION.COLORLESS_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 741,
+        "fight_end": 503,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 726,
+        "fight_end": 504,
+        "after_used": [],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 740,
+        "fight_end": 502,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 773,
+        "fight_end": 497,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 794,
+        "fight_end": 498,
+        "after_used": [
+          [
+            38,
+            "POTION.VULNERABLE_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 772,
+        "fight_end": 496,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 743,
+        "fight_end": 495,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 742,
+        "fight_end": 495,
+        "after_used": [
+          [
+            49,
+            "POTION.BLOCK_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 742,
+        "fight_end": 494,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 797,
+        "fight_end": 501,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            48,
+            "POTION.POISON_POTION"
+          ],
+          [
+            49,
+            "POTION.DISTILLED_CHAOS"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 788,
+        "fight_end": 501,
+        "after_used": [
+          [
+            49,
+            "POTION.POISON_POTION"
+          ],
+          [
+            49,
+            "POTION.DISTILLED_CHAOS"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 796,
+        "fight_end": 500,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            48,
+            "POTION.POISON_POTION"
+          ],
+          [
+            49,
+            "POTION.DISTILLED_CHAOS"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 694,
+        "fight_end": 495,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": false,
+        "steps": 690,
+        "fight_end": 496,
+        "after_used": [
+          [
+            48,
+            "POTION.MAZALETHS_GIFT"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 693,
+        "fight_end": 494,
+        "after_used": [
+          [
+            48,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 755,
+        "fight_end": 504,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            48,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": true,
+        "steps": 730,
+        "fight_end": 508,
+        "after_used": [
+          [
+            49,
+            "POTION.RADIANT_TINCTURE"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 754,
+        "fight_end": 503,
+        "after_used": [
+          [
+            40,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            48,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            49,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "0": {
+        "win": true,
+        "steps": 778,
+        "fight_end": 503,
+        "after_used": [
+          [
+            38,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            49,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "3": {
+        "win": false,
+        "steps": 781,
+        "fight_end": 496,
+        "after_used": [
+          [
+            38,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            48,
+            "POTION.POISON_POTION"
+          ],
+          [
+            49,
+            "POTION.FIRE_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": true,
+        "steps": 777,
+        "fight_end": 502,
+        "after_used": [
+          [
+            38,
+            "POTION.LUCKY_TONIC"
+          ],
+          [
+            49,
+            "POTION.REGEN_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    }
+  ]
+}

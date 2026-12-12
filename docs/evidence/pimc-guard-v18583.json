@@ -1,0 +1,447 @@
+{
+  "manifest": "29b395e098b0e858fc964fc92fa1fa4b18e12ea4368f02da5162104e3c39aa40",
+  "eligible": 197,
+  "excluded_indices": [],
+  "included": 197,
+  "games": 117,
+  "top_kinds": {
+    "play_card": 166,
+    "use_potion": 14,
+    "end_turn": 17
+  },
+  "protected_indices": [
+    31,
+    59,
+    113,
+    121,
+    133,
+    142,
+    151,
+    153,
+    154,
+    160,
+    172,
+    175,
+    178,
+    224,
+    247
+  ],
+  "studies": {
+    "standard": {
+      "confirmed": 23,
+      "steps": 18195,
+      "jobs": 1930,
+      "vs_standard": {
+        "changed": 0,
+        "owners": 117,
+        "roots": 197,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "vs_policy": {
+        "changed": 23,
+        "owners": 117,
+        "roots": 197,
+        "totals": {
+          "saved": 1,
+          "lost": 0,
+          "hp": 1102,
+          "potions": -21
+        },
+        "survival": {
+          "mean": 0.00031725888324873094,
+          "bootstrap95": [
+            0.0,
+            0.000986842105263158
+          ]
+        },
+        "hp": {
+          "mean": 0.3496192893401015,
+          "bootstrap95": [
+            0.16123069221967962,
+            0.5753995951172344
+          ]
+        },
+        "potions": {
+          "mean": -0.00666243654822335,
+          "bootstrap95": [
+            -0.028994845360824743,
+            0.015467171717171718
+          ]
+        }
+      }
+    },
+    "short": {
+      "confirmed": 23,
+      "steps": 11639,
+      "jobs": 1233,
+      "vs_standard": {
+        "changed": 1,
+        "owners": 117,
+        "roots": 197,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": -67,
+          "potions": 16
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": -0.021256345177664976,
+          "bootstrap95": [
+            -0.06611842105263158,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.005076142131979695,
+          "bootstrap95": [
+            0.0,
+            0.015789473684210527
+          ]
+        }
+      },
+      "vs_policy": {
+        "changed": 23,
+        "owners": 117,
+        "roots": 197,
+        "totals": {
+          "saved": 1,
+          "lost": 0,
+          "hp": 1035,
+          "potions": -5
+        },
+        "survival": {
+          "mean": 0.00031725888324873094,
+          "bootstrap95": [
+            0.0,
+            0.000986842105263158
+          ]
+        },
+        "hp": {
+          "mean": 0.32836294416243655,
+          "bootstrap95": [
+            0.15761658762420958,
+            0.5317339199029123
+          ]
+        },
+        "potions": {
+          "mean": -0.0015862944162436548,
+          "bootstrap95": [
+            -0.020833333333333332,
+            0.018968347600234064
+          ]
+        }
+      }
+    },
+    "guard": {
+      "confirmed": 23,
+      "steps": 12148,
+      "jobs": 1279,
+      "vs_standard": {
+        "changed": 0,
+        "owners": 117,
+        "roots": 197,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "vs_policy": {
+        "changed": 23,
+        "owners": 117,
+        "roots": 197,
+        "totals": {
+          "saved": 1,
+          "lost": 0,
+          "hp": 1102,
+          "potions": -21
+        },
+        "survival": {
+          "mean": 0.00031725888324873094,
+          "bootstrap95": [
+            0.0,
+            0.000986842105263158
+          ]
+        },
+        "hp": {
+          "mean": 0.3496192893401015,
+          "bootstrap95": [
+            0.16123069221967962,
+            0.5753995951172344
+          ]
+        },
+        "potions": {
+          "mean": -0.00666243654822335,
+          "bootstrap95": [
+            -0.028994845360824743,
+            0.015467171717171718
+          ]
+        }
+      }
+    }
+  },
+  "excluding_censored_roots": {
+    "standard": {
+      "confirmed": 23,
+      "steps": 18063,
+      "jobs": 1922,
+      "vs_standard": {
+        "changed": 0,
+        "owners": 116,
+        "roots": 196,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "vs_policy": {
+        "changed": 23,
+        "owners": 116,
+        "roots": 196,
+        "totals": {
+          "saved": 1,
+          "lost": 0,
+          "hp": 1102,
+          "potions": -21
+        },
+        "survival": {
+          "mean": 0.00031887755102040814,
+          "bootstrap95": [
+            0.0,
+            0.000992063492063492
+          ]
+        },
+        "hp": {
+          "mean": 0.3514030612244898,
+          "bootstrap95": [
+            0.16301346040416476,
+            0.584280303030303
+          ]
+        },
+        "potions": {
+          "mean": -0.006696428571428571,
+          "bootstrap95": [
+            -0.029573535612350803,
+            0.015869463070202035
+          ]
+        }
+      }
+    },
+    "short": {
+      "confirmed": 23,
+      "steps": 11567,
+      "jobs": 1229,
+      "vs_standard": {
+        "changed": 1,
+        "owners": 116,
+        "roots": 196,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": -67,
+          "potions": 16
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": -0.021364795918367346,
+          "bootstrap95": [
+            -0.06682180851063829,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.00510204081632653,
+          "bootstrap95": [
+            0.0,
+            0.015957446808510637
+          ]
+        }
+      },
+      "vs_policy": {
+        "changed": 23,
+        "owners": 116,
+        "roots": 196,
+        "totals": {
+          "saved": 1,
+          "lost": 0,
+          "hp": 1035,
+          "potions": -5
+        },
+        "survival": {
+          "mean": 0.00031887755102040814,
+          "bootstrap95": [
+            0.0,
+            0.000992063492063492
+          ]
+        },
+        "hp": {
+          "mean": 0.33003826530612246,
+          "bootstrap95": [
+            0.1573704268292683,
+            0.5360475654225652
+          ]
+        },
+        "potions": {
+          "mean": -0.0015943877551020409,
+          "bootstrap95": [
+            -0.021149111305361307,
+            0.018873923525165003
+          ]
+        }
+      }
+    },
+    "guard": {
+      "confirmed": 23,
+      "steps": 12076,
+      "jobs": 1275,
+      "vs_standard": {
+        "changed": 0,
+        "owners": 116,
+        "roots": 196,
+        "totals": {
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        "survival": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hp": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "potions": {
+          "mean": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "vs_policy": {
+        "changed": 23,
+        "owners": 116,
+        "roots": 196,
+        "totals": {
+          "saved": 1,
+          "lost": 0,
+          "hp": 1102,
+          "potions": -21
+        },
+        "survival": {
+          "mean": 0.00031887755102040814,
+          "bootstrap95": [
+            0.0,
+            0.000992063492063492
+          ]
+        },
+        "hp": {
+          "mean": 0.3514030612244898,
+          "bootstrap95": [
+            0.16301346040416476,
+            0.584280303030303
+          ]
+        },
+        "potions": {
+          "mean": -0.006696428571428571,
+          "bootstrap95": [
+            -0.029573535612350803,
+            0.015869463070202035
+          ]
+        }
+      }
+    }
+  }
+}

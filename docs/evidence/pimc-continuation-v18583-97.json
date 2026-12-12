@@ -1,0 +1,1685 @@
+{
+  "settings": {
+    "runtime": "9042ce8df938080b6d10e0ce38febed7779ecf91c4c04fd318e2db207cb4d493",
+    "actor": "099ddaf9b5cc095e6060cd688a1a355a1e88b58189f122389e563f2f42b17098",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "source": {
+      "expert_search.py": "d97f32e08684767dd083f4dd4f5d2d1495690374285833cd91abb17bceaa696f",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "b5778a71b8a2020b7fd2d1090fc24cef3e981f15747e30585c5f11dd98c033ca",
+      "ppo_actor.py": "1f7ac56b9a594ac3a3f0f2b1644f16a6fd18442cac1cee11dd134b12b722904a",
+      "rollout.py": "b852dfcf9f169e87ace7d6a1a499e132255fff9d677207d33fed314eb5143b27",
+      "schema13_features.py": "6cd35920303efe4ffbe9c0c8d6fccc51463c9ff7733ca6dd97f08fafbc44e34c"
+    },
+    "study": "29b395e098b0e858fc964fc92fa1fa4b18e12ea4368f02da5162104e3c39aa40",
+    "original": "40ad69270ce12854fc47e59f6758a47d6deaa7ff771f886c0d9a5b13f216893d",
+    "weights": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+    "previous_host": "12e528349526f19933ce17e0c9a236aac1696853ca6a5a054d40c1dce023bb88",
+    "code": "8600d7f37d1ddc97bbf1a34993fe2641f5c2de591b6ea0c3ad8a82e553fd543c",
+    "index": 97,
+    "holdout": "S13-feedback-budget-outcome-1",
+    "policy_salt": "S13-feedback-after-fight-1",
+    "worlds": 16
+  },
+  "top": 4,
+  "policy": {
+    "standard": 10,
+    "short": 10,
+    "wide": 10,
+    "halving": 10
+  },
+  "actions": {
+    "10": [
+      "use_potion",
+      {
+        "potion_index": 1
+      }
+    ],
+    "4": [
+      "play_card",
+      {
+        "card_index": 4,
+        "target_index": 0
+      }
+    ]
+  },
+  "summary": {
+    "10": {
+      "wins": 1,
+      "gained": 1,
+      "lost": 0,
+      "caps": 2,
+      "floors": 722,
+      "remaining": 15368
+    },
+    "4": {
+      "wins": 0,
+      "gained": 0,
+      "lost": 0,
+      "caps": 3,
+      "floors": 752,
+      "remaining": 20977
+    }
+  },
+  "outcomes": [
+    {
+      "10": {
+        "win": false,
+        "steps": 1009,
+        "fight_end": 361,
+        "after_used": [
+          [
+            24,
+            "POTION.CLARITY"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            37,
+            "POTION.VULNERABLE_POTION"
+          ],
+          [
+            48,
+            "POTION.WEAK_POTION"
+          ],
+          [
+            49,
+            "POTION.GHOST_IN_A_JAR"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1977,
+        "fight_end": 363,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            37,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            40,
+            "POTION.DROPLET_OF_PRECOGNITION"
+          ],
+          [
+            48,
+            "POTION.BLOCK_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1366,
+        "fight_end": 367,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            35,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            43,
+            "POTION.FIRE_POTION"
+          ],
+          [
+            43,
+            "POTION.TOUCH_OF_INSANITY"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 3000,
+        "fight_end": 373,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            35,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            40,
+            "POTION.FIRE_POTION"
+          ],
+          [
+            43,
+            "POTION.TOUCH_OF_INSANITY"
+          ]
+        ],
+        "floor": 44,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": true
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1297,
+        "fight_end": 370,
+        "after_used": [
+          [
+            29,
+            "POTION.POISON_POTION"
+          ],
+          [
+            43,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            43,
+            "POTION.COLORLESS_POTION"
+          ],
+          [
+            48,
+            "POTION.POWER_POTION"
+          ],
+          [
+            48,
+            "POTION.BOTTLED_POTENTIAL"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1148,
+        "fight_end": 371,
+        "after_used": [
+          [
+            29,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            29,
+            "POTION.POISON_POTION"
+          ],
+          [
+            35,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            40,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            40,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            43,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            46,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            46,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            48,
+            "POTION.POTION_SHAPED_ROCK"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1120,
+        "fight_end": 361,
+        "after_used": [
+          [
+            29,
+            "POTION.POISON_POTION"
+          ],
+          [
+            29,
+            "POTION.FIRE_POTION"
+          ],
+          [
+            33,
+            "POTION.POWER_POTION"
+          ],
+          [
+            33,
+            "POTION.POWER_POTION"
+          ],
+          [
+            48,
+            "POTION.COLORLESS_POTION"
+          ],
+          [
+            49,
+            "POTION.FIRE_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 3000,
+        "fight_end": 364,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            27,
+            "POTION.LIQUID_BRONZE"
+          ],
+          [
+            33,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            40,
+            "POTION.POTION_OF_BINDING"
+          ],
+          [
+            40,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            43,
+            "POTION.COLORLESS_POTION"
+          ]
+        ],
+        "floor": 44,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": true
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1025,
+        "fight_end": 360,
+        "after_used": [
+          [
+            29,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            29,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.TOUCH_OF_INSANITY"
+          ],
+          [
+            43,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            46,
+            "POTION.FIRE_POTION"
+          ],
+          [
+            48,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1642,
+        "fight_end": 363,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            29,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            35,
+            "POTION.LIQUID_MEMORIES"
+          ],
+          [
+            38,
+            "POTION.TOUCH_OF_INSANITY"
+          ],
+          [
+            43,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            48,
+            "POTION.LUCKY_TONIC"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": true,
+        "steps": 991,
+        "fight_end": 363,
+        "after_used": [
+          [
+            24,
+            "POTION.LIQUID_BRONZE"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            27,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            35,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            36,
+            "POTION.VULNERABLE_POTION"
+          ],
+          [
+            45,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            45,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            48,
+            "POTION.POWER_POTION"
+          ],
+          [
+            48,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            49,
+            "POTION.POTION_SHAPED_ROCK"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 2120,
+        "fight_end": 370,
+        "after_used": [
+          [
+            28,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            28,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            35,
+            "POTION.POISON_POTION"
+          ],
+          [
+            36,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            38,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            38,
+            "POTION.SKILL_POTION"
+          ],
+          [
+            45,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            45,
+            "POTION.FIRE_POTION"
+          ],
+          [
+            48,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            48,
+            "POTION.WEAK_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 3000,
+        "fight_end": 373,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.DROPLET_OF_PRECOGNITION"
+          ],
+          [
+            33,
+            "POTION.POISON_POTION"
+          ],
+          [
+            35,
+            "POTION.COLORLESS_POTION"
+          ],
+          [
+            43,
+            "POTION.POWER_POTION"
+          ]
+        ],
+        "floor": 47,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": true
+      },
+      "4": {
+        "win": false,
+        "steps": 3000,
+        "fight_end": 366,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.POISON_POTION"
+          ],
+          [
+            35,
+            "POTION.WEAK_POTION"
+          ],
+          [
+            43,
+            "POTION.DISTILLED_CHAOS"
+          ],
+          [
+            43,
+            "POTION.COLORLESS_POTION"
+          ]
+        ],
+        "floor": 47,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": true
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1907,
+        "fight_end": 362,
+        "after_used": [
+          [
+            24,
+            "POTION.GAMBLERS_BREW"
+          ],
+          [
+            40,
+            "POTION.ATTACK_POTION"
+          ],
+          [
+            42,
+            "POTION.CURE_ALL"
+          ],
+          [
+            48,
+            "POTION.RADIANT_TINCTURE"
+          ],
+          [
+            48,
+            "POTION.SKILL_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 905,
+        "fight_end": 362,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            35,
+            "POTION.ATTACK_POTION"
+          ],
+          [
+            40,
+            "POTION.POWER_POTION"
+          ],
+          [
+            42,
+            "POTION.POISON_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1016,
+        "fight_end": 375,
+        "after_used": [
+          [
+            25,
+            "POTION.POISON_POTION"
+          ],
+          [
+            28,
+            "POTION.SWIFT_POTION"
+          ],
+          [
+            29,
+            "POTION.BLESSING_OF_THE_FORGE"
+          ],
+          [
+            33,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            33,
+            "POTION.SWIFT_POTION"
+          ],
+          [
+            33,
+            "POTION.CURE_ALL"
+          ],
+          [
+            40,
+            "POTION.GHOST_IN_A_JAR"
+          ],
+          [
+            43,
+            "POTION.BLESSING_OF_THE_FORGE"
+          ]
+        ],
+        "floor": 43,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1009,
+        "fight_end": 367,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            30,
+            "POTION.DUPLICATOR"
+          ],
+          [
+            35,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            35,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            35,
+            "POTION.CUNNING_POTION"
+          ],
+          [
+            36,
+            "POTION.POISON_POTION"
+          ],
+          [
+            43,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            46,
+            "POTION.CLARITY"
+          ],
+          [
+            46,
+            "POTION.RADIANT_TINCTURE"
+          ],
+          [
+            48,
+            "POTION.CURE_ALL"
+          ],
+          [
+            48,
+            "POTION.GHOST_IN_A_JAR"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 963,
+        "fight_end": 364,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            24,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            27,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            35,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            39,
+            "POTION.ATTACK_POTION"
+          ],
+          [
+            48,
+            "POTION.POTION_OF_BINDING"
+          ],
+          [
+            49,
+            "POTION.FIRE_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 917,
+        "fight_end": 362,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            27,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            39,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            48,
+            "POTION.POTION_OF_BINDING"
+          ],
+          [
+            48,
+            "POTION.FIRE_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 476,
+        "fight_end": 371,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            24,
+            "POTION.ATTACK_POTION"
+          ]
+        ],
+        "floor": 27,
+        "bosses": [
+          [
+            1,
+            17
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1253,
+        "fight_end": 372,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            29,
+            "POTION.DROPLET_OF_PRECOGNITION"
+          ],
+          [
+            35,
+            "POTION.BLESSING_OF_THE_FORGE"
+          ],
+          [
+            39,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            48,
+            "POTION.POTION_SHAPED_ROCK"
+          ],
+          [
+            48,
+            "POTION.WEAK_POTION"
+          ],
+          [
+            49,
+            "POTION.POTION_SHAPED_ROCK"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1326,
+        "fight_end": 361,
+        "after_used": [
+          [
+            21,
+            "POTION.POISON_POTION"
+          ],
+          [
+            24,
+            "POTION.SPEED_POTION"
+          ],
+          [
+            24,
+            "POTION.SKILL_POTION"
+          ],
+          [
+            35,
+            "POTION.POWER_POTION"
+          ],
+          [
+            36,
+            "POTION.ATTACK_POTION"
+          ],
+          [
+            42,
+            "POTION.REGEN_POTION"
+          ],
+          [
+            42,
+            "POTION.ENERGY_POTION"
+          ],
+          [
+            48,
+            "POTION.GAMBLERS_BREW"
+          ],
+          [
+            49,
+            "POTION.SKILL_POTION"
+          ]
+        ],
+        "floor": 49,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            3,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 940,
+        "fight_end": 365,
+        "after_used": [
+          [
+            28,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            28,
+            "POTION.POISON_POTION"
+          ],
+          [
+            30,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.POWER_POTION"
+          ],
+          [
+            33,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            36,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            36,
+            "POTION.WEAK_POTION"
+          ],
+          [
+            42,
+            "POTION.CLARITY"
+          ],
+          [
+            42,
+            "POTION.SKILL_POTION"
+          ]
+        ],
+        "floor": 44,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 927,
+        "fight_end": 360,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.POWDERED_DEMISE"
+          ],
+          [
+            33,
+            "POTION.COLORLESS_POTION"
+          ],
+          [
+            35,
+            "POTION.CLARITY"
+          ],
+          [
+            39,
+            "POTION.COLORLESS_POTION"
+          ],
+          [
+            48,
+            "POTION.POISON_POTION"
+          ],
+          [
+            48,
+            "POTION.ATTACK_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1566,
+        "fight_end": 366,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            31,
+            "POTION.POWDERED_DEMISE"
+          ],
+          [
+            33,
+            "POTION.CLARITY"
+          ],
+          [
+            35,
+            "POTION.COLORLESS_POTION"
+          ],
+          [
+            39,
+            "POTION.POISON_POTION"
+          ],
+          [
+            39,
+            "POTION.WEAK_POTION"
+          ],
+          [
+            45,
+            "POTION.BLESSING_OF_THE_FORGE"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 3000,
+        "fight_end": 369,
+        "after_used": [
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            24,
+            "POTION.POTION_OF_BINDING"
+          ],
+          [
+            35,
+            "POTION.ATTACK_POTION"
+          ]
+        ],
+        "floor": 42,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": true
+      },
+      "4": {
+        "win": false,
+        "steps": 892,
+        "fight_end": 370,
+        "after_used": [
+          [
+            29,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            29,
+            "POTION.POISON_POTION"
+          ],
+          [
+            35,
+            "POTION.EXPLOSIVE_AMPOULE"
+          ],
+          [
+            39,
+            "POTION.FYSH_OIL"
+          ],
+          [
+            43,
+            "POTION.FYSH_OIL"
+          ],
+          [
+            46,
+            "POTION.FLEX_POTION"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 661,
+        "fight_end": 360,
+        "after_used": [
+          [
+            24,
+            "POTION.VULNERABLE_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            27,
+            "POTION.WEAK_POTION"
+          ]
+        ],
+        "floor": 33,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 2107,
+        "fight_end": 367,
+        "after_used": [
+          [
+            24,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            24,
+            "POTION.POISON_POTION"
+          ],
+          [
+            27,
+            "POTION.WEAK_POTION"
+          ],
+          [
+            30,
+            "POTION.BLESSING_OF_THE_FORGE"
+          ],
+          [
+            35,
+            "POTION.FYSH_OIL"
+          ]
+        ],
+        "floor": 43,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": false
+      }
+    },
+    {
+      "10": {
+        "win": false,
+        "steps": 1124,
+        "fight_end": 363,
+        "after_used": [
+          [
+            28,
+            "POTION.POISON_POTION"
+          ],
+          [
+            28,
+            "POTION.ATTACK_POTION"
+          ],
+          [
+            33,
+            "POTION.STRENGTH_POTION"
+          ],
+          [
+            35,
+            "POTION.SKILL_POTION"
+          ],
+          [
+            44,
+            "POTION.POISON_POTION"
+          ]
+        ],
+        "floor": 44,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ]
+        ],
+        "capped": false
+      },
+      "4": {
+        "win": false,
+        "steps": 1369,
+        "fight_end": 367,
+        "after_used": [
+          [
+            28,
+            "POTION.POISON_POTION"
+          ],
+          [
+            33,
+            "POTION.SKILL_POTION"
+          ],
+          [
+            33,
+            "POTION.BLOCK_POTION"
+          ],
+          [
+            44,
+            "POTION.DEXTERITY_POTION"
+          ],
+          [
+            46,
+            "POTION.POWER_POTION"
+          ],
+          [
+            46,
+            "POTION.OROBIC_ACID"
+          ]
+        ],
+        "floor": 48,
+        "bosses": [
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            15
+          ]
+        ],
+        "capped": false
+      }
+    }
+  ]
+}

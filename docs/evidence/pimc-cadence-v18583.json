@@ -1,0 +1,574 @@
+{
+  "polls": 43,
+  "accepted": 23,
+  "uses": 86,
+  "nonempty": 34,
+  "max_age": 6,
+  "rejected": {
+    "invalid": 0,
+    "stale": 0,
+    "foreign": 0,
+    "duplicate": 0
+  },
+  "worker": {
+    "teacher": 18742,
+    "generation": 18745,
+    "memory_paused": false,
+    "refresh": 11,
+    "received": 258,
+    "trees": 1838,
+    "screen": 139,
+    "service_ms": 146808,
+    "ineligible": 61,
+    "reversed": 15,
+    "confirmed": 23,
+    "weak": 11,
+    "memory_pauses": 3,
+    "stats_failures": 1,
+    "superseded": 9,
+    "alive": false,
+    "io_errors": 0
+  },
+  "offered": 258,
+  "elapsed": 388.73258710000664,
+  "fixtures": {
+    "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9": "9655bd8fd6ffbe996305a6b4352d4c6e29cae26f5c2d217c8c198e743a467c60",
+    "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852": "b96c2c06f780842ee53fc3b91b80583e71c31cfd809feeba593887c14c7d0e85",
+    "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568": "dc1fa9a7213b0c31f6a6d445173bd874eac888d7865b96273af453962ff9a3d9",
+    "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f": "2fc6b9db0d62d53f3a31a7716be02dfcbb5cd7e99f956784c2556b274909166d",
+    "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325": "4ab48f84b5fb0f53afccdba606dba9670c693401ada2bcae402478b752d2ec5f",
+    "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd": "c07f202b5b97bf3a02dcc0b9d01a76ab466a158317aaf65a20511aa31d0f8f7f",
+    "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa": "ee6024b07e8af8ee783f4b0711794b7be0069abb87040e08bd1bae5f8d4de030",
+    "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610": "23764e66fd3c9fe639ffa880d9de6a25a24d592cbf7fa92ec94d1493271f07f0",
+    "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766": "9a9bdc0c0d0ea24c82606a6956fb7f2b268cb50db5a6b5a852ac7b214482c66c",
+    "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c": "522ddf1f013e88ca4a9111e66804de224651e9b82326c8f700734fdee1184820",
+    "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d": "b4185ea48d80dc586f9c88d1f908996dea04420396a161a6c0b0bb69654dd218",
+    "3b0ab89722df01cf922814d653f284df7edaa7ca4a29d6e735e66e515b563ba0": "d03363967ddf8afc840ad039f5564fbe7539c72e76de5eb93e3b639367ae92ee",
+    "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4": "97a40750bd6e9455a2bdfa93c4cf91651f43fc3838d6a9fcd448da28572fd586",
+    "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af": "e7145d302a006040b1bf4a1ae0cd4cbe087e2bbf3696aad5208e951aa74751e5",
+    "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff": "a6d89a0fe93a826193f3d430d9e5fbc65fa01a6173b02be9859ebd99c2cfef72",
+    "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375": "5162f0e7c58dfdeb0ac3c6829cdee6d941a40254840e15841af4f0f2419f8b7b",
+    "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489": "7d95f5fd0244dc8ee63cab626d108e45279ef8b28bbfd985d93c8d118f75e7d8",
+    "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6": "89af8c71dc962e502b634af270f8d6eebe44fe54bf6b865df5288af976a9d60e",
+    "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701": "c52030dffc1e6ac062ff2421eaa678d32fefca2f213cf0d149f9544d7eeb5ddb",
+    "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26": "565efc2d6972cb7ddb86e65f9c82f338c62eeb13b1c9dc70d7616ec8eb903e2d",
+    "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62": "16aa3e259a9fc5956eb8dde27bfb463b634a86843ff2bca42502648b2e8243a1",
+    "105af0fdcc710aeb6f0190592761922ec8fd22205c6ecd6702f469088bb0a40a": "1c0b3d4453d75e016cb067eb3051b24d5e51a11750503a742006ff470a83d2b9",
+    "9bcfece7e5f965a40ecbf0d01fce9bf1fcf774382e12232c5690a079e002369d": "1f0462defb6f477f63f077368933a12f5d43f0237e7639dacf619b7503718b5e"
+  },
+  "schedule_seconds": 388.72988489991985,
+  "max_lateness": 0.31237461557611823,
+  "median_lateness": 0.0008566980250179768,
+  "median_publish_ms": 3.6452000495046377,
+  "max_publish_ms": 104.21629995107651,
+  "trace": [
+    {
+      "generation": 18702,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18703,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18704,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18705,
+      "pairs": 1,
+      "accepted": 1,
+      "available": 1,
+      "max_age": 3,
+      "rows": [
+        "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9"
+      ]
+    },
+    {
+      "generation": 18706,
+      "pairs": 1,
+      "available": 1,
+      "max_age": 4,
+      "rows": [
+        "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9"
+      ]
+    },
+    {
+      "generation": 18707,
+      "pairs": 2,
+      "accepted": 1,
+      "available": 2,
+      "max_age": 5,
+      "rows": [
+        "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+        "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9"
+      ]
+    },
+    {
+      "generation": 18708,
+      "pairs": 3,
+      "accepted": 1,
+      "available": 3,
+      "max_age": 6,
+      "rows": [
+        "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+        "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852",
+        "dd798e14bf4bb2acab0edd9072680f9dd26ac393bc551e111c044e48021d55e9"
+      ]
+    },
+    {
+      "generation": 18709,
+      "pairs": 3,
+      "accepted": 1,
+      "available": 3,
+      "max_age": 3,
+      "rows": [
+        "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+        "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+        "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852"
+      ]
+    },
+    {
+      "generation": 18710,
+      "pairs": 4,
+      "accepted": 1,
+      "available": 4,
+      "max_age": 4,
+      "rows": [
+        "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+        "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+        "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568",
+        "32f99cfa976e9ea9efe97a170335a9c5b739ee9e7f043ce6e8a1fe2227fa5852"
+      ]
+    },
+    {
+      "generation": 18711,
+      "pairs": 4,
+      "accepted": 1,
+      "available": 4,
+      "max_age": 5,
+      "rows": [
+        "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+        "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+        "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f",
+        "4a451866c553caa811ed929a1bc5c1f5d11498ee5a5fc0eac2fb6c2607d2b568"
+      ]
+    },
+    {
+      "generation": 18712,
+      "pairs": 3,
+      "available": 3,
+      "max_age": 6,
+      "rows": [
+        "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+        "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325",
+        "7bd409a839f0fd2631b91923123c95a76cda5988963ac3f234926526ae885b0f"
+      ]
+    },
+    {
+      "generation": 18713,
+      "pairs": 2,
+      "available": 2,
+      "max_age": 3,
+      "rows": [
+        "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd",
+        "2f0ce8b2b5a9d7699f43036f409b05ec50a5a6454164dfaa6b10690e202b5325"
+      ]
+    },
+    {
+      "generation": 18714,
+      "pairs": 1,
+      "available": 1,
+      "max_age": 4,
+      "rows": [
+        "147af670577675ac43a6d7677bc1ff2495db7e44e4547ea32128dd0549176dfd"
+      ]
+    },
+    {
+      "generation": 18715,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18716,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18717,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18718,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18719,
+      "pairs": 1,
+      "accepted": 1,
+      "available": 1,
+      "max_age": 1,
+      "rows": [
+        "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa"
+      ]
+    },
+    {
+      "generation": 18720,
+      "pairs": 1,
+      "available": 1,
+      "max_age": 2,
+      "rows": [
+        "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa"
+      ]
+    },
+    {
+      "generation": 18721,
+      "pairs": 2,
+      "accepted": 1,
+      "available": 2,
+      "max_age": 3,
+      "rows": [
+        "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610",
+        "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa"
+      ]
+    },
+    {
+      "generation": 18722,
+      "pairs": 3,
+      "accepted": 1,
+      "available": 3,
+      "max_age": 4,
+      "rows": [
+        "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766",
+        "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610",
+        "558d8425c4caf696f25e0bb43886977376dbca7a8041094a534616d3db6ad7fa"
+      ]
+    },
+    {
+      "generation": 18723,
+      "pairs": 4,
+      "accepted": 2,
+      "available": 4,
+      "max_age": 5,
+      "rows": [
+        "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+        "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d",
+        "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766",
+        "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610"
+      ]
+    },
+    {
+      "generation": 18724,
+      "pairs": 4,
+      "available": 4,
+      "max_age": 6,
+      "rows": [
+        "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+        "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d",
+        "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766",
+        "a1b4bcf6a67ab213985c661abe8b0f57b804948c7c8dad204d512f43a7927610"
+      ]
+    },
+    {
+      "generation": 18725,
+      "pairs": 3,
+      "available": 3,
+      "max_age": 3,
+      "rows": [
+        "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+        "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d",
+        "b9e6964f912e6c879f34c0d0da0c0f2a3c82b33e1f9321a12edcec419231b766"
+      ]
+    },
+    {
+      "generation": 18726,
+      "pairs": 2,
+      "available": 2,
+      "max_age": 4,
+      "rows": [
+        "340e964f39e683899c4378c5c244dbef1b79703b3a7e4cc350626d7da195b97c",
+        "a73a8ad006e138be9cc735c3fb052517ebd6ea6adb52ccd2e30615a26e1fe26d"
+      ]
+    },
+    {
+      "generation": 18727,
+      "pairs": 1,
+      "accepted": 1,
+      "available": 1,
+      "max_age": 1,
+      "rows": [
+        "3b0ab89722df01cf922814d653f284df7edaa7ca4a29d6e735e66e515b563ba0"
+      ]
+    },
+    {
+      "generation": 18728,
+      "pairs": 1,
+      "available": 1,
+      "max_age": 2,
+      "rows": [
+        "3b0ab89722df01cf922814d653f284df7edaa7ca4a29d6e735e66e515b563ba0"
+      ]
+    },
+    {
+      "generation": 18729,
+      "pairs": 1,
+      "available": 1,
+      "max_age": 3,
+      "rows": [
+        "3b0ab89722df01cf922814d653f284df7edaa7ca4a29d6e735e66e515b563ba0"
+      ]
+    },
+    {
+      "generation": 18730,
+      "pairs": 1,
+      "available": 1,
+      "max_age": 4,
+      "rows": [
+        "3b0ab89722df01cf922814d653f284df7edaa7ca4a29d6e735e66e515b563ba0"
+      ]
+    },
+    {
+      "generation": 18731,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18732,
+      "pairs": 0,
+      "available": 0,
+      "max_age": 0,
+      "rows": []
+    },
+    {
+      "generation": 18733,
+      "pairs": 1,
+      "accepted": 1,
+      "available": 1,
+      "max_age": 3,
+      "rows": [
+        "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4"
+      ]
+    },
+    {
+      "generation": 18734,
+      "pairs": 2,
+      "accepted": 1,
+      "available": 2,
+      "max_age": 4,
+      "rows": [
+        "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af",
+        "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4"
+      ]
+    },
+    {
+      "generation": 18735,
+      "pairs": 2,
+      "available": 2,
+      "max_age": 5,
+      "rows": [
+        "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af",
+        "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4"
+      ]
+    },
+    {
+      "generation": 18736,
+      "pairs": 2,
+      "available": 2,
+      "max_age": 6,
+      "rows": [
+        "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af",
+        "fc901d9c8561ba5b195787c91e5ef78df9c96f5dc01163c3f873938a8b88b7a4"
+      ]
+    },
+    {
+      "generation": 18737,
+      "pairs": 2,
+      "accepted": 1,
+      "available": 2,
+      "max_age": 3,
+      "rows": [
+        "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff",
+        "b7d3b963b5f1d0cab0c758d3dfc71640b8d193d393b11e675518d20d0c51f0af"
+      ]
+    },
+    {
+      "generation": 18738,
+      "pairs": 2,
+      "accepted": 1,
+      "available": 2,
+      "max_age": 4,
+      "rows": [
+        "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375",
+        "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff"
+      ]
+    },
+    {
+      "generation": 18739,
+      "pairs": 5,
+      "accepted": 3,
+      "available": 5,
+      "max_age": 5,
+      "rows": [
+        "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+        "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+        "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701",
+        "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375",
+        "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff"
+      ]
+    },
+    {
+      "generation": 18740,
+      "pairs": 5,
+      "available": 5,
+      "max_age": 6,
+      "rows": [
+        "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+        "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+        "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701",
+        "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375",
+        "ca41f9be68977de1a4b5181de443c677a1f76ea050b60af983054e3ab2e49eff"
+      ]
+    },
+    {
+      "generation": 18741,
+      "pairs": 5,
+      "accepted": 1,
+      "available": 5,
+      "max_age": 3,
+      "rows": [
+        "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26",
+        "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+        "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+        "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701",
+        "81502079c2f1d877cc0efa3abc416bdd21da47d52ac55069e499082b6fc2d375"
+      ]
+    },
+    {
+      "generation": 18742,
+      "pairs": 5,
+      "accepted": 1,
+      "available": 5,
+      "max_age": 4,
+      "rows": [
+        "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62",
+        "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26",
+        "1f50d2f8b15d379a1c94c943782b90145962afda1887825ac390d5a76f5bb489",
+        "684e28267adad219adf1ef461893e4c1eead66110fe531184dcee43f83e0ccf6",
+        "e418b9dab1a592970064427252036c895ccb720b7cc730a041c179e536d2e701"
+      ]
+    },
+    {
+      "generation": 18743,
+      "pairs": 3,
+      "accepted": 1,
+      "available": 3,
+      "max_age": 5,
+      "rows": [
+        "105af0fdcc710aeb6f0190592761922ec8fd22205c6ecd6702f469088bb0a40a",
+        "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62",
+        "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26"
+      ]
+    },
+    {
+      "generation": 18744,
+      "pairs": 4,
+      "accepted": 1,
+      "available": 4,
+      "max_age": 6,
+      "rows": [
+        "9bcfece7e5f965a40ecbf0d01fce9bf1fcf774382e12232c5690a079e002369d",
+        "105af0fdcc710aeb6f0190592761922ec8fd22205c6ecd6702f469088bb0a40a",
+        "69835a0aefca56f3f24139d691217744db2cef34b85389f4c8bd8db223900e62",
+        "8584365316e5d27a2a2838a24e03b9a1080e23d4b7367c2a0a3187039c44fa26"
+      ]
+    }
+  ],
+  "checkpoint": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+  "metrics": "4b294b35129409a74057dc281b96a286b8835ea3b2faf42b64ae8cd49987dca9",
+  "frozen": true,
+  "runtime": {
+    "manifest": "12e528349526f19933ce17e0c9a236aac1696853ca6a5a054d40c1dce023bb88",
+    "host": "ee130d418f2e4cab489d2cd52ea4e027339aa8b4f67691663c591984262d75a1",
+    "actor": "76a44636ecf29a9e00adc2152fcf2e908da4b6e8b452fb15c4620682bb7f6b09"
+  },
+  "schedule": {
+    "acts": [
+      1,
+      2,
+      3
+    ],
+    "rooms": [
+      "Monster",
+      "Elite",
+      "Boss"
+    ],
+    "boss_p1_threshold": 0.9,
+    "elite_margin_threshold": 0.25,
+    "max_roots_per_fight": 1,
+    "max_roots_per_seed": 3,
+    "reserve_act3_bosses": 1,
+    "boss_per_round": false,
+    "beam_width": 4,
+    "beam_depth": 0,
+    "beam_node_cap": 24,
+    "halving_schedule": [
+      [
+        4,
+        2
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "close_gap": 0.0,
+    "extra_worlds": 0,
+    "min_switch_gain": 0.005,
+    "switch_se": 0.0,
+    "boss_extra_turns": 0,
+    "rollout_turns": 2,
+    "max_rollout_decisions": 48,
+    "lanes": 1,
+    "batch_size": 1,
+    "experiment_salt": "S13-feedback-1",
+    "gamma": 1.0,
+    "stream_lanes": true,
+    "greedy": true
+  },
+  "inputs": "20e3d3ef1d53010a2d095b7f61b350ec800dd5afdd3edbad0fdf036ae597d1a7",
+  "source_versions": {
+    "18560": 24,
+    "18176": 28,
+    "18482": 33,
+    "17941": 29,
+    "18354": 33,
+    "18048": 34,
+    "18063": 35,
+    "18304": 28,
+    "18432": 14
+  },
+  "start": 18702,
+  "stop": 18745,
+  "manifest": "1e66fbbe8b2ed171c93e17ec5d90e26c67faae5d6798587e60b06e637d3b08da"
+}

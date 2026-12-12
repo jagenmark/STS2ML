@@ -1,0 +1,1708 @@
+{
+  "teacher": 17920,
+  "search": "390e88b06a4867e908e8129283063a3e8d6847f55e9e2b827a8d3063f0623692",
+  "actor": "76a44636ecf29a9e00adc2152fcf2e908da4b6e8b452fb15c4620682bb7f6b09",
+  "count": 24,
+  "max_tv": 0.25,
+  "max_age": 32,
+  "log_odds_step": 1.0,
+  "comparison": {
+    "worlds": 16,
+    "first": 26,
+    "runtime": "c1202d1bdea006cdc0b631830b64488dd98d02d0a383a7bf56f38d1542f261a5",
+    "actor": "76a44636ecf29a9e00adc2152fcf2e908da4b6e8b452fb15c4620682bb7f6b09",
+    "budget": {
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "rooms": [
+        "Monster",
+        "Elite",
+        "Boss"
+      ],
+      "boss_p1_threshold": 0.9,
+      "elite_margin_threshold": 0.25,
+      "max_roots_per_fight": 1,
+      "max_roots_per_seed": 3,
+      "reserve_act3_bosses": 1,
+      "boss_per_round": false,
+      "beam_width": 4,
+      "beam_depth": 0,
+      "beam_node_cap": 24,
+      "halving_schedule": [
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "close_gap": 0.0,
+      "extra_worlds": 0,
+      "min_switch_gain": 0.005,
+      "switch_se": 0.0,
+      "boss_extra_turns": 0,
+      "rollout_turns": 2,
+      "max_rollout_decisions": 48,
+      "lanes": 1,
+      "batch_size": 1,
+      "experiment_salt": "S13-feedback-1",
+      "gamma": 1.0,
+      "stream_lanes": true,
+      "greedy": true
+    },
+    "code": "2f0cfe527a08edf813f95da4a147d84ddf12b49bc9d4cfa51ecb9a0ff50c219d",
+    "source": {
+      "expert_search.py": "b63ad23168f809f08414bd3e4829a5c0e207d2e47349796b15530e66c7217946",
+      "expert_stream.py": "f9733c7f3fecee1d218fbefce0e11efb1a8bab38a48a46e47f004e69f5f532f4",
+      "pimc_v2.py": "e10688e1164969fb1ec41cd4749e631a97555d12966b766a35610e2c1b2c3ae4"
+    }
+  },
+  "versions": {
+    "17920": {
+      "sha": "1d4df6340b68f5dcb48f06e884316b64e91231232d0bf911307ed1267a78b5d6",
+      "age": 0,
+      "age_allowed": true,
+      "ema": {
+        "median_tv": 1.3116100841341755e-08,
+        "max_tv": 2.1183222812886743e-08,
+        "actionable": 24,
+        "drift": 0,
+        "satisfied": 0,
+        "top": 0
+      },
+      "raw": {
+        "median_tv": 0.05806303926481597,
+        "max_tv": 0.412226141481637,
+        "actionable": 21,
+        "drift": 2,
+        "satisfied": 3,
+        "top": 1
+      },
+      "combat": {
+        "games": 24,
+        "pairs": 384,
+        "totals": {
+          "survived": 4,
+          "hp": 359,
+          "used": -2,
+          "saved": 6,
+          "lost": 2
+        },
+        "hp": {
+          "mean": 0.9348958333333334,
+          "median": 0.0,
+          "bootstrap95": [
+            -0.1484375,
+            2.273502604166661
+          ],
+          "positive": 11,
+          "negative": 6
+        },
+        "survival": {
+          "mean": 0.010416666666666666,
+          "median": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.028645833333333332
+          ],
+          "positive": 2,
+          "negative": 0
+        },
+        "roots": [
+          {
+            "index": 10,
+            "saved": 1,
+            "lost": 0,
+            "hp": 0,
+            "survived": 1,
+            "used": -10
+          },
+          {
+            "index": 16,
+            "saved": 0,
+            "lost": 0,
+            "hp": -10,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 27,
+            "saved": 0,
+            "lost": 0,
+            "hp": 84,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 28,
+            "saved": 0,
+            "lost": 0,
+            "hp": 18,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 35,
+            "saved": 0,
+            "lost": 0,
+            "hp": -52,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 55,
+            "saved": 0,
+            "lost": 0,
+            "hp": 192,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 58,
+            "saved": 0,
+            "lost": 0,
+            "hp": -54,
+            "survived": 0,
+            "used": -5
+          },
+          {
+            "index": 88,
+            "saved": 0,
+            "lost": 0,
+            "hp": -2,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 96,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 97,
+            "saved": 0,
+            "lost": 0,
+            "hp": 5,
+            "survived": 0,
+            "used": 16
+          },
+          {
+            "index": 119,
+            "saved": 2,
+            "lost": 2,
+            "hp": 9,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 127,
+            "saved": 0,
+            "lost": 0,
+            "hp": -30,
+            "survived": 0,
+            "used": -17
+          },
+          {
+            "index": 147,
+            "saved": 0,
+            "lost": 0,
+            "hp": 73,
+            "survived": 0,
+            "used": -4
+          },
+          {
+            "index": 158,
+            "saved": 0,
+            "lost": 0,
+            "hp": 58,
+            "survived": 0,
+            "used": 1
+          },
+          {
+            "index": 175,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 179,
+            "saved": 0,
+            "lost": 0,
+            "hp": -13,
+            "survived": 0,
+            "used": -3
+          },
+          {
+            "index": 188,
+            "saved": 0,
+            "lost": 0,
+            "hp": 3,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 196,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 203,
+            "saved": 0,
+            "lost": 0,
+            "hp": 36,
+            "survived": 0,
+            "used": 4
+          },
+          {
+            "index": 206,
+            "saved": 3,
+            "lost": 0,
+            "hp": 28,
+            "survived": 3,
+            "used": 0
+          },
+          {
+            "index": 216,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 231,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 236,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 241,
+            "saved": 0,
+            "lost": 0,
+            "hp": 14,
+            "survived": 0,
+            "used": 16
+          }
+        ],
+        "vs_current": {
+          "games": 24,
+          "pairs": 384,
+          "totals": {
+            "survived": 4,
+            "hp": 359,
+            "used": -2,
+            "saved": 6,
+            "lost": 2
+          },
+          "hp": {
+            "mean": 0.9348958333333334,
+            "median": 0.0,
+            "bootstrap95": [
+              -0.1484375,
+              2.273502604166661
+            ],
+            "positive": 11,
+            "negative": 6
+          },
+          "survival": {
+            "mean": 0.010416666666666666,
+            "median": 0.0,
+            "bootstrap95": [
+              0.0,
+              0.028645833333333332
+            ],
+            "positive": 2,
+            "negative": 0
+          },
+          "roots": [
+            {
+              "index": 10,
+              "saved": 1,
+              "lost": 0,
+              "hp": 0,
+              "survived": 1,
+              "used": -10,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 16,
+              "saved": 0,
+              "lost": 0,
+              "hp": -10,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 27,
+              "saved": 0,
+              "lost": 0,
+              "hp": 84,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 28,
+              "saved": 0,
+              "lost": 0,
+              "hp": 18,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 35,
+              "saved": 0,
+              "lost": 0,
+              "hp": -52,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 55,
+              "saved": 0,
+              "lost": 0,
+              "hp": 192,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 58,
+              "saved": 0,
+              "lost": 0,
+              "hp": -54,
+              "survived": 0,
+              "used": -5,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 88,
+              "saved": 0,
+              "lost": 0,
+              "hp": -2,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 96,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 97,
+              "saved": 0,
+              "lost": 0,
+              "hp": 5,
+              "survived": 0,
+              "used": 16,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 119,
+              "saved": 2,
+              "lost": 2,
+              "hp": 9,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 127,
+              "saved": 0,
+              "lost": 0,
+              "hp": -30,
+              "survived": 0,
+              "used": -17,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 147,
+              "saved": 0,
+              "lost": 0,
+              "hp": 73,
+              "survived": 0,
+              "used": -4,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 158,
+              "saved": 0,
+              "lost": 0,
+              "hp": 58,
+              "survived": 0,
+              "used": 1,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 175,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 179,
+              "saved": 0,
+              "lost": 0,
+              "hp": -13,
+              "survived": 0,
+              "used": -3,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 188,
+              "saved": 0,
+              "lost": 0,
+              "hp": 3,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 196,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 203,
+              "saved": 0,
+              "lost": 0,
+              "hp": 36,
+              "survived": 0,
+              "used": 4,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 206,
+              "saved": 3,
+              "lost": 0,
+              "hp": 28,
+              "survived": 3,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 216,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 231,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 236,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 241,
+              "saved": 0,
+              "lost": 0,
+              "hp": 14,
+              "survived": 0,
+              "used": 16,
+              "current": "original",
+              "actionable": true
+            }
+          ]
+        }
+      }
+    },
+    "17941": {
+      "sha": "0a96db4847c6f557355ea19b29227b0142c9406b3e7e9abaae66f51e95f842f2",
+      "age": 21,
+      "age_allowed": true,
+      "ema": {
+        "median_tv": 0.038419140280578135,
+        "max_tv": 0.187210656255996,
+        "actionable": 24,
+        "drift": 0,
+        "satisfied": 0,
+        "top": 1
+      },
+      "raw": {
+        "median_tv": 0.08423249025659868,
+        "max_tv": 0.4337331079851979,
+        "actionable": 19,
+        "drift": 3,
+        "satisfied": 3,
+        "top": 1
+      },
+      "combat": {
+        "games": 24,
+        "pairs": 384,
+        "totals": {
+          "survived": 5,
+          "hp": 418,
+          "used": 6,
+          "saved": 7,
+          "lost": 2
+        },
+        "hp": {
+          "mean": 1.0885416666666667,
+          "median": 0.09375,
+          "bootstrap95": [
+            0.15625,
+            2.3489583333333335
+          ],
+          "positive": 12,
+          "negative": 5
+        },
+        "survival": {
+          "mean": 0.013020833333333334,
+          "median": 0.0,
+          "bootstrap95": [
+            0.0,
+            0.033854166666666664
+          ],
+          "positive": 2,
+          "negative": 0
+        },
+        "roots": [
+          {
+            "index": 10,
+            "saved": 2,
+            "lost": 0,
+            "hp": 11,
+            "survived": 2,
+            "used": -10
+          },
+          {
+            "index": 16,
+            "saved": 0,
+            "lost": 0,
+            "hp": -9,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 27,
+            "saved": 0,
+            "lost": 0,
+            "hp": -16,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 28,
+            "saved": 0,
+            "lost": 0,
+            "hp": 5,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 35,
+            "saved": 0,
+            "lost": 0,
+            "hp": -27,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 55,
+            "saved": 0,
+            "lost": 0,
+            "hp": 192,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 58,
+            "saved": 0,
+            "lost": 0,
+            "hp": -14,
+            "survived": 0,
+            "used": -4
+          },
+          {
+            "index": 88,
+            "saved": 0,
+            "lost": 0,
+            "hp": -2,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 96,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 97,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 16
+          },
+          {
+            "index": 119,
+            "saved": 2,
+            "lost": 2,
+            "hp": 10,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 127,
+            "saved": 0,
+            "lost": 0,
+            "hp": 11,
+            "survived": 0,
+            "used": -14
+          },
+          {
+            "index": 147,
+            "saved": 0,
+            "lost": 0,
+            "hp": 88,
+            "survived": 0,
+            "used": -5
+          },
+          {
+            "index": 158,
+            "saved": 0,
+            "lost": 0,
+            "hp": 62,
+            "survived": 0,
+            "used": 2
+          },
+          {
+            "index": 175,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 179,
+            "saved": 0,
+            "lost": 0,
+            "hp": 15,
+            "survived": 0,
+            "used": -1
+          },
+          {
+            "index": 188,
+            "saved": 0,
+            "lost": 0,
+            "hp": 3,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 196,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 203,
+            "saved": 0,
+            "lost": 0,
+            "hp": 57,
+            "survived": 0,
+            "used": 6
+          },
+          {
+            "index": 206,
+            "saved": 3,
+            "lost": 0,
+            "hp": 28,
+            "survived": 3,
+            "used": 0
+          },
+          {
+            "index": 216,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 231,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 236,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 241,
+            "saved": 0,
+            "lost": 0,
+            "hp": 4,
+            "survived": 0,
+            "used": 16
+          }
+        ],
+        "vs_current": {
+          "games": 24,
+          "pairs": 384,
+          "totals": {
+            "survived": 5,
+            "hp": 432,
+            "used": 10,
+            "saved": 7,
+            "lost": 2
+          },
+          "hp": {
+            "mean": 1.125,
+            "median": 0.09375,
+            "bootstrap95": [
+              0.203125,
+              2.3802083333333335
+            ],
+            "positive": 12,
+            "negative": 4
+          },
+          "survival": {
+            "mean": 0.013020833333333334,
+            "median": 0.0,
+            "bootstrap95": [
+              0.0,
+              0.033854166666666664
+            ],
+            "positive": 2,
+            "negative": 0
+          },
+          "roots": [
+            {
+              "index": 10,
+              "saved": 2,
+              "lost": 0,
+              "hp": 11,
+              "survived": 2,
+              "used": -10,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 16,
+              "saved": 0,
+              "lost": 0,
+              "hp": -9,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 27,
+              "saved": 0,
+              "lost": 0,
+              "hp": -16,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 28,
+              "saved": 0,
+              "lost": 0,
+              "hp": 5,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 35,
+              "saved": 0,
+              "lost": 0,
+              "hp": -27,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 55,
+              "saved": 0,
+              "lost": 0,
+              "hp": 192,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 58,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "proposed",
+              "actionable": true
+            },
+            {
+              "index": 88,
+              "saved": 0,
+              "lost": 0,
+              "hp": -2,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 96,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 97,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 16,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 119,
+              "saved": 2,
+              "lost": 2,
+              "hp": 10,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 127,
+              "saved": 0,
+              "lost": 0,
+              "hp": 11,
+              "survived": 0,
+              "used": -14,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 147,
+              "saved": 0,
+              "lost": 0,
+              "hp": 88,
+              "survived": 0,
+              "used": -5,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 158,
+              "saved": 0,
+              "lost": 0,
+              "hp": 62,
+              "survived": 0,
+              "used": 2,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 175,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "third",
+              "actionable": true
+            },
+            {
+              "index": 179,
+              "saved": 0,
+              "lost": 0,
+              "hp": 15,
+              "survived": 0,
+              "used": -1,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 188,
+              "saved": 0,
+              "lost": 0,
+              "hp": 3,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 196,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 203,
+              "saved": 0,
+              "lost": 0,
+              "hp": 57,
+              "survived": 0,
+              "used": 6,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 206,
+              "saved": 3,
+              "lost": 0,
+              "hp": 28,
+              "survived": 3,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 216,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 231,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 236,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 241,
+              "saved": 0,
+              "lost": 0,
+              "hp": 4,
+              "survived": 0,
+              "used": 16,
+              "current": "original",
+              "actionable": true
+            }
+          ]
+        }
+      }
+    },
+    "18048": {
+      "sha": "1d7fc5b5210c5e08aa71b13af4f8078d68ff24ea5556f861ae0613d7d38bf8d9",
+      "age": 128,
+      "age_allowed": false,
+      "ema": {
+        "median_tv": 0.11553757802998864,
+        "max_tv": 0.4286219020436739,
+        "actionable": 18,
+        "drift": 4,
+        "satisfied": 3,
+        "top": 2
+      },
+      "raw": {
+        "median_tv": 0.1596915436348124,
+        "max_tv": 0.44100904359783183,
+        "actionable": 11,
+        "drift": 7,
+        "satisfied": 10,
+        "top": 1
+      }
+    },
+    "18063": {
+      "sha": "b6891fcd5fa41ae32afd538021e36303037ca79094f3c4eca6b82a222a406820",
+      "age": 143,
+      "age_allowed": false,
+      "ema": {
+        "median_tv": 0.1421340787952558,
+        "max_tv": 0.44372465052131427,
+        "actionable": 17,
+        "drift": 5,
+        "satisfied": 5,
+        "top": 3
+      },
+      "raw": {
+        "median_tv": 0.17102192071942274,
+        "max_tv": 0.5702316639479716,
+        "actionable": 16,
+        "drift": 7,
+        "satisfied": 5,
+        "top": 4
+      }
+    },
+    "18176": {
+      "sha": "03b6e3bf1d734553d8e5ead571b8dee674a98fd359c08bd5789a908620f8396d",
+      "age": 256,
+      "age_allowed": false,
+      "ema": {
+        "median_tv": 0.17732399581816743,
+        "max_tv": 0.8335103060290169,
+        "actionable": 15,
+        "drift": 8,
+        "satisfied": 7,
+        "top": 1
+      },
+      "raw": {
+        "median_tv": 0.2105194035125657,
+        "max_tv": 0.855939601020105,
+        "actionable": 13,
+        "drift": 10,
+        "satisfied": 7,
+        "top": 1
+      }
+    },
+    "18304": {
+      "sha": "835c61ef0141d8dff384de99dd019024ba0f44030b90b010f3b8367c8e12b93c",
+      "age": 384,
+      "age_allowed": false,
+      "ema": {
+        "median_tv": 0.18646431526830093,
+        "max_tv": 0.7402362990518775,
+        "actionable": 12,
+        "drift": 10,
+        "satisfied": 8,
+        "top": 3
+      },
+      "raw": {
+        "median_tv": 0.22667793254857418,
+        "max_tv": 0.736884738857683,
+        "actionable": 10,
+        "drift": 11,
+        "satisfied": 9,
+        "top": 2
+      },
+      "combat": {
+        "games": 24,
+        "pairs": 384,
+        "totals": {
+          "survived": 5,
+          "hp": 188,
+          "used": 2,
+          "saved": 8,
+          "lost": 3
+        },
+        "hp": {
+          "mean": 0.4895833333333333,
+          "median": 0.0,
+          "bootstrap95": [
+            -0.4739583333333333,
+            1.7838541666666667
+          ],
+          "positive": 10,
+          "negative": 8
+        },
+        "survival": {
+          "mean": 0.013020833333333334,
+          "median": 0.0,
+          "bootstrap95": [
+            0.0026041666666666665,
+            0.026041666666666668
+          ],
+          "positive": 4,
+          "negative": 0
+        },
+        "roots": [
+          {
+            "index": 10,
+            "saved": 1,
+            "lost": 0,
+            "hp": 10,
+            "survived": 1,
+            "used": -11
+          },
+          {
+            "index": 16,
+            "saved": 0,
+            "lost": 0,
+            "hp": -7,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 27,
+            "saved": 0,
+            "lost": 0,
+            "hp": -24,
+            "survived": 0,
+            "used": 4
+          },
+          {
+            "index": 28,
+            "saved": 0,
+            "lost": 0,
+            "hp": 11,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 35,
+            "saved": 0,
+            "lost": 0,
+            "hp": -72,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 55,
+            "saved": 0,
+            "lost": 0,
+            "hp": 192,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 58,
+            "saved": 0,
+            "lost": 0,
+            "hp": -1,
+            "survived": 0,
+            "used": -2
+          },
+          {
+            "index": 88,
+            "saved": 0,
+            "lost": 0,
+            "hp": -3,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 96,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 97,
+            "saved": 0,
+            "lost": 0,
+            "hp": 2,
+            "survived": 0,
+            "used": 16
+          },
+          {
+            "index": 119,
+            "saved": 4,
+            "lost": 3,
+            "hp": -15,
+            "survived": 1,
+            "used": 0
+          },
+          {
+            "index": 127,
+            "saved": 0,
+            "lost": 0,
+            "hp": -26,
+            "survived": 0,
+            "used": -18
+          },
+          {
+            "index": 147,
+            "saved": 0,
+            "lost": 0,
+            "hp": -30,
+            "survived": 0,
+            "used": -10
+          },
+          {
+            "index": 158,
+            "saved": 0,
+            "lost": 0,
+            "hp": 30,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 175,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 179,
+            "saved": 0,
+            "lost": 0,
+            "hp": 14,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 188,
+            "saved": 0,
+            "lost": 0,
+            "hp": 3,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 196,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 203,
+            "saved": 1,
+            "lost": 0,
+            "hp": 61,
+            "survived": 1,
+            "used": 7
+          },
+          {
+            "index": 206,
+            "saved": 2,
+            "lost": 0,
+            "hp": 37,
+            "survived": 2,
+            "used": 0
+          },
+          {
+            "index": 216,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 231,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 236,
+            "saved": 0,
+            "lost": 0,
+            "hp": 0,
+            "survived": 0,
+            "used": 0
+          },
+          {
+            "index": 241,
+            "saved": 0,
+            "lost": 0,
+            "hp": 6,
+            "survived": 0,
+            "used": 16
+          }
+        ],
+        "vs_current": {
+          "games": 24,
+          "pairs": 384,
+          "totals": {
+            "survived": 6,
+            "hp": -7,
+            "used": 18,
+            "saved": 9,
+            "lost": 3
+          },
+          "hp": {
+            "mean": -0.018229166666666668,
+            "median": 0.0,
+            "bootstrap95": [
+              -0.6145833333333334,
+              0.5442708333333334
+            ],
+            "positive": 10,
+            "negative": 6
+          },
+          "survival": {
+            "mean": 0.015625,
+            "median": 0.0,
+            "bootstrap95": [
+              0.0026041666666666665,
+              0.03125
+            ],
+            "positive": 4,
+            "negative": 0
+          },
+          "roots": [
+            {
+              "index": 10,
+              "saved": 1,
+              "lost": 0,
+              "hp": 10,
+              "survived": 1,
+              "used": -11,
+              "current": "original",
+              "actionable": false
+            },
+            {
+              "index": 16,
+              "saved": 0,
+              "lost": 0,
+              "hp": -7,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 27,
+              "saved": 0,
+              "lost": 0,
+              "hp": -24,
+              "survived": 0,
+              "used": 4,
+              "current": "original",
+              "actionable": false
+            },
+            {
+              "index": 28,
+              "saved": 0,
+              "lost": 0,
+              "hp": 12,
+              "survived": 0,
+              "used": 0,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 35,
+              "saved": 0,
+              "lost": 0,
+              "hp": -72,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": false
+            },
+            {
+              "index": 55,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 58,
+              "saved": 0,
+              "lost": 0,
+              "hp": 4,
+              "survived": 0,
+              "used": 12,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 88,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "proposed",
+              "actionable": true
+            },
+            {
+              "index": 96,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 97,
+              "saved": 0,
+              "lost": 0,
+              "hp": 2,
+              "survived": 0,
+              "used": 16,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 119,
+              "saved": 5,
+              "lost": 3,
+              "hp": -17,
+              "survived": 2,
+              "used": 0,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 127,
+              "saved": 0,
+              "lost": 0,
+              "hp": -26,
+              "survived": 0,
+              "used": -18,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 147,
+              "saved": 0,
+              "lost": 0,
+              "hp": -30,
+              "survived": 0,
+              "used": -10,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 158,
+              "saved": 0,
+              "lost": 0,
+              "hp": 30,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 175,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 179,
+              "saved": 0,
+              "lost": 0,
+              "hp": 14,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": false
+            },
+            {
+              "index": 188,
+              "saved": 0,
+              "lost": 0,
+              "hp": 3,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 196,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 203,
+              "saved": 1,
+              "lost": 0,
+              "hp": 51,
+              "survived": 1,
+              "used": 9,
+              "current": "third",
+              "actionable": false
+            },
+            {
+              "index": 206,
+              "saved": 2,
+              "lost": 0,
+              "hp": 37,
+              "survived": 2,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 216,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "proposed",
+              "actionable": true
+            },
+            {
+              "index": 231,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "proposed",
+              "actionable": false
+            },
+            {
+              "index": 236,
+              "saved": 0,
+              "lost": 0,
+              "hp": 0,
+              "survived": 0,
+              "used": 0,
+              "current": "original",
+              "actionable": true
+            },
+            {
+              "index": 241,
+              "saved": 0,
+              "lost": 0,
+              "hp": 6,
+              "survived": 0,
+              "used": 16,
+              "current": "original",
+              "actionable": true
+            }
+          ]
+        }
+      }
+    },
+    "18354": {
+      "sha": "3e55eed434a83320309e6d4559eb666544d8fcde0a46784cf6c13aad2ef23f06",
+      "age": 434,
+      "age_allowed": false,
+      "ema": {
+        "median_tv": 0.18258801556154453,
+        "max_tv": 0.78944510851447,
+        "actionable": 14,
+        "drift": 7,
+        "satisfied": 8,
+        "top": 2
+      },
+      "raw": {
+        "median_tv": 0.17876875283964216,
+        "max_tv": 0.7748413160788227,
+        "actionable": 12,
+        "drift": 9,
+        "satisfied": 10,
+        "top": 2
+      }
+    }
+  }
+}
