@@ -57,12 +57,13 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.",
-      "result": "Reconstructed win and floor coverage reached 72.93–75.25% on completed fresh trajectories after backfill. All three direct counts matched an earlier 1,024-row sample. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.",
+      "result": "All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93–75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.",
       "expectation": "The last gradient norm may differ from a typical step. Full model impact remains unknown.",
-      "next": "Compare v21292 with the optional REG-02 actor counts. In a separate resource window trace one frozen full-input update before considering any training change.",
+      "next": "Trace one frozen full-input update with delayed and pre-fight labels in a separate resource window before considering any training change.",
       "evidence": [
         "docs/schema13-aux-coverage.md",
         "docs/evidence/aux-coverage-v21292.json",
+        "docs/evidence/aux-counts-v21292.json",
         "experiments/silent_online/public_ppo/aux_coverage.py",
         "experiments/silent_online/public_ppo/aux_gradients.py"
       ]

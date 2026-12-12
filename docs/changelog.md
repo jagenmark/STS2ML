@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [AUX-01 matched all 12 v21292 actor blocks](schema13-aux-coverage.md#actor-validation-at-v21292). The actor emitted 17,189 direct and 487 delayed win labels for 24,576 decisions. The full gradient trace remains separate from REG-02.
+
 2026-12-12 - Verified [first-minibatch estimates](schema13-critic-update.md#sampling-results) against four complete private batches. The value shifts exceeded the sampling errors. Macro policy estimates need aggregation over multiple updates.
 
 2026-12-12 - Prepared a [first-minibatch check](schema13-critic-update.md#how-much-can-the-first-minibatch-tell-us) on archived decisions and an observation of the ratios used during the private CPU updates. The control matched fitted parameters exactly with and without collecting the scores.

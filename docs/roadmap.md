@@ -12,7 +12,7 @@
 
 **Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. The [later pairs](schema13-critic-timeline.md) show that the size of the policy gap matters separately. Follow the [held-out comparison](schema13-critic-refresh.md#held-out-result) and [one-step result](schema13-critic-step.md) with a [full offline update](schema13-critic-update.md) in each direction. Preserve behavior probabilities and advantages. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention. The [sampled value differences](schema13-critic-update.md#sampling-results) were large compared with sampling error. Validate the cost and numerical parity of a separate logging trial.
 
-**Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md) reconstructed coverage on fresh trajectories. Verify the block totals using the optional actor export. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
+**Check auxiliary supervision separately.** [AUX-01](schema13-aux-coverage.md#actor-validation-at-v21292) matched all 12 actor block totals at v21292. Reserve a separate window for the complete gradient trace with delayed and pre-fight examples. Keep the REG-02 optimizer comparison unchanged.
 
 **In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
 

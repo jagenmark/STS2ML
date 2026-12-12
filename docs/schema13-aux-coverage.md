@@ -10,7 +10,21 @@ The private [REG-02 captures](schema13-critic-stability.md#what-survives-into-a-
 
 The arrays contain terminal flags, cuts, episode steps, combat flags, rewards and undiscounted inclusive returns. They omit the auxiliary masks, room context and raw floor counters. Every panel passed the published manifest and archive hashes, seed continuity, horizon cuts, combat successors and return recursion. No stored step hit the limit. The only terminal rewards were zero, a single floor increment or a win.
 
-The [previous v21292 actor sample](evidence/critic-step-v21293.json) supplies an independent check of mask **counts on the same trajectories**. Reproducing its 1,024 sampled indices and block ordering matched the hashes of actions, combat flags and old log probabilities. Observed and reconstructed direct counts both gave 742 floor labels, 935 next-boss labels and 742 win labels. This check cannot prove individual row matches, positive-label counts or delayed coverage. The complete actor block comparison remains pending.
+Reproducing the [previous v21292 actor sample](evidence/critic-step-v21293.json) matched the hashes of actions, combat flags and old log probabilities on 1,024 decisions. Observed and reconstructed direct counts both gave 742 floor labels, 935 next-boss labels and 742 win labels.
+
+### Actor validation at v21292
+
+The [REG-02 actor export](evidence/aux-counts-v21292.json) matched the frozen reconstruction in **all 12 blocks**, including each domain's row count, each of the three known-label counts, positive win labels, delayed rows and caps. The export observes the same trajectories during replay. It adds no independent games. Aggregate agreement cannot establish individual row identity or directly validate the act and outcome splits.
+
+| Emitted rows | Rows | Floors known | Next boss known | Win known | Positive win labels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Combat | 20,869 | 14,681 | 18,922 | 14,681 | 742 |
+| Macro | 3,707 | 2,508 | 3,260 | 2,508 | 129 |
+| Delayed macro | 487 | 487 | 167 | 487 | 42 |
+
+Across all 24,576 original decisions, 17,189 had direct win and floor labels (69.94%). The 487 delayed labels raised coverage to **17,676/24,576 (71.92%)** by block 12. They refer to earlier decisions, so the denominator stays fixed. Of those labels, 913 were positive. Next-boss coverage reached 22,349/24,576 (90.94%). Only 167 delayed rows needed a next-boss label.
+
+The two open trajectories were at steps 251 and 89. Excluding their 340 rows gives the completed-game estimate below, 17,676/24,236 (72.93%). The 21 projected later labels for these trajectories remain outside the observed counts. The [REG-02 optimizer test](schema13-critic-update.md) excluded the delayed rows from fitting.
 
 ## Reconstructed eligibility
 
@@ -82,17 +96,17 @@ trace = trace_frozen_update(prefetched, gen, net, opt, seen, rng, ema=ema, rollo
 
 The trace contains 48 ordered steps and two epoch summaries. Each step separates direct, delayed and pre-fight gradients on the main model, including norms excluding the auxiliary output matrix and bias. The observer retains the original per-output denominator, records the separate head gradient, total norm before and after clipping, and actual Adam displacement on the shared `ctx_skip` tensor. The dot product with its auxiliary gradient is a local first-order projection. It is not a causal decomposition of the Adam step. The observer verifies permutation hash, row counts, peak norm, average auxiliary loss and final auxiliary norm against the learner receipt. Hooks are scoped to one call.
 
-A two-feature synthetic fixture exercised all 48 steps of the learner loop. Parameters, EMA and both Adam states matched the uninstrumented control exactly. No full-size model gradients were measured. Next compare the reconstructed counts to the optional actor export, then measure a frozen full-input update before considering different label sampling or pre-fight batching. Preserve rewards, policy inputs and PPO loss. A change to training requires independent play evidence.
+A two-feature synthetic fixture exercised all 48 steps of the learner loop. Parameters, EMA and both Adam states matched the uninstrumented control exactly. AUX-01 has yet to measure full-size model gradients. Next measure a frozen full-input update before considering different label sampling or pre-fight batching. Preserve rewards, policy inputs and PPO loss. A change to training requires independent play evidence.
 
 ## Reproduction
 
-Run at repository root with the private arrays and the two archived metrics segments. Choose a new JSON path. Omitting `--train` skips the historical comparison. When the [optional REG-02 counts](schema13-critic-update.md) exist, add `--actor-counts "$lab/aux-counts-21292.json"` to require equality for every block. The coverage script reads NumPy arrays with pickling disabled and starts no host.
+Run at repository root with the private arrays, the two archived metrics segments and the original [REG-02 counts](schema13-critic-update.md). Choose a new JSON path. Omitting `--train` skips the historical comparison. The raw actor export hash in the evidence identifies the Windows file with CRLF line endings. The committed copy uses LF and gives the same block comparisons. The coverage script reads NumPy arrays with pickling disabled and starts no host.
 
 ```powershell
 $p = "experiments/silent_online/public_ppo"
 $lab = "artifacts/schema13-pilots/run-trend-v205xx"
 $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = "1"
-py -3.14 -B "$p/aux_coverage.py" $lab "$lab/aux-recheck.json" --train artifacts/public-ppo-schema13-v114-main/train
+py -3.14 -B "$p/aux_coverage.py" $lab "$lab/aux-recheck.json" --train artifacts/public-ppo-schema13-v114-main/train --actor-counts "$lab/aux-counts-21292.json"
 $env:PUBLIC_MODEL_SCHEMA = "13"
 $env:PUBLIC_GAMMA = "1.0"
 .venv/cpu/Scripts/python.exe -B -m pytest "$p/test_aux_coverage.py" "$p/test_aux_gradients.py" -q -p no:cacheprovider

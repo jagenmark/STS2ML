@@ -1,0 +1,392 @@
+{
+  "behavior": 21292,
+  "arrays": "230a4f08eded3b0d1808f342a751011e90c5b6ce48b0cb22042f0c360ae98d54",
+  "blocks": [
+    {
+      "block": 1,
+      "combat": {
+        "rows": 1736,
+        "known": [
+          1070,
+          1663,
+          1070
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 312,
+        "known": [
+          191,
+          297,
+          191
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 0,
+        "known": [
+          0,
+          0,
+          0
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 2,
+      "combat": {
+        "rows": 1741,
+        "known": [
+          1707,
+          1707,
+          1707
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 307,
+        "known": [
+          302,
+          302,
+          302
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 55,
+        "known": [
+          55,
+          7,
+          55
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 3,
+      "combat": {
+        "rows": 1801,
+        "known": [
+          1578,
+          1578,
+          1578
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 247,
+        "known": [
+          206,
+          206,
+          206
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 2,
+        "known": [
+          2,
+          2,
+          2
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 4,
+      "combat": {
+        "rows": 1699,
+        "known": [
+          708,
+          1566,
+          708
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 349,
+        "known": [
+          131,
+          291,
+          131
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 19,
+        "known": [
+          19,
+          19,
+          19
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 5,
+      "combat": {
+        "rows": 1719,
+        "known": [
+          1308,
+          1530,
+          1308
+        ],
+        "win_positive": 159
+      },
+      "macro": {
+        "rows": 329,
+        "known": [
+          250,
+          287,
+          250
+        ],
+        "win_positive": 16
+      },
+      "backfill": {
+        "rows": 89,
+        "known": [
+          89,
+          25,
+          89
+        ],
+        "win_positive": 42
+      },
+      "caps": 0
+    },
+    {
+      "block": 6,
+      "combat": {
+        "rows": 1749,
+        "known": [
+          1308,
+          1670,
+          1308
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 299,
+        "known": [
+          181,
+          257,
+          181
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 34,
+        "known": [
+          34,
+          18,
+          34
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 7,
+      "combat": {
+        "rows": 1697,
+        "known": [
+          1307,
+          1638,
+          1307
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 351,
+        "known": [
+          253,
+          339,
+          253
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 48,
+        "known": [
+          48,
+          16,
+          48
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 8,
+      "combat": {
+        "rows": 1724,
+        "known": [
+          973,
+          1426,
+          973
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 324,
+        "known": [
+          194,
+          266,
+          194
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 38,
+        "known": [
+          38,
+          6,
+          38
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 9,
+      "combat": {
+        "rows": 1723,
+        "known": [
+          1245,
+          1685,
+          1245
+        ],
+        "win_positive": 583
+      },
+      "macro": {
+        "rows": 325,
+        "known": [
+          231,
+          302,
+          231
+        ],
+        "win_positive": 113
+      },
+      "backfill": {
+        "rows": 57,
+        "known": [
+          57,
+          25,
+          57
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 10,
+      "combat": {
+        "rows": 1783,
+        "known": [
+          719,
+          1465,
+          719
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 265,
+        "known": [
+          108,
+          213,
+          108
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 38,
+        "known": [
+          38,
+          6,
+          38
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 11,
+      "combat": {
+        "rows": 1753,
+        "known": [
+          1302,
+          1538,
+          1302
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 295,
+        "known": [
+          209,
+          248,
+          209
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 72,
+        "known": [
+          72,
+          24,
+          72
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    },
+    {
+      "block": 12,
+      "combat": {
+        "rows": 1744,
+        "known": [
+          1456,
+          1456,
+          1456
+        ],
+        "win_positive": 0
+      },
+      "macro": {
+        "rows": 304,
+        "known": [
+          252,
+          252,
+          252
+        ],
+        "win_positive": 0
+      },
+      "backfill": {
+        "rows": 35,
+        "known": [
+          35,
+          19,
+          35
+        ],
+        "win_positive": 0
+      },
+      "caps": 0
+    }
+  ],
+  "known_fields": [
+    "floors",
+    "boss",
+    "win"
+  ],
+  "tail_blocks": 1,
+  "last_steps": [
+    251,
+    89
+  ],
+  "last_done": [
+    false,
+    false
+  ]
+}

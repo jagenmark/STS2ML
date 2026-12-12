@@ -2471,7 +2471,9 @@
           742
         ],
         "seed": 21618
-      }
+      },
+      "matching_actor_blocks": 12,
+      "actor_counts_sha256": "fe3357c4fbb24d6433ed438ac167d313d191251dd22d17785029ff020a2dc6b4"
     }
   }
 }

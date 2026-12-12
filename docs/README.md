@@ -12,7 +12,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | Follow the performance work | [Training and search measurements](schema13-throughput-v19142.md) → [Public row transport](row-transport-v21161.md) → [Shared weights and search costs](shared-panels-v21618.md) → [Independent exit criteria](roadmap.md#when-to-close-a-performance-track) |
 
 ## Research by question
-- **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md).
+- **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md), [actor validation on all 12 blocks](schema13-aux-coverage.md#actor-validation-at-v21292).
 
 - **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md).
 
