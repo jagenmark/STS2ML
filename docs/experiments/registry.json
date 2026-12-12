@@ -243,13 +243,14 @@
     {
       "id": "EI-01",
       "title": "Can search advice arrive in time?",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "Training can outpace an asynchronous teacher.",
       "result": "With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.",
       "expectation": null,
-      "next": "Run shadow mode alongside PPO. Measure age, drift, usable advice, RAM and lost throughput.",
+      "next": "Compare bounded priority with FIFO offline under saved service times and delayed polls. Check raw policy drift on real checkpoint pairs. No concurrent training.",
       "evidence": [
+        "docs/expert_bridge.md",
         "docs/pimc-candidates.md",
         "docs/pimc-feedback-scale.md",
         "docs/pimc-confirmation.md",
@@ -264,7 +265,7 @@
       "why": "A useful teacher should improve unaided play.",
       "result": "The isolated bridge retained two corrections from nine synthetic offers at a cost of 224 trees. One CPU policy step improved the advised gap against a third move by 0.000390 nats relative to control. Off and shadow matched control exactly.",
       "expectation": "Better tactical choices may transfer to unseen fights.",
-      "next": "Keep disabled. Require EI-01 to establish timely, safe delivery at acceptable cost with changing policies before a separate trial from identical optimizer states comparing unaided wins.",
+      "next": "Keep disabled. Check queue pressure and delayed delivery in EI-01 before a separate shadow safety and cost study. Require paired unaided wins before adoption.",
       "evidence": [
         "docs/expert_bridge.md",
         "experiments/silent_online/public_ppo/test_expert_bridge.py",

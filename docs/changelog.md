@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Defined the [EI-01 offline comparison](expert_bridge.md#ei-01-queue-decision-before-testing) of queue wait and advice relevance under delayed delivery. Both training and teacher integration stay disabled.
+
 2026-12-12 - Fixed the [REG-03 archive comparison](credit_trial.md) at macro lambda 0.99 for two reserved panels. Keep development games separate and check seed identities before scoring.
 
 2026-12-12 - [BUG-02](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) verified three missed combat wins by playing Neutralize at the original decision. Preserved all five capped outcomes in the primary evaluation.

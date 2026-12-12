@@ -1,4 +1,31 @@
-# EI-02 · Isolated PIMC advice bridge
+# EI-01 and EI-02 · Isolated PIMC advice bridge
+
+## EI-01 queue decision before testing
+
+Decide which queue deserves a separately scheduled, read-only shadow test.
+Compare the existing selective FIFO bridge against prioritizing newer
+requests, then those within the drift limit, then disagreements. Keep four
+slots including the non-preemptible worker, identical gates and the same
+time window. Never use a search result to choose its place in the queue.
+
+Use one low-priority CPU thread, no engine, optimizer or concurrent PPO.
+Replay the [280 timed teacher calls](pimc-closeout-v21618.md#which-questions-produced-confirmations)
+against 35 saved eight-actor generations. Compare 32 fixed paired orders
+to check sensitivity to arrival order. Poll once per learner start and
+reserve the next poll for review when the current policy passes. Repeat
+with every fourth poll missed and every fifth dispatched answer lost.
+Check real policy changes separately, including [v17920 to v17941](pimc-feedback-v17920.md).
+Use only small aggregate evidence. Do not assign new provenance to old jobs.
+
+Advance priority to a shadow comparison only if mean queue wait falls
+by at least 25% in both conditions, mean distinct recommendations
+passing the current-policy check per window does not fall in either
+and no stale, duplicate or unsafe delivery escapes the fixture gates.
+Stop on broken identity, mismatched clocks or accounting errors.
+Keep FIFO on a mixed result. These are screening thresholds. Archived
+policy checks cannot establish verified yield, safety or training cost.
+
+## EI-02 synthetic bridge
 
 ## Decision before testing
 

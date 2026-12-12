@@ -40,6 +40,16 @@ Value targets oscillate and strategic actions can precede their outcomes by many
 
 Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
 
+### EI-01 · Can search advice arrive in time?
+
+Training can outpace an asynchronous teacher.
+
+**Observed** — With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.
+
+**Next** — Compare bounded priority with FIFO offline under saved service times and delayed polls. Check raw policy drift on real checkpoint pairs. No concurrent training.
+
+Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
+
 ### RL-04 · Detect forgetting
 
 Full wins can hide lost skills in one act.
@@ -172,16 +182,6 @@ Faster search gives more time for difficult decisions.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
-### EI-01 · Can search advice arrive in time?
-
-Training can outpace an asynchronous teacher.
-
-**Observed** — With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.
-
-**Next** — Run shadow mode alongside PPO. Measure age, drift, usable advice, RAM and lost throughput.
-
-Reviewed 2026-12-12 · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
-
 ### EI-02 · Train with verified search advice
 
 A useful teacher should improve unaided play.
@@ -190,7 +190,7 @@ A useful teacher should improve unaided play.
 
 **Expected** — Better tactical choices may transfer to unseen fights.
 
-**Next** — Keep disabled. Require EI-01 to establish timely, safe delivery at acceptable cost with changing policies before a separate trial from identical optimizer states comparing unaided wins.
+**Next** — Keep disabled. Check queue pressure and delayed delivery in EI-01 before a separate shadow safety and cost study. Require paired unaided wins before adoption.
 
 Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
 

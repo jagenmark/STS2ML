@@ -21,7 +21,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 - **When could we have detected the loss of strength?** [RL-04 historical replay, false alarms and diagnostic panels](regression_watch.md).
 
-- **Can a verified suggestion reach the current student?** [EI-02 shadow replay, CPU policy step and EI-01 prerequisites](expert_bridge.md).
+- **Can a verified suggestion reach the current student?** [EI-01 queue comparison and EI-02 synthetic delivery checks](expert_bridge.md).
 
 - **How are practice, search advice, mechanics coverage and regression warnings being tested?** See RL-01, EI-02, ARCH-10 and RL-04 in the [register](experiments/README.md).
 
