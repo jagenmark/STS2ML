@@ -1,0 +1,22 @@
+diff --git a/src/Sts2Headless/RunSimulator.cs b/src/Sts2Headless/RunSimulator.cs
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -652,6 +652,18 @@
+                 _syncCtx.Pump();
+                 Log($"Entered Act {_runState.CurrentActIndex}");
+ 
++                // EnterAct resets the odds for unknown map nodes. Replay the
++                // real room before sampling a world from its public combat.
++                if (checkpoint != null && savedVisitedCoords.Count > 0)
++                {
++                    var odds = save.SerializableOdds;
++                    var unknown = _runState.Odds.UnknownMapPoint;
++                    unknown.MonsterOdds = odds.UnknownMapPointMonsterOddsValue;
++                    unknown.EliteOdds = odds.UnknownMapPointEliteOddsValue;
++                    unknown.TreasureOdds = odds.UnknownMapPointTreasureOddsValue;
++                    unknown.ShopOdds = odds.UnknownMapPointShopOddsValue;
++                }
++
+                 if (shouldResumeInitialNeow && _runState.Map?.StartingMapPoint != null)
+                 {
+                     Log("Restoring initial Neow event");

@@ -7,6 +7,7 @@ param(
     [switch]$ThroughputV2,
     [switch]$ThroughputV3,
     [switch]$TurnWake,
+    [switch]$RestoreMapOdds,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,7 @@ $pimc = $Mode -eq 'Pimc'
 if ($TurnWake) { $ThroughputV3 = $true }
 if ($ThroughputV3) { $ThroughputV2 = $true }
 if ($CompactRestore -and !$pimc) { throw 'CompactRestore requires the PIMC host' }
+if ($RestoreMapOdds -and !$pimc) { throw 'RestoreMapOdds requires the PIMC host' }
 if ($PublicPile -and $pimc) { throw 'PublicPile was verified on the training host only' }
 if ($ThroughputV2 -and $pimc -and !$CompactRestore) { throw 'PIMC ThroughputV2 requires CompactRestore' }
 if ($Schema13Actor -and !$pimc) { throw 'Training pins PUBLIC_SCHEMA13_DLL separately' }
@@ -76,6 +78,10 @@ if ($ThroughputV3) {
 if ($TurnWake) {
     $patches += 'headless-fairy-wait.patch', 'headless-turn-wake.patch'
     $manifest['turn_wake'] = 1
+}
+if ($RestoreMapOdds) {
+    $patches += 'headless-pimc-map-odds.patch'
+    $manifest['pimc_map_odds'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
