@@ -11,6 +11,7 @@ from importlib.util import find_spec
 from itertools import count
 import json
 import marshal
+from math import isfinite
 import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
@@ -178,6 +179,29 @@ class StageBudget(Budget):
         return replace(self, halving_schedule=self.nonfinal_schedule, close_gap=0.)
 
 
+@dataclass(frozen=True, kw_only=True)
+class EarlyStopBudget(Budget):
+    """Optionally keep the policy move after small paired gains outside the final boss."""
+
+    nonfinal_stop_gain: float
+
+    def __post_init__(self):
+        super().__post_init__()
+        if not (isfinite(self.nonfinal_stop_gain)
+                and 0 <= self.nonfinal_stop_gain < max(SWITCH_NOISE_FLOOR, self.min_switch_gain)):
+            raise ValueError("The early stopping gain must be nonnegative and below the switch threshold")
+
+    def at_stage(self, stage):
+        if stage not in BOSS_STAGES:
+            raise ValueError(f"Unknown PIMC boss stage {stage!r}")
+        if stage != "act3_boss2":
+            return self
+        # Strip only the optional rule, retaining the salt, horizons and close-result extension.
+        options = asdict(self)
+        del options["nonfinal_stop_gain"]
+        return Budget(**options)
+
+
 def checkpoint_gamma(checkpoint, schema):
     if schema < 13:
         return LEGACY_GAMMA
@@ -276,18 +300,31 @@ def sequential_halving(candidates, budget, digest, evaluate, *, baseline, act3_b
 
     if len(survivors) == 1:
         return baseline, {}, rounds, dict(reason="baseline_best")
+    stop_gain = budget.nonfinal_stop_gain if isinstance(budget, EarlyStopBudget) else None
+    stopped = False
     for stage, (_, worlds) in enumerate(schedule):
         indices = range(world_index, world_index + worlds)
         for action, values in sample(survivors, indices).items():
             scores.setdefault(action, []).extend(values)
         world_index += worlds
         ranked = sorted(survivors, key=lambda action: mean(scores[action]), reverse=True)
+        if stop_gain is not None and world_index >= 2:
+            # Compare each remaining move to the policy on every shared world, including
+            # previous rounds. A single promising outcome keeps the ordinary search alive.
+            stopped = all(isfinite(delta := value - ref) and delta <= stop_gain
+                          for action in survivors if action != baseline
+                          for value, ref in zip(scores[action], scores[baseline], strict=True))
+            if stopped:
+                break
         if stage + 1 < len(schedule):
             keep = min(max(2, (len(ranked) + 1) // 2), schedule[stage + 1][0])
             survivors = ranked[:keep]
     finalists = ranked[:2]
     gap = mean(scores[finalists[0]]) - mean(scores[finalists[1]])
-    if gap < budget.close_gap:
+    if stopped and stage + 1 == len(schedule):
+        # Report an early stop only if it actually skipped a round.
+        stopped = gap < budget.close_gap and bool(budget.extra_worlds or (act3_boss and budget.boss_extra_turns))
+    if not stopped and gap < budget.close_gap:
         extra_turns = budget.boss_extra_turns if act3_boss else 0
         if budget.extra_worlds or extra_turns:
             extra_indices = range(world_index, world_index + budget.extra_worlds) if budget.extra_worlds else indices
@@ -307,6 +344,10 @@ def sequential_halving(candidates, budget, digest, evaluate, *, baseline, act3_b
         switch = se is not None and gain - budget.switch_se * se >= threshold
         detail = dict(paired_se=se, paired_worlds=len(differences))
     reason = "switch" if switch else "insufficient_gain" if gain > 0 else "baseline_best"
+    if stopped:
+        switch = False
+        reason = "early_baseline"
+        detail["paired_worlds"] = world_index
     return (challenger if switch else baseline, {action: mean(values) for action, values in scores.items()}, rounds,
             dict(challenger=challenger, paired_mean_gain=gain, finalist_gap=gap, reason=reason, **detail))
 
@@ -847,7 +888,7 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
 def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None,
            *, baseline, beam_report=None):
     started = perf_counter()
-    if isinstance(budget, StageBudget):
+    if isinstance(budget, (StageBudget, EarlyStopBudget)):
         budget = budget.at_stage(root.stage)
     ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
     prefixes = {} if budget.stream_lanes else None
@@ -1165,9 +1206,13 @@ def main(argv=None):
     parser.add_argument("--acts", type=int, nargs="+", choices=(1, 2, 3), default=defaults.acts)
     parser.add_argument("--rooms", nargs="+", choices=("Boss", "Elite", "Monster"), default=defaults.rooms)
     parser.add_argument("--halving-schedule", type=parse_schedule, default=defaults.halving_schedule)
-    parser.add_argument("--nonfinal-schedule", type=parse_schedule,
-                        help="Override all fights except the second Act 3 boss, without the close-result "
-                             "extension. For example, 8x1,4x1,2x2.")
+    nonfinal = parser.add_mutually_exclusive_group()
+    nonfinal.add_argument("--nonfinal-schedule", type=parse_schedule,
+                          help="Override all fights except the second Act 3 boss, without the close-result "
+                               "extension. For example, 8x1,4x1,2x2.")
+    nonfinal.add_argument("--nonfinal-stop-gain", type=float,
+                          help="Keep the policy move if every surviving alternative gained at most this much "
+                               "on every paired world after at least two worlds. Never shorten the final boss.")
     parser.add_argument("--experiment-salt", default=defaults.experiment_salt)
     parser.add_argument("--gamma", type=float, help="Override the discount, e.g. 0.995 for archived policies")
     parser.add_argument("--stream-lanes", action=argparse.BooleanOptionalAction, default=defaults.stream_lanes)
@@ -1196,6 +1241,8 @@ def main(argv=None):
         budget = Budget(**{key: getattr(args, key) for key in asdict(defaults)})
         if args.nonfinal_schedule:
             budget = StageBudget(**asdict(budget), nonfinal_schedule=args.nonfinal_schedule)
+        if args.nonfinal_stop_gain is not None:
+            budget = EarlyStopBudget(**asdict(budget), nonfinal_stop_gain=args.nonfinal_stop_gain)
     except ValueError as error:
         parser.error(str(error))
     if not 0 <= args.seed_start < args.seed_start + args.seeds <= 192:

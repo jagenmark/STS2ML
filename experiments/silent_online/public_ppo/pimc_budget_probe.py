@@ -65,12 +65,16 @@ class Panel:
             ranked, budget, self.root.digest, evaluate, baseline=baseline, act3_boss=self.root.stage != "other")
         return dict(action=int(action), jobs=jobs, steps=steps, reason=gate["reason"])
 
-    def compare(self, probabilities, baseline, schedules, worlds, *, salt, deep=True, keep_final=False):
+    def compare(self, probabilities, baseline, schedules, worlds, *, salt, deep=True, keep_final=False,
+                nonfinal_stop_gain=None):
         base = self.worker.budget
         if base.beam_depth or not base.stream_lanes or base.greedy:
             raise ValueError("The paired probe expects a sampled policy, no beam and streaming lanes")
         ranked = sorted(range(len(probabilities)), key=lambda a: -probabilities[a])
         choices = {"default": self.select(ranked, baseline, base)}
+        if nonfinal_stop_gain is not None:
+            trial = v.EarlyStopBudget(**asdict(base), nonfinal_stop_gain=nonfinal_stop_gain)
+            choices[f"stop-{nonfinal_stop_gain}"] = self.select(ranked, baseline, trial.at_stage(self.root.stage))
         for name, schedule in schedules.items():
             if keep_final:
                 budget = v.StageBudget(**asdict(base), nonfinal_schedule=schedule).at_stage(self.root.stage)
@@ -175,6 +179,8 @@ def run(args):
 
     budget = replace(v.Budget(), gamma=v.checkpoint_gamma(checkpoint, schema), lanes=args.lanes, batch_size=1)
     schedules = {",".join(f"{a}x{w}" for a, w in seq): seq for seq in args.schedule}
+    if args.nonfinal_stop_gain is not None:
+        v.EarlyStopBudget(**asdict(budget), nonfinal_stop_gain=args.nonfinal_stop_gain)
     folder = args.output.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     manifest = folder / "probe.json"
@@ -182,7 +188,7 @@ def run(args):
                   runtime_manifest=sha(runtime / "runtime.json"),
                   search=sha(Path(v.__file__)), probe=sha(Path(__file__)), budget=asdict(budget),
                   schedules=schedules, prefix=args.prefix, worlds=args.worlds, deep=not args.short,
-                  keep_final=args.keep_final,
+                  keep_final=args.keep_final, nonfinal_stop_gain=args.nonfinal_stop_gain,
                   first=args.first, seeds=args.seeds, salt="PIMC-paired-check-v1")
     if manifest.exists():
         if json.loads(manifest.read_text(encoding="utf-8")) != json.loads(json.dumps(config)):
@@ -211,7 +217,8 @@ def run(args):
                 check()
                 data = Panel(worker, root).compare(probabilities, evidence["baseline"], schedules,
                                                    args.worlds, salt=config["salt"], deep=config["deep"],
-                                                   keep_final=config["keep_final"])
+                                                   keep_final=config["keep_final"],
+                                                   nonfinal_stop_gain=config["nonfinal_stop_gain"])
                 data.update(index=index, fight=evidence["fight"], step=evidence["step"],
                             enemies=[e["id"] for e in root.public["enemies"]])
                 positions.append(data)
@@ -232,7 +239,10 @@ def report(folder):
     result = dict(episodes=len(data), complete=len(data) == len(paths), positions=len(rows),
                   step_limits=sum(seed["status"] == "step_limit" for seed in data),
                   skipped=sum(sum(seed["skipped"].values()) for seed in data), comparisons={})
-    for name in config["schedules"]:
+    names = list(config["schedules"])
+    if config.get("nonfinal_stop_gain") is not None:
+        names.append(f"stop-{config['nonfinal_stop_gain']}")
+    for name in names:
         groups = {"all": rows}
         for stage in v.BOSS_STAGES:
             groups[stage] = [r for r in rows if r["stage"] == stage]
@@ -246,8 +256,9 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--runtime", type=Path, default=v.RUNTIME)
-    parser.add_argument("--schedule", action="append", type=v.parse_schedule, required=True,
+    parser.add_argument("--schedule", action="append", type=v.parse_schedule, default=[],
                         help="Candidate/world rounds such as 8x1,4x1,2x2. Each variant disables extra close worlds.")
+    parser.add_argument("--nonfinal-stop-gain", type=float, help="Compare early stopping to the default search.")
     parser.add_argument("--first", type=int, default=0)
     parser.add_argument("--seeds", type=int, default=64)
     parser.add_argument("--worlds", type=int, default=8)
@@ -258,6 +269,8 @@ def main():
                         help="Use the original search on the second Act 3 boss, matching --nonfinal-schedule.")
     parser.add_argument("--available-gib", type=float, default=4.5)
     args = parser.parse_args()
+    if not args.schedule and args.nonfinal_stop_gain is None:
+        parser.error("Choose at least one search schedule or an early stopping gain")
     if (args.first < 0 or min(args.seeds, args.lanes, args.worlds) < 1
             or not args.prefix or not 0 < args.available_gib < float("inf")):
         parser.error("Use a nonempty prefix, nonnegative first index and positive limits")

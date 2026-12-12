@@ -137,8 +137,12 @@ def run(args):
     for schedule in args.schedule:
         name = ",".join(f"{n}x{m}" for n, m in schedule)
         variants[name] = v.StageBudget(**asdict(base), nonfinal_schedule=schedule)
-    if len(variants) != len(args.schedule) + 1 or len(variants) not in (2, 3):
-        raise ValueError("Use one or two distinct non-final schedules")
+    if args.nonfinal_stop_gain is not None:
+        variants[f"stop-{args.nonfinal_stop_gain}"] = v.EarlyStopBudget(
+            **asdict(base), nonfinal_stop_gain=args.nonfinal_stop_gain)
+    requested = len(args.schedule) + int(args.nonfinal_stop_gain is not None)
+    if len(variants) != requested + 1 or requested not in (1, 2):
+        raise ValueError("Use one or two distinct non-final variants")
     target = args.output.resolve()
     target.mkdir(parents=True, exist_ok=True)
     manifest = target / "protocol.json"
@@ -185,7 +189,8 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--runtime", type=Path, default=v.RUNTIME)
-    parser.add_argument("--schedule", required=True, action="append", type=v.parse_schedule)
+    parser.add_argument("--schedule", default=[], action="append", type=v.parse_schedule)
+    parser.add_argument("--nonfinal-stop-gain", type=float, help="Compare early stopping to the default search.")
     parser.add_argument("--lanes", type=int, default=4)
     parser.add_argument("--first", type=int, required=True)
     parser.add_argument("--seeds", type=int, required=True)

@@ -1,5 +1,6 @@
 """The offline budget comparison must never train, branch the main episode or score on its search worlds."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 import pytest
 
@@ -58,6 +59,71 @@ def test_tied_actions_skip_validation_and_still_count_in_deltas():
 def test_reject_reuse_of_search_world():
     with pytest.raises(ValueError, match="independent"):
         FrozenPanel().compare([9, 8, 7, 6, 5, 4], 0, {"wide": ((6, 1),)}, 3, salt=v.Budget().experiment_salt)
+
+
+@pytest.mark.parametrize("stage", v.BOSS_STAGES)
+def test_nonfinal_stop_is_paired_and_never_skips_final_worlds(stage, monkeypatch):
+    root = SimpleNamespace(stage=stage, digest="frozen")
+    spec = v.EarlyStopBudget(nonfinal_stop_gain=0.001)
+    monkeypatch.setattr(v, "beam_search", lambda *args: list(range(6)))
+    seen = []
+
+    def drive(lanes, jobs, inference, executor, make_rollout, *, stream):
+        seen.append(jobs)
+        # All absolute scores differ greatly between worlds. Each paired gain is tiny.
+        return [float(seed % 10) + 0.0005 * (a != 5) for a, seed in jobs]
+
+    monkeypatch.setattr(v, "drive", drive)
+    result = v.search(root, [1.] * 6, 0., spec, [], None, None, v.Profile(), baseline=5)
+    assert result[0] == 5 and len(seen[0]) == 8
+    assert all(any(a == 5 and seed == world for a, seed in jobs) for jobs in seen for _, world in jobs)
+    if stage == "act3_boss2":
+        assert spec.at_stage(stage) == v.Budget()
+        assert len(seen) == 3 and result[2][-1]["extra_turns"] == 1
+        assert result[3]["reason"] == "insufficient_gain"
+    else:
+        assert len(seen) == 1 and result[3]["paired_worlds"] == 2
+        assert result[3]["reason"] == "early_baseline"
+
+
+def test_one_gain_in_a_previous_world_keeps_the_extension():
+    spec = v.EarlyStopBudget(nonfinal_stop_gain=0.001)
+    world = v.world_seed(spec.experiment_salt, "frozen", 0)
+
+    def simulate(jobs, extra_turns):
+        # The average is below the stopping gain, but one paired trial exceeds it.
+        return [0.0015 if seed == world and a == 1 else 0. for a, seed in jobs]
+
+    args = [1, 0, 2, 3]
+    reference = v.sequential_halving(args, v.Budget(), "frozen", simulate, baseline=0)
+    trial = v.sequential_halving(args, spec, "frozen", simulate, baseline=0)
+    assert trial == reference and len(trial[2]) == 3
+
+
+def test_early_stop_waits_for_two_worlds_and_records_only_real_savings():
+    spec = v.EarlyStopBudget(nonfinal_stop_gain=0., halving_schedule=((4, 1), (2, 1)))
+
+    def zero(jobs, extra_turns):
+        return [0.] * len(jobs)
+
+    for extra, reason in [(0, "baseline_best"), (1, "early_baseline")]:
+        _, _, rounds, gate = v.sequential_halving(
+            [0, 1, 2, 3], replace(spec, extra_worlds=extra), "frozen", zero, baseline=0)
+        assert len(rounds) == 2 and gate["reason"] == reason
+    with pytest.raises(ValueError):
+        spec.at_stage("unknown")
+    for bad in (-1., float("nan"), float("inf"), spec.min_switch_gain):
+        with pytest.raises(ValueError):
+            v.EarlyStopBudget(nonfinal_stop_gain=bad)
+
+
+def test_probe_counts_actual_saved_jobs_even_without_any_change_of_action():
+    p = FrozenPanel()
+    result = p.compare([9, 8, 7, 6], 3, {}, 4, salt="new", nonfinal_stop_gain=.001)
+    assert result["choices"]["stop-0.001"]["jobs"] == 8
+    assert result["choices"]["default"]["jobs"] == 16
+    assert result["choices"]["stop-0.001"]["reason"] == "early_baseline"
+    assert result["outcomes"] == {}
 
 
 def test_nonfinal_override_preserves_the_full_act3_final_budget():
