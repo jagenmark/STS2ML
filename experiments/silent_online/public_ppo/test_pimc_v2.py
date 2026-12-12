@@ -89,6 +89,14 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     initial = dict(reusable, first_turn_setup=1)
     (setup / "runtime.json").write_text(json.dumps(initial))
     assert preferred_runtime(*levels, setup) == setup
+    ready = tmp_path / "ready"
+    ready.mkdir()
+    entered = dict(initial, settled_map_entry=1)
+    (ready / "runtime.json").write_text(json.dumps(entered))
+    assert preferred_runtime(*levels, setup, ready) == ready
+    for missing in entered:
+        (ready / "runtime.json").write_text(json.dumps({k: v for k, v in entered.items() if k != missing}))
+        assert preferred_runtime(*levels, setup, ready) == setup
     for missing in initial:
         (setup / "runtime.json").write_text(json.dumps({k: v for k, v in initial.items() if k != missing}))
         assert preferred_runtime(*levels, setup) == cards
