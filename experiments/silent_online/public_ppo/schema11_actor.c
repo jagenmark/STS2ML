@@ -49,7 +49,7 @@ API int schema11_pack_weights(Actor *actor, const float *const *weights)
                 const float *src = layer[j] + (size_t)k * cols;
 #ifdef SCHEMA13_TOKEN_PANELS
                 if (width == 256)
-                    pack_token_weights(block, cols, src, packed);
+                    pack_token_weights(block, cols, src, packed, j == DOWN ? 128 : 32);
                 else
 #endif
                     sgemm_itcopy(block, cols, src, cols, packed);
@@ -73,7 +73,10 @@ static void transformer_matmul(Actor *actor, int layer, int index, int rows, int
     if (actor->width == 256) {
         for (int k = 0, block; k < inner; k += block) {
             block = depth_block(inner - k);
-            token_gemm(rows, cols, block, a + k, inner, packed, out, k || beta != 0.0f);
+            if (index == DOWN)
+                down_panel(rows, block, a + k, packed, out, k || beta != 0.0f);
+            else
+                token_gemm(rows, cols, block, a + k, inner, packed, out, k || beta != 0.0f);
             packed += (size_t)block * cols;
         }
         return;
