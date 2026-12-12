@@ -88,7 +88,7 @@ def configure():
     return ps
 
 
-def learner(path, arm):
+def learner(path, arm, *, experiment=None):
     ps = configure()
     import numpy as np
     import torch
@@ -122,14 +122,18 @@ def learner(path, arm):
     seen = ps.EpisodeSteps()
     sha = cfg["files"]["initial.npz"]
     for gen in range(cfg["generations"]):
-        if sys.stdin.readline().strip() != str(gen):
+        request = sys.stdin.readline().strip()
+        if experiment is not None and request == "stop":
+            return
+        if request != str(gen):
             raise RuntimeError("Unexpected rollout")
         shard = out / f"g{gen:03d}-actor00.npz"
         future = Future()
         future.set_result(read_rollout_shard(shard))
         shard.unlink()
-        metrics = update({0: future}, gen, net, opt, seen, rng, ema=ema,
-                         rollout=ps.Rollout(gen, gen, sha), diagnostics=False)
+        step = experiment if experiment is not None else update
+        metrics = step({0: future}, gen, net, opt, seen, rng, ema=ema,
+                       rollout=ps.Rollout(gen, gen, sha), diagnostics=False)
         sha = save(net, out, gen + 1, ema=ema)
         print(json.dumps(dict(metrics=metrics, sha256=sha), allow_nan=False), flush=True)
 

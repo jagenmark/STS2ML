@@ -1,0 +1,200 @@
+"""Compare PIMC proposal budgets for the teacher without training or choosing live moves."""
+
+import argparse
+from contextlib import closing
+from copy import copy
+from dataclasses import asdict, replace
+import hashlib
+import json
+from pathlib import Path
+from statistics import fmean
+from tempfile import TemporaryDirectory
+
+from decision_panel import ready
+from expert_outcomes import finish
+from expert_search import bind, budget, confirmation, setup
+from expert_stream import canonical, checkpoint_body, read_slot
+from pimc_budget_probe import Panel
+import pimc_v2 as v
+from policy_pilot import MAIN, digest, read, write
+
+
+# No general gameplay setting changes. The extra rounds here are only for
+# selecting a challenger. Every proposal gets the same independent verification.
+SCHEDULES = {"standard": ((4, 2),), "short": ((4, 1),), "wide": ((8, 1),),
+             "halving": ((8, 1), (4, 1), (2, 2))}
+CONFIRM = (4, 5, 6, 7)
+HOLDOUT = "S13-feedback-budget-outcome-1"
+
+
+def proposals(panel, probs, top):
+    ranked = sorted(range(len(probs)), key=lambda a: -probs[a])
+    base = replace(panel.worker.budget, halving_schedule=SCHEDULES["standard"])
+    if not base.greedy or not base.stream_lanes or base.beam_depth or base.close_gap:
+        raise ValueError("Use direct greedy proposals with disjoint fixed horizons")
+    screens = {}
+    for name, schedule in SCHEDULES.items():
+        settings = v.StageBudget(**asdict(base), nonfinal_schedule=schedule).at_stage(panel.root.stage)
+        worlds = sum(n for _, n in settings.halving_schedule)
+        if worlds > min(CONFIRM):
+            raise ValueError("Proposal touched the confirmation worlds")
+        row = panel.select(ranked, top, settings)
+        candidate = row["action"]
+        row.update(candidate=candidate, action=top)
+        if candidate != top:
+            if probs[candidate] <= 0 or panel.root.row[2][candidate] <= -1e6:
+                row["reason"] = "unsupported"
+            else:
+                def score(a, i):
+                    seed = v.world_seed(base.experiment_salt, panel.root.digest, i)
+                    return panel.table[a, seed, base.rollout_turns, base.max_rollout_decisions]["score"]
+                row["screen"] = fmean(score(candidate, i) - score(top, i) for i in range(worlds))
+                if row["screen"] < base.min_switch_gain:
+                    raise ValueError("Mismatched paired proposal")
+        screens[name] = row
+    return screens
+
+
+def verify(panel, screens, top):
+    challengers = sorted({row["candidate"] for row in screens.values() if "screen" in row})
+    if not challengers:
+        return
+    cfg, root = panel.worker.budget, panel.root
+    seeds = [v.world_seed(cfg.experiment_salt, root.digest, i) for i in CONFIRM]
+    if not {s for _, s, *_ in panel.table}.isdisjoint(seeds) or len(set(seeds)) != 4:
+        raise ValueError("Need independent confirmation worlds")
+    panel.prefixes = {}
+    jobs = [(a, s) for s in seeds for a in (top, *challengers)]
+    data = dict(zip(jobs, panel.simulate(jobs, cfg), strict=True))
+    for row in screens.values():
+        if "screen" not in row:
+            continue
+        a = row["candidate"]
+        delta = [data[a, s]["score"] - data[top, s]["score"] for s in seeds]
+        result = confirmation(a, top, row["screen"], delta, cfg.min_switch_gain)
+        row.update(reason=result["reason"], margin=result["margin"])
+        row["jobs"] += 2 * len(seeds)
+        row["steps"] += sum(data[k, s]["steps"] for s in seeds for k in (a, top))
+        if result["reason"] == "confirmed":
+            row["action"] = a
+
+
+def complete_fight(lane, action, seed, root, horizon):
+    """Keep the original run cap. If censored, also measure a combat-only continuation."""
+    from ppo_actor import MAX_EPISODE
+    result = yield from finish(lane, action, seed, root, horizon)
+    if result["complete"]:
+        return dict(result, censored=False)
+    if MAX_EPISODE - root.episode.steps > horizon.max_rollout_decisions:
+        raise ValueError("Unresolved fight before the episode cap")
+    # The exact same world and move, with a fresh step counter ONLY in the
+    # held-out check. Never credit this result as an in-budget clear.
+    ep = copy(root.episode)
+    ep.steps = 0
+    continued = yield from finish(lane, action, seed, replace(root, episode=ep), horizon)
+    if not continued["complete"]:
+        raise ValueError("Unresolved fight on a fresh combat counter")
+    return dict(continued, censored=True)
+
+
+def evaluate(worker, root, screens, top, worlds):
+    """Charge each schedule its own search work. Play each distinct decision only once."""
+    actions = sorted({top} | {r["action"] for r in screens.values()})
+    if len(actions) == 1:
+        return {}
+    seeds = [v.world_seed(HOLDOUT, root.digest, i) for i in range(worlds)]
+    discovery = {v.world_seed(worker.budget.experiment_salt, root.digest, i) for i in range(max(CONFIRM)+1)}
+    if len(set(seeds)) != worlds or not discovery.isdisjoint(seeds):
+        raise ValueError("Holdout world collision")
+    horizon = replace(worker.budget, rollout_turns=100, max_rollout_decisions=512)
+    jobs = [(a, s) for s in seeds for a in actions]
+    rows = v.drive(worker.search_lanes(), jobs, worker.inference, worker.executor,
+                   lambda lane, a, seed: complete_fight(lane, a, seed, root, horizon))
+    outcomes = {str(a): [] for a in actions}
+    for (a, _), row in zip(jobs, rows, strict=True):
+        if not row["complete"]:
+            raise ValueError("Cannot score unresolved combat")
+        outcomes[str(a)].append({k: row[k] for k in ("dead", "hp", "used", "decisions", "censored")})
+    return outcomes
+
+
+def compare(worker, job, worlds):
+    from ppo_actor import distribution
+    root = bind(worker, job)
+    (logits, _, _), = worker.inference.run([root.row])
+    probs = distribution(logits)
+    top = int(logits.argmax())
+    seed = json.loads(checkpoint_body(job)["Save"])["rng"]["seed"]
+    row = dict(digest=job["digest"], owner=hashlib.sha256(seed.encode()).hexdigest(),
+               stage=root.stage, top=top, room=root.observation["context"]["room_type"],
+               steps=root.episode.steps, moves=len(probs),
+               eligible=bool(v.eligible(worker.lanes[0].game, probs, worker.budget)))
+    if row["eligible"]:
+        panel = Panel(worker, root)
+        choices = proposals(panel, probs, top)
+        verify(panel, choices, top)
+        row.update(choices=choices, outcomes=evaluate(worker, root, choices, top, worlds))
+    return row
+
+
+def run(args):
+    folder, source = args.folder.resolve(), args.inputs.resolve()
+    if folder.is_relative_to(MAIN.parent) or folder == source or args.worlds < 1:
+        raise ValueError("Choose a private destination and a positive number of world pairs")
+    ck = args.checkpoint.resolve(strict=True)
+    identity = setup(ck, args.runtime)
+    files = sorted(source.glob("root-*.z"), key=lambda f: hashlib.sha256(f.name.encode()).digest())
+    if not files:
+        raise ValueError("Missing frozen inputs")
+    if read(args.runtime / "runtime.json").get("settled_combat") != 1:
+        raise ValueError("Use a PIMC host with verified revival handling")
+    identity.update(schedules=SCHEDULES, sha=digest(ck), worlds=args.worlds, holdout=HOLDOUT,
+                    confirm=CONFIRM, files={f.name: digest(f) for f in files}, sources=digest(source / "sources.json"))
+    for name in ("expert_outcomes.py", "expert_budget.py", "pimc_budget_probe.py"):
+        identity["source"][name] = digest(Path(__file__).with_name(name))
+    folder.mkdir(exist_ok=True, parents=True)
+    cfg = folder / "manifest.json"
+    if cfg.is_file():
+        if canonical(read(cfg)) != canonical(identity):
+            raise ValueError("Interrupted run had different settings or inputs")
+    elif any(folder.iterdir()):
+        raise ValueError("Use an empty directory")
+    else:
+        write(cfg, identity)
+    if not ready(folder, args.min_gib):
+        return
+    from rollout import native
+    with TemporaryDirectory() as work, closing(v.Worker(ck, budget(), Path(work), "below_normal")) as worker:
+        for i, f in enumerate(files):
+            result = folder / f"result-{i:04d}.json"
+            if result.is_file():
+                continue
+            if not ready(folder, args.min_gib):
+                return
+            job = read_slot(f)
+            if identity["files"][f.name] != digest(f):
+                raise ValueError("Changed source after launch")
+            for attempt in range(2):
+                try:
+                    row = compare(worker, job, args.worlds)
+                    break
+                except (native.NativeError, TimeoutError) as error:
+                    worker.close_lanes()
+                    print("Host error", i, attempt, str(error)[:160], flush=True)
+                    if attempt:
+                        row = dict(digest=job["digest"], error=str(error)[:180])
+            worker.profile.samples.clear()
+            write(result, dict(row, file=f.name, retries=attempt))
+            if i % 10 == 0:
+                print(i, "of", len(files), flush=True)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("inputs", type=Path)
+    cli.add_argument("checkpoint", type=Path)
+    cli.add_argument("--runtime", type=Path, default=v.RUNTIME)
+    cli.add_argument("--worlds", type=int, default=16)
+    cli.add_argument("--min-gib", type=float, default=6.)
+    run(cli.parse_args())

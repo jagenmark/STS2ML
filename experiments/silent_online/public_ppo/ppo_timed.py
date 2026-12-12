@@ -293,7 +293,7 @@ class TimedActor(Actor):
 
 
 def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool,
-           save_replay_host=None, act1_elite_bonus=0.0, half_speed=False):
+           save_replay_host=None, act1_elite_bonus=0.0, half_speed=False, feedback_path=None):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             actor = TimedActor(i, tmp, folder, replay=replay, replay_pool=replay_pool,
@@ -326,12 +326,19 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                         else:
                             w = read_view(folder / f"v{rollout.behavior_version:03d}.npz", rollout.behavior_sha, view)
                         weights_seconds = time.perf_counter() - started
-                        episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
+                        if feedback_path is not None:
+                            from expert_stream import Offer
+                            offer = Offer(feedback_path, i, actor.lanes, HORIZON, rollout.rollout_id)
+                            episodes = actor.collect(rollout.rollout_id, w, rollout=rollout, offer=offer)
+                        else:
+                            episodes = actor.collect(rollout.rollout_id, w, rollout=rollout)
                         result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter(),
                                       shard=actor.shard_info, timing=actor.timing,
                                       inference_batches=actor.inference_batches,
                                       replay_restore_seconds=sum(actor.replay_restore_seconds),
                                       recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
+                        if feedback_path is not None:
+                            result["expert_offer"] = offer.status
                         if save_replay_host is not None:
                             for phase, reported in reported_save_failures.items():
                                 total = sum(counter[phase] for counter in actor.save_replay_failures)
@@ -524,6 +531,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                 return read_rollout_shard(path, compact=True, map_boards=True, shared=shared)
         return read_rollout_shard(path, map_boards=True, shared=shared)
 
+    inbox = None
     prefetched = {}
     gpu_timing = tuple(torch.cuda.Event(enable_timing=True) for _ in range(2)) if SCHEMA >= 11 and device == "cuda" else None
     for line in sys.stdin:
@@ -575,6 +583,11 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                 load(behavior_net, read_weights(folder, expected.behavior_version, expected.behavior_sha))
             args = dict(ema=ema, diagnostics=diagnostics, rollout=expected, behavior_net=behavior_net, bf16=bf16,
                         act1_elite_bonus=act1_elite_bonus)
+            if feedback := command.get("feedback"):
+                if inbox is None:
+                    from expert_learning import Inbox
+                    inbox = Inbox(feedback["path"])
+                args["expert_pairs"] = inbox.take(gen, shadow=feedback["mode"] == "shadow")
             if gpu_timing:
                 gpu_timing[0].record()
             if os.environ.get("PUBLIC_PROFILE") and gen == int(os.environ["PUBLIC_PROFILE"]):
@@ -586,6 +599,9 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                 profiler.dump_stats(str(folder / f"learner-{gen}.prof"))
             else:
                 result = update(prefetched, gen, net, opt, seen, rng, **args)
+            if feedback:
+                result["expert_inbox"] = dict(inbox.counts)
+                result.setdefault("expert_rows", 0)
             result["learning_rate"] = opt.param_groups[0]["lr"]
             result["horizon"], result["minibatch"] = HORIZON, MINIBATCH
             decisions += result["unique"]
@@ -718,6 +734,13 @@ def run(
     saved_horizon = protocol.get("horizon")
     saved_replay = protocol.pop("encounter_replay", {})
     replay = ReplayConfig.resolve(replay_args, (saved or {}).get("encounter_replay", saved_replay))
+    feedback_config = None
+    if feedback_mode := os.getenv("PUBLIC_PIMC_FEEDBACK"):
+        from expert_service import Session, enable_at_boundary, protocol as feedback_protocol
+        feedback_config = feedback_protocol(
+            folder, feedback_mode, schema=SCHEMA, gamma=gamma, save_backed=replay.fraction and replay.save_backed,
+            act_list=act_list, options=mask_config or policy_options)
+        expected_protocol["pimc_feedback"] = feedback_config
     if os.getenv("PUBLIC_PREFIGHT_HEAD") == "1" and (
         SCHEMA != 13 or not replay.fraction or not replay.save_backed
     ):
@@ -740,9 +763,10 @@ def run(
     # Batch sizing may change at a published generation boundary.
     if saved_horizon is not None:
         protocol["horizon"] = HORIZON
-    # A menu-only transition retains the runtime, encounter state and replay pools.
+    # A menu or training-only transition retains the runtime, encounter state and replay pools.
     change_smith = enable_smith_at_boundary(protocol, expected_protocol, resume)
-    migrate = not change_smith and protocol != expected_protocol
+    change_feedback = bool(feedback_config and enable_at_boundary(protocol, expected_protocol, resume))
+    migrate = not (change_smith or change_feedback) and protocol != expected_protocol
     if migrate and not (
         previous_runtime
         and protocol == {**expected_protocol, **verify_runtime(previous_runtime)}
@@ -827,6 +851,10 @@ def run(
             if initialization["adam_states"] != 0 or initialization["ema_steps"] != 0:
                 raise RuntimeError("EMA warm start inherited optimizer state")
             write(folder / "initialization.json", initialization)
+        feedback = None
+        if feedback_config:
+            feedback = stack.enter_context(Session(folder, feedback_config, resume))
+            feedback.advance(resume, folder / f"v{resume:03d}.npz", h)
         pipes = []
         # A runtime migration requires saved fresh runs to pass the digest check.
         restore_budget = mp.BoundedSemaphore(MAX_SEGMENT_RESTORE_FAILURES) if saved and not migrate else None
@@ -836,7 +864,7 @@ def run(
                 target=worker,
                 args=(i, folder, child, panel, saved_actors[i] if saved_actors else None,
                       restore_budget, replay, replay_pool, seed_replay, seed_pool, save_replay_host, act1_elite_bonus,
-                      half_speed),
+                      half_speed, feedback.path if feedback else None),
             )
             w.start()
             child.close()
@@ -890,11 +918,11 @@ def run(
         if lagged:
             protected.update(mark - 1 for mark in marks if mark > 0)
         initial = saved["seconds"] if saved else 0
-        if migrate or change_smith:
+        if migrate or change_smith or change_feedback:
             # Wait for lane recovery before rebinding the copy.
             request("snapshot")
         effective_lr = initialization["learning_rate"]
-        if (not resume or migrate or change_smith or saved_lr != effective_lr
+        if (not resume or migrate or change_smith or change_feedback or saved_lr != effective_lr
                 or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
                 or saved_gamma != gamma or saved_mask != mask_config or saved_replay != metadata.get("encounter_replay", {})
                 or saved_seed_config != metadata["seed_replay"] or saved_elite_bonus != act1_elite_bonus):
@@ -950,7 +978,14 @@ def run(
                         snapshot_seconds = time.perf_counter() - snapshot_started
                     pending = dispatch_rollout(completed, (v, h))
                 learner_start = time.perf_counter()
-                r = gpu("update", rollout_id=v, diagnostics=diagnostics)
+                if feedback:
+                    r = gpu("update", rollout_id=v, diagnostics=diagnostics,
+                            feedback={"path": str(feedback.path), "mode": feedback_mode})
+                    feedback.advance(completed, folder / f"v{completed:03d}.npz", r["sha"])
+                    r["expert_service"] = feedback.telemetry()
+                    r["expert_offers"] = [receipt["expert_offer"] for receipt in receipts]
+                else:
+                    r = gpu("update", rollout_id=v, diagnostics=diagnostics)
                 if half_speed:
                     r["pacing_wait_seconds"] = pacing_wait
                     r["memory_deferred_rollout"] = defer

@@ -493,7 +493,7 @@ class Actor:
         self.episodes[j] = None
         return receipt
 
-    def collect(self, version, w, *, rollout=None):
+    def collect(self, version, w, *, rollout=None, offer=None):
         self.replay_restore_seconds = [0.0] * self.lanes
         from online_prefight import ENABLED as prefight_enabled, observe as observe_prefight, pack_labels
         fight_labels = [[] for _ in range(self.lanes)]
@@ -559,6 +559,8 @@ class Actor:
                     if ep.replayed and ep.replay_kind != "seed":
                         ep.observe_replay_fight(game)
                     action, prob, value, macro_value = request(j, row)
+                    if offer is not None and j == offer.lane:
+                        offer.observe(j, len(rs), game, row, ep)
                     extra = dict(combat=bool(row[0][0]), macro_v=macro_value) if SCHEMA >= 10 else {}
                     bootstrap = {"next_v": value}
                     if SCHEMA >= 10:

@@ -576,7 +576,7 @@ def fight_slices(indices, live_count, fight_start):
 
 
 def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
-           rollout=None, behavior_net=None, bf16=False, act1_elite_bonus=0.0):
+           rollout=None, behavior_net=None, bf16=False, act1_elite_bonus=0.0, expert_pairs=()):
     from copy import copy
 
     started = perf_counter()
@@ -609,6 +609,15 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     returns = tensor(target).float()
     critic_weight = 0.5
     aux_rows = ()
+    expert = None
+    if expert_pairs:
+        if SCHEMA != 13:
+            raise ValueError("PIMC feedback requires Schema 13")
+        from expert_learning import PairBatch
+        expert = PairBatch(expert_pairs, device)
+        # A separate small forward preserves the exact order, grouping and
+        # tensor shapes of all PPO, episode backfill and pre-fight rows.
+        expert_inputs = GenerationBatch10(expert.rows, device).select(np.arange(len(expert.rows)))
     if SCHEMA >= 12:
         from schema12_aux import AUX_WEIGHTS
         from schema12_model import VALUE_SIGMA
@@ -773,6 +782,12 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                         schema12_metrics.append(torch.stack((value_term.detach(), continuation_term.detach(),
                                                              aux_loss.detach())))
                         loss = surrogate + critic_weight * (value_term + continuation_term) - entropy_bonus + aux_loss
+                        if expert is not None and updates == epoch * len(minibatches):
+                            scores = net(*expert_inputs, all_values=True, bf16=bf16)[0]
+                            penalty = expert.loss(scores, len(ix))
+                            if penalty.detach().item() != 0:
+                                loss = loss + penalty
+                            del scores, penalty
                     else:
                         value_term, continuation_term = value_mse, auxiliary
                         loss = surrogate + 0.5 * (value_term + continuation_term) - entropy_bonus
@@ -875,6 +890,8 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             distribution_loss, continuation_loss, auxiliary_loss = torch.stack(schema12_metrics).mean(0).tolist()
             result.update(hl_gauss_loss=distribution_loss + continuation_loss,
                           aux_loss=auxiliary_loss, aux_grad_norm=aux_norm[0], aux_backfill_rows=fight_start - len(rows))
+            if expert is not None:
+                result.update(expert.metrics())
         result.update(
             combat_decisions=combat_count, macro_decisions=macro_count,
             combat_entropy=float(measured[:, 3].sum() / (2 * combat_count)) if combat_count else None,
