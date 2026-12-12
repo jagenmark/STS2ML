@@ -255,6 +255,86 @@ def test_conditional_horizon_pairs_keep_greedy_values_separate_from_survival():
         world_ids(dict(manifest, holdout=SALT), cfg, root)
 
 
+def test_repeated_teacher_shares_worlds_and_locks_extra_actions_before_outcomes(tmp_path, monkeypatch):
+    import expert_horizon as horizon
+
+    calls = []
+    root = SimpleNamespace(digest="original-public-decision")
+    base = budget()
+    worker = SimpleNamespace(budget=base, profile=SimpleNamespace(samples={}))
+    cfg = dict(repeat_search=2, version=100, continuation=SHA, policies={"continuation": {"top": 1}})
+
+    def answer(w, job, teacher, sha, *, prune, proposal):
+        assert prune and teacher == 100 and sha == SHA
+        calls.append((w.budget.experiment_salt, proposal))
+        # The reference salt alone recommends 3, the first new draw recommends 2.
+        index = (len(calls) - 1) // 2
+        winner = (3, 2, 0)[index]
+        reason = "confirmed" if index == 0 or index == 1 and proposal == "6x1" else "screen"
+        row = dict(reason=reason, winner=winner, search_digest=root.digest, baseline=1)
+        return row, {} if reason == "confirmed" else None
+
+    monkeypatch.setattr(horizon, "teach", answer)
+    # A pause after the reference and the first fresh pair must not redo them.
+    memory = iter((True, True, False))
+    monkeypatch.setattr(horizon, "ready", lambda *args: next(memory))
+    assert horizon.repeat_teacher(worker, {}, root, cfg, tmp_path, 6.) is None
+    assert len(calls) == 4 and worker.budget is base
+    monkeypatch.setattr(horizon, "ready", lambda *args: True)
+    data = horizon.repeat_teacher(worker, {}, root, cfg, tmp_path, 6.)
+    assert worker.budget is base
+    assert calls == [(salt, mode) for salt in (base.experiment_salt, f"{horizon.REPEAT_SALT}/0",
+                                               f"{horizon.REPEAT_SALT}/1") for mode in ("4x2", "6x1")]
+    actions = [0, 1]
+    stats = horizon.search_summary(data, 2, actions, 4)
+    assert stats["6x1"]["confirmed"] == {"2": 1} and stats["4x2"]["confirmed"] == {}
+    assert stats["4x2"]["reference"]["winner"] == 3 and actions == [0, 1, 3, 2]
+    with pytest.raises(ValueError, match="Incomplete"):
+        horizon.search_summary(data, 3, [0, 1], 4)
+    with pytest.raises(ValueError, match="Invalid teacher action"):
+        horizon.search_summary(data, 2, [0, 1], 3)
+    monkeypatch.setattr(horizon, "ready", lambda *args: False)
+    assert horizon.repeat_teacher(worker, {}, root, cfg, tmp_path, 6.) == data
+    with pytest.raises(ValueError, match="another experiment"):
+        horizon.repeat_teacher(worker, {}, root, dict(cfg, version=101), tmp_path, 6.)
+    trace = read(tmp_path / "teacher.json")
+    trace["trials"]["4x2"].pop()
+    write(tmp_path / "teacher.json", trace)
+    with pytest.raises(ValueError, match="Unpaired"):
+        horizon.repeat_teacher(worker, {}, root, cfg, tmp_path, 6.)
+    assert worker.budget is base and len(calls) == 6
+
+
+def test_repeated_teacher_effect_counts_abstentions_against_current_ema():
+    from expert_horizon import advice_effect
+    totals = {"0": dict(alive=4, hp=44, used=2), "1": dict(alive=2, hp=20, used=0),
+              "2": dict(alive=1, hp=8, used=0)}
+    assert advice_effect({}, totals, 1, 4, 4) == dict(alive=0., hp=0., used=0.)
+    # Two good recommendations, one bad, one abstention. Each on the same four worlds.
+    assert advice_effect({"0": 2, "2": 1}, totals, 1, 4, 4) == dict(alive=3/16, hp=36/16, used=.25)
+    for counts in ({"1": 1}, {"0": 5}):
+        with pytest.raises(ValueError, match="counts"):
+            advice_effect(counts, totals, 1, 4, 4)
+
+
+def test_repeated_teacher_rejects_reuse_of_worlds_or_different_roots(tmp_path, monkeypatch):
+    import expert_horizon as horizon
+
+    base = budget()
+    root = SimpleNamespace(digest="fixed")
+    worker = SimpleNamespace(budget=base, profile=SimpleNamespace(samples={}))
+    cfg = dict(repeat_search=2, version=100, worlds=3, continuation=SHA, policies={"continuation": {"top": 1}})
+    manifest = dict(worlds=4, holdout="old", budget=dict(experiment_salt=base.experiment_salt), confirm=[2, 3, 4, 5])
+    assert len(horizon.world_ids(manifest, cfg, root)) == 3
+    with pytest.raises(ValueError, match="overlap"):
+        horizon.world_ids(dict(manifest, holdout=f"{horizon.REPEAT_SALT}/1"), cfg, root)
+    monkeypatch.setattr(horizon, "ready", lambda *args: True)
+    monkeypatch.setattr(horizon, "teach", lambda *args, **kwargs: (dict(search_digest="changed"), None))
+    with pytest.raises(ValueError, match="reproduce"):
+        horizon.repeat_teacher(worker, {}, root, cfg, tmp_path, 6.)
+    assert worker.budget is base
+
+
 def test_common_budget_compares_holdouts_and_plan_costs_without_counting_private_arms(tmp_path):
     from expert_budget_report import check_common
     from policy_pilot import write

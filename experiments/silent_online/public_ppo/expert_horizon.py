@@ -5,15 +5,17 @@ is a *world conditional on this root*. Do not pool these as independent runs.
 """
 
 import argparse
+from collections import Counter
 from contextlib import closing
 from dataclasses import replace
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from decision_panel import ready
 from expert_outcomes import finish
 from expert_report import effect
-from expert_search import bind, budget, setup
+from expert_search import PROPOSALS, bind, budget, setup, teach
 from expert_stream import canonical, read_slot
 from pimc_budget_probe import Panel
 import pimc_v2 as v
@@ -21,6 +23,7 @@ from policy_pilot import MAIN, digest, read, write
 
 
 SALT = "S13-feedback-horizon-1"
+REPEAT_SALT = "S13-feedback-robustness-1"
 
 
 def audit(worker, root, actions, seeds, turns):
@@ -67,11 +70,94 @@ def summary(rows, actions, winner, turns):
 def world_ids(manifest, cfg, root):
     seeds = [v.world_seed(SALT, root.digest, i) for i in range(cfg["worlds"])]
     old = {v.world_seed(manifest["holdout"], root.digest, i) for i in range(manifest["worlds"])}
-    old.update(v.world_seed(manifest["budget"]["experiment_salt"], root.digest, i)
-               for i in range(max(manifest["confirm"]) + 1))
+    count = max(max(manifest["confirm"]) + 1, 6 if cfg.get("repeat_search") else 0)
+    old.update(v.world_seed(manifest["budget"]["experiment_salt"], root.digest, i) for i in range(count))
     if len(set(seeds)) != len(seeds) or not old.isdisjoint(seeds):
         raise ValueError("World IDs must be disjoint")
+    if repeats := cfg.get("repeat_search", 0):
+        used = old | set(seeds)
+        for trial in range(repeats):
+            # Use disjoint worlds to screen and confirm. Both methods see the
+            # same worlds in a trial and neither sees a holdout outcome.
+            salt = f"{REPEAT_SALT}/{trial}"
+            extra = {v.world_seed(salt, root.digest, i) for i in range(6)}
+            if len(extra) != 6 or not used.isdisjoint(extra):
+                raise ValueError("Search repetitions overlap an earlier world")
+            used.update(extra)
     return seeds
+
+
+def repeat_teacher(worker, job, root, cfg, folder, min_gib):
+    """Re-run the actual teacher. Keep the original salt outside the fresh estimates."""
+    base = worker.budget
+    identity = hashlib.sha256(canonical(cfg)).hexdigest()
+    trace = folder / "teacher.json"
+    traces = {proposal: [] for proposal in PROPOSALS}
+    if trace.is_file():
+        saved = read(trace)
+        if saved["settings"] != identity or saved["trials"].keys() != traces.keys():
+            raise ValueError("Search repetitions belong to another experiment")
+        traces = saved["trials"]
+    lengths = {len(rows) for rows in traces.values()}
+    if len(lengths) != 1 or max(lengths) > cfg["repeat_search"] + 1:
+        raise ValueError("Unpaired search repetitions")
+    top = cfg["policies"]["continuation"]["top"]
+    try:
+        for i in range(lengths.pop() - 1, cfg["repeat_search"]):
+            if not ready(folder, min_gib):
+                return None
+            salt = base.experiment_salt if i < 0 else f"{REPEAT_SALT}/{i}"
+            worker.budget = replace(base, experiment_salt=salt)
+            for proposal in PROPOSALS:
+                # Never publish these answers to a learner. They are conditional
+                # on an archived decision selected for a diagnostic comparison.
+                result, target = teach(worker, job, cfg["version"], cfg["continuation"],
+                                       prune=True, proposal=proposal)
+                if (result["search_digest"] != root.digest or result.get("baseline", top) != top
+                        or (target is not None) != (result["reason"] == "confirmed")):
+                    raise ValueError("Teacher did not reproduce the public root and baseline")
+                traces[proposal].append({k: result[k] for k in ("reason", "winner", "screen", "margin")
+                                         if k in result})
+                worker.profile.samples.clear()
+            write(trace, dict(settings=identity, trials=traces))
+    finally:
+        worker.budget = base
+    return traces
+
+
+def search_summary(traces, count, actions, choices):
+    """Lock all distinct recommendations before inspecting any fight outcomes."""
+    report = {}
+    for mode in PROPOSALS:
+        reference, *fresh = traces[mode]
+        if len(fresh) != count:
+            raise ValueError("Incomplete teacher repetitions")
+        for row in traces[mode]:
+            if row["reason"] not in {"confirmed", "reversed", "weak", "screen", "ineligible", "unsupported"}:
+                raise ValueError("Invalid teacher reason")
+            if row["reason"] != "ineligible" and (
+                    type(row.get("winner")) is not int or not 0 <= row["winner"] < choices):
+                raise ValueError("Invalid teacher action")
+            if row["reason"] == "confirmed" and row["winner"] not in actions:
+                actions.append(row["winner"])
+        report[mode] = dict(reference=reference,
+                            reasons=dict(Counter(r["reason"] for r in fresh)),
+                            challengers=dict(Counter(str(r["winner"]) for r in fresh if "winner" in r)),
+                            confirmed=dict(Counter(str(r["winner"]) for r in fresh if r["reason"] == "confirmed")))
+    return report
+
+
+def advice_effect(confirmed, totals, baseline, count, worlds):
+    """Conditional mean if we followed every confirmed recommendation once.
+
+    All abstentions retain the current EMA action. The same holdouts are
+    reused across search draws, so count * worlds is not a sample size.
+    """
+    top = totals[str(baseline)]
+    if sum(confirmed.values()) > count or str(baseline) in confirmed:
+        raise ValueError("Invalid recommendation counts")
+    return {k: sum(n * (totals[a][k] - top[k]) for a, n in confirmed.items()) / count / worlds
+            for k in ("alive", "hp", "used")}
 
 
 def compare_policies(winner, top, original, current, student):
@@ -134,6 +220,10 @@ def run(args):
         if follow == ck and not (current == original).all():
             raise ValueError("EMA actor disagrees with the search worker")
         actions, policies = compare_policies(winner, top, original, current, student)
+        if args.repeat_search:
+            if not follow.stem.startswith("v") or not follow.stem[1:].isdigit():
+                raise ValueError("Use a versioned teacher checkpoint for search repetitions")
+            cfg.update(repeat_search=args.repeat_search, version=int(follow.stem[1:]), repeat_salt=REPEAT_SALT)
         cfg.update(top=top, winner=winner, student=policies["raw"]["top"], policies=policies,
                    root=root.digest, actions={str(i): job["actions"][i] for i in actions})
         folder.mkdir(parents=True, exist_ok=True)
@@ -146,6 +236,14 @@ def run(args):
         else:
             write(fp, cfg)
         seeds = world_ids(manifest, cfg, root)
+        extra = {}
+        if args.repeat_search:
+            data = repeat_teacher(worker, job, root, cfg, folder, args.min_gib)
+            if data is None:
+                return
+            extra["teacher"] = search_summary(data, args.repeat_search, actions, n)
+            extra["trace"] = digest(folder / "teacher.json")
+            extra["audited_actions"] = {str(i): job["actions"][i] for i in actions}
         rows = []
         for offset in range(0, len(seeds), 8):
             f = folder / f"batch-{offset:04d}.json"
@@ -162,7 +260,10 @@ def run(args):
                 raise ValueError("Missing world in saved batch")
             rows.extend(data)
     aggregate = summary(rows, actions, winner, args.turns)
-    write(folder / "report.json", dict(settings=cfg, **aggregate))
+    for stats in extra.get("teacher", {}).values():
+        stats["mean_vs_current"] = advice_effect(stats["confirmed"], aggregate["totals"],
+                                                 policies["continuation"]["top"], args.repeat_search, len(rows))
+    write(folder / "report.json", dict(settings=cfg, **extra, **aggregate))
     print(aggregate["totals"], flush=True)
 
 
@@ -179,8 +280,12 @@ if __name__ == "__main__":
                      help="Follow the locked pair and newer first choices with this EMA on the same worlds")
     cli.add_argument("--turns", type=int, nargs="+", default=[2, 4])
     cli.add_argument("--worlds", type=int, default=128)
+    cli.add_argument("--repeat-search", type=int, default=0,
+                     help="Recheck both teacher schedules on N fresh sets of worlds before auditing all advice")
     cli.add_argument("--min-gib", type=float, default=6.)
     args = cli.parse_args()
+    if not 0 <= args.repeat_search <= 512:
+        cli.error("Use 0..512 repetitions")
     if not 1 <= args.worlds <= 512 or min(args.turns) < 1 or len(args.turns) != len(set(args.turns)):
         cli.error("Use 1..512 worlds and distinct positive horizons")
     run(args)
