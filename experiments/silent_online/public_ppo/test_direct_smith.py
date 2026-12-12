@@ -153,6 +153,35 @@ def test_committed_smith_retains_first_menu_and_tent(camp, monkeypatch, heal_fir
     assert game._state["player"]["hp"] > 20
 
 
+@pytest.mark.parametrize("switch", [True, False])
+def test_smith_retry_only_binds_an_immediate_second_attempt(camp, monkeypatch, switch):
+    from policy_options import ACTIVE
+    from rollout import immediately_reopened
+
+    game = camp("MINIATURE_TENT", deck=["STRIKE_SILENT", "NEUTRALIZE"])
+    game.direct_smith = False
+    monkeypatch.setitem(ACTIVE, "retry_smith", True)
+    choose(game, "SMITH")
+    game.features(include_teacher=False)
+    assert any(a.kind == "skip_select" for a in game._pending[1])
+    step(game, "skip_select")
+    if switch:
+        choose(game, "HEAL")
+    choose(game, "SMITH")
+    game.features(include_teacher=False)
+    assert immediately_reopened(game._game.history) == (not switch)
+    assert any(a.kind == "skip_select" for a in game._pending[1]) == switch
+    game.features(include_teacher=False, native_menu=True)
+    assert any(a.kind == "skip_select" for a in game._pending[1])
+    step(game, "select_cards", indices="1")
+    if not switch:
+        assert game.phase == "rest_site"
+        choose(game, "HEAL")
+    assert game.phase == "map_select"
+    assert game._state["player"]["deck"][1]["upgrades"] == 1
+    assert game._state["player"]["hp"] > 20
+
+
 def test_mismatched_selection_never_upgrades_a_different_card(camp, monkeypatch):
     game = camp(deck=["STRIKE_SILENT", "NEUTRALIZE"])
     dispatch = game.dispatch

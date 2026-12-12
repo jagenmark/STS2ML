@@ -6,7 +6,7 @@ import os
 OPTIONS = (
     "direct_smith", "map_context", "potion_choices", "no_type_prior", "no_position_prior",
     "unordered_rewards", "hand_damage", "end_turn_projection", "extended_deck", "route_options",
-    "turn_hp_fraction", "commit_smith", "commit_removal",
+    "turn_hp_fraction", "commit_smith", "commit_removal", "retry_smith",
 )
 
 
@@ -23,7 +23,7 @@ def experiment_protocol():
         raise ValueError("PUBLIC_ROUTE_OPTIONS requires PUBLIC_MAP_CONTEXT=1")
     if "turn_hp_fraction" in enabled and "end_turn_projection" in enabled:
         raise ValueError("Select just one end-of-turn representation")
-    if "commit_smith" in enabled and "direct_smith" in enabled:
+    if len({"commit_smith", "direct_smith", "retry_smith"}.intersection(enabled)) > 1:
         raise ValueError("Select just one campfire menu")
     return enabled
 
@@ -35,7 +35,7 @@ def enable_smith_at_boundary(previous, expected, resume):
         return False
     if not resume or origin != str(resume) or previous.get("schema") != 13:
         raise ValueError("PUBLIC_COMMIT_SMITH_FROM must match the resumed Schema 13 generation")
-    if ("commit_smith" in previous or "direct_smith" in previous
+    if ({"commit_smith", "direct_smith", "retry_smith"}.intersection(previous)
             or expected != {**previous, "commit_smith": True}):
         raise ValueError("The campfire migration only accepts adding PUBLIC_COMMIT_SMITH=1")
     return True

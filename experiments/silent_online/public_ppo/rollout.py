@@ -295,6 +295,16 @@ def direct_smith_enabled():
     return mode == "1"
 
 
+def immediately_reopened(history):
+    """Only an uninterrupted option, back, same option sequence. No per-camp limit."""
+    if len(history) < 3:
+        return False
+    first, cancel, current = history[-3:]
+    return (first.get("action") == current.get("action") == "choose_option"
+            and cancel.get("action") == "skip_select"
+            and first.get("args") == current.get("args"))
+
+
 def committed_upgrade(state, previous, actions):
     """Keep the original rest menu. Commit only after selecting the host's SMITH option."""
     if (state["decision"] != "card_select" or state.get("in_combat")
@@ -400,7 +410,7 @@ class Rollout:
             raise ValueError("A live reset observation is required")
         legal = legal_view(g, self._state, self.selected, self.cursor)
         if self.phase == "card_select" and numeric.SCHEMA == 13 and not native_menu:
-            if "commit_smith" in numeric.ACTIVE:
+            if "commit_smith" in numeric.ACTIVE or ("retry_smith" in numeric.ACTIVE and immediately_reopened(g.history)):
                 legal = committed_upgrade(self._state, self.previous_choice, legal)
             if "commit_removal" in numeric.ACTIVE:
                 legal = committed_removal(self._state, self.previous_choice, legal)

@@ -1,11 +1,81 @@
 """Statistical and action-selection contracts without a live game."""
 
+import json
+
 import numpy as np
 import pytest
 
 from decision_panel import MODES, choose
 from decision_report import compare_rules, factorial, load_panel, report
 from policy_pilot import digest, write
+
+
+def test_panel_keeps_an_independent_verified_copy_after_main_pruning(monkeypatch, tmp_path):
+    import decision_panel as panel
+    main = tmp_path / "main/train"
+    main.mkdir(parents=True)
+    monkeypatch.setattr(panel, "MAIN", main)
+    source, folder = main / "v42.npz", tmp_path / "panel"
+    source.write_bytes(b"weights")
+    with pytest.raises(ValueError, match="private"):
+        panel.pin_policy(main / "accidental", source)
+    local = panel.pin_policy(folder, source)
+    assert not local.samefile(source)
+    write(folder / "manifest.json", dict(checkpoint_sha256=digest(local)))
+    source.unlink()
+    assert panel.pin_policy(folder, source).read_bytes() == b"weights"
+    local.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="changed"):
+        panel.pin_policy(folder, source)
+
+
+def test_smith_repeats_are_consecutive_and_allow_mid_prompt():
+    from check_smith_boundary import repetitions
+    smith = dict(action="choose_option", args={"option_index": 1})
+    skip = dict(action="skip_select")
+    other = dict(action="choose_option", args={"option_index": 0})
+    history = [smith, skip, other, skip] + [smith, skip] * 8
+    assert repetitions(history) == repetitions(history + [smith]) == 8
+    assert repetitions(history + [dict(action="select_cards")]) == 0
+    assert repetitions([]) == 0
+
+
+def test_smith_reopening_does_not_count_changing_service_or_end_of_visit():
+    from decision_training import menu_visits
+    menus = [dict(phase="rest_site", options=[dict(id="SMITH"), dict(id="HEAL")]),
+             dict(phase="card_select", purpose="smith", options=[dict(kind="skip_select")])]
+    smith, rest, cancel = dict(menu=0, pick=0), dict(menu=0, pick=1), dict(menu=1, pick=0)
+    counts = menu_visits([smith, cancel, smith, cancel, rest, smith, cancel], menus)
+    assert counts["paired"] == 3 and counts["reopened"] == counts["changed"] == counts["ended"] == 1
+    assert menu_visits([smith, {}, cancel], menus)["paired"] == 0
+
+
+def test_fresh_receipts_are_counted_once_and_closed_windows_stay_fixed(tmp_path):
+    from decision_training import audit
+    episodes = tmp_path / "episodes-4-example.jsonl"
+    metrics = tmp_path / "metrics-4-example.jsonl"
+
+    def episode(v, seed, status, steps, **kwargs):
+        return dict(version=v, seed=seed, source=seed, status=status, steps=steps, win=False,
+                    start_floor=1, floor=8, **kwargs)
+
+    def lines(rows):
+        return "".join(json.dumps(row) + "\n" for row in rows)
+
+    metrics.write_text(lines([dict(version=v, macro_decisions=25, combat_decisions=75, unique=100,
+                                   dispatch=v, learner_end=v+1) for v in range(4, 7)]))
+    sample = [episode(4, "a", "terminal", 500), episode(5, "a", "terminal", 50, replayed=True),
+              episode(5, "b", "step_limit", 3000)]
+    episodes.write_text(lines(sample))
+    report = audit(tmp_path, [4, 6], tail=1)
+    window, = report["segments"]
+    assert (window["caps"], window["games"], window["above_1500"]) == (1, 2, 1)
+    assert window["macro_fraction"] == .25 and window["tail"]["games"] == 1
+    episodes.write_text(lines(sample + [episode(6, "c", "terminal", 500)]))
+    assert audit(tmp_path, [4, 6], tail=1) == report
+    episodes.write_text(lines(sample + [episode(5, "a", "terminal", 100)]))
+    with pytest.raises(ValueError, match="Repeated"):
+        audit(tmp_path, [4, 6])
 
 
 @pytest.mark.parametrize("p", [[1.], [.05, .5, 0., .45], [.5, .5]])
@@ -55,6 +125,21 @@ def test_factorial_effect_separates_combat_from_macro_and_counts_caps(tmp_path):
     assert effects["combat"]["bootstrap95"] == [0, 1]
     assert report(tmp_path, export=True)["seed_rows"]["greedy"][0][:6] == [0, 1, 1, 1, 1, 1]
     assert all(r["changed"] == 0 for r in compare_rules(tmp_path, tmp_path).values())
+
+
+def test_menu_pair_requires_same_encoder_and_trajectory_settings(tmp_path, monkeypatch):
+    import decision_report as report_module
+    create_panel(tmp_path)
+    cfg, panel = load_panel(tmp_path)
+    for edit, message in ((dict(block=9), "block"), (dict(source={"ppo_actor.py": "changed"}), "source"),
+                          (dict(policy_options={"no_type_prior": True}), "non-menu")):
+        both = iter(((cfg, panel), (dict(cfg, **edit), panel)))
+        monkeypatch.setattr(report_module, "load_panel", lambda _: next(both))
+        with pytest.raises(ValueError, match=message):
+            compare_rules(tmp_path, tmp_path)
+    both = iter(((cfg, panel), (dict(cfg, source={"ppo_actor.py": "new"}), panel)))
+    assert compare_rules(tmp_path, tmp_path, allow_source_change=True)["sample"]["changed_source"] == {
+        "ppo_actor.py": [None, "new"]}
 
 
 def test_partial_analysis_only_includes_complete_pairs(tmp_path):

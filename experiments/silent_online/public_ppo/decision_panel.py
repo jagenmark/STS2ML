@@ -6,6 +6,7 @@ from contextlib import closing
 import ctypes
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import time
 
@@ -46,6 +47,12 @@ class Trace:
         action = game._pending[1][a].kind
         room = game.progress()[2]
         self.last = phase, room, action
+        if phase == "rest_site" and action == "choose_option":
+            selected = game._pending[1][a]
+            which = game._state["options"][selected.args["option_index"]]["option_id"]
+            self.choices[f"rest_{which}"] += 1
+        if phase == "card_select" and (game._state.get("card_selection") or {}).get("kind") == "smith":
+            self.choices[f"smith_{action}"] += 1
         if len(p) > 1:
             label = "fight" if combat else "macro"
             self.choices[label] += 1
@@ -137,13 +144,46 @@ def setup(args):
     return manifest
 
 
+def pin_policy(folder, source):
+    """Keep transient main checkpoints usable across restarts and EMA pruning."""
+    origin = source.resolve()
+    if origin.parent != MAIN.resolve():
+        return source
+    if folder.resolve().is_relative_to(MAIN.parent):
+        raise ValueError("A policy panel needs a private directory")
+    folder.mkdir(exist_ok=True, parents=True)
+    dest = folder / origin.name
+    cfg = folder / "manifest.json"
+    if dest.exists():
+        if not cfg.is_file() and not origin.is_file():
+            raise ValueError("A private snapshot needs a source or a matching manifest")
+        sha = digest(dest)
+        if (dest.is_symlink() or (cfg.is_file() and read(cfg)["checkpoint_sha256"] != sha)
+                or (origin.is_file() and digest(origin) != sha)):
+            raise ValueError("Panel checkpoint changed")
+    else:
+        if any(folder.iterdir()):
+            raise ValueError("Choose an empty panel directory for a new snapshot")
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            copy = Path(temp) / origin.name
+            shutil.copyfile(origin, copy)
+            if digest(copy) != digest(origin):
+                raise ValueError("Source changed during copy")
+            copy.rename(dest)
+    return dest
+
+
 def run(args):
     folder = args.folder.resolve()
     if folder.is_relative_to(MAIN.parent) or folder == ART or args.seeds < 1 or args.first < 0 or args.block < 1:
         raise ValueError("Use a separate output directory and a nonempty seed panel")
     if len(set(args.modes)) != len(args.modes):
         raise ValueError("Repeated mode")
+    source = args.checkpoint
+    args.checkpoint = pin_policy(folder, source)
     config = setup(args)
+    if args.checkpoint != source:
+        config["snapshot_of"] = str(source.resolve())
     from ppo_actor import evaluation_weights
     from ppo_timed import TimedActor
     folder.mkdir(parents=True, exist_ok=True)
@@ -151,7 +191,7 @@ def run(args):
     if path.exists():
         if read(path) != config:
             raise ValueError("Panel protocol changed. Use a new directory.")
-    elif any(folder.iterdir()):
+    elif any(f != args.checkpoint or "snapshot_of" not in config for f in folder.iterdir()):
         raise ValueError("Unrecognized output directory")
     else:
         write(path, config)

@@ -94,14 +94,22 @@ def report(folder, partial=False, *, export=False):
     return result
 
 
-def compare_rules(original, trial):
+def compare_rules(original, trial, *, allow_source_change=False):
     """A rule experiment may change the menus, never the game or weights."""
     before, base = load_panel(original)
     after, variant = load_panel(trial)
     for k in ("checkpoint_sha256", "schema", "weights", "act_list", "panel", "seed_start", "seeds",
-              "rng_entropy", "max_episode", "host_sha256", "actor_dll_sha256", "runtime_sha256", "lanes"):
+              "rng_entropy", "max_episode", "host_sha256", "actor_dll_sha256", "runtime_sha256", "lanes", "block"):
         if before[k] != after[k]:
             raise ValueError(f"Different evaluation condition: {k}")
+    a, b = before.get("source", {}), after.get("source", {})
+    changed_source = {k: [a.get(k), b.get(k)] for k in sorted(a.keys() | b.keys()) if a.get(k) != b.get(k)}
+    if changed_source and not allow_source_change:
+        raise ValueError("Different panel source")
+    permitted = {"commit_smith", "commit_removal", "direct_smith", "retry_smith"}
+    for k in set(before.get("policy_options", {})) | set(after.get("policy_options", {})):
+        if k not in permitted and before.get("policy_options", {}).get(k) != after.get("policy_options", {}).get(k):
+            raise ValueError(f"Different non-menu option: {k}")
     pairs = {}
     for mode, rows in variant.items():
         if before["action_selection"].get(mode) != after["action_selection"][mode]:
@@ -114,6 +122,8 @@ def compare_rules(original, trial):
                            old_caps=sum(r["status"] == "step_limit" for r in old.values()),
                            new_caps=sum(r["status"] == "step_limit" for r in rows),
                            earlier_wins_lost=[r["seed"] for r in rows if old[r["seed"]]["win"] and not r["win"]])
+        if changed_source:
+            pairs[mode]["changed_source"] = changed_source
     return pairs
 
 
@@ -132,6 +142,8 @@ if __name__ == "__main__":
     cli.add_argument("folder", type=Path)
     cli.add_argument("--partial", action="store_true", help="Only inspect matching blocks, no report written")
     cli.add_argument("--compare", type=Path, help="Paired control with the same seeds and policy")
+    cli.add_argument("--allow-source-change", action="store_true",
+                     help="Record differing Python source hashes for historical menu comparisons")
     cli.add_argument("--evidence", type=Path, help="Export compact per-seed outcomes")
     args = cli.parse_args()
     if args.partial and (args.compare or args.evidence):
@@ -139,7 +151,8 @@ if __name__ == "__main__":
     result = report(args.folder, args.partial, export=bool(args.evidence))
     if not args.partial:
         if args.compare:
-            result["menu_comparison"] = compare_rules(args.compare, args.folder)
+            result["menu_comparison"] = compare_rules(args.compare, args.folder,
+                                                        allow_source_change=args.allow_source_change)
             print(json.dumps(result["menu_comparison"]))
         write(args.folder / "report.json", result)
         if args.evidence:
