@@ -38,6 +38,28 @@ def combat_active(game):
     return game.phase == "combat_play" or bool(game._state.get("in_combat", False))
 
 
+def step_limit_context(before, after, history):
+    """Public, bounded diagnostics for capped training episodes only.
+
+    Compare complete host commands, including their arguments, but record only
+    names. A recurring suffix does not prove that the game state was identical.
+    """
+    period = repetitions = 0
+    for size in range(1, min(8, len(history) // 3) + 1):
+        i = len(history) - size
+        pattern = history[i:]
+        while i >= size and history[i-size:i] == pattern:
+            i -= size
+        count = (len(history) - i) // size
+        if count >= 3 and size * count > period * repetitions:
+            period, repetitions = size, count
+    return dict(room=(before.get("context") or {}).get("room_type"),
+                before=before.get("decision"), after=after.get("decision"),
+                selection=(before.get("card_selection") or after.get("card_selection") or {}).get("kind"),
+                commands=len(history), tail=[cmd["action"] for cmd in history[-8:]],
+                period=period, repetitions=repetitions)
+
+
 def encounter_identity(state):
     board = state.get("combat_state") or state
     ident = (board.get("encounter_id") or state.get("encounter_id")
@@ -675,7 +697,9 @@ class Actor:
                     if step_limit:
                         rec["interrupted"] = True  # No observed win or death for auxiliary labels.
                     prepared = None
-                    self.finish(j, "step_limit" if step_limit else "terminal")
+                    receipt = self.finish(j, "step_limit" if step_limit else "terminal")
+                    if step_limit and SCHEMA == 13:
+                        receipt["step_limit_context"] = step_limit_context(before, game._state, game._game.history)
                 elif last is not None:
                     next_v, next_macro_v = request(j, last, bootstrap=True)
                     rec.update(cut=True, next_v=next_v)
