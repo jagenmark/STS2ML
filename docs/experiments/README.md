@@ -40,16 +40,6 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
-### ARCH-09 · Condition deck attention on the public state
-
-The direct deck query cannot adapt to changing context for a fixed candidate and deck.
-
-**Expected** — A neutral branch could preserve initial behavior while allowing contextual deck reads.
-
-**Next** — Verify import parity, legal permutations and context sensitivity in an isolated prototype before considering a native port.
-
-Reviewed 2026-12-12 · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
-
 ### RL-05 · Pair alternative campfire continuations
 
 Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
@@ -163,6 +153,18 @@ More random combat choices may hide learned strength.
 Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
 
 ## Pilots awaiting a decision
+
+### ARCH-09 · Condition deck attention on the public state
+
+The direct deck query cannot adapt to changing context for a fixed candidate and deck.
+
+**Observed** — Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.
+
+**Expected** — Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.
+
+**Next** — Keep isolated. Check independent offers with paired continuations before a native port. Require full checkpoint migration, backend parity and cost checks before a strength trial.
+
+Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
 
 ### REG-03 · Separate critic refresh from strategic credit assignment
 

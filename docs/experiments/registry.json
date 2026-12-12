@@ -144,13 +144,13 @@
     {
       "id": "ARCH-09",
       "title": "Condition deck attention on the public state",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "The direct deck query cannot adapt to changing context for a fixed candidate and deck.",
-      "result": null,
-      "expectation": "A neutral branch could preserve initial behavior while allowing contextual deck reads.",
-      "next": "Verify import parity, legal permutations and context sensitivity in an isolated prototype before considering a native port.",
-      "evidence": ["docs/schema14_design.md", "docs/schema13-strategy-history.md"]
+      "result": "Ten CPU tests passed. A small raw and EMA pair retained exact initial outputs. The active gate changed attention on 20 fixed-deck contrasts. On an artificial margin task it classified 16/16 cases versus 8/16 for each control. An earlier cross-entropy fit missed one presentation.",
+      "expectation": "Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.",
+      "next": "Keep isolated. Check independent offers with paired continuations before a native port. Require full checkpoint migration, backend parity and cost checks before a strength trial.",
+      "evidence": ["docs/schema14_deck.md", "experiments/silent_online/public_ppo/schema14_deck.py", "experiments/silent_online/public_ppo/test_schema14_deck.py", "docs/schema14_design.md", "docs/schema13-strategy-history.md"]
     },
     {
       "id": "RL-05",

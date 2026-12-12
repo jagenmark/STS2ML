@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Verified the [ARCH-09 contextual deck query](schema14_deck.md) on CPU with a neutral raw and EMA import, a candidate-only control and public ARCH-08 cases. Native parity and strength remain open.
+
 2026-12-12 - Registered offline implementation work for targeted practice, verified search advice, mechanics coverage and regression warnings. [Scope and limits](roadmap.md#review-of-12-december-2026).
 
 2026-12-12 - Verified the [REG-03 offline control](credit_trial.md) and separate macro trace and delayed outcome calculations on synthetic lanes. The learner is unchanged.

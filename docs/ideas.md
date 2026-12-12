@@ -77,7 +77,7 @@ The [Schema 14 proposal](schema14_design.md) connects the [historical strategy t
 
 | Candidate | First check and decision | Potential / effort / compute |
 | --- | --- | --- |
-| Contextual deck queries and presentation order | Use [ARCH-08](schema13-strategy.md) to test whether errors persist under legal reindexing. Separate a new query from position-offset withdrawal and compare against a capacity-matched control. | High / high / medium |
+| Contextual deck queries and presentation order | [ARCH-09](schema14_deck.md) learned opposite margins in both index orders. An earlier cross-entropy fit missed one order. Check direct gradients with an active output projection, then compare the intact policy and matched gate on independent reindexed offers. Pursue a native port only if errors survive rotation and cost wins under paired continuations. | High / high / medium |
 | Routes and action consequences | [ARCH-01, ARCH-04 and ARCH-05](schema13-followup-v17664.md) have prototypes. Measure natural collisions, missing forecasts and errors on unseen encounters before allocating training. | High / high / medium |
 | Future effects and model depth | Audit distinctions absent from public inputs first. If capacity still limits learning, try two residual layers with initially zero output. Require initial parity and improved learning per hour. | Uncertain / high / medium |
 | Effective batch and EMA | Revisit [AB-02 and EMA-01](experiments/README.md) separately. Compare update size at fixed data and optimizer before a new accumulation trial. Test longer shadow averages on the same weights, measured in decisions. | High / medium / medium |

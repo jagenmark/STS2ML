@@ -26,6 +26,8 @@
 
 **Test longer macro credit offline.** The [REG-03 fixture](credit_trial.md) reproduced the control. Compare the frozen macro trace on archived fresh games in a separate CPU window. Keep delayed outcomes separate from original policy decisions and require independent evidence before adoption.
 
+**Keep the contextual deck query isolated.** [ARCH-09](schema14_deck.md) passed the CPU capacity checks. Find costly errors on independent offers under both presentations before considering a native port.
+
 **Performance handoff.** PERF-01 closed the optimization search. After the strength evaluation, prioritize [PERF-04 sustained verification](performance-v21618.md#perf-04-follow-up-before-activation) before deciding which full-speed options to activate. PERF-02 paused by request before timing the private iterator fix. Resume PIMC only if the [search decision](pimc-closeout-v21618.md#when-to-resume) justifies it.
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.

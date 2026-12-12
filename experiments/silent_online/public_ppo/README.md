@@ -74,6 +74,7 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 
 - [strategy_cases.py](strategy_cases.py) builds the public ARCH-08 cases from pinned archive slices. [strategy_probe.py](strategy_probe.py) compares raw and EMA preferences, index sensitivity and value shifts [offline](../../../docs/schema13-strategy.md).
 - [strategy_history.py](strategy_history.py) verifies historical weight identities and scores the ARCH-08 panel and unmodified pre-boss menus for the [eight-checkpoint comparison](../../../docs/schema13-strategy-history.md).
+- [schema14_deck.py](schema14_deck.py) imports Schema 13 raw or EMA weights into an isolated Torch model and NumPy reference. [ARCH-09](../../../docs/schema14_deck.md) tests context and candidate gates without changing the learner or actor.
 
 ## Why the older files remain
 

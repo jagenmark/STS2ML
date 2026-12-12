@@ -2,7 +2,7 @@
 
 **Start by finding decisions where the missing distinction changes outcomes.** A visible route collision is reproducible. The case for a more expressive deck query still depends on finding repeatable mistakes. Neither finding explains the [historical win decline](schema13-win-trend.md).
 
-This is a design proposal as of 12 December 2026. No schema, experiment or migration is active under this proposal. Follow the [experiment register](experiments/README.md) for existing trials and [Active Main Run](../AGENTS.md#active-main-run) for operating instructions.
+This is a design proposal as of 12 December 2026. [ARCH-09](schema14_deck.md) implements the deck query in an isolated CPU prototype. No new schema or migration is active. Follow the [experiment register](experiments/README.md) for existing trials and [Active Main Run](../AGENTS.md#active-main-run) for operating instructions.
 
 ## What the evidence supports
 
