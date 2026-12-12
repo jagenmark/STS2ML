@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [Two private 48-step updates](schema13-critic-update.md#two-complete-updates) separated combat value reversal from policy movement. Changing the critic labels left 73–79% of the earlier policy gap retraced.
+
 2026-12-12 - [Rehearsed seven recent checkpoints](schema13-resume-readiness.md). All 168 open games restored on the target host. Four complete lagged publications and fourteen temporary aligned starts returned the expected first actor on CPU.
 
 2026-12-12 - [CKPT-01](schema13-checkpoint-retention.md) replaced scheduled EMA cleanup with a read-only check. Four main boundaries retained both policies, and a complete v10941 archive survived separately. Future publications record the protocol and optimizer hash. No original files were changed.

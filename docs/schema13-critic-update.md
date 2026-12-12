@@ -49,6 +49,31 @@ The [v21503 sample](evidence/critic-targets-v21503.json) contains 62 distinct ne
 
 **Monitoring recommendation.** Observe the first shuffled minibatch of each update and retain the sign of the value difference by actor version. A moving mean across both parities can hide a two-cycle. Group successive observations by parity, also tracking the absolute RMS difference. Report counts for each domain and aggregate the rarer macro choices over several updates. One noisy KL estimate, especially in macro decisions, is insufficient for an automatic stop. A production integration would need separate parity and cost checks.
 
+## Two complete updates
+
+Both the [v21293 learner](evidence/critic-update-v21293.json) and the [v21504 learner](evidence/critic-update-v21504.json) completed every step. The two captures contained 53 and 62 distinct starting seeds. Neither hit the decision cap. Local refresh used 1,609 and 1,772 anchors out of 24,576 decisions respectively. Every arm reproduced the archived pre-fit values and the starting action distributions on the probes. The full-batch pre-fit clipping statistics agreed with the independently saved [sampling audit](evidence/policy-lag-v21503.json) within 0.000002.
+
+The value projection is signed and can overshoot 1. TV is mean total variation on the same non-forced menus. The [share of the probability gap retraced](schema13-ppo-reference.md#movement-on-fixed-historical-menus) counts changes in the direction of the actor and caps each action's contribution at its original difference. It describes the distributions on the probes. The last two columns instead count the actual sampled decisions where clipping muted the surrogate gradient during each pass over the private training data.
+
+| Initial learner | Domain | Value targets | Value projection | TV from learner | TV from actor | Policy gap retraced | Muted in epoch 1 | Muted in epoch 2 |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| v21293 | combat | behavior | 0.945 | 9.40% | 1.73% | 91.83% | 9.11% | 2.50% |
+| v21293 | combat | current | -0.087 | 8.39% | 4.11% | 73.35% | 8.10% | 5.59% |
+| v21293 | combat | local | -0.080 | 8.10% | 3.99% | 72.41% | 8.00% | 5.47% |
+| v21293 | macro | behavior | 0.886 | 3.43% | 1.43% | 80.02% | 3.36% | 1.96% |
+| v21293 | macro | current | -0.011 | 2.15% | 2.93% | 38.19% | 4.16% | 4.12% |
+| v21293 | macro | local | 0.069 | 2.23% | 2.83% | 41.05% | 4.08% | 4.31% |
+| v21504 | combat | behavior | 0.818 | 11.48% | 2.83% | 87.06% | 11.57% | 2.80% |
+| v21504 | combat | current | -0.047 | 12.28% | 5.57% | 78.77% | 9.97% | 5.02% |
+| v21504 | combat | local | -0.036 | 11.57% | 5.19% | 77.31% | 9.96% | 4.95% |
+| v21504 | macro | behavior | 1.095 | 2.44% | 1.39% | 71.49% | 2.84% | 1.52% |
+| v21504 | macro | current | 0.255 | 1.69% | 2.38% | 36.13% | 3.10% | 3.68% |
+| v21504 | macro | local | 0.327 | 1.79% | 2.36% | 38.47% | 3.10% | 3.49% |
+
+**Interpretation.** Refreshing the two critic labels almost removed the return toward the actor's combat values on both panels. The partial refresh produced similar movements. The first unclipped gradient norms fell from 3.59 and 3.28 with the original targets to 0.70 and 0.56 with full refresh. At the 0.5 limit the original gradients were clipped on 48 and 47 steps. With the new targets they were clipped on 40 and 38 steps. Changing critic labels affects all shared parameters through the joint gradient norm as well as through the value gradient.
+
+The policy still retraced at least 73% of the combat gap with full refresh. At v21504 its overall movement from the learner was even larger. The in-sample error against realized combat returns went from 1.874 to 1.837 on the first update and 2.258 to 2.261 on the second. There is no consistent evidence for an improvement in prediction accuracy or wins. Keep the two mechanisms separate. The [matched clipping reference trial](schema13-ppo-reference.md#matched-reference-trial) retains the original labels and isolates the policy objective.
+
 ## Reproduction on the training workstation
 
 Use the [frozen environment](schema13-win-trend.md#historical-reproduction) through `DOTNET_TieredCompilation` in the second block, the private v21292 capture and the saved raw checkpoint and optimizer pairs. Use a new directory for the study source. The program requires the v21618 user pause and a CPU-only PyTorch installation. It rechecks headroom between blocks and optimizer steps. Allow a single low-priority worker per comparison and run outside exclusive benchmark windows.

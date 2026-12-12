@@ -6,7 +6,7 @@ The [register](experiments/README.md) tracks experiments and their status. This 
 
 **REG-01 · Starting point.** [The private loading test](schema13-resume-readiness.md) makes the first rollout explicit. For a test of the clipping rule, keep the same actor lag and seed replay state in both arms. Reserve the aligned start for a comparison that needs it.
 
-**REG-02 · Delayed policies.** Test [a separate clipping reference](schema13-ppo-reference.md) before changing the collection schedule. Monitor importance weights and the distance from the initial learner. Revisit synchronous collection if moving the reference cannot limit policy reversal.
+**REG-02 · Delayed policies.** Test [a separate clipping reference](schema13-ppo-reference.md) before changing the collection schedule. Monitor importance weights and the distance from the initial learner. Revisit synchronous collection if moving the reference cannot limit policy reversal. Keep [full or partial value refresh](schema13-critic-update.md#two-complete-updates) as a separate critic intervention. Its effect on future wins is unknown.
 
 **RL-01 · Practice volume and selection.** The current encounter probability applies at episode start. One fight is much shorter than one run. Count decisions by origin. Start with an isolated control and a modest volume increase, for example three of 24 lanes, and measure realized share. Keep rewards and selection fixed. Compare full wins at matched time and at matched decisions. Monitor lost macro experience.
 
