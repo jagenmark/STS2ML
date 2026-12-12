@@ -1,0 +1,13 @@
+{
+  "panel": "ARCH-08/v1",
+  "archive": "artifacts/public-ppo-schema13-v114-main/ema-eval/v16916/macro-states.json",
+  "slices": {
+    "finisher": [7501667, 25371, "88757e94467c4bdbd5229cb48d042c68a30dd8a75c21244cdee782ca1ba10465"],
+    "reflex": [7214728, 26447, "4314fd0a74b64a77c2c84d05cdc4073239807c47119888312c2ed65088eb366c"],
+    "cards": [3653902, 44747, "371c53eeb6bd8707d5b05d3eb6961da47e2182227c3b5b70b9b3b48a105a1df5"],
+    "approach": [1926864, 77671, "af1453eb4d820f560b005911131e5dc8bfb91ebc65b3badd08cc15f9680c405b"],
+    "potions": [8220918, 65032, "3836149a51f5bf8a5a6eff5bac951cee101ea7d49442b7f4a77ef8ffe7898ac4"],
+    "boss": [9022932, 67536, "586df2f6fbbd134d20e4035d435b36d29f7d1d4461cf859cdec377ab4859dd1e"],
+    "map": [830640, 59839, "8411a4c9012e4efbe404e18aae8e0e428334f5d05f83f6b4db1ee865f92766a8"]
+  }
+}

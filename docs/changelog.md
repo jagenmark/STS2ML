@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Added the [ARCH-08 offline decision panel](schema13-strategy.md). Three four-cell tests separate input sensitivity from preference changes. A route pair reproduces a known encoding collision. Trained checkpoint comparisons remain pending.
+
 2026-12-12 - Added the [direct paired contrast between early play and boss decisions](schema13-boss-crossover.md#additional-diagnostic-comparisons) and a same-enemy resource check before the new panel. Rechecked the identity control with the extended report.
 
 2026-12-12 - Prepared a [private two-epoch CPU comparison](schema13-critic-update.md) of three sets of critic labels at fixed PPO inputs. Verified the optimizer permutations against the records for v21293 and v21504.

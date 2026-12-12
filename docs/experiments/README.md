@@ -58,6 +58,18 @@ Faster search gives more time for difficult decisions.
 
 Reviewed 2026-12-12 · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
+### ARCH-08 · Check strategic preferences on fixed public decisions
+
+Card synergy, HP and boss context can affect preferences independently of menu order.
+
+**Observed** — Three four-cell cases each had four distinct encodings. A future-room swap changed the minimum number of fights before an elite while all model inputs stayed identical. Scoring controls used synthetic weights only.
+
+**Expected** — Checkpoint comparisons may identify changes worth testing in matched continuations.
+
+**Next** — Compare named earlier and paused checkpoints separately for raw and EMA. Check index and prior sensitivity before judging changes on independent decisions.
+
+Reviewed 2026-12-12 · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
+
 ## Planned trials
 
 ### EI-02 · Train with verified search advice

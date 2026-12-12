@@ -58,6 +58,8 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 - [pimc_v2.py](pimc_v2.py) evaluates combat search over sampled hidden worlds. [pimc_process_lanes.py](pimc_process_lanes.py) and [pimc_paired_budget.py](pimc_paired_budget.py) handle process lanes and paired budgets. See the [search design](../../../docs/pimc_v2_design.md).
 - [expert_service.py](expert_service.py), [expert_stream.py](expert_stream.py) and [expert_update.py](expert_update.py) support experiments that feed search decisions back into learning. Check the [experiment register](../../../docs/experiments/README.md) for decisions and evidence before repeating a study.
 
+- [strategy_cases.py](strategy_cases.py) builds the public ARCH-08 cases from pinned archive slices. [strategy_probe.py](strategy_probe.py) compares raw and EMA preferences, index sensitivity and value shifts [offline](../../../docs/schema13-strategy.md).
+
 ## Why the older files remain
 
 Schema 7 encoded public documents, command history and bound actions. Early audits checked visible status ownership, physical potion slots and large card selections. The historical v92 search supplied a verified bridge and public projections. Its simulated futures and action rankings stayed outside the policy observation.

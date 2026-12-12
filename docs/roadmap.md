@@ -20,6 +20,8 @@
 
 **Next diagnostic window.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
 
+Use the [ARCH-08 offline panel](schema13-strategy.md) to check candidate explanations for earlier decisions and resource use. Review preference changes against independent outcomes before proposing architecture changes.
+
 ## When to close a performance track
 
 These are project review criteria. They do not stop or restart any process.

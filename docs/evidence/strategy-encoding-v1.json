@@ -1,0 +1,191 @@
+{
+  "panel": "ARCH-08/v1",
+  "manifest_sha256": "c4d2d01eaa5205a889cdfaf27166ca765c848ce5edfd1b02b9bc6335aa2964e7",
+  "backend": "NumPy",
+  "numpy": "2.4.5",
+  "python": "3.14.5",
+  "policy_options": {
+    "commit_smith": true
+  },
+  "labels": "preference only",
+  "provenance": "base archived, x/y/xy synthetic public interventions",
+  "cases": {
+    "finisher": {
+      "act": 1,
+      "axes": [
+        "CARD.DEFEND_SILENT -> CARD.CLOAK_AND_DAGGER",
+        "HP 55 -> 14"
+      ],
+      "contrast": [
+        "CARD.FINISHER",
+        "skip"
+      ],
+      "bindings": [
+        [
+          "CARD.DEADLY_POISON",
+          "select_card_reward",
+          {
+            "card_index": 0
+          }
+        ],
+        [
+          "CARD.LEADING_STRIKE",
+          "select_card_reward",
+          {
+            "card_index": 1
+          }
+        ],
+        [
+          "CARD.FINISHER",
+          "select_card_reward",
+          {
+            "card_index": 2
+          }
+        ],
+        [
+          "skip",
+          "skip_card_reward",
+          {}
+        ]
+      ],
+      "input_sha256": {
+        "base": "c516235e54bcdf4967c526fd50ba898c7be24961a19dc404c34c49d7bd7509a9",
+        "x": "1ab43e509324f57d13ff478bcb2540b56c7248ec58a1d4afacc2e6da47350c48",
+        "y": "c28aa01a26d68496666f5e8c897b04f56f60784a9bbec579e196d4275d5740f9",
+        "xy": "65b44944f1b631bff97885d6426ffc1d713aea5c50cc1d971b80fcae50cf04a8"
+      },
+      "reindexed_sha256": {
+        "base": "bc1c27722828ebdae63801664312ae9444d1d18f175d3ce7d85bd2aba8bce6bc",
+        "x": "4899df28efddc1637b92ddbcee98e18fa511c2debd97b0282bf3670c63c70cd2",
+        "y": "40ca8fb97636be44f82141703ab27f8ca154592ecd1060df819ec58d61c7f4b3",
+        "xy": "516ae4a42e6f0b2eba4be4cc562fd6e5e4eaf582ab2d3941d72920c36e329dd8"
+      },
+      "expected_collision": false
+    },
+    "reflex": {
+      "act": 2,
+      "axes": [
+        "CARD.STRIKE_SILENT -> CARD.DAGGER_THROW",
+        "HP 4 -> 32"
+      ],
+      "contrast": [
+        "CARD.REFLEX",
+        "skip"
+      ],
+      "bindings": [
+        [
+          "CARD.REFLEX",
+          "select_card_reward",
+          {
+            "card_index": 0
+          }
+        ],
+        [
+          "CARD.POISONED_STAB",
+          "select_card_reward",
+          {
+            "card_index": 1
+          }
+        ],
+        [
+          "CARD.DAGGER_THROW",
+          "select_card_reward",
+          {
+            "card_index": 2
+          }
+        ],
+        [
+          "skip",
+          "skip_card_reward",
+          {}
+        ]
+      ],
+      "input_sha256": {
+        "base": "3902106d897e5d388ebc647e54fd2e8e03f424bc1b21bfddf8692f36cab443a3",
+        "x": "776b174ed0fee2ba60540a0459596889947f821e90c15b72f150132ff71606ba",
+        "y": "7f8d09f01470df0efe4ea99c5a5b004646af6471b9e2d69958508bfa0422f940",
+        "xy": "e37f752e8104ddd2f730d232a9087298a22636ce818e99c1788928256d1af62a"
+      },
+      "reindexed_sha256": {
+        "base": "c93f1fa47914da41e2644abcace1ee08e1b84a6cbea539d4ff0dfb35fab95ad7",
+        "x": "b192b3523fcc16d113fff1a8fbac9fafe98fd5967547c2da838d8267a398ccfe",
+        "y": "3ad0c2734fb4d37ae54606c6517f8bf627aea0e07f758e93bd2b16c98727017b",
+        "xy": "248c9f460936e3f5e0e356383f7165b3b7421c151bdf95de271c5a92b130ee64"
+      },
+      "expected_collision": false
+    },
+    "approach": {
+      "act": 3,
+      "axes": [
+        "POTION.DEXTERITY_POTION -> POTION.STRENGTH_POTION",
+        "TEST_SUBJECT_BOSS -> AEONGLASS_BOSS"
+      ],
+      "contrast": [
+        "11,4:Shop",
+        "11,2:Elite"
+      ],
+      "bindings": [
+        [
+          "11,4:Shop",
+          "select_map_node",
+          {
+            "col": 4,
+            "row": 11
+          }
+        ],
+        [
+          "11,2:Elite",
+          "select_map_node",
+          {
+            "col": 2,
+            "row": 11
+          }
+        ]
+      ],
+      "input_sha256": {
+        "base": "b06e6e60078918242da08d0fab7278f1ae4b25586f470e85cab696bbe36105f8",
+        "x": "ef6ea9519928abafe8e0c1872080af8c123bd3236da8b6cafb136dd2c8975f60",
+        "y": "a60823d399deba3acaccf7338855205e8b18142539930a8221336071514d6c1e",
+        "xy": "720d1cb3e58928a3c01e65919565199f222fea1eaa92ce3bcc5ed536916d5ace"
+      },
+      "reindexed_sha256": {},
+      "expected_collision": false
+    },
+    "route": {
+      "act": 1,
+      "axes": [
+        "Monster rooms before first elite [0,2] -> [1,2]"
+      ],
+      "contrast": [
+        "5,6:Unknown",
+        "5,5:Monster"
+      ],
+      "bindings": [
+        [
+          "5,6:Unknown",
+          "select_map_node",
+          {
+            "col": 6,
+            "row": 5
+          }
+        ],
+        [
+          "5,5:Monster",
+          "select_map_node",
+          {
+            "col": 5,
+            "row": 5
+          }
+        ]
+      ],
+      "input_sha256": {
+        "base": "b0b87c75e5bcbbe8daa02f0e299423a9a06e720b628321283810e60a92c82b6d",
+        "x": "b0b87c75e5bcbbe8daa02f0e299423a9a06e720b628321283810e60a92c82b6d"
+      },
+      "reindexed_sha256": {},
+      "expected_collision": true
+    }
+  },
+  "models": {},
+  "comparisons": {}
+}

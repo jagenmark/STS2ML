@@ -290,6 +290,22 @@
       ]
     },
     {
+      "id": "ARCH-08",
+      "title": "Check strategic preferences on fixed public decisions",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Card synergy, HP and boss context can affect preferences independently of menu order.",
+      "result": "Three four-cell cases each had four distinct encodings. A future-room swap changed the minimum number of fights before an elite while all model inputs stayed identical. Scoring controls used synthetic weights only.",
+      "expectation": "Checkpoint comparisons may identify changes worth testing in matched continuations.",
+      "next": "Compare named earlier and paused checkpoints separately for raw and EMA. Check index and prior sensitivity before judging changes on independent decisions.",
+      "evidence": [
+        "docs/schema13-strategy.md",
+        "docs/evidence/strategy-encoding-v1.json",
+        "experiments/silent_online/public_ppo/strategy_probe.py",
+        "experiments/silent_online/public_ppo/test_strategy_probe.py"
+      ]
+    },
+    {
       "id": "BUG-01",
       "title": "Complete selected campfire upgrades",
       "status": "live",

@@ -14,6 +14,10 @@ publishes in a separate `long-diagnostic` directory and leaves the regular
 latest report untouched. Route and telemetry backfills use the archived cap
 policy. Archives without a protocol predate the change.
 
+## Fixed public decisions
+
+Use [ARCH-08](schema13-strategy.md) to compare raw and EMA preferences on the same public card offers and map choices, with explicit controls for index changes and action offsets. The panel does not measure win rates.
+
 ## Paired fight probes
 
 Run on CPU using a separate output directory and the isolated PIMC runtime.
