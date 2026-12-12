@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Registered [PIMC-02](pimc-quality-v22016.md) to test individual combat choices on independent worlds.
+
 2026-12-13 - Advanced the single [REG-07 CPU run](private-learning.md#learning-rate-follow-up) to 00:11:20 CET after confirmed PIMC release. Added per-panel diagnostic logs. The overnight training handoff remains unchanged.
 
 2026-12-13 - Closed [PIMC-01](pimc-budget-v22016.md) with 12,288 completed games. Preserve the standard reference. The two private variants cut time per search by 22.65% and 15.01%.

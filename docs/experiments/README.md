@@ -42,6 +42,16 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
+### PIMC-02 · Which combat overrides survive independent play?
+
+Standard search changed many decisions without a reliable complete-game win advantage.
+
+**Expected** — Independent confirmation may reject harmful switches. A different horizon, win estimate or card sequence may improve the remaining decisions.
+
+**Next** — Replay 256 stratified v22016 positions. Compare choices on disjoint worlds through combat and the double boss. Keep defaults without a new full-game trial.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md)
+
 ## Planned trials
 
 ### RL-01 · Targeted combat practice

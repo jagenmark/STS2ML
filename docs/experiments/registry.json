@@ -741,6 +741,20 @@
         "scripts/test_pimc_budget_evidence.py",
         "docs/evidence/pimc-budget-v22016.json"
       ]
+    },
+    {
+      "id": "PIMC-02",
+      "title": "Which combat overrides survive independent play?",
+      "status": "active",
+      "updated": "2026-12-13",
+      "why": "Standard search changed many decisions without a reliable complete-game win advantage.",
+      "result": null,
+      "expectation": "Independent confirmation may reject harmful switches. A different horizon, win estimate or card sequence may improve the remaining decisions.",
+      "next": "Replay 256 stratified v22016 positions. Compare choices on disjoint worlds through combat and the double boss. Keep defaults without a new full-game trial.",
+      "evidence": [
+        "docs/pimc-quality-v22016.md",
+        "docs/pimc-budget-v22016.md"
+      ]
     }
   ]
 }
