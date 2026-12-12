@@ -4,6 +4,8 @@ Replay the saved prefix and check every legal continuation against the restored 
 
 Inspect action probabilities, enemy HP and repeated sequences before changing legal moves. A short teacher horizon may value an opening whose continuation reaches the cap. This case does not explain the overall win-rate decline.
 
+The [REG-04 replays](schema13-ppo-start.md#five-capped-games) independently located five more caps in the same Act 3 elite encounter. All five ended with Spectral Knight alone.
+
 ## Traces at the cap
 
 | Version | Floor | Source | Final repeated sequence | Repeats |

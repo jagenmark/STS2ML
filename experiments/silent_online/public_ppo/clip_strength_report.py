@@ -153,13 +153,13 @@ def double_check(rows_a, rows_b, result):
             == [result[k] for k in ("neither", "gained", "lost", "both")], "Discordance mismatch")
 
 
-def evaluation(base, arm, report, design, source):
+def evaluation(base, arm, report, design, source, *, directory="eval"):
     select = report["endpoint"]
     model = base / ("selected-"+arm) / f"v{select['version']}.npz"
     require(design["endpoints"][arm] == select, "Different endpoint in evaluation plan")
     games, proofs = [], []
     for first in range(FIRST, FIRST+SEEDS, GROUP):
-        folder = base / "eval" / f"{arm}-{first}"
+        folder = base / directory / f"{arm}-{first}"
         cfg, panel = load_panel(folder)
         check_standard(cfg, "ema")
         expected = dict(checkpoint_sha256=select["current"], checkpoint=str(model), lanes=2, block=BLOCK,

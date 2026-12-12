@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [REG-04](schema13-ppo-start.md) matched the paused EMA to both hour endpoints and reproduced all five capped games. Retain ordinary PPO for the [proposed throughput crossover](perf04.md). Main remains paused.
+
 2026-12-12 - Prepared [RL-01 dedicated combat practice](combat_practice.md) with separate volume and selection comparisons, macro decision counts and per-enemy outcomes. All 23 offline checks passed. Native and training trials remain pending.
 
 2026-12-12 - [ARCH-10](mechanic_audit.md) traced public mechanics through 3,099 archived candidates. An optional intent array separated five constructed Weak variants. Keep it offline pending independent evidence that the extra information matters.

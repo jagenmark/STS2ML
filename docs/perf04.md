@@ -2,6 +2,8 @@
 
 **12 December 2026 · Awaiting a trial decision.** Both dry runs generated ten jobs. Eight standard-library tests passed, including synthetic publication, restart, report reconstruction, corruption and private stop cases. No runtime, native actor, training checkpoint or GPU was exercised. The measured gain, numerical safety and peak resources remain unknown. The [saved run](../AGENTS.md#active-main-run) stays paused. This procedure never promotes a result or changes a monitor.
 
+The [strength decision](schema13-ppo-strength.md) retains the ordinary objective. Use `actor` for both sides in the next proposed test. The dry run produced ten jobs. The full trial still needs a separate scheduling decision and the disk check below.
+
 ## What the decision covers
 
 Follow the [performance handoff](performance-v21618.md#perf-04-follow-up-before-activation) after the [strength study](schema13-ppo-strength.md). Choose one objective explicitly for the whole experiment. Use `actor` for the unchanged PPO learner or `learner` for the reviewed [fixed clipping reference](../experiments/silent_online/public_ppo/clip_reference_trial.py). The latter scores the live actions under the pre-update learner. Both arms share the same private source tree and objective. A new learner revision requires review. The launcher rejects unknown source hashes.

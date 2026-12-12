@@ -136,7 +136,7 @@
       "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
       "result": "Both objective choices produced ten planned jobs each. Eight standard-library tests passed, including synthetic crossover reconstruction, private stops and corrupt resume data. Actual speed, stability and numerical drift remain unmeasured.",
       "expectation": "The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.",
-      "next": "After the strength decision, obtain a separate quiet window, select one objective, check the storage budget and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.",
+      "next": "Use the ordinary actor objective in both arms. Reserve a quiet three-hour window with at least 22.625 GiB free and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.",
       "evidence": [
         "docs/perf04.md",
         "experiments/silent_online/public_ppo/perf04.py",
@@ -166,6 +166,23 @@
       "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
       "next": "Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.",
       "evidence": ["docs/counterfactual.md", "experiments/silent_online/public_ppo/counterfactual_run.py", "experiments/silent_online/public_ppo/test_counterfactual.py", "docs/schema13-boss-crossover.md", "docs/ideas.md"]
+    },
+    {
+      "id": "REG-04",
+      "title": "Measure the one-hour change from the paused EMA",
+      "status": "closed",
+      "updated": "2026-12-12",
+      "why": "The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoint comparison alone cannot establish recovery.",
+      "result": "On 4,096 matched seeds the starting EMA won 250 games (6.10%). Ordinary continuation won 446 (+4.79 percentage points, paired 95% interval +3.71 to +5.86). The alternative won 465 (+5.25 points, +4.17 to +6.32). Both improved on the start. The difference between endpoints remains inconclusive.",
+      "expectation": null,
+      "next": "Keep ordinary PPO and the manual pause. A second training trajectory or evidence across time is required to assess durability.",
+      "evidence": [
+        "docs/schema13-ppo-start.md",
+        "experiments/silent_online/public_ppo/clip_start_report.py",
+        "docs/evidence/ppo-start-v21618.json",
+        "experiments/silent_online/public_ppo/clip_cap_report.py",
+        "experiments/silent_online/public_ppo/test_clip_start_report.py"
+      ]
     },
     {
       "id": "REG-03",
@@ -466,11 +483,12 @@
       "status": "pilot",
       "updated": "2026-12-12",
       "why": "Some fights consume the entire step budget.",
-      "result": "One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first.",
+      "result": "One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first. All five REG-02 B caps reproduced with Spectral Knight alone at the end. No attack cards were offered in the last 200 decisions of each game.",
       "expectation": null,
-      "next": "Test recurrence on independent fights before adding intervention rules.",
+      "next": "Identify when damage options disappear and check remaining potion and passive effects before proposing an intervention.",
       "evidence": [
-        "docs/schema13-combat-stall.md"
+        "docs/schema13-combat-stall.md",
+        "docs/schema13-ppo-start.md"
       ]
     },
     {

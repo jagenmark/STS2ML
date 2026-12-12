@@ -64,6 +64,9 @@ The [advice transfer cases](pimc-transfer.md) illustrate why the current player'
 
 ## Learning and retention
 
+- **Transient recovery.** [REG-04](schema13-ppo-start.md) found a large gain from the paused EMA in both private continuations. Compare successive saved EMAs on a common panel before treating a single rebound as sustained learning. If the gain disappears, prioritize checkpoint selection and regression alarms.
+- **Damage availability in long fights.** [Five capped games](schema13-ppo-start.md#five-capped-games) offered no attack card in their final 200 decisions. Trace the last damage sources, including potions and passive effects, before deciding whether policy training, state representation or simulator behavior needs attention.
+
 Use the [outcome label audit](schema13-aux-coverage.md) to check which decisions have known outcomes before using completed returns. A missing win label is unknown. Treating it as a loss would change the comparison.
 
 | Candidate | Evidence and proposed change | Decision rule | Potential / effort / compute |

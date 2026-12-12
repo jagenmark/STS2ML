@@ -27,6 +27,8 @@ For B, use each update's pre-step relative effective sample size, `mean(w)^2 / m
 
 The preflight, private rotation and sampling wrappers are workstation-local. The repository holds the decision rules and [receipt-only tests](../experiments/silent_online/public_ppo/test_clip_strength.py). The starting and ending settings of main remain those in the agent guide.
 
+See the subsequent [matched starting EMA analysis](schema13-ppo-start.md) for the change from v21618. It preserves the original decision rule.
+
 ## Result after one hour per arm
 
 **The result is inconclusive.** A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The [audit report](evidence/ppo-strength-v21618.json) preserves one digit per seed and arm. Digits 0 through 5 count how many of the five milestones below were reached. The exact paired two-sided p-value was 0.4598. B won 306 games lost by A and lost 287 won by A. They both won 159 and both lost 3,344. The interval includes zero. Retain the original objective. Reopen only if independent evidence or a more precise design justifies another training comparison.

@@ -100,7 +100,7 @@ The fastest private configuration has not been validated against the saved main 
 
 **Expected** — The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.
 
-**Next** — After the strength decision, obtain a separate quiet window, select one objective, check the storage budget and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.
+**Next** — Use the ordinary actor objective in both arms. Reserve a quiet three-hour window with at least 22.625 GiB free and review the manifest. Require both orders to improve with all integrity checks passing before an activation review.
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
@@ -270,11 +270,11 @@ Reviewed 2026-12-12 · [potion_choices](../../experiments/silent_online/public_p
 
 Some fights consume the entire step budget.
 
-**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first.
+**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first. All five REG-02 B caps reproduced with Spectral Knight alone at the end. No attack cards were offered in the last 200 decisions of each game.
 
-**Next** — Test recurrence on independent fights before adding intervention rules.
+**Next** — Identify when damage options disappear and check remaining potion and passive effects before proposing an intervention.
 
-Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md)
+Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
 
 ## Adopted changes
 
@@ -341,6 +341,16 @@ More decisions per hour shorten controlled training trials.
 **Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+
+### REG-04 · Measure the one-hour change from the paused EMA
+
+The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoint comparison alone cannot establish recovery.
+
+**Observed** — On 4,096 matched seeds the starting EMA won 250 games (6.10%). Ordinary continuation won 446 (+4.79 percentage points, paired 95% interval +3.71 to +5.86). The alternative won 465 (+5.25 points, +4.17 to +6.32). Both improved on the start. The difference between endpoints remains inconclusive.
+
+**Next** — Keep ordinary PPO and the manual pause. A second training trajectory or evidence across time is required to assess durability.
+
+Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py)
 
 ### AB-01 · Act 1 elite bonus
 
