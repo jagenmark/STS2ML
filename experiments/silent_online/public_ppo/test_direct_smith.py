@@ -121,6 +121,38 @@ def test_no_targets_or_disabled_relic_actions(camp):
     assert set(menu(game)[1]) == {"HEAL"}
 
 
+@pytest.mark.parametrize("heal_first", [False, True])
+def test_committed_smith_retains_first_menu_and_tent(camp, monkeypatch, heal_first):
+    from policy_options import ACTIVE
+    from rollout import committed_upgrade
+
+    game = camp("MINIATURE_TENT", deck=["STRIKE_SILENT", "NEUTRALIZE"])
+    game.direct_smith = False
+    _, old = game.features(include_teacher=False)
+    monkeypatch.setitem(ACTIVE, "commit_smith", True)
+    _, new = game.features(include_teacher=False)
+    assert old[:2] == new[:2] and old[2].tobytes() == new[2].tobytes()
+    if heal_first:
+        choose(game, "HEAL")
+    choose(game, "SMITH")
+    _, _ = game.features(include_teacher=False, native_menu=True)
+    legal = game._pending[1]
+    assert any(a.kind == "skip_select" for a in legal)
+    for edited in (dict(in_combat=True), dict(card_selection={"kind": "cook"}),
+                   dict(context={"room_type": "Event"}), dict(min_select=0)):
+        assert committed_upgrade(dict(game._state, **edited), game.previous_choice, legal) is legal
+    assert committed_upgrade(game._state, None, legal) is legal
+    ticket, _ = game.features(include_teacher=False)
+    assert [a.kind for a in game._pending[1]] == ["select_cards", "select_cards"]
+    game.step(ticket, 1)
+    if not heal_first:
+        assert game.phase == "rest_site"
+        choose(game, "HEAL")
+    assert game.phase == "map_select"
+    assert game._state["player"]["deck"][1]["upgrades"] == 1
+    assert game._state["player"]["hp"] > 20
+
+
 def test_mismatched_selection_never_upgrades_a_different_card(camp, monkeypatch):
     game = camp(deck=["STRIKE_SILENT", "NEUTRALIZE"])
     dispatch = game.dispatch

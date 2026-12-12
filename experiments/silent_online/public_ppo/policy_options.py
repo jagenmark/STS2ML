@@ -6,6 +6,7 @@ import os
 OPTIONS = (
     "direct_smith", "map_context", "potion_choices", "no_type_prior", "no_position_prior",
     "unordered_rewards", "hand_damage", "end_turn_projection", "extended_deck", "route_options",
+    "turn_hp_fraction", "commit_smith",
 )
 
 
@@ -20,6 +21,10 @@ def experiment_protocol():
             enabled[name] = True
     if "route_options" in enabled and "map_context" not in enabled:
         raise ValueError("PUBLIC_ROUTE_OPTIONS requires PUBLIC_MAP_CONTEXT=1")
+    if "turn_hp_fraction" in enabled and "end_turn_projection" in enabled:
+        raise ValueError("Select just one end-of-turn representation")
+    if "commit_smith" in enabled and "direct_smith" in enabled:
+        raise ValueError("Select just one campfire menu")
     return enabled
 
 

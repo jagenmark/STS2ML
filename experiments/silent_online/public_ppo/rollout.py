@@ -292,6 +292,19 @@ def direct_smith_enabled():
     return mode == "1"
 
 
+def committed_upgrade(state, previous, actions):
+    """Keep the original rest menu. Commit only after selecting the host's SMITH option."""
+    if (state["decision"] != "card_select" or state.get("in_combat")
+            or (state.get("context") or {}).get("room_type") != "RestSite"
+            or (state.get("card_selection") or {}).get("kind") != "smith"
+            or state.get("min_select") != 1 or state.get("max_select") != 1
+            or not previous or previous[0] != "choose_option"
+            or previous[2].get("option", {}).get("option_id") != "SMITH"
+            or not any(a.kind == "select_cards" for a in actions)):
+        return actions
+    return [a for a in actions if a.kind != "skip_select"]
+
+
 @dataclass(frozen=True)
 class SmithChoice:
     """One policy choice, backed by two independently validated host commands."""
@@ -371,6 +384,9 @@ class Rollout:
         if self._state is None or g.closed:
             raise ValueError("A live reset observation is required")
         legal = legal_view(g, self._state, self.selected, self.cursor)
+        if (self.phase == "card_select" and numeric.SCHEMA == 13 and not native_menu
+                and "commit_smith" in numeric.ACTIVE):
+            legal = committed_upgrade(self._state, self.previous_choice, legal)
         if self.phase == "shop":
             legal = [
                 a for a in legal if self.macro.purchases.corrected_view(self._state, a) is None

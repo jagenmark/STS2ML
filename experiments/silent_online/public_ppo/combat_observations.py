@@ -4,8 +4,15 @@ Each enemy gets its own hand budget. A separate child record describes the
 result of immediately ending after one legal action. No score or mask changes.
 """
 
-from schema10_features import HEADER
-from schema12_features import record
+import struct
+
+from schema10_features import ADDRESS, HEADER, transform
+from schema12_features import FIELD_INDEX, record
+
+_FLOAT = struct.Struct("<f")
+_ROOT = ADDRESS.size + struct.calcsize("<HH")
+_FRACTION = _ROOT + 4 * FIELD_INDEX["hp_fraction"]
+_UNCERTAIN = _ROOT + 4 * FIELD_INDEX["uncertain"]
 
 
 def hand_tokens(state):
@@ -37,14 +44,32 @@ def turn_token(projection):
     return record("global", payload)
 
 
+def add_fraction(doc, projection, maximum):
+    """Keep the original candidate pooling, immediate preview and all child tokens."""
+    if projection.final_hp is None or not maximum or maximum <= 0:
+        return doc
+    if _FLOAT.unpack_from(doc, _FRACTION)[0] != 0:
+        raise ValueError("Combat action already carries hp_fraction")
+    out = bytearray(doc)
+    _FLOAT.pack_into(out, _FRACTION, transform(projection.final_hp / maximum))
+    if projection.uncertain:
+        _FLOAT.pack_into(out, _UNCERTAIN, transform(True))
+    return bytes(out)
+
+
 def augment(raw, docs, state, actions, options):
     tokens = list(hand_tokens(state)) if "hand_damage" in options else []
-    if "end_turn_projection" in options:
+    if "end_turn_projection" in options or "turn_hp_fraction" in options:
         from end_turn_projection import project_end_turn
 
         forecast = project_end_turn(state, actions)
-        tokens.append(turn_token(forecast.end_now))
-        docs = [doc + turn_token(projection) for doc, projection in zip(docs, forecast.choices, strict=True)]
+        pairs = zip(docs, forecast.choices, strict=True)
+        if "turn_hp_fraction" in options:
+            maximum = state["player"].get("max_hp")
+            docs = [add_fraction(doc, projection, maximum) for doc, projection in pairs]
+        else:
+            tokens.append(turn_token(forecast.end_now))
+            docs = [doc + turn_token(projection) for doc, projection in pairs]
     if tokens:
         domain, groups, history = HEADER.unpack_from(raw)
         offset = HEADER.size + groups * 2

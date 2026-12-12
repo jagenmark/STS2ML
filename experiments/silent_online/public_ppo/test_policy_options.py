@@ -117,6 +117,40 @@ def test_combat_estimates_append_without_moving_references(monkeypatch):
     np.testing.assert_array_equal(priors, other)
 
 
+def test_end_turn_fraction_preserves_grouping_and_immediate_preview(monkeypatch):
+    from combat_observations import add_fraction
+    from end_turn_projection import Projection
+    from test_end_turn_projection import state, enemy, card, END, play
+
+    s = state([card("DEFEND_SILENT", stats={"block": 5})], [dict(enemy(), id="MONSTER.AXEBOT")])
+    s["player"]["potion_slots"] = []
+    actions = [play(), END]
+    original, docs, prior, _ = numeric.encode_fields(s, actions, schema=13)
+    monkeypatch.setitem(ACTIVE, "turn_hp_fraction", True)
+    raw, changed, new_prior, _ = numeric.encode_fields(s, actions, schema=13)
+    assert raw == original
+    np.testing.assert_array_equal(prior, new_prior)
+    for doc, new, hp in zip(docs, changed, [35, 30], strict=True):
+        assert len(new) == len(doc) and new[:ADDRESS.size] == doc[:ADDRESS.size]
+        def values(data):
+            return np.frombuffer(data[ADDRESS.size:], wire.DTYPE)[0]["fields"]
+        allowed = [wire.FIELD_INDEX[k] for k in ("uncertain", "hp_fraction")]
+        assert np.all(np.isin(np.flatnonzero(values(doc) != values(new)), allowed))
+        assert values(new)[allowed[1]] == pytest.approx(wire.base.transform(hp / 50))
+        assert add_fraction(doc, Projection(40, "unsupported"), 50) == doc
+        dead = add_fraction(doc, Projection(40, "player_dead", final_hp=0), 50)
+        assert values(dead)[allowed[1]] == 1
+        with pytest.raises(ValueError, match="already carries"):
+            add_fraction(dead, Projection(40, "player_dead", final_hp=0), 50)
+
+
+def test_end_turn_modes_are_exclusive(monkeypatch):
+    monkeypatch.setenv("PUBLIC_END_TURN_PROJECTION", "1")
+    monkeypatch.setenv("PUBLIC_TURN_HP_FRACTION", "1")
+    with pytest.raises(ValueError, match="one end-of-turn"):
+        experiment_protocol()
+
+
 @pytest.mark.parametrize("phase", ["event_choice", "bundle_select"])
 def test_deck_attention_uses_enabled_roles_only(phase):
     if phase == "bundle_select":
