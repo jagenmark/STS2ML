@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) restarted after distinguishing remembered-order skips from gameplay differences. Deferred [PIMC-04](pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for REG-08 after synthetic checks.
+
 2026-12-13 - Registered the [PIMC-04 conditional sequence pilot](pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for any unused PIMC CPU window.
 
 2026-12-13 - [PIMC-02](pimc-quality-v22016.md) tied standard search on Act 3 wins. Registered a separate [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) boss allocation test.

@@ -772,7 +772,10 @@
       "expectation": "Saving search for bosses may improve complete games if early elite decisions matter less.",
       "next": "Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.",
       "evidence": [
-        "docs/pimc-quality-v22016.md"
+        "docs/pimc-quality-v22016.md",
+        "scripts/pimc_boss_panel.py",
+        "scripts/pimc_boss_report.py",
+        "scripts/test_pimc_boss_panel.py"
       ]
     },
     {
@@ -781,11 +784,15 @@
       "status": "planned",
       "updated": "2026-12-13",
       "why": "Only one of 256 positions admitted a certified two-card plan.",
-      "result": null,
+      "result": "Engine pilot deferred to leave the machine free for REG-08. Eight synthetic tests cover public matching and fallback. Native coverage and strength are unmeasured.",
       "expectation": "Conditioning the next action on a matching public decision may expand coverage without knowing hidden draws.",
-      "next": "After PIMC-03, use only the remaining CPU reservation. Measure eligibility, confirmation, legal fallback and paired outcomes on independent worlds.",
+      "next": "Use a new private CPU reservation during a manual pause. Validate public responses and paired outcomes before considering any use by the teacher.",
       "evidence": [
-        "docs/pimc-quality-v22016.md"
+        "docs/pimc-quality-v22016.md",
+        "scripts/pimc_public_sequence.py",
+        "scripts/pimc_sequence_panel.py",
+        "scripts/pimc_sequence_report.py",
+        "scripts/test_pimc_public_sequence.py"
       ]
     }
   ]

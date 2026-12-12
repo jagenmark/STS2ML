@@ -50,7 +50,7 @@ In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite ov
 
 **Next** — Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py)
 
 ## Planned trials
 
@@ -106,11 +106,13 @@ Reviewed 2026-12-12 · [evaluation](../../docs/evaluation.md) · [ema_horizons](
 
 Only one of 256 positions admitted a certified two-card plan.
 
+**Observed** — Engine pilot deferred to leave the machine free for REG-08. Eight synthetic tests cover public matching and fallback. Native coverage and strength are unmeasured.
+
 **Expected** — Conditioning the next action on a matching public decision may expand coverage without knowing hidden draws.
 
-**Next** — After PIMC-03, use only the remaining CPU reservation. Measure eligibility, confirmation, legal fallback and paired outcomes on independent worlds.
+**Next** — Use a new private CPU reservation during a manual pause. Validate public responses and paired outcomes before considering any use by the teacher.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py)
 
 ## Hypotheses
 

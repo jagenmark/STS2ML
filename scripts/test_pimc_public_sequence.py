@@ -1,0 +1,201 @@
+"""Synthetic tests only. Never open a game, a checkpoint or a GPU context."""
+
+from copy import deepcopy
+from datetime import datetime
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pimc_sequence_report as report
+
+sys.path.insert(0, str(report.panel.base.t.CODE))
+import pimc_public_sequence as seq
+
+
+def action(i):
+    return SimpleNamespace(kind="play_card", args={"card_index": i})
+
+
+def root_job():
+    root = SimpleNamespace(
+        digest="a" * 64,
+        actions=[action(0), action(1)],
+        observation={"hand": [{"index": 0, "id": "CARD.A"}, {"index": 1, "id": "CARD.B"}]},
+    )
+    job = dict(
+        baseline=0,
+        standard=1,
+        actions=[["play_card", {}], ["play_card", {}]],
+        case=dict(stage="act3_boss1", panel="first", index=3),
+        rounds=[
+            dict(
+                candidates=[0, 1],
+                world_indices=[0, 1],
+                extra_turns=0,
+                paired_deltas={"1": [0.1, 0.2]},
+            )
+        ],
+    )
+    return root, job
+
+
+def choose_fixture(*, mismatch=False, reverse=False):
+    root, job = root_job()
+
+    def response(w, r, a, seed, work, rank=False):
+        if mismatch and seed == 5:
+            return dict(key="b" * 64)
+        return dict(key="a" * 64, proof=123, alternatives=[(2, "CARD.C"), (3, "CARD.D")])
+
+    def forecast(w, r, plan, seed, proof, depth):
+        if len(plan) == 1:
+            return dict(two=0.0, steps=7)
+        if seed >= 2 and reverse:
+            return dict(two=-1.0 if plan == (0, 2) else 5.0, steps=6)
+        return dict(two=0.1 if plan == (0, 2) else 0.05, steps=6)
+
+    with (
+        patch.object(seq, "response", side_effect=response),
+        patch.object(seq.study, "forecast", side_effect=forecast),
+    ):
+        plan, audit = seq.choose(None, root, job, [0, 1], [2, 3, 4, 5], lambda: None)
+    return plan, audit, job
+
+
+class SequenceTests(unittest.TestCase):
+    def test_only_legal_card_alternatives_excluding_greedy(self):
+        actions = [action(i) for i in range(5)]
+        actions[3].kind = "use_potion"
+        self.assertEqual(seq.alternatives(actions, [1, 5, 4, 3, 2]), [2, 4])
+        self.assertEqual(seq.alternatives(actions, [1, 5, 4, 9, 2]), [1, 2])
+        self.assertEqual(seq.alternatives(actions[:1], [9]), [])
+
+    def test_exact_key_depends_on_menu_memory_and_actor_input(self):
+        game = SimpleNamespace(_public_input={"round": 1}, _pending=(None, [action(0), action(1)]))
+        history = dict(previous="hit")
+        with (
+            patch.object(seq, "snapshot_memory", return_value=history),
+            patch.object(seq.study, "row_digest", side_effect=lambda row: row),
+        ):
+            key = seq.public_key(game, "r1")
+            game._pending[1].reverse()
+            self.assertNotEqual(seq.public_key(game, "r1"), key)
+            game._pending[1].reverse()
+            self.assertNotEqual(seq.public_key(game, "r2"), key)
+            history["previous"] = "draw"
+            self.assertNotEqual(seq.public_key(game, "r1"), key)
+            history["previous"] = "hit"
+            self.assertEqual(seq.public_key(game, "r1"), key)
+            game._public_input["round"] = 2
+            self.assertNotEqual(seq.public_key(game, "r1"), key)
+
+    def test_response_miss_resumes_sample_without_forcing_the_second_card(self):
+        p = seq.Plan(0, 1, "match")
+        game = SimpleNamespace(
+            phase="combat_play", _state={"round": 1}, _pending=(None, [action(0), action(1)])
+        )
+        with patch.object(seq, "public_key", return_value="match"):
+            self.assertEqual(p.execute(game, None, 1, 0), (1, True))
+            self.assertEqual(p.execute(game, None, 2, 0), (0, False))
+            game.phase = "card_select"
+            self.assertEqual(p.execute(game, None, 1, 0), (0, False))
+            game.phase = "combat_play"
+            game._pending[1][1].kind = "end_turn"
+            with self.assertRaises(ValueError):
+                p.execute(game, None, 1, 0)
+        with patch.object(seq, "public_key", return_value="miss"):
+            self.assertEqual(p.execute(game, None, 1, 0), (0, False))
+
+    def test_locked_plan_separates_screen_confirmation_and_holdout(self):
+        root, _ = root_job()
+        streams = seq.streams(root, seq.v.Budget())
+        self.assertEqual([len(x) for x in streams], [2, 4, 32, 32])
+        current = set(z for g in streams for z in g)
+        self.assertEqual(len(current), 70)
+        for group in seq.study.worlds(root, seq.v.Budget()).values():
+            self.assertTrue(current.isdisjoint(group))
+        with patch.object(seq.v, "world_seed", return_value=1), self.assertRaises(ValueError):
+            seq.streams(root, seq.v.Budget())
+
+    def test_confirmation_does_not_reselect_on_reversal_or_unknown_response(self):
+        plan, audit, _ = choose_fixture()
+        self.assertEqual(plan, seq.Plan(0, 2, "a" * 64))
+        self.assertEqual(audit["reason"], "confirmed")
+        for kwargs, reason in (
+            (dict(reverse=True), "weak"),
+            (dict(mismatch=True), "confirmation_menu"),
+        ):
+            plan, audit, job = choose_fixture(**kwargs)
+            self.assertIsNone(plan)
+            self.assertEqual(audit["reason"], reason)
+            self.assertEqual(audit["selected"], 0)
+            report.check(
+                dict(case=job["case"], audit=audit, rows=[]), job, dict(screen=0.005, worlds=32)
+            )
+
+    def test_receipt_rejects_tampering_and_missing_outcomes(self):
+        _, audit, job = choose_fixture()
+
+        def receipt(win):
+            return dict(steps=11, capped=False, won=win, alive=win, hp=20 if win else 0, used=1)
+
+        w = dict(
+            applied=True, standard=receipt(False), opening=receipt(False), result=receipt(True)
+        )
+        audit["work"].update(continuations=96, continuation_steps=1056)
+        row = dict(case=job["case"], audit=audit, rows=[deepcopy(w) for _ in range(32)])
+        cfg = dict(screen=0.005, worlds=32)
+        report.check(row, job, cfg)
+        self.assertEqual(
+            report.effect([row, dict(case=job["case"], rows=[])], "opening", "won")["estimate"][0],
+            50.0,
+        )
+        row["rows"][0]["applied"] = False
+        with self.assertRaises(ValueError):
+            report.check(row, job, cfg)
+        row["rows"][0]["applied"] = True
+        audit["selected"] = 1
+        with self.assertRaises(ValueError):
+            report.check(row, job, cfg)
+        audit["selected"] = 0
+        row["rows"].pop()
+        with self.assertRaises(ValueError):
+            report.check(row, job, cfg)
+
+    def test_expired_slot_cannot_launch(self):
+        for when, n in (("01:04:29", 256), ("01:04:30", 128), ("01:07:30", 64), ("01:08:40", 0)):
+            stamp = datetime.fromisoformat("2026-12-13T" + when + "+01:00").timestamp()
+            self.assertEqual(report.panel.size_at(stamp, report.panel.q.LIMIT), n)
+            self.assertEqual(report.panel.size_at(stamp + 86400, report.panel.q.LIMIT + 86400), n)
+
+    def test_explicit_private_window_checks_pause_reserve_and_cutoff(self):
+        p = report.panel
+        with (
+            tempfile.TemporaryDirectory() as t,
+            patch.object(p, "LAB", Path(t)),
+            patch.object(p.q, "LAB", Path(t)),
+            patch.object(p.base, "PAUSE", Path(t) / "flag"),
+            patch.object(p.base, "resources", return_value=[24.0, 15.0, 20.0]) as free,
+            patch.object(p.time, "time", return_value=100.0),
+        ):
+            p.base.PAUSE.write_bytes(b"hold")
+            p.guard(b"hold", 200, True)
+            for args in ((b"hold", 100, False), (b"hold", 160, True), (b"changed", 200, True)):
+                with self.assertRaises(p.q.Paused):
+                    p.guard(*args)
+            free.return_value = [23.5, 15.0, 20.0]
+            with self.assertRaises(p.q.Paused):
+                p.guard(b"hold", 200, True)
+            free.return_value = [24.0, 15.0, 20.0]
+            (p.LAB / "STOP").touch()
+            with self.assertRaises(p.q.Paused):
+                p.guard(b"hold", 200, True)
+
+
+if __name__ == "__main__":
+    unittest.main()
