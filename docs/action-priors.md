@@ -41,7 +41,7 @@ print(len(shifts), statistics.mean(shifts), statistics.median(shifts), sum(x > 0
 
 1. On recent raw and EMA checkpoints, multiply type offsets by 1, 0.75, 0.5, 0.25 and 0. Reweight saved action probabilities by exp((scale − 1) × type offset) and normalize within each menu. Include potion actions outside combat. Check actual paired continuations on changed actions and a random control sample.
 2. Hold positions fixed. Compare sampled EMA without search on new seeds. Include energy left at end turn, missed lethal moves and potion use as secondary diagnostics.
-3. After the [stability review](schema13-critic-stability.md), consider two unchanged arms, abrupt removal and a 128-generation linear withdrawal. A proposed 256 generations per arm costs 25,165,824 decisions before evaluation. Keep the collection coefficient versioned, preserve behavior log probabilities and check queued rollouts. Use [paired full-run evaluation](evaluation.md) and replicate promising results. This design tests continuation from trained weights.
+3. Review the position-only stage before authorizing the type stage. An earlier proposal compared abrupt removal, withdrawal over 128 generations and two controls. Retain it as a causal follow-up if adaptation is unclear.
 
 ## ARCH-03 · Separate menu order from action type
 
@@ -50,8 +50,20 @@ The [audit](schema13-policy-audit.md) found 13 changed first choices in 50 large
 **Run ARCH-03 before ARCH-02.** In the same 192 v20630 EMA routes, restrict single-card menus to those offering Strike. Strike appeared first in 598/598 upgrades, 53/54 transforms and 148/191 removals. Count each recorded step once, excluding multi-card combinations. The order can favor Strike systematically. Whether this helps depends on the decision.
 
 1. Sample fresh menus by purpose and size. Compare matched continuations where the preferred card or combination changes, plus random controls. Distinguish equivalent copies from distinct effects. Add a regression test with the penalty disabled. Permute candidate rows while retaining features and engine bindings, undo the permutation and compare probabilities within numerical tolerance. Test visible index features separately.
-2. After the [stability review](schema13-critic-stability.md), fork the same checkpoint into unchanged control, immediate removal and linear withdrawal over 128 generations. Keep action-type offsets fixed. Version the position coefficient with each rollout, preserve behavior probabilities and check queued batches. Allow both interventions time at zero before evaluation.
-3. Before launching, agree on the largest acceptable loss in win rate and size a [paired evaluation](evaluation.md) on fresh seeds. Prefer the simpler policy if the lower confidence bound for its difference from control clears the negative margin. An inconclusive result leaves main unchanged. This tests adaptation from existing weights and cannot determine the effect of training from scratch.
+2. After the [stability review](schema13-critic-stability.md), consider the staged migration below. The earlier three-arm design (unchanged, abrupt, gradual) remains available if a controlled comparison is needed.
+3. Track recovery against the pre-change baseline. A single trajectory cannot isolate the effect of withdrawal or determine how training from scratch would have differed. Use [paired evaluation](evaluation.md) before claiming equivalent strength.
+
+## Prepared migration (inactive)
+
+[Implementation](../experiments/silent_online/public_ppo/prior_withdrawal.py) and [CPU tests](../experiments/silent_online/public_ppo/test_prior_withdrawal.py). This is an opt-in Schema 13 continuation. The first stage never triggers the second. Keep the existing runtime, topology, menu rules and other training settings. Do not mix this with static prior overrides, unordered rewards, direct Smith or expert feedback.
+
+1. After approval, use a published boundary with the normal supervisor. Set only `PUBLIC_WITHDRAW_POSITION_FROM` to the exact decimal resume generation for the initial launch. The position multiplier falls linearly from one at that checkpoint to zero 128 publications later. Observe at least 256 further generations. Inspect upgrade, remove and transform choices by menu size, including duplicate cards.
+2. After a separate review, set only `PUBLIC_WITHDRAW_TYPE_FROM` to the new resume generation. All three type bonuses scale to zero over 256 publications. Review at least 512 further generations. Check unused energy, early turn endings, potions and missed lethal plays. Observation windows are review points. The supervisor continues until its normal stop conditions.
+3. For either stage update [Active Main Run](../AGENTS.md#active-main-run), monitoring jobs and the register at activation. Check entropy, critic stability and fresh full-run win trends against comparable windows. Investigate persistent degradation before advancing. Use paired fresh seeds for strength claims. No performance threshold or recovery time has been established.
+
+The [supervisor](../experiments/silent_online/public_ppo/ppo_long.py) archives a verified `prior-backup-vN` next to the training directory before changing the protocol. Check free disk space for the optimizer, both pinned policies and the boundary. For later restarts omit the markers and use `--continue`. The saved `prior_withdrawal` origins persist. To recover, stop gracefully, clear both markers, and resume the backup into a fresh output directory with `--resume-from <backup-directory> --resume-generation N` and matching launch settings. Keep the original artifacts.
+
+Each new checkpoint stores `action_prior_scales` in position, type order. Older checkpoints default to one for both. Compare `behavior_prior_scales` against the behavior version and `published_prior_scales` against the new checkpoint. Overlap can delay collection by one generation. The learner consumes the exact saved prior vector and behavior log probability. EMA and raw evaluation use the same checkpoint scales, including PIMC v2 lanes. Offline scripts calling the encoder directly must apply the checkpoint scales before inference. Visible indices and engine bindings stay intact.
 
 ## External reference and follow-ups
 

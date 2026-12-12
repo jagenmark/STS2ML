@@ -9,6 +9,7 @@ This directory contains the whole-run Silent A10 training loop, the host adapter
 | Question | Read first | What to trace |
 | --- | --- | --- |
 | Who starts and stops training? | [ppo_long.py](ppo_long.py) | Windows job control, memory limits, segment journal, continuation and checkpoint validation |
+| How are fixed action offsets withdrawn? | [prior_withdrawal.py](prior_withdrawal.py), [rollout.py](rollout.py) | Checkpoint scales, actor and search binding, [activation and rollback](../../../docs/action-priors.md) |
 | Which policy collected this batch? | [ppo_timed.py](ppo_timed.py), [pipeline_state.py](pipeline_state.py) | Dispatch, behavior version and digest, learner prefetch, overlap, lane snapshots and boundary publication |
 | What did the actor do? | [ppo_actor.py](ppo_actor.py), [rollout.py](rollout.py) | Per-lane episodes, inference batches, action binding, host dispatch and reward components |
 | Why was this game repeated? | [encounter_replay.py](encounter_replay.py) | Save-backed encounter pool, seed eligibility, sampling weights and reuse limits |

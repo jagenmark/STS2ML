@@ -470,6 +470,7 @@ def initialize_worker(checkpoint, helper, work):
 
     def checked_game(cls, kind):
         game = cls(WORK / f"{kind}-{next(serial)}", act_list="seeded")
+        game.bound_prior = bind(WEIGHTS)
         if os.name == "nt":
             get_priority = ctypes.WinDLL("kernel32", use_last_error=True).GetPriorityClass
             get_priority.argtypes = [ctypes.c_void_p]
@@ -480,6 +481,8 @@ def initialize_worker(checkpoint, helper, work):
         return game
 
     global BASE, CLONE, WEIGHTS, WORK, NEW_BASE, NEW_CLONE
+    from prior_withdrawal import bind
+    WEIGHTS = evaluation_weights(checkpoint, "ema")
     WORK = work / str(os.getpid())
     serial = count()
     NEW_BASE = partial(checked_game, Rollout, "base")
@@ -490,7 +493,6 @@ def initialize_worker(checkpoint, helper, work):
     except Exception:
         BASE.close()
         raise
-    WEIGHTS = evaluation_weights(checkpoint, "ema")
     import atexit
     from multiprocessing.util import Finalize
 

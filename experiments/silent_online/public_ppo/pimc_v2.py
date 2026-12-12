@@ -933,7 +933,10 @@ class Worker:
         self.lane_processes = lane_processes
         self.process_group = None
         self.profile = Profile()
-        self.inference = Inference(evaluation_weights(checkpoint, "ema"), budget.batch_size, self.profile)
+        from prior_withdrawal import bind
+        weights = evaluation_weights(checkpoint, "ema")
+        self.bound_prior = bind(weights)
+        self.inference = Inference(weights, budget.batch_size, self.profile)
         self.budget, self.directory, self.priority = budget, directory, priority
         self.serial = count(1)
         self.executor = ThreadPoolExecutor(max_workers=budget.lanes)
@@ -944,6 +947,7 @@ class Worker:
     def game_open(self):
         from rollout import Rollout
         game = Rollout(self.directory / str(next(self.serial)), act_list="seeded")
+        game.bound_prior = self.bound_prior
         if self.priority == "below_normal" and os.name == "nt":
             import ctypes
             get_priority = ctypes.WinDLL("kernel32", use_last_error=True).GetPriorityClass
@@ -1339,6 +1343,7 @@ def main(argv=None):
     if any(not 0 <= value < float("inf") for value in (budget.close_gap, budget.min_switch_gain)):
         parser.error("Close gap and minimum switch gain must be finite and nonnegative")
     from policy_options import ACTIVE
+    from prior_withdrawal import options as prior_options
     from settings import runtime_host
     host = runtime_host(args.runtime)
     started = perf_counter()
@@ -1373,7 +1378,7 @@ def main(argv=None):
     switches = sum(root["choice"] != root["baseline"] for root in roots)
     retries = sum(pair["retries"] for pair in results)
     beam_blockers = Counter(root["beam"]["blocker"] for root in roots if not root["beam"]["root_edges"])
-    summary = dict(schema=schema, checkpoint=checkpoint.name, policy_options=ACTIVE,
+    summary = dict(schema=schema, checkpoint=checkpoint.name, policy_options=prior_options(checkpoint, ACTIVE),
                    checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                    runtime=args.runtime.name, runtime_sha256=hashlib.sha256(host.read_bytes()).hexdigest(),
                    native_actor_sha256=hashlib.sha256(dll.read_bytes()).hexdigest(),

@@ -34,3 +34,5 @@ The [fixed-offset review](action-priors.md) found substantial adaptation in one 
 The v21248 [offset diagnostic](action-priors.md) separates type and menu effects. [EMA-01](evaluation.md) adds offline shadow preparation. No live weights changed.
 
 2026-12-12 - Prioritize [ARCH-03](action-priors.md) before ARCH-02. Menu order systematically favors Strike in several contexts. Preserving strength is sufficient for removal once the acceptable loss margin is set and tested. Main is unchanged.
+
+2026-12-12 - Prepared [two independent withdrawal stages](action-priors.md) with checkpoint metadata, behavior checks and rollback archives. Both remain disabled. CPU checks verify transport and action ordering. Recovery and strength remain unmeasured.

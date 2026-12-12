@@ -184,7 +184,7 @@
       "why": "Fixed offsets favor card play over ending a turn.",
       "result": "Without type offsets v21248 EMA changed 19/358 first choices on one archived trajectory. In 18 cases it now preferred ending the turn.",
       "expectation": null,
-      "next": "Follow ARCH-03 with paired continuations on fresh fights before testing type withdrawal separately.",
+      "next": "Prepared but inactive. Review ARCH-03 after 256 observation generations before authorizing the separate 256-generation type withdrawal.",
       "evidence": [
         "docs/evidence/schema13-pilot-v17408.json",
         "docs/schema13-pilot-v17408.md",
@@ -201,7 +201,7 @@
       "why": "Menu order can affect interchangeable choices.",
       "result": "On v20630 EMA routes removing the position penalty changed 7/12 large selections including all three transforms and 5/2,576 card reward choices.",
       "expectation": null,
-      "next": "First test reordered menus and matched continuations. After stability review and margin selection, compare control, immediate removal and 128-generation withdrawal with type offsets fixed.",
+      "next": "Prepared but inactive. Review stability and matched continuations before authorizing 128 generations of position withdrawal with type offsets fixed.",
       "evidence": [
         "docs/schema13-pilot-v17408.md",
         "docs/action-priors.md",

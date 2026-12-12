@@ -29,4 +29,4 @@ The December 8 experiments combined abrupt preview scaling with higher macro ent
 
 Batch, elite bonus and replay changes are in the [decision history](changelog.md). Verify current settings in [the run guide](../AGENTS.md).
 
-**ARCH-03 - Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Follow the [position experiment](action-priors.md) before changing action-type offsets.
+**ARCH-03 - Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Review the [position withdrawal](action-priors.md) and its observation window before activating the separate type stage.

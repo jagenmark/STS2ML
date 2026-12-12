@@ -137,10 +137,10 @@ def test_probe_resume_pins_settings_and_stops_at_panel_limit(tmp_path, monkeypat
     class Worker:
         profile = SimpleNamespace(summary=lambda: {})
 
-        def __init__(self, *args):
+        def __init__(self, *args, lane_processes):
             pass
 
-        def pair(self, index):
+        def pair(self, index, *, share):
             calls.append(index)
             arm = dict(seed=f"TIME1129_EVAL_{index:07d}", probe=None, status="terminal", win=False)
             return dict(baseline=arm, pimc=arm, roots=[]), None
@@ -149,12 +149,12 @@ def test_probe_resume_pins_settings_and_stops_at_panel_limit(tmp_path, monkeypat
             pass
 
     monkeypatch.setitem(sys.modules, "ppo_actor", SimpleNamespace(MAX_EPISODE=3000))
-    monkeypatch.setattr(probe.pimc, "configure_runtime", lambda _: (13, None))
+    monkeypatch.setattr(probe.pimc, "configure_runtime", lambda path, runtime: (13, None))
     monkeypatch.setattr(probe.pimc, "RUNTIME", None)
     monkeypatch.setattr(probe, "source_hash", lambda: "pinned")
     monkeypatch.setattr(probe, "yield_reason", lambda: None)
     monkeypatch.setattr(probe, "Worker", Worker)
-    args = dict(folder=folder, checkpoint=source, targets=["boss2"], count=1, seeds=2, seed_start=9)
+    args = dict(folder=folder, checkpoint=source, targets=["boss2"], count=1, seeds=2, seed_start=9, runtime=None, gamma=1.0)
     report = probe.run(**args)
     assert report["boss2"]["panel_exhausted"]
     assert probe.run(**args) == report

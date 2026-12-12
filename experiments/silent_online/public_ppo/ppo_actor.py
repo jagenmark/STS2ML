@@ -8,6 +8,7 @@ from collections import Counter
 from importlib import import_module
 from random import Random
 from numeric import SCHEMA, pack
+import prior_withdrawal
 from concurrent.futures import ThreadPoolExecutor
 from pipeline_state import (
     ACT3_FIRST_BOSS_REWARD_UNITS, ACT_CLEAR_REWARD_UNITS, GenerationFaults, HORIZON,
@@ -106,7 +107,10 @@ def evaluation_weights(path, mode):
             raise ValueError("EMA evaluation requires a schema 10–13 checkpoint with EMA weights")
         model = import_module(f"schema{schema}_model")
         if schema >= 11:
-            return model.load_weights(checkpoint, ema=True)
+            weights = model.load_weights(checkpoint, ema=True)
+            if prior_withdrawal.KEY in checkpoint:
+                weights[prior_withdrawal.KEY] = checkpoint[prior_withdrawal.KEY]
+            return weights
         parameters = model.shapes(int(checkpoint["width"]), int(checkpoint.get("layers", model.DEFAULT_LAYERS)))
         result = {key: checkpoint[key] for key in checkpoint.files
                   if key not in parameters and not key.startswith("ema__")}
@@ -291,6 +295,7 @@ class Actor:
         self.work = Path(work)
         self.folder = folder
         self.generations = [0] * self.lanes
+        self.bound_prior = None
         self.games = [None] * self.lanes
         self.episodes = [None] * self.lanes
         self.ordinal = [0] * self.lanes
@@ -316,12 +321,22 @@ class Actor:
         for j in range(self.lanes):
             self.replace(j)
 
+    def bind_prior(self, weights):
+        bound = prior_withdrawal.bind(weights)
+        if bound == self.bound_prior:
+            return
+        self.bound_prior = bound
+        for game in self.games:
+            if game is not None:
+                game.bound_prior = self.bound_prior
+
     def replace(self, j):
         if self.games[j] is not None:
             self.games[j].close()
         self.generations[j] += 1
         options = {"process_host": self.save_replay_host} if self.save_replay_host is not None else {}
         self.games[j] = Rollout(self.work / f"game-{j}-{self.generations[j]}", **options)
+        self.games[j].bound_prior = self.bound_prior
         self.episodes[j] = None
 
     def reset(self, j, split, index):
@@ -544,6 +559,7 @@ class Actor:
         return receipt
 
     def collect(self, version, w, *, rollout=None, offer=None):
+        self.bind_prior(w)
         self.replay_restore_seconds = [0.0] * self.lanes
         from online_prefight import ENABLED as prefight_enabled, observe as observe_prefight, pack_labels
         fight_labels = [[] for _ in range(self.lanes)]
@@ -853,6 +869,7 @@ class Actor:
         return self.receipts
 
     def evaluate(self, w, *, seed_indices=None, select_action=None):
+        self.bind_prior(w)
         # The same independent game seeds and sampling uniforms are reused by every checkpoint.
         self.receipts = []
         if seed_indices is None:

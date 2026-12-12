@@ -316,6 +316,7 @@ class TimedActor(Actor):
 def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool, seed_replay, seed_pool,
            save_replay_host=None, act1_elite_bonus=0.0, half_speed=False, feedback_path=None, rollout_slots=None):
     try:
+        import prior_withdrawal
         trim_hosts = half_speed and SCHEMA == 13 and save_replay_host is not None
         if trim_hosts:
             # Only the spawned actor and its training clones inherit these.
@@ -366,6 +367,7 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                                 trimmed = actor.trim_idle_hosts()
                         result = dict(**rollout.header(i), episodes=episodes, completed=time.perf_counter(),
                                       shard=actor.shard_info, timing=actor.timing,
+                                      prior_scales=prior_withdrawal.read(w),
                                       inference_batches=actor.inference_batches,
                                       replay_restore_seconds=sum(actor.replay_restore_seconds),
                                       recovery_seconds=recovery_seconds, weights_seconds=weights_seconds)
@@ -670,7 +672,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
             gen += 1
             checkpoint_started = time.perf_counter()
             if SCHEMA >= 11:
-                view = save_behavior(net, folder, gen, ema=ema)
+                view = save_behavior(net, folder, gen, ema=ema, prior_scales=command.get("prior_scales"))
                 result.update(sha=view["sha"], behavior_view=view)
                 if gpu_timing:
                     result["gpu_update_seconds"] = gpu_timing[0].elapsed_time(gpu_timing[1]) / 1000
@@ -830,9 +832,20 @@ def run(
     if saved_horizon is not None:
         protocol["horizon"] = HORIZON
     # A menu or training-only transition retains the runtime, encounter state and replay pools.
+    import prior_withdrawal as withdrawal
+    change_prior = withdrawal.transition(protocol, expected_protocol, resume)
+    plan = expected_protocol.get("prior_withdrawal", {})
+    if resume and SCHEMA == 13:
+        for version in ([resume, resume - 1] if saved.get("weights") else [resume]):
+            with np.load(folder / f"v{version:03d}.npz", allow_pickle=False) as archive:
+                if withdrawal.read(archive) != withdrawal.scales(plan, version):
+                    raise ValueError("Withdrawal schedule disagrees with boundary weights")
+    if change_prior:
+        from ppo_long import archive_prior_boundary
+        archive_prior_boundary(folder, resume)
     change_smith = enable_smith_at_boundary(protocol, expected_protocol, resume)
     change_feedback = bool(feedback_config and enable_at_boundary(protocol, expected_protocol, resume))
-    migrate = not (change_smith or change_feedback) and protocol != expected_protocol
+    migrate = not (change_prior or change_smith or change_feedback) and protocol != expected_protocol
     if migrate and not (
         previous_runtime
         and protocol == {**expected_protocol, **verify_runtime(previous_runtime)}
@@ -899,6 +912,8 @@ def run(
         stack.callback(lambda: proc.kill() if proc.poll() is None else None)
 
         def gpu_send(mode, **fields):
+            if mode == "update" and plan:
+                fields["prior_scales"] = withdrawal.scales(plan, fields["rollout_id"] + 1)
             if mode == "update" and half_speed:
                 fields["paced"] = True
             proc.stdin.write(json.dumps(dict(mode=mode, **fields)) + "\n")
@@ -994,7 +1009,7 @@ def run(
             # Wait for lane recovery before rebinding the copy.
             request("snapshot")
         effective_lr = initialization["learning_rate"]
-        if (not resume or migrate or change_smith or change_feedback or saved_lr != effective_lr
+        if (not resume or migrate or change_prior or change_smith or change_feedback or saved_lr != effective_lr
                 or saved_horizon != HORIZON or saved_minibatch != MINIBATCH
                 or saved_gamma != gamma or saved_mask != mask_config or saved_replay != metadata.get("encounter_replay", {})
                 or saved_seed_config != metadata["seed_replay"] or saved_elite_bonus != act1_elite_bonus):
@@ -1014,6 +1029,9 @@ def run(
             while v < target:
                 rollout, dispatch = pending or dispatch_rollout(v, previous if lagged and previous else (v, h))
                 receipts = finish_rollout(rollout)
+                expected_scales = withdrawal.scales(plan, rollout.behavior_version) if plan else withdrawal.BASE
+                if any(receipt["prior_scales"] != expected_scales for receipt in receipts):
+                    raise ValueError("Unexpected action offsets in rollout")
                 barrier = max(receipt["completed"] for receipt in receipts)
                 write_episode_receipts(episodes, v, receipts)
                 defer = False
@@ -1064,6 +1082,9 @@ def run(
                     r["expert_offers"] = [receipt["expert_offer"] for receipt in receipts]
                 else:
                     r = gpu("update", rollout_id=v, diagnostics=diagnostics)
+                if plan:
+                    r["behavior_prior_scales"] = receipts[0]["prior_scales"]
+                    r["published_prior_scales"] = withdrawal.scales(plan, completed)
                 if half_speed:
                     r["pacing_wait_seconds"] = pacing_wait
                     r["memory_deferred_rollout"] = defer

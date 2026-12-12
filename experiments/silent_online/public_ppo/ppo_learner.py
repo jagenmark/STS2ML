@@ -1032,10 +1032,13 @@ def checkpoint_weights(net, ema):
     return weights(net), ema.export()
 
 
-def save_behavior(net, folder, gen, *, ema):
+def save_behavior(net, folder, gen, *, ema, prior_scales=None):
     from behavior_weights import publish
 
     raw, shadow = checkpoint_weights(net, ema)
+    if prior_scales is not None:
+        from prior_withdrawal import KEY
+        raw[KEY] = np.asarray(prior_scales, dtype=np.float32)
     return publish(folder / f"v{gen:03d}.npz", raw, shadow)
 
 

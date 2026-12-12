@@ -176,6 +176,7 @@ def run(args):
     if schema != 13:
         raise ValueError("This probe requires Schema 13")
     from policy_options import ACTIVE
+    from prior_withdrawal import options as prior_options
     from settings import runtime_host
 
     budget = replace(v.Budget(), gamma=v.checkpoint_gamma(checkpoint, schema), lanes=args.lanes, batch_size=1)
@@ -186,7 +187,7 @@ def run(args):
     folder.mkdir(parents=True, exist_ok=True)
     manifest = folder / "probe.json"
     config = dict(model=sha(checkpoint), actor=sha(dll), runtime=str(runtime), host=sha(runtime_host(runtime)),
-                  runtime_manifest=sha(runtime / "runtime.json"), policy_options=ACTIVE,
+                  runtime_manifest=sha(runtime / "runtime.json"), policy_options=prior_options(checkpoint, ACTIVE),
                   search=sha(Path(v.__file__)), probe=sha(Path(__file__)), budget=asdict(budget),
                   schedules=schedules, prefix=args.prefix, worlds=args.worlds, deep=not args.short,
                   keep_final=args.keep_final, nonfinal_stop_gain=args.nonfinal_stop_gain,

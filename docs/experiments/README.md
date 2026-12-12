@@ -156,7 +156,7 @@ Fixed offsets favor card play over ending a turn.
 
 **Observed** — Without type offsets v21248 EMA changed 19/358 first choices on one archived trajectory. In 18 cases it now preferred ending the turn.
 
-**Next** — Follow ARCH-03 with paired continuations on fresh fights before testing type withdrawal separately.
+**Next** — Prepared but inactive. Review ARCH-03 after 256 observation generations before authorizing the separate 256-generation type withdrawal.
 
 Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [action-priors](../../docs/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
 
@@ -166,7 +166,7 @@ Menu order can affect interchangeable choices.
 
 **Observed** — On v20630 EMA routes removing the position penalty changed 7/12 large selections including all three transforms and 5/2,576 card reward choices.
 
-**Next** — First test reordered menus and matched continuations. After stability review and margin selection, compare control, immediate removal and 128-generation withdrawal with type offsets fixed.
+**Next** — Prepared but inactive. Review stability and matched continuations before authorizing 128 generations of position withdrawal with type offsets fixed.
 
 Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [action-priors](../../docs/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
 

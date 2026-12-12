@@ -173,6 +173,27 @@ def copy_boundary(source, destination, generation):
         shutil.copyfile(file, destination / file.name)
 
 
+def archive_prior_boundary(folder, generation):
+    """Keep both pinned policies and the complete resume state outside training retention."""
+    import tempfile
+    from pipeline_state import sha
+
+    destination = folder.parent / f"prior-backup-v{generation}"
+    if not destination.exists():
+        with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
+            staged = Path(tmp) / "train"
+            copy_boundary(folder, staged, generation)
+            check_boundary(staged, generation)
+            staged.rename(destination)
+    saved = check_boundary(destination, generation)
+    files = [*boundary_files(folder, generation), folder / "protocol.json"]
+    if "weights" in saved:
+        files.append(folder / f"v{generation - 1:03d}.npz")
+    if any(sha(p) != sha(destination / p.name) for p in files):
+        raise ValueError("Existing withdrawal backup does not match the resume boundary")
+    return destination
+
+
 def record(stream, **data):
     print(json.dumps(data, allow_nan=False), file=stream, flush=True)
 

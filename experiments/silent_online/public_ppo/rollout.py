@@ -430,6 +430,7 @@ def direct_rest_menu(view, legal):
 
 
 class Rollout:
+    bound_prior = None
     direct_smith = False
     poison_mask = False
     poison_filtered = 0
@@ -527,6 +528,9 @@ class Rollout:
         row = self._encode(
             view, legal, include_teacher=include_teacher, share_history=share_history, canonical=True
         )
+        if self.bound_prior is not None:
+            from prior_withdrawal import apply
+            apply(row[2], legal, self.bound_prior)
         if direct:
             # Expanding SMITH must not penalize later cards or relic actions by position.
             row[2].fill(0)

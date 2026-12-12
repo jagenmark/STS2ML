@@ -192,6 +192,7 @@ def run(args):
     if schema != 13:
         raise ValueError("This protocol requires a Schema 13 policy")
     from policy_options import ACTIVE
+    from prior_withdrawal import options as prior_options
     from settings import runtime_host
     base = replace(v.Budget(), gamma=v.checkpoint_gamma(checkpoint, schema), lanes=args.lanes, batch_size=1)
     v.validate_process_lanes(base, args.lane_processes)
@@ -212,7 +213,7 @@ def run(args):
     files = sorted(path for path in code.iterdir() if path.suffix in (".py", ".pyx", ".pyd", ".dll", ".json", ".gz")
                    and not path.name.startswith("test_"))
     plan = json.loads(json.dumps(dict(first=args.first, seeds=args.seeds, actor=sha(dll), host=sha(runtime_host(runtime)),
-        runtime=str(runtime), runtime_manifest=sha(runtime / "runtime.json"), model=sha(checkpoint), policy_options=ACTIVE,
+        runtime=str(runtime), runtime_manifest=sha(runtime / "runtime.json"), model=sha(checkpoint), policy_options=prior_options(checkpoint, ACTIVE),
         lane_processes=args.lane_processes, variants={k: asdict(val) for k, val in variants.items()},
         source={p.name: sha(p) for p in files})))
     if manifest.exists():
