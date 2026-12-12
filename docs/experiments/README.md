@@ -40,16 +40,6 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
-### RL-05 · Pair alternative campfire continuations
-
-Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
-
-**Expected** — Paired branches could isolate the consequences of one rest-site choice.
-
-**Next** — Build the replay and export path. Check identity, legality and seed grouping with fixtures before any live simulation.
-
-Reviewed 2026-12-12 · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
-
 ### EI-02 · Train with verified search advice
 
 A useful teacher should improve unaided play.
@@ -165,6 +155,18 @@ The direct deck query cannot adapt to changing context for a fixed candidate and
 **Next** — Keep isolated. Check independent offers with paired continuations before a native port. Require full checkpoint migration, backend parity and cost checks before a strength trial.
 
 Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
+
+### RL-05 · Pair alternative campfire continuations
+
+Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
+
+**Observed** — Ten deterministic CPU tests passed for isolated capture, restore checks, legal upgrade binding, paired sampling, failure handling and seed-grouped export. No game host or checkpoint was run.
+
+**Expected** — Paired branches could isolate the consequences of one rest-site choice.
+
+**Next** — Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.
+
+Reviewed 2026-12-12 · [counterfactual](../../docs/counterfactual.md) · [counterfactual_run](../../experiments/silent_online/public_ppo/counterfactual_run.py) · [test_counterfactual](../../experiments/silent_online/public_ppo/test_counterfactual.py) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
 
 ### REG-03 · Separate critic refresh from strategic credit assignment
 

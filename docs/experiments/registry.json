@@ -155,13 +155,13 @@
     {
       "id": "RL-05",
       "title": "Pair alternative campfire continuations",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "Changed HEAL and SMITH preferences alone cannot establish their effect on wins.",
-      "result": null,
+      "result": "Ten deterministic CPU tests passed for isolated capture, restore checks, legal upgrade binding, paired sampling, failure handling and seed-grouped export. No game host or checkpoint was run.",
       "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
-      "next": "Build the replay and export path. Check identity, legality and seed grouping with fixtures before any live simulation.",
-      "evidence": ["docs/schema13-boss-crossover.md", "docs/ideas.md"]
+      "next": "Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.",
+      "evidence": ["docs/counterfactual.md", "experiments/silent_online/public_ppo/counterfactual_run.py", "experiments/silent_online/public_ppo/test_counterfactual.py", "docs/schema13-boss-crossover.md", "docs/ideas.md"]
     },
     {
       "id": "REG-03",
