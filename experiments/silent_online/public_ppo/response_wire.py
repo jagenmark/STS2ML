@@ -6,12 +6,16 @@ import sys
 from functools import lru_cache
 from threading import local
 
-from public_cache import reuse_public
+from public_cache import reuse_public, with_session_globals
 
 try:
-    from _response_canonical_v1 import Encoder as CanonicalEncoder
+    from _response_canonical_v2 import Encoder as CanonicalEncoder, RowDecoder
 except ImportError:
-    CanonicalEncoder = None
+    RowDecoder = None
+    try:
+        from _response_canonical_v1 import Encoder as CanonicalEncoder
+    except ImportError:
+        CanonicalEncoder = None
 
 
 _ASCII = bytes(range(128))
@@ -122,3 +126,36 @@ class ResponseWire(local):
             if wire is not None:
                 return hashlib.sha256(wire).hexdigest()
         return self._reference(response)
+
+
+class _RowWire:
+    """Transport for one simulator. A lane can move between Python threads."""
+
+    def __init__(self, wire, error):
+        self.wire = wire
+        self.error = error
+        self.rows = RowDecoder()
+
+    def dumps(self, value):
+        # The pinned request also uses dumps for its trace and error records.
+        # Keep the action and all public records free of private wire metadata.
+        if isinstance(value, dict) and value.get("cmd") == "action":
+            value = dict(value, _public_rows_v1=True)
+        return self.wire.dumps(value)
+
+    def digest(self, response):
+        if not isinstance(response, dict) or "_public_rows_v1" not in response:
+            return self.wire.digest(response)
+        self.wire._pending = None
+        try:
+            packed = self.rows.consume(response)
+        except (ValueError, TypeError, RecursionError, OverflowError) as exc:
+            # The pinned _request closes the entire session on any exception.
+            raise self.error(f"Invalid public row response ({exc})") from exc
+        return hashlib.sha256(packed).hexdigest() if packed is not None else self.wire._reference(response)
+
+
+def row_request(native, wire):
+    """Reuse the pinned request's identity checks, timeout and failure handling."""
+    transport = _RowWire(wire, native.NativeError)
+    return with_session_globals(native.NativeSession._request, json=transport, digest=transport.digest)

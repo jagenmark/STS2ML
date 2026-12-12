@@ -33,6 +33,7 @@ Use [the environment and test commands](../../../AGENTS.md#verification--test-co
 | --- | --- | --- |
 | Host timing or public observation | [Base host](patch-v0114/build.ps1), [staged runtime](patch-v0114/stage-throughput.ps1) | [Host transport](patch-v0114/test_host_transport.py), [late acts](patch-v0114/test_late_acts.py), [public cache](test_public_cache.py) |
 | Compiled encoding or response digest | [build-schema12-wire.ps1](build-schema12-wire.ps1) | [Wire parity](test_schema12_wire.py), [response digest](test_response_wire.py), [root signals](test_root_signals.py) |
+| Private simulator replies | [Response transport](response_wire.py), [per-simulator decoder](_response_canonical_v2.pyx), [replay helper](pimc_eval.py) | [Transport comparison](../../../docs/row-transport-v21161.md), [frozen actor benchmark](bench_schema13_actors.py) |
 | Native CPU policy | [build-schema10-actor.ps1](build-schema10-actor.ps1) with `-Schema 13` and an explicit new output path | [Schema 13 parity](test_schema13.py), [behavior diagnostics](test_behavior_parity.py) |
 | Board packing and minibatch assembly | [build-schema13-sparse.ps1](build-schema13-sparse.ps1), [sparse_gather.py](sparse_gather.py) | [Sparse wire](test_sparse_wire.py), [epoch indices](test_epoch_indices.py) |
 | Replay or recovery | [Supervisor](ppo_long.py), [timed loop](ppo_timed.py) | [Encounter replay](test_encounter_replay.py), [pipeline](test_pipeline.py) |

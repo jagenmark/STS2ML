@@ -121,7 +121,7 @@ def test_response_digest_after_mutation_and_hint_replacement(codec):
 
 
 def test_canonical_writer_matches_sorted_bytes_and_resolves_collisions():
-    encoder = pytest.importorskip("_response_canonical_v1").Encoder()
+    encoder = pytest.importorskip("_response_canonical_v2").Encoder()
     slots = {}
     for i in range(2049):
         key = f"name-{i}"
@@ -144,7 +144,7 @@ def test_canonical_writer_matches_sorted_bytes_and_resolves_collisions():
 
 
 def test_canonical_writer_limits_keep_reference_digest(codec):
-    encoder = pytest.importorskip("_response_canonical_v1").Encoder()
+    encoder = pytest.importorskip("_response_canonical_v2").Encoder()
     deep = 1
     for _ in range(40):
         deep = [deep]
@@ -155,3 +155,99 @@ def test_canonical_writer_limits_keep_reference_digest(codec):
         assert encoder.encode({"fresh": 1}) == b'{"fresh":1}'
     for value in ({1: "int key"}, (1, 2), float("inf"), float("nan")):
         assert encoder.encode(value) is None
+
+
+@pytest.fixture
+def rows(codec):
+    pytest.importorskip("_response_canonical_v2")
+    from response_wire import _RowWire
+    return _RowWire(codec, RuntimeError)
+
+
+def test_row_wire_private_commands_and_ordinary_responses(rows, codec):
+    command = {"cmd": "action", "action": "play_card", "args": {"index": 1}}
+    assert json.loads(rows.dumps(command)) == dict(command, _public_rows_v1=True)
+    assert "_public_rows_v1" not in command
+    trace = {"command": command, "response_digest": "test"}
+    assert rows.dumps(trace) == json.dumps(trace)
+    assert rows.dumps({"cmd": "save_restore"}) == json.dumps({"cmd": "save_restore"})
+    untouched = codec.loads('{"draw_pile":[{"id":"strike"}]}')
+    assert rows.digest(untouched) == reference(untouched)
+    assert rows.rows.serial == 0
+
+
+def test_private_rows_follow_wire_order_and_rebuild_independent_trees(rows, codec):
+    first = {"name": "🦊", "stats": [{"x": [1, {"y": 2}]}], "exact": -0.0, "flags": [False, True]}
+    second = {"id": 2, "text": "\u0080\n", "rest": {"rows": [1, 2, 3]}}
+    response = {"_public_rows_v1": [1, 0],
+                "player": {"relics": [[0, first]], "deck": [0, [1, second]]},
+                "combat_state": {"player": {"deck": [1, 0], "relics": [0]},
+                                 "draw_pile": [1], "exhaust_pile": [0], "play_pile": [0],
+                                 "discard_pile": [1], "public_combat_history": [1, {"x": 1}]},
+                "draw_pile": [1, 0, None], "hand": [1, 2],
+                "other": {"player": {"deck": [0]}, "play_pile": [1]}}
+    actual = rows.digest(response)
+    assert "_public_rows_v1" not in response
+    assert actual == reference(response)
+    assert response["other"] == {"player": {"deck": [0]}, "play_pile": [1]}
+    assert response["hand"] == [1, 2]
+    assert response["draw_pile"] == [second, first, None]
+    assert response["combat_state"]["public_combat_history"] == [second, {"x": 1}]
+    expected = json.loads(json.dumps([first, second]))
+    first.clear()
+    response["player"]["deck"][0]["stats"][0]["x"][1].clear()
+    response["player"]["deck"][1]["rest"]["rows"].clear()
+    assert response["player"]["relics"] == [expected[0]]
+    assert response["combat_state"]["player"]["deck"] == expected[::-1]
+    follow = codec.loads('{"_pimc_profile": 0.125, "_public_rows_v1": [2,2], "draw_pile":[0,1]}')
+    follow.pop("_pimc_profile")
+    assert rows.digest(follow) == reference({"draw_pile": expected})
+    assert codec._pending is None
+    assert follow == {"draw_pile": expected}
+
+
+def test_row_wire_table_follows_simulator_across_threads(rows, codec):
+    from response_wire import _RowWire
+
+    other = _RowWire(codec, RuntimeError)
+    for wire, name in [(rows, "one"), (other, "two")]:
+        wire.digest({"_public_rows_v1": [1, 0], "play_pile": [[0, {"name": name}]]})
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        for i in [2, 3]:
+            for wire, name in [(other, "two"), (rows, "one")]:
+                response = {"_public_rows_v1": [i, 1], "play_pile": [0]}
+                assert pool.submit(wire.digest, response).result() == reference({"play_pile": [{"name": name}]})
+
+
+def test_private_rows_reset_only_between_messages(rows):
+    entries = [[i, {"id": i}] for i in range(1024)]
+    full = {"_public_rows_v1": [1, 0], "play_pile": entries + [1023, 0, {"id": 1024}]}
+    assert rows.digest(full) == reference(full)
+    assert full["play_pile"][-3:] == [{"id": 1023}, {"id": 0}, {"id": 1024}]
+    reset = {"_public_rows_v1": [2, 0], "draw_pile": [[0, {"new": 1}], 0]}
+    assert rows.digest(reset) == reference({"draw_pile": [{"new": 1}, {"new": 1}]})
+
+
+@pytest.mark.parametrize("value", [{"x": 2**80}, {"label": "a" * 65536},
+                                   {"x": "b" * 315}, {"x": "z" * 1350}])
+def test_private_rows_handles_large_canonical_and_python_fallback(rows, value):
+    for i in [1, 2]:
+        payload = [0] * (1100 if len(str(value)) < 2000 else 2)
+        response = {"_public_rows_v1": [i, i - 1], "exhaust_pile": ([[0, value]] if i == 1 else [0]) + payload}
+        assert rows.digest(response) == reference(response)
+        assert all(row == value for row in response["exhaust_pile"])
+    fresh = {"_public_rows_v1": [3, 1], "x": "ok"}
+    assert rows.digest(fresh) == reference({"x": "ok"})
+
+
+@pytest.mark.parametrize("header,items", [
+    ([0, 0], []), ([1, 1], []), ([True, 0], []), ([1, False], []), ([1], []), (None, []),
+    ([1, 0], [-1]), ([1, 0], [0]), ([1, 0], [[0, {}], [0, {}]]), ([1, 0], [[1, {}]]),
+    ([1, 0], [[0, None]]), ([1, 0], [[False, {}]]), ([1, 0], [1.0]), ([1, 0], [False]),
+    ([1, 0], [[0, {}], 1]), ([1, 0], [[i, {}] for i in range(1025)]),
+])
+def test_private_rows_reject_invalid_traffic_and_invalidate(rows, header, items):
+    with pytest.raises(RuntimeError, match="Invalid public row response"):
+        rows.digest({"_public_rows_v1": header, "draw_pile": items})
+    with pytest.raises(RuntimeError, match="Invalidated"):
+        rows.digest({"_public_rows_v1": [1, 0], "draw_pile": []})

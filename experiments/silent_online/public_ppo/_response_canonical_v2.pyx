@@ -1,8 +1,8 @@
 # cython: language_level=3, cdivision=True
 """Canonical JSON bytes for the private CPython 3.14 response-digest path.
 
-The caller supplies a decoded, lane-local JSON tree. Every value is serialized
-again on every call. Return None for the pinned serializer on unsupported data.
+The caller supplies a decoded, lane-local JSON tree. For ordinary calls every value is
+serialized again. Compact calls expand private immutable templates. Return None for the pinned serializer on unsupported data.
 """
 
 from json.encoder import encode_basestring_ascii as quote
@@ -28,6 +28,39 @@ DEF SLOTS = 2048
 
 
 @cython.final
+cdef class _PublicRow:
+    """A private template. Only the transport decoder can create and fill it."""
+    cdef dict fields
+    cdef list mutable
+    cdef bytes data
+
+    cdef dict copy(self):
+        cdef dict row = self.fields.copy()
+        for name in self.mutable:
+            row[name] = _copy_child(row[name])
+        return row
+
+
+cdef object _copy_child(object value):
+    cdef dict fields
+    cdef list items
+    cdef Py_ssize_t i
+    if type(value) is list:
+        items = (<list>value).copy()
+        for i in range(len(items)):
+            if type(items[i]) is list or type(items[i]) is dict:
+                items[i] = _copy_child(items[i])
+        return items
+    if type(value) is dict:
+        fields = (<dict>value).copy()
+        for key, child in (<dict>value).items():
+            if type(child) is dict or type(child) is list:
+                fields[key] = _copy_child(child)
+        return fields
+    return value
+
+
+@cython.final
 cdef class Plan:
     cdef tuple keys
     cdef bytes labels
@@ -41,22 +74,36 @@ cdef class Encoder:
     cdef list recent
     cdef char buf[LIMIT]
     cdef int used
-    cdef bint busy
+    cdef bint busy, large
+    cdef list chunks
 
     def __cinit__(self):
         self.fields = {}
         self.recent = [None] * SLOTS
         self.strings = {}
 
-    cdef inline bint put(self, const char* data, Py_ssize_t n) noexcept:
-        if n > LIMIT - self.used:
+    cdef bint flush(self) except -1:
+        if not self.large:
+            return False
+        if self.chunks is None:
+            self.chunks = []
+        # Long combats can accumulate thousands of exhausted cards. Keep
+        # the usual 64 KiB scratch space and grow only for this message.
+        if len(self.chunks) == 16:
+            return False
+        self.chunks.append(PyBytes_FromStringAndSize(self.buf, self.used))
+        self.used = 0
+        return True
+
+    cdef inline bint put(self, const char* data, Py_ssize_t n) except -1:
+        if n > LIMIT or (n > LIMIT - self.used and not self.flush()):
             return False
         memcpy(self.buf + self.used, data, n)
         self.used += <int>n
         return True
 
-    cdef inline bint byte(self, char c) noexcept:
-        if self.used >= LIMIT:
+    cdef inline bint byte(self, char c) except -1:
+        if self.used >= LIMIT and not self.flush():
             return False
         self.buf[self.used] = c
         self.used += 1
@@ -239,6 +286,10 @@ cdef class Encoder:
             return self.array(value, level)
         if type(value) is float:
             return self.number(value)
+        if self.large and type(value) is _PublicRow:
+            if (<_PublicRow>value).data is None:
+                return False
+            return self.put(PyBytes_AS_STRING((<_PublicRow>value).data), len((<_PublicRow>value).data))
         return False
 
     def encode(self, value):
@@ -250,6 +301,102 @@ cdef class Encoder:
             if not self.item(value, 0):
                 return None
             # hashlib may drop the GIL, so publish an immutable snapshot.
-            return PyBytes_FromStringAndSize(self.buf, self.used)
+            tail = PyBytes_FromStringAndSize(self.buf, self.used)
+            if self.chunks is not None:
+                self.chunks.append(tail)
+                return b"".join(self.chunks)
+            return tail
         finally:
+            self.chunks = None
             self.busy = False
+
+
+DEF ROW_LIMIT = 1024
+
+
+@cython.final
+cdef class RowDecoder:
+    """One bounded dictionary per private simulator, independent of lane threads.
+
+    Called by the pinned fingerprint hook, after removing any PIMC telemetry and
+    before returning a response to the client. A bad stream invalidates the RPC.
+    Never share a mutable object, even across duplicates in the same response.
+    """
+    cdef list entries
+    cdef Encoder writer
+    cdef readonly long long serial
+    cdef bint valid
+
+    def __cinit__(self):
+        self.entries = []
+        self.writer = Encoder()
+        self.writer.large = True
+        self.valid = True
+
+    cdef void bind(self, list cards) except *:
+        cdef Py_ssize_t i
+        cdef object value
+        cdef _PublicRow row
+        cdef dict fields
+        for i in range(len(cards)):
+            value = cards[i]
+            if type(value) is int:
+                if value < 0 or value >= len(self.entries):
+                    raise ValueError("Invalid public row reference")
+                cards[i] = self.entries[value]
+            elif type(value) is list:
+                if (len(value) != 2 or type(value[0]) is not int or value[0] != len(self.entries)
+                        or len(self.entries) >= ROW_LIMIT or type(value[1]) is not dict):
+                    raise ValueError("Invalid public row definition")
+                fields = _copy_child(value[1])
+                row = _PublicRow.__new__(_PublicRow)
+                row.fields = fields
+                row.mutable = [k for k, v in fields.items() if type(v) is list or type(v) is dict]
+                row.data = self.writer.encode(fields)
+                self.entries.append(row)
+                cards[i] = row
+            elif type(value) is not dict and value is not None:
+                raise ValueError("Invalid public row")
+
+    cdef void groups(self, dict view, list result, int scope) except *:
+        # The host assigns IDs in JSON traversal order, not in sorted-key order.
+        for key, value in view.items():
+            if type(value) is dict:
+                if scope == 0 and key == "combat_state":
+                    self.groups(value, result, 1)
+                elif scope < 2 and key == "player":
+                    self.groups(value, result, 2)
+            elif type(value) is list:
+                if scope == 2:
+                    if key == "deck" or key == "relics":
+                        result.append(value)
+                elif key in ("draw_pile", "discard_pile", "play_pile", "exhaust_pile", "public_combat_history"):
+                    result.append(value)
+
+    def consume(self, dict response):
+        cdef list groups = [], group
+        cdef Py_ssize_t i
+        cdef bytes data
+        if not self.valid:
+            raise ValueError("Invalidated public row stream")
+        self.valid = False
+        header = response.pop("_public_rows_v1", None)
+        if len(self.entries) == ROW_LIMIT:
+            self.entries.clear()
+        if (type(header) is not list or len(header) != 2 or type(header[0]) is not int
+                or type(header[1]) is not int or header[0] != self.serial + 1 or header[1] != len(self.entries)):
+            raise ValueError("Public row sequence or count mismatch")
+        self.serial += 1
+        self.groups(response, groups, 0)
+        for group in groups:
+            self.bind(group)
+        # Calculate the exact bytes while references are identifiable. Restore
+        # the ordinary tree even if a large number or unusual field needs the
+        # original Python serializer (data is None).
+        data = self.writer.encode(response)
+        for group in groups:
+            for i in range(len(group)):
+                if type(group[i]) is _PublicRow:
+                    group[i] = (<_PublicRow>group[i]).copy()
+        self.valid = True
+        return data

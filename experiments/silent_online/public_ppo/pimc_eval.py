@@ -64,6 +64,11 @@ var writeTraining = Environment.GetEnvironmentVariable("STS2_TRAINING") == "1"
     ? program.GetMethod("WriteLine", BindingFlags.Static | BindingFlags.NonPublic)
         ?.CreateDelegate<Action<Dictionary<string, object?>>>()
     : null;
+// This training process calls HandleCommand directly, bypassing Program.Main.
+// Only external action responses can use references. Prefix replay stays full.
+var writeResponse = writeTraining == null ? null
+    : program.GetMethod("WriteResponse", BindingFlags.Static | BindingFlags.NonPublic)
+        ?.CreateDelegate<Action<Dictionary<string, object?>, bool>>();
 var handle = program.GetMethod("HandleCommand",
     BindingFlags.Static | BindingFlags.NonPublic)!;
 var clean = simulator.GetMethod("CleanUp")!;
@@ -145,9 +150,12 @@ void Write(string json) {
 Write("{\"type\":\"ready\"}");
 while (Console.ReadLine() is { } line) {
     Dictionary<string, object?> result;
+    bool publicRows = false;
     try {
         using var request = JsonDocument.Parse(line);
         var command = request.RootElement;
+        publicRows = writeResponse != null && command.TryGetProperty("_public_rows_v1", out var flag)
+            && flag.ValueKind == JsonValueKind.True && command.GetProperty("cmd").ValueEquals("action");
         switch (command.GetProperty("cmd").GetString()) {
             case "training_restore":
                 ResetSimulator();
@@ -213,6 +221,7 @@ while (Console.ReadLine() is { } line) {
         result = new() { ["type"] = "error", ["message"] = ex.GetBaseException().Message };
     }
     if (writeTraining == null) Write(JsonSerializer.Serialize(result, opts));
+    else if (publicRows) writeResponse!(result, true);
     else writeTraining(result);
     if (Equals(result.GetValueOrDefault("type"), "quit_result")) break;
 }

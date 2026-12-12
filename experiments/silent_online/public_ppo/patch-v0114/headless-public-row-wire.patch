@@ -1,0 +1,111 @@
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -96,2 +96,3 @@
+ 
++            bool publicRows = false;
+             Dictionary<string, object?>? result;
+@@ -100,2 +101,3 @@
+                 var cmd = JsonSerializer.Deserialize<JsonElement>(line);
++                publicRows = FastJson && PublicRowWire.Requested(cmd);
+                 if (cmd.GetProperty("cmd").GetString() == "training_restore")
+@@ -124,2 +126,2 @@
+-                WriteLine(result);
++                WriteResponse(result, publicRows);
+                 if (result.TryGetValue("type", out var resultTypeObj) &&
+@@ -268,3 +270,5 @@
+ 
+-    static void WriteLine(Dictionary<string, object?> data)
++    static void WriteLine(Dictionary<string, object?> data) => WriteResponse(data, false);
++
++    static void WriteResponse(Dictionary<string, object?> data, bool publicRows)
+     {
+@@ -274,3 +278,4 @@
+             OutputWriter.Reset(OutputBuffer);
+-            TrainingJson.Write(OutputWriter, data, FastJsonOpts);
++            if (publicRows) PublicRowWire.Write(OutputWriter, data, FastJsonOpts);
++            else TrainingJson.Write(OutputWriter, data, FastJsonOpts);
+             OutputWriter.Flush();
+--- /dev/null
++++ b/src/Sts2Headless/PublicRowWire.cs
+@@ -0,0 +1,81 @@
++using System.Text.Json;
++
++namespace Sts2Headless;
++
++// Only the outer stdout loop calls this writer. Prefix replay and root
++// verification continue to use full TrainingJson, even on an opted-in host.
++internal static class PublicRowWire
++{
++    private const string Marker = "_public_rows_v1";
++    private const int Limit = 1024;
++    private static readonly Dictionary<object, int> Rows = new(ReferenceEqualityComparer.Instance);
++    private static long serial;
++    private enum Scope { Root, Combat, Player }
++
++    internal static bool Requested(JsonElement cmd) =>
++        cmd.ValueKind == JsonValueKind.Object &&
++        cmd.TryGetProperty(Marker, out var flag) && flag.ValueKind == JsonValueKind.True &&
++        cmd.TryGetProperty("cmd", out var name) && name.ValueKind == JsonValueKind.String && name.ValueEquals("action");
++
++    internal static void Write(Utf8JsonWriter writer, Dictionary<string, object?> data,
++                               JsonSerializerOptions options) =>
++        WriteObject(writer, data, options, Scope.Root);
++
++    private static void WriteObject(Utf8JsonWriter writer, Dictionary<string, object?> data,
++                                    JsonSerializerOptions options, Scope scope)
++    {
++        writer.WriteStartObject();
++        if (scope == Scope.Root)
++        {
++            // Never invalidate a reference in the middle of a response.
++            if (Rows.Count == Limit) Rows.Clear();
++            writer.WriteStartArray(Marker);
++            writer.WriteNumberValue(++serial);
++            writer.WriteNumberValue(Rows.Count);
++            writer.WriteEndArray();
++        }
++        foreach (var (key, value) in data)
++        {
++            writer.WritePropertyName(key);
++            if (scope == Scope.Root && key == "combat_state" && value is Dictionary<string, object?> combat)
++                WriteObject(writer, combat, options, Scope.Combat);
++            else if (scope != Scope.Player && key == "player" && value is Dictionary<string, object?> player)
++                WriteObject(writer, player, options, Scope.Player);
++            else if (value is List<Dictionary<string, object?>> rows && (scope == Scope.Player
++                     ? key is "deck" or "relics"
++                     : key is "draw_pile" or "discard_pile" or "exhaust_pile" or "play_pile" or "public_combat_history"))
++            {
++                writer.WriteStartArray();
++                foreach (var row in rows) WriteRow(writer, row, options);
++                writer.WriteEndArray();
++            }
++            else TrainingJson.Write(writer, value, options);
++        }
++        writer.WriteEndObject();
++    }
++
++    private static void WriteRow(Utf8JsonWriter writer, Dictionary<string, object?> row, JsonSerializerOptions options)
++    {
++        // Only detached immutable rows. Even a definition uses the ordinary
++        // full writer for all children. IDs follow actual output order.
++        if (row is RunSimulator.CachedCard or TrainingJson.FrozenRow)
++        {
++            if (Rows.TryGetValue(row, out int id))
++            {
++                writer.WriteNumberValue(id);
++                return;
++            }
++            if (Rows.Count < Limit)
++            {
++                id = Rows.Count;
++                Rows.Add(row, id);
++                writer.WriteStartArray();
++                writer.WriteNumberValue(id);
++                TrainingJson.Write(writer, row, options);
++                writer.WriteEndArray();
++                return;
++            }
++        }
++        TrainingJson.Write(writer, row, options);
++    }
++}

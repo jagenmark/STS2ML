@@ -24,6 +24,7 @@ import psutil
 
 FIELDS = ("digest", "action", "logp", "value", "macro_v", "reward", "next_v", "done", "episode_step")
 ROLE_MODULES = ("_root_roles_v1", "_root_roles_v2", "_root_roles_v3")
+CANONICAL_MODULES = ("_response_canonical_v2", "_response_canonical_v1")
 COUNTER = ctypes.c_ulonglong
 
 
@@ -36,8 +37,10 @@ def check_module(paths, expected):
 
 
 def check_canonical(source, module, instance):
-    if source and (source / "_response_canonical_v1.cp314-win_amd64.pyd").is_file():
-        if not module or Path(module.__file__).resolve().parent != source:
+    expected = next((source / f"{n}.cp314-win_amd64.pyd" for n in CANONICAL_MODULES
+                     if source and (source / f"{n}.cp314-win_amd64.pyd").is_file()), None)
+    if expected:
+        if not module or Path(module.__file__).resolve() != expected:
             raise RuntimeError(f"Expected canonical encoder from {source}")
     elif source and module:
         raise RuntimeError(f"Unexpected canonical encoder in control {source}")
@@ -69,8 +72,14 @@ def verify_modules(actor, runtime, native, encoder, roles, canonical):
 
     target = runtime_host(runtime)
     engines = {}
+    row_responses = []
     for game in actor.games:
         process = psutil.Process(game._game.process.pid)
+        request = getattr(game._game, "_row_request", None)
+        received = request.__globals__["json"].rows.serial if request else 0
+        if bool(received) != (os.environ["PUBLIC_SCHEMA13_ROW_REFS"] == "1"):
+            raise RuntimeError(f"Unexpected public row protocol for host {process.pid}")
+        row_responses.append(received)
         engines[process.pid] = check_module((x.path for x in process.memory_maps()), target)
         env = {key.upper(): value for key, value in process.environ().items()}
         if env.get("DOTNET_READYTORUN") != os.environ["DOTNET_ReadyToRun"]:
@@ -78,7 +87,7 @@ def verify_modules(actor, runtime, native, encoder, roles, canonical):
     if len(engines) != actor.lanes:
         raise RuntimeError("The engine process count does not match the lane count")
     paths = [x.path for x in psutil.Process().memory_maps()]
-    return dict(engines=engines, ready_to_run=os.environ["DOTNET_ReadyToRun"],
+    return dict(engines=engines, row_responses=row_responses, ready_to_run=os.environ["DOTNET_ReadyToRun"],
                 native=check_module(paths, native), encoder=check_module(paths, encoder),
                 roles=check_module(paths, roles) if roles else "python",
                 canonical=check_module(paths, canonical) if canonical else "python")
@@ -110,8 +119,9 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
     try:
         if args.source_root:
             sys.path.insert(0, str(args.source_root))
-            if not (args.source_root / "_response_canonical_v1.cp314-win_amd64.pyd").is_file():
-                sys.modules["_response_canonical_v1"] = None
+            for name in CANONICAL_MODULES:
+                if not (args.source_root / f"{name}.cp314-win_amd64.pyd").is_file():
+                    sys.modules[name] = None
         # Keep the older installed encoder independently selectable after an upgrade.
         if codec != "v4":
             sys.modules["_schema12_wire_v4"] = None
@@ -133,7 +143,8 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
         from policy_options import ACTIVE
         from rollout import PrivateSession
 
-        canonical = check_canonical(args.source_root, sys.modules.get("_response_canonical_v1"),
+        module = next((sys.modules[n] for n in CANONICAL_MODULES if sys.modules.get(n)), None)
+        canonical = check_canonical(args.source_root, module,
                                     getattr(getattr(PrivateSession, "_wire", None), "_canonical", None))
 
         if ACTIVE != ({"commit_smith": True} if args.commit_smith else {}):
@@ -251,6 +262,7 @@ def trial(args, number, name, variant, helper, folder, reference):
     args.source_root = args.sources.get(name)
     os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_SCHEMA13_DLL=str(native),
                       PUBLIC_ACTOR_LANES=str(args.lanes),
+                      PUBLIC_SCHEMA13_ROW_REFS=str(int(name in args.row_refs)),
                       DOTNET_ReadyToRun="0" if name in args.no_ready_to_run else "1")
     started = time.perf_counter()
     workers = []
@@ -316,6 +328,8 @@ def main():
                         help="Import each variant's complete frozen actor source from this directory.")
     parser.add_argument("--no-ready-to-run", action="append", default=[], metavar="NAME",
                         help="Disable precompiled framework code in the named variant's child processes.")
+    parser.add_argument("--row-refs", action="append", default=[], metavar="NAME",
+                        help="Require public row references on every lane of this variant.")
     parser.add_argument("--commit-smith", action="store_true", help="Use the main rest-site rule from v19926.")
     parser.add_argument("--actors", type=int, default=1)
     parser.add_argument("--lanes", type=int, default=4)
@@ -338,6 +352,8 @@ def main():
         parser.error("Specify roles at most once per variant")
     if any(n not in variants for n, _ in args.source) or len(dict(args.source)) != len(args.source):
         parser.error("Specify a source at most once per variant")
+    if set(args.row_refs) - variants.keys():
+        parser.error("Unknown variant for --row-refs")
     if set(args.no_ready_to_run) - variants.keys():
         parser.error("Unknown variant for --no-ready-to-run")
     try:

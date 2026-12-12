@@ -24,6 +24,7 @@ param(
     [switch]$CombatQueries,
     [switch]$InlineSave,
     [switch]$TurnSnapshot,
+    [switch]$PublicRowWire,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
@@ -42,6 +43,7 @@ if ($DirectHooks) {
     $SegmentPaths = $true
 }
 if ($DirectPileLookup) { $ThroughputV5 = $true }
+if ($PublicRowWire) { $ReusePublicRows = $true }
 if ($ReusePublicRows) { $ReusePublicCards = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
 if ($ThroughputV5) { $ThroughputV4 = $true }
@@ -198,6 +200,10 @@ if ($TurnSnapshot) {
     $patches += 'headless-pimc-turn-snapshot.patch'
     $manifest['pimc_turn_snapshot'] = 1
     $manifest['pimc_snapshot_min_prefix'] = 10
+}
+if ($PublicRowWire) {
+    $patches += 'headless-public-row-wire.patch'
+    $manifest['public_row_wire'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"

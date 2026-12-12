@@ -32,21 +32,21 @@ Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-st
 
 More decisions per hour shorten controlled training trials.
 
-**Observed** — Full speed moved to eight actors with three lanes each at v20787. Half speed retains six actors.
+**Observed** — At v21161, public row references improved paired end-to-end PPO throughput by 3.15% on two resumptions per arm. Full speed adopted them. Paced operation retains ordinary replies.
 
-**Next** — Measure sustained gains including the learner and write a separate closeout when the exit criteria hold.
+**Next** — Check sustained throughput and memory, investigate one differing response in the unadopted inference handoff combination and reassess the dominant wait.
 
-Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### PERF-02 · PIMC search throughput
 
 Faster search gives more time for difficult decisions.
 
-**Observed** — On 24 shared roots repeated twice, historical and isolated eight-process runs delivered 339 and 2,594 simulated steps/s. Machine load differed.
+**Observed** — At fixed load and budget on 96 roots twice, four-process search fell from 501 to 434 simulated steps per CPU-second with row references. All search results matched. Keep ordinary replies.
 
-**Next** — Repeat at fixed load, then measure concurrent cost and close this track independently.
+**Next** — Investigate the communication cost, then measure simultaneous search work and PPO impact before allocating CPU to Expert Iteration.
 
-Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ## Planned trials
 

@@ -174,6 +174,22 @@ class PrivateSession(PublicSession):
             _read = with_session_globals(native.NativeSession._read, json=_wire)
             _request = with_session_globals(native.NativeSession._request, json=_wire, digest=_wire.digest)
 
+            if (PATCH_RUNTIME and runtime_manifest.get("public_row_wire") == 1
+                    and os.getenv("PUBLIC_SCHEMA13_ROW_REFS") == "1"):
+                from response_wire import RowDecoder, row_request
+
+                if RowDecoder is not None:
+                    _plain_request = _request
+                    _row_request = None
+                    _make_request = staticmethod(row_request)
+
+                    def _request(self, command):
+                        if command.get("cmd") != "action":
+                            return self._plain_request(command)
+                        if self._row_request is None:
+                            self._row_request = self._make_request(native, self._wire)
+                        return self._row_request(self, command)
+
     def freeze_fork(self):
         if self.sampled:
             raise native.NativeError("Cannot replay-fork a sampled world without its chance history")

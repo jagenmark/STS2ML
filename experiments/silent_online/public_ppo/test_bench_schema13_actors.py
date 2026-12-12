@@ -37,8 +37,9 @@ def test_layout_reuses_global_lanes_across_variants():
             variant_layout(("a", "b"), invalid, 2, 4)
 
 
-def test_frozen_sources_cannot_silently_change_session_encoder(tmp_path):
-    path = tmp_path / "_response_canonical_v1.cp314-win_amd64.pyd"
+@pytest.mark.parametrize("version", [1, 2])
+def test_frozen_sources_cannot_silently_change_session_encoder(tmp_path, version):
+    path = tmp_path / f"_response_canonical_v{version}.cp314-win_amd64.pyd"
     module = SimpleNamespace(Encoder=dict, __file__=str(path))
     assert check_canonical(tmp_path, None, None) is None
     with pytest.raises(RuntimeError, match="Unexpected canonical"):
@@ -49,6 +50,10 @@ def test_frozen_sources_cannot_silently_change_session_encoder(tmp_path):
         check_canonical(tmp_path, module, None)
     with pytest.raises(RuntimeError, match="Expected canonical"):
         check_canonical(tmp_path, None, None)
+    if version == 1:
+        (tmp_path / "_response_canonical_v2.cp314-win_amd64.pyd").touch()
+        with pytest.raises(RuntimeError, match="Expected canonical"):
+            check_canonical(tmp_path, module, {})
     module.__file__ = str(tmp_path.parent / path.name)
     with pytest.raises(RuntimeError, match="Expected canonical"):
         check_canonical(tmp_path, module, {})
