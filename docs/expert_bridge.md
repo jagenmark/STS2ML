@@ -299,6 +299,8 @@ offers and two of seven proposals survived (22.2% and 28.6%).
 
 ## Next shadow test
 
+The [offline extension](ei-shadow.md) tests the polling and budget assumptions before any concurrent trial.
+
 Keep EI-02 disabled. Seek separate approval for an isolated EI-01 shadow
 comparison with fresh training questions and changing raw and EMA policies.
 Use FIFO as the control. Match CPU cost and polling frequency, log both
