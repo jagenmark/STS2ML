@@ -796,7 +796,7 @@ class Actor:
         self.shard_info["seconds"] = time.perf_counter() - publish_start
         return self.receipts
 
-    def evaluate(self, w, *, seed_indices=None):
+    def evaluate(self, w, *, seed_indices=None, select_action=None):
         # The same independent game seeds and sampling uniforms are reused by every checkpoint.
         self.receipts = []
         if seed_indices is None:
@@ -838,7 +838,9 @@ class Actor:
             futures = []
             for i, j in enumerate(ids):
                 p = distribution(logits[i, : len(pairs[i][1][1])])
-                a = int(self.episodes[j].rng.choice(len(p), p=p))
+                ep = self.episodes[j]
+                a = (int(ep.rng.choice(len(p), p=p)) if select_action is None
+                     else select_action(ep, self.games[j], p))
                 futures.append(self.pool.submit(self.games[j].step, pairs[i][0], a))
             for j, f in zip(ids, futures):
                 try:
