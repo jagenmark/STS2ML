@@ -30,18 +30,6 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
-### REG-05 · Check the intermediate ordinary EMA on the REG-04 seeds
-
-The training rise occurred under changing raw actors. Only the starting and final EMA players have matched win counts.
-
-**Observed** — A v22016 passed the model, source and protocol preflight. There is no intermediate win result yet.
-
-**Expected** — The intermediate EMA may already have gained wins at 398 updates.
-
-**Next** — Use only the complete fixed panel and paired interval. Keep the manual pause.
-
-Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
-
 ### REG-06 · Exchange only the rest-site policies of the paused and recovered players
 
 The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
@@ -356,15 +344,25 @@ The direct deck query cannot adapt to changing context for a fixed candidate and
 
 Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_offers](../../experiments/silent_online/public_ppo/schema14_offers.py) · [schema14_pairing](../../experiments/silent_online/public_ppo/schema14_pairing.py) · [test_schema14_offers](../../experiments/silent_online/public_ppo/test_schema14_offers.py) · [arch09-offers-v21618](../../docs/evidence/arch09-offers-v21618.json) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
 
+### REG-05 · Check the intermediate ordinary EMA on the REG-04 seeds
+
+The training rise occurred under changing raw actors. REG-04 originally had matched frozen win counts only at the start and end.
+
+**Observed** — A v22016 won 472 of 4,096 games at update 398 versus 250 at the start (+5.42 percentage points, paired 95% interval +4.32 to +6.49). The lower bound passed the prespecified rule. End minus middle was -0.63 points (-1.78 to +0.51). All seed pairs matched. No game hit the cap.
+
+**Next** — Prioritize an independent ordinary-PPO replication with a new training seed and fresh matched games at fixed intermediate and final checkpoints. Separate approval required. No checkpoint promotion.
+
+Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-ema-v22016](../../docs/evidence/ppo-ema-v22016.json) · [reg05_report](../../scripts/reg05_report.py) · [test_reg05_report](../../scripts/test_reg05_report.py)
+
 ### REG-04 · Measure the one-hour change from the paused EMA
 
 The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoint comparison alone cannot establish recovery.
 
 **Observed** — On 4,096 matched seeds the starting EMA won 250 games (6.10%). Ordinary continuation won 446 (+4.79 percentage points, paired 95% interval +3.71 to +5.86). The alternative won 465 (+5.25 points, +4.17 to +6.32). Both improved on the start. The difference between endpoints remains inconclusive. Both exceeded the last 256 main updates in five consecutive 128-update windows. In windows three through five fresh wins reached 10.46% and 10.42%. Mean SMITH preference on 454 fixed inputs rose by 19.50 and 18.18 points. Its effect on wins is unknown.
 
-**Next** — Keep ordinary PPO and the manual pause. If separately authorized, compare the saved A v22016 EMA against the same starting games before deciding on an independent replication. No intermediate EMA win panel exists yet.
+**Next** — REG-05 confirmed the improvement by update 398. Prioritize independent ordinary-PPO replication if separately approved. Long-term persistence remains open.
 
-Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py) · [ppo-recovery-v21618](../../docs/evidence/ppo-recovery-v21618.json) · [clip_recovery](../../experiments/silent_online/public_ppo/clip_recovery.py) · [clip_recovery_menus](../../experiments/silent_online/public_ppo/clip_recovery_menus.py) · [test_clip_recovery](../../experiments/silent_online/public_ppo/test_clip_recovery.py)
+Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py) · [ppo-recovery-v21618](../../docs/evidence/ppo-recovery-v21618.json) · [clip_recovery](../../experiments/silent_online/public_ppo/clip_recovery.py) · [clip_recovery_menus](../../experiments/silent_online/public_ppo/clip_recovery_menus.py) · [test_clip_recovery](../../experiments/silent_online/public_ppo/test_clip_recovery.py) · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md)
 
 ### REG-03 · Separate critic refresh from strategic credit assignment
 

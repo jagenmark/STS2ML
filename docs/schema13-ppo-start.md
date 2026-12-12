@@ -58,7 +58,7 @@ Check earlier main history, seed overlap, changed starting conditions, transitio
 
 **Keep ordinary PPO as the recovery control.** The offline criterion passed in both arms. Improvement over the weak pre-pause period was visible in the first 128 updates (about 12 minutes). Against the longer 1,024-update baseline, both intervals first excluded zero in the **second** window (about 23 minutes). The two arms then spent three complete windows near 10–11%. The short tails were weaker, especially in A. We have no evidence past the hour.
 
-These are completions under **changing raw actors**. A game can span updates. The only frozen EMA win measurements on the matched panel are the start and the two hour endpoints above. Neither the timing of an EMA gain nor its persistence after the hour is known.
+These are completions under **changing raw actors**. A game can span updates. [REG-05](schema13-ema-v22016.md) subsequently measured 472 wins on the same panel for the frozen A v22016 EMA. The gain was visible by update 398. Its exact onset and persistence after the hour remain unknown.
 
 | Completion updates, inclusive | Minute at end, A / B | Fresh wins / games A | A rate | A change, 95% interval (pp) | Fresh wins / games B | B rate | B change, 95% interval (pp) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -132,7 +132,7 @@ Resource receipts require an observed combat choice. Final-floor reach exceeded 
 
 ## Next decision and reproduction
 
-**Check ordinary continuation before changing the objective or reverting to an older checkpoint.** If separately authorized, evaluate only A's saved v22016 EMA on the same 4,096 indices and compare with the saved start using the original paired interval. A lower bound above zero would justify prioritizing an independent ordinary-PPO replication with fixed intermediate and final evaluations on fresh seeds. Otherwise prioritize checkpoint selection and leave persistence unresolved. Keep v18583 as the historical benchmark. Test SMITH separately with [paired continuations](counterfactual.md) before considering any reward or policy intervention. No run, promotion or alert change is authorized.
+**Prioritize an independent ordinary-PPO replication.** The [original follow-up rule](schema13-ema-v22016.md#decision-before-evaluation) favored replication over checkpoint selection if the paired lower bound for A v22016 versus the start exceeded zero. [REG-05](schema13-ema-v22016.md) found +5.42 points [+4.32, +6.49] on all 4,096 seeds. Use a new training seed and fixed intermediate and final evaluations on fresh matched seeds if separately approved. Keep v18583 as the historical benchmark. Test SMITH separately with [paired continuations](counterfactual.md) before considering any reward or policy intervention. No run, promotion or alert change is authorized.
 
 From the repository root on the original workstation, use CPython 3.14 and NumPy with the [ARCH-08 prerequisites](schema13-strategy.md#reproduce), the pinned v16916 public trajectory fixture, main logs and [saved checkpoints](evidence/resume-audit-v21618.json), and the original private lab. The [reader](../experiments/silent_online/public_ppo/clip_recovery.py) sets low priority and one numerical thread. It prints JSON or accepts a new file via `--out`. No host or learner is needed.
 
