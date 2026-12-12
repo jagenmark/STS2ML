@@ -14,6 +14,8 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
+- **Value targets under overlap.** If [REG-02](schema13-critic-stability.md) confirms alternating predictions, compare lagged and refreshed bootstrap targets on identical rollouts. Preserve the behavior probabilities for PPO and measure compute cost before a training fork.
+
 - **Deck flexibility.** Force one plausible rejected Act 1 reward on a cloned run. Pair continuations with fresh randomness. Check whether the player can use the card before incentivizing variety. Frequency alone cannot establish archetype strength.
 - **Strategic value of potions.** Follow both branches past the fight to measure reachable paths and elite risk. HP saved is only an intermediate outcome.
 - **Search allocation.** Compare random roots, uncertainty and predicted search value at equal cost. Reconfirm advice after policy drift. Track third actions preferred by the learner.

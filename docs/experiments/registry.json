@@ -7,11 +7,26 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "A decline can reflect play, sampling, or the engine.",
-      "result": "Fresh win rates in three adjacent 256-generation windows were 9.10%, 7.37% and 6.64% through v20825. Swapping only card choices recovered one net win in 192 games.",
+      "result": "Fresh win rates across four 256-update windows were 9.10%, 7.37%, 6.64% and 6.85% through v21081. Swapping only card choices recovered one net win in 192 games.",
       "expectation": null,
-      "next": "Finish both frozen raw-weight comparisons on shared seeds.",
+      "next": "Resume the two mixed EMA players and both frozen raw-weight comparisons on shared seeds after the throughput benchmark.",
       "evidence": [
-        "docs/schema13-win-trend.md"
+        "docs/schema13-win-trend.md",
+        "docs/evidence/decision-win-trend-v21082.json"
+      ]
+    },
+    {
+      "id": "REG-02",
+      "title": "Check for alternating critic estimates",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.",
+      "result": "The v21130–21132 smoke test reproduced all 256 archived macro EMA estimates and recorded mean combat values of 2.32, 1.87 and 2.32 on 128 fixed combat states.",
+      "expectation": "If two streams persist, consecutive raw values should differ more than values two generations apart on the same inputs.",
+      "next": "Measure 65 consecutive publications, compare action distributions and separate level shifts from changes across states.",
+      "evidence": [
+        "docs/schema13-critic-stability.md",
+        "experiments/silent_online/public_ppo/critic_stability.py"
       ]
     },
     {

@@ -10,11 +10,23 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 A decline can reflect play, sampling, or the engine.
 
-**Observed** — Fresh win rates in three adjacent 256-generation windows were 9.10%, 7.37% and 6.64% through v20825. Swapping only card choices recovered one net win in 192 games.
+**Observed** — Fresh win rates across four 256-update windows were 9.10%, 7.37%, 6.64% and 6.85% through v21081. Swapping only card choices recovered one net win in 192 games.
 
-**Next** — Finish both frozen raw-weight comparisons on shared seeds.
+**Next** — Resume the two mixed EMA players and both frozen raw-weight comparisons on shared seeds after the throughput benchmark.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json)
+
+### REG-02 · Check for alternating critic estimates
+
+Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
+
+**Observed** — The v21130–21132 smoke test reproduced all 256 archived macro EMA estimates and recorded mean combat values of 2.32, 1.87 and 2.32 on 128 fixed combat states.
+
+**Expected** — If two streams persist, consecutive raw values should differ more than values two generations apart on the same inputs.
+
+**Next** — Measure 65 consecutive publications, compare action distributions and separate level shifts from changes across states.
+
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [critic_stability](../../experiments/silent_online/public_ppo/critic_stability.py)
 
 ### PERF-01 · Sustained training throughput
 

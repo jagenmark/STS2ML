@@ -6,6 +6,8 @@
 
 **First decision — is the player getting weaker?** Fresh training wins fell. Changing only card rewards recovered one net win on 192 matched seeds. Finish the frozen comparisons in [REG-01](schema13-win-trend.md) before attributing the decline to drafting, combat or the runtime. Record a separate conclusion for each checkpoint pair.
 
+**Check the training signal.** [REG-02](schema13-critic-stability.md) measures adjacent raw and EMA publications on identical states. Check whether the prior generation and the one before it differ systematically before interpreting a comparison of four even-numbered checkpoints.
+
 **In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.

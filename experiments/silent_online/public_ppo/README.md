@@ -43,6 +43,7 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 ## Evaluation and research
 
 - [cli.py](cli.py) exposes frozen evaluation. [evaluation_protocol.py](evaluation_protocol.py) describes checkpoint identity, weights, seed panel, options and action selection. See the [evaluation guide](../../../docs/evaluation.md) for reporting rules.
+- [win_trend.py](win_trend.py) reconciles fresh games and dashboard windows. [frozen_win_audit.py](frozen_win_audit.py) checks paired CPU evaluations. [critic_stability.py](critic_stability.py) scores older positions on consecutive published checkpoints without a game host.
 - [pimc_v2.py](pimc_v2.py) evaluates combat search over sampled hidden worlds. [pimc_process_lanes.py](pimc_process_lanes.py) and [pimc_paired_budget.py](pimc_paired_budget.py) handle process lanes and paired budgets. See the [search design](../../../docs/pimc_v2_design.md).
 - [expert_service.py](expert_service.py), [expert_stream.py](expert_stream.py) and [expert_update.py](expert_update.py) support experiments that feed search decisions back into learning. Check the [experiment register](../../../docs/experiments/README.md) for decisions and evidence before repeating a study.
 

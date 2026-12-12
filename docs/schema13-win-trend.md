@@ -21,6 +21,13 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 | v20058–20313 | 1 000 / 10 985 | 9.10 % | 35.13 | 530.6 | 83.61 |
 | v20314–20569 | 859 / 11 663 | 7.37 % | 34.02 | 501.0 | 80.06 |
 | v20570–20825 | 777 / 11 695 | 6.64 % | 33.36 | 496.1 | 77.30 |
+| v20826–21081 | 779 / 11 370 | 6.85 % | 34.07 | 511.7 | 77.35 |
+
+The first 512 updates after the original cutoff produced 1,556 wins in 23,065 fresh games (6.75%). The preceding 512 produced 1,859 wins in 22,648 games (8.21%). The difference was −1.46 percentage points with a 95% interval of −2.27 to −0.74 when resampling 32-update blocks. The last two 256-update periods differed by +0.21 points (−0.44 to +0.87). This is consistent with a lower plateau.
+
+Each update includes 24,576 decisions. The last column also includes replay rewards. Component totals plus cap penalties reconciled on every update. Fresh caps numbered 8, 2, 4 and 9. Mean combat entropy was 0.608, 0.632, 0.633 and 0.635.
+
+The table below uses the original periods through v20569. Both starting maps also declined in the 512-update follow-up.
 
 ## Starting map
 
@@ -29,7 +36,7 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 | Overgrowth | 514 / 5 423 | 441 / 5 844 |
 | Underdocks | 486 / 5 562 | 418 / 5 819 |
 
-## Stage contributions
+## Stage contributions through v20569
 
 | Stage | Previous 256 | Latest 256 | Win contribution (pp) |
 |---|---:|---:|---:|
@@ -38,6 +45,8 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 | Reach first Act 3 boss | 4 568 / 5 687 | 4 295 / 5 645 | −0.44 |
 | Reach second boss | 2 861 / 4 568 | 2 574 / 4 295 | −0.36 |
 | Win from there | 1 000 / 2 861 | 859 / 2 574 | −0.38 |
+
+The five conditional rates multiply to the win rate. Contributions average the effect of replacing each rate across all 120 substitution orders. For the 512-update comparison across v20570, −0.43 points show up in reaching the second boss from the first and −0.69 points in winning from there. These are descriptive. A weak deck or depleted resources from earlier acts can affect both transitions.
 
 ## Frozen checkpoints
 
@@ -67,6 +76,7 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 
 - [decision-win-trend-v20570.json](evidence/decision-win-trend-v20570.json)
 - [decision-win-trend-v20826.json](evidence/decision-win-trend-v20826.json)
+- [decision-win-trend-v21082.json](evidence/decision-win-trend-v21082.json)
 - [ppo_learner.py](../experiments/silent_online/public_ppo/ppo_learner.py)
 - [frozen_win_audit.py](../experiments/silent_online/public_ppo/frozen_win_audit.py)
 - [draft_shift.py](../experiments/silent_online/public_ppo/draft_shift.py)
@@ -86,6 +96,7 @@ $lab = 'artifacts/schema13-pilots/run-trend-v205xx'
 $env:OPENBLAS_NUM_THREADS = '1'
 py -3.14 -B "$p/win_trend.py" "$lab/recheck-v20570.json" --stop 20570 --dashboard "$lab/screen.json"
 py -3.14 -B "$p/win_trend.py" "$lab/recheck-v20826.json" --start 19926 --stop 20826 --widths 256
+py -3.14 -B "$p/win_trend.py" "$lab/recheck-v21082.json" --start 19926 --stop 21082 --widths 256 512
 py -3.14 -B -m pytest "$p/test_win_trend.py" -q
 ```
 
