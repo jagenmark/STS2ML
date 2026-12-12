@@ -456,6 +456,29 @@ def read_rollout_shard(path, *, compact=False, map_boards=False, shared=None):
     return data
 
 
+def release_training_cache(paced, memory):
+    # Leave headroom before the supervisor's 3 GiB physical / 5 GiB commit
+    # stops. At full speed retain warm caches while both margins are healthy.
+    return paced or memory["available"] < 4.5 * 2**30 or memory["commit_free"] < 7.5 * 2**30
+
+
+def release_idle_cache(torch):
+    """Drop unoccupied GPU and pinned transfer buffers at a synchronized update boundary."""
+    started = time.perf_counter()
+    before = torch.cuda.memory_reserved()
+    torch.cuda.empty_cache()
+    metrics = dict(released_device_cache_bytes=before - torch.cuda.memory_reserved())
+    release_host = getattr(getattr(torch, "accelerator", None), "empty_host_cache", None)
+    if release_host is not None:
+        stats = getattr(torch.cuda.memory, "host_memory_stats", None)
+        pinned = stats().get("allocated_bytes.current") if stats else None
+        release_host()
+        if pinned is not None:
+            metrics["released_host_cache_bytes"] = pinned - stats()["allocated_bytes.current"]
+    metrics["learner_cache_release_seconds"] = time.perf_counter() - started
+    return metrics
+
+
 def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged=False, bf16=False, device="cuda",
             act1_elite_bonus=0.0):
     import torch
@@ -665,6 +688,12 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
                     vram_peak_allocated=torch.cuda.max_memory_allocated(),
                     vram_peak_reserved=torch.cuda.max_memory_reserved(),
                 )
+                if SCHEMA == 13 and os.name == "nt":
+                    from ppo_long import system_memory
+                    memory = system_memory()
+                    if release_training_cache(command.get("paced", False), memory):
+                        result.update(release_idle_cache(torch))
+                        result["cache_release_headroom"] = memory
         else:
             raise ValueError(f"Unexpected learner command {cmd!r}")
         print(json.dumps(result, allow_nan=False), flush=True)
@@ -870,6 +899,8 @@ def run(
         stack.callback(lambda: proc.kill() if proc.poll() is None else None)
 
         def gpu_send(mode, **fields):
+            if mode == "update" and half_speed:
+                fields["paced"] = True
             proc.stdin.write(json.dumps(dict(mode=mode, **fields)) + "\n")
             proc.stdin.flush()
 

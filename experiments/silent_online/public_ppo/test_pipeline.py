@@ -16,6 +16,29 @@ from ppo_long import boundary_files, copy_boundary, latest_boundary, process_job
 
 
 class RestartTests(unittest.TestCase):
+    def test_device_cache_release_is_paced_or_pressure_only(self):
+        from ppo_timed import release_training_cache
+
+        free = dict(available=8 * 2**30, commit_free=9 * 2**30)
+        self.assertFalse(release_training_cache(False, free))
+        self.assertTrue(release_training_cache(True, free))
+        self.assertTrue(release_training_cache(False, dict(free, available=4 * 2**30)))
+        self.assertTrue(release_training_cache(False, dict(free, commit_free=7 * 2**30)))
+
+    def test_cache_release_counts_only_returned_storage(self):
+        from unittest.mock import Mock
+        from ppo_timed import release_idle_cache
+
+        device = SimpleNamespace(memory_reserved=Mock(side_effect=[50, 20]), empty_cache=Mock())
+        host = SimpleNamespace(empty_host_cache=Mock())
+        device.memory = SimpleNamespace(host_memory_stats=Mock(side_effect=[
+            {"allocated_bytes.current": 30}, {"allocated_bytes.current": 5}]))
+        metrics = release_idle_cache(SimpleNamespace(cuda=device, accelerator=host))
+        self.assertEqual(metrics["released_device_cache_bytes"], 30)
+        self.assertEqual(metrics["released_host_cache_bytes"], 25)
+        device.empty_cache.assert_called_once()
+        host.empty_host_cache.assert_called_once()
+
     def test_pacing_considers_both_commit_and_physical_limits(self):
         from ppo_timed import defer_rollout
 
