@@ -34,7 +34,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 - **Did the recovered player's rest-site decisions change wins?** [REG-06 paired menu exchange](schema13-campfire-swap.md) and [offline tests](../scripts/test_reg06_campfire.py).
 - **Would upgrading have helped at this campfire?** [RL-05 paired continuations, restore checks and preference export](counterfactual.md).
 
-- **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md) and [raw and EMA results through v21618](schema13-strategy-history.md).
+- **Do card and route preferences change with resources?** [ARCH-08 public decision pairs and four-cell tests](schema13-strategy.md) and [raw and EMA results through v21618](schema13-strategy-history.md). The [expanded comparison](schema13-strategy-recovery.md) follows 779 fixed decisions into both private continuations.
 - **Can a fixed candidate attend to different cards as HP changes?** [ARCH-09 on 55 offers and six orders](schema14_deck.md), [24 historical paired decisions and the port decision](schema14_deck.md#historical-continuations).
 
 - **How noisy is the evaluation?** [EMA horizons and behavior panels](evaluation.md#ema-01--separate-evaluation-noise-from-model-drift).

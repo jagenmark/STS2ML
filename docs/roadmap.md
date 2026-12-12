@@ -46,7 +46,7 @@
 
 **Combat stalls.** [BUG-02](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) identified three missed combat wins in five capped games. Check legal lethal actions against encoded previews on independent boards before considering any intervention. Leave the decision cap and legal actions unchanged.
 
-On the [ARCH-08 panel](schema13-strategy-history.md) mean early skip probability rose from v19903 to v21618, but moved in opposite directions across the two REG-01 pairs. Test close Act 1–2 offers on independent menus with matched continuations and stable-choice controls. Check survival and wins before proposing policy changes.
+Beyond Smith, prioritize the [ARCH-08 Elite junctions](schema13-strategy-recovery.md) for a future paired continuation test. Only this preference passed the fixed screen across both arms. Check survival and full wins on new seeds with controls for HP and stable choices. The [earlier skip result](schema13-strategy-history.md) weakened on more offers. Verify specific card and shop shifts independently before spending simulation time on them. Keep rewards unchanged.
 
 ## When to close a performance track
 

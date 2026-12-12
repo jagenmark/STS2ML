@@ -42,18 +42,6 @@ The ordinary continuation chose more upgrades and won more games. Other decision
 
 Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py)
 
-### ARCH-08 · Check strategic preferences on fixed public decisions
-
-Card synergy, HP and boss context can affect preferences independently of menu order.
-
-**Observed** — All 16 policies reproduced the route collision. On 49 unchanged Act 1–2 offers, mean skip probability rose 9.47 points raw and 4.74 EMA from v19903 to v21618. The two REG-01 pairs moved in opposite directions.
-
-**Expected** — Specific card and deck combinations may matter more for outcomes than the average skip rate.
-
-**Next** — Screen the same reward, shop and route menus for changes shared by the private continuations. Check fixed offsets, order, repeated positions and HP before selecting any follow-up.
-
-Reviewed 2026-12-12 · [schema13-strategy-recovery](../../docs/schema13-strategy-recovery.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
-
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
@@ -385,6 +373,18 @@ Full wins can hide lost skills in one act.
 **Next** — Keep offline and retain manual paired evaluation. Reopen for separate completed history with scorable controls and a verified decline on the fixed grid. Do not lower the guard.
 
 Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression-watch-archives](../../docs/evidence/regression-watch-archives.json) · [regression-watch-validation](../../docs/evidence/regression-watch-validation.json) · [regression_watch_archive](../../experiments/silent_online/public_ppo/regression_watch_archive.py) · [regression_watch_validation](../../experiments/silent_online/public_ppo/regression_watch_validation.py) · [test_regression_watch_validation](../../experiments/silent_online/public_ppo/test_regression_watch_validation.py) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
+
+### ARCH-08 · Check strategic preferences on fixed public decisions
+
+Card synergy, HP and boss context can affect preferences independently of menu order.
+
+**Observed** — On 779 fixed menus only Elite choice passed the shared reversal screen. Across 37 junctions from 36 seeds it fell from 13.14% to 4.23% and rebounded to 14.12% in A and 13.82% in B. Early skip changed by +1.46 points over 231 offers, versus +4.74 on the original 49. Shop purchases shifted from cards toward potions and relics, then back.
+
+**Expected** — Some path disagreements may affect survival. Frozen decisions alone cannot estimate their effect on wins.
+
+**Next** — Reopen for a paired Elite versus alternative node comparison on new seeds with the same subsequent player, HP strata and stable decisions as controls. Leave rewards unchanged.
+
+Reviewed 2026-12-12 · [schema13-strategy-recovery](../../docs/schema13-strategy-recovery.md) · [strategy-recovery-v21618](../../docs/evidence/strategy-recovery-v21618.json) · [strategy_recovery](../../scripts/strategy_recovery.py) · [strategy_recovery_inputs](../../scripts/strategy_recovery_inputs.py) · [test_strategy_recovery](../../scripts/test_strategy_recovery.py) · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ### AB-01 · Act 1 elite bonus
 

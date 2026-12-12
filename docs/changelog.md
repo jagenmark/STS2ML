@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Closed the [ARCH-08 comparison beyond Smith](schema13-strategy-recovery.md). Only Elite choice reversed in both continuations under the fixed rule. Shop and draft changes remain exploratory. Published paired probabilities and a CPU check of all 12 changes. No change to training.
+
 2026-12-12 - [EI-01](ei-shadow.md) retained FIFO after a three-way offline comparison with changing policies. Priority cut wait 36.5% with extra polls, but random admission yielded more locked passes per proposal CPU second in both conditions. Safety and lost training time remain unknown.
 
 2026-12-12 - Closed [REG-05](schema13-ema-v22016.md). A v22016 won 472/4,096, up 5.42 percentage points from the paused EMA. Prioritize independent ordinary-PPO replication. The comparison with the hour endpoint was inconclusive.
