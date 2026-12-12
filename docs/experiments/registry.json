@@ -152,9 +152,9 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
-      "result": "Both objective choices produced ten planned jobs each. Nine launcher tests passed and the pinned manual pause passed preflight. Actual speed, stability and numerical drift remain unmeasured.",
-      "expectation": "The historical gap of roughly 1,000 decisions/s motivates a matched test. The realized benefit with the selected PPO objective is unknown.",
-      "next": "One approved ordinary PPO crossover is scheduled at 01:30 CET on 13 December. At 04:32 CET on 13 December, review the verified report for continuous full-speed training from v21618. Require gains in both orders and all checks for B. Keep A on mixed results and hold on failure.",
+      "result": "Ten launcher tests passed including quick reconstruction and tamper rejection. The longer sleeper was cancelled before launch. The replacement is armed. Live speed and numerical checks remain pending.",
+      "expectation": "Operational speed will be observable during training. No matched speedup estimate is planned.",
+      "next": "At 01:30 CET on 13 December run actor parity, three private B updates and four resumed updates. At 01:36 review the receipts before continuous full-speed B from preserved v21618 with ordinary PPO. Hold on failure.",
       "evidence": [
         "docs/perf04.md",
         "experiments/silent_online/public_ppo/perf04.py",

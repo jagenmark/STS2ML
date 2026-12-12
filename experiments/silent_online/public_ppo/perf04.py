@@ -109,6 +109,23 @@ def plan(root, objective, shared):
                            for key in ("code", "probe")})
 
 
+def quick_plan(root, objective, shared):
+    """Check B on a private boundary without estimating a speedup."""
+    require(objective == "actor", "Quick handoff requires ordinary PPO")
+    m = plan(root, objective, shared)
+    gate, pilot = m["jobs"][:2]
+    resume = next(j for j in m["jobs"] if j["tag"] == "B1" and j["phase"] == "resume")
+    for job in (pilot, resume):
+        old = str(root / job["tag"])
+        job["argv"][job["argv"].index(old)] = str(root / "B0")
+        job["tag"] = "B0"
+    for job in (gate, pilot, resume):
+        job["budget"] = budget(1)
+    m.update(mode="quick", jobs=[gate, pilot, resume], order=["B0"], measured_seconds=0,
+             total_required_gib=sum(gate["budget"].values()))
+    return m
+
+
 def command(job, start):
     return [str(start + RESUME) if arg == f"{{boundary+{RESUME}}}" else arg for arg in job["argv"]]
 
@@ -325,7 +342,8 @@ def check_segment(directory, job, manifest, start, hashes, wall, samples):
     timed = phase == "timed"
     train = directory / "train"
     journal = rows(directory / "segments.jsonl")
-    index = 4 if phase == "resume" else 0
+    quick = manifest.get("mode") == "quick"
+    index = (3 if quick else 4) if phase == "resume" else 0
     count = 4 if timed else 3
     section = journal[index:index+count]
     expected = ["supervisor", "start"] + (["boundary_requested"] if timed else []) + ["end"]
@@ -345,7 +363,7 @@ def check_segment(directory, job, manifest, start, hashes, wall, samples):
                 and SECONDS <= section[2]["seconds"] <= SECONDS + 5, "Invalid fixed duration")
     else:
         require(end["reason"] is None and version == start + (SMOKE if phase == "pilot" else RESUME)
-                and len(journal) == index + count, "Incomplete pilot or resume")
+                and (len(journal) == index + count or (quick and phase == "pilot" and len(journal) == 6)), "Incomplete pilot or resume")
     suffix = f"{start}-{first['segment']}.jsonl"
     metrics = train / ("metrics-" + suffix)
     events = train / ("episodes-" + suffix)
@@ -443,6 +461,11 @@ def process(root, manifest, *, live=False):
         else:
             require(result == recorded, f"Changed evidence in {label}")
         results.append(result)
+    if manifest.get("mode") == "quick":
+        require([(r["tag"], r["phase"]) for r in results] ==
+                [("actors", "gate"), ("B0", "pilot"), ("B0", "resume")], "Incomplete quick check")
+        return dict(manifest=stamp(manifest), objective=manifest["objective"], phases=results,
+                    decision="candidate_checks_passed")
     return dict(manifest=stamp(manifest), objective=manifest["objective"], phases=results,
                 **crossover(blocks))
 
@@ -480,12 +503,14 @@ def main():
     action.add_argument("--preflight", action="store_true")
     action.add_argument("--execute", metavar="APPROVED_MANIFEST_SHA256")
     action.add_argument("--report", action="store_true")
+    parser.add_argument("--quick", action="store_true", help="Actor parity, B pilot and B restart only")
     args = parser.parse_args()
+    planner = quick_plan if args.quick else plan
     root = output(args.id)
     if args.report:
         require(not (root / "failure.json").exists(), "Failed trial, retain the saved settings")
         manifest = read(root / "manifest.json")
-        expected = plan(root, manifest["objective"], Path(manifest["dlls"]["B"]))
+        expected = planner(root, manifest["objective"], Path(manifest["dlls"]["B"]))
         require(manifest == {**expected, "snapshot": manifest["snapshot"], "external": manifest["external"]},
                 "Unrecognized plan or changed launcher")
         result = process(root, manifest)
@@ -493,12 +518,12 @@ def main():
     else:
         if not args.objective or not args.shared_dll:
             parser.error("Provide --objective and --shared-dll for every new plan")
-        manifest = plan(root, args.objective, args.shared_dll)
+        manifest = planner(root, args.objective, args.shared_dll)
         result = dict(dry_run=True, plan=manifest, plan_sha256=stamp(manifest))
         if args.preflight or args.execute is not None:
             require(os.name == "nt" and sys.version_info[:2] == (3, 14), "Windows CPython 3.14 required")
             require(not root.exists(), "Use a fresh private output")
-            before = preflight(root, budget())
+            before = preflight(root, manifest["jobs"][0]["budget"])
             manifest.update(external=inputs(manifest), snapshot=freeze(manifest))
             result = dict(preflight=before, manifest=manifest, manifest_sha256=stamp(manifest))
             if args.execute is not None:

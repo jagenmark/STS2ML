@@ -23,7 +23,7 @@ The estimates below are planning judgments. **Potential** describes the scope of
 
 The [register](experiments/README.md) tracks prototype work on paired campfire continuations (RL-05) and the benchmark launcher (PERF-04). [REG-03](credit_trial.md) closed after the archived comparison exceeded the variance limit. The broader training proposals below remain open.
 
-**PERF-04 · Sustained speed.** The [actor benchmark](../experiments/silent_online/public_ppo/bench_schema13_actors.py) clears inherited policy options. An external direct-reader switch alone could leave both variants on the same reader. The [private trial](perf04.md) sets it per variant and requires reader evidence on every lane. If full and warm gains disagree, inspect the measured checkpoint, restart and disk costs before isolating an option. No sustained benefit has been established.
+**PERF-04 · Sustained speed.** The [actor benchmark](../experiments/silent_online/public_ppo/bench_schema13_actors.py) clears inherited policy options. An external direct-reader switch alone could leave both variants on the same reader. The [private trial](perf04.md) sets it per variant and requires reader evidence on every lane. The quick handoff skips the sustained comparison. Reopen it only if operational measurements could change the chosen configuration. If full and warm gains disagree, inspect the measured checkpoint, restart and disk costs before isolating an option. No sustained benefit has been established.
 
 **PERF-02 · Teacher cost.** The [separate teacher and iterator check](pimc-teacher-fast18b.md) use archived questions. Consider concurrent deployment only if the expected number of timely, distinct corrections warrants a measured PPO cost.
 

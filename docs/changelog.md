@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Replaced the scheduled crossover with [PERF-04 quick checks](perf04.md) and a conditional 01:36 CET review. Preserve v21618 and monitor the first full-speed segment. No main launch yet.
+
 2026-12-12 - Reopened [PERF-02](pimc-teacher-fast18b.md) for a separate CPU teacher and the predefined private iterator test only. No live changes.
 
 2026-12-12 - Closed the [ARCH-08 comparison beyond Smith](schema13-strategy-recovery.md). Only Elite choice reversed in both continuations under the fixed rule. Shop and draft changes remain exploratory. Published paired probabilities and a CPU check of all 12 changes. No change to training.

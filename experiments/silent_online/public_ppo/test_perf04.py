@@ -251,11 +251,22 @@ class Perf04(unittest.TestCase):
         with self.assertRaises(ValueError):
             rules.crossover(blocks)
 
+    def test_quick_handoff(self):
+        with self.assertRaises(ValueError):
+            run.quick_plan(self.root, "learner", self.dll)
+        manifest = run.quick_plan(self.root, "actor", self.dll)
+        for job in manifest["jobs"][1:]:
+            self.assertIn(str(self.root / "B0"), job["argv"])
+            self.assertEqual(job["env"]["PUBLIC_SCHEMA13_DLL"], str(self.dll))
+        self.reconstruct(manifest, quick=True)
+
     def test_complete_reconstruction_and_tamper(self):
+        self.reconstruct(run.plan(self.root, "learner", self.dll))
+
+    def reconstruct(self, manifest, quick=False):
         source = self.root / "fixture"
         source.mkdir()
         publish(source, V)
-        manifest = run.plan(self.root, "learner", self.dll)
         manifest.update(snapshot={}, external={}, expected=run.boundary(source, V))
         fake = SimpleNamespace(copy_boundary=lambda _, dest, v: shutil.copytree(source, dest))
         with (patch.dict(sys.modules, ppo_long=fake), patch.object(run, "monitor", fake_job),
@@ -264,6 +275,13 @@ class Perf04(unittest.TestCase):
               patch.object(run, "SECONDS", 7), patch.object(rules, "SECONDS", 7),
               patch("subprocess.Popen", side_effect=AssertionError)):
             result = run.process(self.root, manifest, live=True)
+            if quick:
+                self.assertEqual(result["decision"], "candidate_checks_passed")
+                self.assertEqual(run.process(self.root, manifest), result)
+                (self.root / "B0" / "train" / f"opt-{V+rules.SMOKE}.pt").write_bytes(b"bad")
+                with self.assertRaises(ValueError):
+                    run.process(self.root, manifest)
+                return
             self.assertEqual(result["decision"], "request_separate_review")
             self.assertEqual(result["warm_intervals"], 4)
             self.assertEqual(result["blocks"]["A1"]["disk_shards"], 6)

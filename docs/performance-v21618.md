@@ -4,7 +4,9 @@
 
 ## PERF-04 follow-up before activation
 
-The user requested sustained verification after the PPO strength study. PERF-01 closed the optimization search. PERF-04 covers the remaining rollout decision. The 3,799 decisions/s historical rate includes startup, shutdown and concurrent search. The 4,865 decisions/s private rate covers selected warm intervals. Subtracting these rates cannot establish the gain. The strength study already uses some optimizations in both arms and isolates a different change.
+The [quick handoff](perf04.md#overnight-handoff) supersedes the sustained protocol below. Keep its numerical checks and private restart. Measure operational speed during ordinary training.
+
+The user originally requested sustained verification after the PPO strength study. PERF-01 closed the optimization search. PERF-04 covers the remaining rollout decision. The 3,799 decisions/s historical rate includes startup, shutdown and concurrent search. The 4,865 decisions/s private rate covers selected warm intervals. Subtracting these rates cannot establish the gain. The strength study already uses some optimizations in both arms and isolates a different change.
 
 1. Keep the [ordinary PPO objective](schema13-ppo-strength.md) in both private arms (`--objective actor`). Use the same complete checkpoint, actor lag, replay, seeds, precision, hardware load and guards. Compare the saved full-speed performance settings against shared panels, direct replies, gradient gather and early loading together. Leave paced training unchanged.
 2. Before launch, budget both run orders, temporary engine logs, disk fallback and restart checks above the storage reserve. Predeclare equal durations long enough to exercise checkpoint rotation. Include a controlled private resume. Use no concurrent search. Report full elapsed throughput and matched warm intervals separately, plus peak RAM, commit and disk use.

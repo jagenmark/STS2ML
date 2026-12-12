@@ -34,7 +34,7 @@ For [RL-01](../../../docs/combat_practice.md), [combat_practice_run.py](combat_p
 
 For [ARCH-10](../../../docs/mechanic_audit.md), [mechanic_audit.py](mechanic_audit.py) checks public IDs, field responses and candidate addresses. [Paired inputs](mechanic_audit_fixtures.py) and [regressions](test_mechanic_audit.py) verify the [compact report](mechanic_audit_report.json). [mechanic_audit_intents.py](mechanic_audit_intents.py) supplies an optional offline array aligned with live intent rows.
 
-For the [private PERF-04 crossover](../../../docs/perf04.md), [perf04.py](perf04.py) verifies the saved pause, plans and supervises the jobs, [perf04_probe.py](perf04_probe.py) instruments private copies and [perf04_protocol.py](perf04_protocol.py) checks receipts and matched intervals. [Fixture tests](test_perf04.py) require only the standard library.
+Use `perf04.py --quick` for the actor gate, B pilot and private restart without timed blocks. For the [private PERF-04 crossover](../../../docs/perf04.md), [perf04.py](perf04.py) verifies the saved pause, plans and supervises the jobs, [perf04_probe.py](perf04_probe.py) instruments private copies and [perf04_protocol.py](perf04_protocol.py) checks receipts and matched intervals. [Fixture tests](test_perf04.py) require only the standard library.
 
 Use [the environment and test commands](../../../AGENTS.md#verification--test-commands) from the repository root. Several modules select a schema and read manifests at import time. Use a fresh process for each configuration. The [rollout storage test](test_rollout_shard.py) can run independently with NumPy and pytest.
 
