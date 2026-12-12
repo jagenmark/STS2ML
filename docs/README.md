@@ -14,7 +14,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 ## Research by question
 - **How noisy is the evaluation?** [EMA horizons and behavior panels](evaluation.md#ema-01--separate-evaluation-noise-from-model-drift).
 
-- **Do fixed offsets help?** [Pilot reanalysis and controlled comparison](action-priors.md).
+- **Do fixed offsets help?** [Position penalty first, then action types](action-priors.md).
 
 - **What can the model see?** [Schema 13 design](schema13_design.md), [policy audit](schema13-policy-audit.md), [initial pilots](schema13-pilot-v17408.md), [follow-up](schema13-followup-v17664.md).
 - **What broke during play?** [Decision rules](schema13-decisions-v17920.md), [campfire loop and menu audits](schema13-campfire.md#recorded-smith-menus), [combat stall](schema13-combat-stall.md).

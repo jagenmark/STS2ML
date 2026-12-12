@@ -30,3 +30,5 @@ Use [the register](experiments/README.md) to follow up unfinished work. For a la
 The [fixed-offset review](action-priors.md) found substantial adaptation in one short pilot. ARCH-02 and ARCH-03 move to planned diagnostics. No training change was made.
 
 The v21248 [offset diagnostic](action-priors.md) separates type and menu effects. [EMA-01](evaluation.md) adds offline shadow preparation. No live weights changed.
+
+2026-12-12 - Prioritize [ARCH-03](action-priors.md) before ARCH-02. Menu order systematically favors Strike in several contexts. Preserving strength is sufficient for removal once the acceptable loss margin is set and tested. Main is unchanged.

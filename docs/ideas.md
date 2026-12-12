@@ -28,3 +28,5 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 The December 8 experiments combined abrupt preview scaling with higher macro entropy, and separately combined a death penalty with free timeouts. Both had serious regressions. Isolate variables and check for loops before revisiting either. Earlier prefix restoration and encounter prefetch trials faced throughput, memory and policy-lag costs. Require a new profile before repeating them. Historical numerical notes are in `git show aae9eae:docs/ideas.md`.
 
 Batch, elite bonus and replay changes are in the [decision history](changelog.md). Verify current settings in [the run guide](../AGENTS.md).
+
+**ARCH-03 - Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Follow the [position experiment](action-priors.md) before changing action-type offsets.

@@ -37,7 +37,7 @@ for key, menu in before.items():
 print(len(shifts), statistics.mean(shifts), statistics.median(shifts), sum(x > 0 for x in shifts))
 ```
 
-## Next comparison
+## Type comparison after ARCH-03
 
 1. On recent raw and EMA checkpoints, multiply type offsets by 1, 0.75, 0.5, 0.25 and 0. Reweight saved action probabilities by exp((scale − 1) × type offset) and normalize within each menu. Include potion actions outside combat. Check actual paired continuations on changed actions and a random control sample.
 2. Hold positions fixed. Compare sampled EMA without search on new seeds. Include energy left at end turn, missed lethal moves and potion use as secondary diagnostics.
@@ -46,6 +46,12 @@ print(len(shifts), statistics.mean(shifts), statistics.median(shifts), sum(x > 0
 ## ARCH-03 · Separate menu order from action type
 
 The [audit](schema13-policy-audit.md) found 13 changed first choices in 50 large selections. Independently vary the penalty and visible index for interchangeable options. Preserve legal engine indices and compare the same physical move after permutation. Keep meaningful order intact.
+
+**Run ARCH-03 before ARCH-02.** In the same 192 v20630 EMA routes, restrict single-card menus to those offering Strike. Strike appeared first in 598/598 upgrades, 53/54 transforms and 148/191 removals. Count each recorded step once, excluding multi-card combinations. The order can favor Strike systematically. Whether this helps depends on the decision.
+
+1. Sample fresh menus by purpose and size. Compare matched continuations where the preferred card or combination changes, plus random controls. Distinguish equivalent copies from distinct effects. Add a regression test with the penalty disabled. Permute candidate rows while retaining features and engine bindings, undo the permutation and compare probabilities within numerical tolerance. Test visible index features separately.
+2. After the [stability review](schema13-critic-stability.md), fork the same checkpoint into unchanged control, immediate removal and linear withdrawal over 128 generations. Keep action-type offsets fixed. Version the position coefficient with each rollout, preserve behavior probabilities and check queued batches. Allow both interventions time at zero before evaluation.
+3. Before launching, agree on the largest acceptable loss in win rate and size a [paired evaluation](evaluation.md) on fresh seeds. Prefer the simpler policy if the lower confidence bound for its difference from control clears the negative margin. An inconclusive result leaves main unchanged. This tests adaptation from existing weights and cannot determine the effect of training from scratch.
 
 ## External reference and follow-ups
 

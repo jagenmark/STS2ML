@@ -12,11 +12,11 @@
 
 **Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
 
-**Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics while REG-01 and REG-02 run. Separate changing a trained policy at inference from learning without the offsets. Design a type-only comparison before testing position effects. Keep the remaining pilots in the register. Decide on a training fork after reviewing stability.
+**Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics while REG-01 and REG-02 run. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. Decide on a training fork after reviewing stability.
 
 **Expert Iteration depends on advice quality and freshness.** Measure EI-01 in shadow mode alongside training before EI-02 uses advice in an isolated branch. A fast search in isolation does not establish that the learner can use it in time.
 
-**Next diagnostic window.** Pair recent combat continuations for ARCH-02, then inspect large selections for ARCH-03. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
+**Next diagnostic window.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
 
 ## When to close a performance track
 
