@@ -209,6 +209,37 @@ def test_menu_pair_requires_same_encoder_and_trajectory_settings(tmp_path, monke
         "ppo_actor.py": [None, "new"]}
 
 
+def test_archived_ema_compares_every_seed_and_original_policy(tmp_path, monkeypatch):
+    import decision_report
+
+    create_panel(tmp_path)
+    cfg, panel = load_panel(tmp_path)
+    cfg.update(policy_options={}, search_gamma=None)
+    for row in panel["sample"]:
+        row.update(act=3, act_floor=15, floors=[17, 17, 15], reached_a1_boss=True)
+    monkeypatch.setattr(decision_report, "load_panel", lambda _: (cfg, panel))
+    archive = tmp_path / "ema"
+    archive.mkdir()
+    protocol = dict(cfg, action_selection="sample")
+    receipts = [dict(r, deck_size=30) for r in reversed(panel["sample"])]
+    write(archive / "eval-protocol.json", protocol)
+    write(archive / "receipts.json", receipts)
+    assert decision_report.verify_ema(tmp_path, archive)["matched"] == 2
+    for edit in (dict(policy_options={"commit_smith": True}), dict(host_sha256="changed"),
+                 dict(action_selection="greedy"), dict(search_gamma=1.), dict(long_diagnostic=True)):
+        write(archive / "eval-protocol.json", dict(protocol, **edit))
+        with pytest.raises(ValueError):
+            decision_report.verify_ema(tmp_path, archive)
+    write(archive / "eval-protocol.json", protocol)
+    receipts[0]["floor"] -= 1
+    write(archive / "receipts.json", receipts)
+    with pytest.raises(ValueError, match="at floor"):
+        decision_report.verify_ema(tmp_path, archive)
+    write(archive / "receipts.json", [receipts[1], receipts[1]])
+    with pytest.raises(ValueError, match="repeated"):
+        decision_report.verify_ema(tmp_path, archive)
+
+
 def test_partial_analysis_only_includes_complete_pairs(tmp_path):
     create_panel(tmp_path)
     _, panel = load_panel(tmp_path)

@@ -94,6 +94,33 @@ def report(folder, partial=False, *, export=False):
     return result
 
 
+def verify_ema(folder, archive):
+    """Verify common episode receipt fields against a scheduled frozen EMA evaluation."""
+    cfg, panel = load_panel(folder)
+    protocol = archive / "eval-protocol.json"
+    saved = read(protocol)
+    if (cfg["weights"] != "ema" or cfg["action_selection"].get("sample") != [1., 1.]
+            or saved.get("action_selection") != "sample" or saved.get("long_diagnostic")
+            or cfg.get("search_gamma") is not None or saved.get("search_gamma") is not None):
+        raise ValueError("Require standard sampled EMA without search")
+    for k in ("checkpoint_sha256", "schema", "weights", "act_list", "panel", "seed_start", "seeds",
+              "rng_entropy", "max_episode", "host_sha256", "actor_dll_sha256", "policy_options"):
+        if k not in cfg or k not in saved or cfg[k] != saved[k]:
+            raise ValueError(f"Different archived condition: {k}")
+    path = archive / "receipts.json"
+    receipts = read(path)
+    validate(receipts, dict(first=cfg["seed_start"], seeds=cfg["seeds"]))
+    by_seed = {r["seed"]: r for r in panel["sample"]}
+    fields = ("seed", "source", "start_floor", "status", "steps", "win", "act", "act1_name", "act_floor",
+              "floor", "floors", "reached_a1_boss", "a1", "a2")
+    for row in receipts:
+        replay = by_seed[row["seed"]]
+        for field in fields:
+            if field not in row or field not in replay or row[field] != replay[field]:
+                raise ValueError(f"Different receipt for {row['seed']} at {field}")
+    return dict(protocol=digest(protocol), receipts=digest(path), fields=fields, matched=len(receipts))
+
+
 def compare_rules(original, trial, *, allow_source_change=False):
     """A rule experiment may change the menus, never the game or weights."""
     before, base = load_panel(original)
@@ -142,14 +169,17 @@ if __name__ == "__main__":
     cli.add_argument("folder", type=Path)
     cli.add_argument("--partial", action="store_true", help="Only inspect matching blocks, no report written")
     cli.add_argument("--compare", type=Path, help="Paired control with the same seeds and policy")
+    cli.add_argument("--verify-ema", type=Path, help="Require a matching scheduled EMA protocol and all episode results")
     cli.add_argument("--allow-source-change", action="store_true",
                      help="Record differing Python source hashes for historical menu comparisons")
     cli.add_argument("--evidence", type=Path, help="Export compact per-seed outcomes")
     args = cli.parse_args()
-    if args.partial and (args.compare or args.evidence):
+    if args.partial and (args.compare or args.evidence or args.verify_ema):
         cli.error("Comparison and evidence require all blocks")
     result = report(args.folder, args.partial, export=bool(args.evidence))
     if not args.partial:
+        if args.verify_ema:
+            result["verified_ema"] = verify_ema(args.folder, args.verify_ema)
         if args.compare:
             result["menu_comparison"] = compare_rules(args.compare, args.folder,
                                                         allow_source_change=args.allow_source_change)
