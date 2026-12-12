@@ -137,9 +137,19 @@ def test_fresh_receipts_are_counted_once_and_closed_windows_stay_fixed(tmp_path)
     report = audit(tmp_path, [4, 6], tail=1)
     window, = report["segments"]
     assert (window["caps"], window["games"], window["above_1500"]) == (1, 2, 1)
+    assert "diagnosed_caps" not in window
     assert window["macro_fraction"] == .25 and window["tail"]["games"] == 1
     episodes.write_text(lines(sample + [episode(6, "c", "terminal", 500)]))
     assert audit(tmp_path, [4, 6], tail=1) == report
+    examples = sample[:-1] + [
+        episode(5, "b", "step_limit", 3000, step_limit_context={"room": "Elite"}),
+        episode(5, "c", "step_limit", 3000, step_limit_context={"room": "Shop"},
+                replayed=True, replay_kind="seed")]
+    episodes.write_text(lines(examples))
+    with_caps, = audit(tmp_path, [4, 6], tail=1)["segments"]
+    assert (with_caps["caps"], with_caps["games"]) == (1, 2)
+    assert [(r["origin"], r["context"]["room"]) for r in with_caps["diagnosed_caps"]] == [
+        ("fresh", "Elite"), ("seed", "Shop")]
     episodes.write_text(lines(sample + [episode(5, "a", "terminal", 100)]))
     with pytest.raises(ValueError, match="Repeated"):
         audit(tmp_path, [4, 6])

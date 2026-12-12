@@ -38,7 +38,31 @@ def combat_active(game):
     return game.phase == "combat_play" or bool(game._state.get("in_combat", False))
 
 
-def step_limit_context(before, after, history):
+def capped_combat(state, *, encounter=None):
+    """Public position at the cap. No pile order, history, RNG or training features."""
+    board = state.get("combat_state") or state
+    player = board.get("player") or state.get("player") or {}
+    enemies = board.get("enemies") or []
+    if not enemies or board.get("round") is None:
+        return None
+    summary = dict(encounter=encounter or encounter_identity(state), turn=board["round"],
+                   hp=player.get("hp"), block=player.get("block"),
+                   enemies=[[e.get("id"), e.get("hp"), e.get("block")] for e in enemies[:8]],
+                   powers=sorted(p["id"] for p in (board.get("player_powers") or []) if p.get("id"))[:24],
+                   exhausted=board.get("exhaust_pile_count"))
+    piles = ("hand", "draw_pile", "discard_pile", "play_pile")
+    if all(isinstance(board.get(k), list) and board.get(k + "_count", len(board[k])) == len(board[k])
+           for k in piles):
+        cards = [c for k in piles for c in board[k]]
+        counts = Counter(c.get("id") or "?" for c in cards)
+        # A skill or a power can still deal damage. This is a count by card
+        # type, never a proof of stalemate or a reason to stop the game.
+        summary.update(cards=len(cards), attacks=sum(c.get("type") == "Attack" for c in cards),
+                       remaining=sorted(counts.items())[:16], omitted_kinds=max(0, len(counts) - 16))
+    return summary
+
+
+def step_limit_context(before, after, history, *, encounter=None):
     """Public, bounded diagnostics for capped training episodes only.
 
     Compare complete host commands, including their arguments, but record only
@@ -53,11 +77,15 @@ def step_limit_context(before, after, history):
         count = (len(history) - i) // size
         if count >= 3 and size * count > period * repetitions:
             period, repetitions = size, count
-    return dict(room=(before.get("context") or {}).get("room_type"),
-                before=before.get("decision"), after=after.get("decision"),
-                selection=(before.get("card_selection") or after.get("card_selection") or {}).get("kind"),
-                commands=len(history), tail=[cmd["action"] for cmd in history[-8:]],
-                period=period, repetitions=repetitions)
+    result = dict(room=(before.get("context") or {}).get("room_type"),
+                  before=before.get("decision"), after=after.get("decision"),
+                  selection=(before.get("card_selection") or after.get("card_selection") or {}).get("kind"),
+                  commands=len(history), tail=[cmd["action"] for cmd in history[-8:]],
+                  period=period, repetitions=repetitions)
+    combat = capped_combat(after, encounter=encounter) or capped_combat(before, encounter=encounter)
+    if combat is not None:
+        result["combat"] = combat
+    return result
 
 
 def encounter_identity(state):
@@ -699,7 +727,9 @@ class Actor:
                     prepared = None
                     receipt = self.finish(j, "step_limit" if step_limit else "terminal")
                     if step_limit and SCHEMA == 13:
-                        receipt["step_limit_context"] = step_limit_context(before, game._state, game._game.history)
+                        encounter = (ep.active_fight or {}).get("encounter") or receipt.get("encounter_id")
+                        receipt["step_limit_context"] = step_limit_context(
+                            before, game._state, game._game.history, encounter=encounter)
                 elif last is not None:
                     next_v, next_macro_v = request(j, last, bootstrap=True)
                     rec.update(cut=True, next_v=next_v)

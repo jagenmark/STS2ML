@@ -44,3 +44,37 @@ def test_shop_removal_is_distinct_from_upgrading():
     state = dict(decision="card_select", context=dict(room_type="Shop"), card_selection=dict(kind="remove"))
     data = step_limit_context(state, dict(decision="shop"), history)
     assert (data["room"], data["selection"], data["period"], data["repetitions"]) == ("Shop", "remove", 2, 20)
+
+
+def test_combat_cap_preserves_starting_encounter_with_one_survivor_but_no_hidden_order():
+    state = dict(decision="combat_play", context=dict(room_type="Elite"), round=137,
+                 player=dict(hp=45, block=3633), player_powers=[dict(id="POWER.HEX_POWER")],
+                 enemies=[dict(id="MONSTER.SPECTRAL_KNIGHT", hp=16, block=0)],
+                 hand=[dict(id="CARD.DEFLECT", type="Skill")],
+                 draw_pile=[dict(id="CARD.DODGE_AND_ROLL", type="Skill"), dict(id="CARD.BLUR", type="Skill")],
+                 draw_pile_count=2, discard_pile=[], play_pile=[], exhaust_pile_count=26,
+                 exhaust_pile=[dict(id="CARD.NEUTRALIZE", type="Attack")])
+    recorded = json.dumps(state)
+    target = "MONSTER.FLAIL_KNIGHT+MONSTER.MAGI_KNIGHT+MONSTER.SPECTRAL_KNIGHT"
+    info = step_limit_context({}, state, [], encounter=target)["combat"]
+    assert recorded == json.dumps(state)
+    assert (info["encounter"], info["turn"], info["hp"], info["block"]) == (target, 137, 45, 3633)
+    assert info["enemies"] == [["MONSTER.SPECTRAL_KNIGHT", 16, 0]]
+    assert info["powers"] == ["POWER.HEX_POWER"]
+    assert info["attacks"] == 0 and info["exhausted"] == 26 and info["cards"] == 3
+    assert dict(info["remaining"]) == {"CARD.DEFLECT": 1, "CARD.BLUR": 1, "CARD.DODGE_AND_ROLL": 1}
+    state["draw_pile"].reverse()
+    assert step_limit_context({"combat_state": state}, {}, [], encounter=target)["combat"] == info
+    state["draw_pile_count"] = 3
+    incomplete = step_limit_context({}, state, [])["combat"]
+    assert "attacks" not in incomplete and "remaining" not in incomplete
+    assert incomplete["encounter"] == "MONSTER.SPECTRAL_KNIGHT"
+
+
+def test_combat_cap_counts_all_active_cards_but_bounds_identifiers():
+    state = dict(round=19, player={}, enemies=[dict(id="MONSTER.DUMMY")], player_powers=None,
+                 hand=[], draw_pile=[], play_pile=[dict(id="X", type="Attack")],
+                 discard_pile=[dict(id=str(n), type="Attack") for n in range(24)])
+    data = step_limit_context({}, state, [])["combat"]
+    assert data["cards"] == data["attacks"] == 25
+    assert data["omitted_kinds"] == 9 and len(data["remaining"]) == 16

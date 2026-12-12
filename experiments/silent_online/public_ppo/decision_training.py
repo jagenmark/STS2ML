@@ -62,6 +62,14 @@ def audit(folder, bounds, snapshots=None, tail=32):
                     raise ValueError("Repeated fresh seed")
                 games[e["seed"]] = e
         summary = summarize(metrics, episodes)
+        # Keep replay diagnostics available without adding replays to the
+        # count of fresh runs. Older logs do not have a command trail.
+        contexts = [dict(version=e["version"], seed=e["seed"], floor=e["floor"],
+                         origin=(e.get("replay_kind") or "replay") if e.get("replayed") else "fresh",
+                         context=e["step_limit_context"])
+                    for e in episodes if e["status"] == "step_limit" and e.get("step_limit_context")]
+        if contexts:
+            summary["diagnosed_caps"] = contexts
         recent = metrics[-tail:]
         summary.update(episode_sha256=eh, metric_sha256=mh,
                        tail=summarize(recent, [e for e in episodes if e["version"] >= recent[0]["version"]]))
