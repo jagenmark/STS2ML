@@ -197,6 +197,54 @@ static float horizontal_sum(__m256 values)
     return _mm_cvtss_f32(_mm_add_ss(all, _mm_shuffle_ps(all, all, _MM_SHUFFLE(1, 1, 1, 1))));
 }
 
+#ifdef SCHEMA13_TOKEN_PANELS
+/* MinGW x64 expf calls the x87 implementation of exp. For the softmax
+   tail, obtain the same float via a double-precision reduction. Use the
+   CRT outside the exhaustively checked input range or near a rounding
+   boundary. This assumes round-to-nearest and IEEE binary32/binary64. */
+static inline float tail_exp(float input)
+{
+    uint32_t arg;
+    memcpy(&arg, &input, sizeof(arg));
+    if ((arg << 1) == 0)
+        return 1.0f;
+    /* Negative floats with magnitudes from 2^-26 through 64 inclusive. */
+    if (arg - 0xb2800000u > 0xc2800000u - 0xb2800000u)
+        return expf(input);
+
+    /* Each entry is the binary64 representation of 2^(j/16), with
+       j << 48 subtracted. Restoring the whole signed index below also
+       restores the exponent of the integer power of two. */
+    static const uint64_t table[16] = {
+        0x3ff0000000000000ULL, 0x3fefb5586cf9890fULL, 0x3fef72b83c7d517bULL,
+        0x3fef387a6e756238ULL, 0x3fef06fe0a31b715ULL, 0x3feedea64c123422ULL,
+        0x3feebfdad5362a27ULL, 0x3feeab07dd485429ULL, 0x3feea09e667f3bcdULL,
+        0x3feea11473eb0187ULL, 0x3feeace5422aa0dbULL, 0x3feec49182a3f090ULL,
+        0x3feee89f995ad3adULL, 0x3fef199bdd85529cULL, 0x3fef5818dcfba487ULL,
+        0x3fefa4afa2a490daULL,
+    };
+    double x = input;
+    double rounded = fma(x, 16.0 * 0x1.71547652b82fep+0, 0x1.8p52);
+    uint64_t index;
+    memcpy(&index, &rounded, sizeof(index));
+    uint64_t encoded = table[index & 15] + (index << 48);
+    double scale;
+    memcpy(&scale, &encoded, sizeof(scale));
+    /* |r| <= ln(2)/32 + 1e-14. The sixth-degree Taylor remainder
+       is below 6e-14, well inside the 8192 binary64 ulp guard. */
+    double r = fma(rounded - 0x1.8p52, -0x1.62e42fefa39efp-5, x);
+    double p = fma(r * r, fma(r, 1.0 / 720, 1.0 / 120), fma(r, 1.0 / 24, 1.0 / 6));
+    double result = scale * fma(r * r, fma(r, p, 0.5), 1.0 + r);
+    uint64_t bits;
+    memcpy(&bits, &result, sizeof(bits));
+    if (((bits - (1u << 28) + 8192) & ((1u << 29) - 1)) <= 16384)
+        return expf(input);
+    return (float)result;
+}
+#else
+#define tail_exp expf
+#endif
+
 /* exp(x) for x <= 0. Reduce by ln(2), then evaluate a degree-seven Taylor
  * polynomial for |r| <= ln(2)/2. Subnormal exponents are below softmax precision.
  */
@@ -482,7 +530,7 @@ static void softmax16(float *scores, int length)
         __m256 pairs = _mm256_add_ps(_mm512_castps512_ps256(v), _mm512_extractf32x8_ps(v, 1));
         float total = horizontal_sum(pairs);
         for (int j = 16; j < length; ++j) {
-            score[j] = expf(score[j] - maximum);
+            score[j] = tail_exp(score[j] - maximum);
             total += score[j];
         }
         float inv = 1.0f / total;
@@ -527,7 +575,7 @@ static void attention(const Actor *actor, int length, const float *qkv, float *o
             }
             float total = horizontal_sum(accumulator);
             for (; j < length; ++j) {
-                score[j] = expf(score[j] - maximum);
+                score[j] = tail_exp(score[j] - maximum);
                 total += score[j];
             }
             float inv = 1.0f / total;

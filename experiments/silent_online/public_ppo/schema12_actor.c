@@ -32,7 +32,7 @@ static float expected_value(const float *logits)
         maximum = fmaxf(maximum, logits[i]);
     float mass = 0.0f, total = 0.0f;
     for (int i = 0; i < VALUE_BINS; ++i) {
-        float probability = expf(logits[i] - maximum);
+        float probability = tail_exp(logits[i] - maximum);
         float center = VALUE_MIN + (i + 0.5f) * VALUE_STEP;
         mass += probability;
         total += probability * center;

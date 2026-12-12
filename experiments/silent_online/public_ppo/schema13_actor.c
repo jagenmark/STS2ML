@@ -170,7 +170,7 @@ static void deck_scores(Actor *actor, const float *const *extra, const Row *rows
                 for (int j = 1; j < d; ++j)
                     max = fmaxf(max, row[j]);
                 for (int j = 0; j < d; ++j)
-                    sum += (row[j] = expf(row[j] - max));
+                    sum += (row[j] = tail_exp(row[j] - max));
                 for (int j = 0; j < d; ++j)
                     row[j] /= sum;
             }
