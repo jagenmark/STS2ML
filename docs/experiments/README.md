@@ -18,18 +18,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### RL-01 · Targeted combat practice
-
-The player rarely trains on late bosses in isolation.
-
-**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786.
-
-**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
-
-**Next** — Implement dedicated practice lanes and decision accounting. Verify masks and restoration on fixtures before a volume comparison with selection and rewards fixed.
-
-Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -43,6 +31,18 @@ Card synergy, HP and boss context can affect preferences independently of menu o
 Reviewed 2026-12-12 · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ## Planned trials
+
+### RL-01 · Targeted combat practice
+
+The player rarely trains on late bosses in isolation.
+
+**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. The private lane and accounting implementation passed 23 offline fixtures. Native restoration, realized volume and strength remain untested for RL-01.
+
+**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
+
+**Next** — Schedule the private two-boss restore check separately. If it passes, seek approval for zero versus three reserved lanes from v21618. Keep selection and rewards fixed. Defer uncertainty sampling until the volume and macro exposure checks pass.
+
+Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
 
 ### EMA-01 · Separate EMA smoothing from evaluation noise
 

@@ -32,7 +32,7 @@
 
 **Performance handoff.** PERF-01 closed the optimization search. The [PERF-04 launcher](perf04.md) passed fixture checks. After the strength decision, schedule [sustained verification](performance-v21618.md#perf-04-follow-up-before-activation) separately and retain the saved settings on mixed results. PERF-02 paused by request before timing the private iterator fix. Resume PIMC only if the [search decision](pimc-closeout-v21618.md#when-to-resume) justifies it.
 
-**Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
+**Next proposed training experiment — targeted combat practice (RL-01).** The [private implementation](combat_practice.md) passed offline checks. Schedule the two-boss restore check first. After separate approval, compare zero and three reserved lanes on private v21618 copies. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
 
 **Revisit fixed action offsets first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 
