@@ -23,7 +23,13 @@ The main run stopped cleanly at v21161. The collector used the v20787 EMA, 24 gl
 
 The long panel ran A B C D D C B A with five timed windows per visit from ordinal 41432. The short panel ran C A D B B D A C with eight from 41989. This gives 245,760 and 135,168 measured decisions per variant. A and C matched in all nine recorded fields, also during warmup. C improved pooled throughput by 6.69% with a paired 95% resampling interval of +4.46 to +8.89%. C reached an extra 0.047 GiB in peak sampled actor memory and 0.067 GiB in the hosts on the long panel.
 
-D added 2.08% over C across both panels. In the second long D trial at ordinal 41435, lane 9, one response digest differed at zero-based index 443. The next log probability and both value predictions differed, along with the preceding bootstrap. Actions, rewards, episode steps and terminal flags still matched. This disqualifies D from the parity claim. It does not identify the cause. The unmodified control and C each reproduced the reference trace in both orders.
+D added 2.08% over C across both panels. In the second long D trial at ordinal 41435, lane 9, one response digest differed at zero-based index 443. The next log probability and both value predictions differed, along with the preceding bootstrap. Actions, rewards, episode steps and terminal flags still matched. This disqualifies D from the parity claim. The unmodified control and C each reproduced the reference trace in both orders.
+
+### Why the joint run diverged
+
+At the second shop prompt (Act 3, floor 10), a mandatory card selection followed entering the room. Restoring the two missing potion `can_discard` keys as `false` on an isolated copy reproduced the exact exceptional digest. Feeding both snapshots into the same v20787 EMA model reproduced both recorded log probabilities and both value estimates exactly at FP32 precision. The selected card was index 17 out of 41 in both runs. The following selection, the return to the shop and the next potion discard all matched again. The shop offered three actions, including discarding the first potion, in both traces.
+
+The same pair of keys fluctuated on cold entry to the earlier shop on floor 4 with the original fast17 engine and the ordinary transport. The next shop observation matched. This gives a concrete source of timing sensitivity across runs even on the control. It does not establish that all prompt differences are harmless. The policy reads those flags and the shop menu can change with full potion slots. Keep hashing the complete observation. No menu, prediction or reward rule was changed to obtain parity.
 
 ## Complete training comparison
 
