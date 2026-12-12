@@ -1,0 +1,53 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -950,6 +950,13 @@
+ 
+             var player = _runState.Players[0];
+ 
++            if (_potionOffers.Count != 0 && !HasPendingSelection && _pendingRoomAction == null)
++            {
++                if (action != "choose_option" || args?.GetValueOrDefault("option_index") is not int option)
++                    return Error("Choose whether to keep or replace a potion");
++                return ResolvePotionMenu(player, option);
++            }
++
+             if (_combatTurnTimedOut)
+             {
+                 _syncCtx.Pump();
+@@ -1841,6 +1848,9 @@
+                 selection["can_skip"] = true;
+             return selection;
+         }
++
++        if (_pendingRoomAction == null && _potionOffers.Count != 0)
++            return PotionMenu(player);
+ 
+         // A sacrifice can open a prompt while its relic is being obtained.
+         if (_pendingRoomAction == null && _pendingCardRewards.TryPeek(out var reward))
+@@ -2362,6 +2372,9 @@
+                 GenerateCombatRewards(player, combatRoom);
+         }
+ 
++        if (_potionOffers.Count != 0)
++            return PotionMenu(player);
++
+         if (_pendingCardRewards.TryPeek(out var reward))
+         {
+             var result = CardRewardState(player, reward);
+@@ -2409,6 +2422,8 @@
+         {
+             if (reward is CardReward or SpecialCardReward)
+                 _pendingCardRewards.Enqueue(reward);
++            else if (PotionChoices && reward is PotionReward potion && CanSwap(player, potion))
++                _potionOffers.Enqueue(potion);
+             else if (reward is GoldReward or RelicReward or PotionReward)
+             {
+                 try { reward.SelectUnsynchronized().GetAwaiter().GetResult(); _syncCtx.Pump(); }
+@@ -4061,6 +4076,7 @@
+         _pendingBundleTcs = null;
+         _pendingBundles = null;
+         _pendingCardRewards.Clear();
++        _potionOffers.Clear();
+         _rewardedCombatRoom = null;
+ 
+         _headlessSelectorScope?.Dispose();

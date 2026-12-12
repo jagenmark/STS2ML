@@ -69,6 +69,8 @@ class EvalRoute:
         self.visit = self.opening[number]
 
     def enter(self, view, legal, probabilities, action):
+        if action.kind != "select_map_node":
+            return
         ctx, player = view["context"], view["player"]
         number = ctx["act"]
         if number not in self.acts:
@@ -97,7 +99,12 @@ class EvalRoute:
         carried = inventory(player)
         decision = dict(hp=player["hp"], max_hp=player["max_hp"], **carried,
                         chosen=selected, options=[dict(node=coord(a.args), p=float(p))
-                                                  for a, p in zip(legal, probabilities, strict=True)])
+                                                  for a, p in zip(legal, probabilities, strict=True)
+                                                  if a.kind == "select_map_node"])
+        if len(legal) != len(decision["options"]):
+            decision["non_route_probability"] = sum(
+                float(p) for a, p in zip(legal, probabilities, strict=True) if a.kind != "select_map_node"
+            )
         if previous:
             previous["next"] = decision
         self.visit = dict(node=selected, hp_in=player["hp"], hp_out=None, actions=[], inventory=[carried])
@@ -124,7 +131,7 @@ class EvalRoute:
             options = before.get("options", [])
             if isinstance(key, int) and 0 <= key < len(options):
                 visit["actions"].append(options[key].get("title") or options[key].get("option_id") or str(key))
-        if before["decision"] == "card_reward":
+        if before["decision"] == "card_reward" and action.kind != "use_potion":
             card = next((c for c in before["cards"] if c["index"] == action.args.get("card_index")), None)
             choice = (card.get("name") or card["id"]) if card else action.args.get("option_id") or "Avstod"
             visit["actions"].append("Kort · " + choice)

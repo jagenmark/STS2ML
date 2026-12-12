@@ -4,6 +4,26 @@ from eval_route import EvalRoute, attach_choices
 from eval_macro_choices import MacroChoices
 
 
+def test_macro_potion_use_does_not_consume_a_map_or_card_choice():
+    route = EvalRoute()
+    ctx = dict(act=1, floor=1, act_name="Overgrowth", room_type="Monster")
+    node = dict(row=1, col=1, type="Monster")
+    view = dict(context=ctx, decision="map_select", map_rows=[[dict(node, children=[])]],
+                choices=[node], map_boss=dict(row=16, col=3),
+                player=dict(hp=34, max_hp=70, gold=99, potions=[dict(id="POTION.FRUIT_JUICE")]))
+    route.observe_opening(dict(view, decision="event_choice"))
+    move = SimpleNamespace(kind="select_map_node", args=dict(row=1, col=1))
+    use = SimpleNamespace(kind="use_potion", args=dict(potion_index=0))
+    route.enter(view, [move, use], [0.8, 0.2], use)
+    assert not route.acts
+    route.enter(view, [move, use], [0.8, 0.2], move)
+    assert route.acts[1]["visits"][0]["next"]["options"] == [dict(node="1,1", p=0.8)]
+    assert route.acts[1]["visits"][0]["next"]["non_route_probability"] == 0.2
+    reward = dict(view, decision="card_reward", cards=[])
+    route.after(reward, use, dict(reward, player=dict(view["player"], potions=[])))
+    assert not route.visit["actions"] and route.visit["inventory"][-1]["potions"] == []
+
+
 def test_unknown_room_keeps_its_map_symbol_and_separates_combat_from_room_hp():
     route = EvalRoute()
     ctx = dict(act=1, floor=1, act_name="Overgrowth", room_type="Event")
