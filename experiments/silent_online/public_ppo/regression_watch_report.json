@@ -1,0 +1,213 @@
+{
+  "schema": "RL-04/v1",
+  "source": "decision-win-trend-v21594.json",
+  "through_exclusive": 21594,
+  "blocks": 35,
+  "games": 195396,
+  "caps": 194,
+  "width": 128,
+  "reference_blocks": 8,
+  "test_blocks": 2,
+  "confirmed_at": {
+    "fresh_win": [
+      20698
+    ],
+    "conditional_act1_clear": [],
+    "conditional_act2_clear": [
+      19418
+    ],
+    "conditional_act3_boss1": [],
+    "conditional_act3_boss2": [],
+    "conditional_win": [
+      20698
+    ]
+  },
+  "states": {
+    "fresh_win": "confirmed",
+    "conditional_act1_clear": "clear",
+    "conditional_act2_clear": "clear",
+    "conditional_act3_boss1": "clear",
+    "conditional_act3_boss2": "clear",
+    "conditional_win": "confirmed"
+  },
+  "fresh_events": [
+    {
+      "at": 19930,
+      "reference_start": 18650,
+      "test_start": 19674,
+      "event": "watch",
+      "state": "watch",
+      "before": [
+        4229,
+        44043
+      ],
+      "after": [
+        925,
+        10805
+      ],
+      "delta": -0.01041128425637379,
+      "score": 2.2404084636418373,
+      "se": 0.004647047368965032
+    },
+    {
+      "at": 20186,
+      "reference_start": 18650,
+      "test_start": 19930,
+      "event": "unconfirmed",
+      "state": "clear",
+      "before": [
+        4229,
+        44043
+      ],
+      "after": [
+        1079,
+        10774
+      ],
+      "delta": 0.004128706828819648,
+      "score": -0.888458089838489,
+      "se": 0.004647047368965032
+    },
+    {
+      "at": 20442,
+      "reference_start": 19162,
+      "test_start": 20186,
+      "event": "watch",
+      "state": "watch",
+      "before": [
+        4198,
+        43756
+      ],
+      "after": [
+        868,
+        11464
+      ],
+      "delta": -0.020225845449998142,
+      "score": 2.5430277555076177,
+      "se": 0.007953450530059523
+    },
+    {
+      "at": 20698,
+      "reference_start": 19162,
+      "test_start": 20442,
+      "event": "confirmed",
+      "state": "confirmed",
+      "before": [
+        4198,
+        43756
+      ],
+      "after": [
+        829,
+        11777
+      ],
+      "delta": -0.02554968712965086,
+      "score": 3.2124028474292463,
+      "se": 0.007953450530059523
+    },
+    {
+      "at": 20954,
+      "reference_start": 19162,
+      "test_start": 20698,
+      "event": "ongoing",
+      "state": "confirmed",
+      "before": [
+        4198,
+        43756
+      ],
+      "after": [
+        763,
+        11490
+      ],
+      "delta": -0.02953555801294161,
+      "score": 3.713552740576431,
+      "se": 0.007953450530059523
+    },
+    {
+      "at": 21210,
+      "reference_start": 19162,
+      "test_start": 20954,
+      "event": "ongoing",
+      "state": "confirmed",
+      "before": [
+        4198,
+        43756
+      ],
+      "after": [
+        887,
+        11485
+      ],
+      "delta": -0.018709956981134507,
+      "score": 2.352432684458337,
+      "se": 0.007953450530059523
+    },
+    {
+      "at": 21466,
+      "reference_start": 19162,
+      "test_start": 21210,
+      "event": "ongoing",
+      "state": "confirmed",
+      "before": [
+        4198,
+        43756
+      ],
+      "after": [
+        846,
+        11726
+      ],
+      "delta": -0.02379376324357249,
+      "score": 2.9916277411477683,
+      "se": 0.007953450530059523
+    }
+  ],
+  "next_fresh_check_if_locked": 21722,
+  "validation": {
+    "possible_false_win_alarms": 0,
+    "first_post_control": 20698,
+    "updates_from_v20570": 128,
+    "control_resampling": [
+      {
+        "seed": 17116,
+        "paths": 256,
+        "length": 19,
+        "run_blocks": 2,
+        "win": 9,
+        "any_milestone": 11,
+        "either": 15
+      },
+      {
+        "seed": 17118,
+        "paths": 256,
+        "length": 19,
+        "run_blocks": 4,
+        "win": 9,
+        "any_milestone": 20,
+        "either": 26
+      }
+    ],
+    "offline_triage_criterion_met": true,
+    "published_follow_up": {
+      "delta": -0.017984560006488903,
+      "block_bootstrap95": {
+        "16": [
+          -0.023171425464183402,
+          -0.01283005296749795
+        ],
+        "32": [
+          -0.024550190904764436,
+          -0.011439178482170758
+        ]
+      },
+      "contributions": [
+        -0.0016206185026711444,
+        -0.0014545605608002775,
+        -0.0012028931319279415,
+        -0.0034186267021377604,
+        -0.010287861108951774
+      ],
+      "games_outside_grid": 134
+    },
+    "control_looks": [
+      2,
+      8
+    ]
+  }
+}

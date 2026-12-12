@@ -4,7 +4,7 @@
 
 ## Review of 12 December 2026
 
-**Additional offline work.** RL-01 prepares practice lanes, EI-02 prepares the advice bridge, ARCH-10 audits visible mechanics and RL-04 backtests warnings. Only small CPU checks and saved evidence are in scope. Require repeatable fixture results before any live trial. Leave uncertain findings open. No automatic intervention or change to the blind evaluation is authorized.
+**Additional offline work.** RL-01 prepares practice lanes, EI-02 prepares the advice bridge, ARCH-10 audits visible mechanics and [RL-04](regression_watch.md) found a historical win warning at v20442 that confirmed at v20698. Keep that rule offline until independently calibrated. Only small CPU checks and saved evidence are in scope. Require repeatable fixture results before any live trial. Leave uncertain findings open. No automatic intervention or change to the blind evaluation is authorized.
 
 **Isolated implementation work.** ARCH-09, RL-05, REG-03 and PERF-04 cover prototypes and test tooling. Use small CPU fixtures and dry runs only. Reject a prototype that fails its control or integrity checks. Leave inconclusive candidates isolated. The [register](experiments/README.md) tracks each next decision. Training, game simulations and sustained benchmarks require separate scheduling.
 

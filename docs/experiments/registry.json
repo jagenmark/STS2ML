@@ -299,13 +299,18 @@
     {
       "id": "RL-04",
       "title": "Detect forgetting",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "Full wins can hide lost skills in one act.",
-      "result": null,
-      "expectation": "A fixed diagnostic set might identify which skills regress.",
-      "next": "Replay historical summaries in time order and estimate warning delays and false alarms. Keep stratified probes separate from blind evaluation.",
+      "result": "Across 195,396 fresh games the v20442 warning confirmed at v20698. Ten overlapping control checks gave no win alarm. A separate Act 2 warning confirmed and later cleared. Both resampling lengths produced win alarms on 9/256 control histories. All 26 CPU tests passed.",
+      "expectation": "The rule may identify losses early enough for investigation. The false alarm rate on independent history and the cause of the loss remain unknown.",
+      "next": "Keep offline. Test the frozen rule on an independent completed history with a fixed block origin. Verify skill loss with paired continuations before considering retention training.",
       "evidence": [
+        "docs/regression_watch.md",
+        "experiments/silent_online/public_ppo/regression_watch_report.json",
+        "experiments/silent_online/public_ppo/regression_watch.py",
+        "experiments/silent_online/public_ppo/regression_watch_panels.py",
+        "experiments/silent_online/public_ppo/test_regression_watch.py",
         "docs/ideas.md"
       ]
     },

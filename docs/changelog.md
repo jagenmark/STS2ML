@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [RL-04](regression_watch.md) confirmed a historical win loss at v20698 using completed blocks only. The earlier v19930 warning expired. Retained the rule for offline investigation pending independent calibration.
+
 2026-12-12 - Verified the [EI-02 advice bridge](expert_bridge.md) on synthetic fixtures. One CPU step responded to a correction against the student's third move. Off and shadow matched control. EI-01 remains a prerequisite for training.
 
 2026-12-12 - [One-hour PPO comparison](schema13-ppo-strength.md#result-after-one-hour-per-arm) completed. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The result is inconclusive. Main remains paused.
