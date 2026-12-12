@@ -169,25 +169,36 @@ def _record(role, payload, event_odds=None):
 
 # The learner uses a different interpreter and reads the already packed wire.
 _record_python = _record
+_model_payload_python = model_payload
+_native = None
+_unfreeze = base.unfreeze
 if (sys.version_info[:2] == (3, 14) and os.getenv("PUBLIC_MODEL_SCHEMA") == "13"
         and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
-    try:
-        from _schema12_wire_v2 import freeze as _freeze, pack as _record
-    except ModuleNotFoundError as exc:
-        if exc.name != "_schema12_wire_v2":
-            raise
-        from _schema12_wire import pack as _record
-    else:
+    from importlib import import_module
+
+    for name in ("_schema12_wire_v3", "_schema12_wire_v2", "_schema12_wire"):
+        try:
+            _native = import_module(name)
+            break
+        except ModuleNotFoundError as exc:
+            if exc.name != name or name == "_schema12_wire":
+                raise
+    _record = _native.pack
+    if hasattr(_native, "freeze"):
         from response_wire import load_msgspec
         from settings import OUTPUT
 
+        _freeze = _native.freeze
         if (package := load_msgspec(OUTPUT.parent / "public-ppo-schema13-wire-deps")) is not None:
             _key_encoder = package.msgpack.encode
+    if hasattr(_native, "board_frame"):
+        _unfreeze = _native.unfreeze
+        model_payload = partial(_native.model_payload, model_payload)
 
 
 @lru_cache(maxsize=16384)
 def cached_record(role, key):
-    return record(role, base.unfreeze(key))
+    return record(role, _unfreeze(key))
 
 
 def model_record(role, item):
@@ -422,6 +433,16 @@ class PreviewCorrections:
 _CODEC = SimpleNamespace(Effects=PreviewCorrections, RECORD=RECORD, record=record, model_record=model_record,
                          model_payload=model_payload, board_groups=board_groups, pack_history=pack_history,
                          selection_fields=selection_fields)
+
+
+def _board_frame(combat, groups, history):
+    if not isinstance(history, CommandHistory):
+        history = CommandHistory(history.export() if history is not None else None)
+    return _native.board_frame(combat, groups, history._commands, cached_record, RECORD.size, _AGE_OFFSET, _AGES)
+
+
+if hasattr(_native, "board_frame"):
+    _CODEC.board_frame = _board_frame
 
 
 def encode_board(state, actions, bounds):

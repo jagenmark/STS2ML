@@ -16,7 +16,7 @@ def fast():
 
     _schema12_wire = import_module(wire._record.__module__)
 
-    assert wire._record.__module__ in {"_schema12_wire", "_schema12_wire_v2"}
+    assert wire._record.__module__ in {"_schema12_wire", "_schema12_wire_v2", "_schema12_wire_v3"}
     assert wire._record is _schema12_wire.pack
     return wire._record
 
@@ -116,3 +116,68 @@ def test_preview_matches_independent_actions(name, legacy_repeat, enemy_name, re
     assert observed.pop("poison_lethal") == new.pop("poison_lethal")
     assert observed == old
     assert delta == {key: new.get(key) for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
+
+
+@pytest.fixture(scope="module")
+def fast_frame(fast):
+    if not hasattr(wire._CODEC, "board_frame"):
+        pytest.skip("Build the v3 actor wire")
+    return wire._CODEC.board_frame
+
+
+def test_history_frame_matches_reference(fast_frame):
+    import struct
+
+    first = wire.record("player", {"hp": 42, "block": 0})
+    second = wire.record("enemy", {"hp": 3, "block": 1})
+    groups = [[first, second], first + second, [second]]
+    for n in range(wire.base.HISTORY_LIMIT + 3):
+        hist = wire.CommandHistory([("end_turn", {"phase": "combat_play", "n": i}) for i in range(n)])
+        prefix, latest = hist.packed12()
+        counts = [2, 2, 1] + ([1] if latest else [])
+        for combat in (False, True):
+            header = wire.base.HEADER.pack(combat, len(counts), len(prefix) // wire.RECORD.size)
+            sizes = struct.pack(f"<{len(counts)}H", *counts)
+            expected = b"".join((header, sizes, prefix, first, second, first, second, second, latest))
+            assert fast_frame(combat, groups, hist) == expected
+            assert fast_frame(combat, groups, hist) == expected
+    assert len(groups) == 3
+
+
+def test_fast_frame_rejects_bad_dimensions(fast_frame):
+    commands = [("end_turn", None, None)]
+    args = (True, [], commands, lambda *_: b"bad", wire.RECORD.size, wire._AGE_OFFSET)
+    with pytest.raises(ValueError):
+        wire._native.board_frame(*args, wire._AGES)
+    with pytest.raises(ValueError):
+        wire._native.board_frame(*args, ())
+    with pytest.raises(ValueError):
+        fast_frame(False, [b"bad"], None)
+    with pytest.raises(ValueError):
+        fast_frame(False, [b""] * 65536, None)
+
+
+def test_native_payload_preserves_typed_order_and_mutations(fast_frame):
+    import marshal
+
+    item = dict(id="CARD.MALAISE", type="Skill", keywords=["Sly"], stats={"X": 1, "STR": False},
+                vars={"str": 2, "Count": 0}, upgraded=False, max_hp=9, hp=4,
+                retain_this_turn=True, enchantment_state={"Amount": 2.0}, damage_by_target=[{"damage": 5}])
+
+    def check():
+        expected = wire._model_payload_python(item)
+        assert marshal.dumps(wire.model_payload(item), 2) == marshal.dumps(expected, 2)
+        key = wire.base.freeze(expected)
+        assert marshal.dumps(wire._unfreeze(key), 2) == marshal.dumps(wire.base.unfreeze(key), 2)
+
+    check()
+    item["keywords"][:] = ["Exhaust", "Unplayable", "Ethereal"]
+    item["upgrades"] = 1
+    for value in (False, True, 0, 1, 0.0, -0.0, -65, -64, 255, 256, 2**70):
+        item["stats"]["X"] = value
+        check()
+    item.update(id="CARD.CASCADE", after_upgrade=None)
+    check()
+    item.clear()
+    item.update(id="MONSTER.TEST", is_reviving=True, targetable=False, hp=0, max_hp=25)
+    check()

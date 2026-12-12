@@ -111,7 +111,8 @@ def configure_runtime(checkpoint, runtime=RUNTIME, dll=None, priority="below_nor
     os.environ[f"PUBLIC_SCHEMA{schema}_DLL"] = str(dll)
     os.environ[f"PUBLIC_SCHEMA{schema}_INFERENCE"] = "native"
     if (schema == 13 and sys.version_info[:2] == (3, 14)
-            and any(find_spec(module) is not None for module in ("_schema12_wire_v2", "_schema12_wire"))):
+            and any(find_spec(module) is not None
+                    for module in ("_schema12_wire_v3", "_schema12_wire_v2", "_schema12_wire"))):
         os.environ.setdefault("PUBLIC_SCHEMA13_FASTWIRE", "1")
     return schema, dll
 

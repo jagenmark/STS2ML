@@ -503,13 +503,6 @@ def encode_board(state, actions, bounds, *, codec=None, models=None):
     effect_type = Effects if codec is None else codec.Effects
     effects = effect_type(state) if combat_domain(state) or any(a.kind == "use_potion" for a in actions) else None
     history = state.get("observed_history")
-    if codec is None:
-        prefix = history.packed() if history else b""
-    else:
-        prefix, latest = codec.pack_history(history)
-        if latest:
-            groups.append(latest)
-    record_size = RECORD.size if codec is None else codec.RECORD.size
     encode = record if codec is None else codec.record
     encode_model = model_record if codec is None else codec.model_record
     payload_for_model = model_payload if codec is None else codec.model_payload
@@ -517,10 +510,20 @@ def encode_board(state, actions, bounds, *, codec=None, models=None):
         encode_model = models.record
         payload_for_model = models.payload
         hand = {card["index"]: card for card in state.get("hand") or ()}
-    packed = [group if isinstance(group, bytes) else b"".join(group) for group in groups]
-    header = HEADER.pack(combat_domain(state), len(groups), len(prefix) // record_size)
-    counts = struct.pack(f"<{len(groups)}H", *(len(group) // record_size for group in packed))
-    raw = b"".join((header, counts, prefix, *packed))
+    if (frame := getattr(codec, "board_frame", None)) is not None:
+        raw = frame(combat_domain(state), groups, history)
+    else:
+        if codec is None:
+            prefix = history.packed() if history else b""
+        else:
+            prefix, latest = codec.pack_history(history)
+            if latest:
+                groups.append(latest)
+        record_size = RECORD.size if codec is None else codec.RECORD.size
+        packed = [group if isinstance(group, bytes) else b"".join(group) for group in groups]
+        header = HEADER.pack(combat_domain(state), len(groups), len(prefix) // record_size)
+        counts = struct.pack(f"<{len(groups)}H", *(len(group) // record_size for group in packed))
+        raw = b"".join((header, counts, prefix, *packed))
     docs = []
     selection = codec.selection_fields(state) if codec is not None and state["decision"] == "card_select" else None
     for action, bound in zip(actions, bounds, strict=True):
