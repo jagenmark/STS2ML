@@ -42,18 +42,6 @@ The ordinary continuation chose more upgrades and won more games. Other decision
 
 Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py)
 
-### EI-01 · Can search advice arrive in time?
-
-Training can outpace an asynchronous teacher.
-
-**Observed** — Across 32 paired orders of 280 archived requests, priority cut simulated mean wait 77% normally and 80% with missing polls and answers. It added 0.19 policy passes per window in both. The earlier frozen 4 × 2 and 6 × 1 pilots reached 16 and 10 of 16 polls. Verified yield and safety remain unknown.
-
-**Expected** — Fresher requests may leave more time to check the current decision before delivery.
-
-**Next** — Run the bounded offline comparison with changing raw policies, matched proposal CPU budgets and a random FIFO control. Keep verified yield unknown pending independent reviews.
-
-Reviewed 2026-12-12 · [ei-shadow](../../docs/ei-shadow.md) · [expert_bridge](../../docs/expert_bridge.md) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [expert_queue_replay](../../experiments/silent_online/public_ppo/expert_queue_replay.py) · [test_expert_queue_replay](../../experiments/silent_online/public_ppo/test_expert_queue_replay.py) · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -149,6 +137,18 @@ Faster search gives more time for difficult decisions.
 **Next** — Resume only for a concrete CPU constraint. Compare the iterator extension on 280 paired questions twice. Require exact outcomes and a repeatable 5% gain. Measure useful corrections per lost PPO hour before allocating concurrent workers.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+
+### EI-01 · Can search advice arrive in time?
+
+Training can outpace an asynchronous teacher.
+
+**Observed** — On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 × 2 and 6 × 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.
+
+**Expected** — Random admission may recover useful confident decisions. Independent reviews could reverse the ranking.
+
+**Next** — Keep FIFO and leave EI-02 disabled. Only reopen with approval for a concurrent read-only trial measuring safety and distinct verified advice per lost training hour, including review CPU and a random control.
+
+Reviewed 2026-12-12 · [ei-shadow](../../docs/ei-shadow.md) · [ei-shadow-v21618](../../docs/evidence/ei-shadow-v21618.json) · [ei_shadow](../../scripts/ei_shadow.py) · [ei_shadow_queue](../../scripts/ei_shadow_queue.py) · [test_ei_shadow](../../scripts/test_ei_shadow.py) · [expert_bridge](../../docs/expert_bridge.md) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [expert_queue_replay](../../experiments/silent_online/public_ppo/expert_queue_replay.py) · [test_expert_queue_replay](../../experiments/silent_online/public_ppo/test_expert_queue_replay.py) · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
 
 ### EI-02 · Train with verified search advice
 

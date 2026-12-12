@@ -1,0 +1,1253 @@
+{
+  "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+  "cpu_cap_s": 3.5,
+  "drift": {
+    "21618": {
+      "mean_raw_tv": 0.09442410753253329,
+      "raw_top_changes": 38,
+      "teacher": 21618
+    },
+    "21619": {
+      "mean_raw_tv": 0.09172627733490005,
+      "raw_top_changes": 33,
+      "teacher": 21618
+    },
+    "21620": {
+      "mean_raw_tv": 0.09059030368990886,
+      "raw_top_changes": 32,
+      "teacher": 21618
+    }
+  },
+  "frequent": {
+    "against_fifo": {
+      "fewer": 2,
+      "mean_delta": 0.125,
+      "more": 5,
+      "tied": 25
+    },
+    "against_random": {
+      "fewer": 11,
+      "mean_delta": -0.15625,
+      "more": 10,
+      "tied": 11
+    },
+    "fifo": {
+      "cpu_range_s": [
+        3.140625,
+        3.390625
+      ],
+      "distinct_locked_roots": 9,
+      "locked_per_cpu_s": 0.5262677021470992,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 24.25,
+        "budget": 60.09375,
+        "confirmed": 3.375,
+        "cpu_s": 3.20654296875,
+        "dispatched": 24.46875,
+        "filtered": 188.25,
+        "full": 2.65625,
+        "locked_confident": 0.0,
+        "no_search": 1.0,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.375,
+        "polls": 250.0,
+        "proposal_drift": 0.375,
+        "proposal_ready": 2.84375,
+        "proposal_satisfied": 0.15625,
+        "recheck_already_top": 0.15625,
+        "recheck_changed_top": 0.40625,
+        "recheck_drift": 0.09375,
+        "recheck_ready": 1.6875,
+        "recheck_satisfied": 0.125,
+        "review_demand": 48.5,
+        "third": 0.375,
+        "trees": 234.3125,
+        "unfinished": 3.625,
+        "unpolled": 0.21875,
+        "waiting": 4.53125
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 24.46875
+      },
+      "mean_wait_s": 1.0536765869327427,
+      "p95_wait_s": 6.64889180008322,
+      "pooled": {
+        "answer_age": 0.08376288659793814,
+        "answer_teacher_age": 0.7860824742268041,
+        "dispatch_age": 0.08301404853128991,
+        "locked_age": 1.0185185185185186,
+        "locked_seconds": 6.924860799232395,
+        "locked_teacher_age": 1.4814814814814814,
+        "poll_delay": 0.5867193783495392,
+        "proposal_tv": 0.09622603144358706,
+        "recheck_tv": 0.09106801106016847,
+        "service": 0.13521192617902333,
+        "slot_delay": 2.048167994331535,
+        "wait": 1.0432899129784536
+      },
+      "verified_usable": null
+    },
+    "fresh": {
+      "cpu_range_s": [
+        3.140625,
+        3.421875
+      ],
+      "distinct_locked_roots": 9,
+      "locked_per_cpu_s": 0.5643910597536871,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 24.46875,
+        "budget": 59.75,
+        "confirmed": 3.5,
+        "cpu_s": 3.21142578125,
+        "dispatched": 24.65625,
+        "filtered": 188.25,
+        "full": 0.75,
+        "locked_confident": 0.0,
+        "no_search": 1.09375,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.28125,
+        "polls": 250.0,
+        "proposal_drift": 0.34375,
+        "proposal_ready": 2.96875,
+        "proposal_satisfied": 0.1875,
+        "recheck_already_top": 0.15625,
+        "recheck_changed_top": 0.4375,
+        "recheck_drift": 0.125,
+        "recheck_ready": 1.8125,
+        "recheck_satisfied": 0.15625,
+        "replaced": 2.0625,
+        "review_demand": 51.0,
+        "third": 0.4375,
+        "trees": 236.4375,
+        "unfinished": 3.6875,
+        "unpolled": 0.1875,
+        "waiting": 4.53125
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 24.65625
+      },
+      "mean_wait_s": 0.6695658812025322,
+      "p95_wait_s": 2.0267451000399888,
+      "pooled": {
+        "answer_age": 0.02554278416347382,
+        "answer_teacher_age": 0.7905491698595147,
+        "dispatch_age": 0.025348542458808618,
+        "locked_age": 1.0,
+        "locked_seconds": 6.792067675104621,
+        "locked_teacher_age": 1.4482758620689655,
+        "poll_delay": 0.5851839140891948,
+        "proposal_tv": 0.09423398370771403,
+        "recheck_tv": 0.09473933073215533,
+        "service": 0.13448647654931686,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.6702827740382729
+      },
+      "verified_usable": null
+    },
+    "matched_prefix": {
+      "mean_cpu_s": 3.16552734375,
+      "mean_locked": {
+        "fifo": 1.6875,
+        "fresh": 1.75,
+        "random": 1.9375
+      }
+    },
+    "random": {
+      "cpu_range_s": [
+        3.140625,
+        3.40625
+      ],
+      "distinct_locked_roots": 18,
+      "locked_per_cpu_s": 0.6123936816524909,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 31.90625,
+        "budget": 49.84375,
+        "confirmed": 3.15625,
+        "cpu_s": 3.21484375,
+        "dispatched": 32.375,
+        "filtered": 190.0,
+        "full": 2.75,
+        "locked_confident": 1.09375,
+        "no_search": 9.28125,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.3125,
+        "polls": 250.0,
+        "proposal_already_top": 0.0625,
+        "proposal_drift": 0.1875,
+        "proposal_ready": 2.59375,
+        "proposal_satisfied": 0.3125,
+        "recheck_already_top": 0.03125,
+        "recheck_changed_top": 0.125,
+        "recheck_drift": 0.03125,
+        "recheck_ready": 1.96875,
+        "recheck_satisfied": 0.125,
+        "review_demand": 42.5,
+        "third": 0.125,
+        "trees": 231.375,
+        "unfinished": 3.875,
+        "unpolled": 0.46875,
+        "waiting": 5.03125
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 32.375
+      },
+      "mean_wait_s": 0.8277480177843858,
+      "p95_wait_s": 5.81251830002293,
+      "pooled": {
+        "answer_age": 0.05288932419196866,
+        "answer_teacher_age": 0.8178256611165524,
+        "dispatch_age": 0.05308880308880309,
+        "locked_age": 1.0158730158730158,
+        "locked_seconds": 6.847638119780828,
+        "locked_teacher_age": 1.3968253968253967,
+        "poll_delay": 0.579754476650982,
+        "proposal_tv": 0.0935761217852175,
+        "recheck_tv": 0.060916405181073156,
+        "service": 0.10041325356884101,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.8227103473989448
+      },
+      "verified_usable": null
+    },
+    "screen": false,
+    "wait_reduction": 0.3645432673495749
+  },
+  "historical": {
+    "historical_fight_screen": {
+      "no_veto_seen": 2,
+      "potions": 1
+    },
+    "policy": {
+      "eligible": 5,
+      "ineligible": 19,
+      "initial_drift": 1,
+      "later_drift": 1,
+      "later_ready": 3,
+      "ready": 4
+    },
+    "verified_usable": null
+  },
+  "impaired": {
+    "against_fifo": {
+      "fewer": 5,
+      "mean_delta": 0.0625,
+      "more": 4,
+      "tied": 23
+    },
+    "against_random": {
+      "fewer": 10,
+      "mean_delta": -0.1875,
+      "more": 8,
+      "tied": 14
+    },
+    "fifo": {
+      "cpu_range_s": [
+        3.140625,
+        3.40625
+      ],
+      "distinct_locked_roots": 9,
+      "locked_per_cpu_s": 0.4664439720619496,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 19.53125,
+        "budget": 59.25,
+        "confirmed": 2.875,
+        "cpu_s": 3.2158203125,
+        "dispatched": 24.6875,
+        "filtered": 188.25,
+        "full": 2.6875,
+        "locked_confident": 0.0,
+        "lost": 4.5,
+        "missed": 62.0,
+        "no_search": 1.03125,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.25,
+        "polls": 250.0,
+        "proposal_drift": 0.3125,
+        "proposal_ready": 2.4375,
+        "proposal_satisfied": 0.125,
+        "recheck_already_top": 0.15625,
+        "recheck_changed_top": 0.40625,
+        "recheck_drift": 0.03125,
+        "recheck_ready": 1.5,
+        "recheck_satisfied": 0.09375,
+        "review_demand": 42.0,
+        "third": 0.375,
+        "trees": 235.875,
+        "unfinished": 3.09375,
+        "unpolled": 0.65625,
+        "waiting": 5.125
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 24.6875
+      },
+      "mean_wait_s": 1.1026725202135688,
+      "p95_wait_s": 6.499431479617484,
+      "pooled": {
+        "answer_age": 0.0624,
+        "answer_teacher_age": 0.696,
+        "dispatch_age": 0.0670886075949367,
+        "locked_age": 1.0,
+        "locked_seconds": 7.05838606977098,
+        "locked_teacher_age": 1.5,
+        "poll_delay": 0.8010073498673737,
+        "proposal_tv": 0.09689040795353282,
+        "recheck_tv": 0.08026318693799632,
+        "service": 0.13427730797159285,
+        "slot_delay": 2.048167994331535,
+        "wait": 1.0962241253193727
+      },
+      "verified_usable": null
+    },
+    "fresh": {
+      "cpu_range_s": [
+        3.140625,
+        3.390625
+      ],
+      "distinct_locked_roots": 8,
+      "locked_per_cpu_s": 0.48462819930334694,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 19.46875,
+        "budget": 59.5,
+        "confirmed": 2.875,
+        "cpu_s": 3.22412109375,
+        "dispatched": 24.5,
+        "filtered": 188.25,
+        "full": 0.90625,
+        "locked_confident": 0.0,
+        "lost": 4.28125,
+        "missed": 62.0,
+        "no_search": 1.03125,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.28125,
+        "polls": 250.0,
+        "proposal_drift": 0.21875,
+        "proposal_ready": 2.5,
+        "proposal_satisfied": 0.15625,
+        "recheck_already_top": 0.15625,
+        "recheck_changed_top": 0.375,
+        "recheck_drift": 0.0625,
+        "recheck_ready": 1.5625,
+        "recheck_satisfied": 0.0625,
+        "replaced": 1.90625,
+        "review_demand": 43.0,
+        "third": 0.375,
+        "trees": 236.9375,
+        "unfinished": 3.09375,
+        "unpolled": 0.75,
+        "waiting": 4.9375
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 24.5
+      },
+      "mean_wait_s": 0.7546031258510184,
+      "p95_wait_s": 2.769137749902431,
+      "pooled": {
+        "answer_age": 0.012841091492776886,
+        "answer_teacher_age": 0.7303370786516854,
+        "dispatch_age": 0.016581632653061226,
+        "locked_age": 1.0,
+        "locked_seconds": 7.004054962396622,
+        "locked_teacher_age": 1.5,
+        "poll_delay": 0.807324862791925,
+        "proposal_tv": 0.08749777377765301,
+        "recheck_tv": 0.08386253313043378,
+        "service": 0.13563566377157185,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.7544769106013463
+      },
+      "verified_usable": null
+    },
+    "matched_prefix": {
+      "mean_cpu_s": 3.1650390625,
+      "mean_locked": {
+        "fifo": 1.5,
+        "fresh": 1.5,
+        "random": 1.71875
+      }
+    },
+    "random": {
+      "cpu_range_s": [
+        3.140625,
+        3.421875
+      ],
+      "distinct_locked_roots": 18,
+      "locked_per_cpu_s": 0.5441020191285866,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 25.59375,
+        "budget": 49.15625,
+        "confirmed": 2.53125,
+        "cpu_s": 3.21630859375,
+        "dispatched": 32.6875,
+        "filtered": 190.0,
+        "full": 2.59375,
+        "locked_confident": 1.0,
+        "lost": 5.96875,
+        "missed": 62.0,
+        "no_search": 9.4375,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.21875,
+        "polls": 250.0,
+        "proposal_drift": 0.0625,
+        "proposal_ready": 2.21875,
+        "proposal_satisfied": 0.25,
+        "recheck_already_top": 0.03125,
+        "recheck_changed_top": 0.125,
+        "recheck_drift": 0.03125,
+        "recheck_ready": 1.75,
+        "recheck_satisfied": 0.0625,
+        "review_demand": 36.5,
+        "third": 0.125,
+        "trees": 232.1875,
+        "unfinished": 2.84375,
+        "unpolled": 1.125,
+        "waiting": 5.5625
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 32.6875
+      },
+      "mean_wait_s": 0.8336192969392657,
+      "p95_wait_s": 2.81251830002293,
+      "pooled": {
+        "answer_age": 0.03296703296703297,
+        "answer_teacher_age": 0.7594627594627594,
+        "dispatch_age": 0.036328871892925434,
+        "locked_age": 1.0,
+        "locked_seconds": 6.959771972740002,
+        "locked_teacher_age": 1.4464285714285714,
+        "poll_delay": 0.7895771599788632,
+        "proposal_tv": 0.08367272923000942,
+        "recheck_tv": 0.05689714113657374,
+        "service": 0.09942837160398532,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.8311661081337397
+      },
+      "verified_usable": null
+    },
+    "screen": false,
+    "wait_reduction": 0.3156598064991547
+  },
+  "orders": 32,
+  "panel": {
+    "games": 157,
+    "original_eligible": 0,
+    "roots": 280,
+    "source_range": [
+      17331,
+      17920
+    ]
+  },
+  "pins": {
+    "clock": "7f1ea2ebe1028091d8720b56ba6d2b99e9bdcbaa2dbd5d81a88cdd866081302a",
+    "history": "96d3062845c9201057c0951c4c1317cee1bc129725fbab50e14396c77570925e",
+    "inputs": "390e88b06a4867e908e8129283063a3e8d6847f55e9e2b827a8d3063f0623692",
+    "paired_manifest": "35583cf5dc16645379a94e7eac4cde52d7ae340008260923f6a3a452f0515d69",
+    "paired_receipts": "6085fed7b34bb027a465aed246363a4c417a0cf310bcb2e0caf483ced0bb7f30",
+    "previous": "cd9e161bd92aba1d341244df457b04804bc34571941805e92f7312bc277d2470",
+    "release": "e550064e4d3886bebeb9f45298cfa889f95b9e1f37784c8e173349a0f2f35d3d",
+    "sixteen_updates": "df617e825b219fba074c82442cd2474ecf2089f25b73391a12b0904575f06a8f",
+    "targets": "c8d5ad95e2524d2c3219dec1b67dc813cdf86b678ccfdd77a63159cf0befa3ae",
+    "trace": "b1fd932ad26c828e2700c3d416870427514ebfe585cb5a37830f7bbbc21222fb",
+    "two_updates": "15a2384b77afbe1616f2f5c9d011d5e2e5c3575c21acf61464b878917bd413a0"
+  },
+  "policy_checks": {
+    "all_routes": {
+      "confident": 190,
+      "disagreement": 24,
+      "uncertain": 66
+    },
+    "first": {
+      "drift": 3,
+      "ready": 20,
+      "satisfied": 5
+    },
+    "locked": {
+      "21619": {
+        "already_top": 1,
+        "changed_top": 1,
+        "ready": 18
+      },
+      "21620": {
+        "changed_top": 1,
+        "ready": 19
+      }
+    }
+  },
+  "protocol": "EI-01/offline-shadow-v1",
+  "regular": {
+    "against_fifo": {
+      "fewer": 5,
+      "mean_delta": -0.125,
+      "more": 1,
+      "tied": 26
+    },
+    "against_random": {
+      "fewer": 9,
+      "mean_delta": 0.125,
+      "more": 11,
+      "tied": 12
+    },
+    "fifo": {
+      "cpu_range_s": [
+        3.15625,
+        3.40625
+      ],
+      "distinct_locked_roots": 8,
+      "locked_per_cpu_s": 0.4651021953065859,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 25.0,
+        "budget": 26.8125,
+        "confirmed": 3.40625,
+        "cpu_s": 3.22509765625,
+        "dispatched": 25.125,
+        "filtered": 188.25,
+        "full": 17.84375,
+        "locked_confident": 0.0,
+        "no_search": 0.875,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.96875,
+        "polls": 35.0,
+        "proposal_already_top": 0.03125,
+        "proposal_drift": 0.375,
+        "proposal_ready": 2.875,
+        "proposal_satisfied": 0.125,
+        "recheck_already_top": 0.125,
+        "recheck_changed_top": 0.28125,
+        "recheck_ready": 1.5,
+        "review_demand": 49.25,
+        "third": 0.40625,
+        "trees": 237.8125,
+        "unfinished": 0.375,
+        "unpolled": 0.125,
+        "waiting": 21.96875
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 25.125
+      },
+      "mean_wait_s": 1.5177460395488194,
+      "p95_wait_s": 7.4009117998648435,
+      "pooled": {
+        "answer_age": 0.66125,
+        "answer_teacher_age": 0.95,
+        "dispatch_age": 0.15796019900497513,
+        "locked_age": 1.2916666666666667,
+        "locked_seconds": 9.472504592612191,
+        "locked_teacher_age": 1.4375,
+        "poll_delay": 3.656178237768472,
+        "proposal_tv": 0.104868401529763,
+        "recheck_tv": 0.05888225370254673,
+        "service": 0.13222603383503012,
+        "slot_delay": 2.048167994331535,
+        "wait": 1.5141933315198415
+      },
+      "verified_usable": null
+    },
+    "fresh": {
+      "cpu_range_s": [
+        3.140625,
+        3.375
+      ],
+      "distinct_locked_roots": 8,
+      "locked_per_cpu_s": 0.4273789649415693,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 24.9375,
+        "budget": 27.71875,
+        "confirmed": 3.34375,
+        "cpu_s": 3.21728515625,
+        "dispatched": 25.0625,
+        "filtered": 188.25,
+        "full": 3.40625,
+        "locked_confident": 0.0,
+        "no_search": 1.125,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.90625,
+        "polls": 35.0,
+        "proposal_already_top": 0.125,
+        "proposal_drift": 0.21875,
+        "proposal_ready": 2.65625,
+        "proposal_satisfied": 0.34375,
+        "recheck_already_top": 0.125,
+        "recheck_changed_top": 0.25,
+        "recheck_ready": 1.375,
+        "replaced": 13.84375,
+        "review_demand": 45.25,
+        "third": 0.34375,
+        "trees": 235.0,
+        "unfinished": 0.375,
+        "unpolled": 0.125,
+        "waiting": 21.71875
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 25.0625
+      },
+      "mean_wait_s": 0.5854925806397606,
+      "p95_wait_s": 1.844430800061673,
+      "pooled": {
+        "answer_age": 0.5137844611528822,
+        "answer_teacher_age": 0.9586466165413534,
+        "dispatch_age": 0.011221945137157107,
+        "locked_age": 1.1818181818181819,
+        "locked_seconds": 8.785075182285668,
+        "locked_teacher_age": 1.3636363636363635,
+        "poll_delay": 3.6563313705560736,
+        "proposal_tv": 0.09193895726299314,
+        "recheck_tv": 0.057972559139930775,
+        "service": 0.13221242955242496,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.5853841645928202
+      },
+      "verified_usable": null
+    },
+    "matched_prefix": {
+      "mean_cpu_s": 2.9619140625,
+      "mean_locked": {
+        "fifo": 1.34375,
+        "fresh": 1.1875,
+        "random": 1.25
+      }
+    },
+    "random": {
+      "cpu_range_s": [
+        2.515625,
+        3.328125
+      ],
+      "distinct_locked_roots": 16,
+      "locked_per_cpu_s": 0.418848167539267,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 30.21875,
+        "budget": 8.90625,
+        "confirmed": 2.9375,
+        "cpu_s": 2.984375,
+        "dispatched": 30.25,
+        "filtered": 190.0,
+        "full": 22.1875,
+        "locked_confident": 0.625,
+        "no_search": 8.5,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.90625,
+        "polls": 35.0,
+        "proposal_already_top": 0.0625,
+        "proposal_drift": 0.1875,
+        "proposal_ready": 2.3125,
+        "proposal_satisfied": 0.375,
+        "recheck_changed_top": 0.03125,
+        "recheck_ready": 1.25,
+        "recheck_satisfied": 0.125,
+        "review_demand": 37.5,
+        "third": 0.0625,
+        "trees": 216.8125,
+        "unfinished": 0.75,
+        "unpolled": 0.03125,
+        "waiting": 28.65625
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 30.25
+      },
+      "mean_wait_s": 1.5528275021761013,
+      "p95_wait_s": 7.278325331164524,
+      "pooled": {
+        "answer_age": 0.7166494312306101,
+        "answer_teacher_age": 0.9751809720785936,
+        "dispatch_age": 0.16632231404958678,
+        "locked_age": 1.375,
+        "locked_seconds": 9.983969066117425,
+        "locked_teacher_age": 1.475,
+        "poll_delay": 3.9136986684679194,
+        "proposal_tv": 0.08876028338032639,
+        "recheck_tv": 0.06974713622152598,
+        "service": 0.09954426115429729,
+        "slot_delay": 2.048167994331535,
+        "wait": 1.5625693642484766
+      },
+      "verified_usable": null
+    },
+    "screen": false,
+    "wait_reduction": 0.6142354745898002
+  },
+  "repeat_timing": {
+    "against_fifo": {
+      "fewer": 2,
+      "mean_delta": 0.03125,
+      "more": 3,
+      "tied": 27
+    },
+    "against_random": {
+      "fewer": 11,
+      "mean_delta": -0.1875,
+      "more": 11,
+      "tied": 10
+    },
+    "fifo": {
+      "cpu_range_s": [
+        3.140625,
+        3.3125
+      ],
+      "distinct_locked_roots": 9,
+      "locked_per_cpu_s": 0.5674105778049526,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 26.4375,
+        "budget": 57.25,
+        "confirmed": 3.65625,
+        "cpu_s": 3.1943359375,
+        "dispatched": 26.6875,
+        "filtered": 188.25,
+        "full": 2.9375,
+        "locked_confident": 0.0,
+        "no_search": 1.0,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.40625,
+        "polls": 250.0,
+        "proposal_drift": 0.40625,
+        "proposal_ready": 3.09375,
+        "proposal_satisfied": 0.15625,
+        "recheck_already_top": 0.15625,
+        "recheck_changed_top": 0.40625,
+        "recheck_drift": 0.15625,
+        "recheck_ready": 1.8125,
+        "recheck_satisfied": 0.15625,
+        "review_demand": 52.5,
+        "third": 0.375,
+        "trees": 255.3125,
+        "unfinished": 3.71875,
+        "unpolled": 0.25,
+        "waiting": 4.875
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 26.6875
+      },
+      "mean_wait_s": 1.0330058151445385,
+      "p95_wait_s": 6.64889180008322,
+      "pooled": {
+        "answer_age": 0.08274231678486997,
+        "answer_teacher_age": 0.8026004728132388,
+        "dispatch_age": 0.08196721311475409,
+        "locked_age": 1.0172413793103448,
+        "locked_seconds": 6.87293181350808,
+        "locked_teacher_age": 1.4482758620689655,
+        "poll_delay": 0.596720072110822,
+        "proposal_tv": 0.09419466002693033,
+        "recheck_tv": 0.10020605265704352,
+        "service": 0.12383662717579373,
+        "slot_delay": 2.048167994331535,
+        "wait": 1.0243863363494548
+      },
+      "verified_usable": null
+    },
+    "fresh": {
+      "cpu_range_s": [
+        3.140625,
+        3.375
+      ],
+      "distinct_locked_roots": 9,
+      "locked_per_cpu_s": 0.5750837648492233,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 26.59375,
+        "budget": 56.8125,
+        "confirmed": 3.6875,
+        "cpu_s": 3.2060546875,
+        "dispatched": 26.75,
+        "filtered": 188.25,
+        "full": 0.90625,
+        "locked_confident": 0.0,
+        "no_search": 1.125,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.3125,
+        "polls": 250.0,
+        "proposal_drift": 0.4375,
+        "proposal_ready": 3.0625,
+        "proposal_satisfied": 0.1875,
+        "recheck_already_top": 0.15625,
+        "recheck_changed_top": 0.4375,
+        "recheck_drift": 0.15625,
+        "recheck_ready": 1.84375,
+        "recheck_satisfied": 0.15625,
+        "replaced": 2.15625,
+        "review_demand": 52.5,
+        "third": 0.4375,
+        "trees": 255.4375,
+        "unfinished": 3.4375,
+        "unpolled": 0.15625,
+        "waiting": 5.125
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 26.75
+      },
+      "mean_wait_s": 0.6567176950096013,
+      "p95_wait_s": 1.844430800061673,
+      "pooled": {
+        "answer_age": 0.025851938895417155,
+        "answer_teacher_age": 0.8084606345475911,
+        "dispatch_age": 0.02570093457943925,
+        "locked_age": 1.0,
+        "locked_seconds": 6.775465143323576,
+        "locked_teacher_age": 1.4406779661016949,
+        "poll_delay": 0.5866516105601943,
+        "proposal_tv": 0.09873490073023584,
+        "recheck_tv": 0.09854718156963248,
+        "service": 0.12376463412259331,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.6554363013958345
+      },
+      "verified_usable": null
+    },
+    "matched_prefix": {
+      "mean_cpu_s": 3.16162109375,
+      "mean_locked": {
+        "fifo": 1.8125,
+        "fresh": 1.84375,
+        "random": 2.03125
+      }
+    },
+    "random": {
+      "cpu_range_s": [
+        3.140625,
+        3.390625
+      ],
+      "distinct_locked_roots": 18,
+      "locked_per_cpu_s": 0.6345332519829164,
+      "lost_training_seconds": null,
+      "mean": {
+        "answered": 35.0,
+        "budget": 45.40625,
+        "confirmed": 3.375,
+        "cpu_s": 3.201171875,
+        "dispatched": 35.59375,
+        "filtered": 190.0,
+        "full": 3.15625,
+        "locked_confident": 1.09375,
+        "no_search": 10.0,
+        "offered": 280.0,
+        "old_pin_at_poll": 0.0,
+        "pending_review": 0.375,
+        "polls": 250.0,
+        "proposal_already_top": 0.0625,
+        "proposal_drift": 0.21875,
+        "proposal_ready": 2.78125,
+        "proposal_satisfied": 0.3125,
+        "recheck_already_top": 0.03125,
+        "recheck_changed_top": 0.15625,
+        "recheck_drift": 0.03125,
+        "recheck_ready": 2.03125,
+        "recheck_satisfied": 0.15625,
+        "review_demand": 45.75,
+        "third": 0.15625,
+        "trees": 255.1875,
+        "unfinished": 3.875,
+        "unpolled": 0.59375,
+        "waiting": 5.84375
+      },
+      "mean_dispatches_by_teacher": {
+        "21618": 35.59375
+      },
+      "mean_wait_s": 0.8377549590462391,
+      "p95_wait_s": 6.098276372672983,
+      "pooled": {
+        "answer_age": 0.055357142857142855,
+        "answer_teacher_age": 0.8116071428571429,
+        "dispatch_age": 0.056189640035118525,
+        "locked_age": 1.0307692307692307,
+        "locked_seconds": 6.968803994558178,
+        "locked_teacher_age": 1.4153846153846155,
+        "poll_delay": 0.575841685757041,
+        "proposal_tv": 0.09282556928607207,
+        "recheck_tv": 0.06176576626447578,
+        "service": 0.09256165645136788,
+        "slot_delay": 2.048167994331535,
+        "wait": 0.8385398124863457
+      },
+      "verified_usable": null
+    },
+    "screen": false,
+    "wait_reduction": 0.36426524867363586
+  },
+  "reserve_s": 0.375,
+  "routing_only": {
+    "drift": {
+      "2": {
+        "mean_raw_tv": 0.00795968332407008,
+        "raw_top_changes": 1,
+        "teacher": 2
+      },
+      "3": {
+        "mean_raw_tv": 0.011629074605866388,
+        "raw_top_changes": 6,
+        "teacher": 2
+      },
+      "4": {
+        "mean_raw_tv": 0.013402985529623618,
+        "raw_top_changes": 8,
+        "teacher": 2
+      },
+      "5": {
+        "mean_raw_tv": 0.014124178477960539,
+        "raw_top_changes": 3,
+        "teacher": 2
+      },
+      "6": {
+        "mean_raw_tv": 0.021252201512170617,
+        "raw_top_changes": 10,
+        "teacher": 6
+      },
+      "7": {
+        "mean_raw_tv": 0.026312318054126843,
+        "raw_top_changes": 12,
+        "teacher": 6
+      },
+      "8": {
+        "mean_raw_tv": 0.022691300259806913,
+        "raw_top_changes": 4,
+        "teacher": 6
+      },
+      "9": {
+        "mean_raw_tv": 0.008019304059885646,
+        "raw_top_changes": 1,
+        "teacher": 6
+      },
+      "10": {
+        "mean_raw_tv": 0.026540957408704505,
+        "raw_top_changes": 5,
+        "teacher": 10
+      },
+      "11": {
+        "mean_raw_tv": 0.01254091586429367,
+        "raw_top_changes": 3,
+        "teacher": 10
+      },
+      "12": {
+        "mean_raw_tv": 0.013219450571884664,
+        "raw_top_changes": 3,
+        "teacher": 10
+      },
+      "13": {
+        "mean_raw_tv": 0.014004855056578289,
+        "raw_top_changes": 5,
+        "teacher": 10
+      },
+      "14": {
+        "mean_raw_tv": 0.009869757690923325,
+        "raw_top_changes": 7,
+        "teacher": 14
+      },
+      "15": {
+        "mean_raw_tv": 0.013992417528486362,
+        "raw_top_changes": 4,
+        "teacher": 14
+      },
+      "16": {
+        "mean_raw_tv": 0.011778121250129513,
+        "raw_top_changes": 1,
+        "teacher": 14
+      }
+    },
+    "frequent": {
+      "fifo": {
+        "cpu_range_s": [
+          3.140625,
+          3.34375
+        ],
+        "distinct_locked_roots": null,
+        "locked_per_cpu_s": null,
+        "lost_training_seconds": null,
+        "mean": {
+          "answered": 26.46875,
+          "budget": 56.125,
+          "cpu_s": 3.20263671875,
+          "dispatched": 26.46875,
+          "filtered": 197.0,
+          "full": 0.40625,
+          "no_search": 3.21875,
+          "offered": 280.0,
+          "old_pin_at_poll": 0.0,
+          "polls": 256.0,
+          "trees": 229.25,
+          "unfinished": 4.71875,
+          "waiting": 0.0
+        },
+        "mean_dispatches_by_teacher": {
+          "2": 8.78125,
+          "6": 8.78125,
+          "10": 7.40625,
+          "14": 1.5
+        },
+        "mean_wait_s": 0.4414477407479534,
+        "p95_wait_s": 1.6490996474167328,
+        "pooled": {
+          "answer_age": 0.0,
+          "answer_teacher_age": 1.3907910271546635,
+          "dispatch_age": 0.0,
+          "poll_delay": 0.5731215641142222,
+          "service": 0.12285012503483343,
+          "slot_delay": 2.048167994331535,
+          "wait": 0.44496272867622455
+        },
+        "verified_usable": null
+      },
+      "fresh": {
+        "cpu_range_s": [
+          3.140625,
+          3.34375
+        ],
+        "distinct_locked_roots": null,
+        "locked_per_cpu_s": null,
+        "lost_training_seconds": null,
+        "mean": {
+          "answered": 26.53125,
+          "budget": 56.0625,
+          "cpu_s": 3.20556640625,
+          "dispatched": 26.53125,
+          "filtered": 197.0,
+          "full": 0.3125,
+          "no_search": 3.1875,
+          "offered": 280.0,
+          "old_pin_at_poll": 0.0,
+          "polls": 256.0,
+          "replaced": 0.09375,
+          "trees": 230.0,
+          "unfinished": 4.71875,
+          "waiting": 0.0
+        },
+        "mean_dispatches_by_teacher": {
+          "2": 8.78125,
+          "6": 8.78125,
+          "10": 7.4375,
+          "14": 1.53125
+        },
+        "mean_wait_s": 0.4390954226621969,
+        "p95_wait_s": 1.6802546000108123,
+        "pooled": {
+          "answer_age": 0.0,
+          "answer_teacher_age": 1.392226148409894,
+          "dispatch_age": 0.0,
+          "poll_delay": 0.5732665102527388,
+          "service": 0.12265169128936851,
+          "slot_delay": 2.048167994331535,
+          "wait": 0.44264207905908726
+        },
+        "verified_usable": null
+      },
+      "random": {
+        "cpu_range_s": [
+          3.140625,
+          3.390625
+        ],
+        "distinct_locked_roots": null,
+        "locked_per_cpu_s": null,
+        "lost_training_seconds": null,
+        "mean": {
+          "answered": 32.65625,
+          "budget": 56.3125,
+          "cpu_s": 3.22216796875,
+          "dispatched": 32.65625,
+          "filtered": 190.0,
+          "full": 0.9375,
+          "no_search": 9.0625,
+          "offered": 280.0,
+          "old_pin_at_poll": 0.0,
+          "polls": 256.0,
+          "trees": 236.9375,
+          "unfinished": 4.65625,
+          "waiting": 0.09375
+        },
+        "mean_dispatches_by_teacher": {
+          "2": 10.625,
+          "6": 10.53125,
+          "10": 8.125,
+          "14": 3.375
+        },
+        "mean_wait_s": 0.4702255514268758,
+        "p95_wait_s": 1.6802546000108123,
+        "pooled": {
+          "answer_age": 0.0,
+          "answer_teacher_age": 1.3617224880382774,
+          "dispatch_age": 0.0,
+          "poll_delay": 0.5766431478961732,
+          "service": 0.09971672764992671,
+          "slot_delay": 2.048167994331535,
+          "wait": 0.47111873974061114
+        },
+        "verified_usable": null
+      },
+      "wait_reduction": 0.005328644522613057
+    },
+    "regular": {
+      "fifo": {
+        "cpu_range_s": [
+          3.140625,
+          3.390625
+        ],
+        "distinct_locked_roots": null,
+        "locked_per_cpu_s": null,
+        "lost_training_seconds": null,
+        "mean": {
+          "answered": 26.09375,
+          "budget": 26.1875,
+          "cpu_s": 3.2197265625,
+          "dispatched": 26.09375,
+          "filtered": 197.0,
+          "full": 18.84375,
+          "no_search": 3.0,
+          "offered": 280.0,
+          "old_pin_at_poll": 4.96875,
+          "polls": 35.0,
+          "retired": 8.9375,
+          "trees": 227.25,
+          "unfinished": 0.3125,
+          "waiting": 2.9375
+        },
+        "mean_dispatches_by_teacher": {
+          "2": 9.53125,
+          "6": 7.75,
+          "10": 6.46875,
+          "14": 2.34375
+        },
+        "mean_wait_s": 3.760240270174092,
+        "p95_wait_s": 13.601407932117581,
+        "pooled": {
+          "answer_age": 1.2790419161676647,
+          "answer_teacher_age": 2.1736526946107784,
+          "dispatch_age": 0.4479041916167665,
+          "poll_delay": 5.3448572720414935,
+          "service": 0.1258193947397128,
+          "slot_delay": 2.048167994331535,
+          "wait": 3.7765249580437663
+        },
+        "verified_usable": null
+      },
+      "fresh": {
+        "cpu_range_s": [
+          3.140625,
+          3.359375
+        ],
+        "distinct_locked_roots": null,
+        "locked_per_cpu_s": null,
+        "lost_training_seconds": null,
+        "mean": {
+          "answered": 27.25,
+          "budget": 23.15625,
+          "cpu_s": 3.21142578125,
+          "dispatched": 27.25,
+          "expired": 0.125,
+          "filtered": 197.0,
+          "full": 3.90625,
+          "no_search": 3.34375,
+          "offered": 280.0,
+          "old_pin_at_poll": 5.375,
+          "polls": 35.0,
+          "replaced": 24.25,
+          "retired": 1.15625,
+          "trees": 233.5,
+          "unfinished": 0.28125,
+          "waiting": 3.15625
+        },
+        "mean_dispatches_by_teacher": {
+          "2": 9.5,
+          "6": 8.03125,
+          "10": 7.03125,
+          "14": 2.6875
+        },
+        "mean_wait_s": 1.3594916896803684,
+        "p95_wait_s": 6.739777399925515,
+        "pooled": {
+          "answer_age": 0.9415137614678899,
+          "answer_teacher_age": 2.19151376146789,
+          "dispatch_age": 0.0768348623853211,
+          "poll_delay": 5.5147788695971816,
+          "service": 0.11915810206780048,
+          "slot_delay": 2.048167994331535,
+          "wait": 1.3560224369824052
+        },
+        "verified_usable": null
+      },
+      "random": {
+        "cpu_range_s": [
+          2.46875,
+          3.40625
+        ],
+        "distinct_locked_roots": null,
+        "locked_per_cpu_s": null,
+        "lost_training_seconds": null,
+        "mean": {
+          "answered": 31.90625,
+          "budget": 12.9375,
+          "cpu_s": 3.0615234375,
+          "dispatched": 31.90625,
+          "filtered": 190.0,
+          "full": 29.3125,
+          "no_search": 9.53125,
+          "offered": 280.0,
+          "old_pin_at_poll": 6.28125,
+          "polls": 35.0,
+          "retired": 10.875,
+          "trees": 223.1875,
+          "unfinished": 0.4375,
+          "waiting": 4.96875
+        },
+        "mean_dispatches_by_teacher": {
+          "2": 12.375,
+          "6": 7.84375,
+          "10": 7.875,
+          "14": 3.8125
+        },
+        "mean_wait_s": 4.1585490681661845,
+        "p95_wait_s": 14.256341389147565,
+        "pooled": {
+          "answer_age": 1.34769833496572,
+          "answer_teacher_age": 2.1606268364348677,
+          "dispatch_age": 0.5004897159647405,
+          "poll_delay": 5.449707291605057,
+          "service": 0.09686144680992484,
+          "slot_delay": 2.048167994331535,
+          "wait": 4.165551158772639
+        },
+        "verified_usable": null
+      },
+      "wait_reduction": 0.6384561644999811
+    },
+    "weights": {
+      "1": "b85ede1d694042d1b30ceac4c315281b73ce91800b552526e293e5c165aa474e",
+      "10": "679a50deabc78448d88e307e290c6dd87cdacb96ab3f875cfe353e2e4ea27c5a",
+      "11": "2db9d202c533dbabea316215ff1a2d29ae00790085d47ee5cfe4b1666cd0bb4a",
+      "12": "b5f2ab0175ede5b83fee86149bdc135ba75feb57f38198b8392fcd310cfe823b",
+      "13": "9d04234b3f18dd5f61492784bc631fc613e77270a186e3cbbe37ec0272d0a624",
+      "14": "943b06c5fbda2c10d2faa0d6eb68e2cc42cba606edaca56351c1b7ec44371bdd",
+      "15": "3517e9d469364611e9d52dd67cedeb01cc05b279c5f6c133fa501e499eb23dfa",
+      "16": "82e0c1fdbe6a7599bd2a966ccbb9f05417bbc5bba93fb6b8a8c9650e98fcaf2a",
+      "2": "60aec6b2e1bdd52e849c2fc0be9ccefac551195855e03fb6525732b88dd3e09a",
+      "3": "17616f3ffe53d0f1ad48c15dc90f47480ea1083094b36861121085269ba15b88",
+      "4": "37071d5122fecb91aa4b7cbe392088be0887c71ac9908f41446d6c18966ed928",
+      "5": "163cb413135dda336eb09269f60380a4a841f8dd5b810dd58ee80e0dbe4949ed",
+      "6": "689281d7a462e8a14cbb00552545de18b91d8ae2d24068189b1317f59e4b343a",
+      "7": "9c6d2f551e761372cf792bf503dbb9e98bfd18f24e1938ead9de074d6114eb1e",
+      "8": "dfb41c4e4db5610df1b6a1d917e09c98437c4eef9fa93506e38dad38618694e5",
+      "9": "aff5f5cef2cf1da4ff508f0a9459780d43faca4a76066cf6a429563d78581efb"
+    }
+  },
+  "screen_passed": false,
+  "weights": {
+    "21617": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909",
+    "21618": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+    "21619": "60ef4471be1e076ad0918b42d5a1c2921fe94f79ca769c2fafcc716ed47eb661",
+    "21620": "dc8bd56ac73d54bfcf295eb2ac357f674b2d5d928e8827ac1de524439d310ef4"
+  }
+}

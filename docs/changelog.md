@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [EI-01](ei-shadow.md) retained FIFO after a three-way offline comparison with changing policies. Priority cut wait 36.5% with extra polls, but random admission yielded more locked passes per proposal CPU second in both conditions. Safety and lost training time remain unknown.
+
 2026-12-12 - Closed [REG-05](schema13-ema-v22016.md). A v22016 won 472/4,096, up 5.42 percentage points from the paused EMA. Prioritize independent ordinary-PPO replication. The comparison with the hour endpoint was inconclusive.
 
 2026-12-12 - Moved the [private crossover](perf04.md) to 01:30 CET on 13 December and its review to 04:32. Continue at full speed after a successful handoff without a scheduled morning pause.

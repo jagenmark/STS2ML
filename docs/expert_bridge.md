@@ -27,11 +27,11 @@ policy checks cannot establish verified yield, safety or training cost.
 
 ## EI-01 queue results
 
-**Decision on 12 December 2026. Advance priority to a separate shadow
+**First screening decision on 12 December 2026. Advance priority to a separate shadow
 comparison with FIFO. Keep FIFO as the default and EI-02 disabled.**
 Priority met both [screening thresholds](#ei-01-queue-decision-before-testing).
 The wait reduction was large. The change in the number of recommendations
-worth reviewing was small and depended on arrival order.
+worth reviewing was small and depended on arrival order. The [subsequent three-way comparison](ei-shadow.md) kept FIFO.
 
 [Aggregate results](evidence/expert-queue-v21618.json) ·
 [Offline replay](../experiments/silent_online/public_ppo/expert_queue_replay.py) ·
@@ -299,7 +299,7 @@ offers and two of seven proposals survived (22.2% and 28.6%).
 
 ## Next shadow test
 
-The [offline extension](ei-shadow.md) tests the polling and budget assumptions before any concurrent trial.
+The [offline extension](ei-shadow.md) retained FIFO. Priority reduced wait with extra polls but fell short of random selection on locked passes per window and per proposal CPU second. An independent historical fight screen vetoed one of three policy passes for extra potion use.
 
 Keep EI-02 disabled. Seek separate approval for an isolated EI-01 shadow
 comparison with fresh training questions and changing raw and EMA policies.
