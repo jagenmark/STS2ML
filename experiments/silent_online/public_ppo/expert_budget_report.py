@@ -173,16 +173,31 @@ def check_common(study, reference, *, first_pass=False):
                 fight_outcomes=outcomes)
 
 
-def check_cadence(study, clock):
+def check_cadence(study, clock, *, cadence_runtime=None):
     """Verify each consumed proposal, plus the margin when using the teacher's confirmation worlds."""
     ref = read(study / "manifest.json")
     meta = read(clock / "manifest.json")
     run = read(clock / "cadence.json")
     arm = {DEFAULT_PROPOSAL: "standard", WIDER_PROPOSAL: "six"}.get(meta["proposal"])
     same_confirmation = canonical(ref["schedules"]) == canonical(DEPTHS)
+    if cadence_runtime is None:
+        matched_runtime = (meta["runtime"]["manifest"] == ref["runtime"]
+                           and meta["runtime"]["actor"] == ref["actor"])
+    else:
+        # A cross-build comparison requires the exact teacher binaries and
+        # the same confirmation worlds. The default still requires parity.
+        from settings import runtime_host
+
+        pins = dict(manifest=digest(cadence_runtime / "runtime.json"),
+                    actor=digest(cadence_runtime / "schema13_actor.dll"),
+                    host=digest(runtime_host(cadence_runtime)))
+        matched_runtime = (meta["runtime"] == pins and same_confirmation and ref.get("worlds", 0) > 0
+                           and ref.get("deep_turns") == DEEP_TURNS
+                           and read(cadence_runtime / "runtime.json").get("pimc_v2") == 1
+                           and meta.get("policy_options", {}) in ({}, {"commit_smith": True}))
     if (not arm or not meta["frozen"] or meta["checkpoint"] != ref["sha"]
             or meta["schedule"] != ref["budget"] or meta["inputs"] != ref["sources"]
-            or meta["runtime"]["manifest"] != ref["runtime"] or meta["runtime"]["actor"] != ref["actor"]
+            or not matched_runtime
             or not meta["questions"].items() <= ref["files"].items()
             or (not same_confirmation and canonical(ref["schedules"]) != canonical(VARIANTS))
             or run["manifest"] != digest(clock / "manifest.json")
@@ -199,6 +214,9 @@ def check_cadence(study, clock):
             raise ValueError("Ambiguous study question")
         roots[r["digest"]] = i, r
     checks = []
+    uses = Counter(key for poll in run["trace"] for key in poll["rows"])
+    if cadence_runtime is not None and (sum(uses.values()) != run.get("uses") or len(uses) != run.get("accepted")):
+        raise ValueError("Inconsistent cadence use counts")
     for key, sha in run["fixtures"].items():
         path = clock / f"fixture-{key}.z"
         data = read_slot(path)
@@ -216,7 +234,14 @@ def check_cadence(study, clock):
             raise ValueError(f"Different paired confirmation at index {i}")
         checks.append(dict(index=i, baseline=baseline, winner=winner, screen=plan["screen"],
                            confirmed_in_study=plan["action"] == winner))
+        if cadence_runtime is not None:
+            verify(r, ref["worlds"], DEPTHS)
+            if ref["holdout"] != HOLDOUT or any(g["censored"] for branch in r["outcomes"].values() for g in branch):
+                raise ValueError(f"Need complete paired holdouts at index {i}")
+            checks[-1].update(uses=uses[key], **contrast(r, baseline, winner, ref["worlds"]))
     return dict(cadence=digest(clock / "cadence.json"), proposal=meta["proposal"],
+                **(dict(study_runtime=ref["runtime"], delivery_runtime=pins, worlds=ref["worlds"])
+                   if cadence_runtime is not None else {}),
                 **({"matching_confirmation": True} if same_confirmation else {}),
                 checked=len(checks), confirmed_in_study=sum(c["confirmed_in_study"] for c in checks),
                 pairs=sorted(checks, key=lambda x: x["index"]))
@@ -304,7 +329,11 @@ if __name__ == "__main__":
     cli.add_argument("--check-common", type=Path, help="Verify shared schedules against an earlier study")
     cli.add_argument("--check-first-pass", type=Path, help="Verify depth proposals against a candidate study")
     cli.add_argument("--check-cadence", type=Path, nargs="+", help="Compare consumed pairs with a frozen study")
+    cli.add_argument("--cadence-runtime", type=Path,
+                     help="Pin a separate teacher runtime for an exact comparison with a depth study")
     args = cli.parse_args()
+    if args.cadence_runtime and not args.check_cadence:
+        cli.error("--cadence-runtime requires --check-cadence")
     if args.out.resolve().is_relative_to(MAIN.parent):
         cli.error("Use a private report path")
     data = report(args.folder)
@@ -313,7 +342,8 @@ if __name__ == "__main__":
     if args.check_first_pass:
         data["first_pass"] = check_common(args.folder, args.check_first_pass, first_pass=True)
     if args.check_cadence:
-        data["cadence"] = [check_cadence(args.folder, clock) for clock in args.check_cadence]
+        data["cadence"] = [check_cadence(args.folder, clock, cadence_runtime=args.cadence_runtime)
+                           for clock in args.check_cadence]
     write(args.out, data)
     print(json.dumps({k: v for k, v in data.items() if k in (
         "eligible", "games", "worlds", "rooms", "final_boss", "failures", "retries")}))

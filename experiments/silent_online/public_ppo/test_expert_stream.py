@@ -522,6 +522,63 @@ def test_archived_cadence_pairs_never_reenter_feedback(tmp_path):
         save_fixtures(tmp_path, slots, [dict(rows=["x"])], SHA)
 
 
+def test_cadence_transfer_requires_pinned_host_and_matching_holdouts(tmp_path):
+    from expert_budget import DEEP_TURNS, DEPTHS, HOLDOUT, TEACHER_CONFIRM
+    from expert_budget_report import check_cadence
+
+    runtime, study = tmp_path / "host", tmp_path / "study"
+    study.mkdir()
+    relative = "src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll"
+    host = runtime / relative
+    host.parent.mkdir(parents=True)
+    host.write_bytes(b"engine")
+    write(runtime / "runtime.json", dict(files={relative: digest(host)}, pimc_v2=1))
+    dll = runtime / "schema13_actor.dll"
+    dll.write_bytes(b"native")
+    pins = dict(actor=digest(dll), manifest=digest(runtime / "runtime.json"), host=digest(host))
+    ready = label()
+    key = ready["row_digest"]
+    file = tmp_path / f"fixture-{key}.z"
+    publish(file, ready)
+    name = f"root-10-entry-{ready['digest']}.z"
+    ref = dict(sha=SHA, budget={}, sources="inputs", runtime="old", actor="cpu", files={name: "file"},
+               schedules=DEPTHS, confirm=TEACHER_CONFIRM, worlds=1, deep_turns=DEEP_TURNS, holdout=HOLDOUT)
+    write(study / "manifest.json", ref)
+    arm = dict(candidate=1, action=1, screen=ready["evidence"]["screen"], margin=ready["evidence"]["margin"],
+               jobs=14, steps=30, proposed=[0, 1, 2], reason="confirmed")
+    control = dict(dead=True, hp=0, used=0, censored=False)
+    win = dict(dead=False, hp=7, used=1, censored=False)
+    row = dict(file=name, digest=ready["digest"], probabilities=ready["probabilities"], top=0,
+               choices={k: arm for k in DEPTHS}, stage="act3_boss2", moves=3, outcomes={"0": [control], "1": [win]})
+    output = study / "result-0000.json"
+    write(output, row)
+    meta = dict(proposal="4x2", checkpoint=SHA, frozen=True, runtime=pins, inputs="inputs",
+                schedule={}, questions={name: "file"}, policy_options=dict(commit_smith=True))
+    write(tmp_path / "manifest.json", meta)
+    run = dict(meta, manifest=digest(tmp_path / "manifest.json"), fixtures={key: digest(file)}, uses=2, accepted=1,
+               trace=[dict(rows=[key]), dict(rows=[key])])
+    write(tmp_path / "cadence.json", run)
+    with pytest.raises(ValueError, match="Mismatched"):
+        check_cadence(study, tmp_path)
+    checked = check_cadence(study, tmp_path, cadence_runtime=runtime)
+    pair, = checked["pairs"]
+    assert checked["delivery_runtime"] == pins
+    assert (pair["uses"], pair["saved"], pair["lost"], pair["hp"], pair["potions"]) == (2, 1, 0, 7, 1)
+    win["censored"] = True
+    write(output, row)
+    with pytest.raises(ValueError, match="complete paired"):
+        check_cadence(study, tmp_path, cadence_runtime=runtime)
+    win["censored"] = False
+    write(output, row)
+    write(tmp_path / "cadence.json", dict(run, uses=1))
+    with pytest.raises(ValueError, match="use counts"):
+        check_cadence(study, tmp_path, cadence_runtime=runtime)
+    write(tmp_path / "cadence.json", run)
+    dll.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Mismatched"):
+        check_cadence(study, tmp_path, cadence_runtime=runtime)
+
+
 def test_cadence_checks_frozen_first_pass_even_if_later_confirmation_differs(tmp_path):
     from expert_budget import DEPTHS, TEACHER_CONFIRM, VARIANTS
     from expert_budget_report import check_cadence
