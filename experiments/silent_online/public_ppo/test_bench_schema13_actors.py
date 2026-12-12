@@ -3,7 +3,38 @@ from types import SimpleNamespace
 
 import pytest
 
-from bench_schema13_actors import check_canonical, check_guard, check_hosts, check_module, differences
+from bench_schema13_actors import (
+    check_canonical, check_guard, check_hosts, check_module, check_roles, differences, variant_layout,
+)
+
+
+@pytest.mark.parametrize("name", ["_root_roles_v1", "_root_roles_v3"])
+def test_role_check_requires_the_selected_function_in_the_expected_build(tmp_path, name):
+    def role():
+        pass
+
+    role.__module__ = name
+    path = tmp_path / (name + ".pyd")
+    modules = {name: SimpleNamespace(__file__=str(path), role_board=role)}
+    assert check_roles(role, tmp_path, modules) == path
+    assert check_roles(None, "python", modules) is None
+    for wrong in ("python", tmp_path.parent):
+        with pytest.raises(RuntimeError, match="Expected"):
+            check_roles(role, wrong, modules)
+    with pytest.raises(RuntimeError, match="Expected"):
+        check_roles(None, tmp_path, modules)
+    modules[name].role_board = lambda: None
+    with pytest.raises(RuntimeError, match="does not match"):
+        check_roles(role, tmp_path, modules)
+
+
+def test_layout_reuses_global_lanes_across_variants():
+    assert variant_layout(("a", "b", "c"), [("c", "2"), ("b", "3")], 6, 4) == {
+        "a": (6, 4), "b": (8, 3), "c": (12, 2)}
+    for invalid in [[("b", "2"), ("b", "2")], [("x", "2")], [("a", "1")],
+                    [("a", "0")], [("a", "5")], [("a", "3")]]:
+        with pytest.raises(ValueError):
+            variant_layout(("a", "b"), invalid, 2, 4)
 
 
 def test_frozen_sources_cannot_silently_change_session_encoder(tmp_path):

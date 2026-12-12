@@ -23,6 +23,7 @@ import psutil
 
 
 FIELDS = ("digest", "action", "logp", "value", "macro_v", "reward", "next_v", "done", "episode_step")
+ROLE_MODULES = ("_root_roles_v1", "_root_roles_v2", "_root_roles_v3")
 COUNTER = ctypes.c_ulonglong
 
 
@@ -45,6 +46,22 @@ def check_canonical(source, module, instance):
     if instance is not None and not module:
         raise RuntimeError("Unidentified session encoder")
     return module.__file__ if module else None
+
+
+def check_roles(projector, expected, modules):
+    name = getattr(projector, "__module__", None)
+    if name in ROLE_MODULES:
+        module = modules[name]
+        if getattr(module, "role_board", None) is not projector:
+            raise RuntimeError(f"Role projection function does not match {name}")
+        role_file = Path(module.__file__).resolve()
+    else:
+        role_file = None
+    if expected == "python" and role_file:
+        raise RuntimeError(f"Expected Python role projection but found {role_file}")
+    if expected not in (None, "python") and (not role_file or role_file.parent != expected):
+        raise RuntimeError(f"Expected compiled roles in {expected} but found {role_file}")
+    return role_file
 
 
 def verify_modules(actor, runtime, native, encoder, roles, canonical):
@@ -101,7 +118,8 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
         if codec == "v2":
             sys.modules["_schema12_wire_v3"] = None
         if roles == "python":
-            sys.modules["_root_roles_v1"] = None
+            for name in ROLE_MODULES:
+                sys.modules[name] = None
         elif roles:
             sys.path.insert(0, str(roles))
         import numpy as np
@@ -128,11 +146,7 @@ def worker(index, pipe, args, folder, runtime, native, codec, helper, roles):
         module = schema12_features._native
         if module is None or module.__name__ != "_schema12_wire_" + codec:
             raise RuntimeError(f"Unexpected encoder {module}")
-        role_file = None
-        if getattr(root_signals._role_board, "__module__", None) == "_root_roles_v1":
-            role_file = Path(sys.modules["_root_roles_v1"].__file__).resolve()
-        if roles not in (None, "python") and (not role_file or role_file.parent != roles):
-            raise RuntimeError(f"Expected compiled roles in {roles} but found {role_file}")
+        role_file = check_roles(root_signals._role_board, roles, sys.modules)
         weights = ppo_actor.evaluation_weights(args.checkpoint, "ema")
         actor = TimedActor(index, folder, folder, replay=ReplayConfig(save_backed=True),
                            seed_replay=SeedReplayConfig(), save_replay_host=helper)
@@ -217,10 +231,26 @@ def differences(original, current):
             for i, (old, new) in enumerate(zip(original, current, strict=True)) if old != new}
 
 
+def variant_layout(variants, overrides, actors, lanes):
+    """Keep global lane IDs and training seeds aligned across process counts."""
+    total = actors * lanes
+    result = {}
+    for name, count in overrides:
+        if name not in variants or name in result:
+            raise ValueError("Specify --variant-lanes at most once per known variant")
+        n = int(count)
+        if n not in (2, 3, 4) or total % n:
+            raise ValueError("Choose 2, 3 or 4 lanes dividing the total lane count")
+        result[name] = (total // n, n)
+    return {name: result.get(name, (actors, lanes)) for name in variants}
+
+
 def trial(args, number, name, variant, helper, folder, reference):
     runtime, native, codec = variant
+    args.actors, args.lanes = args.layouts[name]
     args.source_root = args.sources.get(name)
     os.environ.update(PUBLIC_PATCH_RUNTIME=str(runtime), PUBLIC_SCHEMA13_DLL=str(native),
+                      PUBLIC_ACTOR_LANES=str(args.lanes),
                       DOTNET_ReadyToRun="0" if name in args.no_ready_to_run else "1")
     started = time.perf_counter()
     workers = []
@@ -251,6 +281,7 @@ def trial(args, number, name, variant, helper, folder, reference):
             hashes = [h for r in results for h in r["hashes"]]
             diff = differences(reference.setdefault(seed, hashes), hashes)
             row = dict(trial=number, name=name, window=window, measured=window >= 2, ordinal=seed,
+                       lanes_per_actor=args.lanes, actor_count=args.actors,
                        since_spawn=max(r["end"] for r in results) - started,
                        decisions=n, wall=elapsed, decisions_per_second=n / elapsed, differences=diff,
                        cycles=[sum(r["cycles"][k] for r in results) for k in (0, 1)], actors=results)
@@ -277,6 +308,8 @@ def main():
     parser.add_argument("--variant", nargs=4, action="append", required=True,
                         metavar=("NAME", "RUNTIME", "ACTOR_DLL", "ENCODER"))
     parser.add_argument("--order", nargs="+", required=True)
+    parser.add_argument("--variant-lanes", nargs=2, action="append", default=[], metavar=("NAME", "LANES"),
+                        help="Regroup the same global lanes for a variant (e.g. 8 × 3 versus 6 × 4).")
     parser.add_argument("--roles", nargs=2, action="append", default=[], metavar=("NAME", "DIRECTORY"),
                         help="Pin a variant to an optional role extension directory or 'python'.")
     parser.add_argument("--source", nargs=2, action="append", default=[], metavar=("NAME", "DIRECTORY"),
@@ -295,8 +328,8 @@ def main():
     args = parser.parse_args()
     if sys.platform != "win32" or sys.version_info[:2] != (3, 14):
         parser.error("Use Windows CPython 3.14")
-    if args.lanes not in (1, 2, 3, 4) or min(args.actors, args.steps, args.windows) < 1 or args.actors * args.lanes > 24:
-        parser.error("Use 1–4 lanes per actor and at most 24 lanes total")
+    if args.lanes not in (2, 3, 4) or min(args.actors, args.steps, args.windows) < 1 or args.actors * args.lanes > 24:
+        parser.error("Use 2–4 lanes per actor and at most 24 lanes total")
     variants = {n: (Path(r).resolve(strict=True), Path(d).resolve(strict=True), c) for n, r, d, c in args.variant}
     if (len(variants) != len(args.variant) or set(args.order) != set(variants)
             or any(c not in ("v2", "v3", "v4") for _, _, c in variants.values())):
@@ -307,6 +340,10 @@ def main():
         parser.error("Specify a source at most once per variant")
     if set(args.no_ready_to_run) - variants.keys():
         parser.error("Unknown variant for --no-ready-to-run")
+    try:
+        args.layouts = variant_layout(variants, args.variant_lanes, args.actors, args.lanes)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.sources = {name: Path(root).resolve(strict=True) for name, root in args.source}
     args.roles = {n: (r if r == "python" else Path(r).resolve(strict=True)) for n, r in args.roles}
     for key in list(os.environ):
