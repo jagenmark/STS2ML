@@ -46,11 +46,13 @@ Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) 
 
 The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
 
+**Observed** — Both frozen 4,096-game archive hashes, manifests, checkpoint identities and the published REG-04 paired interval matched offline. The 192-game identity gate and menu exchanges are pending.
+
 **Expected** — A's menu choices may improve A10 wins when the paused player retains all other decisions.
 
 **Next** — Verify both archives and reproduce 192 control receipts exactly before the menu exchange. Prioritize a complete 4,096-seed primary comparison. Require a positive paired lower bound to propose an independent replication.
 
-Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json)
+Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py)
 
 ### EI-01 · Can search advice arrive in time?
 

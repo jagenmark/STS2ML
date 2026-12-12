@@ -216,13 +216,16 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "The ordinary continuation chose more upgrades and won more games. Other decisions also changed.",
-      "result": null,
+      "result": "Both frozen 4,096-game archive hashes, manifests, checkpoint identities and the published REG-04 paired interval matched offline. The 192-game identity gate and menu exchanges are pending.",
       "expectation": "A's menu choices may improve A10 wins when the paused player retains all other decisions.",
       "next": "Verify both archives and reproduce 192 control receipts exactly before the menu exchange. Prioritize a complete 4,096-seed primary comparison. Require a positive paired lower bound to propose an independent replication.",
       "evidence": [
         "docs/schema13-campfire-swap.md",
         "docs/schema13-ppo-start.md",
-        "docs/evidence/ppo-start-v21618.json"
+        "docs/evidence/ppo-start-v21618.json",
+        "scripts/reg06_campfire.py",
+        "scripts/reg06_report.py",
+        "scripts/test_reg06_campfire.py"
       ]
     },
     {
