@@ -149,3 +149,29 @@ def test_no_action_change_requires_same_outcome(monkeypatch):
         trial.verify(task, record, {"start": [ref]})
     record["audit"] = [dict(menus=1, changes=1, **{"HEAL>SMITH": 1})]
     trial.verify(task, record, {"start": [ref]})
+
+
+def test_public_result_reproduces_both_directions_and_their_interaction():
+    data = trial.read(report.EVIDENCE)
+    effects = report.reproduce(data)
+    assert data["identity"]["games"] == 192 and data["identity"]["menus"] == 1383
+    for arm, gains, losses, wins, low, high in [
+        ("start", 167, 124, 293, 9, 77),
+        ("A", 173, 248, 371, -115, -35),
+    ]:
+        assert data["hybrid"][arm]["counts"][-1] == wins
+        assert effects[arm] == dict(gained=gains, lost=losses, delta=(gains-losses)/4096,
+                                    ci95=[low/4096, high/4096])
+        assert len(data["hybrid"][arm]["cap_seeds"]) == 1
+    assert effects["average_A_menu"]["delta"] == 59/4096
+    assert effects["interaction"]["delta"] == 32/4096
+    lo, hi = effects["interaction"]["ci95"]
+    assert lo < 0 < hi
+
+
+def test_reproduction_detects_different_seed_pairing_with_identical_marginals():
+    data = trial.read(report.EVIDENCE)
+    s = data["hybrid_stages"]["start"]
+    data["hybrid_stages"]["start"] = s[1:] + s[:1]
+    with pytest.raises(ValueError, match="intervals differ"):
+        report.reproduce(data)

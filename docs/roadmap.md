@@ -6,7 +6,7 @@
 
 **Goal for the next training cycle.** Improve unaided Silent A10 wins per hour of training and retain gains across consecutive checkpoints. In [one private continuation](schema13-ema-v22016.md), ordinary PPO went from 6.10% to 11.52% after 398 updates and 10.89% at the hour on the same 4,096 seeds. The middle-to-end difference was inconclusive. First check whether roughly 11-12% persists on fresh panels. Treat 15-20% as a longer-term aspiration, never a forecast or a reason to select a lucky checkpoint.
 
-**Approved work on 12-13 December, CET.** Finish [REG-06](schema13-campfire-swap.md) before the isolated [PIMC checks](pimc-teacher-fast18b.md) scheduled for 22:57-23:12 or earlier release. The [01:30 private check and 01:36 conditional review](perf04.md#overnight-handoff) cover throughput only. Full-speed B here means faster execution of ordinary PPO. B in REG-02 meant a different clipping rule. Only the designated reviewer may release the manual pause. Follow [live instructions](../AGENTS.md#active-main-run) for continuous training and safety holds. Review actual speed, errors and strength across checkpoints after handoff.
+**Approved work on 12-13 December, CET.** [REG-06](schema13-campfire-swap.md) released the CPU at 22:48:32 for the isolated [PIMC checks](pimc-teacher-fast18b.md). The [01:30 private check and 01:36 conditional review](perf04.md#overnight-handoff) cover throughput only. Full-speed B here means faster execution of ordinary PPO. B in REG-02 meant a different clipping rule. Only the designated reviewer may release the manual pause. Follow [live instructions](../AGENTS.md#active-main-run) for continuous training and safety holds. Review actual speed, errors and strength across checkpoints after handoff.
 
 **Proposed order after handoff.** These priorities do not reserve compute or change main. Start with saved data. Pick one candidate for the next private strength comparison after the cheap checks.
 
@@ -50,7 +50,7 @@
 
 **Keep the existing macro trace.** [REG-03](credit_trial.md) closed after both reserved panels missed the error and variance criteria for lambda 0.99. Skip the optimizer and strength trials. Reopen for a candidate that limits variance on new game seeds.
 
-**Test rest-site decisions separately.** [REG-06](schema13-campfire-swap.md) compares the paused and recovered EMA menu policies on the REG-04 seeds. Restore all control checks before interpreting a swap. Keep upgrade card selection with the recipient.
+**Replicate the rest-site transfer on fresh seeds if approved.** [REG-06](schema13-campfire-swap.md#result) isolated a +1.05 point gain [+0.22, +1.88] when v21618 used A's menus and a −1.83 point loss [−2.81, −0.85] in the reverse swap. Both used the same panel. Keep upgrade card selection with the recipient. Leave rewards and game rules unchanged.
 
 **Verify campfire replay before estimating preferences.** [RL-05](counterfactual.md) passed synthetic checks. Schedule the two-seed engine check separately. Confirm the selected upgrade and unchanged source replay before a held-out comparison. Keep all branches outside PPO.
 

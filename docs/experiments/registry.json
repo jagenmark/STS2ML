@@ -222,19 +222,20 @@
     {
       "id": "REG-06",
       "title": "Exchange only the rest-site policies of the paused and recovered players",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-12",
       "why": "The ordinary continuation chose more upgrades and won more games. Other decisions also changed.",
-      "result": "Both frozen 4,096-game archive hashes, manifests, checkpoint identities and the published REG-04 paired interval matched offline. The 192-game identity gate and menu exchanges are pending.",
-      "expectation": "A's menu choices may improve A10 wins when the paused player retains all other decisions.",
-      "next": "Verify both archives and reproduce 192 control receipts exactly before the menu exchange. Prioritize a complete 4,096-seed primary comparison. Require a positive paired lower bound to propose an independent replication.",
+      "result": "All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (−1.83 points, −2.81 to −0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players.",
+      "expectation": null,
+      "next": "The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.",
       "evidence": [
         "docs/schema13-campfire-swap.md",
         "docs/schema13-ppo-start.md",
         "docs/evidence/ppo-start-v21618.json",
         "scripts/reg06_campfire.py",
         "scripts/reg06_report.py",
-        "scripts/test_reg06_campfire.py"
+        "scripts/test_reg06_campfire.py",
+        "docs/evidence/rest-swap-v21618.json"
       ]
     },
     {

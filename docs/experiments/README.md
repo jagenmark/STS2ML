@@ -30,18 +30,6 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
-### REG-06 · Exchange only the rest-site policies of the paused and recovered players
-
-The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
-
-**Observed** — Both frozen 4,096-game archive hashes, manifests, checkpoint identities and the published REG-04 paired interval matched offline. The 192-game identity gate and menu exchanges are pending.
-
-**Expected** — A's menu choices may improve A10 wins when the paused player retains all other decisions.
-
-**Next** — Verify both archives and reproduce 192 control receipts exactly before the menu exchange. Prioritize a complete 4,096-seed primary comparison. Require a positive paired lower bound to propose an independent replication.
-
-Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py)
-
 ### PERF-02 · PIMC search throughput
 
 Faster search gives more time for difficult decisions.
@@ -353,6 +341,16 @@ The training rise occurred under changing raw actors. REG-04 originally had matc
 **Next** — Prioritize an independent ordinary-PPO replication with a new training seed and fresh matched games at fixed intermediate and final checkpoints. Separate approval required. No checkpoint promotion.
 
 Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-ema-v22016](../../docs/evidence/ppo-ema-v22016.json) · [reg05_report](../../scripts/reg05_report.py) · [test_reg05_report](../../scripts/test_reg05_report.py)
+
+### REG-06 · Exchange only the rest-site policies of the paused and recovered players
+
+The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
+
+**Observed** — All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (−1.83 points, −2.81 to −0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players.
+
+**Next** — The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.
+
+Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py) · [rest-swap-v21618](../../docs/evidence/rest-swap-v21618.json)
 
 ### REG-04 · Measure the one-hour change from the paused EMA
 

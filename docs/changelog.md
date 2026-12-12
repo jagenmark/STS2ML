@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Closed [REG-06](schema13-campfire-swap.md#result) after 192 exact control reproductions and 8,192 full-game evaluations across 4,096 seeds. A's menus gained 43 wins for v21618. Replacing A's menus with v21618's cost A 75 wins. Test on untouched seeds before considering changes.
+
 2026-12-12 - Ranked [learning priorities](roadmap.md#learning-priorities), added REG-07 as an accumulation hypothesis and clarified the conditional PERF-04 restart. No new runs or live changes.
 
 2026-12-12 - Replaced the scheduled crossover with [PERF-04 quick checks](perf04.md) and a conditional 01:36 CET review. Preserve v21618 and monitor the first full-speed segment. No main launch yet.
