@@ -54,6 +54,10 @@ def encode_board(state, actions, bounds):
 
 def collate(rows, *, decoded=False, board_fields=np.concatenate):
     arrays = wire.collate(rows, decoded=decoded, board_fields=board_fields)
+    return deck_plan(arrays)
+
+
+def deck_plan(arrays):
     ids, _, groups, board_index, board_mask = arrays[:5]
     refs, choice_index, valid, combat = arrays[11:15]
     roles = ids[:, 0]

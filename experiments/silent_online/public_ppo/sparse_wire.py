@@ -10,7 +10,7 @@ from threading import local
 import numpy as np
 
 
-LIBRARY = Path(__file__).resolve().parents[3] / "artifacts/public-ppo-schema13-wire-deps/schema13_sparse.dll"
+LIBRARY = Path(__file__).resolve().parents[3] / "artifacts/public-ppo-schema13-wire-deps/schema13_sparse2.dll"
 FIELDS = 288
 RECORD = 4 + FIELDS * 4
 _buffers = local()
@@ -18,7 +18,8 @@ _buffers = local()
 
 @cache
 def library():
-    if not LIBRARY.exists():
+    path = LIBRARY if LIBRARY.exists() else LIBRARY.with_name("schema13_sparse.dll")
+    if not path.exists():
         return None
     try:
         from numpy._core._multiarray_umath import __cpu_features__
@@ -26,7 +27,7 @@ def library():
         return None
     if not __cpu_features__.get("AVX512F"):
         return None
-    dll = C.CDLL(str(LIBRARY))
+    dll = C.CDLL(str(path))
     dll.pack_board.argtypes = [C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t]
     dll.pack_board.restype = C.c_size_t
     dll.expand_fields.argtypes = [C.POINTER(C.c_char_p), C.POINTER(C.c_size_t), C.POINTER(C.c_size_t),

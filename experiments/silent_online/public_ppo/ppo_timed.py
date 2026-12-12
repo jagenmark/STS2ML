@@ -395,6 +395,9 @@ def read_rollout_shard(path, *, compact=False, map_boards=False, shared=None):
 
             data = {key: shard[key] for key in fields if key != "x"}
             data["compact_x"] = [SparseBoard(bytes(doc)) for doc in document_views(shard["sx"], data["xo"])]
+            # Immutable action bytes can also back the native gather directly.
+            # Drop the full NPZ member before prefetch returns.
+            data["documents_a"] = [bytes(doc) for doc in document_views(data.pop("a"), data["ao"])]
         elif map_boards and SCHEMA == 13:
             from rollout_shard import read_boards
 

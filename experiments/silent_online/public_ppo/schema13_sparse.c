@@ -84,3 +84,5 @@ API int expand_fields(const char **src, const size_t *sizes, const size_t *count
     }
     return capacity ? -1 : 0;
 }
+
+#include "schema13_gather.h"

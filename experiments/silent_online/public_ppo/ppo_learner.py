@@ -107,7 +107,7 @@ def prepare(prefetched, gen, seen, *, diagnostics=True, rollout=None, act1_elite
             decode = unpack_board_blocks if SCHEMA == 9 else unpack_states if SCHEMA == 8 else unpack
             decode_actions = unpack
         x = data["compact_x"] if "compact_x" in data else decode(data["x"], data["xo"])
-        a = decode_actions(data["a"], data["ao"])
+        a = data["documents_a"] if "documents_a" in data else decode_actions(data["a"], data["ao"])
         p = data["p"]
         if len(x) != count or off[0] != 0 or off[-1] != len(a) or len(p) != len(a):
             raise ValueError(f"Invalid shard offsets for rollout {gen}, actor {actor}")
@@ -335,6 +335,8 @@ class BoardFields:
 
 
 def pack_transfer(arrays, *, pin_memory=True):
+    from sparse_gather import FieldPlane
+
     # Keep each view aligned for the GEMM and attention kernels.
     starts = [0]
     for a in arrays:
@@ -344,7 +346,9 @@ def pack_transfer(arrays, *, pin_memory=True):
     views = []
     for a, start in zip(arrays, starts):
         dest = packed[start:start + a.nbytes].view(a.dtype).reshape(a.shape)
-        if isinstance(a, BoardFields):
+        if isinstance(a, FieldPlane):
+            a.fill(dest)
+        elif isinstance(a, BoardFields):
             from sparse_wire import copy_fields
 
             copy_fields(a.chunks, dest)
@@ -363,7 +367,13 @@ class GenerationBatch10:
         self.features = import_module(f"schema{SCHEMA}_features")
         self.compact = SCHEMA == 13 and bool(rows) and isinstance(rows[0][0], TrainingBoard)
         self.needs_expansion = self.compact or (SCHEMA == 13 and any(isinstance(r[0], SparseBoard) for r in rows))
-        self.rows = rows if self.compact else list(self.features.decoded_rows(rows))
+        self.sparse = None
+        if self.needs_expansion and not self.compact:
+            from sparse_gather import AVAILABLE, SparseBatch
+
+            if AVAILABLE:
+                self.sparse = SparseBatch(rows)
+        self.rows = rows if self.compact or self.sparse is not None else list(self.features.decoded_rows(rows))
         self.device = torch.device(device)
         self.packed_attention = packed_attention
         self.staging_seconds = self.staging_wait = 0.
@@ -371,6 +381,8 @@ class GenerationBatch10:
 
     def map_select_mask(self):
         map_role = self.features.ROLE_IDS["phase/map_select"]
+        if self.sparse is not None:
+            return self.sparse.map_select_mask(map_role)
         if self.compact:
             # Auxiliary rows are already uncompressed. Only live rows are
             # used for entropy weights, but keep the mask aligned with both.
@@ -381,13 +393,17 @@ class GenerationBatch10:
                            dtype=bool, count=len(self.rows))
 
     def token_counts(self, live):
+        if self.sparse is not None:
+            return self.sparse.token_counts(live)
         if self.compact:
             return np.asarray([r[0].counts for r in self.rows[:live]])
         return np.asarray([(len(r[1]), len(r[2])) for r in self.rows[:live]])
 
     def collate(self, ix, *, transfer=False):
         options = {"board_fields": BoardFields} if transfer and SCHEMA == 13 else {}
-        if self.compact:
+        if self.sparse is not None:
+            arrays = self.sparse.collate(ix, transfer)
+        elif self.compact:
             arrays = self.features.collate([expand_row(self.rows[i]) for i in ix], **options)
         else:
             arrays = self.features.collate([self.rows[i] for i in ix], decoded=True, **options)
@@ -696,10 +712,10 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
     parameters = tuple(net.parameters())
     term_norms = None
     final_update = 2 * (len(rows) // MINIBATCH) - 1
-    # Rotate through ordinary minibatches, avoiding the final gradient diagnostics.
-    # The existing scalar checks and epoch summary already synchronize the stream.
-    sampled = gen % final_update if gpu_batch and SCHEMA == 13 else -1
-    events = [torch.cuda.Event(enable_timing=True) for _ in range(6)] if sampled >= 0 else None
+    # On Windows HIP, device timestamp subtraction across an idle stream
+    # can be negative. Measure host submission and the existing scalar wait
+    # separately without inserting any new device synchronizations.
+    timings = np.zeros(5, np.float64) if gpu_batch and SCHEMA == 13 else None
     training = perf_counter()
     for epoch in range(2):
         order = rng.permutation(len(rows))
@@ -717,14 +733,14 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 if aux_rows and inputs is None:
                     inputs = batch.select(training_ix)
                 sample_terms = SCHEMA >= 10 and updates == final_update
-                timing = updates == sampled
+                timing = timings is not None and not sample_terms
                 if timing:
-                    events[0].record()
+                    t0 = perf_counter()
                 context_stats = {} if SCHEMA == 13 and diagnostics and sample_terms else None
                 result = probe(ix, ix_gpu, mixed=bf16, inputs=inputs, training_heads=SCHEMA >= 12,
                                context_stats=context_stats)
                 if timing:
-                    events[1].record()
+                    t1 = perf_counter()
                 logp, value, ent = result[:3]
                 ratio = (logp - old[ix_gpu]).exp()
                 ad = advantage[ix_gpu]
@@ -764,10 +780,10 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     continuation_gradients = loss_gradients(critic_weight * continuation_term, parameters)
                     aux_gradients = loss_gradients(aux_loss, parameters) if SCHEMA >= 12 else None
                 if timing:
-                    events[2].record()
+                    t2 = perf_counter()
                 loss.backward()
                 if timing:
-                    events[3].record()
+                    t3 = perf_counter()
                 if context_stats is not None:
                     context_stats["ctx_skip_grad_norm_by_channel"] = net.ctx_skip.grad.detach().norm(dim=0)
                     extra.update(zip(context_stats, torch.stack(tuple(context_stats.values())).tolist(), strict=True))
@@ -785,7 +801,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     if not np.isfinite(grad_value):
                         raise RuntimeError("nonfinite gradient norm")
                 if timing:
-                    events[4].record()
+                    t4 = perf_counter()
                 opt.step()
                 if hasattr(opt, "prefight"):
                     opt.prefight_adam.step()
@@ -797,7 +813,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                     )))
                 mean_entropy = ent.detach().mean()
                 if timing:
-                    events[5].record()
+                    timings += (t1 - t0, t2 - t1, t3 - t2, t4 - t3, perf_counter() - t4)
                 entropy.append(mean_entropy if SCHEMA >= 9 else mean_entropy.item())
                 updates += 1
     if SCHEMA >= 9:
@@ -879,15 +895,15 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 attention_backend=("aten::_efficient_attention_forward (packed ROCm FP32)"
                                    if packed_attention else "scaled_dot_product_attention"),
             )
-    if events is not None:
-        names = ("forward", "loss", "backward", "clip_check", "adam_ema")
+    if timings is not None:
+        names = ("forward", "loss", "backward", "clip_and_wait", "adam_ema")
         result.update(
             learner_timing_seconds=dict(prepare=prepared - started, decode=decoded - prepared,
                                         before=training - decoded, epochs=trained - training,
                                         after=perf_counter() - trained, stage=batch.staging_seconds,
                                         stage_wait=batch.staging_wait),
-            staged_bytes=batch.staging_bytes, sampled_minibatch=sampled,
-            sampled_stream_ms={name: events[i].elapsed_time(events[i + 1]) for i, name in enumerate(names)},
+            staged_bytes=batch.staging_bytes, timed_minibatches=final_update,
+            learner_submission_seconds=dict(zip(names, timings.tolist(), strict=True)),
         )
     seen.last = next_seen.last
     return result

@@ -85,3 +85,52 @@ def test_mapping_failure_publishes_to_disk(tmp_path, monkeypatch):
     assert path.stat().st_size == receipt["size"] < receipt["raw_size"]
     with np.load(path) as archive:
         assert wire.SparseBoard(archive["sx"].tobytes()).unpack() == board(0)
+
+
+def test_native_gather_bounds_and_lifetimes():
+    from sparse_gather import AVAILABLE, SparseBatch
+
+    if not AVAILABLE:
+        pytest.skip("Needs the minibatch gather extension")
+    raw = board(2)
+    state = wire.SparseBoard.pack(raw)
+    doc = struct.pack("<hh", -1, 5) + raw[-wire.RECORD:]
+    actions = [memoryview(doc), doc]
+    prior = np.array([-.125, -1e6], dtype=np.float32)
+    batch = SparseBatch([(state, actions, prior)])
+    for bad in ([], [-1], [1], [[0]]):
+        with pytest.raises(ValueError):
+            batch.collate(bad, True)
+    for row in ((state, [doc], prior), (state, [doc, doc[:-1]], prior),
+                (wire.SparseBoard(state.data[:4]), actions, prior),
+                (wire.SparseBoard(state.data[:9] + bytes(8) + state.data[17:]), actions, prior)):
+        with pytest.raises(ValueError):
+            SparseBatch([row])
+    # Neither a modified history nor a truncated value bank may read across
+    # the row boundary, even when a valid document follows immediately.
+    for data in (state.data[:-4], state.data[:13] + bytes(4) + state.data[17:]):
+        with pytest.raises(ValueError):
+            SparseBatch([(wire.SparseBoard(data), actions, prior), (state, actions, prior)]).collate([0, 1], False)
+
+
+def test_native_gather_preserves_document_layout():
+    from sparse_gather import AVAILABLE, SparseBatch
+    import schema13_features as features
+
+    if not AVAILABLE:
+        pytest.skip("Needs the minibatch gather extension")
+    records = np.zeros(6, features.DTYPE)
+    records["ids"][:, 0] = features.ROLE_IDS["deck"]
+    records["fields"][:, 0] = -0.
+    raw = struct.pack("<BHHHH", 1, 2, 0, 1, 5) + records.tobytes()
+    doc = struct.pack("<hh", -1, 5) + raw[-wire.RECORD:]
+    row = raw, [doc, doc + raw[-wire.RECORD:]], np.array([-.125, -1e6], np.float32)
+    batch = SparseBatch([(wire.SparseBoard.pack(raw), *row[1:])])
+    ix = np.array([0, 0])
+    prepared = batch.collate(ix, True)
+    ix[:] = -1
+    del batch
+    for expected, item in zip(features.collate([row, row]), prepared, strict=True):
+        actual = item if isinstance(item, np.ndarray) else item.fill(np.empty(item.shape, item.dtype))
+        assert actual.dtype == expected.dtype and actual.shape == expected.shape
+        assert actual.tobytes() == expected.tobytes()
