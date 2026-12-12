@@ -29,6 +29,29 @@ Use raw v21292 to act, v21293 as the learner and a separate training seed prefix
 
 The initial development report in the private laboratory, `refresh-dev.json`, had SHA-256 `63d833881d6a367e0f6a79ba333939bdf4f72288ba22c990167ca9128e2cd0fa`. Its pair summaries must be identical when the new pair is added.
 
+## Held-out result
+
+The [v21292 capture](evidence/critic-targets-v21292.json) contained 53 distinct game seeds, including both games unfinished at the end of the last sampled block. Both were followed to a terminal outcome. It had 24 nonterminal horizon cuts, zero caps and no overlap with either development sample. The sampled log probabilities reproduced exactly. The largest absolute value discrepancy was 1.2 × 10⁻⁷.
+
+The [three-batch report](evidence/critic-refresh-v21292.json) reproduced the two original summaries without changes. The learner's combat target projection was 1.037 on the reserved batch. Projections may exceed one because they measure a change along a direction. The unadjusted RMS difference in combat targets was 0.464.
+
+| Method | Reference states | Combat residual | Macro residual | Continuation residual |
+|---|---:|---:|---:|---:|
+| Common offset | 256 | 70.7% | 60.6% | 70.1% |
+| Affine, prespecified primary test | 256 | 44.9% | 36.1% | 43.1% |
+| Matched affine | 1,609 | 45.0% | 41.7% | 43.3% |
+| Local | 1,609 | 9.2% | 30.6% | 6.8% |
+
+The local method used 925 combat and 684 non-combat scores (6.55% of the batch) and reduced the combat RMS gap to 0.043. Its advantage over the matched fit held on the reserved seeds. The fit also uses lane separation while the local method measures each new span within the lane. This comparison therefore combines two design differences.
+
+**Keep the actor's original advantages.** For the 19,499 multi-action combat choices, the local and full recalculations disagreed in sign on 2,317 (11.88%). The remaining RMS difference in standardized advantages was 86.7% of the original gap. A small error in the value targets can still matter when computing a difference between two similar numbers. Neither percentage measures a change in the trained policy.
+
+The combat target errors against realized returns were 1.845 for the behavior critic, 1.803 for the learner and 1.803 for local corrections. The local change was −0.042 with a paired interval of −0.402 to +0.409. Within this same batch the less faithful 256-row affine fit had an error of 1.756. This separates reproducing another critic from forecasting outcomes. Three batches do not establish which target improves wins.
+
+### Decision
+
+Limit any next prototype to the **critic labels**. Verify that behavior probabilities, normalized advantages and the update order are identical at entry, and measure the resulting change through the shared network. A first comparison should include unmodified targets and a full refresh as references. Assess cost on the actual learner. These offline tests evaluated all states so they could score the approximations. They did not save time during training.
+
 ## Reproduction on the training workstation
 
 Use the [original private lab and frozen environment](schema13-critic-stability.md#reproduction-on-the-training-workstation) and both original captures. Use a new directory for the analysis scripts. The new collector supports the reserved seed prefix while the other imported modules still come from the frozen source manifest. Require v21292 and v21293 under the private checkpoints directory. The capture uses two additional CPU game hosts. Keep it outside benchmark and maintenance windows.

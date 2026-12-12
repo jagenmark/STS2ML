@@ -1,0 +1,3364 @@
+{
+  "code": "d254afeb4680868a36c94da208826af01100d5b19e7d88fa0a150c9e81af82af",
+  "sample_seed": 20261212,
+  "combat_per_lane": 96,
+  "macro_per_lane": 32,
+  "primary": "current",
+  "metric": "affine.target.fraction",
+  "pairs": {
+    "21119": {
+      "capture": {
+        "manifest": "31129807c9b8a6e572807ddcf5d0b0865bdfc040cd2508b78d0089ff47e95e31",
+        "arrays": "a04b60233544267d51a5d99ff21cb8528448a44f1bfbf6e9cac1da384cc70b28",
+        "blocks": 13,
+        "max_value_error": 1.1920928955078125e-07,
+        "max_logp_error": 0.0
+      },
+      "steps": 24576,
+      "episodes": 51,
+      "holdout": false,
+      "sampled": 256,
+      "sample_hash": "3cf64d417202822b10ab46814cc083f1fc4a63eee091735a649d5b7c2994153f",
+      "stride": 32,
+      "local_rows": 1660,
+      "local_combat": 948,
+      "local_hash": "8731b6ffe2ed5ff7f20d153ff40af4b97b633a5203f491893b22588b75b677b7",
+      "current": {
+        "fits_by_destination": {
+          "offset": [
+            {
+              "macro": {
+                "offset": 0.45760143734514713,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": 0.34491851382578415,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": 0.36157940591995913,
+                "slope": 1.0
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.33932554884813726,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": 0.376580499636475,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": 0.39306994742219104,
+                "slope": 1.0
+              }
+            }
+          ],
+          "affine": [
+            {
+              "macro": {
+                "offset": 0.6453749458584332,
+                "slope": 0.8830786530369308
+              },
+              "combat": {
+                "offset": 0.32206224221842306,
+                "slope": 1.016861299625165
+              },
+              "continuation": {
+                "offset": 0.33862209843092006,
+                "slope": 1.016966707963049
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.5140569889863627,
+                "slope": 0.897163295690204
+              },
+              "combat": {
+                "offset": 0.38828769412940917,
+                "slope": 0.9926892421300033
+              },
+              "continuation": {
+                "offset": 0.42749803961365085,
+                "slope": 0.9784135855265885
+              }
+            }
+          ],
+          "matched_affine": [
+            {
+              "macro": {
+                "offset": 0.5444757299649562,
+                "slope": 0.9288333993129689
+              },
+              "combat": {
+                "offset": 0.3849776305013527,
+                "slope": 1.010620672971792
+              },
+              "continuation": {
+                "offset": 0.4295442624403468,
+                "slope": 0.99527466204363
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.44322406694629046,
+                "slope": 0.9741955131582974
+              },
+              "combat": {
+                "offset": 0.3564861794645669,
+                "slope": 1.013072700955295
+              },
+              "continuation": {
+                "offset": 0.3971933238431106,
+                "slope": 0.999384057001399
+              }
+            }
+          ]
+        },
+        "combat": {
+          "behavior_return_mse": 3.888028985635364,
+          "full_return_mse": 3.734371146396017,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.43286089936366656,
+              "residual_rms": 0.22020825825051066,
+              "fraction": 0.5087275348136804,
+              "remaining_projection": 0.2815503986455111
+            },
+            "target": {
+              "baseline_rms": 0.42886572942990736,
+              "residual_rms": 0.20248883824877098,
+              "fraction": 0.47214972974860936,
+              "remaining_projection": 0.24020535118937383
+            },
+            "target_return_mse": 3.748963197602794,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.1390657880325698,
+              "bootstrap95": [
+                -0.5715229565735183,
+                0.26519828507869303
+              ]
+            },
+            "sign_disagreement_with_full": 4014,
+            "advantage": {
+              "baseline_rms": 0.3358310299244254,
+              "residual_rms": 0.4248350511733607,
+              "fraction": 1.2650261986480658,
+              "remaining_projection": 0.9455219511282877
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.43286089936366656,
+              "residual_rms": 0.22019895899884676,
+              "fraction": 0.5087060515804348,
+              "remaining_projection": 0.2773709399601805
+            },
+            "target": {
+              "baseline_rms": 0.42886572942990736,
+              "residual_rms": 0.2030906621238843,
+              "fraction": 0.473553021813735,
+              "remaining_projection": 0.22020972804266226
+            },
+            "target_return_mse": 3.779166768363308,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.10886221727205611,
+              "bootstrap95": [
+                -0.5319354579920824,
+                0.28443681651635916
+              ]
+            },
+            "sign_disagreement_with_full": 4249,
+            "advantage": {
+              "baseline_rms": 0.3358310299244254,
+              "residual_rms": 0.44339266771719005,
+              "fraction": 1.3202849892011768,
+              "remaining_projection": 0.749138523104882
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.43286089936366656,
+              "residual_rms": 0.07996925298088085,
+              "fraction": 0.18474584583278558,
+              "remaining_projection": -0.005295987319038202
+            },
+            "target": {
+              "baseline_rms": 0.42886572942990736,
+              "residual_rms": 0.05542746945878233,
+              "fraction": 0.1292420113224301,
+              "remaining_projection": 0.0070158638725649125
+            },
+            "target_return_mse": 3.737460799829362,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.15056818580600184,
+              "bootstrap95": [
+                -0.6596996071694359,
+                0.32811131709145597
+              ]
+            },
+            "sign_disagreement_with_full": 2110,
+            "advantage": {
+              "baseline_rms": 0.3358310299244254,
+              "residual_rms": 0.3152875453148857,
+              "fraction": 0.9388279141026284,
+              "remaining_projection": 0.32590786951789014
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.43286089936366656,
+              "residual_rms": 0.2209125153355191,
+              "fraction": 0.5103545172601054,
+              "remaining_projection": 0.227175441296002
+            },
+            "target": {
+              "baseline_rms": 0.42886572942990736,
+              "residual_rms": 0.20405647191378956,
+              "fraction": 0.475805031530597,
+              "remaining_projection": 0.19801072485009663
+            },
+            "target_return_mse": 3.763463644895227,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.12456534074013689,
+              "bootstrap95": [
+                -0.5756757069340994,
+                0.29309024282868384
+              ]
+            },
+            "sign_disagreement_with_full": 3605,
+            "advantage": {
+              "baseline_rms": 0.3358310299244254,
+              "residual_rms": 0.41593421938590064,
+              "fraction": 1.2385222993822265,
+              "remaining_projection": 0.8596810580674038
+            }
+          },
+          "policy": {
+            "choices": 19345,
+            "outside": 4874,
+            "clipped_positive": 889,
+            "clipped_negative": 1608,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 2497,
+                "own_magnitude_clipped": 0.11365715232774751,
+                "coefficient_cosine": 1.0000000000000002,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 2673,
+                "original_magnitude_flipped": 0.039543509418823265,
+                "clipped": 2508,
+                "own_magnitude_clipped": 0.11768567796236996,
+                "coefficient_cosine": 0.9414683519042818,
+                "relative_coefficient_change": 0.34179236809292
+              },
+              "offset": {
+                "sign_changes": 3125,
+                "original_magnitude_flipped": 0.0384112816837644,
+                "clipped": 2477,
+                "own_magnitude_clipped": 0.1135465331234365,
+                "coefficient_cosine": 0.9560233363730273,
+                "relative_coefficient_change": 0.29700817384481193
+              },
+              "affine": {
+                "sign_changes": 3744,
+                "original_magnitude_flipped": 0.0661104475487526,
+                "clipped": 2478,
+                "own_magnitude_clipped": 0.11667713416363519,
+                "coefficient_cosine": 0.9264732920062153,
+                "relative_coefficient_change": 0.38371328434798546
+              },
+              "local": {
+                "sign_changes": 3097,
+                "original_magnitude_flipped": 0.04922826313435213,
+                "clipped": 2465,
+                "own_magnitude_clipped": 0.1170566212532243,
+                "coefficient_cosine": 0.9254644833412093,
+                "relative_coefficient_change": 0.38769942389953665
+              },
+              "matched_affine": {
+                "sign_changes": 2790,
+                "original_magnitude_flipped": 0.033412095592982714,
+                "clipped": 2455,
+                "own_magnitude_clipped": 0.11456567688301014,
+                "coefficient_cosine": 0.9485173455137971,
+                "relative_coefficient_change": 0.3213806260878055
+              }
+            }
+          }
+        },
+        "macro": {
+          "behavior_return_mse": 2.9275823582011844,
+          "full_return_mse": 2.7510063472609416,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.44969133140212386,
+              "residual_rms": 0.21122029971429862,
+              "fraction": 0.4697006256618738,
+              "remaining_projection": 0.21119448168742638
+            },
+            "target": {
+              "baseline_rms": 0.3614946548120401,
+              "residual_rms": 0.15427959145560777,
+              "fraction": 0.4267824970629947,
+              "remaining_projection": 0.1749781929441649
+            },
+            "target_return_mse": 2.761901792594026,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.16568056560715844,
+              "bootstrap95": [
+                -0.5171999727277838,
+                0.16264727327046816
+              ]
+            },
+            "sign_disagreement_with_full": 176,
+            "advantage": {
+              "baseline_rms": 0.20890414832374232,
+              "residual_rms": 0.19916165870609884,
+              "fraction": 0.9533638288381646,
+              "remaining_projection": 0.717780544229951
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.44969133140212386,
+              "residual_rms": 0.20502108208997388,
+              "fraction": 0.4559151306090878,
+              "remaining_projection": 0.17209179941072417
+            },
+            "target": {
+              "baseline_rms": 0.3614946548120401,
+              "residual_rms": 0.15223306338214013,
+              "fraction": 0.421121201532825,
+              "remaining_projection": 0.15415500558772333
+            },
+            "target_return_mse": 2.829931689473512,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.09765066872767236,
+              "bootstrap95": [
+                -0.42088616125040085,
+                0.20449431795376447
+              ]
+            },
+            "sign_disagreement_with_full": 177,
+            "advantage": {
+              "baseline_rms": 0.20890414832374232,
+              "residual_rms": 0.19494504362836965,
+              "fraction": 0.933179380077508,
+              "remaining_projection": 0.5733500743088725
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.44969133140212386,
+              "residual_rms": 0.08969731030217937,
+              "fraction": 0.199464174731823,
+              "remaining_projection": -0.00426041293937003
+            },
+            "target": {
+              "baseline_rms": 0.3614946548120401,
+              "residual_rms": 0.12712966086467672,
+              "fraction": 0.3516778441185474,
+              "remaining_projection": 0.1686272117559944
+            },
+            "target_return_mse": 2.797911988369827,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.129670369831357,
+              "bootstrap95": [
+                -0.46644782071070656,
+                0.1831386916380531
+              ]
+            },
+            "sign_disagreement_with_full": 201,
+            "advantage": {
+              "baseline_rms": 0.20890414832374232,
+              "residual_rms": 0.1927499575550177,
+              "fraction": 0.9226717568878039,
+              "remaining_projection": 0.42476174783606757
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.44969133140212386,
+              "residual_rms": 0.19469154637727046,
+              "fraction": 0.43294485079405054,
+              "remaining_projection": 0.16080069825724744
+            },
+            "target": {
+              "baseline_rms": 0.3614946548120401,
+              "residual_rms": 0.1894858824284408,
+              "fraction": 0.5241734003700951,
+              "remaining_projection": 0.2742318154767126
+            },
+            "target_return_mse": 2.8216220351829677,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.10596032301821608,
+              "bootstrap95": [
+                -0.4021029600114173,
+                0.16739014050268705
+              ]
+            },
+            "sign_disagreement_with_full": 252,
+            "advantage": {
+              "baseline_rms": 0.20890414832374232,
+              "residual_rms": 0.22996672449635214,
+              "fraction": 1.1008241164266819,
+              "remaining_projection": 0.7988094035064965
+            }
+          },
+          "policy": {
+            "choices": 2740,
+            "outside": 346,
+            "clipped_positive": 45,
+            "clipped_negative": 114,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 159,
+                "own_magnitude_clipped": 0.053538951067985494,
+                "coefficient_cosine": 0.9999999999999998,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 172,
+                "original_magnitude_flipped": 0.008775721264709102,
+                "clipped": 164,
+                "own_magnitude_clipped": 0.05656721426448196,
+                "coefficient_cosine": 0.9755815839743589,
+                "relative_coefficient_change": 0.22183556850222547
+              },
+              "offset": {
+                "sign_changes": 132,
+                "original_magnitude_flipped": 0.004854651899157522,
+                "clipped": 152,
+                "own_magnitude_clipped": 0.05270347184169628,
+                "coefficient_cosine": 0.9889741491533331,
+                "relative_coefficient_change": 0.14895951107114064
+              },
+              "affine": {
+                "sign_changes": 173,
+                "original_magnitude_flipped": 0.007485824636037474,
+                "clipped": 153,
+                "own_magnitude_clipped": 0.05330409700807575,
+                "coefficient_cosine": 0.9824935878248681,
+                "relative_coefficient_change": 0.18724741769522266
+              },
+              "local": {
+                "sign_changes": 199,
+                "original_magnitude_flipped": 0.011945378123421469,
+                "clipped": 161,
+                "own_magnitude_clipped": 0.05481327665282281,
+                "coefficient_cosine": 0.9759795404218983,
+                "relative_coefficient_change": 0.2198280766990435
+              },
+              "matched_affine": {
+                "sign_changes": 186,
+                "original_magnitude_flipped": 0.00919555413925597,
+                "clipped": 153,
+                "own_magnitude_clipped": 0.05257885891380126,
+                "coefficient_cosine": 0.9857345715874843,
+                "relative_coefficient_change": 0.1693200691774392
+              }
+            }
+          }
+        },
+        "continuation": {
+          "behavior_return_mse": 3.7732414746421843,
+          "full_return_mse": 3.6242857247818407,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.4541207770928165,
+              "residual_rms": 0.2370700171764442,
+              "fraction": 0.5220417764060817,
+              "remaining_projection": 0.29056893882096735
+            },
+            "target": {
+              "baseline_rms": 0.4330799853985011,
+              "residual_rms": 0.20381028246738223,
+              "fraction": 0.4706065607715512,
+              "remaining_projection": 0.21934353184452438
+            },
+            "target_return_mse": 3.635153737052787,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.13808773758939671,
+              "bootstrap95": [
+                -0.5816186850790749,
+                0.27118304488309924
+              ]
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.4541207770928165,
+              "residual_rms": 0.23762092107126387,
+              "fraction": 0.5232548983828968,
+              "remaining_projection": 0.2848253263779282
+            },
+            "target": {
+              "baseline_rms": 0.4330799853985011,
+              "residual_rms": 0.21098874122876385,
+              "fraction": 0.4871819256080867,
+              "remaining_projection": 0.17922631225180793
+            },
+            "target_return_mse": 3.6925698121251553,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.0806716625170279,
+              "bootstrap95": [
+                -0.4977506611830021,
+                0.310182447906075
+              ]
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.4541207770928165,
+              "residual_rms": 0.08935206569578419,
+              "fraction": 0.19675837398983786,
+              "remaining_projection": -0.03087422274399751
+            },
+            "target": {
+              "baseline_rms": 0.4330799853985011,
+              "residual_rms": 0.06999256116007276,
+              "fraction": 0.16161578350398412,
+              "remaining_projection": 0.02611966147760667
+            },
+            "target_return_mse": 3.6488021401570476,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.124439334485136,
+              "bootstrap95": [
+                -0.6089479595814195,
+                0.33357918437527156
+              ]
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.4541207770928165,
+              "residual_rms": 0.23855557158294635,
+              "fraction": 0.5253130524221503,
+              "remaining_projection": 0.2312077581531136
+            },
+            "target": {
+              "baseline_rms": 0.4330799853985011,
+              "residual_rms": 0.20483214647442718,
+              "fraction": 0.4729660879755264,
+              "remaining_projection": 0.18813963704510392
+            },
+            "target_return_mse": 3.665113208564858,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.10812826607732573,
+              "bootstrap95": [
+                -0.5394817824202343,
+                0.2950205473934351
+              ]
+            }
+          }
+        }
+      },
+      "ema": {
+        "fits_by_destination": {
+          "offset": [
+            {
+              "macro": {
+                "offset": 0.23532836884260178,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": 0.19293374964036047,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": 0.19130139514648667,
+                "slope": 1.0
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.2126644307281822,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": 0.21063985543635985,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": 0.21238212472720383,
+                "slope": 1.0
+              }
+            }
+          ],
+          "affine": [
+            {
+              "macro": {
+                "offset": 0.2357176791397944,
+                "slope": 0.9997575872938906
+              },
+              "combat": {
+                "offset": 0.1710668836106057,
+                "slope": 1.0161314052582526
+              },
+              "continuation": {
+                "offset": 0.16805085413977605,
+                "slope": 1.017183423597567
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.17111250711594245,
+                "slope": 1.024455031553765
+              },
+              "combat": {
+                "offset": 0.16150840125216195,
+                "slope": 1.030680977031542
+              },
+              "continuation": {
+                "offset": 0.1589525489976521,
+                "slope": 1.0335003450212303
+              }
+            }
+          ],
+          "matched_affine": [
+            {
+              "macro": {
+                "offset": 0.21470128338037645,
+                "slope": 1.0100332088105188
+              },
+              "combat": {
+                "offset": 0.17326404111736207,
+                "slope": 1.0273874184156304
+              },
+              "continuation": {
+                "offset": 0.16484907265463447,
+                "slope": 1.0368567224990155
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.1657082769629118,
+                "slope": 1.031684962017911
+              },
+              "combat": {
+                "offset": 0.15265484007429986,
+                "slope": 1.0333227583671627
+              },
+              "continuation": {
+                "offset": 0.14471899070898273,
+                "slope": 1.0396990766812562
+              }
+            }
+          ]
+        },
+        "combat": {
+          "behavior_return_mse": 3.888028985635364,
+          "full_return_mse": 3.7151946927783097,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.22902801619847166,
+              "residual_rms": 0.09750946258465036,
+              "fraction": 0.4257534261666502,
+              "remaining_projection": 0.20186815239662942
+            },
+            "target": {
+              "baseline_rms": 0.22724876671454292,
+              "residual_rms": 0.0873202979216299,
+              "fraction": 0.3842498209520175,
+              "remaining_projection": 0.1598647477573511
+            },
+            "target_return_mse": 3.7743145237573112,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.1137144618780533,
+              "bootstrap95": [
+                -0.3587971993457994,
+                0.11431346307060883
+              ]
+            },
+            "sign_disagreement_with_full": 2174,
+            "advantage": {
+              "baseline_rms": 0.21403243714225653,
+              "residual_rms": 0.2259575126558175,
+              "fraction": 1.055716206724474,
+              "remaining_projection": 0.8418988406300215
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.22902801619847166,
+              "residual_rms": 0.09440610420448277,
+              "fraction": 0.4122033005895318,
+              "remaining_projection": 0.19682163110444104
+            },
+            "target": {
+              "baseline_rms": 0.22724876671454292,
+              "residual_rms": 0.086106741954406,
+              "fraction": 0.3789096116968962,
+              "remaining_projection": 0.16097167581710253
+            },
+            "target_return_mse": 3.764579032099036,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.12344995353632753,
+              "bootstrap95": [
+                -0.37437202689585114,
+                0.1097129704724271
+              ]
+            },
+            "sign_disagreement_with_full": 2270,
+            "advantage": {
+              "baseline_rms": 0.21403243714225653,
+              "residual_rms": 0.22240628059608383,
+              "fraction": 1.0391241793329749,
+              "remaining_projection": 0.847608395286116
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.22902801619847166,
+              "residual_rms": 0.04064094844245775,
+              "fraction": 0.1774496811221515,
+              "remaining_projection": 0.023723366846649087
+            },
+            "target": {
+              "baseline_rms": 0.22724876671454292,
+              "residual_rms": 0.029136750017234245,
+              "fraction": 0.12821521735180277,
+              "remaining_projection": 0.022878251880037535
+            },
+            "target_return_mse": 3.724380964856028,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.16364802077933632,
+              "bootstrap95": [
+                -0.45043340193593795,
+                0.10482474279849784
+              ]
+            },
+            "sign_disagreement_with_full": 1254,
+            "advantage": {
+              "baseline_rms": 0.21403243714225653,
+              "residual_rms": 0.17512620703892354,
+              "fraction": 0.8182227393996641,
+              "remaining_projection": 0.329211975196463
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.22902801619847166,
+              "residual_rms": 0.09447983167131054,
+              "fraction": 0.4125252152096361,
+              "remaining_projection": 0.1659863898616144
+            },
+            "target": {
+              "baseline_rms": 0.22724876671454292,
+              "residual_rms": 0.08843000727440944,
+              "fraction": 0.3891330569265101,
+              "remaining_projection": 0.15310847688977214
+            },
+            "target_return_mse": 3.7652228601183846,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.12280612551697992,
+              "bootstrap95": [
+                -0.3763638629081384,
+                0.1130997636718453
+              ]
+            },
+            "sign_disagreement_with_full": 2232,
+            "advantage": {
+              "baseline_rms": 0.21403243714225653,
+              "residual_rms": 0.23138076071660196,
+              "fraction": 1.081054646697383,
+              "remaining_projection": 0.8623986405319642
+            }
+          },
+          "policy": {
+            "choices": 19345,
+            "outside": 4874,
+            "clipped_positive": 889,
+            "clipped_negative": 1608,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 2497,
+                "own_magnitude_clipped": 0.11365715232774751,
+                "coefficient_cosine": 1.0000000000000002,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 1876,
+                "original_magnitude_flipped": 0.020594814407705993,
+                "clipped": 2460,
+                "own_magnitude_clipped": 0.11471180227024293,
+                "coefficient_cosine": 0.9762715601248597,
+                "relative_coefficient_change": 0.2182924268966711
+              },
+              "offset": {
+                "sign_changes": 950,
+                "original_magnitude_flipped": 0.005556198143245122,
+                "clipped": 2469,
+                "own_magnitude_clipped": 0.11320432787753217,
+                "coefficient_cosine": 0.9886829774467346,
+                "relative_coefficient_change": 0.15056873681407856
+              },
+              "affine": {
+                "sign_changes": 996,
+                "original_magnitude_flipped": 0.006302208381275417,
+                "clipped": 2486,
+                "own_magnitude_clipped": 0.11350117724035644,
+                "coefficient_cosine": 0.9900334968410119,
+                "relative_coefficient_change": 0.14128047940119315
+              },
+              "local": {
+                "sign_changes": 1954,
+                "original_magnitude_flipped": 0.02183891203754725,
+                "clipped": 2457,
+                "own_magnitude_clipped": 0.1134940743596111,
+                "coefficient_cosine": 0.9754989567160085,
+                "relative_coefficient_change": 0.22182541204177655
+              },
+              "matched_affine": {
+                "sign_changes": 1180,
+                "original_magnitude_flipped": 0.006909683710064303,
+                "clipped": 2480,
+                "own_magnitude_clipped": 0.11358195284681998,
+                "coefficient_cosine": 0.9884171763169178,
+                "relative_coefficient_change": 0.15232500561443363
+              }
+            }
+          }
+        },
+        "macro": {
+          "behavior_return_mse": 2.9275823582011844,
+          "full_return_mse": 2.742048688410958,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.2367979736457238,
+              "residual_rms": 0.08752104241115181,
+              "fraction": 0.3696021594428551,
+              "remaining_projection": 0.12057471038882855
+            },
+            "target": {
+              "baseline_rms": 0.19013688245386065,
+              "residual_rms": 0.06100670468893868,
+              "fraction": 0.3208567633044199,
+              "remaining_projection": 0.08457681781908116
+            },
+            "target_return_mse": 2.8060454216569597,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.1215369365442246,
+              "bootstrap95": [
+                -0.32074323208554606,
+                0.06503432329940072
+              ]
+            },
+            "sign_disagreement_with_full": 84,
+            "advantage": {
+              "baseline_rms": 0.11121872082524449,
+              "residual_rms": 0.095189005040621,
+              "fraction": 0.8558721439548777,
+              "remaining_projection": 0.6074246497305327
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.2367979736457238,
+              "residual_rms": 0.08697929710860883,
+              "fraction": 0.36731436409476864,
+              "remaining_projection": 0.12467236129877585
+            },
+            "target": {
+              "baseline_rms": 0.19013688245386065,
+              "residual_rms": 0.0591301460191857,
+              "fraction": 0.31098724906007885,
+              "remaining_projection": 0.08467232343431375
+            },
+            "target_return_mse": 2.7929793339157922,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.134603024285392,
+              "bootstrap95": [
+                -0.33940498205034675,
+                0.05628030677111991
+              ]
+            },
+            "sign_disagreement_with_full": 82,
+            "advantage": {
+              "baseline_rms": 0.11121872082524449,
+              "residual_rms": 0.09399086232557499,
+              "fraction": 0.8450992928902747,
+              "remaining_projection": 0.6106295234752978
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.2367979736457238,
+              "residual_rms": 0.049828413581842625,
+              "fraction": 0.21042584450655602,
+              "remaining_projection": 0.014718140003543202
+            },
+            "target": {
+              "baseline_rms": 0.19013688245386065,
+              "residual_rms": 0.06264148111911257,
+              "fraction": 0.329454655565384,
+              "remaining_projection": 0.16076105583992095
+            },
+            "target_return_mse": 2.7926002477724254,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.13498211042875838,
+              "bootstrap95": [
+                -0.32929682231524837,
+                0.04486254326531469
+              ]
+            },
+            "sign_disagreement_with_full": 109,
+            "advantage": {
+              "baseline_rms": 0.11121872082524449,
+              "residual_rms": 0.103472279209543,
+              "fraction": 0.930349481110529,
+              "remaining_projection": 0.43384390368993153
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.2367979736457238,
+              "residual_rms": 0.08536498630534772,
+              "fraction": 0.36049711486578545,
+              "remaining_projection": 0.11788483277293685
+            },
+            "target": {
+              "baseline_rms": 0.19013688245386065,
+              "residual_rms": 0.08468869730399493,
+              "fraction": 0.4454090979668073,
+              "remaining_projection": 0.21177585049044978
+            },
+            "target_return_mse": 2.8183130184405614,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.1092693397606225,
+              "bootstrap95": [
+                -0.28615958203708697,
+                0.05408583711621483
+              ]
+            },
+            "sign_disagreement_with_full": 127,
+            "advantage": {
+              "baseline_rms": 0.11121872082524449,
+              "residual_rms": 0.1153310705242881,
+              "fraction": 1.0369753371422539,
+              "remaining_projection": 0.7572859372304236
+            }
+          },
+          "policy": {
+            "choices": 2740,
+            "outside": 346,
+            "clipped_positive": 45,
+            "clipped_negative": 114,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 159,
+                "own_magnitude_clipped": 0.053538951067985494,
+                "coefficient_cosine": 0.9999999999999998,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 78,
+                "original_magnitude_flipped": 0.0022867884194336394,
+                "clipped": 163,
+                "own_magnitude_clipped": 0.054121243245400595,
+                "coefficient_cosine": 0.9930818494628623,
+                "relative_coefficient_change": 0.11820488975774533
+              },
+              "offset": {
+                "sign_changes": 68,
+                "original_magnitude_flipped": 0.0012899927990926777,
+                "clipped": 158,
+                "own_magnitude_clipped": 0.05306135726607784,
+                "coefficient_cosine": 0.9965701378905707,
+                "relative_coefficient_change": 0.08302272808109212
+              },
+              "affine": {
+                "sign_changes": 66,
+                "original_magnitude_flipped": 0.0011807585901672936,
+                "clipped": 158,
+                "own_magnitude_clipped": 0.053014935302223544,
+                "coefficient_cosine": 0.9967590257603,
+                "relative_coefficient_change": 0.08073647473812398
+              },
+              "local": {
+                "sign_changes": 107,
+                "original_magnitude_flipped": 0.0038329887032543097,
+                "clipped": 161,
+                "own_magnitude_clipped": 0.05381684927128422,
+                "coefficient_cosine": 0.9932135968775749,
+                "relative_coefficient_change": 0.11697843210401247
+              },
+              "matched_affine": {
+                "sign_changes": 91,
+                "original_magnitude_flipped": 0.0027674992222439412,
+                "clipped": 157,
+                "own_magnitude_clipped": 0.052733813695692106,
+                "coefficient_cosine": 0.9963371789953787,
+                "relative_coefficient_change": 0.08588522887259087
+              }
+            }
+          }
+        },
+        "continuation": {
+          "behavior_return_mse": 3.7732414746421843,
+          "full_return_mse": 3.6041302981360697,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.23326893515188737,
+              "residual_rms": 0.10714239804350487,
+              "fraction": 0.4593084714590981,
+              "remaining_projection": 0.23024091996324705
+            },
+            "target": {
+              "baseline_rms": 0.22801986286937131,
+              "residual_rms": 0.09384286419905861,
+              "fraction": 0.4115556558018789,
+              "remaining_projection": 0.1483891933416205
+            },
+            "target_return_mse": 3.6566821407818546,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.11655933386032902,
+              "bootstrap95": [
+                -0.36542892030267426,
+                0.11431716090633175
+              ]
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.23326893515188737,
+              "residual_rms": 0.10281275448010739,
+              "fraction": 0.4407477335683955,
+              "remaining_projection": 0.22206861972710099
+            },
+            "target": {
+              "baseline_rms": 0.22801986286937131,
+              "residual_rms": 0.09408894411435512,
+              "fraction": 0.4126348596580688,
+              "remaining_projection": 0.15501537228353487
+            },
+            "target_return_mse": 3.650579685348412,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.12266178929377133,
+              "bootstrap95": [
+                -0.3728158650497191,
+                0.10985603187875556
+              ]
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.23326893515188737,
+              "residual_rms": 0.04522430375111002,
+              "fraction": 0.19387195179531008,
+              "remaining_projection": -0.005120653180984773
+            },
+            "target": {
+              "baseline_rms": 0.22801986286937131,
+              "residual_rms": 0.03623493564311783,
+              "fraction": 0.15891131231789316,
+              "remaining_projection": 0.025252805182594984
+            },
+            "target_return_mse": 3.6189299540450914,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.15431152059709197,
+              "bootstrap95": [
+                -0.4295869121537179,
+                0.10391779025549354
+              ]
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.23326893515188737,
+              "residual_rms": 0.10264349720340821,
+              "fraction": 0.4400221449828902,
+              "remaining_projection": 0.17440894340192473
+            },
+            "target": {
+              "baseline_rms": 0.22801986286937131,
+              "residual_rms": 0.0979230745216002,
+              "fraction": 0.42944975621574977,
+              "remaining_projection": 0.1683609423110666
+            },
+            "target_return_mse": 3.654925221910618,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.11831625273156607,
+              "bootstrap95": [
+                -0.3638661116241482,
+                0.11036668550433659
+              ]
+            }
+          }
+        }
+      }
+    },
+    "21160": {
+      "capture": {
+        "manifest": "1df6f6735da672897379dd1f50d4baa17075b593ca809b0806d17ccb407e4f46",
+        "arrays": "de63238b7904af4833a7242d7e3538d42c117276067222d49a70e42956e29139",
+        "blocks": 13,
+        "max_value_error": 1.1920928955078125e-07,
+        "max_logp_error": 0.0
+      },
+      "steps": 24576,
+      "episodes": 47,
+      "holdout": false,
+      "sampled": 256,
+      "sample_hash": "32d093bc590d4d714c6185eae08a26ce56ed48ceb829c8b2f8bfa01ecf8c420d",
+      "stride": 32,
+      "local_rows": 1655,
+      "local_combat": 955,
+      "local_hash": "c6d2609e3039cc006fd973d350a49ad45b8d637f5c4e38b5d2b63490f58f6df4",
+      "current": {
+        "fits_by_destination": {
+          "offset": [
+            {
+              "macro": {
+                "offset": -0.5011587142944336,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.3875866952197005,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.3912532163473467,
+                "slope": 1.0
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.4530849698930979,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.3908055253947775,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.39059823836820823,
+                "slope": 1.0
+              }
+            }
+          ],
+          "affine": [
+            {
+              "macro": {
+                "offset": -0.38593666830594253,
+                "slope": 0.9483707277666931
+              },
+              "combat": {
+                "offset": -0.5892266304063871,
+                "slope": 1.0915177081454044
+              },
+              "continuation": {
+                "offset": -0.5288352780099038,
+                "slope": 1.063102173299389
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.21934750251170343,
+                "slope": 0.8757110637789071
+              },
+              "combat": {
+                "offset": -0.38005885518753046,
+                "slope": 0.9945518447081381
+              },
+              "continuation": {
+                "offset": -0.32766755842155215,
+                "slope": 0.9676072805558097
+              }
+            }
+          ],
+          "matched_affine": [
+            {
+              "macro": {
+                "offset": -0.3354972886092039,
+                "slope": 0.9257135072287241
+              },
+              "combat": {
+                "offset": -0.47920526469411745,
+                "slope": 1.0172382462734095
+              },
+              "continuation": {
+                "offset": -0.4166903368281832,
+                "slope": 0.9826974254527647
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.3295183901329985,
+                "slope": 0.9397441395196562
+              },
+              "combat": {
+                "offset": -0.39478937102534917,
+                "slope": 0.9875355088738905
+              },
+              "continuation": {
+                "offset": -0.33603084021318097,
+                "slope": 0.9535727974889727
+              }
+            }
+          ]
+        },
+        "combat": {
+          "behavior_return_mse": 3.5984705532446895,
+          "full_return_mse": 3.7522634656546505,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.4623642227745029,
+              "residual_rms": 0.20198962979401236,
+              "fraction": 0.43686258547846946,
+              "remaining_projection": 0.24114640920694685
+            },
+            "target": {
+              "baseline_rms": 0.45513252156845635,
+              "residual_rms": 0.1780638257954065,
+              "fraction": 0.3912351180306151,
+              "remaining_projection": 0.1453443661077156
+            },
+            "target_return_mse": 3.7991077864513625,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.2006372332066741,
+              "bootstrap95": [
+                -0.27075352194833835,
+                0.6990130802404401
+              ]
+            },
+            "sign_disagreement_with_full": 3252,
+            "advantage": {
+              "baseline_rms": 0.3912155679640211,
+              "residual_rms": 0.42005032944777854,
+              "fraction": 1.073705557357598,
+              "remaining_projection": 0.7546076922718951
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.4623642227745029,
+              "residual_rms": 0.20820296348964334,
+              "fraction": 0.4503007655745563,
+              "remaining_projection": 0.2227161065756512
+            },
+            "target": {
+              "baseline_rms": 0.45513252156845635,
+              "residual_rms": 0.1787626199344158,
+              "fraction": 0.39277048214083327,
+              "remaining_projection": 0.13127485602922584
+            },
+            "target_return_mse": 3.8203546565320687,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.22188410328738,
+              "bootstrap95": [
+                -0.2616844310425562,
+                0.7408456662752109
+              ]
+            },
+            "sign_disagreement_with_full": 2689,
+            "advantage": {
+              "baseline_rms": 0.3912155679640211,
+              "residual_rms": 0.41846812044931797,
+              "fraction": 1.0696612167739785,
+              "remaining_projection": 0.5127152479113305
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.4623642227745029,
+              "residual_rms": 0.07487627743093417,
+              "fraction": 0.16194219566043644,
+              "remaining_projection": -0.026155980511938237
+            },
+            "target": {
+              "baseline_rms": 0.45513252156845635,
+              "residual_rms": 0.052842697120146824,
+              "fraction": 0.11610397986512323,
+              "remaining_projection": -0.010000638950539778
+            },
+            "target_return_mse": 3.7687835301293786,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.17031297688468935,
+              "bootstrap95": [
+                -0.3033458604996197,
+                0.6615460861333442
+              ]
+            },
+            "sign_disagreement_with_full": 2015,
+            "advantage": {
+              "baseline_rms": 0.3912155679640211,
+              "residual_rms": 0.34017628167212577,
+              "fraction": 0.869536668600598,
+              "remaining_projection": 0.2791186067064032
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.4623642227745029,
+              "residual_rms": 0.20272796038631793,
+              "fraction": 0.43845944474209303,
+              "remaining_projection": 0.15736861958812579
+            },
+            "target": {
+              "baseline_rms": 0.45513252156845635,
+              "residual_rms": 0.1827239294664519,
+              "fraction": 0.4014741219475094,
+              "remaining_projection": 0.12072621482341422
+            },
+            "target_return_mse": 3.824020626331999,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.22555007308731004,
+              "bootstrap95": [
+                -0.2703844745899907,
+                0.7518275818327091
+              ]
+            },
+            "sign_disagreement_with_full": 2669,
+            "advantage": {
+              "baseline_rms": 0.3912155679640211,
+              "residual_rms": 0.4327275389705568,
+              "fraction": 1.1061102226135169,
+              "remaining_projection": 0.661189658622265
+            }
+          },
+          "policy": {
+            "choices": 19159,
+            "outside": 2492,
+            "clipped_positive": 624,
+            "clipped_negative": 624,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 1248,
+                "own_magnitude_clipped": 0.05867010733288195,
+                "coefficient_cosine": 0.9999999999999998,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 3084,
+                "original_magnitude_flipped": 0.04453731847355916,
+                "clipped": 1216,
+                "own_magnitude_clipped": 0.05690847812130691,
+                "coefficient_cosine": 0.920196668842824,
+                "relative_coefficient_change": 0.4005749412318404
+              },
+              "offset": {
+                "sign_changes": 1802,
+                "original_magnitude_flipped": 0.023578642040342483,
+                "clipped": 1237,
+                "own_magnitude_clipped": 0.06020610628428116,
+                "coefficient_cosine": 0.9484414089054947,
+                "relative_coefficient_change": 0.321264815834877
+              },
+              "affine": {
+                "sign_changes": 3263,
+                "original_magnitude_flipped": 0.05918406493179039,
+                "clipped": 1238,
+                "own_magnitude_clipped": 0.05973575220222532,
+                "coefficient_cosine": 0.911324892260421,
+                "relative_coefficient_change": 0.42119717814657504
+              },
+              "local": {
+                "sign_changes": 3329,
+                "original_magnitude_flipped": 0.05252399096755487,
+                "clipped": 1228,
+                "own_magnitude_clipped": 0.0566989181776562,
+                "coefficient_cosine": 0.9068243218659814,
+                "relative_coefficient_change": 0.4326738024730881
+              },
+              "matched_affine": {
+                "sign_changes": 2453,
+                "original_magnitude_flipped": 0.03802480242533615,
+                "clipped": 1243,
+                "own_magnitude_clipped": 0.05939695150342259,
+                "coefficient_cosine": 0.9296640463662875,
+                "relative_coefficient_change": 0.37507847619385837
+              }
+            }
+          }
+        },
+        "macro": {
+          "behavior_return_mse": 2.7273922713863366,
+          "full_return_mse": 2.9153218963639893,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.49578489694776406,
+              "residual_rms": 0.18036645913144037,
+              "fraction": 0.36379982577493436,
+              "remaining_projection": 0.10205930527689525
+            },
+            "target": {
+              "baseline_rms": 0.3825200518880433,
+              "residual_rms": 0.12068725304441197,
+              "fraction": 0.3155056903519791,
+              "remaining_projection": 0.0181317661737389
+            },
+            "target_return_mse": 2.97209790290218,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.24470563151584385,
+              "bootstrap95": [
+                -0.14607506797796316,
+                0.6667272628092283
+              ]
+            },
+            "sign_disagreement_with_full": 170,
+            "advantage": {
+              "baseline_rms": 0.1875282474992617,
+              "residual_rms": 0.18320674980527554,
+              "fraction": 0.9769554840317954,
+              "remaining_projection": 0.5725029789046303
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.49578489694776406,
+              "residual_rms": 0.17636947364028926,
+              "fraction": 0.3557378910210562,
+              "remaining_projection": 0.07936370930008796
+            },
+            "target": {
+              "baseline_rms": 0.3825200518880433,
+              "residual_rms": 0.12118994893941173,
+              "fraction": 0.31681985909298643,
+              "remaining_projection": -0.007666205110969766
+            },
+            "target_return_mse": 3.0117300653323547,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.2843377939460184,
+              "bootstrap95": [
+                -0.13189476551898632,
+                0.7379213094577751
+              ]
+            },
+            "sign_disagreement_with_full": 157,
+            "advantage": {
+              "baseline_rms": 0.1875282474992617,
+              "residual_rms": 0.1817935474059144,
+              "fraction": 0.9694195398836122,
+              "remaining_projection": 0.5694140702488532
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.49578489694776406,
+              "residual_rms": 0.08597940606335414,
+              "fraction": 0.17342078508779774,
+              "remaining_projection": 0.0038250258257862073
+            },
+            "target": {
+              "baseline_rms": 0.3825200518880433,
+              "residual_rms": 0.10681601035288968,
+              "fraction": 0.2792429045893594,
+              "remaining_projection": 0.10605826257362189
+            },
+            "target_return_mse": 2.9250390099651846,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.19764673857884793,
+              "bootstrap95": [
+                -0.13533792831751504,
+                0.5609275156324232
+              ]
+            },
+            "sign_disagreement_with_full": 203,
+            "advantage": {
+              "baseline_rms": 0.1875282474992617,
+              "residual_rms": 0.18699434169350435,
+              "fraction": 0.9971529312896743,
+              "remaining_projection": 0.36225145357312455
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.49578489694776406,
+              "residual_rms": 0.17363045941263605,
+              "fraction": 0.3502132890323397,
+              "remaining_projection": 0.10854160464103992
+            },
+            "target": {
+              "baseline_rms": 0.3825200518880433,
+              "residual_rms": 0.1512753628059843,
+              "fraction": 0.3954704127517474,
+              "remaining_projection": 0.14005647119970072
+            },
+            "target_return_mse": 2.9588194594247343,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.23142718803839726,
+              "bootstrap95": [
+                -0.11716308379923047,
+                0.6156760327584647
+              ]
+            },
+            "sign_disagreement_with_full": 244,
+            "advantage": {
+              "baseline_rms": 0.1875282474992617,
+              "residual_rms": 0.22062332989541258,
+              "fraction": 1.1764805187350837,
+              "remaining_projection": 0.7197697991049837
+            }
+          },
+          "policy": {
+            "choices": 2646,
+            "outside": 313,
+            "clipped_positive": 54,
+            "clipped_negative": 101,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 155,
+                "own_magnitude_clipped": 0.05642132513533469,
+                "coefficient_cosine": 1.0,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 158,
+                "original_magnitude_flipped": 0.00691651394831699,
+                "clipped": 151,
+                "own_magnitude_clipped": 0.05465530403368502,
+                "coefficient_cosine": 0.9810350902137334,
+                "relative_coefficient_change": 0.1943186677781708
+              },
+              "offset": {
+                "sign_changes": 190,
+                "original_magnitude_flipped": 0.008775248545656075,
+                "clipped": 159,
+                "own_magnitude_clipped": 0.05659059096220988,
+                "coefficient_cosine": 0.9850401683089934,
+                "relative_coefficient_change": 0.17258379857533088
+              },
+              "affine": {
+                "sign_changes": 173,
+                "original_magnitude_flipped": 0.0067251161070494775,
+                "clipped": 160,
+                "own_magnitude_clipped": 0.05617831800452988,
+                "coefficient_cosine": 0.9854295449963855,
+                "relative_coefficient_change": 0.17019630372372163
+              },
+              "local": {
+                "sign_changes": 223,
+                "original_magnitude_flipped": 0.013927067146607571,
+                "clipped": 155,
+                "own_magnitude_clipped": 0.055104779454491756,
+                "coefficient_cosine": 0.9764685701041502,
+                "relative_coefficient_change": 0.2167914742213044
+              },
+              "matched_affine": {
+                "sign_changes": 236,
+                "original_magnitude_flipped": 0.013718021457546019,
+                "clipped": 158,
+                "own_magnitude_clipped": 0.057017658224914905,
+                "coefficient_cosine": 0.9827001580010656,
+                "relative_coefficient_change": 0.18556391456246246
+              }
+            }
+          }
+        },
+        "continuation": {
+          "behavior_return_mse": 3.534203591705095,
+          "full_return_mse": 3.7489854864721774,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.46387805155138206,
+              "residual_rms": 0.2057695381908197,
+              "fraction": 0.4435854153966743,
+              "remaining_projection": 0.24328332082459692
+            },
+            "target": {
+              "baseline_rms": 0.4611459922264476,
+              "residual_rms": 0.1795496540042149,
+              "fraction": 0.3893553387232873,
+              "remaining_projection": 0.08289635269991676
+            },
+            "target_return_mse": 3.798481855102329,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.264278263397234,
+              "bootstrap95": [
+                -0.23904280201510214,
+                0.7972462147955196
+              ]
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.46387805155138206,
+              "residual_rms": 0.2120149979695976,
+              "fraction": 0.45704899652083125,
+              "remaining_projection": 0.22994426943397625
+            },
+            "target": {
+              "baseline_rms": 0.4611459922264476,
+              "residual_rms": 0.1690952994032685,
+              "fraction": 0.36668495932679296,
+              "remaining_projection": 0.06508539849243622
+            },
+            "target_return_mse": 3.849871505659201,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.31566791395410604,
+              "bootstrap95": [
+                -0.2266269390815734,
+                0.8967837768756739
+              ]
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.46387805155138206,
+              "residual_rms": 0.09121232675168708,
+              "fraction": 0.19662996868819052,
+              "remaining_projection": -0.05811715257119371
+            },
+            "target": {
+              "baseline_rms": 0.4611459922264476,
+              "residual_rms": 0.057182858074806706,
+              "fraction": 0.12400163730952872,
+              "remaining_projection": 0.015376406055443907
+            },
+            "target_return_mse": 3.7510829525814633,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.2168793608763681,
+              "bootstrap95": [
+                -0.2629915739264029,
+                0.7237572770622167
+              ]
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.46387805155138206,
+              "residual_rms": 0.2071095965086061,
+              "fraction": 0.4464742313544562,
+              "remaining_projection": 0.1455129054613453
+            },
+            "target": {
+              "baseline_rms": 0.4611459922264476,
+              "residual_rms": 0.17569105648383726,
+              "fraction": 0.3809879288673585,
+              "remaining_projection": 0.10729657576811714
+            },
+            "target_return_mse": 3.81615658143977,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.2819529897346751,
+              "bootstrap95": [
+                -0.2299253301963018,
+                0.8268492215428273
+              ]
+            }
+          }
+        }
+      },
+      "ema": {
+        "fits_by_destination": {
+          "offset": [
+            {
+              "macro": {
+                "offset": -0.13671251386404037,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.19767603681733212,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.16134366253390908,
+                "slope": 1.0
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.21198589354753494,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.23214808215076724,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.19714907777961344,
+                "slope": 1.0
+              }
+            }
+          ],
+          "affine": [
+            {
+              "macro": {
+                "offset": -0.3841904147907862,
+                "slope": 1.1108911390095484
+              },
+              "combat": {
+                "offset": -0.5691781415518143,
+                "slope": 1.1686125378140797
+              },
+              "continuation": {
+                "offset": -0.4836521919580494,
+                "slope": 1.1478271835283043
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.16859681576693844,
+                "slope": 0.9769280364787855
+              },
+              "combat": {
+                "offset": -0.41681950009674495,
+                "slope": 1.0936214235233124
+              },
+              "continuation": {
+                "offset": -0.3305119454950531,
+                "slope": 1.068646738948964
+              }
+            }
+          ],
+          "matched_affine": [
+            {
+              "macro": {
+                "offset": -0.36966670359890313,
+                "slope": 1.0873054386455878
+              },
+              "combat": {
+                "offset": -0.44965536925562544,
+                "slope": 1.0879079611911668
+              },
+              "continuation": {
+                "offset": -0.39264488295637767,
+                "slope": 1.0783010749148907
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.32504099116949514,
+                "slope": 1.0661010578634686
+              },
+              "combat": {
+                "offset": -0.3727619908547691,
+                "slope": 1.05346114636589
+              },
+              "continuation": {
+                "offset": -0.3071766361778383,
+                "slope": 1.0356830124364191
+              }
+            }
+          ]
+        },
+        "combat": {
+          "behavior_return_mse": 3.5984705532446895,
+          "full_return_mse": 3.552731611868545,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.32889897572590127,
+              "residual_rms": 0.21458024366722409,
+              "fraction": 0.6524199207176965,
+              "remaining_projection": 0.4979845726111147
+            },
+            "target": {
+              "baseline_rms": 0.2931621905512267,
+              "residual_rms": 0.21603305849570023,
+              "fraction": 0.7369062773391678,
+              "remaining_projection": 0.555145030569134
+            },
+            "target_return_mse": 3.6717774841749375,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.07330693093024895,
+              "bootstrap95": [
+                -0.15610161395321018,
+                0.31945806301053015
+              ]
+            },
+            "sign_disagreement_with_full": 3046,
+            "advantage": {
+              "baseline_rms": 0.32745297555989544,
+              "residual_rms": 0.3406560125772847,
+              "fraction": 1.0403204062959392,
+              "remaining_projection": 0.962920486934255
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.32889897572590127,
+              "residual_rms": 0.20842623654913953,
+              "fraction": 0.6337089864422027,
+              "remaining_projection": 0.4093328547589719
+            },
+            "target": {
+              "baseline_rms": 0.2931621905512267,
+              "residual_rms": 0.20794151085665732,
+              "fraction": 0.7093053523227851,
+              "remaining_projection": 0.4723479894667605
+            },
+            "target_return_mse": 3.636400141654919,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.03792958841022962,
+              "bootstrap95": [
+                -0.17137285590195836,
+                0.26400536905573363
+              ]
+            },
+            "sign_disagreement_with_full": 3925,
+            "advantage": {
+              "baseline_rms": 0.32745297555989544,
+              "residual_rms": 0.4238777734222603,
+              "fraction": 1.2944691453711572,
+              "remaining_projection": 0.9532957760080157
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.32889897572590127,
+              "residual_rms": 0.07242478232641765,
+              "fraction": 0.22020373327880235,
+              "remaining_projection": 0.004265165950798269
+            },
+            "target": {
+              "baseline_rms": 0.2931621905512267,
+              "residual_rms": 0.04391547002124,
+              "fraction": 0.14979922867497567,
+              "remaining_projection": 0.010250054078033732
+            },
+            "target_return_mse": 3.5686075677449174,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": -0.02986298549977102,
+              "bootstrap95": [
+                -0.24883351057592387,
+                0.19396457298104247
+              ]
+            },
+            "sign_disagreement_with_full": 1943,
+            "advantage": {
+              "baseline_rms": 0.32745297555989544,
+              "residual_rms": 0.28490668424489035,
+              "fraction": 0.870069003824878,
+              "remaining_projection": 0.28331000326748335
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.32889897572590127,
+              "residual_rms": 0.20206883951917684,
+              "fraction": 0.614379655859973,
+              "remaining_projection": 0.3413847646002536
+            },
+            "target": {
+              "baseline_rms": 0.2931621905512267,
+              "residual_rms": 0.2079829293876592,
+              "fraction": 0.7094466342900264,
+              "remaining_projection": 0.4378531718673211
+            },
+            "target_return_mse": 3.63632516952407,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.03785461627938096,
+              "bootstrap95": [
+                -0.1888031126941431,
+                0.2811113631666056
+              ]
+            },
+            "sign_disagreement_with_full": 3090,
+            "advantage": {
+              "baseline_rms": 0.32745297555989544,
+              "residual_rms": 0.36834329268708854,
+              "fraction": 1.1248738603070465,
+              "remaining_projection": 0.9147596026528704
+            }
+          },
+          "policy": {
+            "choices": 19159,
+            "outside": 2492,
+            "clipped_positive": 624,
+            "clipped_negative": 624,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 1248,
+                "own_magnitude_clipped": 0.05867010733288195,
+                "coefficient_cosine": 0.9999999999999998,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 3116,
+                "original_magnitude_flipped": 0.043342783823990746,
+                "clipped": 1238,
+                "own_magnitude_clipped": 0.05754044069824121,
+                "coefficient_cosine": 0.9450181561308213,
+                "relative_coefficient_change": 0.33219855150064304
+              },
+              "offset": {
+                "sign_changes": 1194,
+                "original_magnitude_flipped": 0.0064620043527800885,
+                "clipped": 1246,
+                "own_magnitude_clipped": 0.05904784438960067,
+                "coefficient_cosine": 0.9911077504295522,
+                "relative_coefficient_change": 0.13341346462666065
+              },
+              "affine": {
+                "sign_changes": 2421,
+                "original_magnitude_flipped": 0.03224052043670466,
+                "clipped": 1251,
+                "own_magnitude_clipped": 0.060179980735675064,
+                "coefficient_cosine": 0.9575332475560754,
+                "relative_coefficient_change": 0.29122768882633204
+              },
+              "local": {
+                "sign_changes": 3609,
+                "original_magnitude_flipped": 0.059080216338069,
+                "clipped": 1223,
+                "own_magnitude_clipped": 0.05669549555969817,
+                "coefficient_cosine": 0.9356333448242291,
+                "relative_coefficient_change": 0.359690009995879
+              },
+              "matched_affine": {
+                "sign_changes": 1608,
+                "original_magnitude_flipped": 0.01538582715783314,
+                "clipped": 1247,
+                "own_magnitude_clipped": 0.06000906123436422,
+                "coefficient_cosine": 0.975783383648862,
+                "relative_coefficient_change": 0.22003386130435354
+              }
+            }
+          }
+        },
+        "macro": {
+          "behavior_return_mse": 2.7273922713863366,
+          "full_return_mse": 2.6914486852312596,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.3010709701365261,
+              "residual_rms": 0.24886151286294864,
+              "fraction": 0.8265875409711466,
+              "remaining_projection": 0.6659401705070007
+            },
+            "target": {
+              "baseline_rms": 0.20994903770167658,
+              "residual_rms": 0.17015666753010417,
+              "fraction": 0.8104665274621802,
+              "remaining_projection": 0.5703374691476475
+            },
+            "target_return_mse": 2.815235579603546,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.0878433082172095,
+              "bootstrap95": [
+                -0.08268075383447783,
+                0.2744838763834142
+              ]
+            },
+            "sign_disagreement_with_full": 116,
+            "advantage": {
+              "baseline_rms": 0.2019897998091422,
+              "residual_rms": 0.2205357732525067,
+              "fraction": 1.0918163860793386,
+              "remaining_projection": 1.040653235829197
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.3010709701365261,
+              "residual_rms": 0.24847853849789042,
+              "fraction": 0.8253155008110323,
+              "remaining_projection": 0.6210954106202828
+            },
+            "target": {
+              "baseline_rms": 0.20994903770167658,
+              "residual_rms": 0.17032563349665583,
+              "fraction": 0.811271322608666,
+              "remaining_projection": 0.5082786714995907
+            },
+            "target_return_mse": 2.8054494694463634,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.07805719806002688,
+              "bootstrap95": [
+                -0.09561287082350883,
+                0.26713392093540445
+              ]
+            },
+            "sign_disagreement_with_full": 145,
+            "advantage": {
+              "baseline_rms": 0.2019897998091422,
+              "residual_rms": 0.22312208370347353,
+              "fraction": 1.1046205497223076,
+              "remaining_projection": 1.0007254353265844
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.3010709701365261,
+              "residual_rms": 0.09055398028998167,
+              "fraction": 0.30077287175485007,
+              "remaining_projection": 0.051593145041712696
+            },
+            "target": {
+              "baseline_rms": 0.20994903770167658,
+              "residual_rms": 0.07191641336911217,
+              "fraction": 0.34254223861364175,
+              "remaining_projection": 0.14161953104077504
+            },
+            "target_return_mse": 2.713068344219726,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": -0.014323927166611032,
+              "bootstrap95": [
+                -0.1275938459444067,
+                0.10548878807637452
+              ]
+            },
+            "sign_disagreement_with_full": 125,
+            "advantage": {
+              "baseline_rms": 0.2019897998091422,
+              "residual_rms": 0.148638753586949,
+              "fraction": 0.7358725724140329,
+              "remaining_projection": 0.3336992707029426
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.3010709701365261,
+              "residual_rms": 0.23395064605612517,
+              "fraction": 0.7770614548125845,
+              "remaining_projection": 0.5815537576261641
+            },
+            "target": {
+              "baseline_rms": 0.20994903770167658,
+              "residual_rms": 0.16347424568166144,
+              "fraction": 0.7786377469085966,
+              "remaining_projection": 0.5494658560790279
+            },
+            "target_return_mse": 2.769829773746068,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.042437502359731226,
+              "bootstrap95": [
+                -0.08880170027830456,
+                0.18852839652588196
+              ]
+            },
+            "sign_disagreement_with_full": 191,
+            "advantage": {
+              "baseline_rms": 0.2019897998091422,
+              "residual_rms": 0.22654437854020365,
+              "fraction": 1.1215634589185335,
+              "remaining_projection": 1.0134427878286418
+            }
+          },
+          "policy": {
+            "choices": 2646,
+            "outside": 313,
+            "clipped_positive": 54,
+            "clipped_negative": 101,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 155,
+                "own_magnitude_clipped": 0.05642132513533469,
+                "coefficient_cosine": 1.0,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 125,
+                "original_magnitude_flipped": 0.0038538953356842577,
+                "clipped": 149,
+                "own_magnitude_clipped": 0.05649147470218133,
+                "coefficient_cosine": 0.9804945608869403,
+                "relative_coefficient_change": 0.19763862962709725
+              },
+              "offset": {
+                "sign_changes": 75,
+                "original_magnitude_flipped": 0.0009930072485148309,
+                "clipped": 160,
+                "own_magnitude_clipped": 0.056514082891570276,
+                "coefficient_cosine": 0.9975939035153,
+                "relative_coefficient_change": 0.06932934299337762
+              },
+              "affine": {
+                "sign_changes": 98,
+                "original_magnitude_flipped": 0.0025947980362855316,
+                "clipped": 161,
+                "own_magnitude_clipped": 0.05637349741510615,
+                "coefficient_cosine": 0.9951793899603116,
+                "relative_coefficient_change": 0.09811751587641984
+              },
+              "local": {
+                "sign_changes": 144,
+                "original_magnitude_flipped": 0.006985051902262957,
+                "clipped": 153,
+                "own_magnitude_clipped": 0.056049793251393865,
+                "coefficient_cosine": 0.9818576342366139,
+                "relative_coefficient_change": 0.19070961091861954
+              },
+              "matched_affine": {
+                "sign_changes": 132,
+                "original_magnitude_flipped": 0.004200495464815135,
+                "clipped": 161,
+                "own_magnitude_clipped": 0.05671909679264789,
+                "coefficient_cosine": 0.994856117050102,
+                "relative_coefficient_change": 0.10142760685939528
+              }
+            }
+          }
+        },
+        "continuation": {
+          "behavior_return_mse": 3.534203591705095,
+          "full_return_mse": 3.474667906699358,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.31963543650070725,
+              "residual_rms": 0.23609284799280275,
+              "fraction": 0.7386316441552636,
+              "remaining_projection": 0.6139956587970232
+            },
+            "target": {
+              "baseline_rms": 0.27256463693494926,
+              "residual_rms": 0.230030218089373,
+              "fraction": 0.8439474051957533,
+              "remaining_projection": 0.6586258795239679
+            },
+            "target_return_mse": 3.6203231996390346,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.08611960793393963,
+              "bootstrap95": [
+                -0.123107296029791,
+                0.3123677784948919
+              ]
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.31963543650070725,
+              "residual_rms": 0.23371943037245405,
+              "fraction": 0.7312062546354646,
+              "remaining_projection": 0.5478956146496267
+            },
+            "target": {
+              "baseline_rms": 0.27256463693494926,
+              "residual_rms": 0.23172982244618057,
+              "fraction": 0.850183006321123,
+              "remaining_projection": 0.607329951305717
+            },
+            "target_return_mse": 3.6099217920621838,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.07571820035708948,
+              "bootstrap95": [
+                -0.13671228272712527,
+                0.3044138325523943
+              ]
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.31963543650070725,
+              "residual_rms": 0.07196051118761466,
+              "fraction": 0.2251330827877573,
+              "remaining_projection": -0.01794830314616423
+            },
+            "target": {
+              "baseline_rms": 0.27256463693494926,
+              "residual_rms": 0.0318580857646099,
+              "fraction": 0.11688268193138057,
+              "remaining_projection": 0.013661561335472274
+            },
+            "target_return_mse": 3.4750429414090815,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": -0.05916065029601342,
+              "bootstrap95": [
+                -0.2192349398338265,
+                0.10186105365474368
+              ]
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.31963543650070725,
+              "residual_rms": 0.22781672823824908,
+              "fraction": 0.7127392717538845,
+              "remaining_projection": 0.4695417215570425
+            },
+            "target": {
+              "baseline_rms": 0.27256463693494926,
+              "residual_rms": 0.22618015904844038,
+              "fraction": 0.8298220986841405,
+              "remaining_projection": 0.5877853847105768
+            },
+            "target_return_mse": 3.5733185183511673,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.03911492664607279,
+              "bootstrap95": [
+                -0.1442373322011008,
+                0.23926543639841738
+              ]
+            }
+          }
+        }
+      }
+    },
+    "21292": {
+      "capture": {
+        "manifest": "98c34a53fe1dddbb4001f02ea877a39efb692593d2777611412a1962de66587b",
+        "arrays": "230a4f08eded3b0d1808f342a751011e90c5b6ce48b0cb22042f0c360ae98d54",
+        "blocks": 13,
+        "max_value_error": 1.1920928955078125e-07,
+        "max_logp_error": 0.0
+      },
+      "steps": 24576,
+      "episodes": 53,
+      "holdout": true,
+      "sampled": 256,
+      "sample_hash": "6a6279850d8d7bc1e37490a1a848a2185b2b104131b64a04e5c7c89462248ce9",
+      "stride": 32,
+      "local_rows": 1609,
+      "local_combat": 925,
+      "local_hash": "2ac488a03788a101a8d538da7be9a51c35a8785336c82ab0eb2137becf909dce",
+      "current": {
+        "fits_by_destination": {
+          "offset": [
+            {
+              "macro": {
+                "offset": -0.35695409774780273,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.3343345184403006,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.33522080465142307,
+                "slope": 1.0
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.3521125614643097,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.26073763541838463,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.24954251695938487,
+                "slope": 1.0
+              }
+            }
+          ],
+          "affine": [
+            {
+              "macro": {
+                "offset": 0.20621344626006388,
+                "slope": 0.6608205164059027
+              },
+              "combat": {
+                "offset": 0.0754430830518254,
+                "slope": 0.7582269718622598
+              },
+              "continuation": {
+                "offset": 0.1085849452864232,
+                "slope": 0.7365253108720824
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.3050430272246265,
+                "slope": 0.6065540675865
+              },
+              "combat": {
+                "offset": 0.12482840101193415,
+                "slope": 0.7276785452677923
+              },
+              "continuation": {
+                "offset": 0.15265891264236073,
+                "slope": 0.7107933687956898
+              }
+            }
+          ],
+          "matched_affine": [
+            {
+              "macro": {
+                "offset": 0.1934107614619342,
+                "slope": 0.6707704620509395
+              },
+              "combat": {
+                "offset": 0.0931351900230507,
+                "slope": 0.743308950533987
+              },
+              "continuation": {
+                "offset": 0.127681527128571,
+                "slope": 0.7198809574467335
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.28525213379680586,
+                "slope": 0.6122676604960566
+              },
+              "combat": {
+                "offset": 0.1731754469243949,
+                "slope": 0.6922858220136919
+              },
+              "continuation": {
+                "offset": 0.2020926114274995,
+                "slope": 0.6716757017673529
+              }
+            }
+          ]
+        },
+        "combat": {
+          "behavior_return_mse": 1.8448562467942116,
+          "full_return_mse": 1.8030447864557115,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.43920400226412615,
+              "residual_rms": 0.31936139085329096,
+              "fraction": 0.7271367956734491,
+              "remaining_projection": 0.5311522998324105
+            },
+            "target": {
+              "baseline_rms": 0.4638267769936475,
+              "residual_rms": 0.32776063945950273,
+              "fraction": 0.706644496861361,
+              "remaining_projection": 0.5147915178816201
+            },
+            "target_return_mse": 1.7929373926095293,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.051918854184681916,
+              "bootstrap95": [
+                -0.268847724454861,
+                0.20058296217372823
+              ]
+            },
+            "sign_disagreement_with_full": 3798,
+            "advantage": {
+              "baseline_rms": 0.46287206588656565,
+              "residual_rms": 0.5487513590836421,
+              "fraction": 1.185535700955699,
+              "remaining_projection": 1.0210271921403926
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.43920400226412615,
+              "residual_rms": 0.21789416097746453,
+              "fraction": 0.4961115104921756,
+              "remaining_projection": 0.26967347497871985
+            },
+            "target": {
+              "baseline_rms": 0.4638267769936475,
+              "residual_rms": 0.208392032181253,
+              "fraction": 0.44928848983659925,
+              "remaining_projection": 0.22926432131662597
+            },
+            "target_return_mse": 1.755877823292824,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.08897842350138752,
+              "bootstrap95": [
+                -0.39350293391174235,
+                0.2877965042093232
+              ]
+            },
+            "sign_disagreement_with_full": 3181,
+            "advantage": {
+              "baseline_rms": 0.46287206588656565,
+              "residual_rms": 0.4564502403710267,
+              "fraction": 0.9861261329234918,
+              "remaining_projection": 0.51408402138959
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.43920400226412615,
+              "residual_rms": 0.07570018593744543,
+              "fraction": 0.17235768696825596,
+              "remaining_projection": 0.005631894159431094
+            },
+            "target": {
+              "baseline_rms": 0.4638267769936475,
+              "residual_rms": 0.0428192668226696,
+              "fraction": 0.09231736705717628,
+              "remaining_projection": 0.0019021426761098377
+            },
+            "target_return_mse": 1.8025815512799366,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.04227469551427535,
+              "bootstrap95": [
+                -0.40242706482284935,
+                0.40876751994444466
+              ]
+            },
+            "sign_disagreement_with_full": 2317,
+            "advantage": {
+              "baseline_rms": 0.46287206588656565,
+              "residual_rms": 0.4011017072403908,
+              "fraction": 0.8665498240256462,
+              "remaining_projection": 0.2980448768010469
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.43920400226412615,
+              "residual_rms": 0.2186176949069208,
+              "fraction": 0.49775888603002677,
+              "remaining_projection": 0.2344877505812719
+            },
+            "target": {
+              "baseline_rms": 0.4638267769936475,
+              "residual_rms": 0.20888615670460126,
+              "fraction": 0.45035381108982875,
+              "remaining_projection": 0.21544150322174999
+            },
+            "target_return_mse": 1.7584336846301587,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.08642256216405261,
+              "bootstrap95": [
+                -0.3969869348155968,
+                0.29829232535088823
+              ]
+            },
+            "sign_disagreement_with_full": 2906,
+            "advantage": {
+              "baseline_rms": 0.46287206588656565,
+              "residual_rms": 0.47713124623821696,
+              "fraction": 1.0308058779143214,
+              "remaining_projection": 0.5851818090252063
+            }
+          },
+          "policy": {
+            "choices": 19499,
+            "outside": 4323,
+            "clipped_positive": 726,
+            "clipped_negative": 1388,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 2114,
+                "own_magnitude_clipped": 0.10475344073178654,
+                "coefficient_cosine": 1.0,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 3417,
+                "original_magnitude_flipped": 0.07180558633150264,
+                "clipped": 2087,
+                "own_magnitude_clipped": 0.10116885076966904,
+                "coefficient_cosine": 0.8924779392325457,
+                "relative_coefficient_change": 0.4619517666489268
+              },
+              "offset": {
+                "sign_changes": 1503,
+                "original_magnitude_flipped": 0.01834538680214677,
+                "clipped": 2187,
+                "own_magnitude_clipped": 0.10535950995314425,
+                "coefficient_cosine": 0.9626024726899277,
+                "relative_coefficient_change": 0.2732964218216359
+              },
+              "affine": {
+                "sign_changes": 3656,
+                "original_magnitude_flipped": 0.07122097340874578,
+                "clipped": 2150,
+                "own_magnitude_clipped": 0.10677638524144854,
+                "coefficient_cosine": 0.9026135384068773,
+                "relative_coefficient_change": 0.43930919264108464
+              },
+              "local": {
+                "sign_changes": 3424,
+                "original_magnitude_flipped": 0.07641477512584524,
+                "clipped": 2152,
+                "own_magnitude_clipped": 0.10420430068222637,
+                "coefficient_cosine": 0.8784446262683013,
+                "relative_coefficient_change": 0.4922719479005615
+              },
+              "matched_affine": {
+                "sign_changes": 2839,
+                "original_magnitude_flipped": 0.047265043995419545,
+                "clipped": 2150,
+                "own_magnitude_clipped": 0.10592839870033123,
+                "coefficient_cosine": 0.9106416342911058,
+                "relative_coefficient_change": 0.4197032396028902
+              }
+            }
+          }
+        },
+        "macro": {
+          "behavior_return_mse": 1.5424989629733419,
+          "full_return_mse": 1.6172665548290313,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.529215275676202,
+              "residual_rms": 0.3715660839018549,
+              "fraction": 0.7021076317706219,
+              "remaining_projection": 0.5221408040347281
+            },
+            "target": {
+              "baseline_rms": 0.4410002841330601,
+              "residual_rms": 0.26733324636512035,
+              "fraction": 0.6061974469940696,
+              "remaining_projection": 0.46351082552364603
+            },
+            "target_return_mse": 1.5489364311305582,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": 0.006437468157216326,
+              "bootstrap95": [
+                -0.21663468102129566,
+                0.27107998755421225
+              ]
+            },
+            "sign_disagreement_with_full": 345,
+            "advantage": {
+              "baseline_rms": 0.394212340774364,
+              "residual_rms": 0.3749261562122616,
+              "fraction": 0.9510766595378066,
+              "remaining_projection": 0.89701894733364
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.529215275676202,
+              "residual_rms": 0.22573851939048772,
+              "fraction": 0.4265532945965166,
+              "remaining_projection": 0.1948467697987142
+            },
+            "target": {
+              "baseline_rms": 0.4410002841330601,
+              "residual_rms": 0.15908034464576765,
+              "fraction": 0.36072617267922075,
+              "remaining_projection": 0.19574555363610824
+            },
+            "target_return_mse": 1.569453596794405,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": 0.026954633821063147,
+              "bootstrap95": [
+                -0.30359089552047724,
+                0.4377306979896021
+              ]
+            },
+            "sign_disagreement_with_full": 295,
+            "advantage": {
+              "baseline_rms": 0.394212340774364,
+              "residual_rms": 0.27491187593453564,
+              "fraction": 0.697370040203504,
+              "remaining_projection": 0.517829014486749
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.529215275676202,
+              "residual_rms": 0.14969326824004808,
+              "fraction": 0.2828589330660917,
+              "remaining_projection": 0.11178057626445456
+            },
+            "target": {
+              "baseline_rms": 0.4410002841330601,
+              "residual_rms": 0.13478264628158515,
+              "fraction": 0.30562938649018667,
+              "remaining_projection": 0.17803802901346844
+            },
+            "target_return_mse": 1.5541063481107886,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": 0.011607385137446828,
+              "bootstrap95": [
+                -0.30396140084829715,
+                0.40562146885731537
+              ]
+            },
+            "sign_disagreement_with_full": 261,
+            "advantage": {
+              "baseline_rms": 0.394212340774364,
+              "residual_rms": 0.2821777047135664,
+              "fraction": 0.7158012967307813,
+              "remaining_projection": 0.3009570732094425
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.529215275676202,
+              "residual_rms": 0.22587163708814967,
+              "fraction": 0.4268048324938153,
+              "remaining_projection": 0.19698423153894165
+            },
+            "target": {
+              "baseline_rms": 0.4410002841330601,
+              "residual_rms": 0.1839121171913981,
+              "fraction": 0.4170340106536247,
+              "remaining_projection": 0.28152112308729976
+            },
+            "target_return_mse": 1.5466336123789415,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": 0.004134649405599442,
+              "bootstrap95": [
+                -0.28422876056430124,
+                0.36504584223459485
+              ]
+            },
+            "sign_disagreement_with_full": 321,
+            "advantage": {
+              "baseline_rms": 0.394212340774364,
+              "residual_rms": 0.32631987277453117,
+              "fraction": 0.8277769085907624,
+              "remaining_projection": 0.5695610656498957
+            }
+          },
+          "policy": {
+            "choices": 2647,
+            "outside": 229,
+            "clipped_positive": 51,
+            "clipped_negative": 60,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 111,
+                "own_magnitude_clipped": 0.05467954583385903,
+                "coefficient_cosine": 1.0,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 314,
+                "original_magnitude_flipped": 0.03476241681611605,
+                "clipped": 107,
+                "own_magnitude_clipped": 0.051440863129777234,
+                "coefficient_cosine": 0.9182962991858736,
+                "relative_coefficient_change": 0.40257504795556937
+              },
+              "offset": {
+                "sign_changes": 187,
+                "original_magnitude_flipped": 0.006819819296476681,
+                "clipped": 108,
+                "own_magnitude_clipped": 0.0543874986999777,
+                "coefficient_cosine": 0.9904332679172032,
+                "relative_coefficient_change": 0.13813865335461648
+              },
+              "affine": {
+                "sign_changes": 227,
+                "original_magnitude_flipped": 0.01223465470026405,
+                "clipped": 111,
+                "own_magnitude_clipped": 0.05295260700025454,
+                "coefficient_cosine": 0.9625017503802059,
+                "relative_coefficient_change": 0.27312339170348426
+              },
+              "local": {
+                "sign_changes": 341,
+                "original_magnitude_flipped": 0.034048945259107496,
+                "clipped": 113,
+                "own_magnitude_clipped": 0.05308315086282121,
+                "coefficient_cosine": 0.9262839107227818,
+                "relative_coefficient_change": 0.3845941627834795
+              },
+              "matched_affine": {
+                "sign_changes": 253,
+                "original_magnitude_flipped": 0.01371270373008026,
+                "clipped": 112,
+                "own_magnitude_clipped": 0.053613897227373954,
+                "coefficient_cosine": 0.9545899112317336,
+                "relative_coefficient_change": 0.3009091052254483
+              }
+            }
+          }
+        },
+        "continuation": {
+          "behavior_return_mse": 1.8426778512080857,
+          "full_return_mse": 1.7775330747364828,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.44844987714471496,
+              "residual_rms": 0.3413871794952102,
+              "fraction": 0.7612605040028686,
+              "remaining_projection": 0.5723955481273747
+            },
+            "target": {
+              "baseline_rms": 0.4986426328478033,
+              "residual_rms": 0.3497781413392589,
+              "fraction": 0.7014605617286215,
+              "remaining_projection": 0.5132555820281751
+            },
+            "target_return_mse": 1.7886315833048734,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.054046267903212514,
+              "bootstrap95": [
+                -0.28579124522894245,
+                0.2161898991041129
+              ]
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.44844987714471496,
+              "residual_rms": 0.22404779459575763,
+              "fraction": 0.4996049860070701,
+              "remaining_projection": 0.26835591592098224
+            },
+            "target": {
+              "baseline_rms": 0.4986426328478033,
+              "residual_rms": 0.21474096027724798,
+              "fraction": 0.43065102366165237,
+              "remaining_projection": 0.20531537540498973
+            },
+            "target_return_mse": 1.7350133407022925,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.1076645105057933,
+              "bootstrap95": [
+                -0.4304829900240178,
+                0.2919683431424421
+              ]
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.44844987714471496,
+              "residual_rms": 0.09051931271458469,
+              "fraction": 0.20184934220725423,
+              "remaining_projection": -0.01870965533603703
+            },
+            "target": {
+              "baseline_rms": 0.4986426328478033,
+              "residual_rms": 0.03408106680998406,
+              "fraction": 0.06834767940988783,
+              "remaining_projection": 0.004671405280716805
+            },
+            "target_return_mse": 1.7772733186282597,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.06540453257982605,
+              "bootstrap95": [
+                -0.4419566598497694,
+                0.40627552919650983
+              ]
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.44844987714471496,
+              "residual_rms": 0.22540682724179537,
+              "fraction": 0.5026354978107319,
+              "remaining_projection": 0.22467225575901933
+            },
+            "target": {
+              "baseline_rms": 0.4986426328478033,
+              "residual_rms": 0.21608294840556894,
+              "fraction": 0.43334230603487567,
+              "remaining_projection": 0.2118265807998687
+            },
+            "target_return_mse": 1.735218786140741,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.10745906506734473,
+              "bootstrap95": [
+                -0.42919458565414864,
+                0.2916450230968181
+              ]
+            }
+          }
+        }
+      },
+      "ema": {
+        "fits_by_destination": {
+          "offset": [
+            {
+              "macro": {
+                "offset": -0.07203071657568216,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.10604527899704408,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.09712578781181946,
+                "slope": 1.0
+              }
+            },
+            {
+              "macro": {
+                "offset": -0.09644389990717173,
+                "slope": 1.0
+              },
+              "combat": {
+                "offset": -0.074920541344909,
+                "slope": 1.0
+              },
+              "continuation": {
+                "offset": -0.050450447897181526,
+                "slope": 1.0
+              }
+            }
+          ],
+          "affine": [
+            {
+              "macro": {
+                "offset": 0.2544471436745744,
+                "slope": 0.803371850486041
+              },
+              "combat": {
+                "offset": 0.12526170601646908,
+                "slope": 0.8635264836523708
+              },
+              "continuation": {
+                "offset": 0.1719294644340869,
+                "slope": 0.8402696473543854
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.2992927429800617,
+                "slope": 0.7630683279106119
+              },
+              "combat": {
+                "offset": 0.12503795591817723,
+                "slope": 0.8587713031861124
+              },
+              "continuation": {
+                "offset": 0.15460743794079904,
+                "slope": 0.8525512442265496
+              }
+            }
+          ],
+          "matched_affine": [
+            {
+              "macro": {
+                "offset": 0.23442217220043765,
+                "slope": 0.8105874753412046
+              },
+              "combat": {
+                "offset": 0.10545176503798008,
+                "slope": 0.8724342043191541
+              },
+              "continuation": {
+                "offset": 0.156711648507117,
+                "slope": 0.8509250427710535
+              }
+            },
+            {
+              "macro": {
+                "offset": 0.2530656153443764,
+                "slope": 0.7898546921536675
+              },
+              "combat": {
+                "offset": 0.1539462848231658,
+                "slope": 0.8375408852382066
+              },
+              "continuation": {
+                "offset": 0.18706337566886752,
+                "slope": 0.828917830291108
+              }
+            }
+          ]
+        },
+        "combat": {
+          "behavior_return_mse": 1.8448562467942116,
+          "full_return_mse": 1.779001986250349,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.19535575950740128,
+              "residual_rms": 0.1750523343252262,
+              "fraction": 0.8960694825001776,
+              "remaining_projection": 0.7908802644292544
+            },
+            "target": {
+              "baseline_rms": 0.20810111179955798,
+              "residual_rms": 0.18721792797112538,
+              "fraction": 0.8996488598842894,
+              "remaining_projection": 0.8195114200010034
+            },
+            "target_return_mse": 1.8109550314055582,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.03390121538865301,
+              "bootstrap95": [
+                -0.0921440135255184,
+                0.03336268455733026
+              ]
+            },
+            "sign_disagreement_with_full": 2484,
+            "advantage": {
+              "baseline_rms": 0.40615394289411055,
+              "residual_rms": 0.4231881662087861,
+              "fraction": 1.0419403125654663,
+              "remaining_projection": 1.0121757812229983
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.19535575950740128,
+              "residual_rms": 0.12867808880787526,
+              "fraction": 0.6586859232220391,
+              "remaining_projection": 0.4344259905934235
+            },
+            "target": {
+              "baseline_rms": 0.20810111179955798,
+              "residual_rms": 0.12880782132409466,
+              "fraction": 0.6189674827309993,
+              "remaining_projection": 0.37965224749510945
+            },
+            "target_return_mse": 1.7763495495925083,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.06850669720170306,
+              "bootstrap95": [
+                -0.1781413119826601,
+                0.07282603509289114
+              ]
+            },
+            "sign_disagreement_with_full": 3064,
+            "advantage": {
+              "baseline_rms": 0.40615394289411055,
+              "residual_rms": 0.42899538548719374,
+              "fraction": 1.0562383869286682,
+              "remaining_projection": 0.8196110454736705
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.19535575950740128,
+              "residual_rms": 0.051231586584932994,
+              "fraction": 0.2622476384321396,
+              "remaining_projection": -0.00018061332545522054
+            },
+            "target": {
+              "baseline_rms": 0.20810111179955798,
+              "residual_rms": 0.028176690775211146,
+              "fraction": 0.13539904007024625,
+              "remaining_projection": -0.01132218913480257
+            },
+            "target_return_mse": 1.7776761343178946,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.06718011247631689,
+              "bootstrap95": [
+                -0.20712731280988267,
+                0.10796096090973771
+              ]
+            },
+            "sign_disagreement_with_full": 1652,
+            "advantage": {
+              "baseline_rms": 0.40615394289411055,
+              "residual_rms": 0.25629261038797146,
+              "fraction": 0.6310233222450586,
+              "remaining_projection": 0.2311134791577542
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.19535575950740128,
+              "residual_rms": 0.13089838433873785,
+              "fraction": 0.6700513190335635,
+              "remaining_projection": 0.40726578285028586
+            },
+            "target": {
+              "baseline_rms": 0.20810111179955798,
+              "residual_rms": 0.12859330231711147,
+              "fraction": 0.617936642457595,
+              "remaining_projection": 0.38467578247181444
+            },
+            "target_return_mse": 1.7749939209528935,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.06986232584131812,
+              "bootstrap95": [
+                -0.18069441802630465,
+                0.07198165689127847
+              ]
+            },
+            "sign_disagreement_with_full": 2730,
+            "advantage": {
+              "baseline_rms": 0.40615394289411055,
+              "residual_rms": 0.42579657537681204,
+              "fraction": 1.0483625305782702,
+              "remaining_projection": 0.8756036455505479
+            }
+          },
+          "policy": {
+            "choices": 19499,
+            "outside": 4323,
+            "clipped_positive": 726,
+            "clipped_negative": 1388,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 2114,
+                "own_magnitude_clipped": 0.10475344073178654,
+                "coefficient_cosine": 1.0,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 2102,
+                "original_magnitude_flipped": 0.04829782010060491,
+                "clipped": 2111,
+                "own_magnitude_clipped": 0.10438157180774445,
+                "coefficient_cosine": 0.9264385318878186,
+                "relative_coefficient_change": 0.38382986824805976
+              },
+              "offset": {
+                "sign_changes": 1050,
+                "original_magnitude_flipped": 0.0045642387201236395,
+                "clipped": 2139,
+                "own_magnitude_clipped": 0.10572938930034186,
+                "coefficient_cosine": 0.9951193882596926,
+                "relative_coefficient_change": 0.09885571720422695
+              },
+              "affine": {
+                "sign_changes": 2514,
+                "original_magnitude_flipped": 0.03419174962602294,
+                "clipped": 2141,
+                "own_magnitude_clipped": 0.10543694292513633,
+                "coefficient_cosine": 0.9618821980005019,
+                "relative_coefficient_change": 0.2755161871257192
+              },
+              "local": {
+                "sign_changes": 2176,
+                "original_magnitude_flipped": 0.04765616684702638,
+                "clipped": 2139,
+                "own_magnitude_clipped": 0.10475895184187481,
+                "coefficient_cosine": 0.9302971907593026,
+                "relative_coefficient_change": 0.373278591960499
+              },
+              "matched_affine": {
+                "sign_changes": 1942,
+                "original_magnitude_flipped": 0.019422999934605934,
+                "clipped": 2138,
+                "own_magnitude_clipped": 0.10531938145801148,
+                "coefficient_cosine": 0.9724488155322537,
+                "relative_coefficient_change": 0.23407461340491906
+              }
+            }
+          }
+        },
+        "macro": {
+          "behavior_return_mse": 1.5424989629733419,
+          "full_return_mse": 1.512255564798172,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.2638672110478358,
+              "residual_rms": 0.23914918566861895,
+              "fraction": 0.9063239980403031,
+              "remaining_projection": 0.8583374875265137
+            },
+            "target": {
+              "baseline_rms": 0.1999982154349987,
+              "residual_rms": 0.16727122067381914,
+              "fraction": 0.8363635660948378,
+              "remaining_projection": 0.787093518823886
+            },
+            "target_return_mse": 1.5294473952270105,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.01305156774633117,
+              "bootstrap95": [
+                -0.06673560125898186,
+                0.05267146007720358
+              ]
+            },
+            "sign_disagreement_with_full": 170,
+            "advantage": {
+              "baseline_rms": 0.21857487807236753,
+              "residual_rms": 0.21680286266982154,
+              "fraction": 0.9918928679353567,
+              "remaining_projection": 0.9805497143623959
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.2638672110478358,
+              "residual_rms": 0.16501693511810708,
+              "fraction": 0.625378706444097,
+              "remaining_projection": 0.4000660937063614
+            },
+            "target": {
+              "baseline_rms": 0.1999982154349987,
+              "residual_rms": 0.11584195870517339,
+              "fraction": 0.5792149617596118,
+              "remaining_projection": 0.3637621442865058
+            },
+            "target_return_mse": 1.527003505762354,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.015495457210987901,
+              "bootstrap95": [
+                -0.13786409516379594,
+                0.1418876822655278
+              ]
+            },
+            "sign_disagreement_with_full": 199,
+            "advantage": {
+              "baseline_rms": 0.21857487807236753,
+              "residual_rms": 0.1782962266068545,
+              "fraction": 0.8157214963552342,
+              "remaining_projection": 0.5974439329989094
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.2638672110478358,
+              "residual_rms": 0.11359162135895608,
+              "fraction": 0.43048782343162506,
+              "remaining_projection": 0.22748035730303506
+            },
+            "target": {
+              "baseline_rms": 0.1999982154349987,
+              "residual_rms": 0.07798518321754315,
+              "fraction": 0.3899293953594754,
+              "remaining_projection": 0.2631063944261184
+            },
+            "target_return_mse": 1.501684682090146,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.04081428088319575,
+              "bootstrap95": [
+                -0.1442127411238798,
+                0.08172563002268673
+              ]
+            },
+            "sign_disagreement_with_full": 150,
+            "advantage": {
+              "baseline_rms": 0.21857487807236753,
+              "residual_rms": 0.15876087749414167,
+              "fraction": 0.7263454926488754,
+              "remaining_projection": 0.3387484823295393
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.2638672110478358,
+              "residual_rms": 0.16274890769397907,
+              "fraction": 0.6167833701189753,
+              "remaining_projection": 0.42817808410742825
+            },
+            "target": {
+              "baseline_rms": 0.1999982154349987,
+              "residual_rms": 0.11354682671235428,
+              "fraction": 0.567739199399297,
+              "remaining_projection": 0.43820088105993865
+            },
+            "target_return_mse": 1.5200700722539673,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.022428890719374515,
+              "bootstrap95": [
+                -0.12326463230021359,
+                0.10637043199181032
+              ]
+            },
+            "sign_disagreement_with_full": 225,
+            "advantage": {
+              "baseline_rms": 0.21857487807236753,
+              "residual_rms": 0.1872538386348939,
+              "fraction": 0.8567033882681448,
+              "remaining_projection": 0.6428705236293819
+            }
+          },
+          "policy": {
+            "choices": 2647,
+            "outside": 229,
+            "clipped_positive": 51,
+            "clipped_negative": 60,
+            "alternatives": {
+              "behavior": {
+                "sign_changes": 0,
+                "original_magnitude_flipped": 0.0,
+                "clipped": 111,
+                "own_magnitude_clipped": 0.05467954583385903,
+                "coefficient_cosine": 1.0,
+                "relative_coefficient_change": 0.0
+              },
+              "full": {
+                "sign_changes": 147,
+                "original_magnitude_flipped": 0.007769447972638483,
+                "clipped": 114,
+                "own_magnitude_clipped": 0.05229216208606013,
+                "coefficient_cosine": 0.9745378374792086,
+                "relative_coefficient_change": 0.22573318256757455
+              },
+              "offset": {
+                "sign_changes": 55,
+                "original_magnitude_flipped": 0.0005399672137035426,
+                "clipped": 109,
+                "own_magnitude_clipped": 0.05457051245650583,
+                "coefficient_cosine": 0.9993928716287597,
+                "relative_coefficient_change": 0.03484171056582392
+              },
+              "affine": {
+                "sign_changes": 166,
+                "original_magnitude_flipped": 0.004403721079005831,
+                "clipped": 118,
+                "own_magnitude_clipped": 0.053576140662012633,
+                "coefficient_cosine": 0.9877124534766675,
+                "relative_coefficient_change": 0.15667955519805335
+              },
+              "local": {
+                "sign_changes": 175,
+                "original_magnitude_flipped": 0.007766039302247456,
+                "clipped": 113,
+                "own_magnitude_clipped": 0.053529449954298425,
+                "coefficient_cosine": 0.9783758209507825,
+                "relative_coefficient_change": 0.2083216437263631
+              },
+              "matched_affine": {
+                "sign_changes": 174,
+                "original_magnitude_flipped": 0.005868162582561092,
+                "clipped": 113,
+                "own_magnitude_clipped": 0.053839309508237135,
+                "coefficient_cosine": 0.9882914640121395,
+                "relative_coefficient_change": 0.15298711037001125
+              }
+            }
+          }
+        },
+        "continuation": {
+          "behavior_return_mse": 1.8426778512080857,
+          "full_return_mse": 1.763265975262179,
+          "offset": {
+            "estimate": {
+              "baseline_rms": 0.20120977374504684,
+              "residual_rms": 0.19178325106237762,
+              "fraction": 0.9531507714202115,
+              "remaining_projection": 0.88010177470611
+            },
+            "target": {
+              "baseline_rms": 0.2413046000865386,
+              "residual_rms": 0.219633755218642,
+              "fraction": 0.9101929890266294,
+              "remaining_projection": 0.856930059143642
+            },
+            "target_return_mse": 1.8098077082714152,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.0328701429366703,
+              "bootstrap95": [
+                -0.08706595017446184,
+                0.031700037436857155
+              ]
+            }
+          },
+          "affine": {
+            "estimate": {
+              "baseline_rms": 0.20120977374504684,
+              "residual_rms": 0.13370965812135882,
+              "fraction": 0.6645286440746287,
+              "remaining_projection": 0.44336432558363503
+            },
+            "target": {
+              "baseline_rms": 0.2413046000865386,
+              "residual_rms": 0.16031517950952434,
+              "fraction": 0.6643685178485235,
+              "remaining_projection": 0.4087945421841739
+            },
+            "target_return_mse": 1.7628329312030386,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.07984492000504707,
+              "bootstrap95": [
+                -0.19397673804852164,
+                0.07103312245733526
+              ]
+            }
+          },
+          "local": {
+            "estimate": {
+              "baseline_rms": 0.20120977374504684,
+              "residual_rms": 0.05982975647703628,
+              "fraction": 0.2973501503602238,
+              "remaining_projection": -0.003958536033509551
+            },
+            "target": {
+              "baseline_rms": 0.2413046000865386,
+              "residual_rms": 0.019573884793628687,
+              "fraction": 0.08111691524574725,
+              "remaining_projection": 0.006579953938985742
+            },
+            "target_return_mse": 1.7628931285670042,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.07978472264108165,
+              "bootstrap95": [
+                -0.2304322094983599,
+                0.10882690193543382
+              ]
+            }
+          },
+          "matched_affine": {
+            "estimate": {
+              "baseline_rms": 0.20120977374504684,
+              "residual_rms": 0.13509673945702494,
+              "fraction": 0.6714223516209813,
+              "remaining_projection": 0.42040168413605294
+            },
+            "target": {
+              "baseline_rms": 0.2413046000865386,
+              "residual_rms": 0.1572794061273228,
+              "fraction": 0.6517878485156022,
+              "remaining_projection": 0.4400148845260789
+            },
+            "target_return_mse": 1.7605685075127155,
+            "target_vs_behavior": {
+              "seeds": 53,
+              "delta": -0.0821093436953704,
+              "bootstrap95": [
+                -0.19320714903266817,
+                0.061592197217366765
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
