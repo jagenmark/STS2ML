@@ -805,6 +805,21 @@ API int schema10_forward(Actor *actor, const float *const *weights, const Row *r
         int count = policy_counts[domain];
         if (count == 0)
             continue;
+#ifdef SCHEMA13_TOKEN_PANELS
+        /* SKYLAKEX OpenBLAS 0.3.29 changes the FP32 reduction order at
+           M*N*K >= 28*512*512. At 1024 x 128 this is 56 choices. Preserve
+           exactly the kernel used when each observation is run alone. */
+        if (__builtin_expect(width == 256 && count >= 56 && batch > 1, 0)) {
+            for (int b = 0; b < batch; ++b) {
+                if (boards[b].domain != domain)
+                    continue;
+                matmul(rows[b].choice_count, policy, 4 * width, features + (size_t)row_start[b] * 4 * width,
+                       weights[POLICY_IN] + (size_t)domain * 4 * width * policy, 0.0f,
+                       policy_hidden + (size_t)row_start[b] * policy);
+            }
+            continue;
+        }
+#endif
         matmul(count, policy, 4 * width, features + (size_t)offset * 4 * width,
                weights[POLICY_IN] + (size_t)domain * 4 * width * policy, 0.0f,
                policy_hidden + (size_t)offset * policy);

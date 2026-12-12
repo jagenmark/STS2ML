@@ -347,6 +347,24 @@ def test_token_panels_match_prepacked_actor(initial, rows):
             for a, b in zip(old, new, strict=True):
                 np.testing.assert_array_equal(a.view(np.uint32), b.view(np.uint32))
 
+    # A large card-selection menu must not change another observation's
+    # reduction order. Check the original one-row kernel on both sides
+    # of 56 choices per domain, including rows large enough on their own.
+    board, docs, prior, *_ = max((r for r in rows if r[0][0] == 1), key=lambda r: len(r[1]))
+
+    def menu(n):
+        return board, (list(docs) * n)[:n], np.tile(prior, n)[:n]
+
+    for sizes in ((5, 50), (5, 51), (128, 5), (2, 128, 9), (9, 5, 2, 128)):
+        batch = [menu(n) for n in sizes]
+        for cache in (False, True):
+            logits, values, macro = engines[1](batch, with_value=True, all_values=True, borrow=cache)
+            for i, row in enumerate(batch):
+                ref, v, m = engines[0]([row], with_value=True, all_values=True, borrow=False)
+                assert logits[i, :sizes[i]].tobytes() == ref[0].tobytes()
+                assert values[i].tobytes() == v[0].tobytes()
+                assert macro[i].tobytes() == m[0].tobytes()
+
 
 def test_supervised_cpu_resume(pair, tmp_path):
     # The release machine also runs the main learner. Restrict only these test
