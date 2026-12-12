@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [ARCH-10](mechanic_audit.md) traced public mechanics through 3,099 archived candidates. An optional intent array separated five constructed Weak variants. Keep it offline pending independent evidence that the extra information matters.
+
 2026-12-12 - [RL-04](regression_watch.md) confirmed a historical win loss at v20698 using completed blocks only. The earlier v19930 warning expired. Retained the rule for offline investigation pending independent calibration.
 
 2026-12-12 - Verified the [EI-02 advice bridge](expert_bridge.md) on synthetic fixtures. One CPU step responded to a correction against the student's third move. Off and shadow matched control. EI-01 remains a prerequisite for training.

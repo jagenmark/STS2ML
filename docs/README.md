@@ -15,6 +15,8 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 ## Research by question
 
+- **Which visible mechanics reach the policy?** [ARCH-10 public fields, action bindings and collision probes](mechanic_audit.md) and [machine-readable results](../experiments/silent_online/public_ppo/mechanic_audit_report.json).
+
 - **When could we have detected the loss of strength?** [RL-04 historical replay, false alarms and diagnostic panels](regression_watch.md).
 
 - **Can a verified suggestion reach the current student?** [EI-02 shadow replay, CPU policy step and EI-01 prerequisites](expert_bridge.md).

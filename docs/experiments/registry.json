@@ -317,13 +317,13 @@
     {
       "id": "ARCH-10",
       "title": "Audit public mechanics coverage",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-12",
       "why": "Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.",
-      "result": null,
-      "expectation": "A trace from public export to model inputs could reveal consequential omissions.",
-      "next": "Report explicit, indirect and unknown coverage separately. Require a reproducible fixture before proposing a correction.",
-      "evidence": ["docs/schema14_design.md", "docs/schema13-policy-audit.md"]
+      "result": "Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.",
+      "expectation": "Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.",
+      "next": "Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.",
+      "evidence": ["docs/mechanic_audit.md", "experiments/silent_online/public_ppo/mechanic_audit_report.json", "experiments/silent_online/public_ppo/mechanic_audit.py", "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py", "experiments/silent_online/public_ppo/mechanic_audit_intents.py", "experiments/silent_online/public_ppo/test_mechanic_audit.py", "docs/schema14_design.md", "docs/schema13-policy-audit.md"]
     },
     {
       "id": "ARCH-01",

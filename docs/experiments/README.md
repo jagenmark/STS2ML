@@ -30,16 +30,6 @@ The player rarely trains on late bosses in isolation.
 
 Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
 
-### ARCH-10 · Audit public mechanics coverage
-
-Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.
-
-**Expected** — A trace from public export to model inputs could reveal consequential omissions.
-
-**Next** — Report explicit, indirect and unknown coverage separately. Require a reproducible fixture before proposing a correction.
-
-Reviewed 2026-12-12 · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/schema13-policy-audit.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -193,6 +183,18 @@ Full wins can hide lost skills in one act.
 **Next** — Keep offline. Test the frozen rule on an independent completed history with a fixed block origin. Verify skill loss with paired continuations before considering retention training.
 
 Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
+
+### ARCH-10 · Audit public mechanics coverage
+
+Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.
+
+**Observed** — Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.
+
+**Expected** — Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.
+
+**Next** — Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.
+
+Reviewed 2026-12-12 · [mechanic_audit](../../docs/mechanic_audit.md) · [mechanic_audit_report](../../experiments/silent_online/public_ppo/mechanic_audit_report.json) · [mechanic_audit](../../experiments/silent_online/public_ppo/mechanic_audit.py) · [mechanic_audit_fixtures](../../experiments/silent_online/public_ppo/mechanic_audit_fixtures.py) · [mechanic_audit_intents](../../experiments/silent_online/public_ppo/mechanic_audit_intents.py) · [test_mechanic_audit](../../experiments/silent_online/public_ppo/test_mechanic_audit.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/schema13-policy-audit.md)
 
 ### ARCH-01 · Show reachable routes at macro decisions
 
