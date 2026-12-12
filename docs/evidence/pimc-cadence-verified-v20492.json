@@ -1,0 +1,346 @@
+{
+  "manifest": "6984616701c4bc20b2d34c48fa89cd22fe405d876f2f7776a20ff0561f01a78a",
+  "checkpoint": "edaca14e4513e6d9979397da2eb3e3b0c2cc0c1bc3f315dcb4e559db594a65eb",
+  "confirm": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "holdout": "S13-feedback-budget-outcome-1",
+  "worlds": 16,
+  "cadence": [
+    {
+      "cadence": "5534cb6d78c3149ceb9047e0c6ac94be780143c3ae20d3c5f5513c26b3a108cc",
+      "proposal": "4x2",
+      "study_runtime": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+      "delivery_runtime": {
+        "manifest": "876b177c1fb8328b476fd539109e90fd219d787ef97f8d2054224853d58d44af",
+        "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+        "host": "0e70901f20a11cecc10caad960331dbf89d1f9c3903faa6708563202ee0aa15f"
+      },
+      "worlds": 16,
+      "matching_confirmation": true,
+      "checked": 13,
+      "confirmed_in_study": 13,
+      "pairs": [
+        {
+          "index": 6,
+          "baseline": 1,
+          "winner": 2,
+          "screen": 0.035166144371032715,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -25,
+          "potions": 0
+        },
+        {
+          "index": 16,
+          "baseline": 8,
+          "winner": 21,
+          "screen": 0.027183353900909424,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -20,
+          "potions": 0
+        },
+        {
+          "index": 20,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.008789360523223877,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        {
+          "index": 24,
+          "baseline": 5,
+          "winner": 1,
+          "screen": 0.032659292221069336,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 119,
+          "potions": 0
+        },
+        {
+          "index": 28,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.021355196833610535,
+          "confirmed_in_study": true,
+          "uses": 2,
+          "saved": 0,
+          "lost": 0,
+          "hp": 86,
+          "potions": 3
+        },
+        {
+          "index": 32,
+          "baseline": 3,
+          "winner": 0,
+          "screen": 0.008171260356903076,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        {
+          "index": 42,
+          "baseline": 5,
+          "winner": 2,
+          "screen": 0.01953577995300293,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -28,
+          "potions": -15
+        },
+        {
+          "index": 60,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.0353662371635437,
+          "confirmed_in_study": true,
+          "uses": 1,
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 16
+        },
+        {
+          "index": 69,
+          "baseline": 0,
+          "winner": 2,
+          "screen": 0.015073537826538086,
+          "confirmed_in_study": true,
+          "uses": 1,
+          "saved": 0,
+          "lost": 2,
+          "hp": -117,
+          "potions": 0
+        },
+        {
+          "index": 78,
+          "baseline": 0,
+          "winner": 3,
+          "screen": 0.015644431114196777,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 29,
+          "potions": 0
+        },
+        {
+          "index": 79,
+          "baseline": 0,
+          "winner": 1,
+          "screen": 0.030738234519958496,
+          "confirmed_in_study": true,
+          "uses": 2,
+          "saved": 0,
+          "lost": 0,
+          "hp": 32,
+          "potions": 0
+        },
+        {
+          "index": 90,
+          "baseline": 6,
+          "winner": 3,
+          "screen": 0.09617474675178528,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 46,
+          "potions": 0
+        },
+        {
+          "index": 96,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.012043002992868423,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -26,
+          "potions": 13
+        }
+      ]
+    },
+    {
+      "cadence": "95dbc7490fd767fedd3996218e87a37f6e6df7d09eaf7aca4034ecbe75b85d7c",
+      "proposal": "6x1",
+      "study_runtime": "8c85fc252f7952c9c4b0c44e1aed4cd3463a4e3c4e12b44d5dc48949db14fa0c",
+      "delivery_runtime": {
+        "manifest": "876b177c1fb8328b476fd539109e90fd219d787ef97f8d2054224853d58d44af",
+        "actor": "ec67577f67665ad08ad049f694898ae9d8083a0b89c0937e820762d887c8b319",
+        "host": "0e70901f20a11cecc10caad960331dbf89d1f9c3903faa6708563202ee0aa15f"
+      },
+      "worlds": 16,
+      "matching_confirmation": true,
+      "checked": 12,
+      "confirmed_in_study": 12,
+      "pairs": [
+        {
+          "index": 12,
+          "baseline": 1,
+          "winner": 3,
+          "screen": 0.11379432678222656,
+          "confirmed_in_study": true,
+          "uses": 1,
+          "saved": 1,
+          "lost": 0,
+          "hp": 98,
+          "potions": -13
+        },
+        {
+          "index": 16,
+          "baseline": 8,
+          "winner": 21,
+          "screen": 0.024699091911315918,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -20,
+          "potions": 0
+        },
+        {
+          "index": 24,
+          "baseline": 5,
+          "winner": 1,
+          "screen": 0.05762350559234619,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 119,
+          "potions": 0
+        },
+        {
+          "index": 28,
+          "baseline": 1,
+          "winner": 4,
+          "screen": 0.02962595224380493,
+          "confirmed_in_study": true,
+          "uses": 2,
+          "saved": 0,
+          "lost": 0,
+          "hp": 86,
+          "potions": 3
+        },
+        {
+          "index": 32,
+          "baseline": 3,
+          "winner": 0,
+          "screen": 0.006714344024658203,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 0
+        },
+        {
+          "index": 43,
+          "baseline": 1,
+          "winner": 6,
+          "screen": 0.05530965328216553,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -11,
+          "potions": 16
+        },
+        {
+          "index": 51,
+          "baseline": 4,
+          "winner": 7,
+          "screen": 0.11718004941940308,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 1,
+          "lost": 0,
+          "hp": 66,
+          "potions": 5
+        },
+        {
+          "index": 60,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.03923356533050537,
+          "confirmed_in_study": true,
+          "uses": 1,
+          "saved": 0,
+          "lost": 0,
+          "hp": 0,
+          "potions": 16
+        },
+        {
+          "index": 69,
+          "baseline": 0,
+          "winner": 2,
+          "screen": 0.03872191905975342,
+          "confirmed_in_study": true,
+          "uses": 1,
+          "saved": 0,
+          "lost": 2,
+          "hp": -117,
+          "potions": 0
+        },
+        {
+          "index": 78,
+          "baseline": 0,
+          "winner": 3,
+          "screen": 0.02879345417022705,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": 29,
+          "potions": 0
+        },
+        {
+          "index": 79,
+          "baseline": 0,
+          "winner": 1,
+          "screen": 0.015586376190185547,
+          "confirmed_in_study": true,
+          "uses": 2,
+          "saved": 0,
+          "lost": 0,
+          "hp": 32,
+          "potions": 0
+        },
+        {
+          "index": 96,
+          "baseline": 1,
+          "winner": 0,
+          "screen": 0.008879773318767548,
+          "confirmed_in_study": true,
+          "uses": 4,
+          "saved": 0,
+          "lost": 0,
+          "hp": -26,
+          "potions": 13
+        }
+      ]
+    }
+  ]
+}

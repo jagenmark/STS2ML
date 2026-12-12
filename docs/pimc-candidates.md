@@ -81,6 +81,46 @@ Två respektive en statusuppdatering misslyckades. Ingen överlämning av vikter
 
 I [omprovet med ny statusrapportering och en längre kontroll av råden](pimc-confirmation.md) testade vi även två nya paneler och följde upp ett avgörande dryckesval från v19456.
 
+## Hinner råden fram vid den nya takten från v20492?
+
+Vi spelade upp de första 16 uppdateringarnas tidpunkter från fast17, v20492–20507. Samma 393 216 beslut som i föregående prov tog nu 119,20 sekunder från första utskick till sista GPU-uppdatering. En privat CPU-process fick de tidigare 96 frågorna i samma ordning med frysta EMA-vikter från v19328 och PIMC-motorn fast16-cards. Bara tidslinjen kommer från den nya huvudträningen. Läraren fick samma inställning för lägereldar som huvudträningen. Inga råd skickades till den riktiga eleven.
+
+| Förslag | Mottagna frågor | Ersatta | Olika råd hos eleven | Användningar | Avläsningar med råd | Högsta ålder |
+|---|---:|---:|---:|---:|---:|---:|
+| [4 × 2](evidence/pimc-cadence-v20492-4x2.json) | 96 | 3 | 13 | 42 | 16 / 16 | 7 generationer |
+| [6 × 1](evidence/pimc-cadence-v20492-6x1.json) | 88 | 20 | 12 | 35 | 10 / 16 | 6 generationer |
+
+Antalet mottagna frågor omfattar även sådana som senare ersattes i kön. I andra provet pausade läraren två gånger på grund av lite ledigt systemminne. Det första hade inga minnespauser. Variationen i belastning innebär att skillnaden i leveranstakt inte kan tillskrivas sökbudgeten. Ingen överlämning av vikter rapporterade fel.
+
+I [efterkontrollen](evidence/pimc-cadence-verified-v20492.json) stämde alla mottagna par med [den tidigare djupstudien](evidence/pimc-depth-v19328.json) för samma läge, viktfil och sökbudget. Vi verifierade sannolikheterna för samtliga drag, förstaval, utmanare, första värdeskillnad och marginalen från samma fyra kontrollvärldar. Alla 13 respektive 12 råd fick därefter varsin jämförelse med förstavalet på de 16 tidigare sparade fortsättningarna per läge. Vi räknade varje råd en gång även när eleven fick det flera gånger.
+
+* 4 × 2 hade två färre överlevda strider, 96 mer HP totalt och 17 fler använda drycker.
+* 6 × 1 räddade två strider och förlorade två. Det blev 256 mer HP totalt och 40 fler använda drycker.
+* Båda skickade vidare det skadliga turavslutet mot Vantom, läge 69. Där uppstod båda extra förlusterna i respektive prov.
+
+Kön kunde leverera råd även vid den nya takten. Utfallet visar samtidigt risken med att låta en kort sökning styra inlärningen. Uppföljningarna är tidigare simuleringar från samma lägen. De mäter varken effekten av att träna på råden eller hur en föränderlig lärare påverkar vinstchansen.
+
+### Kontrollera leveranserna
+
+Kör följande i en separat PowerShell-process. Låt det första försöket avslutas innan nästa startar. Välj ett nytt `$out` för varje omkörning. Leveranstider och vilka frågor som hinner fram kan variera.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$lab = 'artifacts/schema13-pilots'
+$here = "$lab/variants-v19328"
+$out = "$lab/recheck-clock-v20492"
+$clock = (Get-ChildItem 'artifacts/public-ppo-schema13-v114-main/train' -Filter 'metrics-20492-*.jsonl').FullName
+$rt = 'artifacts/pimc-restore-fast16-cards'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:PUBLIC_COMMIT_SMITH = '1'
+foreach ($mode in '4x2','6x1') {
+  py -3.14 -B "$p/expert_cadence.py" "$out/clock-$mode" "$here/inputs" "$here/v19328.npz" $clock --runtime $rt --save-fixtures --generations 16 --proposal $mode
+}
+py -3.14 -B "$p/expert_budget_report.py" "$lab/confirm-depth/trial-19328" "$out/check.json" --check-cadence "$out/clock-4x2" "$out/clock-6x1" --cadence-runtime $rt
+```
+
+Utan `--cadence-runtime` krävs samma motor och aktör som i referensförsöket. Den uttryckliga flaggan kontrollerar i stället den angivna motorn, dess manifest och aktör mot leveransprovet. Den kräver också gemensamma kontrollvärldar, exakta marginaler och fullföljda strider. Den sparade efterkontrollen innehåller de nya leveransraderna och identiteten för den redan arkiverade djupstudien.
+
 ## Vilket drag håller hela striden?
 
 [Horisontprovet](../experiments/silent_online/public_ppo/expert_horizon.py) låser PIMC-rådet och EMA-modellens förstaval. Om råmodellen från samma checkpoint väljer ett tredje drag ingår även det. Nya slumptalsfrön används för detta prov. De får inte finnas i förslaget, bekräftelsen eller de 16 tidigare uppföljningarna. Inom varje nytt förlopp får alla drag samma startvärld. Alla grenar följer sedan samma giriga EMA-policy. Resultaten gäller enbart valet av första handling.
