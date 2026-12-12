@@ -18,7 +18,7 @@ from reg07_lr_build import ARMS
 ROOT = ART.parent
 OUT = ART / "reg07-lr-20261212"
 RELEASE = ART / "pimc-released-20261212.txt"
-START = datetime(2026, 12, 13, 0, 20)
+START = datetime(2026, 12, 13, 0, 10)
 END = datetime(2026, 12, 13, 1, 15)
 CPU = ROOT / ".venv/cpu/Scripts/python.exe"
 
@@ -28,7 +28,7 @@ def guard():
         raise RuntimeError("Outside CPU window or private stop")
     if (not RELEASE.is_file() or RELEASE.read_text(encoding="utf-8-sig").strip() != "RELEASED"
             or datetime.fromtimestamp(RELEASE.stat().st_mtime) >= START):
-        raise RuntimeError("PIMC did not release before 00:20")
+        raise RuntimeError("PIMC did not release before the reserved window")
     if ("Manual pause requested" not in (MODELS.parent / "STOP").read_text(encoding="utf-8-sig")
             or shutil.disk_usage(ART).free < 23.3 * 2**30):
         raise RuntimeError("Main pause or disk margin missing")
@@ -120,14 +120,16 @@ def once():
     OUT.mkdir(exist_ok=False)
     try:
         guard()
-        if datetime.now() >= START.replace(minute=21):
+        if datetime.now() >= START.replace(minute=12):
             raise RuntimeError("Missed launch")
         results = {}
         for version in SEEDS:
             guard()
             if datetime.now() >= START.replace(minute=49):
                 raise RuntimeError("Insufficient time for next panel")
-            subprocess.run([sys.executable, "-B", __file__, "--panel", str(version)], check=True)
+            with (OUT / f"{version}.log").open("xb") as log:
+                subprocess.run([sys.executable, "-B", __file__, "--panel", str(version)],
+                               stdout=log, stderr=log, check=True)
             results[version] = json.loads((OUT / f"{version}.json").read_text())
         guard()
         save("decision", dict(eligible_for_private_test=screen(results), strength="unmeasured"))
