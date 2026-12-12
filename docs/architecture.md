@@ -69,6 +69,8 @@ On diagnostic updates the learner compares recorded log probabilities and critic
 
 A resumable boundary includes the current **and previous** weight digests, optimizer state, actor snapshots and replay state. Lane snapshots are stored in pairs so a change in process grouping preserves lane identity. The [supervisor](../experiments/silent_online/public_ppo/ppo_long.py) validates a published boundary before continuing. A single weight file suffices for some evaluations but cannot resume an overlapping training run.
 
+New boundaries also preserve the protocol snapshot and optimizer digest. The [storage preflight](schema13-checkpoint-retention.md#reproduce-the-inventory) checks the lagged pair, the optimizer container and the recorded runtime. Older publications can depend on a historical protocol kept outside the main folder.
+
 ## Reading the evidence
 
 Use episode receipts to investigate a particular game, update metrics to diagnose collection and learning, and frozen evaluations to compare policies. The sibling dashboard reads local files out of band. Search-assisted results need their own protocol and budget. See the [evaluation guide](evaluation.md) and [experiment register](experiments/README.md) for what can be compared.

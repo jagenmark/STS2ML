@@ -26,6 +26,7 @@ from rollout import (
 )
 import numpy as np
 from behavior_weights import read_view
+from checkpoint_files import publication_metadata
 
 TRAIN_SEED = int(seed) if (seed := os.getenv("PUBLIC_TRAIN_SEED")) is not None else None
 DIAGNOSTICS_INTERVAL = 16
@@ -1148,12 +1149,14 @@ def run(
                 )
                 if stopping or scheduled:
                     checkpoint_start = time.perf_counter()
-                    gpu("save")
+                    if gpu("save")["generation"] != v:
+                        raise ValueError("Optimizer publication generation mismatch")
                     if actors is None:
                         actors, seed_state = checkpoint_snapshot(request, seed_pool)
                     marks.append(v)
                     protected.add(v)
                     boundary = dict(version=v, seconds=time.monotonic() - start, marks=marks,
+                                    **publication_metadata(folder, v),
                                     actors=regroup_actors(actors, 2), seed_replay_state=seed_state, **metadata)
                     if lagged:
                         protected.add(previous[0])

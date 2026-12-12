@@ -246,6 +246,18 @@ Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.
 
 ## Adopted changes
 
+### CKPT-01 · Preserve complete lagged checkpoints
+
+EMA evaluation can succeed after losing the previous behavior policy required for continuation.
+
+**Observed** — Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only.
+
+**Expected** — At the v21618 size, 24 additional checkpoint sets need about 2.74 GiB before logs and temporary files.
+
+**Next** — Keep all published dependencies. Review watchdog handling of low space before unattended training. Require independent restore evidence and explicit approval before considering any cleanup.
+
+Reviewed 2026-12-12 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py)
+
 ### BUG-01 · Complete selected campfire upgrades
 
 Repeated cancellation exhausted the decision budget.

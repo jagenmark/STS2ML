@@ -7,6 +7,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | Understand the project | [Overview](../README.md) → [Architecture](architecture.md) → [Code map](../experiments/silent_online/public_ppo/README.md) |
 | Decide what to work on | [Roadmap](roadmap.md) → [Experiment register](experiments/README.md) → [Open ideas](ideas.md) |
 | Work on the training machine | [Live configuration and safety](../AGENTS.md) → [Workstation](windows-workstation.md) → [Experiment storage](windows-workstation.md#experiment-storage) |
+| Check a saved training point | [Checkpoint retention and archive evidence](schema13-checkpoint-retention.md) → [Read-only inventory](schema13-checkpoint-retention.md#reproduce-the-inventory) |
 | Compare models | [Evaluation rules](evaluation.md) → [Evaluation tooling](schema13-evaluation.md) → [Full 1,024-update follow-up](schema13-win-trend.md#what-changed-across-the-full-follow-up) → [2,048 paired raw games](schema13-win-trend.md#frozen-checkpoints) |
 | Understand an earlier decision | [Change history](changelog.md) → [Evidence files](evidence/) |
 | Follow the performance work | [Training and search measurements](schema13-throughput-v19142.md) → [Public row transport](row-transport-v21161.md) → [Shared weights and search costs](shared-panels-v21618.md) → [Independent exit criteria](roadmap.md#when-to-close-a-performance-track) |

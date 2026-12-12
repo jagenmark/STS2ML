@@ -9,6 +9,7 @@ This directory contains the whole-run Silent A10 training loop, the host adapter
 | Question | Read first | What to trace |
 | --- | --- | --- |
 | Who starts and stops training? | [ppo_long.py](ppo_long.py) | Windows job control, memory limits, segment journal, continuation and checkpoint validation |
+| What must survive for a restart? | [checkpoint_files.py](checkpoint_files.py), [checkpoint_inventory.py](checkpoint_inventory.py) | Published dependencies, optimizer digest, protocol snapshot and [read-only archive audit](../../../docs/schema13-checkpoint-retention.md) |
 | How are fixed action offsets withdrawn? | [prior_withdrawal.py](prior_withdrawal.py), [rollout.py](rollout.py) | Checkpoint scales, actor and search binding, [activation and rollback](../../../docs/action-priors.md) |
 | Which policy collected this batch? | [ppo_timed.py](ppo_timed.py), [pipeline_state.py](pipeline_state.py) | Dispatch, behavior version and digest, learner prefetch, overlap, lane snapshots and boundary publication |
 | What did the actor do? | [ppo_actor.py](ppo_actor.py), [rollout.py](rollout.py) | Per-lane episodes, inference batches, action binding, host dispatch and reward components |
@@ -38,7 +39,7 @@ Use [the environment and test commands](../../../AGENTS.md#verification--test-co
 | Optional shared actor weights | [Panel publication](schema13_shared_panels.h), [build flags](build-schema10-actor.ps1), [frozen actor benchmark](bench_schema13_actors.py) | [Measurements and reproduction](../../../docs/shared-panels-v21618.md), [parity and rebind tests](test_schema13.py) |
 | Native CPU policy | [build-schema10-actor.ps1](build-schema10-actor.ps1) with `-Schema 13` and an explicit new output path | [Schema 13 parity](test_schema13.py), [behavior diagnostics](test_behavior_parity.py) |
 | Board packing and minibatch assembly | [build-schema13-sparse.ps1](build-schema13-sparse.ps1), [sparse_gather.py](sparse_gather.py) | [Sparse wire](test_sparse_wire.py), [epoch indices](test_epoch_indices.py) |
-| Replay or recovery | [Supervisor](ppo_long.py), [timed loop](ppo_timed.py) | [Encounter replay](test_encounter_replay.py), [pipeline](test_pipeline.py) |
+| Replay or recovery | [Supervisor](ppo_long.py), [timed loop](ppo_timed.py) | [Encounter replay](test_encounter_replay.py), [pipeline](test_pipeline.py), [checkpoint integrity](test_checkpoint_inventory.py) |
 | Training-only signals | [Pre-fight labels](online_prefight.py) | [Online pre-fight](test_online_prefight.py) |
 
 Never rebuild a loaded binary. The training and search hosts have separate staging requirements. Follow the [workstation guide](../../../docs/windows-workstation.md) before touching either.

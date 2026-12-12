@@ -6,6 +6,8 @@
 
 **Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). Investigate the decline with frozen policies, including late bosses, arrival health, deck quality and critic stability. Continue isolated performance studies separately. Review the evidence and propose a restart point before seeking a new user decision.
 
+**Checkpoint recovery.** Keep scheduled pruning disabled. Use [CKPT-01](schema13-checkpoint-retention.md) to distinguish complete lagged points from branches requiring migration or new data. Check space and coordinate the hourly watchdog's response to a failed storage check before unattended operation.
+
 **Where did the player lose wins?** The 1,024-update comparison in [REG-01](schema13-win-trend.md) showed a 1.80-point decline. [Both pairs of raw checkpoints](schema13-win-trend.md#frozen-checkpoints) lost wins under the same runtime. Changing only card rewards recovered one net win on 192 matched EMA seeds. Use the [boss comparison](schema13-boss-crossover.md) to separate earlier decisions from late combat at the paused checkpoint. Compare the same legal menus before proposing changes to rest-site play.
 
 **Choose a candidate before proposing a restart.** Compare [raw and EMA snapshots](schema13-checkpoint-comparison.md) on identical seeds, including both final raw versions and the older v18583 snapshot. Keep the strength of the frozen players separate from the ability of a branch to keep learning.

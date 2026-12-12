@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [CKPT-01](schema13-checkpoint-retention.md) replaced scheduled EMA cleanup with a read-only check. Four main boundaries retained both policies, and a complete v10941 archive survived separately. Future publications record the protocol and optimizer hash. No original files were changed.
+
 2026-12-12 - [The clipped PPO objective](schema13-ppo-reference.md) increased toward the earlier actor on eight of eight frozen comparisons. Specified a paired CPU test of a separate clipping reference with the original sampling correction.
 
 2026-12-12 - [ARCH-08 compared eight checkpoints](schema13-strategy-history.md) on 113 unchanged menus and 14 fixed cases. Mean Act 1–2 skip probability increased from v19903 to v21618 in raw and EMA. The two REG-01 pairs moved in opposite directions. Test close card offers independently before drawing conclusions about wins.

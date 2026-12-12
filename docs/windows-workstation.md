@@ -6,6 +6,8 @@ Use PowerShell 7 from the repository root. Start with the read-only checks below
 
 ## Experiment storage
 
+The scheduled EMA job must preserve every checkpoint. Use the [read-only inventory](schema13-checkpoint-retention.md#reproduce-the-inventory) on a stopped run and budget for [growth between checks](schema13-checkpoint-retention.md#disk-budget). The latest check covers one handoff. Never infer permission to delete older files from a successful check. Preserve both pinned weights for every lagged boundary, including historical EMA versions.
+
 Check the free space on the actual output volume before allocating a new experiment. For the local C drive use `(Get-PSDrive C).Free / 1GB` in PowerShell. Follow the [reserve and timing rule](../AGENTS.md#safety-rules). Budget for temporary copies, checkpoint pairs, optimizer state and recovery snapshots. This planning rule does not change the supervisor's emergency checks.
 
 Keep the protocol, code version, seeds, results, evidence and any checkpoints needed for reproduction or rollback. Preserve dashboard paths. For closed runs, prefer transparent NTFS compression of cold text files outside timing windows. Check the content hash before and after, skip reparse points, shared files and active outputs, and report physical savings separately from changes in drive free space. A matching name and length alone do not prove duplicate content.

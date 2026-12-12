@@ -1,0 +1,775 @@
+{
+  "scope": "history",
+  "protocol_sha256": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+  "latest": 21618,
+  "counts": {
+    "missing": 32,
+    "intact": 4
+  },
+  "issues": [],
+  "free_bytes": 13591158784,
+  "reserve_bytes": 10737418240,
+  "budget_checkpoints": 0,
+  "budget_bytes": 0,
+  "rows": [
+    {
+      "version": 227,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v227.npz",
+        "opt-227.pt",
+        "v226.npz",
+        "boundary-227.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v226.npz"
+      ],
+      "missing_sha256": {
+        "v226.npz": "64247837ee3cf77b100f83f7e3bd1810877000d8f8365c048b87b857005d8e8a"
+      }
+    },
+    {
+      "version": 1758,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v1758.npz",
+        "opt-1758.pt",
+        "v1757.npz",
+        "boundary-1758.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v1757.npz"
+      ],
+      "missing_sha256": {
+        "v1757.npz": "8eb86b7f34f9b40ee84ea7712d8347a2100be29fe23a418355c01f4c931f197a"
+      }
+    },
+    {
+      "version": 3509,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v3509.npz",
+        "opt-3509.pt",
+        "v3508.npz",
+        "boundary-3509.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v3508.npz"
+      ],
+      "missing_sha256": {
+        "v3508.npz": "6e599bab87c0653a7f2b953648fb9bfe6d6c18e18a3ce75f1aa6aabbc935215f"
+      }
+    },
+    {
+      "version": 4361,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v4361.npz",
+        "opt-4361.pt",
+        "v4360.npz",
+        "boundary-4361.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v4360.npz"
+      ],
+      "missing_sha256": {
+        "v4360.npz": "3f99209b17553f931580502a5016b79591940a67201430ade44c998fe70f2797"
+      }
+    },
+    {
+      "version": 5222,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v5222.npz",
+        "opt-5222.pt",
+        "v5221.npz",
+        "boundary-5222.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v5221.npz"
+      ],
+      "missing_sha256": {
+        "v5221.npz": "6e9a8f40396b4a1ed46ae3ee203897ecab5419c6a92a91f1be8a36cb74937129"
+      }
+    },
+    {
+      "version": 6004,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v6004.npz",
+        "opt-6004.pt",
+        "v6003.npz",
+        "boundary-6004.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v6003.npz"
+      ],
+      "missing_sha256": {
+        "v6003.npz": "c85ae591095b50afdf4585781389eeb55a101746db7d72a768abe9d318ee1ffd"
+      }
+    },
+    {
+      "version": 6878,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v6878.npz",
+        "opt-6878.pt",
+        "v6877.npz",
+        "boundary-6878.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v6877.npz"
+      ],
+      "missing_sha256": {
+        "v6877.npz": "b7c358adadee9064c8fe07895dc5af6dac6550e9f176afeea374ac49f6992eee"
+      }
+    },
+    {
+      "version": 7364,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v7364.npz",
+        "opt-7364.pt",
+        "v7363.npz",
+        "boundary-7364.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v7363.npz"
+      ],
+      "missing_sha256": {
+        "v7363.npz": "0bf358810ba2026084cfe8969fb75a2d0763027f4b0a1ced25209007644087e7"
+      }
+    },
+    {
+      "version": 7757,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v7757.npz",
+        "opt-7757.pt",
+        "v7756.npz",
+        "boundary-7757.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v7756.npz"
+      ],
+      "missing_sha256": {
+        "v7756.npz": "9148792606af233ce64de8734df7ef5e5252aa285ddd3f0c57c362925a732868"
+      }
+    },
+    {
+      "version": 8357,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v8357.npz",
+        "opt-8357.pt",
+        "v8356.npz",
+        "boundary-8357.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v8356.npz"
+      ],
+      "missing_sha256": {
+        "v8356.npz": "f687016be1c4ddfa2bdd7fa1e4f4cba4cd52099702aebec893e984f2e79aa906"
+      }
+    },
+    {
+      "version": 8727,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v8727.npz",
+        "opt-8727.pt",
+        "v8726.npz",
+        "boundary-8727.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v8726.npz"
+      ],
+      "missing_sha256": {
+        "v8726.npz": "4517cca58756636220e7274d407302668be2eb952d88d4329db1f8aedb56490c"
+      }
+    },
+    {
+      "version": 9424,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v9424.npz",
+        "opt-9424.pt",
+        "v9423.npz",
+        "boundary-9424.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v9423.npz"
+      ],
+      "missing_sha256": {
+        "v9423.npz": "c73ebe95d7dbc44a25f92e74c317e10d2a2209413018c99052f88b9b98dffda2"
+      }
+    },
+    {
+      "version": 10189,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v10189.npz",
+        "opt-10189.pt",
+        "v10188.npz",
+        "boundary-10189.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v10188.npz"
+      ],
+      "missing_sha256": {
+        "v10188.npz": "89f2c2eb469bc08d16063976ed5ac021a20a52466acdd32dc227c9222bd310b8"
+      }
+    },
+    {
+      "version": 10567,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v10567.npz",
+        "opt-10567.pt",
+        "v10566.npz",
+        "boundary-10567.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v10566.npz"
+      ],
+      "missing_sha256": {
+        "v10566.npz": "5c2aed99f792d54b522480f0d8e646f12008f9c1bbc72e06f8556e8f5f41860e"
+      }
+    },
+    {
+      "version": 10941,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v10941.npz",
+        "opt-10941.pt",
+        "v10940.npz",
+        "boundary-10941.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v10940.npz"
+      ],
+      "missing_sha256": {
+        "v10940.npz": "13491e8550da2cd35acd58a1895479bb6a11456ccdaacc275fb948877aebc578"
+      },
+      "archives": [
+        {
+          "folder": "artifacts/elite-bonus-ab-v10941/start",
+          "previous_matches": true,
+          "storage": "intact",
+          "protocol_sha256": "f25b45f37595700c42e34692bbf66f88a55392b39d804539bb65c8881acae9c5",
+          "same_boundary_files": true
+        },
+        {
+          "folder": "artifacts/elite-bonus-ab-v10941/zero/train",
+          "previous_matches": true,
+          "storage": "intact",
+          "protocol_sha256": "76180311f626fd57abe8df937e0ed2680d70f05485a0ae913d4430e435127f9f",
+          "same_boundary_files": true
+        },
+        {
+          "folder": "artifacts/poison-ab-v10941/masked/train",
+          "previous_matches": true,
+          "storage": "intact",
+          "protocol_sha256": "6ac3c7dfef8bba74d7929093387551952e5bb39645a8b19be96bd078ea757d44",
+          "same_boundary_files": true
+        }
+      ]
+    },
+    {
+      "version": 11206,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v11206.npz",
+        "opt-11206.pt",
+        "v11205.npz",
+        "boundary-11206.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v11205.npz"
+      ],
+      "missing_sha256": {
+        "v11205.npz": "29003589cc361e1c8583e11b5516c3aa5ed1defcdcb0cdef055529e3b4b388cb"
+      }
+    },
+    {
+      "version": 11429,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v11429.npz",
+        "opt-11429.pt",
+        "v11428.npz",
+        "boundary-11429.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v11428.npz"
+      ],
+      "missing_sha256": {
+        "v11428.npz": "8888882eace2e41de87dc4472eef68cce46e099a3bd5d535cb6a0c5c29271361"
+      }
+    },
+    {
+      "version": 11801,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v11801.npz",
+        "opt-11801.pt",
+        "v11800.npz",
+        "boundary-11801.json"
+      ],
+      "runtime_match": false,
+      "replay_match": false,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v11800.npz"
+      ],
+      "missing_sha256": {
+        "v11800.npz": "6482ee1c528d78efa012450323912e241445373e528f782b91c22d53a9bdd823"
+      }
+    },
+    {
+      "version": 12050,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v12050.npz",
+        "opt-12050.pt",
+        "v12049.npz",
+        "boundary-12050.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v12049.npz"
+      ],
+      "missing_sha256": {
+        "v12049.npz": "818e551bc6366a465f7987170834ec8cbc5df2751f104738969081ec452a0399"
+      }
+    },
+    {
+      "version": 12293,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v12293.npz",
+        "opt-12293.pt",
+        "v12292.npz",
+        "boundary-12293.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v12292.npz"
+      ],
+      "missing_sha256": {
+        "v12292.npz": "5800c95597d332678caef001b5f33c1ed65ccfc209de987364c03968fb9e5b43"
+      }
+    },
+    {
+      "version": 12592,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v12592.npz",
+        "opt-12592.pt",
+        "v12591.npz",
+        "boundary-12592.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v12591.npz"
+      ],
+      "missing_sha256": {
+        "v12591.npz": "78e3bb2cbbebeedd6bfd041fc418da72033854030549f7e87d1cff44e7c764e9"
+      }
+    },
+    {
+      "version": 13674,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v13674.npz",
+        "opt-13674.pt",
+        "v13673.npz",
+        "boundary-13674.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v13673.npz"
+      ],
+      "missing_sha256": {
+        "v13673.npz": "c1b2b850373a3e55879c7690ce18c2649e46266ab8d5a446246e1de087143a8b"
+      }
+    },
+    {
+      "version": 15043,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v15043.npz",
+        "opt-15043.pt",
+        "v15042.npz",
+        "boundary-15043.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v15042.npz"
+      ],
+      "missing_sha256": {
+        "v15042.npz": "4491b43ae816f9822acd27ca82e26b4086a4b13883e99208a24669594ba42ff2"
+      }
+    },
+    {
+      "version": 15848,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v15848.npz",
+        "opt-15848.pt",
+        "v15847.npz",
+        "boundary-15848.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v15847.npz"
+      ],
+      "missing_sha256": {
+        "v15847.npz": "a4256c65017987e8354727df44d0b81ca6bb1b737a3d44229566eb4740e2dde8"
+      }
+    },
+    {
+      "version": 16265,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v16265.npz",
+        "opt-16265.pt",
+        "v16264.npz",
+        "boundary-16265.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v16264.npz"
+      ],
+      "missing_sha256": {
+        "v16264.npz": "ccb7a8fa7b4b3ead2fac1f891d8238183da5bfa8173bd171ff8982fd5515d085"
+      }
+    },
+    {
+      "version": 16421,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v16421.npz",
+        "opt-16421.pt",
+        "v16420.npz",
+        "boundary-16421.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v16420.npz"
+      ],
+      "missing_sha256": {
+        "v16420.npz": "9eb3c5558acb145c4cc9dff8d7771be058ff72ca102392c12b86ba09de7c39b6"
+      }
+    },
+    {
+      "version": 16698,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v16698.npz",
+        "opt-16698.pt",
+        "v16697.npz",
+        "boundary-16698.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v16697.npz"
+      ],
+      "missing_sha256": {
+        "v16697.npz": "0ee16ab4c86422f6eb94cb0a67dc246d9a9a92eda7db556c92c1e66b36940877"
+      }
+    },
+    {
+      "version": 16916,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v16916.npz",
+        "opt-16916.pt",
+        "v16915.npz",
+        "boundary-16916.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v16915.npz"
+      ],
+      "missing_sha256": {
+        "v16915.npz": "d725df8c9a70b0210bae9f0841ca714281542dd0dbadaac00b67850930854619"
+      }
+    },
+    {
+      "version": 17304,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v17304.npz",
+        "opt-17304.pt",
+        "v17303.npz",
+        "boundary-17304.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v17303.npz"
+      ],
+      "missing_sha256": {
+        "v17303.npz": "90bb76feb778b341da6528c929117f0511fa62d4616db900cd0101337a9340a7"
+      }
+    },
+    {
+      "version": 18583,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v18583.npz",
+        "opt-18583.pt",
+        "v18582.npz",
+        "boundary-18583.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v18582.npz"
+      ],
+      "missing_sha256": {
+        "v18582.npz": "5c1a6a31430e7a597916fa27e2fc740565aaad539c39f5760bb02e595221a2b6"
+      }
+    },
+    {
+      "version": 19903,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v19903.npz",
+        "opt-19903.pt",
+        "v19902.npz",
+        "boundary-19903.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v19902.npz"
+      ],
+      "missing_sha256": {
+        "v19902.npz": "962ac8767ae6981a0dd1cf4400ce9b695ffc016a369546a668f57dcb5fc3136a"
+      }
+    },
+    {
+      "version": 20630,
+      "status": "missing",
+      "protect": [
+        "protocol.json",
+        "v20630.npz",
+        "opt-20630.pt",
+        "v20629.npz",
+        "boundary-20630.json"
+      ],
+      "runtime_match": false,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "missing": [
+        "v20629.npz"
+      ],
+      "missing_sha256": {
+        "v20629.npz": "dfb6cda924af52462e2dfe1fc7feeb0458c43461c73779e71ff87a2c9f3a7dab"
+      }
+    },
+    {
+      "version": 21293,
+      "status": "intact",
+      "protect": [
+        "protocol.json",
+        "v21293.npz",
+        "opt-21293.pt",
+        "v21292.npz",
+        "boundary-21293.json"
+      ],
+      "runtime_match": true,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "bytes": 113885528
+    },
+    {
+      "version": 21376,
+      "status": "intact",
+      "protect": [
+        "protocol.json",
+        "v21376.npz",
+        "opt-21376.pt",
+        "v21375.npz",
+        "boundary-21376.json"
+      ],
+      "runtime_match": true,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "bytes": 122711242
+    },
+    {
+      "version": 21504,
+      "status": "intact",
+      "protect": [
+        "protocol.json",
+        "v21504.npz",
+        "opt-21504.pt",
+        "v21503.npz",
+        "boundary-21504.json"
+      ],
+      "runtime_match": true,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "bytes": 124114303
+    },
+    {
+      "version": 21618,
+      "status": "intact",
+      "protect": [
+        "protocol.json",
+        "v21618.npz",
+        "opt-21618.pt",
+        "v21617.npz",
+        "boundary-21618.json"
+      ],
+      "runtime_match": true,
+      "replay_match": true,
+      "snapshot_match": null,
+      "optimizer_pinned": false,
+      "bytes": 122718261
+    }
+  ]
+}

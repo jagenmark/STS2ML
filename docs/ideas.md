@@ -16,6 +16,8 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 ## Other hypotheses and reopening conditions
 
+- **Earlier training branches.** Check [the saved dependencies](schema13-checkpoint-retention.md#what-survives-at-v21618) before planning a comparison. With a missing behavior policy, a new collection step changes the starting conditions and requires its own control.
+
 - **Which snapshot leads?** [Compare both weight types](schema13-checkpoint-comparison.md). A favorable EMA evaluation may coexist with a poor raw training policy. The last two raw snapshots give a check on sensitivity to one adjacent update.
 
 - **Changes at rest sites.** HEAL as a share of HEAL and SMITH rose from 49.52% to 56.10% in the [raw comparison](schema13-win-trend.md#how-far-did-the-two-players-get). Separate preference from opportunity with [identical campfires and card offers](schema13-boss-crossover.md#identical-campfires-and-card-offers) before considering a policy swap. A higher healing rate alone can reflect lower arrival HP.

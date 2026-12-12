@@ -12,14 +12,16 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager, closing
 from uuid import uuid4
 
 import psutil
+from checkpoint_files import boundary_files, check_boundary, check_copy_protocol, dependencies, linked
 from encounter_replay import ReplayConfig, SeedReplayConfig, add_replay_arguments
 from pipeline_state import (
-    ACTORS, HALF_SPEED_DECISIONS_PER_SECOND, act1_elite_bonus_value, boundary_weights, resolve_act1_elite_bonus,
+    HALF_SPEED_DECISIONS_PER_SECOND, act1_elite_bonus_value, resolve_act1_elite_bonus, sha,
 )
 
 
@@ -139,24 +141,6 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def boundary_files(folder, generation):
-    return (
-        folder / f"boundary-{generation}.json",
-        folder / f"v{generation:03d}.npz",
-        folder / f"opt-{generation}.pt",
-    )
-
-
-def check_boundary(folder, generation):
-    marker, weights, optimizer = boundary_files(folder, generation)
-    data = read(marker)
-    if (data["version"] != generation or data["marks"][-1] != generation
-            or len(data["actors"]) != ACTORS or not all(p.is_file() and p.stat().st_size for p in (weights, optimizer))):
-        raise ValueError(f"Incomplete checkpoint at generation {generation} in {folder}")
-    boundary_weights(folder, data, generation)
-    return data
-
-
 def latest_boundary(folder):
     generation = max((int(p.stem.removeprefix("boundary-")) for p in folder.glob("boundary-*.json")), default=0)
     if generation:
@@ -166,30 +150,32 @@ def latest_boundary(folder):
 
 def copy_boundary(source, destination, generation):
     boundary = check_boundary(source, generation)
-    marker, weights, optimizer = boundary_files(source, generation)
-    destination.mkdir()
-    previous = (source / f"v{generation - 1:03d}.npz",) if "weights" in boundary else ()
-    for file in (source / "protocol.json", weights, optimizer, *previous, marker):
-        shutil.copyfile(file, destination / file.name)
+    files = dependencies(source, generation, boundary)
+    check_copy_protocol(read(source / "protocol.json"), boundary)
+    if destination.exists() or linked(destination):
+        raise FileExistsError(destination)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        staged = Path(tmp) / "train"
+        staged.mkdir()
+        for file in files:
+            shutil.copyfile(file, staged / file.name)
+        if (check_boundary(staged, generation) != boundary
+                or any(sha(p) != sha(staged / p.name) for p in files)):
+            raise ValueError("Staged copy does not match the resume boundary")
+        check_copy_protocol(read(staged / "protocol.json"), boundary)
+        staged.rename(destination)
 
 
 def archive_prior_boundary(folder, generation):
     """Keep both pinned policies and the complete resume state outside training retention."""
-    import tempfile
-    from pipeline_state import sha
-
     destination = folder.parent / f"prior-backup-v{generation}"
+    if linked(destination):
+        raise ValueError("Withdrawal backup must be an independent directory")
     if not destination.exists():
-        with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
-            staged = Path(tmp) / "train"
-            copy_boundary(folder, staged, generation)
-            check_boundary(staged, generation)
-            staged.rename(destination)
-    saved = check_boundary(destination, generation)
-    files = [*boundary_files(folder, generation), folder / "protocol.json"]
-    if "weights" in saved:
-        files.append(folder / f"v{generation - 1:03d}.npz")
-    if any(sha(p) != sha(destination / p.name) for p in files):
+        copy_boundary(folder, destination, generation)
+    check_boundary(destination, generation)
+    files = dependencies(folder, generation, check_boundary(folder, generation))
+    if any(p.samefile(destination / p.name) or sha(p) != sha(destination / p.name) for p in files):
         raise ValueError("Existing withdrawal backup does not match the resume boundary")
     return destination
 
