@@ -17,11 +17,18 @@ param(
     [switch]$ReusePublicCards,
     [switch]$SegmentPaths,
     [switch]$DirectPileLookup,
+    [switch]$TurnSnapshot,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($TurnSnapshot) {
+    if (!$pimc) { throw 'TurnSnapshot is restricted to the isolated PIMC host' }
+    $SettleMapEntry = $true
+    $ReusePublicCards = $true
+    $SegmentPaths = $true
+}
 if ($SettleMapEntry) { $FirstTurnSetup = $true }
 if ($DirectPileLookup) { $ThroughputV5 = $true }
 if ($FirstTurnSetup) { $ThroughputV5 = $true }
@@ -148,6 +155,11 @@ if ($SeedTrial) {
 if ($DirectPileLookup) {
     $patches += 'headless-direct-pile-lookup.patch'
     $manifest['direct_pile_lookup'] = 1
+}
+if ($TurnSnapshot) {
+    $patches += 'headless-pimc-turn-snapshot.patch'
+    $manifest['pimc_turn_snapshot'] = 1
+    $manifest['pimc_snapshot_min_prefix'] = 10
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"

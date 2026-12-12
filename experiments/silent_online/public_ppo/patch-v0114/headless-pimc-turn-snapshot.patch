@@ -1,0 +1,458 @@
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -169,6 +169,9 @@
+     private sealed record PimcRoot(string Id, PimcCheckpoint Checkpoint, string ActList, JsonElement Prefix, JsonElement Expected)
+     {
+         internal byte[]? Verified { get; set; }
++        internal bool UseSnapshot;
++        internal bool Disabled;
++        internal RunSimulator.Snapshot? Trial;
+     }
+ 
+     private static Dictionary<string, object?> RestorePimc(
+@@ -185,67 +188,119 @@
+                 definition.GetProperty("act_list").GetString()!, definition.GetProperty("prefix").Clone(),
+                 definition.GetProperty("observation").Clone());
+             checkpoint.HasPrefix = root.Prefix.GetArrayLength() > 0;
++            root.UseSnapshot = Environment.GetEnvironmentVariable("STS2_PIMC_TURN_SNAPSHOT") == "1"
++                && root.Prefix.GetArrayLength() >= 10;
+         }
+         if (root == null || root.Id != id)
+             throw new InvalidOperationException("Missing cached PIMC root");
+ 
+         var started = Stopwatch.GetTimestamp();
+         sim.SetPimcActList(root.ActList);
+-        var result = RunSimulator.LoadSave(ref sim, root.Checkpoint.Save, "en", root.Checkpoint);
+-        var load = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+-        Decorate(sim, result);
+         var testEnabled = Environment.GetEnvironmentVariable("STS2_PIMC_V2_TEST") == "1";
+         var fullPrefix = testEnabled && cmd.TryGetProperty("test_full_prefix", out var full) && full.GetBoolean();
+-        int remaining = root.Prefix.GetArrayLength();
+-        var prefixStart = Stopwatch.GetTimestamp();
+-        foreach (var action in root.Prefix.EnumerateArray())
+-        {
+-            if (Equals(result.GetValueOrDefault("type"), "error")) break;
+-            if (action.GetProperty("cmd").GetString() != "action" && !testEnabled)
+-                throw new InvalidOperationException("PIMC prefix must contain game actions");
+-            // Replay every transition, but only the last observation goes on the wire.
+-            // Keep the flag scoped to this simulator even if a test command replaces it.
+-            var replay = sim;
+-            replay.PimcIntermediate = --remaining > 0 && !fullPrefix;
++        var eligible = !fullPrefix && !root.Disabled && root.UseSnapshot;
++        bool captureNext = eligible && (root.Verified == null || sim.CanRetrySnapshot());
++        if (!eligible) root.Trial = null;
++        double prefix = 0, load = 0, capture = 0;
++        bool identical = false;
++        int hit = 0, fallback = 0, disabled = 0, invalid = 0;
++        Dictionary<string,object?> result = null!;
++        if (eligible && root.Trial != null && root.Verified != null)
++        {
+             try
+             {
+-                result = DispatchCommand(ref sim, action)!;
+-                if (replay.PimcIntermediate && !Equals(result.GetValueOrDefault("type"), "error"))
+-                    sim.AddTrainingDecisionDetails(result);
+-                else
++                if (root.Trial.Stable(sim))
++                {
++                    result = root.Trial.Restore(sim);
+                     Decorate(sim, result);
+-            }
+-            finally { replay.PimcIntermediate = false; }
+-        }
+-        var prefix = Stopwatch.GetElapsedTime(prefixStart).TotalMilliseconds;
+-        if (Equals(result.GetValueOrDefault("type"), "error")) return result;
+-
+-        // Verify every replay. A previously checked byte-for-byte match can
+-        // skip parsing and transmitting the identical public observation.
+-        // Reuse the synchronous pipe writer's storage for the verification
+-        // pass. Only the verified reference survives the next writer reset.
+-        OutputBuffer.ResetWrittenCount();
+-        OutputWriter.Reset(OutputBuffer);
+-        TrainingJson.Write(OutputWriter, result, FastJsonOpts);
+-        OutputWriter.Flush();
+-        var bytes = OutputBuffer.WrittenMemory;
+-        var identical = root.Verified != null && bytes.Span.SequenceEqual(root.Verified);
+-        if (!identical)
+-        {
+-            using var document = JsonDocument.Parse(bytes);
+-            var actual = document.RootElement;
+-            var expected = root.Expected;
+-            if (!JsonElement.DeepEquals(expected, actual))
+-            {
+-                var keys = actual.EnumerateObject().Where(p => !expected.TryGetProperty(p.Name, out var value)
+-                    || !JsonElement.DeepEquals(p.Value, value)).Select(p => p.Name)
+-                    .Concat(expected.EnumerateObject().Where(p => !actual.TryGetProperty(p.Name, out _)).Select(p => p.Name));
+-                return new() { ["type"] = "error", ["message"] = "PIMC root mismatch: " + string.Join(",", keys),
+-                    ["runtime_identity"] = sim.RuntimeIdentity() };
+-            }
+-            root.Verified = bytes.ToArray();
+-        }
+-
++                    OutputBuffer.ResetWrittenCount();
++                    OutputWriter.Reset(OutputBuffer);
++                    TrainingJson.Write(OutputWriter, result, FastJsonOpts);
++                    OutputWriter.Flush();
++                    if (!OutputBuffer.WrittenSpan.SequenceEqual(root.Verified) || !root.Trial.PrivateMatches())
++                        throw new InvalidOperationException("PIMC rollback mismatch");
++                    identical = true;
++                    hit = 1;
++                }
++            }
++            catch (Exception ex) when (ex is not OutOfMemoryException)
++            {
++                Console.Error.WriteLine("[TRIAL] invalid: " + ex.GetType().Name);
++                invalid = 1;
++                root.Disabled = true;
++                captureNext = false;
++            }
++            if (hit == 0) root.Trial = null;
++        }
++        if (hit == 0)
++        {
++            if (eligible && root.Verified != null) fallback = 1;
++            result = RunSimulator.LoadSave(ref sim, root.Checkpoint.Save, "en", root.Checkpoint);
++            load = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
++            Decorate(sim, result);
++            int remaining = root.Prefix.GetArrayLength();
++            var prefixStart = Stopwatch.GetTimestamp();
++            foreach (var action in root.Prefix.EnumerateArray())
++            {
++                if (Equals(result.GetValueOrDefault("type"), "error")) break;
++                if (action.GetProperty("cmd").GetString() != "action" && !testEnabled)
++                    throw new InvalidOperationException("PIMC prefix must contain game actions");
++                // Replay every transition, but only the last observation goes on the wire.
++                // Keep the flag scoped to this simulator even if a test command replaces it.
++                var replay = sim;
++                replay.PimcIntermediate = --remaining > 0 && !fullPrefix;
++                try
++                {
++                    result = DispatchCommand(ref sim, action)!;
++                    if (replay.PimcIntermediate && !Equals(result.GetValueOrDefault("type"), "error"))
++                        sim.AddTrainingDecisionDetails(result);
++                    else
++                        Decorate(sim, result);
++                }
++                finally { replay.PimcIntermediate = false; }
++            }
++            prefix = Stopwatch.GetElapsedTime(prefixStart).TotalMilliseconds;
++            if (Equals(result.GetValueOrDefault("type"), "error")) return result;
++
++            // Verify every replay. A previously checked byte-for-byte match can
++            // skip parsing and transmitting the identical public observation.
++            // Reuse the synchronous pipe writer's storage for the verification
++            // pass. Only the verified reference survives the next writer reset.
++            OutputBuffer.ResetWrittenCount();
++            OutputWriter.Reset(OutputBuffer);
++            TrainingJson.Write(OutputWriter, result, FastJsonOpts);
++            OutputWriter.Flush();
++            var bytes = OutputBuffer.WrittenMemory;
++            identical = root.Verified != null && bytes.Span.SequenceEqual(root.Verified);
++            if (!identical)
++            {
++                using var document = JsonDocument.Parse(bytes);
++                var actual = document.RootElement;
++                var expected = root.Expected;
++                if (!JsonElement.DeepEquals(expected, actual))
++                {
++                    var keys = actual.EnumerateObject().Where(p => !expected.TryGetProperty(p.Name, out var value)
++                        || !JsonElement.DeepEquals(p.Value, value)).Select(p => p.Name)
++                        .Concat(expected.EnumerateObject().Where(p => !actual.TryGetProperty(p.Name, out _)).Select(p => p.Name));
++                    return new() { ["type"] = "error", ["message"] = "PIMC root mismatch: " + string.Join(",", keys),
++                        ["runtime_identity"] = sim.RuntimeIdentity() };
++                }
++                root.Verified = bytes.ToArray();
++            }
++
++            if (captureNext)
++            {
++                var beforeCapture = Stopwatch.GetTimestamp();
++                try { root.Trial = new RunSimulator.Snapshot(sim); }
++                catch (Exception ex) when (ex is not OutOfMemoryException)
++                {
++                    disabled = 1;
++                    root.Disabled = true;
++                    Console.Error.WriteLine("[TRIAL] unsupported: " + ex.GetType().Name);
++                }
++                capture = Stopwatch.GetElapsedTime(beforeCapture).TotalMilliseconds;
++            }
++        }
+         var sampleStart = Stopwatch.GetTimestamp();
+         var probeRandom = cmd.TryGetProperty("test_probe_rng", out var probe) && probe.GetBoolean();
+         if (probeRandom && !testEnabled) throw new InvalidOperationException("PIMC test controls disabled");
+@@ -256,7 +311,12 @@
+         else if (identical && cmd.TryGetProperty("compact", out var compact) && compact.GetBoolean())
+             result = new() { ["type"] = "pimc_restored", ["root_id"] = id,
+                 ["runtime_identity"] = result["runtime_identity"] };
+-        result["_pimc_profile"] = new { load_ms = load, prefix_ms = prefix, restore_ms = restore, world_ms = world };
++        if (root.UseSnapshot)
++            result["_pimc_profile"] = new { load_ms = load, prefix_ms = prefix, restore_ms = restore, world_ms = world,
++                capture_ms = capture, snapshot_hit = hit, snapshot_fallback = fallback,
++                snapshot_disabled = disabled, snapshot_invalid = invalid };
++        else
++            result["_pimc_profile"] = new { load_ms = load, prefix_ms = prefix, restore_ms = restore, world_ms = world };
+         if (probeRandom) result["_pimc_test_rng"] = sim.PimcProbeRandomStreams();
+         return result;
+     }
+diff --git a/src/Sts2Headless/PimcRootTrial.cs b/src/Sts2Headless/PimcRootTrial.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Sts2Headless/PimcRootTrial.cs
+@@ -0,0 +1,257 @@
++using System.Reflection;
++using System.Collections;
++using System.Linq.Expressions;
++using MegaCrit.Sts2.Core.Saves.Runs;
++using MegaCrit.Sts2.Core.Combat;
++using MegaCrit.Sts2.Core.Runs;
++using MegaCrit.Sts2.Core.Rooms;
++using MegaCrit.Sts2.Core.GameActions.Multiplayer;
++using MegaCrit.Sts2.Core.Models;
++using MegaCrit.Sts2.Core.Random;
++
++namespace Sts2Headless;
++public partial class RunSimulator
++{
++    // Do not repeatedly pay for an unusable capture after every combat ends.
++    internal bool CanRetrySnapshot() => _runState?.CurrentRoom is CombatRoom && !_combatEnded.IsSet
++        && !_combatTurnTimedOut && !HasPendingSelection && CombatManager.Instance.IsInProgress && IsPlayPhase();
++
++    // Experimental, restricted to this pinned single-player headless build.
++    // Back up game data in place, preserving identity for event targets and
++    // mutable collection entries. A new root always requires a full restore.
++    internal sealed class Snapshot
++    {
++        private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
++        private static readonly FieldInfo Turn = typeof(CombatManager).GetField("_turnState", Instance)!;
++        private static readonly FieldInfo Loop = typeof(CombatManager).GetField("_turnLoopTask", Instance)!;
++        private static readonly PropertyInfo End = Turn.FieldType.GetProperty("EndTurnSignalSource")!;
++        private static readonly PropertyInfo Begin = Turn.FieldType.GetProperty("BeginEnemyTurnSignalSource")!;
++        private static readonly FieldInfo SyncRunning = typeof(InlineSynchronizationContext).GetField("_executing", Instance)!;
++        private static readonly FieldInfo SyncQueue = typeof(InlineSynchronizationContext).GetField("_queue", Instance)!;
++        private readonly RunSimulator host;
++        private readonly object turn;
++        private readonly object loop;
++        private readonly CombatState fight;
++        private readonly object room;
++        private readonly object queue;
++        private readonly object executor;
++        private readonly ulong seed;
++        private readonly string seedText;
++        private readonly uint nextAction;
++        private readonly object[] history;
++        private readonly CardModel[][] piles;
++        private readonly (CardModel Card, long Id)[] registered;
++        private readonly SerializableRelicGrabBag personalBag;
++        private readonly SerializableRelicGrabBag sharedBag;
++        private readonly HashSet<object> seen = new(ReferenceEqualityComparer.Instance);
++        private readonly List<(Array Dest, Array Saved)> arrays = new(1024);
++        private readonly List<(object Target, Codec Codec, object?[] Fields)> objects = new(2400);
++        private readonly List<(Rng Target, MegaCrit.Sts2.Core.Saves.SerializableRng Data)> random = new();
++        private readonly List<(ManualResetEventSlim Target, bool Set)> flags = new();
++        private readonly List<CancellationTokenSource> sources = new();
++        private static readonly Dictionary<Type, Codec> metadata = new();
++        private static bool Pending(object? source) =>
++            source?.GetType().GetProperty("Task")?.GetValue(source) is Task { IsCompleted: false };
++        internal Snapshot(RunSimulator sim)
++        {
++            host = sim;
++            var manager = CombatManager.Instance;
++            turn = Turn.GetValue(manager)!;
++            loop = Loop.GetValue(manager)!;
++            fight = manager.DebugOnlyGetState()!;
++            room = sim._runState!.CurrentRoom!;
++            queue = RunManager.Instance.ActionQueueSet;
++            executor = RunManager.Instance.ActionExecutor;
++            if (!Stable(sim)) throw new InvalidOperationException("not-stable");
++            var run = sim._runState!;
++            var player = run.Players[0];
++            seed = run.Rng.Seed;
++            seedText = run.Rng.StringSeed;
++            nextAction = RunManager.Instance.ActionQueueSet.NextActionId;
++            history = manager.History.Entries.Cast<object>().ToArray();
++            piles = player.PlayerCombatState!.AllPiles.Select(p => p.Cards.ToArray()).ToArray();
++            var db = NetCombatCardDb.Instance;
++            registered = GetBackingList<CardModel>(fight, "_allCards")!
++                .Select(c => (c, db.TryGetCardId(c, out var id) ? (long)id : -1L)).ToArray();
++            personalBag = player.RelicGrabBag.ToSerializable();
++            sharedBag = run.SharedRelicGrabBag.ToSerializable();
++            Collect(sim);
++            Collect(manager);
++            Collect(NetCombatCardDb.Instance);
++            Collect(RunManager.Instance);
++            Collect(Rng.Chaotic);
++            if (!Stable(sim)) throw new InvalidOperationException("unstable-capture");
++            seen.Clear();
++            seen = null!;
++        }
++        // Never clone a live task, scheduler, signal, cancellation token source or lock.
++        // Each live Play decision in this same combat has its own pair of pending
++        // signal sources. The engine is still the only owner of their continuations.
++        internal bool Stable(RunSimulator sim)
++        {
++            var combat = CombatManager.Instance;
++            var run = RunManager.Instance;
++            return sim._pendingBundleTcs == null && sim._runState?.Players.Count == 1
++                && ReferenceEquals(sim, host) && ReferenceEquals(room, sim._runState?.CurrentRoom)
++                && room is CombatRoom && !sim._combatTurnTimedOut && sim.IsPlayPhase()
++                && !sim.HasPendingSelection && !sim._cardSelector.HasPendingReward && sim._pendingBundles == null
++                && sim._pendingMapEntry == null && sim._pendingRoomAction == null && sim._pendingEventOptionTask == null
++                && !sim._runShutdown.IsCancellationRequested && !sim._combatEnded.IsSet
++                && ReferenceEquals(fight, combat.DebugOnlyGetState()) && fight.CurrentSide == CombatSide.Player
++                && combat.IsInProgress && !combat.IsStarting && !combat.IsPaused && !combat.PlayerActionsDisabled
++                && !combat.IsAboutToLose && !combat.IsEnemyTurnStarted && !combat.EndingPlayerTurnPhaseOne
++                && !combat.EndingPlayerTurnPhaseTwo && !run.IsChangingRooms && !run.IsCleaningUp
++                && ReferenceEquals(queue, run.ActionQueueSet) && run.ActionQueueSet.IsEmpty
++                && ReferenceEquals(executor, run.ActionExecutor) && !run.ActionExecutor.IsPaused
++                && !run.ActionExecutor.IsRunning && run.ActionExecutor.CurrentlyRunningAction == null
++                && ReferenceEquals(turn, Turn.GetValue(combat)) && ReferenceEquals(loop, Loop.GetValue(combat))
++                && loop is Task { IsCompleted: false } && Pending(End.GetValue(turn)) && Pending(Begin.GetValue(turn))
++                && SyncRunning.GetValue(_syncCtx) is false && SyncQueue.GetValue(_syncCtx) is ICollection { Count: 0 };
++        }
++        internal Dictionary<string, object?> Restore(RunSimulator sim)
++        {
++            if (!Stable(sim) || sources.Exists(c => c.IsCancellationRequested)) throw new InvalidOperationException("not-stable");
++            foreach (var cell in objects) cell.Codec.Write(cell.Target, cell.Fields);
++            foreach (var cell in arrays) Array.Copy(cell.Saved, cell.Dest, cell.Saved.Length);
++            // The sampler mutates both readonly run seed properties explicitly.
++            // Reinstall their pre-sample values before any public projection.
++            PimcRunSeed.SetValue(sim._runState!.Rng, seed);
++            PimcRunStringSeed.SetValue(sim._runState!.Rng, seedText);
++            foreach (var cell in random) cell.Target.LoadFromSerializable(cell.Data);
++            foreach (var cell in flags)
++                if (cell.Set != cell.Target.IsSet) { if (cell.Set) cell.Target.Set(); else cell.Target.Reset(); }
++            if (!Stable(sim)) throw new InvalidOperationException("unstable-restore");
++            return sim.CombatPlayState(sim._runState!.Players[0]);
++        }
++
++        private static bool SameBag(RelicGrabBag bag, SerializableRelicGrabBag saved)
++        {
++            var lists = bag.ToSerializable().RelicIdLists;
++            return lists.Count == saved.RelicIdLists.Count && saved.RelicIdLists.All(pair =>
++                lists.TryGetValue(pair.Key, out var ids) && ids.SequenceEqual(pair.Value));
++        }
++
++        // Inspect private state locally. Never include these values in a reply.
++        internal bool PrivateMatches()
++        {
++            var run = host._runState!;
++            var player = run.Players[0];
++            if (run.Rng.Seed != seed || run.Rng.StringSeed != seedText
++                || RunManager.Instance.ActionQueueSet.NextActionId != nextAction
++                || !CombatManager.Instance.History.Entries.Cast<object>().SequenceEqual(history, ReferenceEqualityComparer.Instance)
++                || !SameBag(player.RelicGrabBag, personalBag) || !SameBag(run.SharedRelicGrabBag, sharedBag))
++                return false;
++            foreach (var cell in random)
++                if (cell.Target.ToSerializable() != cell.Data) return false;
++            var index = 0;
++            foreach (var pile in player.PlayerCombatState!.AllPiles)
++                if (index >= piles.Length || !pile.Cards.SequenceEqual(piles[index++], ReferenceEqualityComparer.Instance))
++                    return false;
++            var cards = GetBackingList<CardModel>(fight, "_allCards")!;
++            if (index != piles.Length || cards.Count != registered.Length) return false;
++            var db = NetCombatCardDb.Instance;
++            for (int i = 0; i < cards.Count; ++i)
++            {
++                var (card, expected) = registered[i];
++                if (!ReferenceEquals(cards[i], card)) return false;
++                var actual = db.TryGetCardId(card, out var id) ? (long)id : -1L;
++                if (expected != actual || (expected >= 0 &&
++                    (!db.TryGetCard(id, out var reverse) || !ReferenceEquals(card, reverse)))) return false;
++            }
++            return true;
++        }
++
++        // Cache type metadata and a managed setter for each distinct mutable
++        // field layout. Follow readonly references but never replace them.
++        private sealed class Codec
++        {
++            private static readonly Dictionary<Type, Action<object, object?[]>> setters = new();
++            public readonly bool[] Follow;
++            public readonly FieldInfo[] Fields;
++            public readonly int Saved;
++            public readonly Action<object, object?[]> Write;
++            public Codec(Type t)
++            {
++                var fields = new List<FieldInfo>();
++                for (var b = t; b != null && b != typeof(object); b = b.BaseType)
++                    foreach (var f in b.GetFields(Instance | BindingFlags.DeclaredOnly))
++                    {
++                        if (b == Turn.FieldType && f.Name is "<EndTurnSignalSource>k__BackingField" or "<BeginEnemyTurnSignalSource>k__BackingField") continue;
++                        if (b == typeof(CombatManager) && f.Name == "_turnLoopTask") continue;
++                        if (f.IsInitOnly && Scalar(f.FieldType)) continue;
++                        fields.Add(f);
++                    }
++                Fields = fields.OrderBy(f => f.IsInitOnly).ToArray();
++                Follow = Fields.Select(f => !Scalar(f.FieldType)).ToArray();
++                if (t.IsValueType || (Saved = Fields.Count(f => !f.IsInitOnly)) == 0) { Write = static (_, _) => { }; return; }
++                var owner = Fields[0].DeclaringType!;
++                if (setters.TryGetValue(owner, out var setter)) { Write = setter; return; }
++                var target = Expression.Parameter(typeof(object));
++                var state = Expression.Parameter(typeof(object[]));
++                var lhs = Expression.Convert(target, owner);
++                var edits = new List<Expression>();
++                for (int i = 0; i < Saved; i++)
++                {
++                    var f = Fields[i];
++                    edits.Add(Expression.Assign(Expression.Field(lhs, f), Expression.Convert(Expression.ArrayIndex(state, Expression.Constant(i)), f.FieldType)));
++                }
++                Write = setters[owner] = Expression.Lambda<Action<object, object?[]>>(Expression.Block(edits), target, state).Compile();
++            }
++        }
++        private static bool Scalar(Type t) => t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal)
++            || t == typeof(DateTime) || t == typeof(TimeSpan) || t == typeof(Guid) || t == typeof(DateTimeOffset)
++            || t == typeof(ModelId) || t == typeof(CancellationToken) || t == typeof(Godot.Vector2) || t == typeof(Godot.Color);
++        private static bool Collection(Type t) => t.IsGenericType &&
++            ((t.Namespace == "System.Collections.Generic" && t.Name is "Dictionary`2" or "Entry"
++                or "GenericEqualityComparer`1" or "ObjectEqualityComparer`1" or "HashSet`1"
++                or "KeyCollection" or "ValueCollection" or "List`1" or "Queue`1" or "Stack`1")
++                || (t.IsValueType && t.Namespace == "System" && t.Name.StartsWith("ValueTuple")));
++        private void Collect(object? obj)
++        {
++            if (obj == null) return;
++            var t = obj.GetType();
++            if (Scalar(t) || (!t.IsValueType && !seen.Add(obj))) return;
++            if (seen.Count > 15000) throw new NotSupportedException("graph-size");
++            if (obj is AbstractModel m && !m.IsMutable) return;
++            if (obj is RootCardCache or Type or System.Threading.Lock) return;
++            if (obj is Rng stream) { random.Add((stream, stream.ToSerializable())); return; }
++            if (obj is Delegate d)
++            {
++                foreach (var call in d.GetInvocationList()) Collect(call.Target);
++                return;
++            }
++            if (obj is Array a)
++            {
++                if (a.Length == 0) return;
++                if (a.Length > 1024 * 1024 || a.GetLowerBound(0) != 0) throw new NotSupportedException("array: " + t + " " + a.Length);
++                arrays.Add((a, (Array)a.Clone()));
++                if (!Scalar(t.GetElementType()!)) foreach (var value in a) Collect(value);
++                return;
++            }
++            if (obj is Task task) { if (!task.IsCompletedSuccessfully) throw new NotSupportedException("task"); return; }
++            if (t.Name.StartsWith("TaskCompletionSource"))
++            {
++                if (t.GetProperty("Task")!.GetValue(obj) is not Task { IsCompletedSuccessfully: true })
++                    throw new NotSupportedException("completion");
++                return;
++            }
++            if (obj is CancellationTokenSource cs) { if (cs.IsCancellationRequested) throw new NotSupportedException("cancelled"); sources.Add(cs); return; }
++            if (obj is ManualResetEventSlim ev) { flags.Add((ev, ev.IsSet)); return; }
++            if (t.Assembly != typeof(CombatState).Assembly && t.Assembly != typeof(Snapshot).Assembly && !Collection(t))
++            {
++                if (t.FullName == "System.Collections.Generic.NonRandomizedStringEqualityComparer+OrdinalComparer") return;
++                throw new NotSupportedException(t.FullName);
++            }
++            if (!metadata.TryGetValue(t, out var codec)) metadata.Add(t, codec = new Codec(t));
++            var record = codec.Saved > 0 ? new object?[codec.Saved] : Array.Empty<object?>();
++            if (record.Length > 0) objects.Add((obj, codec, record));
++            for (int i = 0; i < codec.Fields.Length; i++)
++            {
++                var f = codec.Fields[i];
++                var v = f.GetValue(obj);
++                if (i < record.Length) record[i] = v;
++                if (v != null && codec.Follow[i]) Collect(v);
++            }
++        }
++    }
++}

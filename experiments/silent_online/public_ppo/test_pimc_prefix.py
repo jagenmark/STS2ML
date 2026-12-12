@@ -70,6 +70,48 @@ def test_cached_prefix_maintains_prompts_history_and_sampled_world(prefix_worker
         rpc(dict(request, world_seed=17, root=wrong))
 
 
+def test_snapshot_reuses_only_stable_turns_and_resamples_the_world(prefix_worker, monkeypatch):
+    runtime = Path(os.environ.get("PUBLIC_PATCH_RUNTIME", RUNTIME))
+    flags = json.loads((runtime / "runtime.json").read_text(encoding="utf-8-sig"))
+    if not flags.get("pimc_turn_snapshot"):
+        pytest.skip("Select the experimental PIMC host with -TurnSnapshot")
+    monkeypatch.setenv("STS2_PIMC_TURN_SNAPSHOT", "1")
+    root = combat_fixture(prefix_worker, deck=["SURVIVOR"] * 32)
+    game = prefix_worker.game
+    rpc = game._game._request
+    start = len(game._game.history)
+    for kind in ("play_card", "select_cards", "end_turn") * 3:
+        ticket, _ = game.features(include_teacher=False)
+        game.step(ticket, next(i for i, a in enumerate(game._pending[1]) if a.kind == kind))
+    assert game.phase == "combat_play" and game._state["round"] == 4
+    prefix = root.prefix + game._game.history[start:]
+    assert len(prefix) >= flags["pimc_snapshot_min_prefix"]
+    definition = dict(path=str(root.path), observation=game._state, act_list="seeded", prefix=prefix)
+    request = dict(cmd="pimc_v2_restore", root_id="long", test_probe_rng=True, beam=False)
+
+    def restore(seed, **options):
+        state = rpc(dict(request, world_seed=seed, **options))
+        profile = state.pop("_pimc_profile")
+        hidden = rpc(dict(cmd="pimc_v2_test_state"))
+        after = rpc(dict(cmd="action", action="end_turn"))
+        assert after["round"] == 5
+        return profile, (state, hidden, after)
+
+    reference = {}
+    for seed in (17, 91):
+        profile, reference[seed] = restore(seed, root=definition, test_full_prefix=True)
+        assert not profile["snapshot_hit"]
+    assert reference[17][1]["run_seed"] != reference[91][1]["run_seed"]
+    for index, seed in enumerate((91, 17, 91, 17)):
+        profile, result = restore(seed)
+        assert result == reference[seed]
+        assert profile["snapshot_hit"] == int(index > 0)
+        assert not profile["snapshot_invalid"]
+    # Redefining a root with the very same id still discards the old capture.
+    profile, result = restore(17, root=definition)
+    assert not profile["snapshot_hit"] and result == reference[17]
+
+
 def test_intermediate_draw_risk_still_blocks_world_sampling(prefix_worker):
     from rollout import native
 
