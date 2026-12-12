@@ -65,14 +65,17 @@ class Panel:
             ranked, budget, self.root.digest, evaluate, baseline=baseline, act3_boss=self.root.stage != "other")
         return dict(action=int(action), jobs=jobs, steps=steps, reason=gate["reason"])
 
-    def compare(self, probabilities, baseline, schedules, worlds, *, salt, deep=True):
+    def compare(self, probabilities, baseline, schedules, worlds, *, salt, deep=True, keep_final=False):
         base = self.worker.budget
         if base.beam_depth or not base.stream_lanes or base.greedy:
             raise ValueError("The paired probe expects a sampled policy, no beam and streaming lanes")
         ranked = sorted(range(len(probabilities)), key=lambda a: -probabilities[a])
         choices = {"default": self.select(ranked, baseline, base)}
         for name, schedule in schedules.items():
-            budget = replace(base, halving_schedule=schedule, close_gap=0.)
+            if keep_final:
+                budget = v.StageBudget(**asdict(base), nonfinal_schedule=schedule).at_stage(self.root.stage)
+            else:
+                budget = replace(base, halving_schedule=schedule, close_gap=0.)
             choices[name] = self.select(ranked, baseline, budget)
         # Freeze every choice and drop even the public prefix cache before scoring.
         self.prefixes = {}
@@ -179,6 +182,7 @@ def run(args):
                   runtime_manifest=sha(runtime / "runtime.json"),
                   search=sha(Path(v.__file__)), probe=sha(Path(__file__)), budget=asdict(budget),
                   schedules=schedules, prefix=args.prefix, worlds=args.worlds, deep=not args.short,
+                  keep_final=args.keep_final,
                   first=args.first, seeds=args.seeds, salt="PIMC-paired-check-v1")
     if manifest.exists():
         if json.loads(manifest.read_text(encoding="utf-8")) != json.loads(json.dumps(config)):
@@ -206,7 +210,8 @@ def run(args):
             def collect(root, evidence, probabilities, _value, _macro):
                 check()
                 data = Panel(worker, root).compare(probabilities, evidence["baseline"], schedules,
-                                                   args.worlds, salt=config["salt"], deep=config["deep"])
+                                                   args.worlds, salt=config["salt"], deep=config["deep"],
+                                                   keep_final=config["keep_final"])
                 data.update(index=index, fight=evidence["fight"], step=evidence["step"],
                             enemies=[e["id"] for e in root.public["enemies"]])
                 positions.append(data)
@@ -249,6 +254,8 @@ def main():
     parser.add_argument("--prefix", default="S13_PIMC_BUDGET_CHECK_")
     parser.add_argument("--lanes", type=int, default=3)
     parser.add_argument("--short", action="store_true", help="Score with the three-turn value proxy.")
+    parser.add_argument("--keep-final", action="store_true",
+                        help="Use the original search on the second Act 3 boss, matching --nonfinal-schedule.")
     parser.add_argument("--available-gib", type=float, default=4.5)
     args = parser.parse_args()
     if (args.first < 0 or min(args.seeds, args.lanes, args.worlds) < 1

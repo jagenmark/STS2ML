@@ -58,3 +58,41 @@ def test_tied_actions_skip_validation_and_still_count_in_deltas():
 def test_reject_reuse_of_search_world():
     with pytest.raises(ValueError, match="independent"):
         FrozenPanel().compare([9, 8, 7, 6, 5, 4], 0, {"wide": ((6, 1),)}, 3, salt=v.Budget().experiment_salt)
+
+
+def test_nonfinal_override_preserves_the_full_act3_final_budget():
+    schedule = v.parse_schedule("8x1,4x1,2x2")
+    budget = v.StageBudget(nonfinal_schedule=schedule, close_gap=0.1, boss_extra_turns=3)
+    assert budget.at_stage("act3_boss2") is budget
+    for stage in ("other", "act3_boss1"):
+        adjusted = budget.at_stage(stage)
+        assert adjusted.halving_schedule == schedule and adjusted.close_gap == 0
+        assert adjusted.experiment_salt == budget.experiment_salt
+    assert budget.halving_schedule == v.Budget().halving_schedule
+    with pytest.raises(ValueError):
+        budget.at_stage("unknown")
+    p = FrozenPanel()
+    p.root.stage = "act3_boss2"
+    r = p.compare([9, 8, 7, 6, 5, 4], 0, {"wide": schedule}, 3, salt="new", keep_final=True)
+    assert r["choices"]["default"] == r["choices"]["wide"]
+    assert not r["outcomes"]
+
+
+@pytest.mark.parametrize("stage", v.BOSS_STAGES)
+def test_real_search_applies_stage_override_before_halving(stage, monkeypatch):
+    seen = []
+    root = SimpleNamespace(stage=stage, digest="frozen")
+    spec = v.StageBudget(nonfinal_schedule=v.parse_schedule("8x1,4x1,2x2"))
+    monkeypatch.setattr(v, "beam_search", lambda *args: list(range(8)))
+
+    def drive(lanes, jobs, inference, executor, make_rollout, *, stream):
+        seen.append(len({a for a, _ in jobs}))
+        return [0.] * len(jobs)
+
+    monkeypatch.setattr(v, "drive", drive)
+    result = v.search(root, [1.] * 8, 0., spec, [], None, None, v.Profile(), baseline=0)
+    assert result[0] == 0
+    if stage == "act3_boss2":
+        assert seen == [4, 2, 2] and result[2][-1]["extra_turns"] == 1
+    else:
+        assert seen == [8, 4, 2] and all(r["extra_turns"] == 0 for r in result[2])

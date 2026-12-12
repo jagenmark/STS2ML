@@ -152,6 +152,20 @@ class Budget:
             raise ValueError("Switch SE must be finite and nonnegative")
 
 
+@dataclass(frozen=True, kw_only=True)
+class StageBudget(Budget):
+    """Keep the original budget and close-result extension for the final boss."""
+
+    nonfinal_schedule: tuple
+
+    def at_stage(self, stage):
+        if stage not in BOSS_STAGES:
+            raise ValueError(f"Unknown PIMC boss stage {stage!r}")
+        if stage == "act3_boss2":
+            return self
+        return replace(self, halving_schedule=self.nonfinal_schedule, close_gap=0.)
+
+
 def checkpoint_gamma(checkpoint, schema):
     if schema < 13:
         return LEGACY_GAMMA
@@ -821,6 +835,8 @@ def beam_search(root, probabilities, root_value, budget, lanes, inference, execu
 def search(root, probabilities, root_value, budget, lanes, inference, executor, profile, traces=None,
            *, baseline, beam_report=None):
     started = perf_counter()
+    if isinstance(budget, StageBudget):
+        budget = budget.at_stage(root.stage)
     ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
     prefixes = {} if budget.stream_lanes else None
 
@@ -1137,6 +1153,9 @@ def main(argv=None):
     parser.add_argument("--acts", type=int, nargs="+", choices=(1, 2, 3), default=defaults.acts)
     parser.add_argument("--rooms", nargs="+", choices=("Boss", "Elite", "Monster"), default=defaults.rooms)
     parser.add_argument("--halving-schedule", type=parse_schedule, default=defaults.halving_schedule)
+    parser.add_argument("--nonfinal-schedule", type=parse_schedule,
+                        help="Override all fights except the second Act 3 boss, without the close-result "
+                             "extension. For example, 8x1,4x1,2x2.")
     parser.add_argument("--experiment-salt", default=defaults.experiment_salt)
     parser.add_argument("--gamma", type=float, help="Override the discount, e.g. 0.995 for archived policies")
     parser.add_argument("--stream-lanes", action=argparse.BooleanOptionalAction, default=defaults.stream_lanes)
@@ -1163,6 +1182,8 @@ def main(argv=None):
         args.gamma = checkpoint_gamma(checkpoint, schema)
     try:
         budget = Budget(**{key: getattr(args, key) for key in asdict(defaults)})
+        if args.nonfinal_schedule:
+            budget = StageBudget(**asdict(budget), nonfinal_schedule=args.nonfinal_schedule)
     except ValueError as error:
         parser.error(str(error))
     if not 0 <= args.seed_start < args.seed_start + args.seeds <= 192:
