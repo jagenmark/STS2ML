@@ -1,6 +1,6 @@
 # ARCH-09 · Contextual deck attention
 
-**Defer the native port.** The extra query can change how the model reads the deck at different HP. The intact player already changes its preferences with HP. On 55 real offers, every order-sensitive first choice remained sensitive after holding the direct deck contribution fixed. A change to this query alone has no demonstrated advantage in play.
+**Close the pilot and defer the native port.** The extra query can change how the model reads the deck at different HP. On 55 real offers, every order-sensitive first choice remained sensitive after holding the direct deck contribution fixed. [Paired continuations](#historical-continuations) flagged one early Echoing Slash decision for follow-up. Neither test gate corrected that choice. No playing advantage has been established.
 
 ## Independent offer protocol
 
@@ -52,6 +52,29 @@ Use the same untrained matrix in both gates, with independent Gaussian entries o
 For the 25 v21293 offers alone the joint change occurred on 22 EMA and 21 raw offers. Across all menus the active context gate changed the original first choice once in EMA and twice in raw. Six EMA and five raw first choices varied with order. The active candidate gate had seven and six order-sensitive first choices respectively. This is a perturbation test. Neither matrix was selected for its results or fitted to these examples.
 
 The inherited output projection had L2 norm .373 EMA and .376 raw. At zero initialization every first-order gate gradient for the original card-minus-skip margin was finite and nonzero. The median gradient norm for the **difference** in that margin across HP was 3.17 EMA and 3.21 raw for context. The candidate control reached at most 0.0000018. These gradients show a path for learning. They provide no target for which card to take.
+
+### Historical continuations
+
+The [v10941 card pilot](../experiments/silent_online/public_ppo/card_branch_pilot.py) recorded 24 distinct Act 1 roots, each with three cards and skip, two sampling repeats and all four terminal outcomes per repeat. Its receipts contain an observation digest, HP, deck, relics, ordered action labels and probabilities. They omit the full encoder input. The [archive check](../experiments/silent_online/public_ppo/schema14_pairing.py) reproduced the recorded maximum probability exactly on 85/85 ordinary three-card offers from that version's separate EMA archive. The largest probability difference between the historical DLL and NumPy was 0.00000128 or less. No reward observation digest from that archive matched a pilot root.
+
+The replay command uses the pilot's original actor, checkpoint, host and menu rules. It follows only the sampled prefix to the first, second or third offer according to the original seed index. It verifies the full host digest, player fields, floor, ordered physical actions and exact native probabilities before retaining the public encoder input. The offline join checks all 24 digests, the original wire bytes by hash and the historical EMA's top choice and probability vector within 0.00002 before comparing any outcomes. Outcomes, seed labels and private state never enter the prototype.
+
+One serial, low-priority CPU host reproduced all 24 roots in 995 prefix decisions and 10.6 seconds. The largest historical probability discrepancy against NumPy was below 0.00000133. All 192 terminal branches came from the existing files. The v21618 models scored each opening offline. The **v10941 EMA** played the continuations. The two samples reuse the game seed and start paired policy sampling from the same repeat-specific RNG state for each action. They do not guarantee synchronized future game draws.
+
+Take the original v21618 first choice only when it wins outright in all six displays. The alternative is skip for a card winner or the original best card for a skip winner. Each entry below counts individual paired repeats in the order **alternative only / first choice only / tied**. The historical split remains fixed. Raw and EMA share receipts.
+
+| Pilot split | v21618 ranking | Stable roots | Full wins | Act 1 clears |
+|---|---|---:|---:|---:|
+| Discovery | EMA | 10/12 | 0 / 1 / 19 | 2 / 2 / 16 |
+| Discovery | Raw | 9/12 | 0 / 1 / 17 | 2 / 2 / 14 |
+| Holdout | EMA | 12/12 | 4 / 1 / 19 | 2 / 3 / 19 |
+| Holdout | Raw | 12/12 | 4 / 1 / 19 | 2 / 3 / 19 |
+
+Only index 18 met the repeated full-win loss criterion. At 45 HP on floor 2 both rankings favored Echoing Slash over skip in all orders. Taking the card lost twice and skipping won twice. Both actions cleared Act 1 both times. The EMA logit gap favoring the card ranged from 5.30 to 5.85. It stayed above 5.05 with the context perturbation and 4.96 with the candidate perturbation. Across the 24 additional menus the active context read passed the joint HP check on 21 in either mode, but neither perturbation consistently switched a stable winner to its tested alternative.
+
+**Uncertainty.** The holdout full-win difference for alternative minus first choice was +12.5 percentage points. An exploratory 95% percentile bootstrap interval was [−8.3, +33.3] points, averaging repeats within root before resampling the 12 roots 20,000 times with seed 1409. Omitting index 18 reduced the difference to +4.5 points. The discovery estimate went the other way. Two draws on one hidden game cannot establish a card-specific error. The difference compares forced choices and does not estimate a gain from either gate. Keep this case for diagnosis. Reopen only if new paired seeds with a current continuation player show repeated, order-stable mistakes. Evaluate a fitted gate against both controls on separate seeds before considering any port.
+
+The second check passed 13 offer and pairing tests and eight non-fitting tests from the original prototype. No model was trained, no actor library or runtime was changed and the main run remained paused.
 
 ## Original decision and budget
 
@@ -107,6 +130,24 @@ $p = 'experiments/silent_online/public_ppo'
 $env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'
 .venv/cpu/Scripts/python.exe -B "$p/schema14_offers.py" artifacts/arch09-local.json
 .venv/cpu/Scripts/python.exe -B -c "import sys; sys.path.insert(0, '$p'); import strategy_probe; strategy_probe.offline_process(); import torch, pytest; torch.set_num_threads(1); torch.set_num_interop_threads(1); sys.exit(pytest.main(['-q','-rs','-p','no:cacheprovider','$p/test_schema14_offers.py']))"
+```
+
+### Historical branch check
+
+Use the workstation's CPython 3.14 with NumPy and psutil. Keep `artifacts/card-branches-v10941/seed-*.json`, the main run's `train/v10941.npz` and the original `artifacts/public-ppo-schema13-fp32/schema13_actor.dll`. The first command uses only the native CPU actor, certified Python source and the v10941 EMA evaluation files `macro-states.json` and `choices.json`. Run from a clean shell without policy overrides.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+py -3.14 -B "$p/schema14_pairing.py" --check-archive
+```
+
+Only `--replay-prefixes` starts a simulator. It requires a separate authorized quiet CPU window, no active game or timing trial, the local parity4 staging host under `artifacts/public-ppo-schema11-v114-parity4-staging`, its assets and .NET dependencies. The command uses one serial host with an eight-minute cutoff checked between decisions and requires more than 11 GiB free on the output volume. Use a fresh private file outside the repository. Keep the public inputs local. Use the resulting file for subsequent offline rechecks.
+
+```powershell
+$capture = Join-Path $env:TEMP ("arch09-" + [guid]::NewGuid() + ".json")
+py -3.14 -B "$p/schema14_pairing.py" --replay-prefixes $capture
+if ($LASTEXITCODE) { throw "Prefix replay failed" }
+.venv/cpu/Scripts/python.exe -B "$p/schema14_offers.py" artifacts/arch09-pairs-local.json --capture $capture
 ```
 
 ### Original small-model tests

@@ -2,14 +2,14 @@
 
 **Start by finding decisions where the missing distinction changes outcomes.** A visible route collision is reproducible. The case for a more expressive deck query still depends on finding repeatable mistakes. Neither finding explains the [historical win decline](schema13-win-trend.md).
 
-This is a design proposal as of 12 December 2026. [ARCH-09](schema14_deck.md) implements the deck query in an isolated CPU prototype. No new schema or migration is active. Follow the [experiment register](experiments/README.md) for existing trials and [Active Main Run](../AGENTS.md#active-main-run) for operating instructions.
+This is a design proposal as of 12 December 2026. [ARCH-09](schema14_deck.md) tested an isolated CPU prototype on 55 offers and linked 24 historical decisions to paired outcomes. The pilot closed without a native port. No new schema or migration is active. Follow the [experiment register](experiments/README.md) for existing trials and [Active Main Run](../AGENTS.md#active-main-run) for operating instructions.
 
 ## What the evidence supports
 
 | Question | Observed in Schema 13 | What would justify another trial? |
 |---|---|---|
 | Can the policy tell two visible paths apart? | In [ARCH-08](schema13-strategy.md), changing the minimum visible fights before the first elite from [0, 2] to [1, 2] left encoded inputs identical. All [16 frozen policies](schema13-strategy-history.md) reproduced the collision. | Find natural decisions with this ambiguity and measure the cost of choosing the wrong branch. |
-| Does the deck read adapt to HP? | With the candidate and deck fixed, the direct contribution stayed constant within 1e-5. The full policy already responds to context. Rotating reward indices reduced one EMA Finisher interaction from +0.109 to about +0.003. | Repeat across independent offers, control presentation and estimate which choices actually improve continuations. |
+| Does the deck read adapt to HP? | With the candidate and deck fixed, the direct contribution stayed constant within 1e-5. The full policy already responds to context. Rotating reward indices reduced one EMA Finisher interaction from +0.109 to about +0.003. | The [paired pilot](schema14_deck.md#historical-continuations) flagged one early Echoing Slash decision. Require repeated errors across fresh seeds with the current continuation player. |
 | Does presentation matter? | Reversing complete candidate rows passed all 224 fixed scores. Rebuilding offers with rotated indices moved probabilities by up to 0.297 total variation. [Position withdrawal](action-priors.md) only addresses one source. | Identify interchangeable actions where a change of display affects the chosen card and downstream outcomes. |
 | Are forecasts reliable? | [ARCH-04/05](schema13-followup-v17664.md) matched direct damage in 109/112 tuning checks. On separate boards, 661/746 card actions had forecasts and 583/635 comparable final HP values matched. Only 54/137 potion actions had forecasts. | Measure false lethal, false survival and missing predictions on unseen fights, including revivals and conflicting uses of a card. |
 

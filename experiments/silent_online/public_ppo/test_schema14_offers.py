@@ -137,6 +137,14 @@ def test_pairs_do_not_select_by_outcome_or_pool_repeats():
     counts = pairing.paired_counts([first, second, None])
     assert counts["stable"] == 2 and counts["win"]["split"] == 2
     assert counts["a1"]["tied"] == 2 and counts["win"]["alternative_both"] == 0
+    assert counts["win"]["uncertainty"]["bootstrap95"] == [0., 0.]
+
+
+def test_bootstrap_groups_by_root():
+    assert pairing.uncertainty([[1, 1]]) is None
+    stats = pairing.uncertainty([[1, 1], [0, -1]])
+    assert stats["mean"] == .25
+    assert stats["bootstrap95"] == stats["leave_one_out"] == [-.5, 1.]
 
 
 def test_local_pilot_inventory():

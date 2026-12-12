@@ -53,17 +53,59 @@ def roots():
     return rows
 
 
-def verify_observation(root, state):
+def observation_digest(state):
     # These three fields are public actor memory and features added by Rollout.features.
     observation = {k: v for k, v in state.items() if k not in ("macro_context", "root_signals", "observed_history")}
     raw = json.dumps(observation, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    require(hashlib.sha256(raw).hexdigest() == root["digest"], "Changed host observation")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verify_observation(root, state):
+    require(observation_digest(state) == root["digest"], "Changed host observation")
     require(state["decision"] == "card_reward" and state["context"]["act"] == 1
             and state["can_skip"] and not state.get("reward_alternatives")
             and [c["index"] for c in state["cards"]] == [0, 1, 2]
             and [c["id"] for c in state["cards"]] == root["actions"][:3]
             and all(state["player"][k] == root[k] for k in ("hp", "deck", "relics")),
             "Changed player or menu")
+
+
+def check_archive():
+    """Test the old actor on its own public menus before considering a prefix replay."""
+    probe.offline_process()
+    os.environ.update(PUBLIC_SCHEMA13_INFERENCE="native", PUBLIC_SCHEMA13_DLL=str(DLL))
+    import numpy as np
+    import schema13_model as model
+
+    folder = CHECKPOINT.parent.parent / "ema-eval/v10941"
+    macro, choices = folder / "macro-states.json", folder / "choices.json"
+    require(sha(CHECKPOINT) == IDENTITY["checkpoint"] and sha(DLL) == IDENTITY["dll"]
+            and sha(macro) == "bbf0129c25363315978117bd8a049f940ccc8ab59e6cfdaf88194944e701f397"
+            and sha(choices) == "ed16ed3bac6b6e21e2d1a088fff5f30cc085f836ffa0215b6c5457a2f1b6d1f7",
+            "Changed v10941 archive or policy")
+    with np.load(CHECKPOINT, allow_pickle=False) as archive:
+        weights = model.load_weights(archive, ema=True)
+    receipts = json.loads(choices.read_bytes())
+    expected = {r["digest"] for r in roots()}
+    errors = []
+    matches = 0
+    for item in json.loads(macro.read_bytes()):
+        state = item["state"]
+        if state["decision"] != "card_reward":
+            continue
+        matches += observation_digest(state) in expected
+        ids = [card["id"] for card in state["cards"]]
+        if len(set(ids)) != 3 or len(ids) != 3 or not state["can_skip"] or state.get("reward_alternatives"):
+            continue
+        record, = (r for r in receipts[item["seed"]]["card_reward"] if r["act"] == item["act"]
+                   and ids == [c["id"] for c in r["cards"]])
+        _, _, row = cases.encode(state)
+        p = probe.distribution(model.infer(weights, [row])[0].astype(np.float64))
+        q = probe.distribution(model.infer_numpy(weights, [row])[0].astype(np.float64))
+        require(p.max() == record["max_probability"] and abs(p - q).max() <= 2e-5,
+                "Historical actor or reference drift")
+        errors.append(float(abs(p - q).max()))
+    return dict(exact_archived_maxima=len(errors), max_numpy_error=max(errors), matching_pilot_digests=matches)
 
 
 def reward_input(game):
@@ -182,7 +224,19 @@ def comparison(root, predictions):
     switches = {name: stable_top(predictions[name]) == other for name in ("context", "candidate")}
     a, b = [root["outcomes"][i] for i in (winner, other)]
     outcomes = {k: [int(y[k]) - int(x[k]) for x, y in zip(a, b, strict=True)] for k in ("win", "a1")}
-    return dict(outcomes, switches=switches, top_skip=winner == 3)
+    return dict(outcomes, switches=switches, top_skip=winner == 3, winner=winner, other=other)
+
+
+def uncertainty(pairs):
+    """Exploratory paired differences, resampling whole roots after averaging repeats."""
+    import numpy as np
+    if len(pairs) < 2:
+        return None
+    means = np.mean(pairs, axis=1)
+    draws = np.random.default_rng(1409).choice(means, (20000, len(means))).mean(1)
+    loo = (means.sum() - means) / (len(means) - 1)
+    return dict(mean=float(means.mean()), bootstrap95=np.quantile(draws, [.025, .975]).tolist(),
+                leave_one_out=[float(loo.min()), float(loo.max())])
 
 
 def paired_counts(rows):
@@ -197,14 +251,15 @@ def paired_counts(rows):
         delta = [v for pair in pairs for v in pair]
         stats[k] = dict(alternative_won=delta.count(1), top_won=delta.count(-1), tied=delta.count(0),
                         alternative_both=pairs.count([1, 1]), top_both=pairs.count([-1, -1]),
-                        split=pairs.count([1, -1]) + pairs.count([-1, 1]))
+                        split=pairs.count([1, -1]) + pairs.count([-1, 1]), uncertainty=uncertainty(pairs))
     return stats
 
 
 def paired_report(path, score):
     import numpy as np
     import schema13_model as model
-    capture = json.loads(path.read_bytes())
+    data = path.read_bytes()
+    capture = json.loads(data)
     require(capture["identity"] == IDENTITY and sha(CHECKPOINT) == IDENTITY["checkpoint"],
             "Wrong historical capture")
     with np.load(CHECKPOINT, allow_pickle=False) as archive:
@@ -223,15 +278,34 @@ def paired_report(path, score):
         errors.append(error)
     # Verify the full join before consulting any outcomes.
     predicted = [score(entry["state"]) for entry in capture["entries"]]
-    result = dict(identity=IDENTITY, max_historical_p_error=max(errors), branches=len(records) * 8,
+    result = dict(identity=IDENTITY, capture_sha256=hashlib.sha256(data).hexdigest(),
+                  max_historical_p_error=max(errors), branches=len(records) * 8,
                   prefix_steps=sum(e["steps"] for e in capture["entries"]))
     for mode in ("ema", "raw"):
         rows = [comparison(r, z[mode]) for r, z in zip(records, predicted, strict=True)]
-        result[mode] = dict(discovery=paired_counts(rows[:12]), holdout=paired_counts(rows[12:]))
+        repeated = []
+        for root, entry, row, logits in zip(records, capture["entries"], rows, predicted, strict=True):
+            if row is None or row["win"] != [1, 1]:
+                continue
+            i, j = row["winner"], row["other"]
+            margins = {}
+            for name, z in logits[mode].items():
+                gap = z[:, i].astype(np.float64) - z[:, j]
+                margins[name] = [float(gap.min()), float(gap.max())]
+            repeated.append(dict(index=root["index"], wire=entry["wire"], floor=root["floor"], hp=root["hp"],
+                                 winner=root["actions"][i], alternative=root["actions"][j], margins=margins))
+        result[mode] = dict(discovery=paired_counts(rows[:12]), holdout=paired_counts(rows[12:]),
+                            repeated_win_losses=repeated)
     return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--replay-prefixes", required=True, type=Path, help="Fresh private output path")
-    replay(parser.parse_args().replay_prefixes)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check-archive", action="store_true", help="Native CPU scoring only, no game host")
+    mode.add_argument("--replay-prefixes", type=Path, help="Launch one host and write a fresh private output")
+    args = parser.parse_args()
+    if args.check_archive:
+        print(json.dumps(check_archive(), allow_nan=False))
+    else:
+        replay(args.replay_prefixes)

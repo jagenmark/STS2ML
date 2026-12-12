@@ -166,12 +166,12 @@
     {
       "id": "ARCH-09",
       "title": "Condition deck attention on the public state",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-12",
       "why": "The direct deck query cannot adapt to changing context for a fixed candidate and deck.",
-      "result": "On 55 independent offers, v21618 raw and EMA retained exact CPU outputs at zero initialization. The active context gate changed attention and the direct margin across HP in all six orders for 45 raw and 46 EMA offers. Holding the direct deck score fixed preserved all seven raw and four EMA top-choice flips.",
-      "expectation": "Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.",
-      "next": "Defer the native port. Verify historical prefixes before joining archived continuations. Keep isolated unless a fitted gate beats both controls on fresh paired wins.",
+      "result": "On 55 independent offers, v21618 retained exact initial outputs. Holding direct deck scores fixed preserved seven raw and four EMA top-choice flips. All 24 historical roots matched. Skip beat Echoing Slash twice on one holdout seed. The 12-seed holdout win difference for the alternative was +12.5 points with a 95% bootstrap interval of [-8.3, +33.3].",
+      "expectation": "An HP-sensitive deck read may help if the current player repeats these errors. The historical continuations cannot measure a gain from a fitted gate.",
+      "next": "Defer the native port. Reopen on repeated order-stable mistakes with current paired continuations on fresh seeds. Require a fitted context gate to beat the intact player and the candidate-only gate before a port.",
       "evidence": [
         "docs/schema14_deck.md",
         "experiments/silent_online/public_ppo/schema14_offers.py",

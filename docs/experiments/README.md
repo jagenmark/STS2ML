@@ -18,18 +18,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### ARCH-09 · Condition deck attention on the public state
-
-The direct deck query cannot adapt to changing context for a fixed candidate and deck.
-
-**Observed** — On 55 independent offers, v21618 raw and EMA retained exact CPU outputs at zero initialization. The active context gate changed attention and the direct margin across HP in all six orders for 45 raw and 46 EMA offers. Holding the direct deck score fixed preserved all seven raw and four EMA top-choice flips.
-
-**Expected** — Context could help on card offers where errors survive reindexing. Throughput and playing strength remain unknown.
-
-**Next** — Defer the native port. Verify historical prefixes before joining archived continuations. Keep isolated unless a fitted gate beats both controls on fresh paired wins.
-
-Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_offers](../../experiments/silent_online/public_ppo/schema14_offers.py) · [schema14_pairing](../../experiments/silent_online/public_ppo/schema14_pairing.py) · [test_schema14_offers](../../experiments/silent_online/public_ppo/test_schema14_offers.py) · [arch09-offers-v21618](../../docs/evidence/arch09-offers-v21618.json) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -331,6 +319,18 @@ More decisions per hour shorten controlled training trials.
 **Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+
+### ARCH-09 · Condition deck attention on the public state
+
+The direct deck query cannot adapt to changing context for a fixed candidate and deck.
+
+**Observed** — On 55 independent offers, v21618 retained exact initial outputs. Holding direct deck scores fixed preserved seven raw and four EMA top-choice flips. All 24 historical roots matched. Skip beat Echoing Slash twice on one holdout seed. The 12-seed holdout win difference for the alternative was +12.5 points with a 95% bootstrap interval of [-8.3, +33.3].
+
+**Expected** — An HP-sensitive deck read may help if the current player repeats these errors. The historical continuations cannot measure a gain from a fitted gate.
+
+**Next** — Defer the native port. Reopen on repeated order-stable mistakes with current paired continuations on fresh seeds. Require a fitted context gate to beat the intact player and the candidate-only gate before a port.
+
+Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_offers](../../experiments/silent_online/public_ppo/schema14_offers.py) · [schema14_pairing](../../experiments/silent_online/public_ppo/schema14_pairing.py) · [test_schema14_offers](../../experiments/silent_online/public_ppo/test_schema14_offers.py) · [arch09-offers-v21618](../../docs/evidence/arch09-offers-v21618.json) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
 
 ### REG-04 · Measure the one-hour change from the paused EMA
 
