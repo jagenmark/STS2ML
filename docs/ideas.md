@@ -22,7 +22,7 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 - **Deck access.** [ARCH-08](schema13-strategy.md) separates the direct deck score from the complete policy. Consider a state-dependent query only if repeatable errors survive the presentation controls and a matched-capacity comparison supports the change.
 
-- **Policy lag with smaller value changes.** The [last pair](schema13-critic-timeline.md) still disagreed on 9 of 118 non-forced combat probes. In the [two-epoch test](schema13-critic-update.md), compare against both the actor that supplied the data and the learner before fitting. A readout of the first shuffled minibatch could cover both parities without a second model pass. Assess the signed value shift separately from the share of policy gradients clipped.
+- **Policy lag with smaller value changes.** The [last pair](schema13-critic-timeline.md) still disagreed on 9 of 118 non-forced combat probes. In the [two-epoch test](schema13-critic-update.md), compare against both the actor that supplied the data and the learner before fitting. [Sampling precision](schema13-critic-update.md#sampling-results) supports trialing a signed value gap on the first shuffled minibatch of each update. Group rarer macro choices over multiple updates.
 
 - **Arrival quality versus boss play.** Use the [Act 3 crossover](schema13-boss-crossover.md) to decide which phase to study. A decrease in conditional boss wins can arise from earlier choices, including the composition of the surviving group.
 

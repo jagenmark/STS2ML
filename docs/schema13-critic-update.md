@@ -34,6 +34,21 @@ The value shift is the current learner prediction minus the actor prediction. In
 
 During the private CPU updates record detached log probabilities and the exact FP32 ratios already calculated in each forward pass. Check that the first batch agrees across arms. Pool the scores at the moment of use separately over each epoch. Later minibatches see a changing policy. Their pooled exposure answers a different question from scoring the entire batch with the starting or ending weights. The live learner and diagnostic schedule remain unchanged.
 
+### Sampling results
+
+The [four private captures](evidence/policy-lag-v21503.json) show a larger signed value shift than the error from a single minibatch. Each cell gives the full-batch result and the 95th percentile of the absolute sampling error. Policy columns use percentages and errors in percentage points. Values use remaining reward units.
+
+| Actor | Combat value shift | Macro value shift | Combat outside | Combat muted | Macro outside | Macro muted |
+|---|---:|---:|---:|---:|---:|---:|
+| v21119 | +0.373 ± 0.014 | +0.403 ± 0.030 | 25.20 ± 3.12 | 12.91 ± 2.34 | 12.63 ± 5.85 | 5.80 ± 4.54 |
+| v21160 | −0.417 ± 0.013 | −0.463 ± 0.028 | 13.01 ± 2.30 | 6.51 ± 1.62 | 11.83 ± 5.52 | 5.86 ± 4.17 |
+| v21292 | −0.306 ± 0.020 | −0.378 ± 0.058 | 22.17 ± 2.78 | 10.84 ± 2.12 | 8.65 ± 5.36 | 4.19 ± 3.60 |
+| v21503 | +0.262 ± 0.018 | +0.311 ± 0.034 | 27.68 ± 2.98 | 14.21 ± 2.31 | 5.72 ± 4.04 | 2.75 ± 2.75 |
+
+The [v21503 sample](evidence/critic-targets-v21503.json) contains 62 distinct new training seeds. All 24,576 decisions had exact actor value and log-probability agreement with the saved sample. No games hit a cap. The projection of the change in combat targets onto the original gap was 0.983. A full refresh reduced pre-fit MSE against the revised combat targets from 0.130 to 0.037. Its change in MSE against realized returns was +0.007 (paired interval −0.369 to +0.343). Better agreement with a changed target does not establish a better prediction of outcomes.
+
+**Monitoring recommendation.** Observe the first shuffled minibatch of each update and retain the sign of the value difference by actor version. A moving mean across both parities can hide a two-cycle. Group successive observations by parity, also tracking the absolute RMS difference. Report counts for each domain and aggregate the rarer macro choices over several updates. One noisy KL estimate, especially in macro decisions, is insufficient for an automatic stop. A production integration would need separate parity and cost checks.
+
 ## Reproduction on the training workstation
 
 Use the [frozen environment](schema13-win-trend.md#historical-reproduction) through `DOTNET_TieredCompilation` in the second block, the private v21292 capture and the saved raw checkpoint and optimizer pairs. Use a new directory for the study source. The program requires the v21618 user pause and a CPU-only PyTorch installation. It rechecks headroom between blocks and optimizer steps. Allow a single low-priority worker per comparison and run outside exclusive benchmark windows.
