@@ -655,6 +655,23 @@
       ]
     },
     {
+      "id": "REG-09",
+      "title": "Correct both critic targets with clipped V-trace",
+      "status": "planned",
+      "updated": "2026-12-12",
+      "why": "Delayed actor predictions may contribute to value reversal. A unit-weight refresh control separates new predictions from action weighting.",
+      "result": "All 22 CPU tests passed. The private Schema 13 learner matched independent sums on synthetic data and preserved PPO inputs before optimization. No historical scoring or training was run.",
+      "expectation": "Clipped ratios may reduce errors from policy lag. They can also attenuate macro credit over long fights and leave replay selection bias intact.",
+      "next": "Keep disabled. If substantial absolute reversal persists after REG-07 and simpler refreshes, compare both saved panels against GAE and unit-weight refresh before considering a private update.",
+      "evidence": [
+        "docs/reg09-vtrace.md",
+        "scripts/reg09.py",
+        "scripts/reg09_report.py",
+        "scripts/reg09_vtrace.py",
+        "scripts/test_reg09.py"
+      ]
+    },
+    {
       "id": "EMA-01",
       "title": "Separate EMA smoothing from evaluation noise",
       "status": "planned",

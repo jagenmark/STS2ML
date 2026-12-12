@@ -44,6 +44,18 @@ The player rarely trains on late bosses in isolation.
 
 Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
 
+### REG-09 · Correct both critic targets with clipped V-trace
+
+Delayed actor predictions may contribute to value reversal. A unit-weight refresh control separates new predictions from action weighting.
+
+**Observed** — All 22 CPU tests passed. The private Schema 13 learner matched independent sums on synthetic data and preserved PPO inputs before optimization. No historical scoring or training was run.
+
+**Expected** — Clipped ratios may reduce errors from policy lag. They can also attenuate macro credit over long fights and leave replay selection bias intact.
+
+**Next** — Keep disabled. If substantial absolute reversal persists after REG-07 and simpler refreshes, compare both saved panels against GAE and unit-weight refresh before considering a private update.
+
+Reviewed 2026-12-12 · [reg09-vtrace](../../docs/reg09-vtrace.md) · [reg09](../../scripts/reg09.py) · [reg09_report](../../scripts/reg09_report.py) · [reg09_vtrace](../../scripts/reg09_vtrace.py) · [test_reg09](../../scripts/test_reg09.py)
+
 ### EMA-01 · Separate EMA smoothing from evaluation noise
 
 A small fixed panel can fluctuate even with stable weights.

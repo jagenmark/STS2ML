@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Prepared [REG-09](reg09-vtrace.md) for private value targets with separate GAE and unit-weight controls. All 22 CPU tests passed. Historical scoring and training remain deferred.
+
 2026-12-12 - Retained 1x after the [REG-07 private pilot](private-learning.md#reg-07-result). Documented the [selective codec35 estimate](pimc-teacher-fast18b.md#selective-routing).
 
 2026-12-12 - Registered the [REG-07 4x pilot](private-learning.md) with full diagnostics and restored the [overnight launcher](perf04.md) through Windows Task Scheduler. No main changes.
