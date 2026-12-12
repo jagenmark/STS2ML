@@ -109,6 +109,14 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     tagged_melted = dict(direct, melted_turn_counters=1, skip_mock_progress=1, reuse_public_rows=1)
     (melted / "runtime.json").write_text(json.dumps(tagged_melted))
     assert preferred_runtime(*levels, setup, ready, paths, pile, melted) == melted
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    tagged_hooks = dict(tagged_melted, direct_hooks=1)
+    (hooks / "runtime.json").write_text(json.dumps(tagged_hooks))
+    assert preferred_runtime(*levels, setup, ready, paths, pile, melted, hooks) == hooks
+    for missing in tagged_hooks:
+        (hooks / "runtime.json").write_text(json.dumps({k: v for k, v in tagged_hooks.items() if k != missing}))
+        assert preferred_runtime(*levels, setup, ready, paths, pile, melted, hooks) == melted
     for missing in tagged_melted:
         (melted / "runtime.json").write_text(json.dumps({k: v for k, v in tagged_melted.items() if k != missing}))
         assert preferred_runtime(*levels, setup, ready, paths, pile, melted) == pile
