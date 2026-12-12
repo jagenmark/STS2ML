@@ -1,0 +1,189 @@
+--- a/src/Sts2Headless/ObservationExport.cs
++++ b/src/Sts2Headless/ObservationExport.cs
+@@ -72,16 +72,23 @@
+         };
+     }
+ 
++    // Per host there are millions of these scalars in deck, draw, discard
++    // and exhaust dictionaries. A boxed int or bool is immutable.
++    private static readonly object[] SmallCardInts = Enumerable.Range(-4, 69).Cast<object>().ToArray();
++    private static readonly object CardTrue = true, CardFalse = false;
++    private static object BoxCard(int value) => (uint)(value + 4) < SmallCardInts.Length ? SmallCardInts[value + 4] : value;
++    private static object BoxCard(bool value) => value ? CardTrue : CardFalse;
++
+     private void AddPublicCardDetails(CardModel card, Dictionary<string, object?> result)
+     {
+-        result["upgrades"] = card.CurrentUpgradeLevel;
+-        result["max_upgrades"] = card.MaxUpgradeLevel;
+-        result["costs_x"] = card.EnergyCost?.CostsX ?? false;
+-        result["star_cost"] = card.CurrentStarCost;
+-        result["stars_x"] = card.HasStarCostX;
+-        result["exhaust_on_next_play"] = card.ExhaustOnNextPlay;
+-        result["retain_this_turn"] = card.ShouldRetainThisTurn;
+-        result["sly_this_turn"] = card.IsSlyThisTurn;
++        result["upgrades"] = BoxCard(card.CurrentUpgradeLevel);
++        result["max_upgrades"] = BoxCard(card.MaxUpgradeLevel);
++        result["costs_x"] = BoxCard(card.EnergyCost?.CostsX ?? false);
++        result["star_cost"] = BoxCard(card.CurrentStarCost);
++        result["stars_x"] = BoxCard(card.HasStarCostX);
++        result["exhaust_on_next_play"] = BoxCard(card.ExhaustOnNextPlay);
++        result["retain_this_turn"] = BoxCard(card.ShouldRetainThisTurn);
++        result["sly_this_turn"] = BoxCard(card.IsSlyThisTurn);
+         if (card.Enchantment is { } enchantment)
+             result["enchantment_state"] = new Dictionary<string, object?>
+             {
+@@ -115,15 +122,16 @@
+         // modifiers on duplicate cards. No draw order or underlying pile index.
+         var pile = (cards ?? Enumerable.Empty<CardModel>()).Select(card =>
+         {
++            var labels = CardLabels(card.Id.Entry);
+             var result = new Dictionary<string, object?>(18)
+             {
+                 ["id"] = card.Id.ToString(),
+-                ["name"] = _loc.Card(card.Id.Entry),
+-                ["cost"] = card.EnergyCost?.GetResolved() ?? 0,
++                ["name"] = labels.Name,
++                ["cost"] = BoxCard(card.EnergyCost?.GetResolved() ?? 0),
+                 ["type"] = card.Type.ToString(),
+                 ["rarity"] = card.Rarity.ToString(),
+                 ["target_type"] = card.TargetType.ToString(),
+-                ["description"] = _loc.Bilingual("cards", card.Id.Entry + ".description"),
++                ["description"] = labels.Desc,
+                 // Outside-hand base values, explicitly distinguished from the
+                 // target-sensitive preview already exported for hand cards.
+                 ["stats"] = card.DynamicVars.Values.ToDictionary(v => v.Name.ToLowerInvariant(), v => v.BaseValue),
+--- a/src/Sts2Headless/Program.cs
++++ b/src/Sts2Headless/Program.cs
+@@ -24,7 +24,7 @@
+     };
+     private static readonly ArrayBufferWriter<byte> OutputBuffer = new();
+     private static readonly Utf8JsonWriter OutputWriter = new(OutputBuffer,
+-        new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
++        new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, SkipValidation = true });
+     private static readonly Stream Output = Console.OpenStandardOutput();
+ 
+     /// <summary>
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -336,13 +336,15 @@
+         }
+     }
+ 
++    private static readonly string? AssemblyVersion = typeof(RunState).Assembly.GetCustomAttribute<
++        System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion;
++
+     // Diagnostic metadata only: report loaded native state, not request arguments.
+     public Dictionary<string, object?> RuntimeIdentity() => new()
+     {
+         ["character"] = _runState?.Players[0].Character.Id.Entry,
+         ["ascension"] = _runState?.AscensionLevel,
+-        ["assembly_version"] = typeof(RunState).Assembly.GetCustomAttribute<
+-            System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion,
++        ["assembly_version"] = AssemblyVersion,
+     };
+ 
+     // ─── Test/Debug commands ───
+@@ -3086,7 +3088,7 @@
+             ["removed_keywords"] = removed.Count > 0 ? removed : null,
+         };
+         if (steady) return row;
+-        return preview.Plain = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(row);
++        return preview.Plain = new TrainingJson.FrozenPreview(row);
+     }
+ 
+     /// <summary>Compare adjacent upgrade levels of the same detached card.</summary>
+@@ -3122,6 +3124,16 @@
+             return UpgradeInfo(preview, card);
+         }
+         catch { return null; }
++    }
++
++    // Locale tables are immutable. Never cache values from the live card here.
++    private readonly Dictionary<(string, bool), (string Name, string Desc)> _cardLabels = new();
++    private (string Name, string Desc) CardLabels(string entry)
++    {
++        var key = (entry, _loc.Lang == "zh");
++        if (!_cardLabels.TryGetValue(key, out var labels))
++            _cardLabels[key] = labels = (_loc.Card(entry), _loc.Bilingual("cards", entry + ".description"));
++        return labels;
+     }
+ 
+     private Dictionary<string, object?> PlayerSummary(Player player)
+@@ -3159,16 +3171,17 @@
+             ["deck"] = player.Deck?.Cards?.Where(c => c != null).Select(c =>
+             {
+                 var dstats = new Dictionary<string, object?>();
+-                try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = (int)dv.BaseValue; } catch { }
++                try { foreach (var dv in c.DynamicVars.Values) dstats[dv.Name.ToLowerInvariant()] = BoxCard((int)dv.BaseValue); } catch { }
+                 var dkws = c.Keywords is { } words ? CardWords(words, false) : null;
++                var labels = CardLabels(c.Id.Entry);
+                 var dcard = new Dictionary<string, object?>(18)
+                 {
+                     ["id"] = c.Id.ToString(),
+-                    ["name"] = _loc.Card(c.Id.Entry),
+-                    ["cost"] = c.EnergyCost?.GetResolved() ?? 0,
++                    ["name"] = labels.Name,
++                    ["cost"] = BoxCard(c.EnergyCost?.GetResolved() ?? 0),
+                     ["type"] = c.Type.ToString(),
+-                    ["upgraded"] = c.IsUpgraded,
+-                    ["description"] = _loc.Bilingual("cards", c.Id.Entry + ".description"),
++                    ["upgraded"] = BoxCard(c.IsUpgraded),
++                    ["description"] = labels.Desc,
+                     ["stats"] = dstats.Count > 0 ? dstats : null,
+                     ["keywords"] = dkws?.Count > 0 ? dkws : null,
+                     ["after_upgrade"] = GetUpgradedInfo(c),
+--- a/src/Sts2Headless/TrainingJson.cs
++++ b/src/Sts2Headless/TrainingJson.cs
+@@ -4,6 +4,16 @@
+ 
+ internal static class TrainingJson
+ {
++    // Only the ordinary immutable upgrade preview constructed by UpgradeInfo.
++    // Its children are frozen at construction and never refer to a live card.
++    internal sealed class FrozenPreview(Dictionary<string, object?> fields)
++        : System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(fields)
++    {
++        private byte[]? utf8;
++        internal byte[] Json(JsonSerializerOptions options) =>
++            utf8 ??= JsonSerializer.SerializeToUtf8Bytes<IReadOnlyDictionary<string, object?>>(this, options);
++    }
++
+     // Fast path for the few container and scalar types that dominate training
+     // observations. Keep System.Text.Json's encoding, number formatting and
+     // handling of uncommon types. Dictionary nulls are part of the wire.
+@@ -41,6 +51,9 @@
+                 foreach (var item in strings) writer.WriteStringValue(item);
+                 writer.WriteEndArray();
+                 return;
++            case FrozenPreview preview:
++                writer.WriteRawValue(preview.Json(options), skipInputValidation: true);
++                return;
+             case System.Collections.ObjectModel.ReadOnlyDictionary<string, object?> stats:
+                 writer.WriteStartObject();
+                 foreach (var field in stats)
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -104,10 +104,18 @@
+             }
+             var player = _runState.Players[0];
+             var pcs = player.PlayerCombatState!;
+-            var cards = player.Deck.Cards.Concat(pcs.Hand.Cards).Concat(pcs.DrawPile.Cards)
+-                .Concat(pcs.DiscardPile.Cards).Concat(pcs.ExhaustPile.Cards).Concat(pcs.PlayPile.Cards);
+-            var models = cards.Select(c => c.Id.Entry).Concat(player.Relics.Select(r => r.Id.Entry))
+-                .Concat(player.Potions.Select(p => p.Id.Entry)).Concat(player.Creature.Powers.Select(p => p.Id.Entry));
+-            foreach (var entry in models.Where(DrawKnowledgeModels.Contains)) _drawKnowledgeRisks.Add(entry);
++            void Remember(string entry)
++            {
++                if (DrawKnowledgeModels.Contains(entry)) _drawKnowledgeRisks.Add(entry);
++            }
++            foreach (var c in player.Deck.Cards) Remember(c.Id.Entry);
++            foreach (var c in pcs.Hand.Cards) Remember(c.Id.Entry);
++            foreach (var c in pcs.DrawPile.Cards) Remember(c.Id.Entry);
++            foreach (var c in pcs.DiscardPile.Cards) Remember(c.Id.Entry);
++            foreach (var c in pcs.ExhaustPile.Cards) Remember(c.Id.Entry);
++            foreach (var c in pcs.PlayPile.Cards) Remember(c.Id.Entry);
++            foreach (var r in player.Relics) Remember(r.Id.Entry);
++            foreach (var p in player.Potions) Remember(p.Id.Entry);
++            foreach (var p in player.Creature.Powers) Remember(p.Id.Entry);
+             var view = decision == "combat_play" ? result
+                 : result.GetValueOrDefault("combat_state") as Dictionary<string, object?>;

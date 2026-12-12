@@ -6,6 +6,7 @@ param(
     [switch]$PublicPile,
     [switch]$ThroughputV2,
     [switch]$ThroughputV3,
+    [switch]$ThroughputV4,
     [switch]$TurnWake,
     [switch]$RestoreMapOdds,
     [switch]$ReuseListenerBuffers,
@@ -14,6 +15,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($ThroughputV4) {
+    $ReuseListenerBuffers = $true
+    if ($pimc) {
+        $CompactRestore = $true
+        $RestoreMapOdds = $true
+    }
+}
 if ($ReuseListenerBuffers) { $TurnWake = $true }
 if ($TurnWake) { $ThroughputV3 = $true }
 if ($ThroughputV3) { $ThroughputV2 = $true }
@@ -88,6 +96,11 @@ if ($RestoreMapOdds) {
 if ($ReuseListenerBuffers) {
     $patches += 'headless-action-listeners.patch'
     $manifest['action_listener_buffers'] = 1
+}
+if ($ThroughputV4) {
+    $patches += 'headless-card-fields.patch', 'headless-combat-end-wake.patch', 'headless-settled-combat.patch'
+    $manifest['throughput_v4'] = 1
+    $manifest['settled_combat'] = 1
 }
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"

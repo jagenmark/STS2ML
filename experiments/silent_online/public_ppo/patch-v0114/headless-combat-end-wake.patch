@@ -1,0 +1,12 @@
+--- a/src/Sts2Headless/TrainingSupport.cs
++++ b/src/Sts2Headless/TrainingSupport.cs
+@@ -71,5 +71,9 @@
+             _schema12FinalCombatHp = (player.CurrentHp, player.MaxHp);
+         _combatEnded.Set();
++        // On a win the turn loop can still be waiting for a player turn or
++        // a prompt. CombatEnded runs after final HP and save processing.
++        // Leave the distinct defeat and revival paths unchanged.
++        if (room.IsPreFinished) _turnOrPrompt.Set();
+     }
+ 
+     public void AddTrainingDecisionDetails(Dictionary<string, object?> result)

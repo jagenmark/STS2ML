@@ -1,0 +1,25 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1209,11 +1209,6 @@
+         _turnStarted.Reset();
+         _combatEnded.Reset();
+ 
+-        // Fairy is consumed before its heal resolves. A transient zero HP
+-        // during the enemy phase must not become a terminal observation.
+-        // Capture eligibility before the action, while the potion is present.
+-        bool mayRevive = player.Potions.Any(p => p?.Id.Entry == "FAIRY_IN_A_BOTTLE");
+-
+         // Submit exactly once. Cancelling and resubmitting can leave queued EndTurn
+         // actions that skip an extra turn when the original continuation eventually resumes.
+         // Keep yield suppression on through multi-hit attacks and the bounded wait.
+@@ -1225,7 +1220,9 @@
+             while (true)
+             {
+                 _syncCtx.Pump();
+-                if (HasPendingSelection || (player.Creature.IsDead && !mayRevive)) break;
++                // Zero HP can be transient while Fairy or Lizard Tail resolves.
++                // A genuine loss also needs CombatEnded to publish final HP.
++                if (HasPendingSelection) break;
+                 if (!CombatManager.Instance.IsInProgress)
+                 {
+                     // IsPreFinished can precede CombatEnded while progress is saved.
