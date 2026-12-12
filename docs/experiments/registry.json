@@ -54,7 +54,7 @@
       "why": "Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.",
       "result": "Raw estimates reversed 63 times in 65 publications. Refreshing critic labels lowered combat value projections to −0.087 and −0.047 but left 73% and 79% policy retracing. At fixed original labels, centering the clip on the learner cut combat retracing from 92% and 87% to 39% and 17%. All 96 original steps matched. Both learner-relative TV and KL decreased.",
       "expectation": "Reducing reversal could improve learning per hour. A smaller policy step could also suppress useful learning. Combat importance weights reached 17 and value reversal persisted.",
-      "next": "Measure the cost in private copies from v21618 after clearance. Keep one-generation overlap. Require independent win evidence before a training decision.",
+      "next": "Run the approved private cost comparison only. Compare elapsed time, two-step movement, reversal and weight tails. Require a separate decision and independent win evidence for a longer branch.",
       "evidence": [
         "docs/schema13-critic-stability.md",
         "docs/schema13-critic-timeline.md",
@@ -65,6 +65,7 @@
         "docs/evidence/critic-update-v21293.json",
         "docs/evidence/critic-update-v21504.json",
         "docs/schema13-ppo-reference.md",
+        "docs/schema13-ppo-cost.md",
         "docs/evidence/policy-retrace-v21503.json",
         "docs/evidence/ppo-reference-v21293.json",
         "docs/evidence/ppo-reference-v21504.json",

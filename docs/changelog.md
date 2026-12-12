@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Specified [two private timing pairs and a frozen stability check](schema13-ppo-cost.md) for the separate PPO reference. Both orders retain the original one-generation delay.
+
 2026-12-12 - A [fixed learner reference for PPO clipping](schema13-ppo-reference.md#results-of-the-matched-reference-trial) reduced policy reversal on both matched combat panels. Verified all 96 control steps and tested the separate implementation on CPU. The main learner is unchanged.
 
 2026-12-12 - Split [campfire probabilities by act and HP](schema13-boss-crossover.md#rest-preferences-at-high-hp) using the existing choices. The first 512 paired seeds retained all earlier results.
