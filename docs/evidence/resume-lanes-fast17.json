@@ -1,0 +1,29 @@
+{
+  "runtime": {
+    "host": "3b160ef6632d06f6ab2805c4abe1ef137cc8a99f100e03236a292bc0794b0ec9",
+    "runtime_sha256": "b4da3a559b04dfc27b9ac2f2feb57ba142dd5c289c622c44efd7a13808cdd5c3"
+  },
+  "name": "public-ppo-schema13-v114-fast17",
+  "protocol": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+  "audit": "0e95a885aa5423f7f9f25f9258af43bd0178153d51bcc79479c8c31057250806",
+  "policy_options": {
+    "commit_smith": true
+  },
+  "records": [
+    {
+      "version": 20630,
+      "marker": "d6aa077a449ee2134167afb2c5d807be7d398f5eff9172b6949528778bb8c63c",
+      "migration": false,
+      "cleared_fresh": 0,
+      "original_entries": 8192,
+      "retained_entries": 8192,
+      "lanes": 24,
+      "live": 24,
+      "replay": 2,
+      "save": 1,
+      "choices": 112,
+      "pending": 508,
+      "fingerprint": "3ac1f3cd591dcb04c3ef370384ec630c14871f93284d457b4741d8a89cb73de9"
+    }
+  ]
+}

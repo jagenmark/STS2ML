@@ -1,0 +1,119 @@
+{
+  "runtime": {
+    "host": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+    "runtime_sha256": "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e"
+  },
+  "name": "public-ppo-schema13-v114-fast18b",
+  "protocol": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+  "audit": "0e95a885aa5423f7f9f25f9258af43bd0178153d51bcc79479c8c31057250806",
+  "policy_options": {
+    "commit_smith": true
+  },
+  "records": [
+    {
+      "version": 21618,
+      "marker": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "migration": false,
+      "cleared_fresh": 0,
+      "original_entries": 8192,
+      "retained_entries": 8192,
+      "lanes": 24,
+      "live": 24,
+      "replay": 1,
+      "save": 0,
+      "choices": 106,
+      "pending": 499,
+      "fingerprint": "ffe9c3fe1c25e05a94149fd82e36c6fa0ef02e00fb4b12e16d65621cdae12084"
+    },
+    {
+      "version": 21504,
+      "marker": "f0fbb0945e2da7d4b24db313112276c2aa34428f7610082dec61300579bcc2ad",
+      "migration": false,
+      "cleared_fresh": 0,
+      "original_entries": 8192,
+      "retained_entries": 8192,
+      "lanes": 24,
+      "live": 24,
+      "replay": 1,
+      "save": 0,
+      "choices": 114,
+      "pending": 523,
+      "fingerprint": "5aa17b94f950a047ec34782af2ab7cf28d1960aad29f7f7819e7c524a7a8b2b6"
+    },
+    {
+      "version": 21376,
+      "marker": "55ccfd41b246c0e14698f78ec526cb04d114a88af0d106039aae6c015c625527",
+      "migration": false,
+      "cleared_fresh": 0,
+      "original_entries": 8192,
+      "retained_entries": 8192,
+      "lanes": 24,
+      "live": 24,
+      "replay": 2,
+      "save": 1,
+      "choices": 160,
+      "pending": 510,
+      "fingerprint": "923eb02a9d548227c41900e8e30985830c1e925aef4e2db26d1e67407b7df25a"
+    },
+    {
+      "version": 21293,
+      "marker": "286193f70470e2b506a7a1fb75b9a2f5f8093edaafe571f43514c4976aecf7ca",
+      "migration": false,
+      "cleared_fresh": 0,
+      "original_entries": 8192,
+      "retained_entries": 8192,
+      "lanes": 24,
+      "live": 24,
+      "replay": 2,
+      "save": 0,
+      "choices": 141,
+      "pending": 416,
+      "fingerprint": "8387668889bfec952e37075aa4dfe3bb6c8a7a7fcabb119e2d9df76742d04257"
+    },
+    {
+      "version": 20630,
+      "marker": "d6aa077a449ee2134167afb2c5d807be7d398f5eff9172b6949528778bb8c63c",
+      "migration": true,
+      "cleared_fresh": 22,
+      "original_entries": 8192,
+      "retained_entries": 0,
+      "lanes": 24,
+      "live": 24,
+      "replay": 2,
+      "save": 1,
+      "choices": 112,
+      "pending": 508,
+      "fingerprint": "3ac1f3cd591dcb04c3ef370384ec630c14871f93284d457b4741d8a89cb73de9"
+    },
+    {
+      "version": 19903,
+      "marker": "ca0a965315f929a56d157cdc1139652415ad31d1a809653abd9c099dd06351f5",
+      "migration": true,
+      "cleared_fresh": 23,
+      "original_entries": 8192,
+      "retained_entries": 0,
+      "lanes": 24,
+      "live": 24,
+      "replay": 1,
+      "save": 1,
+      "choices": 139,
+      "pending": 567,
+      "fingerprint": "aede487fabf6aaacfc2c9382697fa85c81fc428b66f921a816c2e8e3ab11831e"
+    },
+    {
+      "version": 18583,
+      "marker": "5491e07ee60c75cfb605dfcc1cc04942587785014050674473bae4e30eb134ec",
+      "migration": true,
+      "cleared_fresh": 22,
+      "original_entries": 8192,
+      "retained_entries": 0,
+      "lanes": 24,
+      "live": 24,
+      "replay": 2,
+      "save": 0,
+      "choices": 147,
+      "pending": 437,
+      "fingerprint": "537c9436df59ac505d4eb47ab85bf1bcc812fd7904888f94afc1d2126394c273"
+    }
+  ]
+}

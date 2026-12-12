@@ -27,6 +27,10 @@ Resample complete seven-outcome vectors 20,000 times using seed 18583. Report po
 
 Favor a checkpoint with evidence in both raw and EMA play when selecting a candidate for a subsequent training trial. Compare the two final raw snapshots with both earlier odd snapshots. One adjacent pair cannot establish a recurring parity advantage. Differences between snapshots confound training age, policy history and every intervening change. Even an unambiguous lead in frozen games cannot measure future learning speed. Continuing a training branch would require preserving or explicitly resetting its optimizer, momentum, policy lag and EMA. The [manual pause](../AGENTS.md#active-main-run) remains in force until a separate user decision.
 
+## Technical eligibility
+
+The [independent restore check](schema13-resume-readiness.md) verified the v21618 lagged start. A trial from v18583 or v19903 would need new alignment, replay pool reset and the current upgrade rule. v21617 supplies the previous behavior policy for v21618 and has no separate optimizer among these candidates.
+
 ## Reproduction on the training workstation
 
 Use the [frozen environment](schema13-win-trend.md#historical-reproduction) through `DOTNET_TieredCompilation` in the second block, the preserved private checkpoint copies and the complete unmodified crossover folders. Keep a single private copy of each required snapshot under `$lab/checkpoints`. Check the digest against the published file. The historical commands assume the private `only_when_paused.py` wrapper that checks the v21618 user pause and available resources before each block. It calls `$src/decision_panel.py` without changing decisions or seeds. Run only outside exclusive measurements. Rotate the model order across groups. The independent folder groups can run concurrently within available headroom.

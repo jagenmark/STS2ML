@@ -1,0 +1,369 @@
+{
+  "protocol": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+  "records": [
+    {
+      "version": 18583,
+      "marker": "5491e07ee60c75cfb605dfcc1cc04942587785014050674473bae4e30eb134ec",
+      "optimizer": "569a5a896eb6f8523bb26e063dfd9e76951d5088ccd59cfca01a9073753d5eb6",
+      "weights": {
+        "current": {
+          "version": 18583,
+          "sha256": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43"
+        },
+        "previous": {
+          "version": 18582,
+          "sha256": "5c1a6a31430e7a597916fa27e2fc740565aaad539c39f5760bb02e595221a2b6"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": false
+      },
+      "cpu_restore": {
+        "decisions": 262447104,
+        "learning_rate": 5e-05,
+        "ema_steps": 891984,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            891984,
+            891984
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            49914,
+            49914
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 2,
+        "save_backed": 0,
+        "longest": 809
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "f363762f980bc96e421ef2285076bb57ca583ea1792894774b355a0d2592ddd3",
+        "846924ffaf12ea1091a2013d53466d284b77164ef82232725015baf3a92e7e24"
+      ],
+      "same_runtime": false,
+      "same_replay_settings": true,
+      "same_protocol": null
+    },
+    {
+      "version": 19903,
+      "marker": "ca0a965315f929a56d157cdc1139652415ad31d1a809653abd9c099dd06351f5",
+      "optimizer": "ecba40e2da60ea4cbc5ce2e7390d327a946c592ca232bfc7235d2b934658c761",
+      "weights": {
+        "current": {
+          "version": 19903,
+          "sha256": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5"
+        },
+        "previous": {
+          "version": 19902,
+          "sha256": "962ac8767ae6981a0dd1cf4400ce9b695ffc016a369546a668f57dcb5fc3136a"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": false
+      },
+      "cpu_restore": {
+        "decisions": 294887424,
+        "learning_rate": 5e-05,
+        "ema_steps": 955344,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            955344,
+            955344
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            81996,
+            81996
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 1,
+        "save_backed": 1,
+        "longest": 2691
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "3ad8f64cb71101db66b1f32bd83f7f58bb03cf8fb4dbbe82257dee8c1fc0891a",
+        "b053c74a9e6063bc4920f2dced83094ec7f0518016fd96584ce87b36e0eb3d9d"
+      ],
+      "same_runtime": false,
+      "same_replay_settings": true,
+      "same_protocol": null
+    },
+    {
+      "version": 20630,
+      "marker": "d6aa077a449ee2134167afb2c5d807be7d398f5eff9172b6949528778bb8c63c",
+      "optimizer": "295c2d48018526ebe0d28c6e54716f013a71e3ada244f510e5f1fa46f29399df",
+      "weights": {
+        "current": {
+          "version": 20630,
+          "sha256": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b"
+        },
+        "previous": {
+          "version": 20629,
+          "sha256": "dfb6cda924af52462e2dfe1fc7feeb0458c43461c73779e71ff87a2c9f3a7dab"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": false
+      },
+      "cpu_restore": {
+        "decisions": 312754176,
+        "learning_rate": 5e-05,
+        "ema_steps": 990240,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            990240,
+            990240
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            99836,
+            99836
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 2,
+        "save_backed": 1,
+        "longest": 745
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "3b160ef6632d06f6ab2805c4abe1ef137cc8a99f100e03236a292bc0794b0ec9",
+        "b4da3a559b04dfc27b9ac2f2feb57ba142dd5c289c622c44efd7a13808cdd5c3"
+      ],
+      "same_runtime": false,
+      "same_replay_settings": true,
+      "same_protocol": null
+    },
+    {
+      "version": 21293,
+      "marker": "286193f70470e2b506a7a1fb75b9a2f5f8093edaafe571f43514c4976aecf7ca",
+      "optimizer": "ce6ed64b3cf00cd3fb599f1d7f1f25046cbed987cc3fc79c5fe27a4795d85d2b",
+      "weights": {
+        "current": {
+          "version": 21293,
+          "sha256": "938c2f0d6becbcbd39f4053dd3538aec306a5718771128ff16231055ef625e48"
+        },
+        "previous": {
+          "version": 21292,
+          "sha256": "7f2296f7dd83443b3505c33289d80ddca5435a43260225ebb13faa724b9fb5d2"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": true
+      },
+      "cpu_restore": {
+        "decisions": 329048064,
+        "learning_rate": 5e-05,
+        "ema_steps": 1022064,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            1022064,
+            1022064
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            116270,
+            116270
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 2,
+        "save_backed": 0,
+        "longest": 545
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e"
+      ],
+      "same_runtime": true,
+      "same_replay_settings": true,
+      "same_protocol": null
+    },
+    {
+      "version": 21376,
+      "marker": "55ccfd41b246c0e14698f78ec526cb04d114a88af0d106039aae6c015c625527",
+      "optimizer": "55166821cea7455d0a1bee19fccb41b2cd5107307aa8dd4726afb453314db2f9",
+      "weights": {
+        "current": {
+          "version": 21376,
+          "sha256": "15511a1cc207ffdce292cb759cb1d0553a8adac204db801a06832bd3344fddc1"
+        },
+        "previous": {
+          "version": 21375,
+          "sha256": "3b9188b2e97d0e124138feaea6c95f738185d3aed496f1104757b312a309d12e"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": true
+      },
+      "cpu_restore": {
+        "decisions": 331087872,
+        "learning_rate": 5e-05,
+        "ema_steps": 1026048,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            1026048,
+            1026048
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            118364,
+            118364
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 2,
+        "save_backed": 1,
+        "longest": 690
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e"
+      ],
+      "same_runtime": true,
+      "same_replay_settings": true,
+      "same_protocol": null
+    },
+    {
+      "version": 21504,
+      "marker": "f0fbb0945e2da7d4b24db313112276c2aa34428f7610082dec61300579bcc2ad",
+      "optimizer": "cb3cacdb4dcb9792027493c6c5fcb072ec4bd9ca46776fd0554826c591f727ea",
+      "weights": {
+        "current": {
+          "version": 21504,
+          "sha256": "67d376c67b75ed49750003b7cffb965c786588741bab51451d1ae3a1f7bc2773"
+        },
+        "previous": {
+          "version": 21503,
+          "sha256": "41af99cddced7e5f646a9a3ddfe32686ec5c8b7acf5bd3e97edd4edb7747b20d"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": true
+      },
+      "cpu_restore": {
+        "decisions": 334233600,
+        "learning_rate": 5e-05,
+        "ema_steps": 1032192,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            1032192,
+            1032192
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            121622,
+            121622
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 1,
+        "save_backed": 0,
+        "longest": 1177
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e"
+      ],
+      "same_runtime": true,
+      "same_replay_settings": true,
+      "same_protocol": null
+    },
+    {
+      "version": 21618,
+      "marker": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "optimizer": "236df5541d79f7e6a332d30eeb95945e7c11360ec988266e73f920f4c1780865",
+      "weights": {
+        "current": {
+          "version": 21618,
+          "sha256": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d"
+        },
+        "previous": {
+          "version": 21617,
+          "sha256": "dfed887423894701bf731d5d889bbb5af39dd56ff91d1f4521c112e0fb8f9909"
+        }
+      },
+      "present": {
+        "current": true,
+        "previous": true
+      },
+      "cpu_restore": {
+        "decisions": 337035264,
+        "learning_rate": 5e-05,
+        "ema_steps": 1037664,
+        "adam": {
+          "parameters": 53,
+          "steps": [
+            1037664,
+            1037664
+          ]
+        },
+        "prefight": {
+          "parameters": 4,
+          "steps": [
+            124528,
+            124528
+          ]
+        },
+        "gpu_rng_bytes": 16,
+        "lanes": 24,
+        "open": 24,
+        "replay": 1,
+        "save_backed": 0,
+        "longest": 820
+      },
+      "optimizer_pinned": false,
+      "recorded_replay_runtime": [
+        "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+        "2402dac3d8d7c7b5a33cc53385f976b7589de49f8be6a105e4c859dfaa36ba8e"
+      ],
+      "same_runtime": true,
+      "same_replay_settings": true,
+      "same_protocol": null
+    }
+  ]
+}

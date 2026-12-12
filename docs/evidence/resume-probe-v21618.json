@@ -1,0 +1,236 @@
+{
+  "audit": "0e95a885aa5423f7f9f25f9258af43bd0178153d51bcc79479c8c31057250806",
+  "protocol": "9691e3a9f922f67647d3b6ee343dd76c79e7a535b5146e77ac2e3b360fc29b2e",
+  "lanes": [
+    "af49e446ae268e0c3d11e297ee3ddf1162f9f78b9de10f5e911cac61bd6a6e54",
+    "14a29cc7e2bcad71e3c52130723eecf90300a5ed35bf8dc5b0828c1b085b4fa2",
+    "ff507f40f1ee7c8d81fd26f8516851ab95b6719bdc86a34203d1c3406638d047",
+    "d94890130b5b0c7080c6380d298a64e31529f4bc10efda72bd55189ce3c69a82"
+  ],
+  "device": "cpu",
+  "updates": 0,
+  "records": [
+    {
+      "version": 18583,
+      "marker": "5491e07ee60c75cfb605dfcc1cc04942587785014050674473bae4e30eb134ec",
+      "migration": true,
+      "published": null,
+      "aligned": {
+        "sync": {
+          "first_actor": 18583,
+          "learner": 18583,
+          "sha": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 891984,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 18583,
+          "learner": 18583,
+          "sha": "5e58c665e48033e42e32ea046c1b88d883a2b36259e2a38378f31be18ab8bd43",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 891984,
+          "learning_rate": 5e-05
+        }
+      }
+    },
+    {
+      "version": 19903,
+      "marker": "ca0a965315f929a56d157cdc1139652415ad31d1a809653abd9c099dd06351f5",
+      "migration": true,
+      "published": null,
+      "aligned": {
+        "sync": {
+          "first_actor": 19903,
+          "learner": 19903,
+          "sha": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 955344,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 19903,
+          "learner": 19903,
+          "sha": "62d2320e2b44d93d2ff2f4d3513e16d1856e42f062c300a54c8df8e2af09f4f5",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 955344,
+          "learning_rate": 5e-05
+        }
+      }
+    },
+    {
+      "version": 20630,
+      "marker": "d6aa077a449ee2134167afb2c5d807be7d398f5eff9172b6949528778bb8c63c",
+      "migration": true,
+      "published": null,
+      "aligned": {
+        "sync": {
+          "first_actor": 20630,
+          "learner": 20630,
+          "sha": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 990240,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 20630,
+          "learner": 20630,
+          "sha": "0116d0ef80d61ce21095f47e8127e21260f965431f9a93aa0ded4d743616c08b",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 990240,
+          "learning_rate": 5e-05
+        }
+      }
+    },
+    {
+      "version": 21293,
+      "marker": "286193f70470e2b506a7a1fb75b9a2f5f8093edaafe571f43514c4976aecf7ca",
+      "migration": false,
+      "published": {
+        "lagged": {
+          "first_actor": 21292,
+          "learner": 21293,
+          "sha": "938c2f0d6becbcbd39f4053dd3538aec306a5718771128ff16231055ef625e48",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1022064,
+          "learning_rate": 5e-05
+        }
+      },
+      "aligned": {
+        "sync": {
+          "first_actor": 21293,
+          "learner": 21293,
+          "sha": "938c2f0d6becbcbd39f4053dd3538aec306a5718771128ff16231055ef625e48",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1022064,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 21293,
+          "learner": 21293,
+          "sha": "938c2f0d6becbcbd39f4053dd3538aec306a5718771128ff16231055ef625e48",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1022064,
+          "learning_rate": 5e-05
+        }
+      }
+    },
+    {
+      "version": 21376,
+      "marker": "55ccfd41b246c0e14698f78ec526cb04d114a88af0d106039aae6c015c625527",
+      "migration": false,
+      "published": {
+        "lagged": {
+          "first_actor": 21375,
+          "learner": 21376,
+          "sha": "15511a1cc207ffdce292cb759cb1d0553a8adac204db801a06832bd3344fddc1",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1026048,
+          "learning_rate": 5e-05
+        }
+      },
+      "aligned": {
+        "sync": {
+          "first_actor": 21376,
+          "learner": 21376,
+          "sha": "15511a1cc207ffdce292cb759cb1d0553a8adac204db801a06832bd3344fddc1",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1026048,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 21376,
+          "learner": 21376,
+          "sha": "15511a1cc207ffdce292cb759cb1d0553a8adac204db801a06832bd3344fddc1",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1026048,
+          "learning_rate": 5e-05
+        }
+      }
+    },
+    {
+      "version": 21504,
+      "marker": "f0fbb0945e2da7d4b24db313112276c2aa34428f7610082dec61300579bcc2ad",
+      "migration": false,
+      "published": {
+        "lagged": {
+          "first_actor": 21503,
+          "learner": 21504,
+          "sha": "67d376c67b75ed49750003b7cffb965c786588741bab51451d1ae3a1f7bc2773",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1032192,
+          "learning_rate": 5e-05
+        }
+      },
+      "aligned": {
+        "sync": {
+          "first_actor": 21504,
+          "learner": 21504,
+          "sha": "67d376c67b75ed49750003b7cffb965c786588741bab51451d1ae3a1f7bc2773",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1032192,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 21504,
+          "learner": 21504,
+          "sha": "67d376c67b75ed49750003b7cffb965c786588741bab51451d1ae3a1f7bc2773",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1032192,
+          "learning_rate": 5e-05
+        }
+      }
+    },
+    {
+      "version": 21618,
+      "marker": "332d4aa61858e378a7f0f4d739372f12899019a8f3477cc8a81a32b5e3a7aa97",
+      "migration": false,
+      "published": {
+        "lagged": {
+          "first_actor": 21617,
+          "learner": 21618,
+          "sha": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1037664,
+          "learning_rate": 5e-05
+        }
+      },
+      "aligned": {
+        "sync": {
+          "first_actor": 21618,
+          "learner": 21618,
+          "sha": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1037664,
+          "learning_rate": 5e-05
+        },
+        "lagged": {
+          "first_actor": 21618,
+          "learner": 21618,
+          "sha": "cfb843d35f6e885d22aca468c9f201602e491cb0cad0492e03b47b638dd6c51d",
+          "behavior_view": null,
+          "adam_states": 53,
+          "ema_steps": 1037664,
+          "learning_rate": 5e-05
+        }
+      }
+    }
+  ]
+}
