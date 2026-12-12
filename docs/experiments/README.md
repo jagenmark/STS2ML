@@ -10,23 +10,23 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 A decline can reflect play, sampling, or the engine.
 
-**Observed** — Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The two hybrids of EMA v19903 and v20630 won 14 and 19 of 192 games. EMA v21293 recovered three net wins from v20630 on a newer host. Neither comparison is conclusive.
+**Observed** — Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The next 256 updates recovered to 8.17%. The EMA hybrids and the three extra wins at v21293 remain inconclusive.
 
 **Next** — Finish the two paired raw-weight comparisons and report each pair separately. Both pairs use even generations.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### REG-02 · Check for alternating critic estimates
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — On fixed combat and macro states, raw values reversed direction in all 63 comparisons at v21164–21228. Mean combat policy KL from behavior to learner was 0.05452 before the update and 0.00401 after it.
+**Observed** — The mean raw estimate reversed direction 63 times in 65 publications. The combat target projection on the gap between behavior and learner estimates was 0.973 and 0.968 on two private batches. Updating only combat exits changed the sign of 33% and 27% of multi-action combat advantages. No accuracy or strength gain established.
 
-**Expected** — Actor estimates used for bootstrapping may transmit the alternating signal to the next published model.
+**Expected** — A small sample of scores may identify the level shift across the whole batch without mixing levels at combat transitions.
 
-**Next** — Recompute targets on two private batches with behavior, current, midpoint and EMA values while holding all trajectories fixed.
+**Next** — Test a cross-fitted value correction, including the reserved v21292–21293 pair and new seeds. Maintain behavior probabilities. Keep changes outside main.
 
-Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic_targets](../../experiments/silent_online/public_ppo/critic_targets.py)
+Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json)
 
 ### PERF-01 · Sustained training throughput
 

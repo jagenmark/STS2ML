@@ -1,0 +1,598 @@
+{
+  "analysis": "70449f615dca408b9ad7e51114204e91f57f8c1d232abbc1af537352857e4225",
+  "overlapping_seeds": 47,
+  "pairs": {
+    "21119": {
+      "capture": {
+        "manifest": "31129807c9b8a6e572807ddcf5d0b0865bdfc040cd2508b78d0089ff47e95e31",
+        "arrays": "a04b60233544267d51a5d99ff21cb8528448a44f1bfbf6e9cac1da384cc70b28",
+        "blocks": 13,
+        "max_value_error": 1.1920928955078125e-07,
+        "max_logp_error": 0.0
+      },
+      "combat": {
+        "max_error": 6.034970283508301e-07,
+        "total": 0.9725864968029786,
+        "projections": {
+          "combat": 0.46628035387823713,
+          "macro": 0.4936403779754469,
+          "boundary": 0.012665764393490113
+        },
+        "selective": {
+          "after_combat": {
+            "rows": 658,
+            "projection": 0.49364037665113203,
+            "pre_fit_mse": 0.12056210283203149,
+            "target_return_mse": 3.7812525500195577,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.10677643561580591,
+              "bootstrap95": [
+                -0.36054901290633357,
+                0.13299161055565523
+              ]
+            }
+          },
+          "after_combat_ema": {
+            "rows": 658,
+            "projection": 0.2512098262461809,
+            "pre_fit_mse": 0.16845604223760036,
+            "target_return_mse": 3.794356680781313,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.09367230485405048,
+              "bootstrap95": [
+                -0.23693221772611142,
+                0.042427588095994534
+              ]
+            }
+          },
+          "all_macro": {
+            "rows": 3823,
+            "projection": 0.49364037665113203,
+            "pre_fit_mse": 0.12056210283203149,
+            "target_return_mse": 3.7812525500195577,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.10677643561580591,
+              "bootstrap95": [
+                -0.36054901290633357,
+                0.13299161055565523
+              ]
+            }
+          }
+        },
+        "policy": {
+          "choices": 19345,
+          "outside": 4874,
+          "clipped_positive": 889,
+          "clipped_negative": 1608,
+          "alternatives": {
+            "behavior": {
+              "sign_changes": 0,
+              "original_magnitude_flipped": 0.0,
+              "clipped": 2497,
+              "own_magnitude_clipped": 0.11365715232774751,
+              "coefficient_cosine": 1.0000000000000002,
+              "relative_coefficient_change": 0.0
+            },
+            "current": {
+              "sign_changes": 2673,
+              "original_magnitude_flipped": 0.039543509418823265,
+              "clipped": 2508,
+              "own_magnitude_clipped": 0.11768567796236996,
+              "coefficient_cosine": 0.9414683519042818,
+              "relative_coefficient_change": 0.34179236809292
+            },
+            "midpoint": {
+              "sign_changes": 1277,
+              "original_magnitude_flipped": 0.008419877515863792,
+              "clipped": 2483,
+              "own_magnitude_clipped": 0.115492790120309,
+              "coefficient_cosine": 0.984004037675603,
+              "relative_coefficient_change": 0.17879791650662263
+            },
+            "ema": {
+              "sign_changes": 1876,
+              "original_magnitude_flipped": 0.020594814407705993,
+              "clipped": 2460,
+              "own_magnitude_clipped": 0.11471180227024293,
+              "coefficient_cosine": 0.9762715601248597,
+              "relative_coefficient_change": 0.2182924268966711
+            },
+            "after_combat": {
+              "sign_changes": 6437,
+              "original_magnitude_flipped": 0.17071622463985414,
+              "clipped": 2438,
+              "own_magnitude_clipped": 0.11863491096010649,
+              "coefficient_cosine": 0.8103444056078949,
+              "relative_coefficient_change": 0.6192803510152497
+            },
+            "after_combat_ema": {
+              "sign_changes": 4121,
+              "original_magnitude_flipped": 0.07133197768951419,
+              "clipped": 2457,
+              "own_magnitude_clipped": 0.11623316458533926,
+              "coefficient_cosine": 0.9393694904646549,
+              "relative_coefficient_change": 0.3497615282113723
+            },
+            "all_macro": {
+              "sign_changes": 6437,
+              "original_magnitude_flipped": 0.17071622463985414,
+              "clipped": 2438,
+              "own_magnitude_clipped": 0.11863491096010649,
+              "coefficient_cosine": 0.8103444056078949,
+              "relative_coefficient_change": 0.6192803510152497
+            }
+          }
+        }
+      },
+      "macro": {
+        "max_error": 7.152557373046875e-07,
+        "total": 0.7446129031680406,
+        "projections": {
+          "combat": 0.0,
+          "macro": 0.6209340131452777,
+          "boundary": 0.12367892791884902
+        },
+        "selective": {
+          "after_combat": {
+            "rows": 658,
+            "projection": 0.10719175427887295,
+            "pre_fit_mse": 0.5715959488616148,
+            "target_return_mse": 2.8959982890451204,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.03158406915606386,
+              "bootstrap95": [
+                -0.08486758045944508,
+                0.018385101027502983
+              ]
+            }
+          },
+          "after_combat_ema": {
+            "rows": 658,
+            "projection": 0.05466916000150571,
+            "pre_fit_mse": 0.5899750295226139,
+            "target_return_mse": 2.9032356303044278,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.024346727896756407,
+              "bootstrap95": [
+                -0.05555436773985783,
+                0.0049108615150982885
+              ]
+            }
+          },
+          "all_macro": {
+            "rows": 3823,
+            "projection": 0.6209339707502655,
+            "pre_fit_mse": 0.4938196297721274,
+            "target_return_mse": 2.8184724078585757,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.10910995034260855,
+              "bootstrap95": [
+                -0.4241396726169195,
+                0.1826767954526571
+              ]
+            }
+          }
+        },
+        "policy": {
+          "choices": 2740,
+          "outside": 346,
+          "clipped_positive": 45,
+          "clipped_negative": 114,
+          "alternatives": {
+            "behavior": {
+              "sign_changes": 0,
+              "original_magnitude_flipped": 0.0,
+              "clipped": 159,
+              "own_magnitude_clipped": 0.053538951067985494,
+              "coefficient_cosine": 0.9999999999999998,
+              "relative_coefficient_change": 0.0
+            },
+            "current": {
+              "sign_changes": 172,
+              "original_magnitude_flipped": 0.008775721264709102,
+              "clipped": 164,
+              "own_magnitude_clipped": 0.05656721426448196,
+              "coefficient_cosine": 0.9755815839743589,
+              "relative_coefficient_change": 0.22183556850222547
+            },
+            "midpoint": {
+              "sign_changes": 78,
+              "original_magnitude_flipped": 0.002027760523205234,
+              "clipped": 162,
+              "own_magnitude_clipped": 0.05504181785413598,
+              "coefficient_cosine": 0.9934799514412536,
+              "relative_coefficient_change": 0.11439790873519133
+            },
+            "ema": {
+              "sign_changes": 78,
+              "original_magnitude_flipped": 0.0022867884194336394,
+              "clipped": 163,
+              "own_magnitude_clipped": 0.054121243245400595,
+              "coefficient_cosine": 0.9930818494628623,
+              "relative_coefficient_change": 0.11820488975774533
+            },
+            "after_combat": {
+              "sign_changes": 252,
+              "original_magnitude_flipped": 0.024029166422006247,
+              "clipped": 163,
+              "own_magnitude_clipped": 0.05801584636289224,
+              "coefficient_cosine": 0.952225996059539,
+              "relative_coefficient_change": 0.31150094456680033
+            },
+            "after_combat_ema": {
+              "sign_changes": 120,
+              "original_magnitude_flipped": 0.006162050243986541,
+              "clipped": 161,
+              "own_magnitude_clipped": 0.05526998048925319,
+              "coefficient_cosine": 0.9865402164956216,
+              "relative_coefficient_change": 0.16456099876038363
+            },
+            "all_macro": {
+              "sign_changes": 204,
+              "original_magnitude_flipped": 0.01255917007073269,
+              "clipped": 163,
+              "own_magnitude_clipped": 0.0557936833864951,
+              "coefficient_cosine": 0.9745267913388163,
+              "relative_coefficient_change": 0.22666934005646958
+            }
+          }
+        }
+      },
+      "continuation": {
+        "max_error": 2.384185791015625e-07,
+        "total": 0.9033756151517587,
+        "projections": {
+          "combat": 0.0,
+          "macro": 0.8803311258370609,
+          "boundary": 0.023044489102431957
+        },
+        "selective": {
+          "after_combat": {
+            "rows": 658,
+            "projection": 0.8803311260493267,
+            "pre_fit_mse": 0.21182859044700494,
+            "target_return_mse": 3.6488021401570476,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.124439334485136,
+              "bootstrap95": [
+                -0.6089479595814195,
+                0.33357918437527156
+              ]
+            }
+          },
+          "after_combat_ema": {
+            "rows": 658,
+            "projection": 0.4476218864560273,
+            "pre_fit_mse": 0.25999618602909574,
+            "target_return_mse": 3.6189299540450914,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.15431152059709197,
+              "bootstrap95": [
+                -0.4295869121537179,
+                0.10391779025549354
+              ]
+            }
+          },
+          "all_macro": {
+            "rows": 3823,
+            "projection": 0.8803311260493267,
+            "pre_fit_mse": 0.21182859044700494,
+            "target_return_mse": 3.6488021401570476,
+            "target_vs_behavior": {
+              "seeds": 51,
+              "delta": -0.124439334485136,
+              "bootstrap95": [
+                -0.6089479595814195,
+                0.33357918437527156
+              ]
+            }
+          }
+        }
+      }
+    },
+    "21160": {
+      "capture": {
+        "manifest": "1df6f6735da672897379dd1f50d4baa17075b593ca809b0806d17ccb407e4f46",
+        "arrays": "de63238b7904af4833a7242d7e3538d42c117276067222d49a70e42956e29139",
+        "blocks": 13,
+        "max_value_error": 1.1920928955078125e-07,
+        "max_logp_error": 0.0
+      },
+      "combat": {
+        "max_error": 4.991888999938965e-07,
+        "total": 0.9680588878933049,
+        "projections": {
+          "combat": 0.4677087317395049,
+          "macro": 0.49042001731923973,
+          "boundary": 0.00993013656523838
+        },
+        "selective": {
+          "after_combat": {
+            "rows": 652,
+            "projection": 0.4904200168205521,
+            "pre_fit_mse": 0.09856219538625186,
+            "target_return_mse": 3.6605537802891526,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.062083227044462445,
+              "bootstrap95": [
+                -0.18537431481970493,
+                0.3203551483704497
+              ]
+            }
+          },
+          "after_combat_ema": {
+            "rows": 652,
+            "projection": 0.2328373225687097,
+            "pre_fit_mse": 0.15380385708889488,
+            "target_return_mse": 3.5604289988857913,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": -0.03804155435889769,
+              "bootstrap95": [
+                -0.1291027652733438,
+                0.05423423556637713
+              ]
+            }
+          },
+          "all_macro": {
+            "rows": 3748,
+            "projection": 0.4904200168205521,
+            "pre_fit_mse": 0.09856219538625186,
+            "target_return_mse": 3.6605537802891526,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.062083227044462445,
+              "bootstrap95": [
+                -0.18537431481970493,
+                0.3203551483704497
+              ]
+            }
+          }
+        },
+        "policy": {
+          "choices": 19159,
+          "outside": 2492,
+          "clipped_positive": 624,
+          "clipped_negative": 624,
+          "alternatives": {
+            "behavior": {
+              "sign_changes": 0,
+              "original_magnitude_flipped": 0.0,
+              "clipped": 1248,
+              "own_magnitude_clipped": 0.05867010733288195,
+              "coefficient_cosine": 0.9999999999999998,
+              "relative_coefficient_change": 0.0
+            },
+            "current": {
+              "sign_changes": 3084,
+              "original_magnitude_flipped": 0.04453731847355916,
+              "clipped": 1216,
+              "own_magnitude_clipped": 0.05690847812130691,
+              "coefficient_cosine": 0.920196668842824,
+              "relative_coefficient_change": 0.4005749412318404
+            },
+            "midpoint": {
+              "sign_changes": 1665,
+              "original_magnitude_flipped": 0.013066500176701083,
+              "clipped": 1250,
+              "own_magnitude_clipped": 0.05755304606030712,
+              "coefficient_cosine": 0.9807938546801452,
+              "relative_coefficient_change": 0.19625699819542142
+            },
+            "ema": {
+              "sign_changes": 3116,
+              "original_magnitude_flipped": 0.043342783823990746,
+              "clipped": 1238,
+              "own_magnitude_clipped": 0.05754044069824121,
+              "coefficient_cosine": 0.9450181561308213,
+              "relative_coefficient_change": 0.33219855150064304
+            },
+            "after_combat": {
+              "sign_changes": 5199,
+              "original_magnitude_flipped": 0.1289527858216362,
+              "clipped": 1212,
+              "own_magnitude_clipped": 0.060625143458817345,
+              "coefficient_cosine": 0.7720296151071018,
+              "relative_coefficient_change": 0.6786362257308113
+            },
+            "after_combat_ema": {
+              "sign_changes": 4726,
+              "original_magnitude_flipped": 0.10822561634714163,
+              "clipped": 1233,
+              "own_magnitude_clipped": 0.058801121621827976,
+              "coefficient_cosine": 0.8302233883316742,
+              "relative_coefficient_change": 0.5854949290215383
+            },
+            "all_macro": {
+              "sign_changes": 5199,
+              "original_magnitude_flipped": 0.1289527858216362,
+              "clipped": 1212,
+              "own_magnitude_clipped": 0.060625143458817345,
+              "coefficient_cosine": 0.7720296151071018,
+              "relative_coefficient_change": 0.6786362257308113
+            }
+          }
+        }
+      },
+      "macro": {
+        "max_error": 7.897615432739258e-07,
+        "total": 0.7285024130182122,
+        "projections": {
+          "combat": 0.0,
+          "macro": 0.6464390774457597,
+          "boundary": 0.082063360208876
+        },
+        "selective": {
+          "after_combat": {
+            "rows": 652,
+            "projection": 0.10874988669354918,
+            "pre_fit_mse": 0.6523152476877622,
+            "target_return_mse": 2.740252731375968,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.012860459989631404,
+              "bootstrap95": [
+                -0.041725160323314116,
+                0.07224213914591084
+              ]
+            }
+          },
+          "after_combat_ema": {
+            "rows": 652,
+            "projection": 0.04104907269710648,
+            "pre_fit_mse": 0.6951388098443192,
+            "target_return_mse": 2.7149402662904354,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": -0.01245200509590128,
+              "bootstrap95": [
+                -0.029795275851870886,
+                0.006435747996828928
+              ]
+            }
+          },
+          "all_macro": {
+            "rows": 3748,
+            "projection": 0.6464390518008729,
+            "pre_fit_mse": 0.46900843598829206,
+            "target_return_mse": 2.9098424920722024,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.18245022068586556,
+              "bootstrap95": [
+                -0.14024362710297883,
+                0.5332436671439486
+              ]
+            }
+          }
+        },
+        "policy": {
+          "choices": 2646,
+          "outside": 313,
+          "clipped_positive": 54,
+          "clipped_negative": 101,
+          "alternatives": {
+            "behavior": {
+              "sign_changes": 0,
+              "original_magnitude_flipped": 0.0,
+              "clipped": 155,
+              "own_magnitude_clipped": 0.05642132513533469,
+              "coefficient_cosine": 1.0,
+              "relative_coefficient_change": 0.0
+            },
+            "current": {
+              "sign_changes": 158,
+              "original_magnitude_flipped": 0.00691651394831699,
+              "clipped": 151,
+              "own_magnitude_clipped": 0.05465530403368502,
+              "coefficient_cosine": 0.9810350902137334,
+              "relative_coefficient_change": 0.1943186677781708
+            },
+            "midpoint": {
+              "sign_changes": 91,
+              "original_magnitude_flipped": 0.0019156204468491966,
+              "clipped": 155,
+              "own_magnitude_clipped": 0.055638887503127635,
+              "coefficient_cosine": 0.9955155572449137,
+              "relative_coefficient_change": 0.09462215076715148
+            },
+            "ema": {
+              "sign_changes": 125,
+              "original_magnitude_flipped": 0.0038538953356842577,
+              "clipped": 149,
+              "own_magnitude_clipped": 0.05649147470218133,
+              "coefficient_cosine": 0.9804945608869403,
+              "relative_coefficient_change": 0.19763862962709725
+            },
+            "after_combat": {
+              "sign_changes": 313,
+              "original_magnitude_flipped": 0.02924352603820042,
+              "clipped": 167,
+              "own_magnitude_clipped": 0.05798808666524854,
+              "coefficient_cosine": 0.9477975847241297,
+              "relative_coefficient_change": 0.3254238085394196
+            },
+            "after_combat_ema": {
+              "sign_changes": 164,
+              "original_magnitude_flipped": 0.012535007817232846,
+              "clipped": 162,
+              "own_magnitude_clipped": 0.057759241439268895,
+              "coefficient_cosine": 0.9807963076191677,
+              "relative_coefficient_change": 0.19630039652144693
+            },
+            "all_macro": {
+              "sign_changes": 217,
+              "original_magnitude_flipped": 0.014340101806687208,
+              "clipped": 160,
+              "own_magnitude_clipped": 0.05523118499840616,
+              "coefficient_cosine": 0.9768512510510516,
+              "relative_coefficient_change": 0.21475536640859674
+            }
+          }
+        }
+      },
+      "continuation": {
+        "max_error": 2.384185791015625e-07,
+        "total": 0.9505366901305248,
+        "projections": {
+          "combat": 0.0,
+          "macro": 0.9342184730666306,
+          "boundary": 0.016318216074274423
+        },
+        "selective": {
+          "after_combat": {
+            "rows": 652,
+            "projection": 0.9342184740562504,
+            "pre_fit_mse": 0.12292975692775407,
+            "target_return_mse": 3.7510829525814633,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.2168793608763681,
+              "bootstrap95": [
+                -0.2629915739264029,
+                0.7237572770622167
+              ]
+            }
+          },
+          "after_combat_ema": {
+            "rows": 652,
+            "projection": 0.4186575035511707,
+            "pre_fit_mse": 0.19186608072662692,
+            "target_return_mse": 3.4750429414090815,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": -0.05916065029601342,
+              "bootstrap95": [
+                -0.2192349398338265,
+                0.10186105365474368
+              ]
+            }
+          },
+          "all_macro": {
+            "rows": 3748,
+            "projection": 0.9342184740562504,
+            "pre_fit_mse": 0.12292975692775407,
+            "target_return_mse": 3.7510829525814633,
+            "target_vs_behavior": {
+              "seeds": 47,
+              "delta": 0.2168793608763681,
+              "bootstrap95": [
+                -0.2629915739264029,
+                0.7237572770622167
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

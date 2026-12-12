@@ -22,10 +22,13 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 | v20314–20569 | 859 / 11 663 | 7.37 % | 34.02 | 501.0 | 80.06 |
 | v20570–20825 | 777 / 11 695 | 6.64 % | 33.36 | 496.1 | 77.30 |
 | v20826–21081 | 779 / 11 370 | 6.85 % | 34.07 | 511.7 | 77.35 |
+| v21082–21337 | 946 / 11 576 | 8.17 % | 33.87 | 504.1 | 81.82 |
 
 The first 512 updates after the original cutoff produced 1,556 wins in 23,065 fresh games (6.75%). The preceding 512 produced 1,859 wins in 22,648 games (8.21%). The difference was −1.46 percentage points with a 95% interval of −2.27 to −0.74 when resampling 32-update blocks. The last two 256-update periods differed by +0.21 points (−0.44 to +0.87). This is consistent with a lower plateau.
 
-Each update includes 24,576 decisions. The last column also includes replay rewards. Component totals plus cap penalties reconciled on every update. Fresh caps numbered 8, 2, 4 and 9. Mean combat entropy was 0.608, 0.632, 0.633 and 0.635.
+The [next 256 updates](evidence/decision-win-trend-v21338.json) recovered 1.32 points (+0.61 to +2.02). About 1.04 points arose in the final transition to victory. The 512-update comparison at this newer cutoff showed +0.51 points (−0.04 to +1.04). It overlaps earlier comparisons. This is evidence against an uninterrupted decline. It is too early to establish a sustained recovery. All intervals here are pointwise.
+
+Each update includes 24,576 decisions. The last column also includes replay rewards. Component totals plus cap penalties reconciled on every update. Fresh caps numbered 8, 2, 4, 9 and 5. Mean combat entropy was 0.608, 0.632, 0.633, 0.635 and 0.625.
 
 The table below uses the original periods through v20569. Both starting maps also declined in the 512-update follow-up.
 

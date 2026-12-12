@@ -79,6 +79,57 @@ For each pair, [critic_targets.py](../experiments/silent_online/public_ppo/criti
 
 Using the learner's own predictions in a target may mechanically reduce the pre-fit discrepancy. Measure the error against actual outcomes as a separate check. This comparison does not update a network or establish a change in win rate. Do not select training settings from the smallest pre-fit error.
 
+## What survives into a training target?
+
+The [first capture](evidence/critic-targets-v21119.json) contained 51 distinct fresh games and the [second](evidence/critic-targets-v21160.json) contained 47. All 47 seeds in the second appear in the first. Each capture had 24 nonterminal horizon cuts and no caps. Replaying the stored observations reproduced the sampled log probabilities exactly. The largest absolute value error was 1.2 × 10⁻⁷.
+
+| Behavior → learner | Combat prediction gap | Combat target gap | Combat projection | Centered | Macro projection | Continuation projection |
+|---|---:|---:|---:|---:|---:|---:|
+| v21119 → v21120 | −0.373 | −0.369 | 0.973 | 0.923 | 0.745 | 0.903 |
+| v21160 → v21161 | +0.417 | +0.411 | 0.968 | 0.894 | 0.729 | 0.951 |
+
+These are before-fit measurements. A large projection in both directions establishes a path through which alternating estimates can persist. The projection is a regression coefficient. It does not measure variance explained or the effect of an optimizer step.
+
+The [signal decomposition](evidence/critic-signal-v21160.json) assigns every nonterminal bootstrap to one of three sources. Set rewards to zero and propagate the difference in estimates from one source at a time through the same two GAE clocks. The three components reproduced every observed target difference to within 8 × 10⁻⁷.
+
+| Behavior | Later combat states | First macro state after combat | Rollout cut | Total combat projection |
+|---|---:|---:|---:|---:|
+| v21119 | 0.4663 | 0.4936 | 0.0127 | 0.9726 |
+| v21160 | 0.4677 | 0.4904 | 0.0099 | 0.9681 |
+
+The first non-combat state after a combat action supplied about half of the projected difference in combat targets. Updating only those 658 and 652 estimates (2.68% and 2.65% of decisions) reproduced the combat and continuation targets of updating **all** in-batch macro states exactly. The macro targets differ between those alternatives. Both preserve the actor's original horizon-end bootstraps.
+
+### Effects on policy training
+
+The likelihood ratio always uses the sampled policy in the denominator and the unmodified learner in the numerator. In the first capture 4,874/19,345 sampled multi-action combat choices were outside the interval [0.8, 1.2]. The positive or negative sign of the advantage put 2,497 of those on the flat part of the PPO surrogate. In the second capture these counts were 2,492/19,159 and 1,248. The derivative of the sampled objective with respect to the chosen log probability is zero on this flat part. Other terms of the loss still contribute. The counts apply before the first optimizer step only.
+
+| Replace the estimates used in GAE | Sign changes, v21119 | Share of original magnitude | Sign changes, v21160 | Share of original magnitude |
+|---|---:|---:|---:|---:|
+| Learner everywhere | 13.82% | 3.95% | 16.10% | 4.45% |
+| Midpoint everywhere | 6.60% | 0.84% | 8.69% | 1.31% |
+| Learner only on combat exits | 33.27% | 17.07% | 27.14% | 12.90% |
+
+The denominator for magnitude is the sum of absolute standardized behavior advantages on multi-action combat menus. Counting sign changes alone gives small advantages disproportionate influence. The coefficient comparisons in the report concern individual log probabilities. They do not measure parameter gradients.
+
+Replacing just the estimates after combat creates an inconsistency between the original in-combat estimates and the new continuation level. **Do not use this selective change directly for policy advantages.** Any critic-only trial should preserve the original behavior probabilities and the policy advantage array, and measure changes through shared parameters separately.
+
+### Are the recalculated targets more accurate?
+
+| Combat target | MSE vs realized return, v21119 | Change vs behavior, paired 95% interval | MSE vs realized return, v21160 | Change vs behavior, paired 95% interval |
+|---|---:|---:|---:|---:|
+| Behavior | 3.888 | Reference | 3.598 | Reference |
+| Learner | 3.734 | −0.664 to +0.326 | 3.752 | −0.307 to +0.631 |
+| Midpoint | 3.765 | −0.378 to +0.117 | 3.624 | −0.209 to +0.266 |
+| Learner EMA | 3.715 | −0.471 to +0.106 | 3.553 | −0.254 to +0.167 |
+
+Using learner values reduced the pre-fit discrepancy from 0.244 to 0.058 and from 0.224 to 0.042. The change in error against actual outcomes went in opposite directions. All six intervals above include zero. Each realization includes the rewards that helped form the target, so comparison with that realization alone cannot establish which critic is best. No win-rate gain follows from this experiment.
+
+### Next check on an independent batch
+
+Estimate the change of value level across the batch from a small subset of states. Compare an additive offset and an affine fit with a full refresh, separately for combat values, macro values and combat continuations. Use the other lane's samples to fit each correction. Preselect 96 combat and 32 macro positions per lane without looking at outcomes. This budgets 256 additional scores per batch per reference model. Report prediction and target errors relative to a full refresh, residual projection, sign changes and error against actual returns. Keep the primary reference as the current learner and the EMA comparison exploratory.
+
+Use v21292 and v21293 with a new seed prefix (21163) as a held-out check. Evaluate the affine correction by the fraction of target RMS difference left relative to the original behavior targets. Compare results with both development batches. Require an actual cost measurement, a controlled learning comparison and independent policy evaluation before changing live training.
+
 ## Reproduction on the training workstation
 
 [critic_stability.py](../experiments/silent_online/public_ppo/critic_stability.py) requires a running Schema 13 training segment, existing local EMA archive, older combat fixture and the native CPU DLL. Use the private laboratory variables and frozen actor environment in the [win audit](schema13-win-trend.md#historical-reproduction). Keep each capture in a new directory. A new measurement observes the next publications. Reuse an existing capture to audit the original sequence.
@@ -108,5 +159,6 @@ foreach ($v in 21119,21160) {
     py -3.14 -B "$cf/critic_targets.py" "$lab/targets-$v" --behavior $v --checkpoints "$lab/checkpoints" --min-gib 5.75
     py -3.14 -B "$p/critic_targets.py" "$lab/targets-$v" --report "$lab/targets-$v.json"
 }
-py -3.14 -B -m pytest "$p/test_critic_stability.py" "$p/test_critic_targets.py" "$p/test_critic_outcomes.py" -q
+py -3.14 -B "$p/critic_signal.py" "$lab/targets-21119" "$lab/targets-21160" --out "$lab/critic-signal.json"
+py -3.14 -B -m pytest "$p/test_critic_stability.py" "$p/test_critic_targets.py" "$p/test_critic_outcomes.py" "$p/test_critic_signal.py" -q
 ```
