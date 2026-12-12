@@ -29,6 +29,7 @@ This is a selective history for Schema 13. For current settings use [Active Main
 | v21338 | Fresh wins recovered over 256 updates. Keep the live targets unchanged. Two private batches reproduced the alternating value gap in combat targets, and a selective refresh at combat exits disturbed policy advantages. | [Fresh games](schema13-win-trend.md#fresh-runs-only), [Credit assignment](schema13-critic-stability.md#effects-on-policy-training) |
 | v21338 follow-up | Reserve a third batch from v21292 to test whether scoring the first decision of each new combat or macro span and every 32 decisions thereafter approximates a full value refresh. | [Development study](schema13-critic-refresh.md) |
 | v21292 held-out batch | Restrict future partial refresh work to critic labels. Local corrections closely approximated the full combat targets but left substantial errors in advantages. | [Reserved check](schema13-critic-refresh.md#held-out-result) |
+| v21594 | Confirm the fresh win decline at the original 1,024-update cutoff. Follow up both late boss transitions with paired frozen policies. | [Stage differences](schema13-win-trend.md#what-changed-across-the-full-follow-up) |
 
 On 12 December, the [research review](roadmap.md) reopened ARCH-02 and ARCH-03 for analysis. The pilots showed behavioral changes but did not establish the effect on full wins. Main training remains unchanged by this decision.
 

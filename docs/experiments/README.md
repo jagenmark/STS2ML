@@ -10,11 +10,11 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 A decline can reflect play, sampling, or the engine.
 
-**Observed** — Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The next 256 updates recovered to 8.17%. The EMA hybrids and the three extra wins at v21293 remain inconclusive.
+**Observed** — Fresh wins fell from 8.78% to 6.98% across 90,985 fresh games in the two 1,024-update windows around v20570. The last two boss transitions accounted for 1.37 points of the 1.80-point difference. Recovery over 256 updates did not hold.
 
-**Next** — Finish the two paired raw-weight comparisons and report each pair separately. Both pairs use even generations.
+**Next** — Complete both pairs of frozen raw models. Compare earlier and paused EMA policies at matched Act 3 boss openings to separate arrival quality from choices during the fights.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### REG-02 · Check for alternating critic estimates
 

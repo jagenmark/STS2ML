@@ -7,13 +7,14 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "A decline can reflect play, sampling, or the engine.",
-      "result": "Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The next 256 updates recovered to 8.17%. The EMA hybrids and the three extra wins at v21293 remain inconclusive.",
+      "result": "Fresh wins fell from 8.78% to 6.98% across 90,985 fresh games in the two 1,024-update windows around v20570. The last two boss transitions accounted for 1.37 points of the 1.80-point difference. Recovery over 256 updates did not hold.",
       "expectation": null,
-      "next": "Finish the two paired raw-weight comparisons and report each pair separately. Both pairs use even generations.",
+      "next": "Complete both pairs of frozen raw models. Compare earlier and paused EMA policies at matched Act 3 boss openings to separate arrival quality from choices during the fights.",
       "evidence": [
         "docs/schema13-win-trend.md",
         "docs/evidence/decision-win-trend-v21082.json",
         "docs/evidence/decision-win-trend-v21338.json",
+        "docs/evidence/decision-win-trend-v21594.json",
         "docs/evidence/decision-matched-ema-v20630.json",
         "docs/evidence/decision-smith-menus-v21293.json"
       ]

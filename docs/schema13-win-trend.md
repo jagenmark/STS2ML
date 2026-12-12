@@ -1,5 +1,7 @@
 # Investigating the decline in fresh wins
 
+**Result at the first full 1,024-update follow-up.** The [two periods around v20570](evidence/decision-win-trend-v21594.json) produced 3,893 wins in 44,343 fresh games (8.78%) before the boundary and 3,256 in 46,642 (6.98%) after it. The change was −1.80 percentage points (95% interval −2.46 to −1.14, resampling blocks of 32 updates). Each side used 25,165,824 decisions including replays. The [manual pause](../AGENTS.md#active-main-run) came 24 updates after this fixed endpoint. Preserve that endpoint for the original comparison.
+
 The first study ended at v20569 and excluded seed replay and practice. Adjacent windows overlap across window sizes. The independent next 256 generations through v20825 fell a further 0.72 percentage points (32-generation blocks, 95% interval −1.10 to −0.32). The decline was already present before v20787. Distinguish reaching a room from surviving long enough to act.
 
 The v19903 EMA produced the same outcomes, floors and decision counts in all 192 games on fast14 and fast17. One probability sum differed. Keep the same binding Smith rule. Use two raw checkpoint pairs on disjoint seed ranges to separate training noise from policy quality.
@@ -23,12 +25,27 @@ The two EMA policies differed in their first choice on 80 of 774 offers. Replaci
 | v20570–20825 | 777 / 11 695 | 6.64 % | 33.36 | 496.1 | 77.30 |
 | v20826–21081 | 779 / 11 370 | 6.85 % | 34.07 | 511.7 | 77.35 |
 | v21082–21337 | 946 / 11 576 | 8.17 % | 33.87 | 504.1 | 81.82 |
+| v21338–21593 | 754 / 12 001 | 6.28 % | 33.46 | 483.5 | 78.51 |
 
 The first 512 updates after the original cutoff produced 1,556 wins in 23,065 fresh games (6.75%). The preceding 512 produced 1,859 wins in 22,648 games (8.21%). The difference was −1.46 percentage points with a 95% interval of −2.27 to −0.74 when resampling 32-update blocks. The last two 256-update periods differed by +0.21 points (−0.44 to +0.87). This is consistent with a lower plateau.
 
 The [next 256 updates](evidence/decision-win-trend-v21338.json) recovered 1.32 points (+0.61 to +2.02). About 1.04 points arose in the final transition to victory. The 512-update comparison at this newer cutoff showed +0.51 points (−0.04 to +1.04). It overlaps earlier comparisons. This is evidence against an uninterrupted decline. It is too early to establish a sustained recovery. All intervals here are pointwise.
 
-Each update includes 24,576 decisions. The last column also includes replay rewards. Component totals plus cap penalties reconciled on every update. Fresh caps numbered 8, 2, 4, 9 and 5. Mean combat entropy was 0.608, 0.632, 0.633, 0.635 and 0.625.
+That recovery did not hold. The following 256 updates lost 1.89 points (−2.61 to −1.20). The last 512 versus the preceding 512 differed by +0.46 points (−0.21 to +1.11). That shorter comparison covers two relatively weak periods after the original cutoff.
+
+Each update includes 24,576 decisions. The last column also includes replay rewards. Component totals plus cap penalties reconciled on every update. Fresh caps numbered 8, 2, 4, 9, 5 and 7. Mean combat entropy was 0.608, 0.632, 0.633, 0.635, 0.625 and 0.628.
+
+## What changed across the full follow-up?
+
+| Transition | v19546–20569 | v20570–21593 | Contribution to change in wins (pp) |
+|---|---:|---:|---:|
+| Clear Act 1 | 33,554 / 44,343 | 34,573 / 46,642 | −0.16 |
+| Clear Act 2 | 22,063 / 33,554 | 22,316 / 34,573 | −0.15 |
+| Reach first Act 3 boss | 17,431 / 22,063 | 17,363 / 22,316 | −0.12 |
+| Reach second Act 3 boss | 10,661 / 17,431 | 10,167 / 17,363 | −0.34 |
+| Win after reaching the final boss | 3,893 / 10,661 | 3,256 / 10,167 | −1.03 |
+
+Equalizing the opening map mix yielded −1.799 points. Fresh step limits were 26 versus 25. Neither explains the fall. The last two transitions account for about 76% of the difference by the decomposition below. A decision made before combat can change the quality of the deck, health or potions available at either boss. Test those paths separately before attributing the decline to combat.
 
 The table below uses the original periods through v20569. Both starting maps also declined in the 512-update follow-up.
 
@@ -57,6 +74,8 @@ The five conditional rates multiply to the win rate. Contributions average the e
 |---|---|---|
 | v20096 | v20352 | 91000–92023 |
 | v20224 | v20480 | 92024–93047 |
+
+After the pause, independent pairs of two-lane workers can finish disjoint seed blocks. Keep the frozen code, game host, checkpoint hashes, in-game decisions and per-seed randomness unchanged. Use raw paired wins as the primary endpoint. The [milestone analysis](../experiments/silent_online/public_ppo/paired_progress.py) also checks the two recorded seed vectors against all six count margins, shows how far each model went on a seed and resamples the complete paired trajectories within their original checkpoint strata. Its five stage differences use the same denominator of all games, unlike the conditional decomposition above. The simultaneous intervals use the 95th percentile of the largest absolute centered bootstrap error across the five milestones. All uncertainty here is conditional on the selected models.
 
 ## Matched card offers
 
@@ -123,6 +142,8 @@ $env:OPENBLAS_NUM_THREADS = '1'
 py -3.14 -B "$p/win_trend.py" "$lab/recheck-v20570.json" --stop 20570 --dashboard "$lab/screen.json"
 py -3.14 -B "$p/win_trend.py" "$lab/recheck-v20826.json" --start 19926 --stop 20826 --widths 256
 py -3.14 -B "$p/win_trend.py" "$lab/recheck-v21082.json" --start 19926 --stop 21082 --widths 256 512
+py -3.14 -B "$p/win_trend.py" "$lab/recheck-v21338.json" --start 19926 --stop 21338 --widths 256 512
+py -3.14 -B "$p/win_trend.py" "$lab/recheck-v21594.json" --stop 21594
 py -3.14 -B -m pytest "$p/test_win_trend.py" -q
 ```
 
@@ -162,6 +183,8 @@ py -3.14 -B "$src/decision_panel.py" "$lab/motor-v19903" "$lab/checkpoints/v1990
 py -3.14 -B "$src/decision_panel.py" "$lab/pair-20096-91000" "$lab/checkpoints/v20096.npz" --runtime $rt --dll $dll --weights raw --first 91000 --seeds 128 --block 16 --modes sample
 py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-ema.json" "$lab" --per-pair 0 --mixed
 py -3.14 -B "$p/frozen_win_audit.py" "$lab/recheck-matched.json" "$lab" --mixed
+py -3.14 -B "$p/paired_progress.py" "$lab/recheck-matched.json" --out "$lab/recheck-milestones.json"
+py -3.14 -B -m pytest "$p/test_frozen_win_audit.py" "$p/test_paired_progress.py" -q
 ```
 
 The original draft-only trial used the copy of `draft_trial.py` from commit `4c0961e`. Its manifest is preserved. The two hybrids used the updated copy with `--mix-macro`. The audits also require the original v19903 reference at `artifacts/schema13-pilots/migration-19926/smith`. The final command requires all eight blocks per raw checkpoint. For the full original lab notes, use `git show 27c805f1e846:docs/schema13-win-trend.md`.

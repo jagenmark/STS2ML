@@ -6,7 +6,7 @@
 
 **Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). Investigate the decline with frozen policies, including late bosses, arrival health, deck quality and critic stability. Continue isolated performance studies separately. Review the evidence and propose a restart point before seeking a new user decision.
 
-**First decision — is the player getting weaker?** Fresh training wins fell. Changing only card rewards recovered one net win on 192 matched seeds. Finish the frozen comparisons in [REG-01](schema13-win-trend.md) before attributing the decline to drafting, combat or the runtime. Record a separate conclusion for each checkpoint pair.
+**First decision — is the player getting weaker?** The 1,024-update comparison in [REG-01](schema13-win-trend.md) showed a 1.80-point decline. Changing only card rewards recovered one net win on 192 matched seeds. Finish both raw pairs and swap the late boss policies at identical openings before attributing the decline to drafting, combat or the runtime.
 
 **Check the training signal.** [REG-02](schema13-critic-stability.md) confirmed alternating raw predictions and measured their influence on bootstrap targets in both directions. The [held-out comparison](schema13-critic-refresh.md#held-out-result) supports a critic-only prototype. Preserve behavior probabilities and advantages. Include both parities in future raw model selection. Require independent win evidence for any proposed intervention.
 
