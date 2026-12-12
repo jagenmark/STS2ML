@@ -149,6 +149,13 @@ def checkpoint_gamma(checkpoint, schema):
     return GAMMA
 
 
+def inference_batch_size(schema, workers, stream_lanes, requested=None):
+    """A single S13 worker can run native inference directly inside each search lane."""
+    if requested is not None:
+        return requested
+    return 1 if schema == 13 and workers == 1 and stream_lanes else Budget.batch_size
+
+
 def eligible(game, probabilities, budget):
     act, _, room, *_ = game.progress()
     if game.phase != "combat_play" or act not in budget.acts or room not in budget.rooms or len(probabilities) < 2:
@@ -377,6 +384,17 @@ class Root:
         return cls(game._state, game._public_input, actions, row, memory, episode, path, prefix, digest)
 
 
+def same_memory(actual, expected):
+    # Fast match for two plain, ordered exports. The normal canonical comparison
+    # still handles reordered mappings or list/tuple changes after JSON export.
+    try:
+        if marshal.dumps(actual, 2) == marshal.dumps(expected, 2):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return canonical(actual) == canonical(expected)
+
+
 def install(game, observation, memory, *, fingerprint=None):
     from rollout import MacroMemory, PublicHistory, native
     session = game._game
@@ -447,7 +465,7 @@ class Lane:
         session.history, session.sampled = [], True
         ordered = legal_view(session, observation, game.selected, game.cursor)
         if (observation != root.observation or actions_signature(ordered) != actions_signature(root.actions)
-                or canonical(snapshot_memory(game)) != canonical(root.memory)):
+                or not same_memory(snapshot_memory(game), root.memory)):
             raise ValueError("PIMC restore did not reproduce the public root, ordered actions and memory")
         self.cached_root = root
         self.cached_observation = observation, fingerprint
@@ -515,6 +533,17 @@ class Lane:
                     candidate, prefixes = hit
                     ticket = combat_ticket(game, legal_view(game._game, game._state, game.selected, game.cursor))
                     self.profile.samples["cached_prefix_moves"].append(1)
+                    continue
+            if (not leaf and is_combat and game.phase == "combat_play"
+                    and not any(card["can_play"] for card in game._state["hand"])):
+                # Potions can still be legal even if the whole hand is disabled.
+                legal = legal_view(game._game, game._state, game.selected, game.cursor)
+                if len(legal) == 1:
+                    candidate = 0
+                    if prefixes is not None:
+                        _, prefixes = prefixes.setdefault(key, (0, {}))
+                    ticket = combat_ticket(game, legal)
+                    self.profile.samples["forced_moves"].append(1)
                     continue
             ticket, row = self.features()
             # Forced moves need no policy evaluation. Leaves still need their value.
@@ -1090,8 +1119,9 @@ def main(argv=None):
     parser.add_argument("--experiment-salt", default=defaults.experiment_salt)
     parser.add_argument("--gamma", type=float, help="Override the discount, e.g. 0.995 for archived policies")
     parser.add_argument("--stream-lanes", action=argparse.BooleanOptionalAction, default=defaults.stream_lanes)
-    parser.add_argument("--batch-size", type=int, default=defaults.batch_size,
-                        help="Maximum inference batch. With streaming, 1 uses a native workspace per lane thread.")
+    parser.add_argument("--batch-size", type=int,
+                        help="Maximum inference batch. Defaults to 1 for one streaming Schema 13 worker "
+                             "(one native workspace per lane thread), otherwise 4.")
     parser.add_argument("--greedy", action="store_true", help="Use greedy actions in both arms outside search")
     parser.add_argument("--switch-se", type=float, default=defaults.switch_se,
                         help="Subtract this many paired standard errors before switching (0 disables)")
@@ -1107,6 +1137,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     checkpoint = args.checkpoint.resolve(strict=True)
     schema, dll = configure_runtime(checkpoint, args.runtime, args.actor_dll, args.priority)
+    args.batch_size = inference_batch_size(schema, args.workers, args.stream_lanes, args.batch_size)
     if args.gamma is None:
         args.gamma = checkpoint_gamma(checkpoint, schema)
     try:

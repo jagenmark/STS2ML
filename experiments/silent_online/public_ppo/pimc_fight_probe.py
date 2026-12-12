@@ -156,7 +156,8 @@ def run(folder, checkpoint, count, *, targets=tuple(GROUPS), seeds=192, seed_sta
 
     if gamma is None:
         gamma = pimc.checkpoint_gamma(checkpoint.resolve(), schema)
-    budgets = {group: replace(BUDGET, acts=(target.act,), rooms=(target.room,), max_roots_per_seed=4,
+    batch_size = pimc.inference_batch_size(schema, 1, BUDGET.stream_lanes)
+    budgets = {group: replace(BUDGET, batch_size=batch_size, acts=(target.act,), rooms=(target.room,), max_roots_per_seed=4,
                               reserve_act3_bosses=0, greedy=greedy, gamma=gamma, switch_se=switch_se)
                for group, target in groups.items()}
     protocol = describe(checkpoint, schema, "ema", "seeded", seeds, MAX_EPISODE, runtime=pimc.RUNTIME,

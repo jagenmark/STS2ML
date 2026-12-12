@@ -64,6 +64,27 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     assert preferred_runtime(tmp_path, compact, exact) == compact
 
 
+def test_auto_batch_preserves_multiworker_and_explicit_choices():
+    from pimc_v2 import inference_batch_size
+
+    assert inference_batch_size(13, 1, True) == 1
+    assert inference_batch_size(13, 1, True, 4) == 4
+    assert inference_batch_size(13, 1, True, 0) == 0  # keep invalid CLI values for validation
+    assert inference_batch_size(13, 2, True) == 4
+    assert inference_batch_size(12, 1, True) == 4
+    assert inference_batch_size(13, 1, False) == 4
+
+
+def test_restore_memory_checks_values_and_json_compatibility():
+    from pimc_v2 import same_memory
+
+    left = {"selected": [0, 3], "prior": (-0.0, False)}
+    assert same_memory(left, deepcopy(left))
+    assert same_memory(left, {"prior": [-0.0, False], "selected": [0, 3]})
+    for changed in ([0.0, False], [-0.0, 0], [-0.0, True]):
+        assert not same_memory(left, dict(left, prior=changed))
+
+
 def test_streaming_batches_all_ready_rows_in_one_call():
     class Immediate:
         def submit(self, fn, *args):
@@ -525,6 +546,42 @@ def test_paired_search_restores_melted_relic_statuses(cpu_runtime):
         if work.game is not None:
             work.game.close()
             work.game = None
+
+
+@pytest.mark.parametrize("potions", [(), ("SKILL_POTION",)])
+def test_empty_energy_skips_only_forced_play_and_keeps_the_leaf(cpu_runtime, potions):
+    import numpy as np
+
+    work, _ = cpu_runtime
+    profile = Profile()
+    lane = Lane(work.game_open(), profile)
+    try:
+        root = combat_fixture(work, deck=["DEFEND_SILENT"] * 10, potions=potions)
+        first = next(i for i, a in enumerate(root.actions) if a.kind == "play_card")
+        trace = []
+        budget = replace(work.budget, max_rollout_decisions=4, rollout_turns=2)
+        path = lane.rollout(root, first, 144, budget, trace, prefixes={})
+        response = None
+        saw_potion = False
+        while True:
+            done, row = resume(path, response)
+            if done:
+                break
+            legal = lane.game._pending[1]
+            if len(trace) == 3:
+                saw_potion = any(a.kind == "use_potion" for a in legal)
+            move = "play_card" if len(trace) < 3 else "end_turn"
+            logits = np.zeros(len(legal))
+            logits[next(i for i, a in enumerate(legal) if a.kind == move)] = 1.
+            response = logits, .375, .25
+        assert saw_potion == bool(potions)
+        assert len(profile.samples["forced_moves"]) == int(not potions)
+        assert len(trace) == 4 and trace[-1][1]["round"] == 2
+        assert row == pytest.approx(.375 * budget.gamma**4)
+    finally:
+        lane.game.close()
+        work.game.close()
+        work.game = None
 
 
 def test_prefix_reuses_only_in_turn_policy_and_keeps_fresh_leaf(cpu_runtime):
