@@ -7,13 +7,14 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "A decline can reflect play, sampling, or the engine.",
-      "result": "Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The two hybrids of EMA v19903 and v20630 won 14 and 19 of 192 games. The difference in domain effects remains uncertain.",
+      "result": "Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The two hybrids of EMA v19903 and v20630 won 14 and 19 of 192 games. EMA v21293 recovered three net wins from v20630 on a newer host. Neither comparison is conclusive.",
       "expectation": null,
       "next": "Finish the two paired raw-weight comparisons and report each pair separately. Both pairs use even generations.",
       "evidence": [
         "docs/schema13-win-trend.md",
         "docs/evidence/decision-win-trend-v21082.json",
-        "docs/evidence/decision-matched-ema-v20630.json"
+        "docs/evidence/decision-matched-ema-v20630.json",
+        "docs/evidence/decision-smith-menus-v21293.json"
       ]
     },
     {

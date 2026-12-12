@@ -35,6 +35,9 @@ On the matched v19903 panel, cancellations fell from 1,903 to zero. A change fro
 | [v18583](evidence/decision-smith-menus-v18583.json) | 1 411 | 7 058 | 710 | 7 057 | 6 347 | 1 |
 | [v19903](evidence/decision-smith-menus-v19903.json) | 1 360 | 2 583 | 679 | 2 582 | 1 903 | 1 |
 | [v20630](evidence/decision-smith-menus-v20630.json) | 1 264 | 555 | 555 | 0 | 0 | 0 |
+| [v21293](evidence/decision-smith-menus-v21293.json) | 1 293 | 671 | 671 | 0 | 0 | 0 |
+
+The v21293 audit checked 10,582 card options on fast18b. Every Smith choice led to a legal upgrade. This panel did not include a campfire with both healing and smithing. The separate Miniature Tent engine checks still cover that case.
 
 ## Fresh training outcomes
 

@@ -89,6 +89,12 @@ With the earlier combat policy, replacing the rest of the player increased Act 2
 
 The bootstrap resamples the four results for a seed together. This exploratory comparison reuses the 192 development seeds and two selected EMA checkpoints. It cannot rank the two domains with confidence. The smaller card-reward-only change does not isolate routing, rest, shopping or their interactions with combat. A policy which clears early acts more often can still have trouble at the end.
 
+## Next scheduled evaluation
+
+The [v21293 EMA](evidence/decision-smith-menus-v21293.json) won 18/192 games on the same development seeds as [v20630](evidence/decision-smith-menus-v20630.json), which won 15. Eleven losses turned into wins and eight wins turned into losses. The paired change was +1.56 percentage points (95% interval −3.12 to +6.25). Both cleared Act 1 in 140 games. The later model cleared Act 2 in 93 games versus 86, reached the first Act 3 boss in 76 versus 62 and reached the last boss in 57 versus 38.
+
+The host changed from fast17 to fast18b. The actor DLL and evaluation settings matched, including committed upgrades. Both evaluations had zero caps. This panel alone cannot establish a recovery or separate weights from host changes.
+
 ## Evidence and related work
 
 - [decision-win-trend-v20570.json](evidence/decision-win-trend-v20570.json)

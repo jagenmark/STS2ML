@@ -10,11 +10,11 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 A decline can reflect play, sampling, or the engine.
 
-**Observed** — Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The two hybrids of EMA v19903 and v20630 won 14 and 19 of 192 games. The difference in domain effects remains uncertain.
+**Observed** — Fresh wins fell from 8.21% to 6.75% across the two 512-update windows around v20570. The two hybrids of EMA v19903 and v20630 won 14 and 19 of 192 games. EMA v21293 recovered three net wins from v20630 on a newer host. Neither comparison is conclusive.
 
 **Next** — Finish the two paired raw-weight comparisons and report each pair separately. Both pairs use even generations.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### REG-02 · Check for alternating critic estimates
 
