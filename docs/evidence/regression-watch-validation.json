@@ -1,0 +1,2022 @@
+{
+  "plan": "2a23598",
+  "source": "86bef6b0320044f866e1bd89a6baea129967dd2da39c83edfe4dafaa27347ec2",
+  "family": 16,
+  "primary_offset": 0,
+  "checks": {
+    "eligible_controls": false,
+    "verified_decline": false,
+    "no_possible_false_alarms": null,
+    "fewer_than_simple": null,
+    "resampling": null,
+    "early_on_all_grids": null
+  },
+  "recommend_read_only_trial": false,
+  "totals": {
+    "0": {
+      "incomplete": {
+        "frozen": {
+          "tests": 203,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 203,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "control": {
+        "frozen": {
+          "tests": 281,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 281,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "outside": {
+        "frozen": {
+          "tests": 165,
+          "looks": 0,
+          "alerts": 0
+        },
+        "simple": {
+          "tests": 165,
+          "looks": 0,
+          "alerts": 0
+        }
+      },
+      "unresolved": {
+        "frozen": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        }
+      }
+    },
+    "32": {
+      "incomplete": {
+        "frozen": {
+          "tests": 202,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 202,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "control": {
+        "frozen": {
+          "tests": 280,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 280,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "outside": {
+        "frozen": {
+          "tests": 166,
+          "looks": 0,
+          "alerts": 0
+        },
+        "simple": {
+          "tests": 166,
+          "looks": 0,
+          "alerts": 0
+        }
+      },
+      "unresolved": {
+        "frozen": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        }
+      }
+    },
+    "64": {
+      "incomplete": {
+        "frozen": {
+          "tests": 202,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 202,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "control": {
+        "frozen": {
+          "tests": 281,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 281,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "outside": {
+        "frozen": {
+          "tests": 165,
+          "looks": 0,
+          "alerts": 0
+        },
+        "simple": {
+          "tests": 165,
+          "looks": 0,
+          "alerts": 0
+        }
+      },
+      "unresolved": {
+        "frozen": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        }
+      }
+    },
+    "96": {
+      "incomplete": {
+        "frozen": {
+          "tests": 202,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 202,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 2,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "control": {
+        "frozen": {
+          "tests": 281,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 281,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 11,
+          "with_alert": 0,
+          "early": 0
+        }
+      },
+      "outside": {
+        "frozen": {
+          "tests": 165,
+          "looks": 0,
+          "alerts": 0
+        },
+        "simple": {
+          "tests": 165,
+          "looks": 0,
+          "alerts": 0
+        }
+      },
+      "unresolved": {
+        "frozen": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        },
+        "simple": {
+          "tests": 81,
+          "looks": 0,
+          "alerts": 0,
+          "periods": 3,
+          "with_alert": 0,
+          "early": 0
+        }
+      }
+    }
+  },
+  "runs": {
+    "10": {
+      "periods": [
+        {
+          "start": 15476,
+          "end": 38687,
+          "label": "incomplete",
+          "best_worst": [
+            {
+              "delta_wins": 1,
+              "label": "control"
+            },
+            {
+              "delta_wins": 0,
+              "label": "control"
+            }
+          ]
+        },
+        {
+          "start": 38687,
+          "end": 41373,
+          "label": "incomplete",
+          "best_worst": [
+            {
+              "delta_wins": 0,
+              "label": "control"
+            },
+            {
+              "delta_wins": -1,
+              "label": "unresolved"
+            }
+          ]
+        },
+        {
+          "start": 41373,
+          "end": 42309,
+          "label": "control",
+          "p_loss": 1.0
+        }
+      ],
+      "grids": {
+        "0": {
+          "start": 1792,
+          "end": 47232,
+          "blocks": 355,
+          "totals": [
+            483326,
+            252826,
+            21003,
+            5660,
+            72,
+            1,
+            0
+          ],
+          "max_expected_wins": 0.2635305528612997,
+          "below_min_expected_wins": 346,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 182,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 182,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 7,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 7,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 346,
+            "simple": 346
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 346,
+            "conditional_act2_clear": 296,
+            "conditional_act3_boss1": 0,
+            "conditional_act3_boss2": 0,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "32": {
+          "start": 1824,
+          "end": 47136,
+          "blocks": 354,
+          "totals": [
+            481952,
+            252141,
+            20914,
+            5632,
+            72,
+            1,
+            0
+          ],
+          "max_expected_wins": 0.2636743417856796,
+          "below_min_expected_wins": 345,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 181,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 181,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 345,
+            "simple": 345
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 345,
+            "conditional_act2_clear": 295,
+            "conditional_act3_boss1": 0,
+            "conditional_act3_boss2": 0,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "64": {
+          "start": 1856,
+          "end": 47168,
+          "blocks": 354,
+          "totals": [
+            481758,
+            252251,
+            20943,
+            5639,
+            72,
+            1,
+            0
+          ],
+          "max_expected_wins": 0.26370427864558066,
+          "below_min_expected_wins": 345,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 181,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 181,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 345,
+            "simple": 345
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 344,
+            "conditional_act2_clear": 295,
+            "conditional_act3_boss1": 0,
+            "conditional_act3_boss2": 0,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "96": {
+          "start": 1760,
+          "end": 47200,
+          "blocks": 355,
+          "totals": [
+            483481,
+            252745,
+            20973,
+            5650,
+            72,
+            1,
+            0
+          ],
+          "max_expected_wins": 0.26403568311839426,
+          "below_min_expected_wins": 346,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 181,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 181,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 21,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 7,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 7,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 346,
+            "simple": 346
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 346,
+            "conditional_act2_clear": 296,
+            "conditional_act3_boss1": 0,
+            "conditional_act3_boss2": 0,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        }
+      },
+      "control_lengths": [],
+      "paths": []
+    },
+    "11": {
+      "periods": [
+        {
+          "start": 128326,
+          "end": 131975,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 131975,
+          "end": 135635,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 135635,
+          "end": 137963,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 137963,
+          "end": 141320,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 141320,
+          "end": 142355,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 142355,
+          "end": 144388,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 144388,
+          "end": 150708,
+          "label": "control",
+          "p_loss": 1.0
+        },
+        {
+          "start": 150708,
+          "end": 157050,
+          "label": "control",
+          "p_loss": 0.9375
+        },
+        {
+          "start": 157050,
+          "end": 160638,
+          "label": "unresolved",
+          "p_loss": 0.3125
+        },
+        {
+          "start": 160638,
+          "end": 164335,
+          "label": "unresolved",
+          "p_loss": 0.5
+        },
+        {
+          "start": 164335,
+          "end": 167700,
+          "label": "control",
+          "p_loss": 1.0
+        }
+      ],
+      "grids": {
+        "0": {
+          "start": 125568,
+          "end": 167680,
+          "blocks": 329,
+          "totals": [
+            254315,
+            208819,
+            102046,
+            55038,
+            10932,
+            1096,
+            24
+          ],
+          "max_expected_wins": 18.122252970861144,
+          "below_min_expected_wins": 320,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 18,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 18,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 27,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 27,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 27,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 27,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 320,
+            "simple": 320
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 318,
+            "conditional_act2_clear": 319,
+            "conditional_act3_boss1": 318,
+            "conditional_act3_boss2": 218,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "32": {
+          "start": 125472,
+          "end": 167712,
+          "blocks": 330,
+          "totals": [
+            255103,
+            209453,
+            102333,
+            55177,
+            10958,
+            1099,
+            24
+          ],
+          "max_expected_wins": 18.509055310817427,
+          "below_min_expected_wins": 321,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 18,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 18,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 50,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 50,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 321,
+            "simple": 321
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 318,
+            "conditional_act2_clear": 320,
+            "conditional_act3_boss1": 320,
+            "conditional_act3_boss2": 219,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [
+              143648
+            ],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "64": {
+          "start": 125504,
+          "end": 167744,
+          "blocks": 330,
+          "totals": [
+            255097,
+            209457,
+            102344,
+            55202,
+            10968,
+            1100,
+            24
+          ],
+          "max_expected_wins": 17.74419365390906,
+          "below_min_expected_wins": 321,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 18,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 18,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 50,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 50,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 321,
+            "simple": 321
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 319,
+            "conditional_act2_clear": 320,
+            "conditional_act3_boss1": 321,
+            "conditional_act3_boss2": 217,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "96": {
+          "start": 125536,
+          "end": 167648,
+          "blocks": 329,
+          "totals": [
+            254340,
+            208825,
+            102032,
+            55021,
+            10923,
+            1096,
+            24
+          ],
+          "max_expected_wins": 17.874693677503675,
+          "below_min_expected_wins": 320,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 19,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 19,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 8,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 16,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 49,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 50,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 50,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 28,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 29,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 26,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 320,
+            "simple": 320
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 319,
+            "conditional_act2_clear": 319,
+            "conditional_act3_boss1": 320,
+            "conditional_act3_boss2": 218,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        }
+      },
+      "control_lengths": [
+        28,
+        27,
+        26,
+        48,
+        48,
+        26
+      ],
+      "paths": [
+        {
+          "seed": 11002,
+          "size": 2,
+          "starts": 197,
+          "draws": 256,
+          "actual_drop": 0.004238689867884092,
+          "frozen": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          },
+          "simple": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          }
+        },
+        {
+          "seed": 11004,
+          "size": 4,
+          "starts": 185,
+          "draws": 256,
+          "actual_drop": 0.004026636612449857,
+          "frozen": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          },
+          "simple": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          }
+        }
+      ]
+    },
+    "12": {
+      "periods": [
+        {
+          "start": 3110,
+          "end": 6191,
+          "label": "unresolved",
+          "p_loss": 0.5
+        },
+        {
+          "start": 6191,
+          "end": 9119,
+          "label": "control",
+          "p_loss": 0.875
+        }
+      ],
+      "grids": {
+        "0": {
+          "start": 0,
+          "end": 9344,
+          "blocks": 73,
+          "totals": [
+            58177,
+            46321,
+            23087,
+            14155,
+            4470,
+            585,
+            8
+          ],
+          "max_expected_wins": 21.660663507109003,
+          "below_min_expected_wins": 64,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 23,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 23,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 64,
+            "simple": 64
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 64,
+            "conditional_act2_clear": 64,
+            "conditional_act3_boss1": 64,
+            "conditional_act3_boss2": 64,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "32": {
+          "start": 32,
+          "end": 9248,
+          "blocks": 72,
+          "totals": [
+            57407,
+            45680,
+            22762,
+            13945,
+            4414,
+            581,
+            8
+          ],
+          "max_expected_wins": 21.650510994115827,
+          "below_min_expected_wins": 63,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 22,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 22,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 63,
+            "simple": 63
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 63,
+            "conditional_act2_clear": 63,
+            "conditional_act3_boss1": 63,
+            "conditional_act3_boss2": 62,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "64": {
+          "start": 64,
+          "end": 9280,
+          "blocks": 72,
+          "totals": [
+            57405,
+            45680,
+            22757,
+            13953,
+            4412,
+            578,
+            7
+          ],
+          "max_expected_wins": 21.44613474076374,
+          "below_min_expected_wins": 63,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 23,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 23,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 63,
+            "simple": 63
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 63,
+            "conditional_act2_clear": 63,
+            "conditional_act3_boss1": 63,
+            "conditional_act3_boss2": 63,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        },
+        "96": {
+          "start": 96,
+          "end": 9312,
+          "blocks": 72,
+          "totals": [
+            57412,
+            45691,
+            22772,
+            13968,
+            4417,
+            578,
+            7
+          ],
+          "max_expected_wins": 21.56300434512725,
+          "below_min_expected_wins": 63,
+          "by_period": [
+            {
+              "frozen": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 24,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            },
+            {
+              "frozen": {
+                "tests": 23,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              },
+              "simple": {
+                "tests": 23,
+                "looks": 0,
+                "alerts": [],
+                "first_lead": null
+              }
+            }
+          ],
+          "all_tests": {
+            "frozen": 63,
+            "simple": 63
+          },
+          "all_looks": {
+            "frozen": 0,
+            "simple": 0
+          },
+          "all_alerts": {
+            "frozen": [],
+            "simple": []
+          },
+          "frozen_watches": [],
+          "milestone_looks": {
+            "conditional_act1_clear": 63,
+            "conditional_act2_clear": 63,
+            "conditional_act3_boss1": 61,
+            "conditional_act3_boss2": 63,
+            "conditional_win": 0
+          },
+          "milestones": {
+            "conditional_act1_clear": [],
+            "conditional_act2_clear": [],
+            "conditional_act3_boss1": [],
+            "conditional_act3_boss2": [],
+            "conditional_win": []
+          }
+        }
+      },
+      "control_lengths": [
+        22
+      ],
+      "paths": [
+        {
+          "seed": 12002,
+          "size": 2,
+          "starts": 21,
+          "draws": 256,
+          "actual_drop": 0.010678671598211828,
+          "frozen": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          },
+          "simple": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          }
+        },
+        {
+          "seed": 12004,
+          "size": 4,
+          "starts": 19,
+          "draws": 256,
+          "actual_drop": 0.010976023776234273,
+          "frozen": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          },
+          "simple": {
+            "scored_control": 0,
+            "any_control": 0,
+            "scored_injected": 0,
+            "by_512": 0,
+            "by_1024": 0
+          }
+        }
+      ]
+    }
+  },
+  "design_case_only": {
+    "source": "decision-win-trend-v21594.json",
+    "alerts": {
+      "frozen": [
+        20698
+      ],
+      "simple": [
+        19930,
+        20442
+      ]
+    },
+    "watches": [
+      19930,
+      20442
+    ],
+    "paths": [
+      {
+        "seed": 17116,
+        "size": 2,
+        "starts": 18,
+        "draws": 256,
+        "actual_drop": 0.020001392529886766,
+        "frozen": {
+          "scored_control": 256,
+          "any_control": 9,
+          "scored_injected": 256,
+          "by_512": 178,
+          "by_1024": 189
+        },
+        "simple": {
+          "scored_control": 256,
+          "any_control": 122,
+          "scored_injected": 256,
+          "by_512": 254,
+          "by_1024": 256
+        }
+      },
+      {
+        "seed": 17118,
+        "size": 4,
+        "starts": 16,
+        "draws": 256,
+        "actual_drop": 0.020007610286908336,
+        "frozen": {
+          "scored_control": 256,
+          "any_control": 9,
+          "scored_injected": 256,
+          "by_512": 211,
+          "by_1024": 217
+        },
+        "simple": {
+          "scored_control": 256,
+          "any_control": 95,
+          "scored_injected": 256,
+          "by_512": 249,
+          "by_1024": 251
+        }
+      }
+    ]
+  }
+}

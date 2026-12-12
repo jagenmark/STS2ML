@@ -1,8 +1,90 @@
 # RL-04 · Offline checks for a loss of strength
 
+## Decision after independent validation
+
+**Keep manual paired evaluation. Do not start a read-only monitoring
+trial.** Across three completed runs, all 730 candidate comparisons
+fell below the frozen minimum of 30 expected wins. Neither rule could
+score a single comparison. A silent detector provides no estimate of
+false alarm risk or warning time. The [validation report](evidence/regression-watch-validation.json)
+keeps unmeasurable criteria as `null`. No setting or operational alert
+changed.
+
+The [fixed sample](#independent-validation-plan) contained 795,818
+fresh games in 757 complete blocks. For each comparison, multiply the
+reference win rate by the smaller game count. The last column shows
+the largest such expectation in each run.
+
+| Schema | Primary grid, end exclusive | Fresh wins / games | Caps | Comparisons after warm-up | Largest expected wins |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10 | [1792, 47232) | 1 / 483,326 | 0 | 346 | 0.26 |
+| 11 | [125568, 167680) | 1,096 / 254,315 | 24 | 320 | 18.12 |
+| 12 | [0, 9344) | 585 / 58,177 | 8 | 64 | 21.66 |
+
+**Independent labels.** Eleven nominal control intervals covered 281
+candidate checks. Three unverified falls covered 81. Of the 16 pairs,
+none verified a decline. The strongest evidence for one was Schema 11
+v157050 to v160638, with three losses and one gain on 192 matched seeds
+(−1.04 points, one-sided exact p = 0.3125 versus a cutoff of 0.003125).
+Such small panels leave large uncertainty. The labels concern EMA
+snapshots. They cannot exclude a transient loss in the sampled player
+between snapshots.
+
+One host error at Schema 10 v38687 left 191 complete seeds in each
+adjacent comparison. Both comparisons remain unlabelled (203 candidate
+checks). Assigning either result to the missing seed leaves the first
+pair a nominal control and makes the second a tie or a one-win loss.
+Neither assignment verifies a decline. Another 165 checks fell outside
+the EMA intervals. No alerts were possible in any group.
+
+**Robustness.** Shifting the origin by 32, 64 or 96 updates left all
+729 comparisons per shift below the same guard. These grids reuse the
+same games. There were 2,071 scorable conditional checks on the
+primary grid and no confirmations. Only the +32 grid confirmed a
+conditional change, in Schema 11 Act 1 clears at v143648 (5,134/6,145
+to 1,253/1,569, −3.69 points). It occurred in a nominal win control
+and did not persist across origins. The conditional final-boss win
+screen had no scorable checks on the primary grid.
+
+Six Schema 11 control intervals and one Schema 12 interval supplied
+19 or more dense blocks. The sole complete Schema 10 control was too
+short. Across both resampling lengths, **zero of 1,024 control paths**
+and **zero of 1,024 altered paths** had even one scorable win check.
+Subtracting two points hit the zero floor. The actual pooled shocks
+were only 0.40–0.42 points in Schema 11 and 1.07–1.10 in Schema 12.
+These paths cannot quantify sensitivity to a full two-point loss.
+
+### Baseline comparison on the original design case
+
+This supplementary check uses the [original Schema 13 data](#what-the-replay-found)
+after discovering the lack of coverage. It contributes **nothing** to
+the independent decision. The simple rule alerted at v19930 and v20442.
+The first crossing cleared at v20186. The second led the end of the
+follow-up by 1,152 updates. Confirmation at v20698 cost 256 updates,
+leaving 896 updates of lead. Neither rule alerted on the observed
+nominal controls.
+
+All entries below are counts out of 256 matched paths. The original
+19 control blocks, draw seeds and resampling lengths are unchanged.
+The artificial loss here was 2.00 points after rounding.
+
+| Resampled span | Rule | Any control alarm | Detected by 512 updates | Detected by 1,024 updates |
+| --- | --- | ---: | ---: | ---: |
+| 256 updates | Frozen | 9 | 178 | 189 |
+| 256 updates | Simple | 122 | 254 | 256 |
+| 512 updates | Frozen | 9 | 211 | 217 |
+| 512 updates | Simple | 95 | 249 | 251 |
+
+The frozen rule alerted less often on these controls and missed more
+injected losses. At 1,024 updates the Wilson 95% intervals for its
+detection frequency were 68.12–78.83% and 79.85–88.65%. They cover
+Monte Carlo variation alone, conditional on one selected history.
+Repeated blocks, artificial joins and the deterministic loss do not
+reproduce a natural policy regression.
+
 ## Independent validation plan
 
-Freeze this design before scoring any archived win counts. Compare
+Commit `2a23598` fixed this design before scoring the archived wins. Compare
 [the unchanged detector](../experiments/silent_online/public_ppo/regression_watch.py)
 from commit `8287fa2` with a simple warning on the **first** loss of
 one point, without a score threshold or confirmation. Give both the
@@ -219,17 +301,83 @@ changes the population.
 
 ## Next decision
 
-Keep the full-game rule fixed. Recheck it on an independent completed
-history with a prospectively fixed origin, including a stable stretch and
-a separately verified decline. Until then use the existing paired
-evaluation for model decisions. Preserve low-HP controls and the Act 2
-upper HP band in [RL-05](counterfactual.md). Only better paired
+Keep the full-game rule fixed. Reopen only for a separate completed
+history with scorable controls and a separately verified decline on
+the fixed grid. Check exposure before interpreting silence. At a 1%
+reference rate a test needs at least 3,000 fresh games to expect 30
+wins. At 8% it needs 375, with the separate 500-game minimum per block
+still in force. Shorter private continuations do not supply the 12
+complete blocks needed for a first confirmation. Do not splice arms
+or lower the guard to obtain a result.
+
+Use the existing paired evaluation for model decisions. Preserve
+low-HP controls and the Act 2 upper HP band in
+[RL-05](counterfactual.md). Only better paired
 continuations on independent sites would support a change to campfire
 learning. Recheck PIERCING_WAIL on unseen offers before allocating a
 card-specific trial. This analysis provides no basis for distillation,
 an automatic stop or a restart.
 
 ## Reproduce the report
+
+### Independent validation
+
+The [validation script](../experiments/silent_online/public_ppo/regression_watch_validation.py)
+reads only the [32-update counts and matched wins](evidence/regression-watch-archives.json)
+and the original [REG-01 summary](evidence/decision-win-trend-v21594.json).
+It prints the [committed report](evidence/regression-watch-validation.json)
+on stdout. Run from the repository root on CPython 3.14 using the
+standard library. The final command also needs pytest. On Windows,
+the wrapper sets only the child Python process to idle priority.
+
+```powershell
+$p = 'experiments/silent_online/public_ppo'
+$idle = @'
+import ctypes, os, runpy, sys
+if not ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 64):
+    raise ctypes.WinError()
+sys.argv.pop(0)
+if sys.argv[0] == "pytest":
+    runpy.run_module("pytest", run_name="__main__")
+else:
+    sys.path.insert(0, os.path.dirname(sys.argv[0]))
+    runpy.run_path(sys.argv[0], run_name="__main__")
+'@
+py -3.14 -B -c $idle "$p/regression_watch_validation.py"
+py -3.14 -B -c $idle pytest -p no:cacheprovider "$p/test_regression_watch.py" "$p/test_regression_watch_validation.py" -q
+```
+
+In the report, `tests` counts candidate comparisons and `looks` counts
+those with a score. The period records follow checkpoint order.
+`first_lead` counts updates from the first qualifying alert to the
+endpoint. A value of zero means an alert exactly at the endpoint.
+`scored_control` and `scored_injected` count paths with any eligible
+comparison. Resampling uses seed `1000 * schema + run length in blocks`
+on the primary grid. The separate `design_case_only` uses the original
+seeds 17116 and 17118. A path is one draw, regardless of repeated looks.
+
+The optional [extractor](../experiments/silent_online/public_ppo/regression_watch_archive.py)
+requires the private closed directories
+`artifacts/public-ppo-schema{10,11,12}-v114-main`. Run
+`py -3.14 -B -c $idle "$p/regression_watch_archive.py"` in the same shell
+to print the input JSON. It reads 427.27 MiB, one file at a time.
+The SHA-256 covers ordered relative paths, a zero byte and each file's
+binary SHA-256. It includes superseded tails even though only prefixes
+before the next segment start enter the counts. No checkpoint,
+individual seed or trajectory is needed to reproduce the report.
+
+The extractor verified 429 segments and 97,177 consecutive updates
+within their own runs. Each update had 3,072 decisions. It checked
+terminal receipts against metrics before excluding replay. It excluded
+1,970 fresh host errors and retained the 32 reported fresh caps on the
+primary grid. These older metrics did not tally caps independently.
+Fresh seeds were unique across the three samples. The training histories
+share a model lineage and the evaluation panel recurs across versions.
+The [validation tests](../experiments/silent_online/public_ppo/test_regression_watch_validation.py)
+check the archived report, exposure gates, incomplete labels, baseline
+timing and injection controls without any private files.
+
+### Original replay
 
 Run the [CLI](../experiments/silent_online/public_ppo/regression_watch.py)
 from the repository root in an available CPU window. The standard library

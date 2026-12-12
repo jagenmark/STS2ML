@@ -62,18 +62,6 @@ The player rarely trains on late bosses in isolation.
 
 Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
 
-### RL-04 · Detect forgetting
-
-Full wins can hide lost skills in one act.
-
-**Observed** — Across 195,396 fresh games the v20442 warning confirmed at v20698. Ten overlapping control checks gave no win alarm. A separate Act 2 warning confirmed and later cleared. Both resampling lengths produced win alarms on 9/256 control histories. All 26 CPU tests passed.
-
-**Expected** — The rule may identify losses early enough for investigation. The false alarm rate on independent history and the cause of the loss remain unknown.
-
-**Next** — Validate the frozen rule on the predeclared Schema 10, 11 and 12 archives against paired EMA endpoints and a simple one-point warning. Keep offline throughout.
-
-Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
-
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
@@ -349,6 +337,18 @@ Value targets oscillate and strategic actions can precede their outcomes by many
 **Next** — Keep the control. Skip optimizer and training trials for macro lambda 0.99. Reopen for a variance-controlled candidate on new seeds. Assess direct and delayed blending separately on independent outcomes after fitting.
 
 Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit-trial-v21503](../../docs/evidence/credit-trial-v21503.json) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
+
+### RL-04 · Detect forgetting
+
+Full wins can hide lost skills in one act.
+
+**Observed** — The v20698 confirmation came 256 updates after the simple rule on the design case. In three separate archived runs with 795,818 fresh games, all 730 candidate checks fell below 30 expected wins. All four grids had zero eligible checks. None of the 16 paired EMA comparisons verified a decline. All 41 CPU tests passed.
+
+**Expected** — Independent false alarm risk and lead time remain unknown. Resampling the design case suggests a trade between earlier warnings and more false alarms.
+
+**Next** — Keep offline and retain manual paired evaluation. Reopen for separate completed history with scorable controls and a verified decline on the fixed grid. Do not lower the guard.
+
+Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression-watch-archives](../../docs/evidence/regression-watch-archives.json) · [regression-watch-validation](../../docs/evidence/regression-watch-validation.json) · [regression_watch_archive](../../experiments/silent_online/public_ppo/regression_watch_archive.py) · [regression_watch_validation](../../experiments/silent_online/public_ppo/regression_watch_validation.py) · [test_regression_watch_validation](../../experiments/silent_online/public_ppo/test_regression_watch_validation.py) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
 
 ### AB-01 · Act 1 elite bonus
 

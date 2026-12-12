@@ -15,7 +15,7 @@ The estimates below are planning judgments. **Potential** describes the scope of
 
 ## Where should the next million decisions go?
 
-**Mechanics and learning signals.** [ARCH-10](schema14_design.md) checks whether relevant distinctions reach the model. [RL-04](regression_watch.md) found an earlier historical warning. RL-01 and EI-02 prepare isolated tools for practice and advice. [Implementation status](experiments/README.md) is separate from evidence of improved play.
+**Mechanics and learning signals.** [ARCH-10](schema14_design.md) checks whether relevant distinctions reach the model. [RL-04](regression_watch.md) found a historical warning but could score no full-win comparison in three earlier runs. RL-01 and EI-02 prepare isolated tools for practice and advice. [Implementation status](experiments/README.md) is separate from evidence of improved play.
 
 The [register](experiments/README.md) now tracks prototype work on contextual deck attention (ARCH-09), paired campfire continuations (RL-05) and the benchmark launcher (PERF-04). [REG-03](credit_trial.md) closed after the archived comparison exceeded the variance limit. The broader training proposals below remain open.
 
@@ -39,7 +39,9 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 **RL-03 and RL-04 · Exploration and retention.** Compare old and new weights on identical positions before changing entropy. Include varied acts and deck archetypes. Record legal alternatives, action distributions and downstream outcomes. Use repeated probes for diagnosis and fresh games for promotion.
 
-The [RL-04 backtest](regression_watch.md) found one possible false Act 2 alarm and a persistent loss in final-boss conversion. Recheck both on independent history. At identical Act 2 rest sites between two thirds and 90% HP, both menu sources showed over 32 points less SMITH probability. Include this band and low-HP controls in paired continuations to test whether upgrading helps. PIERCING_WAIL preference also fell in three comparisons on the same 63 offers. Recheck unseen offers by seed before deciding whether to test card-specific retention.
+The [RL-04 validation](regression_watch.md#decision-after-independent-validation) found at most 21.66 expected wins per test against a minimum of 30. A conditional Act 1 signal appeared on only one of four block origins. Before another validation, check eligible windows and paired endpoint coverage on a separate completed history. If the win guard still suppresses all scores, retain manual evaluation. A longer window might improve coverage at the cost of lead time and would require a separately registered test. Recheck the original Act 2 warning and final-boss conversion where exposure permits.
+
+At identical Act 2 rest sites between two thirds and 90% HP, both menu sources showed over 32 points less SMITH probability. Include this band and low-HP controls in paired continuations to test whether upgrading helps. PIERCING_WAIL preference also fell in three comparisons on the same 63 offers. Recheck unseen offers by seed before deciding whether to test card-specific retention.
 
 ## Strategic decisions
 

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [RL-04](regression_watch.md#decision-after-independent-validation) retained manual comparisons. All 730 candidate win checks across three older runs lacked enough expected wins. Independent false alarm risk and warning time remain unknown.
+
 2026-12-12 - Closed [REG-03](credit_trial.md) after four archived panels. Both reserved error intervals included zero and raw advantage variance exceeded the limit in both directions. Keep the existing trace. No training trial.
 
 2026-12-12 - Defined the [RL-01 restore decision](combat_practice.md#restore-decision) for the private fixture and both saved v21618 boss positions. The volume pair still requires separate approval.
