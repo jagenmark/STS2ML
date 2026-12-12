@@ -276,12 +276,12 @@
     {
       "id": "RL-01",
       "title": "Targeted combat practice",
-      "status": "planned",
+      "status": "active",
       "updated": "2026-12-12",
       "why": "The player rarely trains on late bosses in isolation.",
       "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. The private lane and accounting implementation passed 23 offline fixtures. Native restoration, realized volume and strength remain untested for RL-01.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
-      "next": "Schedule the private two-boss restore check separately. If it passes, seek approval for zero versus three reserved lanes from v21618. Keep selection and rewards fixed. Defer uncertainty sampling until the volume and macro exposure checks pass.",
+      "next": "Check both private boss restores, rewards, terminal cuts and macro accounting against the original path. Hold zero versus three lanes until the native gate passes and the user approves a volume pair.",
       "evidence": [
         "docs/combat_practice.md",
         "experiments/silent_online/public_ppo/combat_practice_run.py",

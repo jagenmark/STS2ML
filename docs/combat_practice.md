@@ -1,8 +1,14 @@
 # RL-01 · Dedicated combat practice
 
-**Decision on 2026-12-12.** Keep main paused. The isolated implementation is ready for a separately scheduled native restore check. If that passes, request a short volume pair. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
+**Decision on 2026-12-12.** Keep main paused. The private two-boss check is in progress. A pass would support requesting a short volume pair. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
 
 [Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
+
+## Restore decision
+
+Use one logical CPU at idle priority, at most two one-lane actors in sequence and one helper build in a reserved window. Defer while a game or timing run is active. The 2026-12-12 window is 21:23–21:45 CET. Do not start a learner or copy a checkpoint. Preserve the 10 GiB reserve and the pause marker.
+
+Use the stock fixture's original decisions as the baseline. Require both reserved starts to reproduce public inputs, commands and successor digests through victory. Count the first boss reward only from the first start. Require one terminal cut per suffix, zero terminal bootstrap, correct masks, no recursive sampling or calibration and agreement between the actor logs and shard macro counts. Also check the two distinct Act 3 boss candidates in the pinned boundary against their recorded starts. Report the two sources separately. A failure, skipped engine test or missing window keeps the volume pair on hold. Passing these checks grants no launch authorization.
 
 ## What changes in the private copy
 
