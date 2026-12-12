@@ -40,6 +40,8 @@
 
 **Next diagnostic window.** Inspect large selections and pair continuations for ARCH-03 before testing combat action types in ARCH-02. Measure EMA-01 sampling noise separately. Keep training changes behind the stability review.
 
+**Combat stalls.** [BUG-02](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) identified three missed combat wins in five capped games. Check legal lethal actions against encoded previews on independent boards before considering any intervention. Leave the decision cap and legal actions unchanged.
+
 On the [ARCH-08 panel](schema13-strategy-history.md) mean early skip probability rose from v19903 to v21618, but moved in opposite directions across the two REG-01 pairs. Test close Act 1–2 offers on independent menus with matched continuations and stable-choice controls. Check survival and wins before proposing policy changes.
 
 ## When to close a performance track

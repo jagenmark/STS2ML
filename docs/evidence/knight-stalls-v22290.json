@@ -1,0 +1,1252 @@
+{
+  "arm": "B",
+  "weights": "EMA",
+  "version": 22290,
+  "study": "BUG-02",
+  "purpose": "One changed action per case. Stop at combat exit or the next turn. No estimate of run wins.",
+  "cases": [
+    {
+      "seed": 8347056,
+      "step": 662,
+      "rows_checked": 147,
+      "after": [
+        {
+          "step": 663,
+          "turn": 9,
+          "room": "Elite",
+          "phase": "combat_play",
+          "enemies": [
+            [
+              "MONSTER.SPECTRAL_KNIGHT",
+              1,
+              0,
+              [
+                [
+                  "POWER.POISON_POWER",
+                  1
+                ],
+                [
+                  "POWER.WEAK_POWER",
+                  4
+                ]
+              ]
+            ]
+          ],
+          "hp": 23,
+          "energy": 3,
+          "cards": []
+        },
+        {
+          "step": 664,
+          "turn": null,
+          "room": "Elite",
+          "phase": "card_reward",
+          "enemies": [],
+          "hp": 23,
+          "energy": null,
+          "cards": []
+        }
+      ],
+      "before": {
+        "step": 662,
+        "turn": 9,
+        "room": "Elite",
+        "phase": "combat_play",
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            4,
+            0,
+            [
+              [
+                "POWER.POISON_POWER",
+                1
+              ],
+              [
+                "POWER.WEAK_POWER",
+                3
+              ]
+            ]
+          ]
+        ],
+        "hp": 23,
+        "energy": 3,
+        "cards": [
+          "CARD.NEUTRALIZE"
+        ],
+        "powers": [
+          [
+            "POWER.ACCELERANT_POWER",
+            2
+          ],
+          [
+            "POWER.HEX_POWER",
+            2
+          ],
+          [
+            "POWER.DEXTERITY_POWER",
+            2
+          ]
+        ],
+        "potions": [
+          "POTION.BLOCK_POTION"
+        ],
+        "relics": [
+          "RELIC.RING_OF_THE_SNAKE",
+          "RELIC.FISHING_ROD",
+          "RELIC.STRAWBERRY",
+          "RELIC.CENTENNIAL_PUZZLE",
+          "RELIC.CAPTAINS_WHEEL",
+          "RELIC.PAELS_BLOOD",
+          "RELIC.BOWLER_HAT",
+          "RELIC.MANGO",
+          "RELIC.BLOOD_VIAL",
+          "RELIC.IRON_CLUB",
+          "RELIC.FAKE_ANCHOR",
+          "RELIC.FAKE_MANGO",
+          "RELIC.LASTING_CANDY",
+          "RELIC.BEATING_REMNANT"
+        ],
+        "hand": [
+          {
+            "id": "CARD.NEUTRALIZE",
+            "cost": 0,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "damage": 3,
+              "weakpower": 1
+            },
+            "damage_by_target": [
+              {
+                "target_index": 0,
+                "name": "Spectral Knight",
+                "damage": 3
+              }
+            ],
+            "can_play": true
+          }
+        ],
+        "piles": {
+          "draw_pile": [
+            "CARD.DEFLECT"
+          ],
+          "discard_pile": [
+            "CARD.ESCAPE_PLAN",
+            "CARD.FINESSE"
+          ],
+          "exhaust_pile": [
+            "CARD.ASCENDERS_BANE",
+            "CARD.BACKFLIP",
+            "CARD.BACKFLIP",
+            "CARD.BACKFLIP",
+            "CARD.BLUR",
+            "CARD.DEADLY_POISON",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.HAZE",
+            "CARD.POISONED_STAB",
+            "CARD.SNAKEBITE",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.SURVIVOR"
+          ]
+        }
+      },
+      "original": "end_turn",
+      "p_original": 0.25255498665087206,
+      "alternative": "CARD.NEUTRALIZE",
+      "p_alternative": 0.7474450132873734,
+      "loss_of_last_attack": {
+        "step": 662,
+        "turn": 9,
+        "choice": "end_turn",
+        "menu": [
+          [
+            "CARD.NEUTRALIZE",
+            0.7474450132873734
+          ],
+          [
+            "use_potion",
+            6.17544294482785e-11
+          ],
+          [
+            "end_turn",
+            0.25255498665087206
+          ]
+        ],
+        "later_decisions": 2337,
+        "player_hp": 23,
+        "enemy_hp": 4
+      },
+      "trace_sha256": "72e924151d90b921ed51c21d4a71da3b586b4011a1e49b0974fefebf66613f6c",
+      "original_after": {
+        "distinct_legal": [
+          "CARD.DEFLECT",
+          "CARD.ESCAPE_PLAN",
+          "CARD.FINESSE",
+          "end_turn",
+          "use_potion"
+        ],
+        "picks": {
+          "CARD.FINESSE": 882,
+          "CARD.DEFLECT": 544,
+          "CARD.ESCAPE_PLAN": 787,
+          "end_turn": 124
+        },
+        "end_enemy": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            3,
+            0
+          ]
+        ],
+        "final_turn": 134,
+        "final_hp": 23,
+        "floor_decisions": 2445
+      }
+    },
+    {
+      "seed": 8347379,
+      "step": 836,
+      "rows_checked": 289,
+      "after": [
+        {
+          "step": 837,
+          "turn": 30,
+          "room": "Elite",
+          "phase": "combat_play",
+          "enemies": [
+            [
+              "MONSTER.SPECTRAL_KNIGHT",
+              31,
+              0,
+              [
+                [
+                  "POWER.WEAK_POWER",
+                  8
+                ]
+              ]
+            ]
+          ],
+          "hp": 45,
+          "energy": 1,
+          "cards": []
+        },
+        {
+          "step": 838,
+          "turn": 31,
+          "room": "Elite",
+          "phase": "combat_play",
+          "enemies": [
+            [
+              "MONSTER.SPECTRAL_KNIGHT",
+              31,
+              0,
+              [
+                [
+                  "POWER.WEAK_POWER",
+                  7
+                ]
+              ]
+            ]
+          ],
+          "hp": 45,
+          "energy": 3,
+          "cards": [
+            "CARD.DEFLECT",
+            "CARD.DEFLECT",
+            "CARD.NEUTRALIZE",
+            "CARD.DODGE_AND_ROLL",
+            "CARD.FINESSE"
+          ]
+        }
+      ],
+      "before": {
+        "step": 836,
+        "turn": 30,
+        "room": "Elite",
+        "phase": "combat_play",
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            37,
+            0,
+            [
+              [
+                "POWER.WEAK_POWER",
+                6
+              ]
+            ]
+          ]
+        ],
+        "hp": 45,
+        "energy": 1,
+        "cards": [
+          "CARD.NEUTRALIZE"
+        ],
+        "powers": [
+          [
+            "POWER.AFTERIMAGE_POWER",
+            2
+          ],
+          [
+            "POWER.DEXTERITY_POWER",
+            5
+          ],
+          [
+            "POWER.ACCELERANT_POWER",
+            2
+          ],
+          [
+            "POWER.HEX_POWER",
+            2
+          ],
+          [
+            "POWER.STRENGTH_POWER",
+            2
+          ],
+          [
+            "POWER.BLOCK_NEXT_TURN_POWER",
+            22
+          ]
+        ],
+        "potions": [
+          "POTION.FAIRY_IN_A_BOTTLE"
+        ],
+        "relics": [
+          "RELIC.RING_OF_THE_SNAKE",
+          "RELIC.PHIAL_HOLSTER",
+          "RELIC.FROZEN_EGG",
+          "RELIC.POCKETWATCH",
+          "RELIC.ORICHALCUM",
+          "RELIC.SAND_CASTLE",
+          "RELIC.CANDELABRA",
+          "RELIC.THROWING_AXE",
+          "RELIC.KUSARIGAMA",
+          "RELIC.ANCHOR",
+          "RELIC.AKABEKO"
+        ],
+        "hand": [
+          {
+            "id": "CARD.NEUTRALIZE",
+            "cost": 0,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "damage": 6,
+              "weakpower": 2
+            },
+            "damage_by_target": [
+              {
+                "target_index": 0,
+                "name": "Spectral Knight",
+                "damage": 6
+              }
+            ],
+            "can_play": true
+          }
+        ],
+        "piles": {
+          "draw_pile": [
+            "CARD.DEFLECT"
+          ],
+          "discard_pile": [
+            "CARD.DEFLECT",
+            "CARD.DODGE_AND_ROLL",
+            "CARD.FINESSE"
+          ],
+          "exhaust_pile": [
+            "CARD.ASCENDERS_BANE",
+            "CARD.BACKFLIP",
+            "CARD.CLOAK_AND_DAGGER",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.LEG_SWEEP",
+            "CARD.NOXIOUS_FUMES",
+            "CARD.SNAKEBITE",
+            "CARD.SNAKEBITE",
+            "CARD.STRIKE_SILENT",
+            "CARD.SURVIVOR",
+            "CARD.ULTIMATE_STRIKE"
+          ]
+        }
+      },
+      "original": "end_turn",
+      "p_original": 0.09368652503791275,
+      "alternative": "CARD.NEUTRALIZE",
+      "p_alternative": 0.9063134749620873,
+      "loss_of_last_attack": {
+        "step": 836,
+        "turn": 30,
+        "choice": "end_turn",
+        "menu": [
+          [
+            "CARD.NEUTRALIZE",
+            0.9063134749620873
+          ],
+          [
+            "end_turn",
+            0.09368652503791275
+          ]
+        ],
+        "later_decisions": 2163,
+        "player_hp": 45,
+        "enemy_hp": 37
+      },
+      "trace_sha256": "4adf2d076c5c4a0515872ffe3f5d982dd9c940b452c1235bfed3fca036ba4b43",
+      "original_after": {
+        "distinct_legal": [
+          "CARD.DEFLECT",
+          "CARD.DODGE_AND_ROLL",
+          "CARD.FINESSE",
+          "end_turn"
+        ],
+        "picks": {
+          "CARD.DODGE_AND_ROLL": 611,
+          "CARD.FINESSE": 417,
+          "CARD.DEFLECT": 718,
+          "end_turn": 417
+        },
+        "end_enemy": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            37,
+            0
+          ]
+        ],
+        "final_turn": 447,
+        "final_hp": 45,
+        "floor_decisions": 2360
+      }
+    },
+    {
+      "seed": 8348222,
+      "step": 832,
+      "rows_checked": 128,
+      "after": [
+        {
+          "step": 833,
+          "turn": null,
+          "room": "Elite",
+          "phase": "card_reward",
+          "enemies": [],
+          "hp": 46,
+          "energy": null,
+          "cards": []
+        }
+      ],
+      "before": {
+        "step": 832,
+        "turn": 23,
+        "room": "Elite",
+        "phase": "combat_play",
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            2,
+            0,
+            [
+              [
+                "POWER.WEAK_POWER",
+                24
+              ]
+            ]
+          ]
+        ],
+        "hp": 46,
+        "energy": 0,
+        "cards": [
+          "CARD.NEUTRALIZE"
+        ],
+        "powers": [
+          [
+            "POWER.DEXTERITY_POWER",
+            5
+          ],
+          [
+            "POWER.PREP_TIME_POWER",
+            4
+          ],
+          [
+            "POWER.HEX_POWER",
+            2
+          ],
+          [
+            "POWER.ACCELERANT_POWER",
+            1
+          ],
+          [
+            "POWER.VIGOR_POWER",
+            4
+          ],
+          [
+            "POWER.BLOCK_NEXT_TURN_POWER",
+            18
+          ]
+        ],
+        "potions": [
+          "POTION.HEART_OF_IRON",
+          "POTION.HEART_OF_IRON"
+        ],
+        "relics": [
+          "RELIC.RING_OF_THE_SNAKE",
+          "RELIC.NEOWS_TALISMAN",
+          "RELIC.AMETHYST_AUBERGINE",
+          "RELIC.MANGO",
+          "RELIC.LIZARD_TAIL",
+          "RELIC.SEAL_OF_GOLD",
+          "RELIC.GORGET",
+          "RELIC.GIRYA",
+          "RELIC.LUCKY_FYSH",
+          "RELIC.TUNGSTEN_ROD",
+          "RELIC.SHURIKEN",
+          "RELIC.BEAUTIFUL_BRACELET",
+          "RELIC.RED_MASK",
+          "RELIC.KUNAI"
+        ],
+        "hand": [
+          {
+            "id": "CARD.NEUTRALIZE",
+            "cost": 0,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "damage": 8,
+              "weakpower": 2
+            },
+            "damage_by_target": [
+              {
+                "target_index": 0,
+                "name": "Spectral Knight",
+                "damage": 8
+              }
+            ],
+            "can_play": true
+          }
+        ],
+        "piles": {
+          "draw_pile": [
+            "CARD.DEFLECT",
+            "CARD.DEFLECT"
+          ],
+          "discard_pile": [
+            "CARD.DEFLECT",
+            "CARD.DODGE_AND_ROLL",
+            "CARD.DODGE_AND_ROLL",
+            "CARD.LEG_SWEEP"
+          ],
+          "exhaust_pile": [
+            "CARD.ADRENALINE",
+            "CARD.ASCENDERS_BANE",
+            "CARD.BOUNCING_FLASK",
+            "CARD.BUBBLE_BUBBLE",
+            "CARD.CLUMSY",
+            "CARD.DASH",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.GREED",
+            "CARD.SNAKEBITE",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.SURVIVOR"
+          ]
+        }
+      },
+      "original": "end_turn",
+      "p_original": 0.864408148636287,
+      "alternative": "CARD.NEUTRALIZE",
+      "p_alternative": 0.13559185110193234,
+      "loss_of_last_attack": {
+        "step": 832,
+        "turn": 23,
+        "choice": "end_turn",
+        "menu": [
+          [
+            "CARD.NEUTRALIZE",
+            0.13559185110193234
+          ],
+          [
+            "use_potion",
+            1.22853498313702e-10
+          ],
+          [
+            "use_potion",
+            1.3892716520634635e-10
+          ],
+          [
+            "end_turn",
+            0.864408148636287
+          ]
+        ],
+        "later_decisions": 2167,
+        "player_hp": 46,
+        "enemy_hp": 2
+      },
+      "trace_sha256": "9f237a64594d13365417ebd58c08a37f52e3897c0455d1b2f5a633aa93d67724",
+      "original_after": {
+        "distinct_legal": [
+          "CARD.DEFLECT",
+          "CARD.DODGE_AND_ROLL",
+          "CARD.LEG_SWEEP",
+          "end_turn",
+          "use_potion"
+        ],
+        "picks": {
+          "CARD.DEFLECT": 1039,
+          "CARD.DODGE_AND_ROLL": 749,
+          "CARD.LEG_SWEEP": 3,
+          "end_turn": 376
+        },
+        "end_enemy": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            2,
+            0
+          ]
+        ],
+        "final_turn": 399,
+        "final_hp": 46,
+        "floor_decisions": 2295
+      }
+    },
+    {
+      "seed": 8350483,
+      "step": 657,
+      "rows_checked": 40,
+      "after": [
+        {
+          "step": 658,
+          "turn": 9,
+          "room": "Elite",
+          "phase": "combat_play",
+          "enemies": [
+            [
+              "MONSTER.FLAIL_KNIGHT",
+              5,
+              0,
+              [
+                [
+                  "POWER.STRENGTH_POWER",
+                  6
+                ],
+                [
+                  "POWER.WEAK_POWER",
+                  3
+                ]
+              ]
+            ],
+            [
+              "MONSTER.SPECTRAL_KNIGHT",
+              39,
+              0,
+              [
+                [
+                  "POWER.WEAK_POWER",
+                  1
+                ],
+                [
+                  "POWER.POISON_POWER",
+                  5
+                ]
+              ]
+            ]
+          ],
+          "hp": 5,
+          "energy": 1,
+          "cards": [
+            "CARD.SUCKER_PUNCH",
+            "CARD.DEFEND_SILENT",
+            "CARD.LEG_SWEEP",
+            "CARD.HAZE",
+            "CARD.DASH",
+            "CARD.LEG_SWEEP"
+          ]
+        },
+        {
+          "step": 659,
+          "turn": 9,
+          "room": "Elite",
+          "phase": "combat_play",
+          "enemies": [
+            [
+              "MONSTER.FLAIL_KNIGHT",
+              5,
+              0,
+              [
+                [
+                  "POWER.STRENGTH_POWER",
+                  6
+                ],
+                [
+                  "POWER.WEAK_POWER",
+                  3
+                ]
+              ]
+            ],
+            [
+              "MONSTER.SPECTRAL_KNIGHT",
+              39,
+              0,
+              [
+                [
+                  "POWER.WEAK_POWER",
+                  3
+                ],
+                [
+                  "POWER.POISON_POWER",
+                  5
+                ]
+              ]
+            ]
+          ],
+          "hp": 5,
+          "energy": 1,
+          "cards": [
+            "CARD.SUCKER_PUNCH",
+            "CARD.DEFEND_SILENT",
+            "CARD.HAZE",
+            "CARD.DASH",
+            "CARD.LEG_SWEEP"
+          ]
+        },
+        {
+          "step": 660,
+          "phase": "game_over",
+          "turn": null,
+          "enemies": [],
+          "hp": 0,
+          "receipt": {
+            "seed": "TIME1129_EVAL_8350483",
+            "status": "terminal",
+            "steps": 660,
+            "act": 3,
+            "act1_name": "Overgrowth",
+            "act_floor": 12,
+            "floor": 45,
+            "floors": [
+              17,
+              16,
+              12
+            ],
+            "reached_a1_boss": true,
+            "a1": true,
+            "a2": true,
+            "win": false,
+            "source": "TIME1129_EVAL_8350483",
+            "start_floor": 1
+          }
+        }
+      ],
+      "before": {
+        "step": 657,
+        "turn": 9,
+        "room": "Elite",
+        "phase": "combat_play",
+        "enemies": [
+          [
+            "MONSTER.FLAIL_KNIGHT",
+            5,
+            0,
+            [
+              [
+                "POWER.STRENGTH_POWER",
+                6
+              ],
+              [
+                "POWER.WEAK_POWER",
+                3
+              ]
+            ]
+          ],
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            39,
+            0,
+            [
+              [
+                "POWER.WEAK_POWER",
+                1
+              ]
+            ]
+          ]
+        ],
+        "hp": 5,
+        "energy": 3,
+        "cards": [
+          "CARD.DEADLY_POISON",
+          "CARD.SUCKER_PUNCH",
+          "CARD.DEFEND_SILENT",
+          "CARD.LEG_SWEEP",
+          "CARD.HAZE",
+          "CARD.DASH",
+          "CARD.LEG_SWEEP"
+        ],
+        "powers": [
+          [
+            "POWER.CONFUSED_POWER",
+            1
+          ],
+          [
+            "POWER.HEX_POWER",
+            2
+          ],
+          [
+            "POWER.DEXTERITY_POWER",
+            2
+          ],
+          [
+            "POWER.ACCELERANT_POWER",
+            4
+          ],
+          [
+            "POWER.AFTERIMAGE_POWER",
+            1
+          ]
+        ],
+        "potions": [],
+        "relics": [
+          "RELIC.RING_OF_THE_SNAKE",
+          "RELIC.LOST_COFFER",
+          "RELIC.PRAYER_WHEEL",
+          "RELIC.AKABEKO",
+          "RELIC.FROZEN_EGG",
+          "RELIC.LASTING_CANDY",
+          "RELIC.NUTRITIOUS_SOUP",
+          "RELIC.TINGSHA",
+          "RELIC.FESTIVE_POPPER",
+          "RELIC.PEN_NIB",
+          "RELIC.SNECKO_EYE",
+          "RELIC.BIG_MUSHROOM",
+          "RELIC.BLOOD_VIAL"
+        ],
+        "hand": [
+          {
+            "id": "CARD.DEADLY_POISON",
+            "cost": 2,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "poisonpower": 5
+            },
+            "damage_by_target": null,
+            "can_play": true
+          },
+          {
+            "id": "CARD.SUCKER_PUNCH",
+            "cost": 2,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "damage": 10,
+              "weakpower": 2
+            },
+            "damage_by_target": [
+              {
+                "target_index": 0,
+                "name": "Flail Knight",
+                "damage": 10
+              },
+              {
+                "target_index": 1,
+                "name": "Spectral Knight",
+                "damage": 10
+              }
+            ],
+            "can_play": true
+          },
+          {
+            "id": "CARD.DEFEND_SILENT",
+            "cost": 3,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "block": 7
+            },
+            "damage_by_target": null,
+            "can_play": true
+          },
+          {
+            "id": "CARD.LEG_SWEEP",
+            "cost": 0,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "block": 13,
+              "weakpower": 2
+            },
+            "damage_by_target": null,
+            "can_play": true
+          },
+          {
+            "id": "CARD.HAZE",
+            "cost": 3,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "poisonpower": 6,
+              "weakpower": 2
+            },
+            "damage_by_target": null,
+            "can_play": true
+          },
+          {
+            "id": "CARD.DASH",
+            "cost": 2,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "damage": 10,
+              "block": 12
+            },
+            "damage_by_target": [
+              {
+                "target_index": 0,
+                "name": "Flail Knight",
+                "damage": 10
+              },
+              {
+                "target_index": 1,
+                "name": "Spectral Knight",
+                "damage": 10
+              }
+            ],
+            "can_play": true
+          },
+          {
+            "id": "CARD.LEG_SWEEP",
+            "cost": 2,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "block": 13,
+              "weakpower": 2
+            },
+            "damage_by_target": null,
+            "can_play": true
+          }
+        ],
+        "piles": {
+          "draw_pile": [],
+          "discard_pile": [],
+          "exhaust_pile": [
+            "CARD.ACCELERANT",
+            "CARD.ASCENDERS_BANE",
+            "CARD.BACKSTAB",
+            "CARD.BLUR",
+            "CARD.BLUR",
+            "CARD.BUBBLE_BUBBLE",
+            "CARD.CLUMSY",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFLECT",
+            "CARD.DODGE_AND_ROLL",
+            "CARD.ESCAPE_PLAN",
+            "CARD.EXPOSE",
+            "CARD.HAZE",
+            "CARD.MALAISE",
+            "CARD.NEUTRALIZE",
+            "CARD.NOXIOUS_FUMES",
+            "CARD.OMNISLICE",
+            "CARD.POISONED_STAB",
+            "CARD.SNAKEBITE",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.SURVIVOR"
+          ]
+        }
+      },
+      "original": "CARD.DASH",
+      "p_original": 0.18999545727714523,
+      "alternative": "CARD.DEADLY_POISON",
+      "p_alternative": 0.0027731495996173457,
+      "loss_of_last_attack": {
+        "step": 660,
+        "turn": 10,
+        "choice": "CARD.LEG_SWEEP",
+        "menu": [
+          [
+            "CARD.DASH",
+            0.38846622399082603
+          ],
+          [
+            "CARD.LEG_SWEEP",
+            0.6115337760091636
+          ],
+          [
+            "end_turn",
+            1.0491164653454788e-14
+          ]
+        ],
+        "later_decisions": 2339,
+        "player_hp": 5,
+        "enemy_hp": 39
+      },
+      "trace_sha256": "28f54691ea489c1cdfc4506211ebfc49e6f4bc09457be9a7ba5c00966a550c16",
+      "original_after": {
+        "distinct_legal": [
+          "CARD.DASH",
+          "CARD.LEG_SWEEP",
+          "end_turn"
+        ],
+        "picks": {
+          "CARD.LEG_SWEEP": 1171,
+          "end_turn": 1171
+        },
+        "end_enemy": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            39,
+            0
+          ]
+        ],
+        "final_turn": 1179,
+        "final_hp": 5,
+        "floor_decisions": 2382
+      }
+    },
+    {
+      "seed": 8350721,
+      "step": 728,
+      "rows_checked": 80,
+      "after": [
+        {
+          "step": 729,
+          "turn": null,
+          "room": "Elite",
+          "phase": "card_reward",
+          "enemies": [],
+          "hp": 57,
+          "energy": null,
+          "cards": []
+        }
+      ],
+      "before": {
+        "step": 728,
+        "turn": 16,
+        "room": "Elite",
+        "phase": "combat_play",
+        "enemies": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            5,
+            0,
+            [
+              [
+                "POWER.WEAK_POWER",
+                10
+              ]
+            ]
+          ]
+        ],
+        "hp": 57,
+        "energy": 0,
+        "cards": [
+          "CARD.NEUTRALIZE"
+        ],
+        "powers": [
+          [
+            "POWER.DEXTERITY_POWER",
+            6
+          ],
+          [
+            "POWER.HEX_POWER",
+            2
+          ],
+          [
+            "POWER.ACCELERANT_POWER",
+            1
+          ],
+          [
+            "POWER.BLUR_POWER",
+            10
+          ]
+        ],
+        "potions": [
+          "POTION.FIRE_POTION",
+          "POTION.POTION_SHAPED_ROCK"
+        ],
+        "relics": [
+          "RELIC.RING_OF_THE_SNAKE",
+          "RELIC.LARGE_CAPSULE",
+          "RELIC.RED_MASK",
+          "RELIC.AKABEKO",
+          "RELIC.LUCKY_FYSH",
+          "RELIC.BOOK_OF_FIVE_RINGS",
+          "RELIC.STRAWBERRY",
+          "RELIC.POTION_BELT",
+          "RELIC.TOY_BOX",
+          "RELIC.LIZARD_TAIL",
+          "RELIC.ODDLY_SMOOTH_STONE",
+          "RELIC.REGAL_PILLOW",
+          "RELIC.HAPPY_FLOWER",
+          "RELIC.PETRIFIED_TOAD",
+          "RELIC.PAPER_KRANE",
+          "RELIC.AMETHYST_AUBERGINE",
+          "RELIC.PANTOGRAPH",
+          "RELIC.RIPPLE_BASIN",
+          "RELIC.GREMLIN_HORN",
+          "RELIC.TRI_BOOMERANG",
+          "RELIC.LEES_WAFFLE",
+          "RELIC.FORGOTTEN_SOUL",
+          "RELIC.HORN_CLEAT"
+        ],
+        "hand": [
+          {
+            "id": "CARD.NEUTRALIZE",
+            "cost": 0,
+            "keywords": [
+              "Ethereal"
+            ],
+            "stats": {
+              "damage": 8,
+              "weakpower": 2
+            },
+            "damage_by_target": [
+              {
+                "target_index": 0,
+                "name": "Spectral Knight",
+                "damage": 8
+              }
+            ],
+            "can_play": true
+          }
+        ],
+        "piles": {
+          "draw_pile": [],
+          "discard_pile": [
+            "CARD.BACKFLIP",
+            "CARD.BLUR"
+          ],
+          "exhaust_pile": [
+            "CARD.ADRENALINE",
+            "CARD.ADRENALINE",
+            "CARD.ASCENDERS_BANE",
+            "CARD.BACKFLIP",
+            "CARD.BLUR",
+            "CARD.BUBBLE_BUBBLE",
+            "CARD.CLUMSY",
+            "CARD.DEADLY_POISON",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.DODGE_AND_ROLL",
+            "CARD.ESCAPE_PLAN",
+            "CARD.LEG_SWEEP",
+            "CARD.PIERCING_WAIL",
+            "CARD.SNAKEBITE",
+            "CARD.SNAKEBITE",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.STRIKE_SILENT",
+            "CARD.SUCKER_PUNCH",
+            "CARD.SURVIVOR"
+          ]
+        }
+      },
+      "original": "end_turn",
+      "p_original": 0.8977247637953647,
+      "alternative": "CARD.NEUTRALIZE",
+      "p_alternative": 0.10227421590192001,
+      "loss_of_last_attack": {
+        "step": 728,
+        "turn": 16,
+        "choice": "end_turn",
+        "menu": [
+          [
+            "CARD.NEUTRALIZE",
+            0.10227421590192001
+          ],
+          [
+            "use_potion",
+            1.6884596124622085e-07
+          ],
+          [
+            "use_potion",
+            8.514567540997764e-07
+          ],
+          [
+            "end_turn",
+            0.8977247637953647
+          ]
+        ],
+        "later_decisions": 2271,
+        "player_hp": 57,
+        "enemy_hp": 5
+      },
+      "two_potion_menus": 2271,
+      "max_combined_potion_probability": 0.0007360950701764216,
+      "median_combined_potion_probability": 1.0085024763123183e-08,
+      "enemy_hp_changes_afterwards": [
+        [
+          728,
+          729,
+          5,
+          4
+        ],
+        [
+          2813,
+          2814,
+          4,
+          3
+        ]
+      ],
+      "trace_sha256": "ea486f36816e19ff378b68de0373eaaaa812b600ab93c5a7ff8b91e7ef3bf3b6",
+      "original_after": {
+        "distinct_legal": [
+          "CARD.BACKFLIP",
+          "CARD.BLUR",
+          "end_turn",
+          "use_potion"
+        ],
+        "picks": {
+          "CARD.BLUR": 1131,
+          "CARD.BACKFLIP": 523,
+          "end_turn": 617
+        },
+        "end_enemy": [
+          [
+            "MONSTER.SPECTRAL_KNIGHT",
+            3,
+            0
+          ]
+        ],
+        "final_turn": 633,
+        "final_hp": 57,
+        "floor_decisions": 2351
+      }
+    }
+  ],
+  "evaluation_sha256": "703f38676c9eefb2f249dda7eaab2c42585e0be157ed36180a60d0aa4430970a",
+  "replay_code_sha256": "e285a39d37cae3ec706a51b219391d9b9a04484062fb1be39bce2064a5841817"
+}

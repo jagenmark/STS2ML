@@ -270,11 +270,11 @@ Reviewed 2026-12-12 · [potion_choices](../../experiments/silent_online/public_p
 
 Some fights consume the entire step budget.
 
-**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first. All five REG-02 B caps reproduced with Spectral Knight alone at the end. No attack cards were offered in the last 200 decisions of each game.
+**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first. All five REG-02 B caps reproduced with Spectral Knight alone at the end. No attack cards were offered in the last 200 decisions of each game. Replacing end turn with Neutralize won three fights and dealt six damage in a fourth. The remaining case lost Dash after playing Leg Sweep.
 
-**Next** — Identify when damage options disappear and check remaining potion and passive effects before proposing an intervention.
+**Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
-Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
+Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
 
 ## Adopted changes
 

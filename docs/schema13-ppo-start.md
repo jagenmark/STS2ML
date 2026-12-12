@@ -26,7 +26,7 @@ Only B hit the decision limit. Replaying all five original 16-game blocks reprod
 | 8350483 | 2,382 | 39 | 5 |
 | 8350721 | 2,351 | 3 | 57 |
 
-The last 200 decisions in each game offered no attack card. Enemy HP stayed constant in four games and fell from 4 to 3 in the fifth. The menus still offered potions in three games. An earlier choice or passive effect could matter. These traces cannot prove the fights were unwinnable or attribute the stalls to the clipping change. Even converting all five losses into wins would add only 0.12 percentage points to B.
+The last 200 decisions in each game offered no attack card. Enemy HP stayed constant in four games and fell from 4 to 3 in the fifth. The menus still offered potions in three games. An earlier choice or passive effect could matter. These traces cannot prove the fights were unwinnable or attribute the stalls to the clipping change. Even converting all five losses into wins would add only 0.12 percentage points to B. The [follow-up branches](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) verified three missed combat wins.
 
 For each cap, load the original group configuration and play its complete block with the frozen evaluator. After the ordinary Trace.observe call and before stepping, record the [menu and public state](../experiments/silent_online/public_ppo/clip_cap_report.py) for the target seed in Act 3 elite combat. Preserve all original RNG draws. Save seed index, arm, source block SHA-256, replayed rows and trace in the local cap-replay directory. Add `--with-caps` to the command below to check exact row equality and produce the compact summaries.
 

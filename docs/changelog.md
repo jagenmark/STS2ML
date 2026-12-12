@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - [BUG-02](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) verified three missed combat wins by playing Neutralize at the original decision. Preserved all five capped outcomes in the primary evaluation.
+
 2026-12-12 - [REG-04](schema13-ppo-start.md) matched the paused EMA to both hour endpoints and reproduced all five capped games. Retain ordinary PPO for the [proposed throughput crossover](perf04.md). Main remains paused.
 
 2026-12-12 - Prepared [RL-01 dedicated combat practice](combat_practice.md) with separate volume and selection comparisons, macro decision counts and per-enemy outcomes. All 23 offline checks passed. Native and training trials remain pending.

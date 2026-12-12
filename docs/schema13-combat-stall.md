@@ -6,6 +6,32 @@ Inspect action probabilities, enemy HP and repeated sequences before changing le
 
 The [REG-04 replays](schema13-ppo-start.md#five-capped-games) independently located five more caps in the same Act 3 elite encounter. All five ended with Spectral Knight alone.
 
+## Losing the last attack against Spectral Knight
+
+All five [reproduced caps](schema13-ppo-start.md#five-capped-games) in B (v22290 EMA) occurred against Knight Gang. Spectral Knight's Hex makes cards Ethereal. Ending a turn with an unplayed Ethereal card exhausts it for the fight. Defense kept working after the last attack disappeared. The player's HP stayed constant from each decision below to the cap, with 2,163–2,339 further decisions in each game. These are counts of decisions across turns. The game continued advancing.
+
+| Index | Turn | Step | Enemy HP | Last attack offered | Sampled action | Chance of that action | Result of changing one choice |
+|---|---:|---:|---:|---|---|---:|---|
+| 8347056 | 9 | 662 | 4 | Neutralize | End turn | 25.26% | 3 damage, then 1 poison. Card reward at 23 HP |
+| 8347379 | 30 | 836 | 37 | Neutralize+ | End turn | 9.37% | 6 damage. Next turn at 31 enemy HP |
+| 8348222 | 23 | 832 | 2 | Neutralize+ | End turn | 86.44% | 8 damage preview. Immediate card reward at 46 HP |
+| 8350483 | 10 | 660 | 39 | Dash | Leg Sweep | 61.15% | No branch here. Earlier poison alternative below |
+| 8350721 | 16 | 728 | 5 | Neutralize+ | End turn | 89.77% | 8 damage preview. Immediate card reward at 57 HP |
+
+The four Neutralize cases had exactly one card in hand. It was playable, cost zero, and was marked Ethereal. The remaining draw and discard piles held only defense and draw cards. In the first two cases sampling chose a less likely end turn. In the other two, end turn was already the most likely choice despite an available kill. Both had zero energy. A greedy rule alone would miss both kills at these exact positions. That observation does not establish an energy-related bug or predict which positions a greedy player would reach.
+
+**The Dash case followed a different sequence.** In 8350483 the player had 5 HP, Confused and no potions. On turn 9, Dash killed Flail Knight. On turn 10, Leg Sweep consumed all three energy with Dash still in hand. The only legal next choice was end turn. From step 660 the player alternated Leg Sweep and end turn exactly 1,170 times. The probe changed the earlier step 657 to Deadly Poison on Spectral Knight instead of Dash on Flail Knight. The player died that turn. Whether choosing Dash on turn 10 would have won is unknown.
+
+**One player still had damage available.** In 8350721 the two potions were Fire Potion and Potion-Shaped Rock. All 2,271 subsequent menus offered two potion actions. Their combined probability never exceeded 0.074%. The player used neither. Enemy HP fell from 5 to 4 after leaving Neutralize unplayed and from 4 to 3 after leaving Backflip unplayed on turn 540, consistent with Forgotten Soul triggering on exhaust. No potion was forced. The other four inventories contained a Block Potion, Fairy in a Bottle, two Hearts of Iron or nothing. A long stretch without an attack card is insufficient grounds for declaring a forced loss.
+
+### Verification and decision
+
+The [branch receipts](evidence/knight-stalls-v22290.json) record the hands, powers, inventories, piles, decision probabilities and follow-up states. Step numbers are zero-based and refer to the full run. Each original replay matched all 16 receipts in its block. For the diagnostic, use the same local `strength1/eval/B-{first}` manifests, v22290 EMA, two lanes, sampling at temperature 1 and the [REG-04 observer](../experiments/silent_online/public_ppo/clip_cap_report.py). Play from the original block start. Consume the ordinary random draw even at the changed action. Require every recorded Act 3 elite observation through that point to agree, including the sampled action and its menu. Matched observation counts were 147, 289, 128, 40 and 80 in table order.
+
+The local `artifacts/clip-reference-v21618/knight_branch.py` selected the alternative by card ID and Spectral Knight's live target index. Resume ordinary selection until combat exits or the turn changes. The first runner expected a subsequent decision and failed to record the terminal outcome in 8350483. The corrected runner also captures the terminal receipt. No new seed, alternative action or evaluation outcome was substituted. Only the original results count toward the strength comparison.
+
+**Three verified combat wins were missed.** These cases were selected because the original run hit the cap. They provide no estimate of the effect on full wins or of the PPO change. Keep the 3,000-decision rule. First audit missed immediate kills on unselected saved boards, including zero-cost attacks at zero energy, poison at turn end and potion actions. Compare legal engine outcomes, encoded previews and policy probabilities before proposing a change. Treat loss of the last recurring damage source as a separate question.
+
 ## Traces at the cap
 
 | Version | Floor | Source | Final repeated sequence | Repeats |
