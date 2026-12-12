@@ -32,15 +32,23 @@ def summarize(segments, intervals=None):
             raise ValueError("Expected full-speed overlapping rollouts")
         elapsed = rows[-1]["learner_start"] - rows[1]["learner_start"]
         waits = [b["barrier"] - a["learner_end"] for a, b in pairs]
+        # A long diagnostic can outweigh many short actor tails. Count the
+        # seconds on the critical path as well as which side finished last.
+        diagnostic = ["behavior_logp_max_error" in a for a, _ in pairs]
+        actor_wait = [max(0, -w) for w in waits]
+        learner_wait = [max(0, w) for w in waits]
         windows.append(dict(
             segment_start=rows[0]["version"], through=rows[-1]["version"], intervals=len(pairs),
             decisions_per_second=sum(a["unique"] for a, _ in pairs) / elapsed,
-            diagnostics=sum("behavior_logp_max_error" in a for a, _ in pairs),
+            diagnostics=sum(diagnostic),
             actors_last=sum(w > 0 for w in waits), learner_last=sum(w < 0 for w in waits),
+            overlap_intervals_s=elapsed,
+            learner_wait_s=sum(learner_wait), actor_wait_s=sum(actor_wait),
+            actor_wait_diagnostics_s=sum(w for w, diag in zip(actor_wait, diagnostic) if diag),
             median_actor_s=median(b["barrier"] - b["dispatch"] for _, b in pairs),
             median_learner_s=median(a["learner_end"] - a["learner_start"] for a, _ in pairs),
-            median_learner_wait_s=median(max(0, w) for w in waits),
-            median_actor_wait_s=median(max(0, -w) for w in waits),
+            median_learner_wait_s=median(learner_wait),
+            median_actor_wait_s=median(actor_wait),
         ))
     # Perf-counter timestamps continue across supervisor restarts on Windows.
     # Never concatenate disjoint windows or double-count an abandoned version.

@@ -18,6 +18,10 @@ def test_overlap_is_not_summed_and_restarts_count_once():
     result = summarize([a, b])
     first = result["windows"][0]
     assert first["actors_last"] == first["learner_last"] == first["diagnostics"] == 1
+    assert first["overlap_intervals_s"] == 26
+    assert first["learner_wait_s"] == 3
+    assert first["actor_wait_s"] == first["actor_wait_diagnostics_s"] == 4
+    assert result["windows"][1]["actor_wait_diagnostics_s"] == 0
     assert first["decisions_per_second"] == 240 / 26
     assert result["wall_decisions_per_second"] == 960 / 150
     assert summarize([a], 1)["windows"][0]["decisions_per_second"] == 120 / 12
