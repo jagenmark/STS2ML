@@ -145,6 +145,7 @@ def run(args):
     from policy_options import ACTIVE
     from settings import runtime_host
     base = replace(v.Budget(), gamma=v.checkpoint_gamma(checkpoint, schema), lanes=args.lanes, batch_size=1)
+    v.validate_process_lanes(base, args.lane_processes)
     variants = {"default": base}
     for schedule in args.schedule:
         name = ",".join(f"{n}x{m}" for n, m in schedule)
@@ -159,11 +160,12 @@ def run(args):
     target.mkdir(parents=True, exist_ok=True)
     manifest = target / "protocol.json"
     code = Path(__file__).parent
-    files = sorted(path for path in code.iterdir() if path.suffix in (".py", ".pyd", ".dll", ".json", ".gz")
+    files = sorted(path for path in code.iterdir() if path.suffix in (".py", ".pyx", ".pyd", ".dll", ".json", ".gz")
                    and not path.name.startswith("test_"))
     plan = json.loads(json.dumps(dict(first=args.first, seeds=args.seeds, actor=sha(dll), host=sha(runtime_host(runtime)),
         runtime=str(runtime), runtime_manifest=sha(runtime / "runtime.json"), model=sha(checkpoint), policy_options=ACTIVE,
-        variants={k: asdict(val) for k, val in variants.items()}, source={p.name: sha(p) for p in files})))
+        lane_processes=args.lane_processes, variants={k: asdict(val) for k, val in variants.items()},
+        source={p.name: sha(p) for p in files})))
     if manifest.exists():
         if plan != json.loads(manifest.read_text(encoding="utf-8")):
             raise ValueError("The protocol differs from the previous run")
@@ -172,7 +174,8 @@ def run(args):
             raise ValueError("Use a new folder for the first run")
         write(manifest, plan)
     rows = []
-    with TemporaryDirectory(dir=target) as temp, closing(v.Worker(checkpoint, base, Path(temp), "below_normal")) as worker:
+    with TemporaryDirectory(dir=target) as temp, closing(v.Worker(
+            checkpoint, base, Path(temp), "below_normal", lane_processes=args.lane_processes)) as worker:
         for i in range(args.seeds):
             index = args.first + i
             path = target / f"game-{index}.json"
@@ -205,12 +208,16 @@ def main():
     parser.add_argument("--schedule", default=[], action="append", type=v.parse_schedule)
     parser.add_argument("--nonfinal-stop-gain", type=float, help="Compare early stopping to the default search.")
     parser.add_argument("--lanes", type=int, default=4)
+    parser.add_argument("--lane-processes", type=int, default=1,
+                        help="Use several CPU processes per search. Default shares a single interpreter.")
     parser.add_argument("--first", type=int, required=True)
     parser.add_argument("--seeds", type=int, required=True)
     parser.add_argument("--available-gib", type=float, default=5.0)
     parser.add_argument("--commit-gib", type=float, default=0.,
                         help="Also pause between whole seed pairs below this Windows commit headroom")
     args = parser.parse_args()
+    if not 1 <= args.lane_processes <= args.lanes:
+        parser.error("Choose between one search process and the number of lanes")
     if (args.first < 0 or min(args.lanes, args.seeds) <= 0
             or not isfinite(args.available_gib) or args.available_gib <= 0):
         parser.error("Use positive limits and nonnegative starting seed")

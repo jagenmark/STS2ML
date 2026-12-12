@@ -633,6 +633,38 @@ def combat_fixture(work, *, deck, relics=(), potions=(), encounter="SHRINKER_BEE
     return (root, hidden) if read_hidden else root
 
 
+def test_process_search_matches_threads_including_world_scores_and_traces(cpu_runtime, tmp_path):
+    from ppo_actor import distribution
+
+    work, _ = cpu_runtime
+    try:
+        root = combat_fixture(work, deck=["DEFEND_SILENT", "STRIKE_SILENT", "BACKFLIP", "SURVIVOR"] * 6,
+                              relics=["LANTERN"], potions=["SKILL_POTION"])
+    finally:
+        if work.game is not None:
+            work.game.close()
+            work.game = None
+    budget = replace(work.budget, batch_size=1, lanes=3, max_rollout_decisions=8,
+                     close_gap=100, extra_worlds=2, gamma=0.995)
+    logits, value, _ = work.inference.run([root.row])[0]
+    probabilities = distribution(logits)
+    reference = None
+    for count in (1, 2):
+        trial = Worker(CHECKPOINT, budget, tmp_path / str(count), "below_normal", lane_processes=count)
+        try:
+            traces, beam = {}, {}
+            result = search(root, probabilities, value, budget, trial.search_lanes(), trial.inference,
+                            trial.executor, trial.profile, traces, baseline=0, beam_report=beam)
+            assert traces and len(result[2]) == 3
+            if reference is None:
+                reference = result, traces, beam
+            else:
+                assert (result, traces, beam) == reference
+                assert trial.profile.samples["dll_ms"]
+        finally:
+            trial.close()
+
+
 def test_trial_entrant_number_is_repeatable_across_resets(cpu_runtime):
     work, _ = cpu_runtime
     game = work.game_open()

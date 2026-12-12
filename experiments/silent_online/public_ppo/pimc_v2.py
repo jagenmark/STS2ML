@@ -25,6 +25,7 @@ from pimc_eval import (
     ARTIFACTS, GAMMA as LEGACY_GAMMA, PairDiverged, check_pair_prefix, lower_priority,
     metrics, paired_progress, public_draw_count, write_result,
 )
+from pimc_process_lanes import ProcessLanes, validate as validate_process_lanes
 
 
 BASE_RUNTIME = ARTIFACTS / "public-ppo-pimc-v2-staging"
@@ -898,11 +899,16 @@ def search(root, probabilities, root_value, budget, lanes, inference, executor, 
     started = perf_counter()
     if isinstance(budget, (StageBudget, EarlyStopBudget)):
         budget = budget.at_stage(root.stage)
+    loaded = set()
+    if isinstance(lanes, ProcessLanes):
+        validate_process_lanes(budget, len(lanes.processes))
     ranked = beam_search(root, probabilities, root_value, budget, lanes, inference, executor, profile, beam_report)
     prefixes = {} if budget.stream_lanes else None
 
     def evaluate(jobs, extra_turns):
         horizon = replace(budget, rollout_turns=budget.rollout_turns + extra_turns) if extra_turns else budget
+        if isinstance(lanes, ProcessLanes):
+            return lanes.evaluate(root, jobs, horizon, profile, prefixes, loaded, traces)
 
         def rollout(lane, candidate, seed):
             trace = None if traces is None else traces.setdefault((candidate, seed), [])
@@ -917,8 +923,12 @@ def search(root, probabilities, root_value, budget, lanes, inference, executor, 
 
 
 class Worker:
-    def __init__(self, checkpoint, budget, directory, priority):
+    def __init__(self, checkpoint, budget, directory, priority, *, lane_processes=1):
         from ppo_actor import evaluation_weights
+        validate_process_lanes(budget, lane_processes)
+        self.checkpoint = checkpoint
+        self.lane_processes = lane_processes
+        self.process_group = None
         self.profile = Profile()
         self.inference = Inference(evaluation_weights(checkpoint, "ema"), budget.batch_size, self.profile)
         self.budget, self.directory, self.priority = budget, directory, priority
@@ -974,10 +984,25 @@ class Worker:
         return lane, (perf_counter() - started) * 1000
 
     def start_lanes(self):
+        if self.lane_processes > 1:
+            if self.process_group is None:
+                work = self.directory / f"lanes-{next(self.serial)}"
+                self.process_group = self.executor.submit(
+                    ProcessLanes, self.checkpoint, self.budget, work, self.priority, self.lane_processes)
+            return
         if not self.lanes and not self.warming:
             self.warming = [self.executor.submit(self.warm_lane) for _ in range(self.budget.lanes)]
 
     def search_lanes(self):
+        if self.lane_processes > 1:
+            self.start_lanes()
+            started = perf_counter()
+            lanes = self.process_group.result()
+            if lanes.warmup_ms:
+                self.profile.add("lane_wait_ms", started)
+                self.profile.samples["lane_warmup_ms"].extend(lanes.warmup_ms)
+                lanes.warmup_ms.clear()
+            return lanes
         if not self.lanes:
             self.start_lanes()
             started = perf_counter()
@@ -998,6 +1023,10 @@ class Worker:
         return self.lanes
 
     def close_lanes(self):
+        if self.process_group is not None:
+            group, self.process_group = self.process_group, None
+            if not group.cancelled() and group.exception() is None:
+                group.result().close()
         wait(self.warming)
         for future in self.warming:
             if future.exception() is None:
@@ -1197,12 +1226,12 @@ class Worker:
                 print(f"Retrying seed {index}: {retry_errors[-1]}", flush=True)
 
 
-def initialize_worker(checkpoint, budget, work, priority):
+def initialize_worker(checkpoint, budget, work, priority, lane_processes=1):
     from multiprocessing.util import Finalize
     global WORKER
     if priority == "below_normal":
         lower_priority()
-    WORKER = Worker(checkpoint, budget, work / str(os.getpid()), priority)
+    WORKER = Worker(checkpoint, budget, work / str(os.getpid()), priority, lane_processes=lane_processes)
     Finalize(None, WORKER.close, exitpriority=10)
 
 
@@ -1231,6 +1260,9 @@ def main(argv=None):
     parser.add_argument("--seed-start", type=int, default=0)
     parser.add_argument("--seeds", type=int, default=192)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--lane-processes", type=int, default=1,
+                        help="Split the search lanes of each game worker across processes. "
+                             "Trades RAM for lower latency. Try --workers 1 --lanes 4 --lane-processes 2.")
     parser.add_argument("--share-unchanged", action="store_true",
                         help="Play search first and reuse its episode if no action changed. "
                              "Omit for independent replay checks.")
@@ -1267,11 +1299,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     checkpoint = args.checkpoint.resolve(strict=True)
     schema, dll = configure_runtime(checkpoint, args.runtime, args.actor_dll, args.priority)
+    if args.lane_processes > 1 and args.batch_size is None:
+        args.batch_size = 1
     args.batch_size = inference_batch_size(schema, args.workers, args.stream_lanes, args.batch_size)
     if args.gamma is None:
         args.gamma = checkpoint_gamma(checkpoint, schema)
     try:
         budget = Budget(**{key: getattr(args, key) for key in asdict(defaults)})
+        validate_process_lanes(budget, args.lane_processes)
         if args.nonfinal_schedule:
             budget = StageBudget(**asdict(budget), nonfinal_schedule=args.nonfinal_schedule)
         if args.nonfinal_stop_gain is not None:
@@ -1297,7 +1332,7 @@ def main(argv=None):
     results, profile = [], Profile()
     with TemporaryDirectory(prefix="sts2-pimc-v2-") as work, ProcessPoolExecutor(
         max_workers=args.workers, initializer=initialize_worker,
-        initargs=(checkpoint, budget, Path(work), args.priority),
+        initargs=(checkpoint, budget, Path(work), args.priority, args.lane_processes),
     ) as pool:
         futures = [pool.submit(evaluate_pair, index, args.share_unchanged)
                    for index in range(args.seed_start, args.seed_start + args.seeds)]
@@ -1329,7 +1364,8 @@ def main(argv=None):
                    checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                    runtime=args.runtime.name, runtime_sha256=hashlib.sha256(host.read_bytes()).hexdigest(),
                    native_actor_sha256=hashlib.sha256(dll.read_bytes()).hexdigest(),
-                   workers=args.workers, priority=args.priority, budget=asdict(budget), seeds=len(results),
+                   workers=args.workers, lane_processes=args.lane_processes, priority=args.priority,
+                   budget=asdict(budget), seeds=len(results),
                    share_unchanged=args.share_unchanged, shared_episodes=sum(r["shared_episode"] for r in results),
                    wall_seconds=wall, worker_seconds=worker_seconds,
                    estimate_192_seconds=worker_seconds * 192 / (len(results) * args.workers),
