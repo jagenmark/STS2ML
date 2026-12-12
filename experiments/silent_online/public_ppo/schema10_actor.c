@@ -228,6 +228,48 @@ static __m256 tanh8(__m256 x)
     return _mm256_or_ps(result, _mm256_and_ps(sign_bit, x));
 }
 
+#ifdef SCHEMA13_TOKEN_PANELS
+__attribute__((target("avx512f,avx512dq")))
+static __m512 exp_nonpositive16(__m512 input);
+
+/* A 256-wide projection of a sparse field row. Skip only exact zeros and
+   consume nonzero fields in ascending feature order. Keep the two separate
+   rounding steps of the baseline C17 build (no fused multiply-add). */
+__attribute__((target("avx512f,avx512dq"), optimize("fp-contract=off")))
+static void project_fields_256(const unsigned char *features, const float *weights,
+                               const float *role, const float *identity, float *out)
+{
+    __m512 sums[16];
+#pragma GCC unroll 16
+    for (int j = 0; j < 16; ++j) sums[j] = _mm512_setzero_ps();
+    for (int i = 0; i < 288; i += 16) {
+        const unsigned char *start = features + i * sizeof(float);
+        __m512 x = _mm512_loadu_ps(start);
+        unsigned live = _mm512_cmp_ps_mask(x, _mm512_setzero_ps(), _CMP_NEQ_UQ);
+        while (live) {
+            unsigned k = __builtin_ctz(live);
+            live &= live - 1;
+            float scalar;
+            memcpy(&scalar, start + k * sizeof(float), sizeof(float));
+            __m512 value = _mm512_set1_ps(scalar);
+            const float *field = weights + (i + k) * 256;
+#pragma GCC unroll 16
+            for (int j = 0; j < 16; ++j)
+                sums[j] = _mm512_add_ps(_mm512_mul_ps(value, _mm512_loadu_ps(field + j * 16)), sums[j]);
+        }
+    }
+    const __m512 sign = _mm512_set1_ps(-0.0f), one = _mm512_set1_ps(1.0f);
+    for (int i = 0; i < 256; i += 16) {
+        __m512 emb = _mm512_add_ps(_mm512_loadu_ps(role + i), _mm512_loadu_ps(identity + i));
+        __m512 x = _mm512_add_ps(emb, sums[i / 16]);
+        __m512 mag = _mm512_andnot_ps(sign, x);
+        __m512 z = exp_nonpositive16(_mm512_mul_ps(_mm512_set1_ps(-2.0f), mag));
+        __m512 y = _mm512_div_ps(_mm512_sub_ps(one, z), _mm512_add_ps(one, z));
+        _mm512_storeu_ps(out + i, _mm512_or_ps(y, _mm512_and_ps(sign, x)));
+    }
+}
+#endif
+
 static int embed_uncached(const Actor *actor, const float *const *weights,
                  const unsigned char *record, float *restrict out)
 {
@@ -236,6 +278,12 @@ static int embed_uncached(const Actor *actor, const float *const *weights,
         return 0;
     const float *role = weights[ROLE] + (size_t)role_id * width;
     const float *identity = weights[IDENTITY] + (size_t)model_id * width;
+#ifdef SCHEMA13_TOKEN_PANELS
+    if (width == 256 && actor->fields == 288) {
+        project_fields_256(record + 4, weights[FIELDS], role, identity, out);
+        return 1;
+    }
+#endif
     memset(out, 0, width * sizeof(float));
     for (int i = 0; i < actor->fields; ++i) {
         float value;
@@ -378,6 +426,46 @@ static __m512 exp_nonpositive16(__m512 input)
     return _mm512_mul_ps(p, _mm512_castsi512_ps(_mm512_slli_epi32(exponent, 23)));
 }
 
+/* Each value has one 32-float head. Keep k accumulation in OpenBLAS order. */
+__attribute__((target("avx512f"),always_inline))
+static inline void attention_values_block(int n, int length, const float *scores, const float *values, float *out)
+{
+    __m512 left[10], right[10];
+    for (int i = 0; i < n; ++i) left[i] = right[i] = _mm512_setzero_ps();
+    for (int k = 0; k < length; ++k) {
+        const float *item = values + k * 768;
+        __m512 a = _mm512_loadu_ps(item), b = _mm512_loadu_ps(item + 16);
+#pragma GCC unroll 10
+        for (int i = 0; i < n; ++i) {
+            __m512 weight = _mm512_set1_ps(scores[i * length + k]);
+            left[i] = _mm512_fmadd_ps(weight, a, left[i]);
+            right[i] = _mm512_fmadd_ps(weight, b, right[i]);
+        }
+    }
+    for (int i = 0; i < n; ++i) {
+        _mm512_storeu_ps(out + i * 256, left[i]);
+        _mm512_storeu_ps(out + i * 256 + 16, right[i]);
+    }
+}
+
+__attribute__((target("avx512f")))
+static void attention_values(int length, const float *scores, const float *values, float *out)
+{
+    int remaining = length;
+    while (remaining > 0) {
+        int n = remaining >= 20 ? 10 : remaining > 10 ? (remaining + 1) / 2 : remaining;
+#define PROJECT(N) case N: attention_values_block(N, length, scores, values, out); break
+        switch (n) {
+            PROJECT(1); PROJECT(2); PROJECT(3); PROJECT(4); PROJECT(5);
+            PROJECT(6); PROJECT(7); PROJECT(8); PROJECT(9); PROJECT(10);
+        }
+#undef PROJECT
+        scores += n * length;
+        out += n * 256;
+        remaining -= n;
+    }
+}
+
 /* With 16-23 tokens the generic softmax has two complete AVX2 chunks.
    Use one AVX-512 polynomial evaluation, fold the same pairs of lanes
    before the horizontal reduction, and keep CRT expf on the tail. */
@@ -446,6 +534,12 @@ static void attention(const Actor *actor, int length, const float *qkv, float *o
             for (j = 0; j < length; ++j)
                 score[j] *= inv;
         }
+#ifdef SCHEMA13_TOKEN_PANELS
+        if (width == 256 && size == 32 && length <= 64) {
+            attention_values(length, scores, v, out + h);
+            continue;
+        }
+#endif
         cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, length, size, length,
                     1.0f, scores, length, v, stride, 0.0f, out + h, width);
     }
