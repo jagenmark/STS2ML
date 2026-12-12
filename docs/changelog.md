@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - A single conditional [overnight handoff](perf04.md#overnight-handoff) is authorized after the private comparison. Both monitors defer to its lock. Main is still paused pending review.
+
 2026-12-12 - Registered the [EI-01 offline shadow comparison](ei-shadow.md) with a random selector, changing frozen policies, delayed checks and equal proposal CPU allowances.
 
 2026-12-12 - Preregistered [REG-06](schema13-campfire-swap.md) for two rest-site menu exchanges on 4,096 paired seeds. Validate both frozen controls first and prioritize transferring A's menu to the paused player.

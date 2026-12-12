@@ -6,6 +6,12 @@ The first preflight rejected the full manual pause message. The launcher now rec
 
 The one-off local process needs the Windows session to stay running. Under `perf04-runs`, create `cancel01` to cancel before launch. After launch use `trial-crossover01/STOP` for a graceful stop. Check `events01.jsonl`, `output01.log` and the private trial's `report.json` or `failure.json`. A failed preflight may only produce the outer log. No automatic retry or promotion is authorized. The local process uses no agent calls.
 
+## Overnight handoff
+
+The user subsequently authorized one main continuation from v21618 after the trial. A single scheduled review at 02:22 CET on 13 December checks the complete report against the approved manifest and reconstructs it from the logs. Retain A on mixed performance. Consider B only if all four gains are positive and every gate passes. Keep ordinary PPO and the saved lag. No private endpoint is eligible. A failed trial, new operator stop, unsafe resources or changed pins leaves main paused.
+
+The local `perf04-runs/main01.py` helper checks both launch configurations without starting a process when invoked with `--check`. The reviewer alone may authorize one start. The helper requires 18 GiB free and retains the original manual marker separately. It requests a graceful stop below 13.75 GiB free or at 09:45 CET, whichever comes first. The ordinary watchdog and EMA tasks yield to `perf04-runs/main01.lock` and the resulting safety hold. Keep this lock until a separate review of the handoff and any future restart. Creating `perf04-runs/cancel-main01` prevents or gracefully ends the main continuation. The local scripts are specific to this machine and window.
+
 ## What the decision covers
 
 Follow the [performance handoff](performance-v21618.md#perf-04-follow-up-before-activation) after the [strength study](schema13-ppo-strength.md). Choose one objective explicitly for the whole experiment. Use `actor` for the unchanged PPO learner or `learner` for the reviewed [fixed clipping reference](../experiments/silent_online/public_ppo/clip_reference_trial.py). The latter scores the live actions under the pre-update learner. Both arms share the same private source tree and objective. A new learner revision requires review. The launcher rejects unknown source hashes.
