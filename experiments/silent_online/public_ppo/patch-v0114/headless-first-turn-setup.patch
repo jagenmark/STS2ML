@@ -1,0 +1,19 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -1922,11 +1922,13 @@
+ 
+             var combat = CombatManager.Instance;
+             // IsStarting clears before BeforeCombatStart and the first player turn.
+-            // Keep the setup budget only through the first observed decision.
+-            // All later observations, including the rest of round one, keep 100 ms.
++            // A setup choice (Gambling Chip) records _historyCombat before
++            // first-turn autoplay (Whispering Earring) has finished. Keep the
++            // setup budget through those phases, never for ordinary play.
+             var entering = combat.IsStarting || (combat.IsInProgress &&
+                 combat.DebugOnlyGetState() is { RoundNumber: 1 } initial &&
+-                !ReferenceEquals(_historyCombat, initial));
++                (!ReferenceEquals(_historyCombat, initial) ||
++                 player.PlayerCombatState?.Phase is PlayerTurnPhase.Start or PlayerTurnPhase.AutoPrePlay));
+             var deadline = Environment.TickCount64 + (entering ? 5000 : 100);
+             while (true)
+             {
