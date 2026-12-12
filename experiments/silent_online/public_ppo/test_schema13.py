@@ -142,10 +142,11 @@ def synthetic(phase="card_reward", cards=(1, 1, 3), choices=4, combat=False, mas
 
 
 @pytest.mark.parametrize("sparse", [False, True])
-def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows, sparse):
+def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows, sparse, monkeypatch):
     from ppo_learner import GenerationBatch10, pack_transfer
     from rollout_shard import TrainingBoard, expand_row
     from ppo_timed import defer_rollout
+    from schema13_packed import pool_plan
     from sparse_wire import SparseBoard, library
 
     if sparse and library() is None:
@@ -167,13 +168,21 @@ def test_compact_learner_matches_raw_rows_and_auxiliary_examples(rows, sparse):
         expected_arrays = baseline.collate(indices)
         for expected, result in zip(expected_arrays, actual.collate(indices), strict=True):
             np.testing.assert_array_equal(expected, result)
-        for batch in (actual, baseline):
-            packed_cpu, views = pack_transfer(batch.collate(indices, transfer=True), pin_memory=False)
-            for expected, (start, size, dtype, shape) in zip(expected_arrays, views, strict=True):
-                assert start % 256 == 0
-                staged = packed_cpu[start:start + size].view(dtype).view(shape).numpy()
-                assert staged.dtype == expected.dtype and staged.shape == expected.shape
-                assert staged.tobytes() == expected.tobytes()
+        # Only the fast packed transfer replaces the seven raw pooling arrays.
+        # Check both layouts against the same dense reference, irrespective of
+        # the caller's live learner flags, including repeated and auxiliary rows.
+        for fast in ((False, True) if packed else (False,)):
+            monkeypatch.setenv("PUBLIC_SCHEMA13_GPU_FAST", str(int(fast)))
+            transferred = expected_arrays
+            if fast:
+                transferred = (*expected_arrays[:16], *pool_plan(expected_arrays[16:23]), *expected_arrays[23:])
+            for batch in (actual, baseline):
+                packed_cpu, views = pack_transfer(batch.collate(indices, transfer=True), pin_memory=False)
+                for expected, (start, size, dtype, shape) in zip(transferred, views, strict=True):
+                    assert start % 256 == 0
+                    staged = packed_cpu[start:start + size].view(dtype).view(shape).numpy()
+                    assert staged.dtype == expected.dtype and staged.shape == expected.shape
+                    assert staged.tobytes() == expected.tobytes()
 
 
 def test_paired_diagnostic_uses_current_value_and_behavior_predictions(initial):
@@ -376,6 +385,8 @@ def test_supervised_cpu_resume(pair, tmp_path):
                PUBLIC_MODEL_SCHEMA="13", PUBLIC_SCHEMA13_INFERENCE="native",
                PUBLIC_SCHEMA13_DLL=os.getenv("PUBLIC_SCHEMA13_DLL") or str(n13.DLL),
                PUBLIC_ACTOR_LANES="4", PUBLIC_HORIZON="8", PUBLIC_MINIBATCH="8",
+               # This miniature run uses no save-backed encounter replay.
+               PUBLIC_PREFIGHT_HEAD="0",
                PUBLIC_LEARNER_BF16="0", PUBLIC_LINEAR_BF16="0", PUBLIC_ROLLOUT_MODE="overlap")
     for generation, start in ((1, ["--warm-start-pair", str(pair)]), (2, ["--continue"])):
         cmd = ["py", "-3.14", str(settings.CODE / "ppo_long.py"), str(output),
