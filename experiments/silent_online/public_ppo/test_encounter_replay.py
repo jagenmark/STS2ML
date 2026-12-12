@@ -609,6 +609,27 @@ def test_evaluation_never_draws_from_replay_pool(make_actor):
     assert actor.replay_pool.take(0) is not None
 
 
+def test_missing_terminal_combat_hp_is_normalized_before_digest(monkeypatch):
+    monkeypatch.setattr(rollout.numeric, "SCHEMA", 13)
+    session = object.__new__(rollout.PrivateSession)
+    def receive(state):
+        digest = rollout.native.digest(state)
+        monkeypatch.setattr(rollout.native.NativeSession, "_request_observation",
+                            lambda self, command: (state, digest))
+        return session._request_observation({})
+    player = dict(hp=0, schema12_enemy_hp_loss=56)
+    lost = dict(decision="game_over", victory=False, player=player)
+    complete = dict(lost, player=dict(player, schema12_end_combat_hp=0))
+    assert receive(lost) == receive(complete) == (complete, rollout.native.digest(complete))
+    assert "schema12_end_combat_hp" not in player
+    for other in (dict(lost, victory=True), dict(lost, decision="combat_play"),
+                  dict(lost, player={"hp": 0}), dict(lost, player=dict(player, hp=1)),
+                  dict(lost, player=dict(player, schema12_end_combat_hp=.12))):
+        assert receive(other) == (other, rollout.native.digest(other))
+    monkeypatch.setattr(rollout.numeric, "SCHEMA", 12)
+    assert receive(lost) == (lost, rollout.native.digest(lost))
+
+
 def test_native_replay_restores_exact_combat_start(tmp_path):
     if rollout.PATCH_RUNTIME is None:
         pytest.skip("Set PUBLIC_PATCH_RUNTIME to test the CPU game host")

@@ -115,6 +115,19 @@ class PublicSession(native.NativeSession):
     step = with_session_globals(native.NativeSession.step, _legal_actions=legal_actions,
                                 _selected_cards=selected_cards, _discard_potion=discard_potion)
 
+    def _request_observation(self, command):
+        state, fingerprint = super()._request_observation(command)
+        if numeric.SCHEMA == 13 and state.get("decision") == "game_over" and state.get("victory") is False:
+            player = state.get("player") or {}
+            # The death reply can precede CombatEnded. The combat marker and
+            # terminal 0 HP already establish the exact final fraction. Use
+            # the same integer zero that the headless JSON writer emits.
+            if (player.get("hp") == 0 and "schema12_enemy_hp_loss" in player
+                    and "schema12_end_combat_hp" not in player):
+                state = dict(state, player=dict(player, schema12_end_combat_hp=0))
+                fingerprint = native.digest(state)
+        return state, fingerprint
+
 
 class PrivateSession(PublicSession):
     # The pinned step/reset each call deepcopy only on the returned public observation.
