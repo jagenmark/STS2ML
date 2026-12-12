@@ -54,7 +54,10 @@ def board_tokens(embedded, pool_query, plan):
     all_children = embedded.index_select(0, rows)
     children, plain = all_children.split((heads.numel(), rows.numel() - heads.numel()))
     queries = torch.cat((pool_query.new_zeros((1, width)), pool_query))
-    scores = (children * queries.index_select(0, heads)).sum(-1) * width ** -0.5
+    # Thousands of rows refer to just a handful of query vectors. Embedding
+    # gathers the same values and groups repeated indices in its dense backward.
+    selected = torch.nn.functional.embedding(heads, queries)
+    scores = (children * selected).sum(-1) * width ** -0.5
     maximum = torch.segment_reduce(scores.detach(), "max", offsets=offsets)
     gates = (scores - maximum.index_select(0, owners)).exp()[:, None]
     sums = torch.segment_reduce(torch.cat((children * gates, gates), 1), "sum", offsets=offsets)

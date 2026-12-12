@@ -24,16 +24,16 @@ Copy-Item -LiteralPath "$work/_schema12_wire_v4$suffix" -Destination $dest
 
 # Compile the same role-only projection as the Python fallback, with Cython
 # signatures for the hottest per-card loops. Pin the module to its source.
-$roles = Join-Path $work '_root_roles_v1.py'
+$roles = Join-Path $work '_root_roles_v3.py'
 Copy-Item -LiteralPath "$PSScriptRoot/root_roles.py" -Destination $roles
-Copy-Item -LiteralPath "$PSScriptRoot/_root_roles_v1.pxd" -Destination $work
+Copy-Item -LiteralPath "$PSScriptRoot/_root_roles_v3.pxd" -Destination $work
 $hash = (Get-FileHash -LiteralPath $roles -Algorithm SHA256).Hash.ToLowerInvariant()
 Add-Content -LiteralPath $roles -Encoding Ascii -Value "`nSOURCE_SHA256 = '$hash'"
-py -3.14 -m cython -3 $roles -o "$work/_root_roles_v1.c"
+py -3.14 -m cython -3 $roles -o "$work/_root_roles_v3.c"
 if ($LASTEXITCODE) { throw 'Failed to compile the role projection' }
-& "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_root_roles_v1$suffix" "$work/_root_roles_v1.c" "$python/libs/python314.lib"
+& "$Toolchain/bin/gcc.exe" -O3 -fno-strict-aliasing -shared -static -s "-I$python/Include" -o "$work/_root_roles_v3$suffix" "$work/_root_roles_v3.c" "$python/libs/python314.lib"
 if ($LASTEXITCODE) { throw 'Failed to build the role projection' }
-Copy-Item -LiteralPath "$work/_root_roles_v1$suffix" -Destination $Destination
+Copy-Item -LiteralPath "$work/_root_roles_v3$suffix" -Destination $Destination
 
 # Optional serializer for ResponseWire's canonical SHA-256 input.
 py -3.14 -m cython -3 "$PSScriptRoot/_response_canonical_v1.pyx" -o "$work/_response_canonical_v1.c"

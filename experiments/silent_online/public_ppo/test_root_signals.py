@@ -106,7 +106,7 @@ def test_role_extension_requires_matching_source(signals, monkeypatch):
     monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "13")
     monkeypatch.setenv("PUBLIC_SCHEMA13_FASTWIRE", "1")
     fake = SimpleNamespace(role_board=object(), SOURCE_SHA256="0" * 64)
-    monkeypatch.setitem(sys.modules, "_root_roles_v1", fake)
+    monkeypatch.setitem(sys.modules, "_root_roles_v3", fake)
     assert load() is root_roles.role_board
     fake.SOURCE_SHA256 = hashlib.sha256(Path(root_roles.__file__).read_bytes()).hexdigest()
     assert load() is fake.role_board
@@ -116,7 +116,7 @@ def test_role_extension_requires_matching_source(signals, monkeypatch):
     monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "12")
     assert load() is root_roles.role_board
     monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "13")
-    monkeypatch.setitem(sys.modules, "_root_roles_v1", None)
+    monkeypatch.setitem(sys.modules, "_root_roles_v3", None)
     assert load() is root_roles.role_board
 
 
@@ -126,7 +126,7 @@ def test_native_role_rows_match_python(signals):
     import root_roles
     from public_cache import with_session_globals
 
-    native = pytest.importorskip("_root_roles_v1")
+    native = pytest.importorskip("_root_roles_v3")
     if native.SOURCE_SHA256 != hashlib.sha256(Path(root_roles.__file__).read_bytes()).hexdigest():
         pytest.skip("Optional role projection was built for a different source")
     python = with_session_globals(signals.root_signals, _role_board=root_roles.role_board)
@@ -140,3 +140,84 @@ def test_native_role_rows_match_python(signals):
             before = pickle.dumps(state)
             assert pickle.dumps(accelerated(state)) == pickle.dumps(python(state))
             assert pickle.dumps(state) == before
+
+
+def test_role_projection_preserves_every_profile_and_history(signals):
+    from sts2rl.combat_search_v2 import encounters_v91
+
+    for name in sorted(encounters_v91.PROFILES):
+        for move in encounters_v91.RULES[name].values():
+            state = _view()
+            enemy = state["enemies"][0]
+            enemy["id"] = f"MONSTER.{name}"
+            enemy["intents"] = [
+                dict(type=i.kind, hits=i.hits, **({"damage": i.damage} if i.damage is not None else {}))
+                for i in move.intents
+            ]
+            enemy["powers"] = [{"id": "POWER.HARDENED_SHELL_POWER", "amount": 1}]
+            state["public_combat_history"] = [
+                dict(round=1, enemies=[dict(enemy, hp=26)]),
+                dict(round=2, enemies=[dict(enemy, hp=24)]),
+            ]
+            _compare(signals, state)
+            enemy["hp"] -= 2
+            _compare(signals, state)
+            enemy["powers"].append(dict(id="POWER.SKITTISH_POWER", amount=2))
+            enemy["block"] = 4
+            _compare(signals, state)
+
+
+def test_card_prompt_validates_enclosing_selection(signals):
+    for name in ("SURVIVOR", "ACROBATICS", "PREPARED", "DAGGER_THROW"):
+        view = _view()
+        view["hand"][0]["upgrades"] = 1
+        view["play_pile"] = [_card(name, "Skill")]
+        state = dict(decision="card_select", in_combat=True, combat_state=view,
+                     selection_source={"kind": "play_card", "id": f"CARD.{name}"},
+                     min_select=1, max_select=1, cards=[dict(row, upgraded=bool(row.get("upgrades")))
+                                                      for row in view["hand"]])
+        assert signals._role_board(view, state) is not None
+        _compare(signals, state)
+        state["cards"][0]["upgraded"] = False
+        assert signals._role_board(view, state) is None
+        assert _compare(signals, state)["unsupported"] == "selection mapping"
+        state["cards"][0]["upgraded"] = True
+        state["cards"][0]["index"] = state["cards"][1]["index"]
+        assert signals._role_board(view, state) is None
+        _compare(signals, state)
+        state["selection_source"]["id"] = "CARD.HAND_TRICK"
+        assert signals._role_board(view, state) is None
+        _compare(signals, state)
+
+
+
+
+def test_public_witnesses_are_reconstructed_without_inventing_slots(signals):
+    state = _view()
+    front = state["enemies"][0]
+    front["id"] = "MONSTER.DECIMILLIPEDE_SEGMENT_FRONT"
+    tail = dict(front, id="MONSTER.DECIMILLIPEDE_SEGMENT_BACK", hp=16, index=2,
+                powers=[dict(id="POWER.REATTACH_POWER", amount=1)])
+    state["public_combat_history"] = [dict(round=1, enemies=[front, tail]), dict(round=2, enemies=[front])]
+    assert signals._role_board(state) is not None
+    result = _compare(signals, state)
+    assert [r["slot"] for r in result["enemies"]] == [0, 1]
+    tail["powers"][0]["amount"] = 0
+    assert len(_compare(signals, state)["enemies"]) == 1
+    state["public_combat_history"].clear()
+    assert signals._role_board(state) is None
+    _compare(signals, state)
+
+
+def test_demon_history_preserves_original_validation(signals):
+    state = _view()
+    demon = state["enemies"][0]
+    demon["id"] = "MONSTER.KNOWLEDGE_DEMON"
+    opening = dict(demon, intents=[dict(type="Debuff")])
+    state["public_combat_history"] = [dict(round=1, enemies=[opening]), dict(round=2, enemies=[demon])]
+    assert signals._role_board(state) is not None
+    _compare(signals, state)
+    opening["intents"] = [dict(type="Stun")]
+    _compare(signals, state)
+    opening["intents"] = None
+    assert signals._role_board(state) is None

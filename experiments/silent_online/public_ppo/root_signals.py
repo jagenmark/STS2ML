@@ -39,14 +39,14 @@ if (arm["commit"] == "9fa35b1986a8e689bbd4b1040bb30c621738a9be" and
     if (sys.version_info[:2] == (3, 14) and os.getenv("PUBLIC_MODEL_SCHEMA") == "13"
             and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
         try:
-            import _root_roles_v1
+            import _root_roles_v3
         except ModuleNotFoundError as exc:
-            if exc.name != "_root_roles_v1":
+            if exc.name != "_root_roles_v3":
                 raise
         else:
             source = Path(__file__).with_name("root_roles.py")
-            if hashlib.sha256(source.read_bytes()).hexdigest() == getattr(_root_roles_v1, "SOURCE_SHA256", None):
-                _role_board = _root_roles_v1.role_board
+            if hashlib.sha256(source.read_bytes()).hexdigest() == getattr(_root_roles_v3, "SOURCE_SHA256", None):
+                _role_board = _root_roles_v3.role_board
 
 
 def root_signals(state):
@@ -54,7 +54,9 @@ def root_signals(state):
     if view["decision"] != "combat_play":
         return None
     ctx = view["context"]
-    board = _role_board(view) if _role_board is not None and state is view else None
+    board = None
+    if _role_board is not None:
+        board = _role_board(view) if state is view else _role_board(view, state)
     if board is None:
         try:
             board = project(
