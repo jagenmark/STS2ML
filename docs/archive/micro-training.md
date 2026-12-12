@@ -92,7 +92,7 @@ new seed family was used after correcting inference.
 
 ## First measured fit, 2026-10-30
 
-The [sanitized evidence](evidence/micro-training-windows-2026-10-30.json) records
+The [sanitized evidence](../evidence/micro-training-windows-2026-10-30.json) records
 64 collected scenario episodes, **1,372 decisions and 36,112 rollout branches**,
 with no collection errors. Collection took 16.2 minutes with four workers.
 The RX 9070 XT fit took 51.4 seconds for 20 epochs; validation selected epoch 20.

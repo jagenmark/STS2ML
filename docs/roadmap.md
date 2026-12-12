@@ -1,0 +1,27 @@
+# Research roadmap
+
+[Experiment register](experiments/README.md) · [Evaluation rules](evaluation.md) · [Live configuration](../AGENTS.md#active-main-run)
+
+## Review of 12 December 2026
+
+**First decision — is the player getting weaker?** Fresh training wins fell. Changing only card rewards recovered one net win on 192 matched seeds. Finish the frozen comparisons in [REG-01](schema13-win-trend.md) before attributing the decline to drafting, combat or the runtime. Record a separate conclusion for each checkpoint pair.
+
+**In parallel — finish performance work.** PERF-01 owns sustained PPO throughput. PERF-02 owns search throughput and latency. Each has its own stopping decision. Leave room for the investigations above when reserving the machine.
+
+**Next proposed training experiment — targeted combat practice (RL-01).** Compare today's mix with a small dedicated practice allocation. First measure the actual share of decisions and loss of full-run experience. Evaluate the unchanged policy without search on new seeds. Keep easy-fight skipping separate.
+
+**Return to the unfinished pilots.** After REG-01, select one of ARCH-01 through ARCH-07. Prioritize a verified observation gap or a measured failure mode. Keep the others in the register. A small negative pilot is insufficient to retire an architecture.
+
+**Expert Iteration depends on advice quality and freshness.** Measure EI-01 in shadow mode alongside training before EI-02 uses advice in an isolated branch. A fast search in isolation does not establish that the learner can use it in time.
+
+## When to close a performance track
+
+These are project review criteria. They do not stop or restart any process.
+
+1. For each track, agree on the baseline, workload and minimum meaningful gain before measuring. Repeat under comparable load and record memory peaks and failed runs. Count a material optimization once, regardless of how many parameter sweeps it took.
+2. Continue while a credible opportunity for a gain of at least 5% remains. After three successive substantial experiments below 2% each and no promising bottleneck, close that track. For intermediate results, compare expected time saved with benchmark time, lost training and maintenance cost. Review semantic changes separately.
+3. **PERF-01** measures unique training decisions per wall-clock second including the learner. Report full and paced modes separately. Verify policy, data, precision, memory guards and restart behavior.
+4. **PERF-02** measures simulated steps per second, complete searches per second and median and tail latency at fixed budget. Check identical roots, worlds, scores and actions. Report isolated and concurrent costs separately. Treat changed search decisions as a strength experiment.
+5. Freeze the first completed track and draft its report immediately. Include before/after versions, machine load, protocols, sample size, uncertainty, costs, rejected changes, unresolved risks and a reopening trigger. Continue only the other track, in either order. When both close, publish a combined report linking both and update the register and history.
+
+Reopen a closed track when a reproducible regression or a new bottleneck changes the expected payoff. The [measurement record](schema13-throughput-v19142.md) is interim.

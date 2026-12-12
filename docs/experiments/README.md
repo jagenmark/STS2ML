@@ -1,0 +1,241 @@
+# Experiment register
+
+Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --write`. The dashboard uses the same records. The review date refers to this entry, not the last training update.
+
+[Roadmap](../roadmap.md) · [Evaluation](../evaluation.md) · [Research backlog](../ideas.md)
+
+## In progress
+
+### REG-01 · Why did fresh wins fall?
+
+A decline can reflect play, sampling, or the engine.
+
+**Observed** — Fresh win rates in three adjacent 256-generation windows were 9.10%, 7.37% and 6.64% through v20825. Swapping only card choices recovered one net win in 192 games.
+
+**Next** — Finish both frozen raw-weight comparisons on shared seeds.
+
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md)
+
+### PERF-01 · Sustained training throughput
+
+More decisions per hour shorten controlled training trials.
+
+**Observed** — Full speed moved to eight actors with three lanes each at v20787. Half speed retains six actors.
+
+**Next** — Measure sustained gains including the learner and write a separate closeout when the exit criteria hold.
+
+Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+
+### PERF-02 · PIMC search throughput
+
+Faster search gives more time for difficult decisions.
+
+**Observed** — On 24 shared roots repeated twice, historical and isolated eight-process runs delivered 339 and 2,594 simulated steps/s. Machine load differed.
+
+**Next** — Repeat at fixed load, then measure concurrent cost and close this track independently.
+
+Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+
+## Planned trials
+
+### EI-02 · Train with verified search advice
+
+A useful teacher should improve unaided play.
+
+**Expected** — Better tactical choices may transfer to unseen fights.
+
+**Next** — After EI-01, fork identical optimizer states with and without advice. Compare full wins without search.
+
+Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
+
+### RL-01 · Targeted combat practice
+
+The player rarely trains on late bosses in isolation.
+
+**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786.
+
+**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
+
+**Next** — Measure actual practice share in a small isolated trial. Keep encounter selection and rewards fixed for the first volume comparison.
+
+Reviewed 2026-12-12 · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md)
+
+## Hypotheses
+
+### PERF-03 · Coordinate CPU evaluations with training
+
+Two independent evaluations can compete with training actors even when each has low process priority.
+
+**Observed** — One 55-second sample attributed 4.42% of total CPU capacity to the paired search trial, 3.71% to the draft trial and 0.05% to the dashboard server. This does not measure lost throughput.
+
+**Expected** — Staggering heavy probes may improve sustained training speed without delaying research overall.
+
+**Next** — Compare matched windows with zero, one and two probes. Track completed evaluations as well as PPO decisions per hour.
+
+Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md)
+
+### RL-02 · Skip predictable fights
+
+Routine encounters consume simulation time.
+
+**Expected** — Accurate outcome prediction could free time for full runs.
+
+**Next** — Validate win probabilities, potion consumption and HP tails on held-out encounters before considering simulation changes.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
+
+### RL-03 · Exploration late in training
+
+More random combat choices may hide learned strength.
+
+**Expected** — A different entropy schedule might improve conversion.
+
+**Next** — Compare greedy and sampled play first. Only then isolate the training coefficient.
+
+Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
+
+### RL-04 · Detect forgetting
+
+Full wins can hide lost skills in one act.
+
+**Expected** — A fixed diagnostic set might identify which skills regress.
+
+**Next** — Build a stratified library of saved positions separate from blind evaluation.
+
+Reviewed 2026-12-12 · [ideas](../../docs/ideas.md)
+
+## Pilots awaiting a decision
+
+### EI-01 · Can search advice arrive in time?
+
+Training can outpace an asynchronous teacher.
+
+**Observed** — With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.
+
+**Next** — Run shadow mode alongside PPO. Measure age, drift, usable advice, RAM and lost throughput.
+
+Reviewed 2026-12-12 · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
+
+### ARCH-01 · Show reachable routes at macro decisions
+
+Different future routes can have identical encodings.
+
+**Observed** — All 71 constructed pairs separated. The route arm won 2 of 64 games versus 8 for control.
+
+**Next** — Allow enough training for the new inputs and measure naturally occurring ambiguity.
+
+Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
+
+### ARCH-02 · Remove action-type priors
+
+Fixed offsets favor card play over ending a turn.
+
+**Observed** — The follow-up won 6 of 64 games versus 8 for control. The earlier direction reversed.
+
+**Next** — Repeat from multiple checkpoints with more than a smoke-test budget.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
+
+### ARCH-03 · Remove irrelevant menu positions
+
+Menu order can affect interchangeable choices.
+
+**Observed** — Removing only the position penalty changed 4 of 1,199 first choices.
+
+**Next** — Test permutation stability and transfer while preserving actual engine indices.
+
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md)
+
+### ARCH-04 · Estimate damage from the whole hand
+
+Single-card previews can miss lethal combinations.
+
+**Observed** — Direct damage matched 109 of 112 checks in the tuning set.
+
+**Next** — Check shared-card conflicts and unseen encounters before training.
+
+Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [hand_damage](../../experiments/silent_online/public_ppo/hand_damage.md)
+
+### ARCH-05 · Forecast end-turn HP
+
+A compact action forecast could identify defensive mistakes.
+
+**Observed** — Final HP matched 583 of 635 comparable card choices in a separate sample.
+
+**Next** — Report missing forecasts and revival errors before a training fork.
+
+Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [end_turn_projection](../../experiments/silent_online/public_ppo/end_turn_projection.md)
+
+### ARCH-06 · Read the deck at events and card packs
+
+These choices can depend on individual cards.
+
+**Observed** — An optional extended deck read is available.
+
+**Next** — Verify native parity and run a longer isolated comparison.
+
+Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md)
+
+### ARCH-07 · Potion use and full belts
+
+Legal choices can be missing outside combat.
+
+**Observed** — The isolated host supports more choices. Direct event and relic gifts remain outside coverage.
+
+**Next** — Check those sources and compare on the same host with the feature disabled.
+
+Reviewed 2026-12-12 · [potion_choices](../../experiments/silent_online/public_ppo/potion_choices.md)
+
+### BUG-02 · Diagnose combat stalls
+
+Some fights consume the entire step budget.
+
+**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first.
+
+**Next** — Test recurrence on independent fights before adding intervention rules.
+
+Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md)
+
+## Adopted changes
+
+### BUG-01 · Complete selected campfire upgrades
+
+Repeated cancellation exhausted the decision budget.
+
+**Observed** — Binding upgrades entered main at v19926. The matched panel recorded zero cancellations.
+
+**Next** — Reopen if a legal upgrade loops or Miniature Tent loses a legal action.
+
+Reviewed 2026-12-12 · [schema13-campfire](../../docs/schema13-campfire.md)
+
+### BUG-03 · Avoid false long-run labels in practice
+
+Isolated encounters do not observe a full run.
+
+**Observed** — Unavailable long-term targets are masked for isolated normal and elite fights.
+
+**Next** — Recheck target masks when adding practice categories.
+
+Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md)
+
+## Closed trials
+
+### AB-01 · Act 1 elite bonus
+
+An extra reward might encourage productive risks.
+
+**Observed** — The trial ended at v11197. Main later disabled the bonus at v17111.
+
+**Next** — Reopen only with new evidence on path selection and full wins.
+
+Reviewed 2026-12-12 · [changelog](../../docs/changelog.md)
+
+### AB-02 · Wall-time batch comparison
+
+Larger batches change learning and collection costs.
+
+**Observed** — The early comparison gained 2.08 points with a paired interval spanning zero. Control stayed at that decision.
+
+**Next** — Repeat only if bottlenecks change. Later settings are a separate decision.
+
+Reviewed 2026-12-12 · [changelog](../../docs/changelog.md)

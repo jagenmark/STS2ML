@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "experiments": [
+    {
+      "id": "REG-01",
+      "title": "Why did fresh wins fall?",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "A decline can reflect play, sampling, or the engine.",
+      "result": "Fresh win rates in three adjacent 256-generation windows were 9.10%, 7.37% and 6.64% through v20825. Swapping only card choices recovered one net win in 192 games.",
+      "expectation": null,
+      "next": "Finish both frozen raw-weight comparisons on shared seeds.",
+      "evidence": [
+        "docs/schema13-win-trend.md"
+      ]
+    },
+    {
+      "id": "PERF-01",
+      "title": "Sustained training throughput",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "More decisions per hour shorten controlled training trials.",
+      "result": "Full speed moved to eight actors with three lanes each at v20787. Half speed retains six actors.",
+      "expectation": null,
+      "next": "Measure sustained gains including the learner and write a separate closeout when the exit criteria hold.",
+      "evidence": [
+        "docs/schema13-throughput-v19142.md",
+        "docs/roadmap.md"
+      ]
+    },
+    {
+      "id": "PERF-02",
+      "title": "PIMC search throughput",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "Faster search gives more time for difficult decisions.",
+      "result": "On 24 shared roots repeated twice, historical and isolated eight-process runs delivered 339 and 2,594 simulated steps/s. Machine load differed.",
+      "expectation": null,
+      "next": "Repeat at fixed load, then measure concurrent cost and close this track independently.",
+      "evidence": [
+        "docs/schema13-throughput-v19142.md",
+        "docs/roadmap.md"
+      ]
+    },
+    {
+      "id": "EI-01",
+      "title": "Can search advice arrive in time?",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Training can outpace an asynchronous teacher.",
+      "result": "With frozen weights at fast17 cadence, the 4 × 2 proposal delivered advice in 16 of 16 checks and 6 × 1 in 10 of 16. Some recommendations hurt survival.",
+      "expectation": null,
+      "next": "Run shadow mode alongside PPO. Measure age, drift, usable advice, RAM and lost throughput.",
+      "evidence": [
+        "docs/pimc-candidates.md",
+        "docs/pimc-feedback-scale.md",
+        "docs/pimc-confirmation.md",
+        "docs/pimc-transfer.md"
+      ]
+    },
+    {
+      "id": "EI-02",
+      "title": "Train with verified search advice",
+      "status": "planned",
+      "updated": "2026-12-12",
+      "why": "A useful teacher should improve unaided play.",
+      "result": null,
+      "expectation": "Better tactical choices may transfer to unseen fights.",
+      "next": "After EI-01, fork identical optimizer states with and without advice. Compare full wins without search.",
+      "evidence": [
+        "docs/schema13-experiments.md",
+        "docs/pimc-feedback-v17920.md"
+      ]
+    },
+    {
+      "id": "RL-01",
+      "title": "Targeted combat practice",
+      "status": "planned",
+      "updated": "2026-12-12",
+      "why": "The player rarely trains on late bosses in isolation.",
+      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786.",
+      "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
+      "next": "Measure actual practice share in a small isolated trial. Keep encounter selection and rewards fixed for the first volume comparison.",
+      "evidence": [
+        "docs/silent-training-v17941.md",
+        "docs/ideas.md"
+      ]
+    },
+    {
+      "id": "PERF-03",
+      "title": "Coordinate CPU evaluations with training",
+      "status": "hypothesis",
+      "updated": "2026-12-12",
+      "why": "Two independent evaluations can compete with training actors even when each has low process priority.",
+      "result": "One 55-second sample attributed 4.42% of total CPU capacity to the paired search trial, 3.71% to the draft trial and 0.05% to the dashboard server. This does not measure lost throughput.",
+      "expectation": "Staggering heavy probes may improve sustained training speed without delaying research overall.",
+      "next": "Compare matched windows with zero, one and two probes. Track completed evaluations as well as PPO decisions per hour.",
+      "evidence": [
+        "docs/schema13-throughput-v19142.md"
+      ]
+    },
+    {
+      "id": "RL-02",
+      "title": "Skip predictable fights",
+      "status": "hypothesis",
+      "updated": "2026-12-12",
+      "why": "Routine encounters consume simulation time.",
+      "result": null,
+      "expectation": "Accurate outcome prediction could free time for full runs.",
+      "next": "Validate win probabilities, potion consumption and HP tails on held-out encounters before considering simulation changes.",
+      "evidence": [
+        "docs/ideas.md"
+      ]
+    },
+    {
+      "id": "RL-03",
+      "title": "Exploration late in training",
+      "status": "hypothesis",
+      "updated": "2026-12-12",
+      "why": "More random combat choices may hide learned strength.",
+      "result": null,
+      "expectation": "A different entropy schedule might improve conversion.",
+      "next": "Compare greedy and sampled play first. Only then isolate the training coefficient.",
+      "evidence": [
+        "docs/schema13-decisions-v17920.md"
+      ]
+    },
+    {
+      "id": "RL-04",
+      "title": "Detect forgetting",
+      "status": "hypothesis",
+      "updated": "2026-12-12",
+      "why": "Full wins can hide lost skills in one act.",
+      "result": null,
+      "expectation": "A fixed diagnostic set might identify which skills regress.",
+      "next": "Build a stratified library of saved positions separate from blind evaluation.",
+      "evidence": [
+        "docs/ideas.md"
+      ]
+    },
+    {
+      "id": "ARCH-01",
+      "title": "Show reachable routes at macro decisions",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Different future routes can have identical encodings.",
+      "result": "All 71 constructed pairs separated. The route arm won 2 of 64 games versus 8 for control.",
+      "expectation": null,
+      "next": "Allow enough training for the new inputs and measure naturally occurring ambiguity.",
+      "evidence": [
+        "docs/schema13-followup-v17664.md"
+      ]
+    },
+    {
+      "id": "ARCH-02",
+      "title": "Remove action-type priors",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Fixed offsets favor card play over ending a turn.",
+      "result": "The follow-up won 6 of 64 games versus 8 for control. The earlier direction reversed.",
+      "expectation": null,
+      "next": "Repeat from multiple checkpoints with more than a smoke-test budget.",
+      "evidence": [
+        "docs/schema13-pilot-v17408.md",
+        "docs/schema13-followup-v17664.md"
+      ]
+    },
+    {
+      "id": "ARCH-03",
+      "title": "Remove irrelevant menu positions",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Menu order can affect interchangeable choices.",
+      "result": "Removing only the position penalty changed 4 of 1,199 first choices.",
+      "expectation": null,
+      "next": "Test permutation stability and transfer while preserving actual engine indices.",
+      "evidence": [
+        "docs/schema13-pilot-v17408.md"
+      ]
+    },
+    {
+      "id": "ARCH-04",
+      "title": "Estimate damage from the whole hand",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Single-card previews can miss lethal combinations.",
+      "result": "Direct damage matched 109 of 112 checks in the tuning set.",
+      "expectation": null,
+      "next": "Check shared-card conflicts and unseen encounters before training.",
+      "evidence": [
+        "docs/schema13-followup-v17664.md",
+        "experiments/silent_online/public_ppo/hand_damage.md"
+      ]
+    },
+    {
+      "id": "ARCH-05",
+      "title": "Forecast end-turn HP",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "A compact action forecast could identify defensive mistakes.",
+      "result": "Final HP matched 583 of 635 comparable card choices in a separate sample.",
+      "expectation": null,
+      "next": "Report missing forecasts and revival errors before a training fork.",
+      "evidence": [
+        "docs/schema13-followup-v17664.md",
+        "experiments/silent_online/public_ppo/end_turn_projection.md"
+      ]
+    },
+    {
+      "id": "ARCH-06",
+      "title": "Read the deck at events and card packs",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "These choices can depend on individual cards.",
+      "result": "An optional extended deck read is available.",
+      "expectation": null,
+      "next": "Verify native parity and run a longer isolated comparison.",
+      "evidence": [
+        "docs/schema13-experiments.md"
+      ]
+    },
+    {
+      "id": "ARCH-07",
+      "title": "Potion use and full belts",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Legal choices can be missing outside combat.",
+      "result": "The isolated host supports more choices. Direct event and relic gifts remain outside coverage.",
+      "expectation": null,
+      "next": "Check those sources and compare on the same host with the feature disabled.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/potion_choices.md"
+      ]
+    },
+    {
+      "id": "BUG-01",
+      "title": "Complete selected campfire upgrades",
+      "status": "live",
+      "updated": "2026-12-12",
+      "why": "Repeated cancellation exhausted the decision budget.",
+      "result": "Binding upgrades entered main at v19926. The matched panel recorded zero cancellations.",
+      "expectation": null,
+      "next": "Reopen if a legal upgrade loops or Miniature Tent loses a legal action.",
+      "evidence": [
+        "docs/schema13-campfire.md"
+      ]
+    },
+    {
+      "id": "BUG-02",
+      "title": "Diagnose combat stalls",
+      "status": "pilot",
+      "updated": "2026-12-12",
+      "why": "Some fights consume the entire step budget.",
+      "result": "One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first.",
+      "expectation": null,
+      "next": "Test recurrence on independent fights before adding intervention rules.",
+      "evidence": [
+        "docs/schema13-combat-stall.md"
+      ]
+    },
+    {
+      "id": "BUG-03",
+      "title": "Avoid false long-run labels in practice",
+      "status": "live",
+      "updated": "2026-12-12",
+      "why": "Isolated encounters do not observe a full run.",
+      "result": "Unavailable long-term targets are masked for isolated normal and elite fights.",
+      "expectation": null,
+      "next": "Recheck target masks when adding practice categories.",
+      "evidence": [
+        "docs/schema13-experiments.md"
+      ]
+    },
+    {
+      "id": "AB-01",
+      "title": "Act 1 elite bonus",
+      "status": "closed",
+      "updated": "2026-12-12",
+      "why": "An extra reward might encourage productive risks.",
+      "result": "The trial ended at v11197. Main later disabled the bonus at v17111.",
+      "expectation": null,
+      "next": "Reopen only with new evidence on path selection and full wins.",
+      "evidence": [
+        "docs/changelog.md"
+      ]
+    },
+    {
+      "id": "AB-02",
+      "title": "Wall-time batch comparison",
+      "status": "closed",
+      "updated": "2026-12-12",
+      "why": "Larger batches change learning and collection costs.",
+      "result": "The early comparison gained 2.08 points with a paired interval spanning zero. Control stayed at that decision.",
+      "expectation": null,
+      "next": "Repeat only if bottlenecks change. Later settings are a separate decision.",
+      "evidence": [
+        "docs/changelog.md"
+      ]
+    }
+  ]
+}

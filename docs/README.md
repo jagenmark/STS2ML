@@ -1,0 +1,26 @@
+# STS2ML field guide
+
+Silent A10 is the test case. Our long-term goal is to exceed expert human play under comparable conditions. We have not demonstrated that result. We track the model playing alone and the model with combat search separately.
+
+| What do you need? | Start here |
+| --- | --- |
+| Understand the project | [Overview](../README.md) → [Architecture](architecture.md) → [Code map](../experiments/silent_online/public_ppo/README.md) |
+| Decide what to work on | [Roadmap](roadmap.md) → [Experiment register](experiments/README.md) → [Open ideas](ideas.md) |
+| Work on the training machine | [Live configuration and safety](../AGENTS.md) → [Workstation](windows-workstation.md) |
+| Compare models | [Evaluation rules](evaluation.md) → [Evaluation tooling](schema13-evaluation.md) → [Win-rate investigation](schema13-win-trend.md) |
+| Understand an earlier decision | [Change history](changelog.md) → [Evidence files](evidence/) |
+| Follow the performance work | [Training and search measurements](schema13-throughput-v19142.md) → [Independent exit criteria](roadmap.md#when-to-close-a-performance-track) |
+
+## Research by question
+
+- **What can the model see?** [Schema 13 design](schema13_design.md), [policy audit](schema13-policy-audit.md), [initial pilots](schema13-pilot-v17408.md), [follow-up](schema13-followup-v17664.md).
+- **What broke during play?** [Decision rules](schema13-decisions-v17920.md), [campfire loop](schema13-campfire.md), [combat stall](schema13-combat-stall.md).
+- **What does a training decision buy?** [Silent training audit](silent-training-v17941.md), [experiment procedures](schema13-experiments.md).
+- **How does search work?** [PIMC design](pimc_v2_design.md), [held-out comparison](pimc-heldout-v8727.md), [search yield](../experiments/silent_online/public_ppo/pimc_search_yield.md).
+- **Can search teach the model?** [Offline training](pimc_expert_iteration.md), [asynchronous prototype](pimc-feedback-v17920.md), [delivery and PPO](pimc-feedback-scale.md), [candidate selection](pimc-candidates.md), [confirmation](pimc-confirmation.md), [transfer](pimc-transfer.md).
+
+## Reading historical material
+
+The [archive](archive/) covers [early combat](archive/micro-training.md), [Act 1](archive/act1-training.md), [data](archive/data.md), [public data quality](archive/public-data-audit.md), [game integration](archive/game-integration.md), [headless hosts](archive/headless-options.md), [verification](archive/verification.md) and [the beta assessment](archive/divine-beta-assessment.md). Commands there describe earlier environments.
+
+Checkpoint numbers are local to a schema. A filename often records the first checkpoint in a study, even when later results were added. Raw receipts may need local saves, DLLs and weights missing from a clone. Run `py -3.14 scripts/check_docs.py` from the repository root before committing documentation changes.

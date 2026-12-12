@@ -254,7 +254,7 @@ on 11, with none lower. This supports investigating the imitation gap, without
 proving overfitting or a particular cause. A7 and A10 used different seed sets;
 their raw clear rates are not a paired estimate of the ascension effect.
 The entire A7 collection/fit/evaluation took **4h21m30s** with two workers.
-See the [sanitized evidence](evidence/act1-training-windows-2026-10-30.json).
+See the [sanitized evidence](../evidence/act1-training-windows-2026-10-30.json).
 
 ## Student-state labeling and aggregation
 
@@ -316,7 +316,7 @@ result on these seeds should not be interpreted as an improvement from 5/32 on
 the earlier different seed set. Total collection/fit/evaluation time was
 **2h21m59s** with four workers. The experiment is complete; these results do not
 launch another experiment automatically.
-See [final DAgger evidence](evidence/dagger-windows-2026-10-31.json).
+See [final DAgger evidence](../evidence/dagger-windows-2026-10-31.json).
 
 Qualification commands:
 

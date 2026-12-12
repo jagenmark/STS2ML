@@ -35,7 +35,7 @@ single-process throughput; higher concurrency was not tested. New-process
 startup plus run reset averaged 0.70 s at one worker. Persistent resets could
 reduce that cost, but reset isolation has not been qualified.
 
-The [sanitized evidence](evidence/headless-windows-2026-10-30.json) records hashes,
+The [sanitized evidence](../evidence/headless-windows-2026-10-30.json) records hashes,
 method and limitations. Full traces remain local under `artifacts/headless/`.
 The replay downloader remained running during the measurement.
 
@@ -103,7 +103,7 @@ Tests inject counter fixtures only inside a separate test executable and isolate
 save directory. They add no privileged policy commands. Native observations also
 passed an RX 9070 XT encoder forward/backward check with nonzero gradients through
 the counter inputs. Sanitized results are in
-[observation evidence](evidence/observations-windows-2026-10-30.json); full local
+[observation evidence](../evidence/observations-windows-2026-10-30.json); full local
 observations stay under `artifacts/headless/observation-tests/`.
 
 Remaining information limits: description templates are not a pretrained wiki;

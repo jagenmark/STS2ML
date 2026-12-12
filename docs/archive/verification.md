@@ -33,7 +33,7 @@ stable divine adapter does not admit these files. This operation read game
 metadata/files without launching the game, bridge, or headless candidate.
 
 The [public-data audit](public-data-audit.md), [headless comparison](headless-options.md)
-and [Windows guide](windows-workstation.md) preserve the research and next steps.
+and [Windows guide](../windows-workstation.md) preserve the research and next steps.
 No headless backend, beta A10 game transition, Windows GPU installation, complete
 native run, or RL playing-strength improvement has been executed here.
 

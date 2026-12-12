@@ -49,7 +49,7 @@ Sixteen discovered journals were downloaded with pacing and original gzip bytes:
 eight listed beta and eight stable, with four listed wins and four non-abandoned
 losses per patch. This is a **convenience sample**, not an acceptance-rate estimate.
 File hashes and public source URLs are in the
-[sanitized evidence record](evidence/public-data-2026-10-29.json).
+[sanitized evidence record](../evidence/public-data-2026-10-29.json).
 
 | Listed patch | Sampled journals | Runs emitting default examples | Card decisions | Decisions with strict timing |
 | --- | ---: | ---: | ---: | ---: |
@@ -97,4 +97,4 @@ choices; aggregate pick/win rates are baselines, not optimal-action labels.
 
 Whole-run RL follows an independently qualified headless backend and a fixed
 combat policy. The [headless review](headless-options.md) and
-[Windows continuation guide](windows-workstation.md) define that next gate.
+[Windows continuation guide](../windows-workstation.md) define that next gate.

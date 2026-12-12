@@ -1,0 +1,22 @@
+# Training decisions by checkpoint
+
+This is a selective history for Schema 13. For current settings use [Active Main Run](../AGENTS.md#active-main-run). An earlier experiment result does not prescribe a later configuration.
+
+| Checkpoint | Decision and reason | Record |
+| --- | --- | --- |
+| v0 | Start from the converted Schema 12 v9345 EMA after checking model parity. Reset Adam. Keep the earlier failed reward run separate. | [Design](schema13_design.md) |
+| v10941–11197 | Compare the Act 1 elite bonus with zero. Continue the bonus temporarily. | [Run history](../AGENTS.md#active-main-run) |
+| v11801 | Switch combat and macro discounting to 1.0. Preserve earlier evaluation protocols. | [Search compatibility](pimc_v2_design.md) |
+| v11849 | Admit high-loss and fatal encounters from all acts. Play the Act 3 pair through the second boss. | [Practice audit](silent-training-v17941.md) |
+| v12754 | The larger wall-time batch arm won 52/576 versus 40/576. The paired 95% difference interval was −0.52 to +4.86 points. The prespecified rule kept control. | Local report `artifacts/batch-walltime-ab/20261210-234317/report.json` |
+| v15808 | Later batch settings increased generation size. This was a separate adoption decision. | [Run history](../AGENTS.md#active-main-run) |
+| v16538 | Enable online pre-fight supervision from fresh map decisions. | [Architecture](architecture.md) |
+| v17111 | Remove the temporary Act 1 elite reward. | [Live reward record](../AGENTS.md#active-main-run) |
+| v17408–17664 | Pilot observation changes and action priors. Keep them isolated while evidence is inconclusive. | [Follow-up](schema13-followup-v17664.md) |
+| v17535–17719 | Introduce shared memory and sparse transfer. | [Throughput history](schema13-throughput-v19142.md) |
+| v17920 onward | Test PIMC advice outside the main learner. | [Prototype](pimc-feedback-v17920.md) |
+| v19926 | Require a valid upgrade after selecting Smith to stop cancellation loops. | [Campfires](schema13-campfire.md) |
+| v20492 | Adopt the fast17 training host and inline save transfer. | [Measurements](schema13-throughput-v19142.md) |
+| v20787 | Change full-speed actor layout and GPU lookup. Keep paced layout separate. | [Measurements](schema13-throughput-v19142.md) |
+
+Use [the register](experiments/README.md) to follow up unfinished work. For a later change, record the checkpoint, rationale and link to a result or reproducible test.
