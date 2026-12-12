@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Prepared a [first-minibatch check](schema13-critic-update.md#how-much-can-the-first-minibatch-tell-us) on archived decisions and an observation of the ratios used during the private CPU updates. The control matched fitted parameters exactly with and without collecting the scores.
+
 2026-12-12 - Fixed the [raw and EMA restart comparison](schema13-checkpoint-comparison.md) before collecting five additional arms. Added cross-runner controls and simultaneous bounds across 14 paired win differences. Both crossover controls matched all 256 recorded trajectories with menu scoring enabled.
 
 2026-12-12 - Confirmed [fewer wins in both frozen raw comparisons](schema13-win-trend.md#frozen-checkpoints). Both used the same host and upgrade rule. The later players lost 66 net wins on 2,048 paired seeds. The largest shortfall in players reaching a milestone was at the end of Act 2.

@@ -26,6 +26,14 @@ The primary checks at step 48 are the value projection onto the actor gap, the p
 
 Re-score the original training rows only after the fit. Report sampled KL, ratios outside the PPO interval, gradients muted by objective clipping, the fraction of advantage magnitude muted, mean surrogate and the error against realized returns. These are in-sample measures. Predictions on the historical probes use no outcomes. Neither measurement establishes that a policy wins more games. The [code](../experiments/silent_online/public_ppo/critic_update.py) contains no main-run integration.
 
+### How much can the first minibatch tell us?
+
+Use [the lag audit](../experiments/silent_online/public_ppo/policy_lag.py) on v21119, v21160, v21292 and v21503. Compare the known full private batch of 24,576 decisions with 512 random subsets of 1,024 decisions drawn without replacement within a subset. This is the sampling law of the first minibatch. Give the 95th percentile of the absolute error relative to that batch. The first three batches informed the design. Reserve the v21503 check for the other direction of the policy change. The subsets overlap and estimate sampling error only.
+
+The value shift is the current learner prediction minus the actor prediction. Include forced actions for value statistics. Count just menus with more than one legal choice for policy statistics. Use the sampled action log ratio `d` to estimate KL with `exp(d) − 1 − d`. Report separately the fraction of likelihood ratios outside [0.8, 1.2] and the fraction where the clipped surrogate has zero derivative with respect to the chosen log probability. The latter requires positive advantage above 1.2 or negative advantage below 0.8. Entropy, the critic and auxiliary terms may still update the shared network.
+
+During the private CPU updates record detached log probabilities and the exact FP32 ratios already calculated in each forward pass. Check that the first batch agrees across arms. Pool the scores at the moment of use separately over each epoch. Later minibatches see a changing policy. Their pooled exposure answers a different question from scoring the entire batch with the starting or ending weights. The live learner and diagnostic schedule remain unchanged.
+
 ## Reproduction on the training workstation
 
 Use the [frozen environment](schema13-win-trend.md#historical-reproduction) through `DOTNET_TieredCompilation` in the second block, the private v21292 capture and the saved raw checkpoint and optimizer pairs. Use a new directory for the study source. The program requires the v21618 user pause and a CPU-only PyTorch installation. It rechecks headroom between blocks and optimizer steps. Allow a single low-priority worker per comparison and run outside exclusive benchmark windows.
@@ -34,7 +42,7 @@ Use the [frozen environment](schema13-win-trend.md#historical-reproduction) thro
 $train = 'artifacts/public-ppo-schema13-v114-main/train'
 $cf = "$lab/update-src"
 New-Item -ItemType Directory -Path $cf | Out-Null
-foreach ($name in 'critic_update.py','critic_step.py','critic_targets.py','critic_stability.py','critic_refresh.py','critic_signal.py','boss_switch.py','draft_trial.py','frozen_win_audit.py','win_trend.py') {
+foreach ($name in 'critic_update.py','policy_lag.py','critic_step.py','critic_targets.py','critic_stability.py','critic_refresh.py','critic_signal.py','boss_switch.py','draft_trial.py','frozen_win_audit.py','win_trend.py') {
     Copy-Item -LiteralPath "$p/$name" -Destination "$cf/$name"
 }
 $env:PUBLIC_HORIZON = '1024'
@@ -44,7 +52,8 @@ py -3.14 -B "$cf/critic_update.py" $train --behavior 21292 --capture "$lab/targe
 $env:PUBLIC_TRAIN_SEED = '21164'
 py -3.14 -B "$cf/critic_targets.py" "$lab/targets-21503" --behavior 21503 --checkpoints $train --min-gib 5.5 --paused-at 21618
 py -3.14 -B "$cf/critic_update.py" $train --behavior 21503 --capture "$lab/targets-21503" --python ".venv/cpu/Scripts/python.exe" --out "$lab/paired-update-21504.json" --min-gib 5.5
-.venv/cpu/Scripts/python.exe -B -m pytest "$p/test_critic_step.py" "$p/test_critic_update.py" -q
+py -3.14 -B "$p/policy_lag.py" $lab --out "$lab/lag-sample.json"
+.venv/cpu/Scripts/python.exe -B -m pytest "$p/test_critic_step.py" "$p/test_critic_update.py" "$p/test_policy_lag.py" -q
 ```
 
 All JSON outputs require new file names. If a separate count of masks already exists after successful collection, omit the optional `--aux-out` on retry. A missing publication or policy mismatch invalidates the run.

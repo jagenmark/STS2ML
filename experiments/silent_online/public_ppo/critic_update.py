@@ -140,7 +140,7 @@ def require_resources(folder, min_gib):
         raise RuntimeError("Resource or pause guard")
 
 
-def batch_loss(net, inputs, data, loc, tag, aux_weights, *, expected=None):
+def batch_loss(net, inputs, data, loc, tag, aux_weights, *, expected=None, readout=None):
     """Live objectives excluding pre-fight rows and delayed macro backfill."""
     import torch
     from ppo_learner import schema12_aux_loss, schema12_critic_losses
@@ -158,6 +158,10 @@ def batch_loss(net, inputs, data, loc, tag, aux_weights, *, expected=None):
         if not torch.isfinite(error).all() or error.max() > .001:
             raise ValueError("Initial learner predictions changed")
     ratio = (logp-data["old"][loc]).exp()
+    if readout is not None:
+        # Private CPU study. Keep only the two scalars that were used by PPO.
+        readout[loc, 0] = logp.detach().numpy()
+        readout[loc, 1] = ratio.detach().numpy()
     adv = data["advantage"][loc]
     surrogate = torch.minimum(adv * ratio, adv * ratio.clamp(.8, 1.2))
     entropy = -(lp.exp()*lp).sum(-1)
@@ -170,7 +174,7 @@ def batch_loss(net, inputs, data, loc, tag, aux_weights, *, expected=None):
     return common + (3.*VALUE_SIGMA**2) * (v+m) * len(active)/len(data["combat"])
 
 
-def train_minibatch(models, rows, data, check=False, width=16):
+def train_minibatch(models, rows, data, check=False, width=16, readout=None):
     import torch
     from schema12_aux import AUX_WEIGHTS
 
@@ -185,7 +189,8 @@ def train_minibatch(models, rows, data, check=False, width=16):
         opt.zero_grad(set_to_none=True)
     for loc, inputs in step.batches(rows, width=width):
         for name, (net, _) in models.items():
-            term = batch_loss(net, inputs, values, loc, name, weights, expected=values["score"] if check else None)
+            term = batch_loss(net, inputs, values, loc, name, weights, expected=values["score"] if check else None,
+                              readout=readout[name] if readout is not None else None)
             term.backward()
             totals[name] += float(term.detach())
     if not np.isfinite(list(totals.values())).all():
@@ -298,6 +303,7 @@ def training_diagnostics(args, models, rows, fields):
 
 def worker(args):
     import torch
+    import policy_lag
 
     if torch.version.cuda is not None or torch.version.hip is not None:
         raise RuntimeError("Run CPU Torch without GPU support")
@@ -315,18 +321,27 @@ def worker(args):
                 labels={tag: {k: step.tensor_hash(fields[tag+"_"+k]) for k in ("target", "continuation")}
                         for tag in step.VARIANTS})
     metrics, track = [], {}
+    trace = {k: np.full((args.steps, step.BATCH, 2), np.nan, np.float32) for k in models}
     print("verified permutation", info["order"], file=sys.stderr, flush=True)
     for number, ix in enumerate(order[:args.steps], 1):
         require_resources(args.capture, args.min_gib)
         batch = [unpack(rows[i]) for i in ix]
-        stats = train_minibatch(models, batch, {k: a[ix] for k, a in fields.items()}, check=number == 1)
+        stats = train_minibatch(models, batch, {k: a[ix] for k, a in fields.items()}, check=number == 1,
+                                readout={k: v[number-1] for k, v in trace.items()})
         metrics.append(stats)
         if number in PROBES or number == args.steps:
             predictions = {k: step.probe(model, probes) for k, (model, _) in models.items()}
             track[number] = on_probes(actor, current, predictions)
             print("finished", number, "/", args.steps, "updates per arm", file=sys.stderr, flush=True)
     training = training_diagnostics(args, models, rows, fields) if args.steps == STEPS else None
-    return dict(info=info, updates=metrics, probes=track, training=training)
+    exposure = None
+    if args.steps == STEPS:
+        multi = np.asarray([len(r[1]) > 1 for r in rows])
+        exposure = policy_lag.exposure(trace, fields, multi, order)
+        if any(v != exposure["first"]["behavior"] for v in exposure["first"].values()):
+            raise ValueError("Arms entered PPO with different action distributions")
+    return dict(info=info, updates=metrics, probes=track, training=training,
+                exposure=exposure, exposure_code=digest(Path(policy_lag.__file__)))
 
 
 def label_counts(data):

@@ -55,6 +55,7 @@ Never rebuild a loaded binary. The training and search hosts have separate stagi
 - [critic_refresh.py](critic_refresh.py) compares a local correction with a fit from a separate lane on the same archived decisions.
 - [critic_step.py](critic_step.py) holds PPO inputs fixed while changing critic labels for one CPU optimizer step. It only writes measurements.
 - [critic_update.py](critic_update.py) replays two epochs on private fresh batches with verified training permutations. Its optional mask report records actor counts independently.
+- [policy_lag.py](policy_lag.py) checks sampling error in the first minibatch and counts how often PPO clips the selected action's gradient during private updates.
 - [critic_timeline.py](critic_timeline.py) checks historical training diagnostics, policy differences between retained checkpoint pairs and the sensitivity of the win comparison to its endpoint.
 - [aux_coverage.py](aux_coverage.py) reconstructs long-term label masks from pinned fresh captures and pre-fight weights from recorded counts. [aux_gradients.py](aux_gradients.py) observes every minibatch of a separate, disposable CPU update. See [AUX-01](../../../docs/schema13-aux-coverage.md) for the frozen input contract.
 - [pimc_v2.py](pimc_v2.py) evaluates combat search over sampled hidden worlds. [pimc_process_lanes.py](pimc_process_lanes.py) and [pimc_paired_budget.py](pimc_paired_budget.py) handle process lanes and paired budgets. See the [search design](../../../docs/pimc_v2_design.md).

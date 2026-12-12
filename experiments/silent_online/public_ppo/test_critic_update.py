@@ -153,8 +153,14 @@ def test_single_step_agrees_with_independent_gradient_decomposition(monkeypatch)
     for key in step.VARIANTS:
         item = Tiny()
         arms[key] = item, adam_optimizer(item.parameters())
-    stats = study.train_minibatch(arms, list(range(n)), data, check=True, width=3)
+    traces = {k: np.full((n, 2), np.nan, dtype=np.float32) for k in arms}
+    twins = deepcopy(arms)
+    stats = study.train_minibatch(arms, list(range(n)), data, check=True, width=3, readout=traces)
+    assert stats == study.train_minibatch(twins, list(range(n)), data, check=True, width=3)
     for key in step.VARIANTS:
+        np.testing.assert_allclose(traces[key][:, 0], data["score"][:, 2], atol=1e-6)
+        np.testing.assert_allclose(traces[key][:, 1], np.exp(data["score"][:, 2]-data["old"]), atol=1e-6)
+        torch.testing.assert_close(twins[key][0].weight, arms[key][0].weight, atol=0, rtol=0)
         net = Tiny()
         opt = adam_optimizer(net.parameters())
         net.weight.grad = grads["common"]["weight"]+grads[key]["weight"]

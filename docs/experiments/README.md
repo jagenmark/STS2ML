@@ -24,7 +24,7 @@ Bootstrapped values from a lagged actor may persist over two updates. Large chan
 
 **Expected** — A value-only change could reduce oscillation. Effect on play and runtime remains unknown.
 
-**Next** — Test two full offline updates with opposite behavior parities at fixed advantages. Compare policy mismatch as well as predictions. Even at v21617 to v21618 the earlier policy assigns 28.39% of its mass outside the PPO interval on historical non-forced combat probes.
+**Next** — Compare two private 48-step updates at fixed advantages. Measure the policy gap at entry, while optimizing and after the last step. Validate a first-minibatch estimate on four captures.
 
 Reviewed 2026-12-12 · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
 
