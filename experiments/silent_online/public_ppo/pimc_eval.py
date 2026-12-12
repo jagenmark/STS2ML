@@ -149,6 +149,15 @@ while (Console.ReadLine() is { } line) {
                 result = (Dictionary<string, object?>)trainingRestore.Invoke(sim, new object[] { command })!;
                 details.Invoke(sim, new object[] { result });
                 break;
+            case "training_trim":
+                // Half-speed only. This control is issued once at the shard
+                // boundary and never dispatches a game action or updates labels.
+                if (Environment.GetEnvironmentVariable("STS2_TRAINING") != "1" ||
+                    Environment.GetEnvironmentVariable("STS2_TRAINING_TRIM") != "1")
+                    throw new InvalidOperationException("Training trim disabled");
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                result = new() { ["type"] = "trim_result", ["success"] = true };
+                break;
             case "training_encounter_label":
                 var run = simulator.GetField("_runState", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
                 var room = run.GetType().GetProperty("CurrentRoom")!.GetValue(run)!;
