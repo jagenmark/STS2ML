@@ -80,6 +80,22 @@ _REUSED_ROLES = frozenset((
 ))
 
 
+_key_encoder = None
+_freeze = base.freeze
+
+
+def _cache_key(value):
+    # Both codecs retain dict insertion order and distinguish integers,
+    # floats and booleans. Lists and tuples are equivalent in the sketch
+    # and model canonicalization. Keep out-of-range integers on marshal.
+    if _key_encoder is not None:
+        try:
+            return _key_encoder(value)
+        except (TypeError, ValueError, OverflowError):
+            return (marshal.dumps(value, 2),)
+    return marshal.dumps(value, 2)
+
+
 def _reuse(role, payload, encode):
     # These are JSON-like public fields. Preserve insertion order (including
     # nested fields) and numeric types: both can matter to the sketch. Use
@@ -87,7 +103,7 @@ def _reuse(role, payload, encode):
     if not hasattr(_repeated, "records"):
         _repeated.records = {}
     cache = _repeated.records
-    key = encode, role, marshal.dumps(payload, 2)
+    key = encode, role, _cache_key(payload)
     if (packed := cache.get(key)) is None:
         packed = encode(role, payload)
         if len(cache) >= 512:
@@ -154,7 +170,18 @@ def _record(role, payload, event_odds=None):
 _record_python = _record
 if (sys.version_info[:2] == (3, 14) and os.getenv("PUBLIC_MODEL_SCHEMA") == "13"
         and os.getenv("PUBLIC_SCHEMA13_FASTWIRE") == "1"):
-    from _schema12_wire import pack as _record
+    try:
+        from _schema12_wire_v2 import freeze as _freeze, pack as _record
+    except ModuleNotFoundError as exc:
+        if exc.name != "_schema12_wire_v2":
+            raise
+        from _schema12_wire import pack as _record
+    else:
+        from response_wire import load_msgspec
+        from settings import OUTPUT
+
+        if (package := load_msgspec(OUTPUT.parent / "public-ppo-schema13-wire-deps")) is not None:
+            _key_encoder = package.msgpack.encode
 
 
 @lru_cache(maxsize=16384)
@@ -163,7 +190,7 @@ def cached_record(role, key):
 
 
 def model_record(role, item):
-    return cached_record(role, base.freeze(model_payload(item)))
+    return cached_record(role, _freeze(model_payload(item)))
 
 
 def intent_record(intent):
@@ -195,15 +222,24 @@ class Models:
         return _reuse(role, item, model_record)
 
     def group(self, name, cards):
-        key = marshal.dumps(cards, 2)
-        if (cached := self.groups.get(name)) is not None and key == cached[0]:
-            return cached[1]
+        if not cards and name != "deck":
+            return b""
+        key = _cache_key(cards)
+        cache = self.groups.get(name)
+        if cache is None:
+            self.groups[name] = cache = {}
+        if (cached := cache.get(key)) is not None:
+            return cached
         role = "deck_card" if name == "deck" else "pile_card"
         packed = b"".join(self.record(role, card) for card in cards)
         if name == "deck":
             packed = record("deck", base.deck_summary(cards)) + packed
         if cards:
-            self.groups[name] = (key, packed)
+            # A thread can see interleaved decks and piles from four lanes.
+            # Keep immutable keys and bytes only, never references to live cards.
+            if len(cache) >= 4:
+                del cache[next(iter(cache))]
+            cache[key] = packed
         return packed
 
 
@@ -303,27 +339,42 @@ def pack_history(history):
 
 class PreviewCorrections:
     def __init__(self, state):
-        self.inherited = previous.Effects(live_enemy_view(state))
+        live = live_enemy_view(state)
+        self.inherited = previous.Effects(live)
         self.current = Effects(state)
+        # Reattachment can change lethal inside the base play. Keep both
+        # passes for those encounters and for filtered enemy views.
+        self.share_play = live is state and not any(
+            segments(enemy, powers) for enemy, powers in self.current.targets.values()
+        )
 
     def action(self, kind, bound):
         original = bound
+        shared = False
         if kind == "play_card":
             card = bound["card"]
-            previews = card.get("damage_by_target")
+            previews = card.get("damage_by_target") or ()
             hit = bound.get("damage_on_target") or {}
+            if "schema12_legacy_repeat" in hit or any("schema12_legacy_repeat" in p for p in previews):
+                def legacy_repeat(row):
+                    return dict(row, repeat=row["schema12_legacy_repeat"]) if "schema12_legacy_repeat" in row else row
 
-            def legacy_repeat(row):
-                return dict(row, repeat=row["schema12_legacy_repeat"]) if "schema12_legacy_repeat" in row else row
-
-            if previews or hit:
-                original = {**bound, "card": dict(card, damage_by_target=[legacy_repeat(p) for p in previews or ()])}
+                original = {**bound, "card": dict(card, damage_by_target=[legacy_repeat(p) for p in previews])}
                 if hit:
                     original["damage_on_target"] = legacy_repeat(hit)
-        out = self.inherited.action(kind, original)
-        corrected = self.current.action(kind, bound)
-        delta = {key: corrected.get(key) for key in out.keys() | corrected.keys()
-                 if key != "poison_lethal" and out.get(key) != corrected.get(key)}
+            elif self.share_play and entry(card) != "DISMANTLE":
+                shared = True
+        if shared:
+            out = {}
+            corrected = self.current.action(kind, bound, inherited=out)
+        else:
+            out = self.inherited.action(kind, original)
+            corrected = self.current.action(kind, bound)
+        comparable = dict(out, poison_lethal=corrected["poison_lethal"]) if "poison_lethal" in corrected else out
+        delta = {}
+        if comparable != corrected:
+            delta = {key: corrected.get(key) for key in out.keys() | corrected.keys()
+                     if key != "poison_lethal" and out.get(key) != corrected.get(key)}
         if (rule := bound.get("target_rule")) and (updated := patch_monster_rule(rule)) is not rule:
             delta["target_rule"] = updated
         if delta:

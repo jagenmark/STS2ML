@@ -12,8 +12,11 @@ import schema12_features as wire
 def fast():
     if os.getenv("PUBLIC_SCHEMA13_FASTWIRE") != "1":
         pytest.skip("Build the actor encoder and set PUBLIC_SCHEMA13_FASTWIRE=1")
-    import _schema12_wire
+    from importlib import import_module
 
+    _schema12_wire = import_module(wire._record.__module__)
+
+    assert wire._record.__module__ in {"_schema12_wire", "_schema12_wire_v2"}
     assert wire._record is _schema12_wire.pack
     return wire._record
 
@@ -45,3 +48,71 @@ def test_wire_corrections_and_legacy_fields(fast, role, payload, odds):
 def test_wire_unknown_model_is_rejected(fast):
     with pytest.raises(ValueError, match="absent"):
         fast("hand", {"id": "CARD.UNREGISTERED_TEST_CARD"})
+
+
+@pytest.mark.parametrize("role, payload, odds", [
+    ("action/play_card", {
+        "hits": 3, "enemy_hp_after": 213, "poison_lethal": False, "skills": 2,
+        "_schema12_overrides": {"hits": None, "enemy_hp_after": 211, "lethal": True},
+    }, None),
+    ("macro", {
+        "public_odds": {"z": [4.5, 0, -0.5], "a": True},
+        "_schema12_overrides": {"public_odds": {"a": 5.0, "z": [None, 42]}, "nested": [1, 2]},
+    }, None),
+    ("event_odds", {"id": "test", "probability": 0.123456}, {"test": 0.123457}),
+    ("event_odds", {"id": "test", "probability": 0.123456}, {}),
+    ("enemy", {"target_index": 1, "schema12_target_index": 2, "second_boss_id": "unseen"}, None),
+    ("action/end_turn", {"hits": 2**70, "damage": -2**45, "net_damage": -64, "hp": 256}, None),
+])
+def test_wire_revised_sketch_and_fp32_rounding(fast, role, payload, odds):
+    assert fast(role, payload, odds) == wire._record_python(role, payload, odds)
+
+
+def test_group_cache_keeps_only_owned_results(fast):
+    model = next(name for name in wire.MODEL_IDS if name.startswith("CARD."))
+    cards = [{"id": model, "stats": {"damage": 7}}]
+    models = wire.Models()
+    original = models.group("draw_pile", cards)
+    for damage in range(8, 15):
+        cards[0]["stats"]["damage"] = damage
+        observed = models.group("draw_pile", cards)
+        assert observed == wire.model_record("pile_card", cards[0]) != original
+    cards[0]["stats"]["damage"] = 7
+    assert models.group("draw_pile", cards) == original
+    assert models.group("draw_pile", []) == b""
+
+
+def test_cache_key_order_types_and_large_int(fast):
+    assert wire._cache_key({"a": 1, "b": 2}) != wire._cache_key({"b": 2, "a": 1})
+    assert len({wire._cache_key({"x": x}) for x in (True, 1, 1.0, "1", 2**90)}) == 5
+    with pytest.raises(ValueError, match="Nonfinite"):
+        wire._freeze({"nested": [None, float("inf")]})
+
+
+@pytest.mark.parametrize("name, legacy_repeat, enemy_name, reviving", [
+    ("STRIKE_SILENT", None, "DUMMY", False),
+    ("DEADLY_POISON", None, "DUMMY", False),
+    ("DISMANTLE", None, "DUMMY", False),
+    ("SKEWER", 1, "DUMMY", False),
+    ("STRIKE_SILENT", None, "DECIMILLIPEDE_SEGMENT", False),
+    ("STRIKE_SILENT", None, "DUMMY", True),
+])
+def test_preview_matches_independent_actions(name, legacy_repeat, enemy_name, reviving):
+    hit = dict(target_index=0, damage=7, repeat=2)
+    if legacy_repeat is not None:
+        hit["schema12_legacy_repeat"] = legacy_repeat
+    card = dict(id="CARD." + name, type="Attack", cost=1, index=0, damage_by_target=[hit])
+    target = dict(id="MONSTER." + enemy_name, index=0, hp=10, block=0)
+    other = dict(id="MONSTER." + enemy_name, index=1, hp=10, block=0, is_reviving=reviving)
+    state = dict(decision="combat_play", energy=3, player=dict(hp=31, block=0),
+                 hand=[card], enemies=[target, other])
+    bound = dict(card=card, target=target, damage_on_target=hit)
+    old_hit = hit if legacy_repeat is None else dict(hit, repeat=legacy_repeat)
+    old_bound = dict(bound, card=dict(card, damage_by_target=[old_hit]), damage_on_target=old_hit)
+    old = wire.previous.Effects(wire.live_enemy_view(state)).action("play_card", old_bound)
+    new = wire.Effects(state).action("play_card", bound)
+    observed = wire.PreviewCorrections(state).action("play_card", bound)
+    delta = observed.pop("_schema12_overrides", {})
+    assert observed.pop("poison_lethal") == new.pop("poison_lethal")
+    assert observed == old
+    assert delta == {key: new.get(key) for key in old.keys() | new.keys() if old.get(key) != new.get(key)}

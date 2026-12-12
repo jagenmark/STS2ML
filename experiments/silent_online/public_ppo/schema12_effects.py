@@ -31,8 +31,12 @@ class Effects(Effects11):
         self.targets = {i: target for i, target in self.targets.items() if i not in self.reviving}
         self.queen_present = any(entry(enemy) in ("QUEEN", "THE_QUEEN") for enemy, _ in self.targets.values())
 
-    def action(self, kind, bound):
-        out = super().action(kind, bound)
+    def action(self, kind, bound, *, inherited=None):
+        if kind == "play_card" and inherited is not None:
+            out = self.play(bound["card"], bound.get("target"), bound.get("damage_on_target"),
+                            inherited=inherited)
+        else:
+            out = super().action(kind, bound)
         if kind in ("play_card", "use_potion"):
             out.setdefault("poison_lethal", False)
         return out
@@ -67,7 +71,7 @@ class Effects(Effects11):
                                    if entry(card) == "SKEWER" else p.get("repeat", 1))
                 for p in (card.get("damage_by_target") or ()) if "damage" in p}
 
-    def play(self, card, target, resolved_preview=None):
+    def play(self, card, target, resolved_preview=None, *, inherited=None):
         name = entry(card)
         if name == "DISMANTLE" and target:
             idx = target["index"]
@@ -77,6 +81,11 @@ class Effects(Effects11):
             if resolved_preview:
                 resolved_preview = dict(resolved_preview, repeat=repeat)
         out = super().play(card, target, resolved_preview)
+        if inherited is not None:
+            # PreviewCorrections only requests this when the two schemas
+            # have the same base play. Preserve S11 before applying S12.
+            inherited.update(out)
+            inherited.pop("poison_lethal", None)
         stats = card.get("stats") or {}
         skill = card.get("type") == "Skill"
         copies = 1 + bool(skill and self.active.get("BURST"))
