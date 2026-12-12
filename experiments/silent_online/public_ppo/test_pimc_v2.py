@@ -74,6 +74,22 @@ def test_prefer_only_explicitly_tagged_isolated_prefix_host(tmp_path):
     synchronized = dict(tagged, throughput_v4=1, action_listener_buffers=1, settled_combat=1)
     (settled / "runtime.json").write_text(json.dumps(synchronized))
     assert preferred_runtime(tmp_path, compact, exact, wake, map_odds, settled) == settled
+    fast, cards = tmp_path / "fast", tmp_path / "cards"
+    fast.mkdir()
+    cards.mkdir()
+    optimized = dict(synchronized, throughput_v5=1)
+    reusable = dict(optimized, pimc_public_cards=1)
+    (fast / "runtime.json").write_text(json.dumps(optimized))
+    levels = (tmp_path, compact, exact, wake, map_odds, settled, fast, cards)
+    assert preferred_runtime(*levels) == fast
+    (cards / "runtime.json").write_text(json.dumps(reusable))
+    assert preferred_runtime(*levels) == cards
+    for missing in reusable:
+        (cards / "runtime.json").write_text(json.dumps({k: v for k, v in reusable.items() if k != missing}))
+        assert preferred_runtime(*levels) == fast
+    for missing in optimized:
+        (fast / "runtime.json").write_text(json.dumps({k: v for k, v in optimized.items() if k != missing}))
+        assert preferred_runtime(*levels) == settled
     for missing in synchronized:
         (settled / "runtime.json").write_text(json.dumps({k: v for k, v in synchronized.items() if k != missing}))
         assert preferred_runtime(tmp_path, compact, exact, wake, map_odds, settled) == map_odds
