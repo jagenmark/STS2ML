@@ -19,20 +19,58 @@ import pimc_v2 as pimc
 from policy_pilot import MAIN, digest, read, write
 
 
-def replace_marker(path, data, *, background=False):
+def replace_marker(path, data):
     """Absorb transient Windows read locks without sleeping on the PPO path."""
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
     for attempt in range(3):
         try:
             tmp.replace(path)
-            return attempt
+            return
         except PermissionError:
             if attempt == 2:
                 raise
-            if background:
-                # Only the private CPU worker may yield to a concurrent reader.
-                time.sleep(.002 * (attempt + 1))
+
+
+class StatusWriter:
+    """Publish immutable snapshots. A Windows reader may delay retirement, never publication."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.sequence = 0
+        self.published = []
+
+    def publish(self, status):
+        dest = self.folder / f"stats-{self.sequence:010d}.json"
+        replace_marker(dest, dict(status, status_sequence=self.sequence))
+        self.sequence += 1
+        self.published.append(dest)
+        # Retain two complete snapshots. Retry a pinned file on the next report.
+        for old in self.published[:-2]:
+            try:
+                old.unlink(missing_ok=True)
+            except OSError:
+                continue
+            self.published.remove(old)
+
+
+def latest_status(folder, previous=None):
+    latest = previous or {}
+    try:
+        paths = sorted(folder.glob("stats-??????????.json"), reverse=True)
+    except OSError:
+        return latest
+    for path in paths:
+        try:
+            sequence = int(path.stem[6:])
+            if sequence <= latest.get("status_sequence", -1):
+                break
+            snapshot = read(path)
+        except (ValueError, OSError):
+            continue
+        if isinstance(snapshot, dict) and snapshot.get("status_sequence") == sequence:
+            return snapshot
+    return latest
 
 
 def protocol(folder, mode, *, schema, gamma, save_backed, act_list, options, runtime=None, proposal=None):
@@ -87,6 +125,7 @@ class Session:
         self.proc = None
         self.errors = 0
         self.failures = Counter()
+        self.last_status = {}
 
     def __enter__(self):
         if self.folder.is_relative_to(MAIN.parent):
@@ -128,11 +167,8 @@ class Session:
             self.failures[f"{Path(error.filename or 'unknown').name}/{code}"] += 1
 
     def telemetry(self):
-        try:
-            status = read(self.path / "stats.json")
-        except (ValueError, OSError):
-            status = {}
-        return dict(status, alive=self.proc is not None and self.proc.poll() is None, io_errors=self.errors,
+        self.last_status = latest_status(self.path, self.last_status)
+        return dict(self.last_status, alive=self.proc is not None and self.proc.poll() is None, io_errors=self.errors,
                     **({"io_failures": dict(self.failures)} if self.failures else {}))
 
     def __exit__(self, *_):
@@ -203,15 +239,14 @@ def serve(folder, parent):
     counts = offers.counts
     teacher = worker = g = None
     paused = False
+    writer = StatusWriter(folder)
 
     def report():
         try:
-            retries = replace_marker(folder / "stats.json", dict(teacher=teacher, generation=g,
-                                                                memory_paused=paused, **counts), background=True)
-            if retries:
-                counts["stats_retries"] += retries
-        except OSError:
+            writer.publish(dict(teacher=teacher, generation=g, memory_paused=paused, **counts))
+        except OSError as error:
             counts["stats_failures"] += 1
+            counts[f"stats_error_{getattr(error, 'winerror', None) or error.errno}"] += 1
 
     with ExitStack() as stack:
         work = Path(stack.enter_context(tempfile.TemporaryDirectory()))

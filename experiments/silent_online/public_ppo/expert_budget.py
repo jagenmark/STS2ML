@@ -26,7 +26,10 @@ SCHEDULES = {"standard": ((4, 2),), "short": ((4, 1),), "wide": ((8, 1),),
              "halving": ((8, 1), (4, 1), (2, 2))}
 VARIANTS = {"standard": ((4, 2),), "short": ((4, 1),), "six": WIDER_SCHEDULE, "wide": ((8, 1),),
             "variants4": ((4, 1),), "variants6": ((6, 1),), "variants8": ((8, 1),)}
+DEPTHS = {"standard": ((4, 2),), "six": WIDER_SCHEDULE, "deep": WIDER_SCHEDULE, "both": WIDER_SCHEDULE}
 CONFIRM = (4, 5, 6, 7)
+TEACHER_CONFIRM = (2, 3, 4, 5)
+DEEP_TURNS = 4
 HOLDOUT = "S13-feedback-budget-outcome-1"
 
 
@@ -54,21 +57,27 @@ def variant_order(root, probabilities, ranked):
     return list(dict.fromkeys([ranked[0], *(ids[0] for ids in representatives), *ranked]))
 
 
-def proposals(panel, probs, top, *, variants=False):
+def proposals(panel, probs, top, *, variants=False, depths=False):
+    if variants and depths:
+        raise ValueError("Choose only one experiment")
     ranked = sorted(range(len(probs)), key=lambda a: -probs[a])
     diverse = variant_order(panel.root, probs, ranked) if variants and panel.root.stage != "act3_boss2" else ranked
     base = replace(panel.worker.budget, halving_schedule=SCHEDULES["standard"])
     if not base.greedy or not base.stream_lanes or base.beam_depth or base.close_gap:
         raise ValueError("Use direct greedy proposals with disjoint fixed horizons")
     screens = {}
-    for name, schedule in (VARIANTS if variants else SCHEDULES).items():
+    schedules = DEPTHS if depths else VARIANTS if variants else SCHEDULES
+    for name, schedule in schedules.items():
+        if depths and name in ("deep", "both"):
+            screens[name] = screens["six"].copy()
+            continue
         settings = v.StageBudget(**asdict(base), nonfinal_schedule=schedule).at_stage(panel.root.stage)
         worlds = sum(n for _, n in settings.halving_schedule)
-        if worlds > min(CONFIRM):
+        if worlds > min(TEACHER_CONFIRM if depths else CONFIRM):
             raise ValueError("Proposal touched the confirmation worlds")
         order = diverse if name.startswith("variants") else ranked
         row = panel.select(order, top, settings)
-        if variants:
+        if variants or depths:
             row["proposed"] = order[:settings.halving_schedule[0][0]]
         candidate = row["action"]
         row.update(candidate=candidate, action=top)
@@ -86,12 +95,14 @@ def proposals(panel, probs, top, *, variants=False):
     return screens
 
 
-def verify(panel, screens, top):
+def verify(panel, screens, top, *, indices=CONFIRM, turns=None):
     challengers = sorted({row["candidate"] for row in screens.values() if "screen" in row})
     if not challengers:
         return
     cfg, root = panel.worker.budget, panel.root
-    seeds = [v.world_seed(cfg.experiment_salt, root.digest, i) for i in CONFIRM]
+    if turns is not None:
+        cfg = replace(cfg, rollout_turns=turns)
+    seeds = [v.world_seed(cfg.experiment_salt, root.digest, i) for i in indices]
     if not {s for _, s, *_ in panel.table}.isdisjoint(seeds) or len(set(seeds)) != 4:
         raise ValueError("Need independent confirmation worlds")
     panel.prefixes = {}
@@ -108,6 +119,30 @@ def verify(panel, screens, top):
         row["steps"] += sum(data[k, s]["steps"] for s in seeds for k in (a, top))
         if result["reason"] == "confirmed":
             row["action"] = a
+
+
+def verify_depths(panel, screens, top):
+    """Keep the same four worlds across horizons, independent of proposal and fight outcomes."""
+    short, deep = screens["six"], screens["deep"]
+    if short != deep or short != screens["both"] or panel.worker.budget.rollout_turns != 2:
+        raise ValueError("Require one frozen proposal and a two-turn baseline")
+    if panel.root.stage == "act3_boss2":
+        verify(panel, screens, top, indices=TEACHER_CONFIRM)
+        return
+    first = {k: screens[k] for k in ("standard", "six")}
+    verify(panel, first, top, indices=TEACHER_CONFIRM)
+    if "screen" not in deep:
+        return
+    # Measure long confirmation even if the two-turn check rejected the pair.
+    # An agreement-only teacher pays the second cost only if the first passed.
+    before = deep.copy()
+    verify(panel, {"deep": deep}, top, indices=TEACHER_CONFIRM, turns=DEEP_TURNS)
+    both = screens["both"]
+    both.update(short)
+    if short["reason"] == "confirmed":
+        both.update(deep)
+        for key in ("jobs", "steps"):
+            both[key] += short[key] - before[key]
 
 
 def complete_fight(lane, action, seed, root, horizon):
@@ -149,7 +184,7 @@ def evaluate(worker, root, screens, top, worlds):
     return outcomes
 
 
-def compare(worker, job, worlds, *, variants=False):
+def compare(worker, job, worlds, *, variants=False, depths=False):
     from ppo_actor import distribution
     root = bind(worker, job)
     (logits, _, _), = worker.inference.run([root.row])
@@ -162,10 +197,13 @@ def compare(worker, job, worlds, *, variants=False):
                eligible=bool(v.eligible(worker.lanes[0].game, probs, worker.budget)))
     if row["eligible"]:
         panel = Panel(worker, root)
-        choices = proposals(panel, probs, top, variants=variants)
-        if variants:
+        choices = proposals(panel, probs, top, variants=variants, depths=depths)
+        if variants or depths:
             row["probabilities"] = probs.tolist()
-        verify(panel, choices, top)
+        if depths:
+            verify_depths(panel, choices, top)
+        else:
+            verify(panel, choices, top)
         row.update(choices=choices, outcomes=evaluate(worker, root, choices, top, worlds))
     return row
 
@@ -181,8 +219,12 @@ def run(args):
         raise ValueError("Missing frozen inputs")
     if read(args.runtime / "runtime.json").get("settled_combat") != 1:
         raise ValueError("Use a PIMC host with verified revival handling")
-    identity.update(schedules=VARIANTS if args.variants else SCHEDULES, sha=digest(ck), worlds=args.worlds, holdout=HOLDOUT,
-                    confirm=CONFIRM, files={f.name: digest(f) for f in files}, sources=digest(source / "sources.json"))
+    schedules = DEPTHS if args.depths else VARIANTS if args.variants else SCHEDULES
+    identity.update(schedules=schedules, sha=digest(ck), worlds=args.worlds, holdout=HOLDOUT,
+                    confirm=TEACHER_CONFIRM if args.depths else CONFIRM,
+                    files={f.name: digest(f) for f in files}, sources=digest(source / "sources.json"))
+    if args.depths:
+        identity["deep_turns"] = DEEP_TURNS
     for name in ("expert_outcomes.py", "expert_budget.py", "pimc_budget_probe.py"):
         identity["source"][name] = digest(Path(__file__).with_name(name))
     folder.mkdir(exist_ok=True, parents=True)
@@ -209,7 +251,7 @@ def run(args):
                 raise ValueError("Changed source after launch")
             for attempt in range(2):
                 try:
-                    row = compare(worker, job, args.worlds, variants=args.variants)
+                    row = compare(worker, job, args.worlds, variants=args.variants, depths=args.depths)
                     break
                 except (native.NativeError, TimeoutError) as error:
                     worker.close_lanes()
@@ -229,6 +271,8 @@ if __name__ == "__main__":
     cli.add_argument("checkpoint", type=Path)
     cli.add_argument("--runtime", type=Path, default=v.RUNTIME)
     cli.add_argument("--worlds", type=int, default=16)
-    cli.add_argument("--variants", action="store_true", help="Compare candidate ordering at widths 4, 6 and 8")
+    experiment = cli.add_mutually_exclusive_group()
+    experiment.add_argument("--variants", action="store_true", help="Compare candidate ordering at widths 4, 6 and 8")
+    experiment.add_argument("--depths", action="store_true", help="Compare two and four turns on the teacher's worlds")
     cli.add_argument("--min-gib", type=float, default=6.)
     run(cli.parse_args())

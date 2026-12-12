@@ -103,6 +103,50 @@ def test_variant_comparison_same_width_and_protected_last_boss(final):
         verify_results(row, 1, VARIANTS)
 
 
+@pytest.mark.parametrize("final,short,deep", [
+    (False, .1, -.1), (False, -.1, .1), (False, .1, .2), (False, -.1, -.2), (True, .1, -.1)
+])
+def test_confirmation_horizons_freeze_one_challenger_and_charge_only_reached_checks(final, short, deep):
+    from expert_budget import DEPTHS, proposals, verify_depths
+    from expert_budget_report import verify
+    from pimc_budget_probe import Panel
+
+    calls = []
+    cfg = budget()
+    root = SimpleNamespace(row=[None, None, [0.]*7], digest="frozen",
+                           stage="act3_boss2" if final else "other")
+    seeds = [pimc.world_seed(cfg.experiment_salt, root.digest, i) for i in range(6)]
+
+    class Fake(Panel):
+        def simulate(self, jobs, settings):
+            depth = settings.rollout_turns
+            calls.append((depth, jobs))
+            return [dict(score=(.2 if s in seeds[:2] else short if depth == 2 else deep) if a == 1 else 0.,
+                         steps=depth) for a, s in jobs]
+
+    panel = Fake(SimpleNamespace(budget=cfg), root)
+    probs = [.4, .25, .15, .1, .05, .03, .02]
+    plans = proposals(panel, probs, 0, depths=True)
+    verify_depths(panel, plans, 0)
+    pairs = [(a, s) for s in seeds[2:] for a in (0, 1)]
+    assert [c for c in calls if c[1] == pairs] == ([(2, pairs)] if final else [(2, pairs), (4, pairs)])
+    observed = dict(dead=False, hp=40, used=0, censored=False)
+    row = dict(probabilities=probs, choices=plans, stage=root.stage, moves=7, top=0,
+               outcomes={"1": [observed], "0": [observed]})
+    verify(row, 1, DEPTHS)
+    if final:
+        assert all(r == plans["standard"] for r in plans.values())
+        assert plans["both"]["steps"] == 32
+    else:
+        assert plans["six"]["action"] == int(short > 0)
+        assert plans["deep"]["action"] == int(deep > 0)
+        assert plans["both"]["action"] == int(short > 0 and deep > 0)
+        assert plans["both"]["steps"] == (60 if short > 0 else 28)
+        plans["both"]["candidate"] = 2
+        with pytest.raises(ValueError, match="horizon"):
+            verify(row, 1, DEPTHS)
+
+
 def test_late_continuations_are_paired_and_cannot_override_the_original_fight(monkeypatch):
     from types import ModuleType
     from expert_continuation import check_fight, summarize
@@ -242,6 +286,34 @@ def test_common_budget_compares_holdouts_and_plan_costs_without_counting_private
         check_common(right, left)
 
 
+def test_identical_first_pass_may_change_outcome_only_after_other_confirmation_worlds(tmp_path):
+    from expert_budget import VARIANTS, DEPTHS, CONFIRM, TEACHER_CONFIRM
+    from expert_budget_report import check_common
+    left, right = tmp_path / "candidates", tmp_path / "depths"
+    cfg = dict(budget={}, sha="sha", worlds=1, holdout="tag", files={"f": "x"},
+               sources="source", runtime="engine", actor="cpu")
+    plan = dict(proposed=[0, 1], candidate=1, action=1, screen=.1)
+    row = dict(file="f", owner="A", digest="b", room="Monster", stage="other", moves=2, top=0, steps=1,
+               eligible=True, choices=dict(standard=plan, six=plan), probabilities=[.75, .25],
+               outcomes={"0": [False], "1": [True]})
+    for folder, schedules, indices in ((left, VARIANTS, CONFIRM), (right, DEPTHS, TEACHER_CONFIRM)):
+        folder.mkdir()
+        write(folder / "manifest.json", dict(cfg, schedules=schedules, confirm=indices))
+    write(left / "result-0000.json", row)
+    out = right / "result-0000.json"
+    row["choices"]["six"] = dict(plan, action=0)
+    write(out, row)
+    with pytest.raises(ValueError, match="same positions"):
+        check_common(right, left)
+    audit = check_common(right, left, first_pass=True)
+    assert audit["changed_after_confirmation"] == {"standard": [], "six": [0]}
+    assert audit["decisions"] == 2 and audit["fight_outcomes"] == 2
+    row["choices"]["six"]["screen"] = .11
+    write(out, row)
+    with pytest.raises(ValueError, match="proposal"):
+        check_common(right, left, first_pass=True)
+
+
 def test_schedules_share_rollouts_and_reserve_fresh_confirmation_worlds():
     from expert_budget import proposals, verify, SCHEDULES
     from pimc_budget_probe import Panel
@@ -371,7 +443,7 @@ def test_archived_cadence_pairs_never_reenter_feedback(tmp_path):
 
 
 def test_cadence_checks_frozen_first_pass_even_if_later_confirmation_differs(tmp_path):
-    from expert_budget import VARIANTS
+    from expert_budget import DEPTHS, TEACHER_CONFIRM, VARIANTS
     from expert_budget_report import check_cadence
     ready = label()
     key = ready["row_digest"]
@@ -395,6 +467,17 @@ def test_cadence_checks_frozen_first_pass_even_if_later_confirmation_differs(tmp
     write(tmp_path / "cadence.json", run)
     check = check_cadence(study, tmp_path)
     assert check["checked"] == 1 and check["confirmed_in_study"] == 0
+    write(study / "manifest.json", dict(ref, schedules=DEPTHS, confirm=TEACHER_CONFIRM))
+    with pytest.raises(ValueError, match="paired confirmation"):
+        check_cadence(study, tmp_path)
+    arm.update(action=1, margin=ready["evidence"]["margin"])
+    write(output, row)
+    assert check_cadence(study, tmp_path)["confirmed_in_study"] == 1
+    arm["margin"] += .001
+    write(output, row)
+    with pytest.raises(ValueError, match="paired confirmation"):
+        check_cadence(study, tmp_path)
+    write(study / "manifest.json", ref)
     arm["screen"] += .001
     write(output, row)
     with pytest.raises(ValueError, match="first pass"):
@@ -711,13 +794,49 @@ def test_busy_marker_retries_only_transient_windows_locks(tmp_path, monkeypatch)
         replace_marker(marker, {"generation": 2})
     assert read(marker)["generation"] == 1 and len(calls) == 5
     assert not delays
-    calls.clear()
-    status = tmp_path / "stats.json"
-    assert replace_marker(status, {"generation": 3}, background=True) == 1
-    assert read(status)["generation"] == 3 and delays == [.002]
-    with pytest.raises(PermissionError):
-        replace_marker(status, {"generation": 4}, background=True)
-    assert read(status)["generation"] == 3 and delays == [.002, .002, .004]
+
+
+def test_status_snapshot_never_overwrites_a_reader_or_goes_backwards(tmp_path, monkeypatch):
+    from expert_service import latest_status, StatusWriter
+    assert latest_status(tmp_path) == {}
+    writer = StatusWriter(tmp_path)
+    writer.publish(dict(confirmed=0))
+    writer.publish(dict(confirmed=1))
+    locked = {writer.published[0]}
+    unlink = Path.unlink
+
+    def blocked(path, **kw):
+        if path in locked:
+            raise PermissionError("held by reader")
+        return unlink(path, **kw)
+
+    monkeypatch.setattr(Path, "unlink", blocked)
+    monkeypatch.setattr("expert_service.time.sleep", lambda dt: pytest.fail("A reader must not stall a writer"))
+    writer.publish(dict(confirmed=2))
+    current = latest_status(tmp_path)
+    assert current == dict(confirmed=2, status_sequence=2)
+    assert len(writer.published) == 3 and read(writer.published[0])["confirmed"] == 0
+    writer.published[-1].write_bytes(b"partial")
+    assert latest_status(tmp_path, current) == current
+    assert latest_status(tmp_path)["confirmed"] == 1
+    locked.clear()
+    writer.publish(dict(confirmed=3))
+    assert latest_status(tmp_path, current)["confirmed"] == 3
+    assert len(list(tmp_path.glob("stats*.json"))) == 2
+
+
+def test_status_reader_can_hold_original_file_across_multiple_updates(tmp_path):
+    from expert_service import latest_status, StatusWriter
+
+    writer = StatusWriter(tmp_path)
+    writer.publish(dict(confirmed=0))
+    with writer.published[0].open("rb") as reader:
+        for i in range(1, 21):
+            writer.publish(dict(confirmed=i))
+            assert latest_status(tmp_path)["confirmed"] == i
+        assert json.load(reader)["confirmed"] == 0
+    writer.publish(dict(confirmed=21))
+    assert len(list(tmp_path.glob("stats*"))) == len(writer.published) == 2
 
 
 def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch):
@@ -735,6 +854,6 @@ def test_teacher_reports_low_memory_even_before_first_job(tmp_path, monkeypatch)
     monkeypatch.setattr(psutil, "pid_exists", lambda _: next(parent))
     monkeypatch.setattr(service.time, "sleep", lambda seconds: None)
     service.serve(tmp_path, 42)
-    stats = read(tmp_path / "stats.json")
+    stats = service.latest_status(tmp_path)
     assert stats["memory_paused"] and stats["memory_pauses"] == 1
     assert stats["teacher"] is None and not stats.get("received")

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from expert_budget import SCHEDULES, VARIANTS, CONFIRM, HOLDOUT
+from expert_budget import SCHEDULES, VARIANTS, DEPTHS, CONFIRM, TEACHER_CONFIRM, DEEP_TURNS, HOLDOUT
 from expert_search import DEFAULT_PROPOSAL, WIDER_PROPOSAL
 from expert_stream import canonical, decode_target, read_slot
 from policy_pilot import MAIN, digest, read, write
@@ -65,7 +65,7 @@ def verify(row, worlds, schedules=SCHEDULES):
     choices, top = row["choices"], row["top"]
     if set(choices) != set(schedules):
         raise ValueError("Incomplete budget comparison")
-    if schedules == VARIANTS:
+    if schedules in (VARIANTS, DEPTHS):
         p = row["probabilities"]
         if (len(p) != row["moves"] or not np.isclose(sum(p), 1.) or min(p) < 0
                 or int(np.argmax(p)) != top):
@@ -79,6 +79,24 @@ def verify(row, worlds, schedules=SCHEDULES):
                     or len(picks) != len(set(picks)) or len(picks) != min(len(rank), width)
                     or not set(picks).issubset(rank)):
                 raise ValueError("Changed public shortlist")
+    if schedules == DEPTHS:
+        short, deep, both = (choices[k] for k in ("six", "deep", "both"))
+        for field in ("candidate", "screen", "proposed"):
+            if short.get(field) != deep.get(field) or short.get(field) != both.get(field):
+                raise ValueError("A horizon changed the frozen proposal")
+        if row["stage"] != "act3_boss2":
+            expected = short.copy()
+            if short["reason"] == "confirmed":
+                expected.update(deep)
+                expected["jobs"] += 8
+                width = len(short["proposed"])
+                if (short["jobs"] != width + 8 or deep["jobs"] != width + 8
+                        or both["steps"] < max(short["steps"], deep["steps"]) + 8
+                        or both["steps"] > short["steps"] + deep["steps"] - width):
+                    raise ValueError("Inconsistent two-horizon cost")
+                expected["steps"] = both["steps"]
+            if both != expected:
+                raise ValueError("Inconsistent two-horizon decision")
     arms = {top}
     for opt in choices.values():
         a = opt["action"]
@@ -99,16 +117,25 @@ def verify(row, worlds, schedules=SCHEDULES):
             raise ValueError("Invalid holdout outcomes")
 
 
-def check_common(study, reference):
+def check_common(study, reference, *, first_pass=False):
     """Compare only shared schedules. Different proposals add different holdout actions."""
     earlier, later = [read(d / "manifest.json") for d in (reference, study)]
-    if any(earlier[key] != later[key] for key in
-           ("budget", "sha", "worlds", "holdout", "confirm", "files", "sources")):
+    fixed = ("budget", "sha", "worlds", "holdout", "files", "sources")
+    if first_pass:
+        if (canonical(earlier["schedules"]) != canonical(VARIANTS)
+                or canonical(later["schedules"]) != canonical(DEPTHS)
+                or earlier["confirm"] != list(CONFIRM) or later["confirm"] != list(TEACHER_CONFIRM)):
+            raise ValueError("Compare the candidate study to the depth study, in that order")
+        fixed += ("actor", "runtime")
+    else:
+        fixed += ("confirm",)
+    if any(earlier[key] != later[key] for key in fixed):
         raise ValueError("Reference must use the same positions, policy and worlds")
     shared = sorted(set(earlier["schedules"]) & set(later["schedules"]))
     if not shared or any(earlier["schedules"][k] != later["schedules"][k] for k in shared):
         raise ValueError("No matching search schedules")
     checks = positions = outcomes = 0
+    changes = {key: [] for key in shared}
     for i in range(len(earlier["files"])):
         a, b = [read(d / f"result-{i:04d}.json") for d in (reference, study)]
         if ("error" in a or "error" in b or any(a[k] != b[k] for k in
@@ -120,33 +147,44 @@ def check_common(study, reference):
         actions = {a["top"]}
         for key in shared:
             left, right = a["choices"][key], b["choices"][key]
-            if {k: v for k, v in left.items() if k != "proposed"} != {
+            if first_pass:
+                if (a["probabilities"] != b["probabilities"] or left["candidate"] != right["candidate"]
+                        or left["proposed"] != right["proposed"] or left.get("screen") != right.get("screen")):
+                    raise ValueError(f"Different proposal at index {i}, {key}")
+                if left["action"] != right["action"]:
+                    changes[key].append(i)
+            elif {k: v for k, v in left.items() if k != "proposed"} != {
                     k: v for k, v in right.items() if k != "proposed"}:
                 raise ValueError(f"Changed search decision at {i}, {key}")
             checks += 1
             actions.add(left["action"])
-        if len(actions) > 1:
-            for action in actions:
-                x, y = a["outcomes"][str(action)], b["outcomes"][str(action)]
-                if x != y or len(x) != earlier["worlds"]:
-                    raise ValueError(f"Changed held-out continuation at {i}, action {action}")
-                outcomes += len(x)
+        if first_pass:
+            common = a["outcomes"].keys() & b["outcomes"].keys()
+        else:
+            common = set(map(str, actions)) if len(actions) > 1 else set()
+        for action in common:
+            x, y = a["outcomes"][action], b["outcomes"][action]
+            if x != y or len(x) != earlier["worlds"]:
+                raise ValueError(f"Changed held-out continuation at {i}, action {action}")
+            outcomes += len(x)
     return dict(reference=digest(reference / "manifest.json"), runtime=earlier["runtime"], actor=earlier["actor"],
+                **({"changed_after_confirmation": changes} if first_pass else {}),
                 schedules=shared, roots=len(earlier["files"]), eligible=positions, decisions=checks,
                 fight_outcomes=outcomes)
 
 
 def check_cadence(study, clock):
-    """Verify the proposal for every consumed pair. Confirmation worlds differ by design."""
+    """Verify each consumed proposal, plus the margin when using the teacher's confirmation worlds."""
     ref = read(study / "manifest.json")
     meta = read(clock / "manifest.json")
     run = read(clock / "cadence.json")
     arm = {DEFAULT_PROPOSAL: "standard", WIDER_PROPOSAL: "six"}.get(meta["proposal"])
+    same_confirmation = canonical(ref["schedules"]) == canonical(DEPTHS)
     if (not arm or not meta["frozen"] or meta["checkpoint"] != ref["sha"]
             or meta["schedule"] != ref["budget"] or meta["inputs"] != ref["sources"]
             or meta["runtime"]["manifest"] != ref["runtime"] or meta["runtime"]["actor"] != ref["actor"]
             or not meta["questions"].items() <= ref["files"].items()
-            or canonical(ref["schedules"]) != canonical(VARIANTS)
+            or (not same_confirmation and canonical(ref["schedules"]) != canonical(VARIANTS))
             or run["manifest"] != digest(clock / "manifest.json")
             or any(run.get(k) != val for k, val in meta.items() if k != "questions")):
         raise ValueError("Mismatched frozen study, clock or proposal protocol")
@@ -173,17 +211,24 @@ def check_cadence(study, clock):
         if (baseline != r["top"] or winner != plan["candidate"] or plan.get("screen") != data["evidence"]["screen"]
                 or data["probabilities"] != r["probabilities"]):
             raise ValueError(f"Different first pass at index {i}")
+        if same_confirmation and (ref["confirm"] != list(TEACHER_CONFIRM) or plan["action"] != winner
+                                  or plan.get("margin") != data["evidence"]["margin"]):
+            raise ValueError(f"Different paired confirmation at index {i}")
         checks.append(dict(index=i, baseline=baseline, winner=winner, screen=plan["screen"],
                            confirmed_in_study=plan["action"] == winner))
     return dict(cadence=digest(clock / "cadence.json"), proposal=meta["proposal"],
+                **({"matching_confirmation": True} if same_confirmation else {}),
                 checked=len(checks), confirmed_in_study=sum(c["confirmed_in_study"] for c in checks),
                 pairs=sorted(checks, key=lambda x: x["index"]))
 
 
 def report(folder):
     cfg = read(folder / "manifest.json")
-    schedules = VARIANTS if canonical(cfg["schedules"]) == canonical(VARIANTS) else SCHEDULES
-    if (canonical(cfg["schedules"]) != canonical(schedules) or cfg["confirm"] != list(CONFIRM)
+    schedules = next((s for s in (SCHEDULES, VARIANTS, DEPTHS)
+                      if canonical(cfg["schedules"]) == canonical(s)), None)
+    indices = TEACHER_CONFIRM if schedules == DEPTHS else CONFIRM
+    if (schedules is None or cfg["confirm"] != list(indices)
+            or (schedules == DEPTHS and cfg.get("deep_turns") != DEEP_TURNS)
             or cfg["holdout"] != HOLDOUT or cfg["worlds"] < 1):
         raise ValueError("Different confirmation or holdout procedure")
     worlds = cfg["worlds"]
@@ -217,6 +262,9 @@ def report(folder):
             if schedules == VARIANTS:
                 audit[-1]["proposals"] = {k: choices[k]["proposed"] for k in ("wide", "variants8")}
                 audit[-1]["probabilities"] = r["probabilities"]
+            if schedules == DEPTHS and "screen" in choices["six"]:
+                audit[-1]["verification"] = dict(candidate=choices["six"]["candidate"], screen=choices["six"]["screen"],
+                                                 short=choices["six"]["margin"], deep=choices["deep"]["margin"])
     studies = {}
     base = sum(r["choices"]["standard"]["steps"] for r in rows)
     for key in schedules:
@@ -228,6 +276,8 @@ def report(folder):
                                                != r["top"] for r in rows),
                             vs_policy=compare(rows, key, None, worlds),
                             vs_standard=compare(rows, key, "standard", worlds))
+        if schedules == DEPTHS:
+            studies[key]["vs_six"] = compare(rows, key, "six", worlds)
         if key.startswith("variants"):
             plain = {"variants4": "short", "variants6": "six", "variants8": "wide"}[key]
             studies[key].update(equal_width=plain, vs_equal_width=compare(rows, key, plain, worlds),
@@ -238,7 +288,8 @@ def report(folder):
             studies[key]["excluding_censored_roots"] = dict(
                 vs_policy=compare(within, key, None, worlds), vs_standard=compare(within, key, "standard", worlds))
     return dict(manifest=digest(folder / "manifest.json"), checkpoint=cfg["sha"], runtime=cfg["runtime"],
-                actor=cfg["actor"], schedules=schedules, confirm=CONFIRM, holdout=HOLDOUT,
+                actor=cfg["actor"], schedules=schedules, confirm=indices, holdout=HOLDOUT,
+                **({"deep_turns": DEEP_TURNS} if schedules == DEPTHS else {}),
                 search_code=cfg["source"], attempted=len(seen), ineligible=skipped, retries=retries,
                 failures=failures, censored=censored, eligible=len(rows), games=len(owners), worlds=worlds,
                 rooms=dict(Counter(r["room"] for r in rows)),
@@ -251,6 +302,7 @@ if __name__ == "__main__":
     cli.add_argument("folder", type=Path)
     cli.add_argument("out", type=Path)
     cli.add_argument("--check-common", type=Path, help="Verify shared schedules against an earlier study")
+    cli.add_argument("--check-first-pass", type=Path, help="Verify depth proposals against a candidate study")
     cli.add_argument("--check-cadence", type=Path, nargs="+", help="Compare consumed pairs with a frozen study")
     args = cli.parse_args()
     if args.out.resolve().is_relative_to(MAIN.parent):
@@ -258,6 +310,8 @@ if __name__ == "__main__":
     data = report(args.folder)
     if args.check_common:
         data["parity"] = check_common(args.folder, args.check_common)
+    if args.check_first_pass:
+        data["first_pass"] = check_common(args.folder, args.check_first_pass, first_pass=True)
     if args.check_cadence:
         data["cadence"] = [check_cadence(args.folder, clock) for clock in args.check_cadence]
     write(args.out, data)
