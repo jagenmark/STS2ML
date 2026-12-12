@@ -178,6 +178,10 @@ class BookkeepingTests(unittest.TestCase):
 
         with (
             tempfile.TemporaryDirectory() as work,
+            # This fake is a two-lane Schema 10 actor. Keep the fixture independent
+            # of the active Schema 13 lane count and save-backed pre-fight labels.
+            patch.object(TimedActor, "lanes", 2),
+            patch("online_prefight.ENABLED", False),
             patch.multiple(ppo_actor, Rollout=FakeRollout, SCHEMA=10, HORIZON=1,
                            infer_np=lambda w, rows, **kw: (np.zeros((len(rows), 1)),
                                                            np.zeros(len(rows)), np.zeros(len(rows)))),
