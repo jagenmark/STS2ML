@@ -196,6 +196,21 @@
       "evidence": ["docs/counterfactual.md", "experiments/silent_online/public_ppo/counterfactual_run.py", "experiments/silent_online/public_ppo/test_counterfactual.py", "docs/schema13-boss-crossover.md", "docs/ideas.md"]
     },
     {
+      "id": "REG-05",
+      "title": "Check the intermediate ordinary EMA on the REG-04 seeds",
+      "status": "active",
+      "updated": "2026-12-12",
+      "why": "The training rise occurred under changing raw actors. Only the starting and final EMA players have matched win counts.",
+      "result": "A v22016 passed the model, source and protocol preflight. There is no intermediate win result yet.",
+      "expectation": "The intermediate EMA may already have gained wins at 398 updates.",
+      "next": "Use only the complete fixed panel and paired interval. Keep the manual pause.",
+      "evidence": [
+        "docs/schema13-ema-v22016.md",
+        "scripts/reg05_collect.py",
+        "docs/schema13-ppo-start.md"
+      ]
+    },
+    {
       "id": "REG-04",
       "title": "Measure the one-hour change from the paused EMA",
       "status": "closed",

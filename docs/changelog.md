@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-12 - Registered the [REG-05 intermediate EMA comparison](schema13-ema-v22016.md) on the REG-04 seeds. Only A v22016 may collect new evaluation receipts.
+
 2026-12-12 - [RL-01](combat_practice.md#native-restore-results) passed its follow-up CPU window. Both fixture starts reproduced the win. Two separate v21618 starts matched all 55 commands and both saved boundaries. The private volume A/B is ready for separate approval.
 
 2026-12-12 - [PERF-04](perf04.md) verified the pinned v21618 manual pause text and passed preflight. One private crossover is scheduled. No main restart or promotion.

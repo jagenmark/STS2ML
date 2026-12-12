@@ -30,6 +30,18 @@ The fastest private configuration has not been validated against the saved main 
 
 Reviewed 2026-12-12 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
+### REG-05 · Check the intermediate ordinary EMA on the REG-04 seeds
+
+The training rise occurred under changing raw actors. Only the starting and final EMA players have matched win counts.
+
+**Observed** — A v22016 passed the model, source and protocol preflight. There is no intermediate win result yet.
+
+**Expected** — The intermediate EMA may already have gained wins at 398 updates.
+
+**Next** — Use only the complete fixed panel and paired interval. Keep the manual pause.
+
+Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
+
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
 Card synergy, HP and boss context can affect preferences independently of menu order.
