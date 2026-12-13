@@ -1,0 +1,218 @@
+"""One Schema 14 CPU collection lane. No host starts on import or construction.
+
+Use Collector(env, lane=0, seed=14, vocab=vocab, private_vocab=names,
+manifest=training.manifest) with a schema14_env.Lane or a fixture implementing
+the same API. The caller owns the environment and closes it. Freeze once per
+collection with FrozenBehavior.from_training(path, training), then pass that
+same snapshot to each lane's collect(count, behavior). Rows stay contiguous
+per lane. Concatenate completed lanes before publishing to the learner.
+
+Only enable capture_private for a verified initial-save source. The raw save
+never enters the public encoder. Keep checkpoint() in the private training
+streams, alongside the matching learner checkpoint. Call restore(data) on a
+fresh collector with the same configuration. Discard a failed partial lane
+and restore all streams from the last successful collection boundary.
+"""
+
+from copy import deepcopy
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+from types import MappingProxyType
+
+import numpy as np
+
+from schema14_actions import encode_actions
+from schema14_learner import Decision, Observation
+from schema14_native import NativeActor
+import schema14_private as private
+from schema14_public import encode_public
+from schema14_tensor import collate_public
+
+
+def _counter(n):
+    return type(n) is int and n >= 0
+
+
+def _digest(data):
+    raw = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _menu_digest(obs):
+    """Match both model inputs and execution addresses after an environment restore."""
+    return _digest([obs.public["macro"], obs.public["records"], sorted(obs.public["refs"].items()),
+                    obs.actions["records"], obs.actions["refs"],
+                    [(cmd.kind, cmd.args) for cmd in obs.actions["bindings"]]])
+
+
+@dataclass(frozen=True)
+class FrozenBehavior:
+    """Version and public FP32 weights published at a completed training boundary."""
+
+    actor: NativeActor
+    version: int
+    manifest: str
+    vocab_hash: str
+
+    def __post_init__(self):
+        if not _counter(self.version) or not isinstance(self.manifest, str) or not self.manifest:
+            raise ValueError("Invalid public behavior version or manifest")
+
+    @classmethod
+    def from_training(cls, dll, training):
+        """Call before starting any concurrent update. Copy no value or optimizer state."""
+        weights, version = training.behavior, training.behavior_version
+        if not isinstance(weights, dict) or not weights:
+            raise ValueError("Missing frozen public behavior state")
+        vocab = training.learner.vocab
+        if not vocab:
+            raise ValueError("Missing frozen public vocabulary")
+        template = training.learner.actor
+        native = NativeActor(dll, template.trunk, template.policy, behavior=weights)
+        if (training.behavior is not weights or training.behavior_version != version
+                or getattr(training, "_partial", False)):
+            raise RuntimeError("Behavior publication overlaps an incomplete update")
+        return cls(native, version, training.manifest, _digest(vocab))
+
+
+def _sample(logits, rng):
+    """One PCG64 draw per legal menu, including forced choices."""
+    z = np.asarray(logits, dtype=np.float64)
+    if z.ndim != 1 or not z.size or not np.isfinite(z).all():
+        raise ValueError("Expected finite packed logits")
+    shifted = z - z.max()
+    cdf = np.exp(shifted).cumsum()
+    total = cdf[-1]
+    cdf /= total
+    index = int(np.searchsorted(cdf, rng.random(), side="right"))
+    return index, float(shifted[index] - math.log(total))
+
+
+class Collector:
+    """One independent training stream with lazy episode resets and exact rollout cuts."""
+
+    def __init__(self, env, *, lane, seed, vocab, private_vocab=(), manifest, capture_private=False):
+        if (not _counter(lane) or not _counter(seed) or type(capture_private) is not bool
+                or not isinstance(manifest, str) or not manifest):
+            raise ValueError("Invalid lane, seed, capture mode or manifest")
+        self.env = env
+        self.lane, self.seed = lane, seed
+        self.vocab, self.private_vocab = MappingProxyType(dict(vocab)), tuple(private_vocab)
+        self.manifest, self.capture_private = manifest, capture_private
+        self._identity = dict(schema=14, format=1, manifest=manifest, seed=seed, lane=lane,
+                              capture_private=capture_private, vocab_hash=_digest(dict(self.vocab)),
+                              private_hash=_digest(self.private_vocab))
+        self._rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence(seed, spawn_key=(lane,))))
+        self._trajectory = self._step = 0
+        self._frame = self._record = None
+        self._last_version = None
+        self._partial = False
+
+    def _reset(self):
+        frame = self.env.reset(f"S14_TRAIN_{self.seed}_{self.lane}_{self._trajectory}")
+        if frame.done or frame.steps != 0:
+            raise ValueError("Expected a fresh decision after reset")
+        save = self.env.initial_save() if self.capture_private else None
+        if self.capture_private and not isinstance(save, dict):
+            raise ValueError("Missing requested initial private save")
+        self._record = private.from_initial_save(
+            save, lane=self.lane, trajectory=self._trajectory, vocab=self.private_vocab)
+        self._frame = frame
+
+    def _observe(self):
+        frame = self._frame
+        if frame.done or frame.steps != self._step:
+            raise ValueError("Unexpected environment decision position")
+        public = encode_public(frame.state)
+        menu = encode_actions(frame.state, frame.actions, public)
+        if any(a is not b for a, b in zip(menu["bindings"], frame.actions, strict=True)):
+            raise ValueError("Action encoder changed a legal binding")
+        # Validate even the last cut before returning the rollout. Private inputs
+        # are attached only to learner observations and never to the tensor batch.
+        batch = collate_public([(public, menu)], self.vocab)
+        obs = Observation(self.lane, self._trajectory, self._step, public, menu,
+                          **self._record.inputs(lane=self.lane, trajectory=self._trajectory))
+        return obs, batch
+
+    def collect(self, count: int, behavior: FrozenBehavior) -> list[Decision]:
+        """Run exactly count actions. No extra sample or env.step at a cut."""
+        if self._partial:
+            raise RuntimeError("Discard the partial lane and restore a clean checkpoint")
+        if not _counter(count) or count == 0:
+            raise ValueError("Expected a positive decision count")
+        if (behavior.manifest != self.manifest or behavior.actor.vocab != len(self.vocab)
+                or behavior.vocab_hash != self._identity["vocab_hash"]
+                or (self._last_version is not None and behavior.version < self._last_version)):
+            raise ValueError("Incompatible or stale public behavior")
+        self._partial = True
+        rows = []
+        for i in range(count):
+            if self._frame is None:
+                self._reset()
+            obs, batch = self._observe()
+            logits = behavior.actor.forward(batch)["logits"]
+            if len(logits) != len(obs.actions["bindings"]):
+                raise ValueError("Native output changed the menu size")
+            action, logp = _sample(logits, self._rng)
+            frame = self.env.step(obs.actions["bindings"][action])
+            if (frame.steps != self._step + 1 or type(frame.done) is not bool
+                    or not math.isfinite(frame.reward)):
+                raise ValueError("Invalid environment transition")
+            cut = None
+            if frame.done:
+                self._trajectory += 1
+                self._step = 0
+                self._frame = self._record = None
+            else:
+                self._frame = frame
+                self._step += 1
+                if i + 1 == count:
+                    cut, _ = self._observe()
+            rows.append(Decision(obs, action, behavior.version, logp, float(frame.reward),
+                                 terminal=frame.done, cut_successor=cut))
+        self._last_version = behavior.version
+        self._partial = False
+        return rows
+
+    def checkpoint(self):
+        """Private, JSON-compatible state. Completed games need no terminal save."""
+        if self._partial:
+            raise RuntimeError("Cannot checkpoint a partial collection")
+        active = None
+        if self._frame is not None:
+            obs, _ = self._observe()
+            active = dict(menu=_menu_digest(obs), env=deepcopy(self.env.snapshot()),
+                          private=self._record.checkpoint())
+        state = dict(**self._identity, trajectory=self._trajectory, step=self._step,
+                     last_version=self._last_version, rng=self._rng.bit_generator.state, active=active)
+        return dict(state, sha256=_digest(state))
+
+    def restore(self, data):
+        """Verify stream, private record and restored public decision before sampling."""
+        if self._partial or self._last_version is not None:
+            raise RuntimeError("Restore requires a fresh collector")
+        state = deepcopy(data)
+        if not isinstance(state, dict):
+            raise ValueError("Invalid collector checkpoint")
+        expected = state.pop("sha256", None)
+        if expected != _digest(state) or any(state.get(k) != v for k, v in self._identity.items()):
+            raise ValueError("Incompatible collector checkpoint")
+        trajectory, step, version = state["trajectory"], state["step"], state["last_version"]
+        active = state["active"]
+        if (not _counter(trajectory) or not _counter(step) or (active is None) != (step == 0)
+                or (version is None and (trajectory or step))
+                or (version is not None and not _counter(version))):
+            raise ValueError("Invalid collector counters")
+        self._partial = True
+        self._trajectory, self._step, self._last_version = trajectory, step, version
+        self._rng.bit_generator.state = state["rng"]
+        if active is not None:
+            self._record = private.restore(active["private"], lane=self.lane,
+                                           trajectory=trajectory, vocab=self.private_vocab)
+            self._frame = self.env.restore(active["env"])
+            obs, _ = self._observe()
+            if _menu_digest(obs) != active["menu"]:
+                raise ValueError("Restored public menu or bindings differ from checkpoint")
+        self._partial = False

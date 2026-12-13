@@ -1,9 +1,10 @@
 """Isolated Schema 14 public CPU actor (S14-05).
 
 Build using schema14_native_build.py --test. Pass its explicit private DLL
-path, a CPU PublicTrunk and a CPU PublicPolicy to NativeActor. The constructor
-copies a frozen FP32 snapshot. Construct a new actor after a checkpoint reload
-or update. Never mutate the source modules during export. The caller owns the
+path, a CPU PublicTrunk and a CPU PublicPolicy to NativeActor. Optionally supply
+the public actor state dict as behavior to use lagged weights with those module
+shapes. The constructor copies a frozen FP32 snapshot. Construct a new actor
+after a checkpoint reload or update. Keep sources fixed during export. The caller owns the
 matching frozen vocabulary, command bindings and sampling.
 
 actor.forward(collate_public(examples, vocab)) returns NumPy context [B,D],
@@ -76,8 +77,7 @@ def _array(name, value, dtype):
 class _Weights:
     """Own all arrays for the lifetime of the ABI pointer table."""
 
-    def __init__(self, module, shapes):
-        state = module.state_dict()
+    def __init__(self, state, shapes):
         if state.keys() != shapes.keys():
             raise ValueError(f"Unexpected actor state keys {state.keys() ^ shapes.keys()}")
         self.arrays = []
@@ -119,7 +119,7 @@ def _batch(batch, vocab):
 class NativeActor:
     """A public CPU snapshot. Each forward allocates independent output arrays."""
 
-    def __init__(self, path, trunk, policy):
+    def __init__(self, path, trunk, policy, *, behavior=None):
         from schema14_heads import PublicPolicy
         from schema14_model import PublicTrunk
         from torch import nn
@@ -135,7 +135,7 @@ class NativeActor:
                 or any(m.eps != 1e-5 for m in trunk.modules() if isinstance(m, nn.LayerNorm))):
             raise ValueError("Incompatible attention or normalization")
         self.config = (d, heads, layers, ffn)
-        self._trunk = _Weights(trunk, _trunk_shapes(self.vocab, d, layers, ffn))
+        trunk_shapes = _trunk_shapes(self.vocab, d, layers, ffn)
         shapes = {}
         for name in ("cand_mlp", "cand_mlp_m"):
             head = getattr(policy, name)
@@ -143,7 +143,17 @@ class NativeActor:
                 raise ValueError("Expected exact GELU in both policy heads")
             shapes.update(_pair(name + ".0", 2*d, 4*d))
             shapes.update(_pair(name + ".2", 1, 2*d))
-        self._policy = _Weights(policy, shapes)
+        if behavior is None:
+            trunk_state, policy_state = trunk.state_dict(), policy.state_dict()
+        else:
+            # Bind the actual public behavior checkpoint directly. Never replace
+            # learner parameters or silently cast a different precision on load.
+            if any(not key.startswith(("trunk.", "policy.")) for key in behavior):
+                raise ValueError("Unexpected keys outside public behavior actor")
+            trunk_state = {k.removeprefix("trunk."): v for k, v in behavior.items() if k.startswith("trunk.")}
+            policy_state = {k.removeprefix("policy."): v for k, v in behavior.items() if k.startswith("policy.")}
+        self._trunk = _Weights(trunk_state, trunk_shapes)
+        self._policy = _Weights(policy_state, shapes)
         self._dll = _library(path)
 
     def score(self, candidates, candidate_macro):
