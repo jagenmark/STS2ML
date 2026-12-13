@@ -304,13 +304,13 @@ Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md
 
 Two frozen updates suggested that stale value targets drive reversal. Test local refresh with ordinary replay and optimizer cadence.
 
-**Observed** — Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement. Local refresh resumed from v21618 after a private restart at v21621.
+**Observed** — Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement. Local refresh resumed from v21618 after a private restart at v21621. On the same historical menus, mean raw combat TV fell from 10.31% in four late baseline pairs to 5.54% in 29 later main pairs. The only post-switch 8- and 16-step examples retraced 59.9% and 52.4%. No post-switch 2- or 4-step triplet survived.
 
 **Expected** — Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.
 
-**Next** — Check held-out value errors, policy movement and wins across successive checkpoints.
+**Next** — Keep clipping and cadence. Reopen for consecutive post-switch blocks under separate permission. Check held-out errors separately and require independent win evidence for changes.
 
-Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json)
+Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
 

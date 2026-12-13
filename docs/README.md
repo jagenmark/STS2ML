@@ -20,6 +20,8 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 ## Research by question
 
+- **Is the policy still alternating?** [REG-08 fixed menus, action changes and win trends](reg08-policy.md) across the v21618 restart.
+
 - **How much full-run experience would dedicated combat practice displace?** [RL-01 restore results and lane accounting](combat_practice.md#native-restore-results), the [v21618 dry run](evidence/combat-practice-v21618.json) and the [passing native check](evidence/combat-practice-native-v21618.json). The volume pair still needs separate approval.
 
 - **Which visible mechanics reach the policy?** [ARCH-10 public fields, action bindings and collision probes](mechanic_audit.md) and [machine-readable results](../experiments/silent_online/public_ppo/mechanic_audit_report.json).

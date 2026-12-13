@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [REG-08 policy follow-up](reg08-policy.md) verified 29 retained main pairs after the restart. Kept clipping and update frequency. The consecutive reader passed offline replay and remains inactive.
+
 2026-12-13 - [DOC-01](doc01.md) compared two independent reviews of the policy alarm question. Kept navigation guidance optional after one pair showed no input saving.
 
 2026-12-13 - Added [post-update choice diagnostics](policy-diagnostics.md) for RL-03 and refreshed the private source pins. Retained raw entropy, PPO objectives and diagnostic cadence.

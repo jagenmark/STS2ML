@@ -4,6 +4,8 @@
 
 The [combined check](perf04.md) supersedes the initial private-only decision below. The learner updates both detached labels at domain starts and every 32 decisions within each uninterrupted domain. It carries the anchor correction forward and retains actor bootstraps at nonterminal cuts. Policy advantages, clipping, replay and optimizer cadence stay unchanged. The optimizer checkpoint records the mode and rejects mismatched restarts. See [live settings](../AGENTS.md#active-main-run). Measure held-out errors and wins separately.
 
+The [offline follow-up](reg08-policy.md) measured fixed-menu motion and wins through v24704. Ordinary clipping and optimizer cadence remain in place.
+
 ## Original scope
 
 **Private implementation, 12 December 2026.** The [two frozen updates](schema13-critic-update.md#two-complete-updates) showed less movement toward old combat values with refreshed labels. Neither update established better outcome prediction. After the [accumulation screen](private-learning.md#reg-07-result), compare refresh alone at ordinary optimizer cadence. This work has no live integration, scheduled run or adoption decision.

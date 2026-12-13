@@ -694,9 +694,9 @@
       "status": "live",
       "updated": "2026-12-13",
       "why": "Two frozen updates suggested that stale value targets drive reversal. Test local refresh with ordinary replay and optimizer cadence.",
-      "result": "Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement. Local refresh resumed from v21618 after a private restart at v21621.",
+      "result": "Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement. Local refresh resumed from v21618 after a private restart at v21621. On the same historical menus, mean raw combat TV fell from 10.31% in four late baseline pairs to 5.54% in 29 later main pairs. The only post-switch 8- and 16-step examples retraced 59.9% and 52.4%. No post-switch 2- or 4-step triplet survived.",
       "expectation": "Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.",
-      "next": "Check held-out value errors, policy movement and wins across successive checkpoints.",
+      "next": "Keep clipping and cadence. Reopen for consecutive post-switch blocks under separate permission. Check held-out errors separately and require independent win evidence for changes.",
       "evidence": [
         "docs/reg08-refresh.md",
         "docs/schema13-critic-update.md",
@@ -706,7 +706,12 @@
         "docs/evidence/reg08-local01.json",
         "scripts/reg08_report.py",
         "scripts/test_reg08_report.py",
-        "docs/evidence/refresh03.json"
+        "docs/evidence/refresh03.json",
+        "scripts/reg08_panel.py",
+        "scripts/reg08_policy.py",
+        "scripts/test_reg08_policy.py",
+        "docs/reg08-policy.md",
+        "docs/evidence/reg08-policy-v24704.json"
       ]
     },
     {

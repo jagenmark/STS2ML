@@ -2,6 +2,8 @@
 
 The [fresh win audit](schema13-win-trend.md) motivated a check on the critic. On updates with diagnostics, the learner's mean squared prediction error before fitting a batch rose while the error after fitting it fell. The targets come from generalized advantage estimation (GAE). Both the sampled states and their targets change between batches. These training errors alone cannot establish overfitting.
 
+The [REG-08 follow-up](reg08-policy.md) reuses the 65 archived probability snapshots below and checks the same menus after local refresh.
+
 ## What happened on the same inputs?
 
 The [65 consecutive publications](evidence/critic-stability-v21228.json) ran from v21164 to v21228. The mean raw estimate reversed direction **63 times in 63 opportunities** in both combat and macro states. Even versions averaged 2.49 in combat and odd versions 1.98. Outside combat the means were 1.98 and 1.53. The units are remaining reward. A half-point gap is comparable to the entire Act 2 clear bonus. It has no direct conversion to win probability.
