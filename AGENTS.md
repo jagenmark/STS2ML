@@ -2,6 +2,8 @@
 
 > **Maintenance Rule (MANDATORY):** This file is the **single source of truth** for the active main training run. Whenever you change main-run flags, learning rate, replay mix, active C# runtime, native actor DLL, or reward weights, you **MUST** update the `Active Main Run` section below (and any active scheduled monitoring jobs) in the same step.
 
+Reuse instructions already in context. For unfamiliar tasks, [find the smallest relevant section](docs/token-efficient.md) before opening whole files.
+
 ## Active Main Run
 
 **Full-speed B with deterministic GPU algorithms and local critic refresh from v21618, 13 December 2026.** The user authorized continuous training after the combined private pilot and restart. Keep full speed until the user requests a pause or paced mode. No morning cutoff. Preserve the complete v21618 rollback copy in `perf04-runs/preserved-v21618` including v21617. A rollback is a separate decision. See the [handoff](docs/perf04.md).
