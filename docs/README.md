@@ -2,6 +2,8 @@
 
 [Schema 14 vocabulary coverage](schema14_interfaces.md#vocabulary-coverage-blocker) records the first cross-archive failures.
 
+[Schema 14 simulator check](schema14_interfaces.md#first-fast18b-check) covers capture, replay and a real CPU update.
+
 [Schema 14 private pipeline](schema14_interfaces.md#private-pipeline) covers pinned inputs, bounded overlap, host checks and restart.
 
 [Schema 14 integration evidence](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers native parity and a lagged update after restore.

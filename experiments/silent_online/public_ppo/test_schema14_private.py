@@ -210,3 +210,14 @@ def test_fast18b_vocabulary_and_archived_room_content():
         assert record.missing == ("acts[0].rooms.second_boss_id", "acts[1].rooms.second_boss_id",
                                   "draw_order")
         assert restore(record.checkpoint(), **KEY, vocab=vocab) == record
+
+
+def test_omitted_empty_visit_lists_only_at_verified_neow(neow):
+    vocab = VOCAB + ("EVENT.NEOW",)
+    expected = from_initial_save(neow, **KEY, vocab=vocab)
+    del neow["visited_map_coords"], neow["events_seen"]
+    assert from_initial_save(neow, **KEY, vocab=vocab) == expected
+    for changes in (dict(visited_map_coords=None), dict(events_seen=["EVENT.NEOW"]),
+                    dict(map_point_history=[])):
+        with pytest.raises(ValueError):
+            from_initial_save(neow | changes, **KEY, vocab=vocab)

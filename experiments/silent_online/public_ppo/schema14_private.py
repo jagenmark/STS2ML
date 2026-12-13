@@ -15,8 +15,8 @@ Validate this shape in addition to the pre-entry fixture. Only the lane can
 enforce capture before the first command. Pass lane.initial_save() right after
 reset, discard the raw save, and reuse the immutable record for cuts and
 replay. On resume restore the sidecar instead of recapturing it. Use None for
-explicitly disabled capture. Draw order is unavailable. Actual initial-save
-round trips and capture/no-capture RNG parity still require a simulator gate.
+explicitly disabled capture. Draw order is unavailable. See test_schema14_host.py for
+initial-save round trips and paired checks of observed trajectories.
 """
 
 from dataclasses import dataclass
@@ -119,10 +119,15 @@ def _initial_rooms(save):
         return [{}, {}, {}]
     if (not isinstance(save, dict) or type(save.get("schema_version")) is not int
             or save["schema_version"] != SAVE_SCHEMA or type(save.get("current_act_index")) is not int
-            or save["current_act_index"] != 0 or save.get("visited_map_coords") != []
-            or save.get("events_seen") != [] or save.get("num_reloads", 0) != 0):
+            or save["current_act_index"] != 0
+            or save.get("num_reloads", 0) != 0):
         raise ValueError("Expected a schema 22 initial save before the first choice")
     neow = _initial_neow(save)
+    # fast18b omits empty collections at automatic Neow entry. Permit
+    # omission only after the history and untouched event have been verified.
+    for field in ("visited_map_coords", "events_seen"):
+        if save.get(field, [] if neow else None) != []:
+            raise ValueError("Unexpected visit before the first choice")
     acts = save.get("acts")
     if not isinstance(acts, list) or len(acts) != 3:
         raise ValueError("Expected three acts in initial save")

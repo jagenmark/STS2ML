@@ -1,6 +1,6 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 22:58 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 23:07 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
@@ -10,7 +10,7 @@ Schema 14 from scratch is the development priority. No decision needed for offli
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | [Integrated CPU checks](docs/schema14_interfaces.md#cpu-handoff-on-13-december-2026) passed on 586 menus plus synthetic training and restore. The [private pipeline](docs/schema14_interfaces.md#private-pipeline) passed injected CPU tests. Next verify actual initial-save invariance, fresh menu coverage and seeded simulator restore before GPU work. Training-only privileged value inputs, 0.05 macro entropy and larger effective batches selected for design. Use the [scratch rate plan](docs/schema14_design.md#scratch-learning-rate-and-rollout-growth) for the new learner. Preserve Schema 13 as the running fallback. |
+| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | [Integrated CPU checks](docs/schema14_interfaces.md#cpu-handoff-on-13-december-2026) passed on 586 menus plus synthetic training and restore. The [private pipeline](docs/schema14_interfaces.md#private-pipeline) passed injected CPU tests. The [first four simulator games](docs/schema14_interfaces.md#first-fast18b-check) passed capture and restore. Next request a private GPU window. Training-only privileged value inputs, 0.05 macro entropy and larger effective batches selected for design. Use the [scratch rate plan](docs/schema14_design.md#scratch-learning-rate-and-rollout-growth) for the new learner. Preserve Schema 13 as the running fallback. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
 | Continuous training | Astra and scheduled monitors | The scheduled v29004 evaluation released its pause. New weights reached v29007 after restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |

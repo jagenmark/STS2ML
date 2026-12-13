@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11 simulator](schema14_interfaces.md#first-fast18b-check) passed capture and replay on four games. Recognize omitted empty lists at Neow and pin Tea Master fields in vocabulary v2.
+
 2026-12-13 - [ARCH-11 private pipeline](schema14_interfaces.md#private-pipeline) adds pinned content, simulator lanes, shared transport, native sampling, device selection and bounded overlap. Format 2 requires a frozen vocabulary. Schema 13 continues unchanged.
 
 2026-12-13 - [ARCH-11 final CPU rerun](schema14_interfaces.md#vocabulary-coverage-blocker) passed after 6284261. The fixture vocabulary misses terms in three other archives.
