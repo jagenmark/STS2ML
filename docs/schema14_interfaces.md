@@ -2,6 +2,14 @@
 
 ## Parallel rollout
 
+### History and actor throughput
+
+The next ARCH-11 comparison uses speed7 as the baseline. Keep the 24-lane schedule, 256-row microbatches, 4,096-row optimizer batches and six full generations. Compare the last three update intervals, the corresponding collection intervals and the complete block from ready through save. Each block has a four-minute budget. Stop on invalid actions, mismatched model outputs beyond tolerance, guard trips or invalid checkpoints. A throughput gain supports further work on this candidate. Playing strength requires separate evidence.
+
+The public encoder still emits individual history rows. Before the transformer, a learned projection with GELU processes each historical record, including its age and identity. Sum within the command and past-enemy groups separately, weighting each projected vector by the reciprocal square root of age times group size. Each nonempty group contributes one token. This retains a dependence on recency and event identity but can lose distinctions. It does not reconstruct the original history. Current entities and individual macro deck cards stay directly addressable. The action encoder remaps references to current records only. Private inputs remain confined to the critic after the public transformer.
+
+The [report script](../scripts/arch11_rollout_report.py) checks all 24 staged lanes against their recorded digests and reads the timing logs without loading a training checkpoint. Across 24,576 decisions in the frozen pre5 sample, the mean public record count before CLS was 38.82. Replacing the two history roles by one token per nonempty role gives 22.34. The 95th percentile changes from 60 to 40 and the maximum from 102 to 101. These are counts on fixed data. The projection still has a computation cost, and a fresh policy can visit different states.
+
 The first serial pilot saved v1, then stopped at an unrecognized Endless Conveyor option on the next collection. Vocabulary v6 explicitly covers the current and last dish titles. Older v5 stages and checkpoints have different embedding IDs. Keep them separate.
 
 The private speed check uses eight persistent processes with three independent lanes each. A shared, CRC-checked publication supplies only public actor weights. Each process takes its own native snapshot. Each completed lane publishes one CRC-checked numeric shard and waits for acknowledgement. The first two completed blocks transferred local pickled numeric records over shared mappings. The parent restores lane order before computing targets. Only the complete block can be checkpointed. An interrupted block must be discarded.
@@ -17,6 +25,32 @@ Six work packages share the [scratch design](schema14_design.md). These are impl
 The next implementation uses numeric per-lane arrays with offsets, a separate private record per trajectory and compressed payloads. There is no pickle loader in the numeric shard path. Candidate routing indices are built on CPU. The learner prefetches one pinned microbatch and submits nonblocking transfers. It checks finite values and continuation agreement in groups before applying optimizer steps. QKV, feed-forward layers and normalization run on valid records. Attention uses masked SDPA with rectangular inputs, so padding still costs attention work. New scratch plans use a 10,000,000-decision EMA half-life. The benchmark uses 256 rows per microbatch and 4,096 per optimizer step.
 
 Use the time between completed 24-lane collections and the update times separately. An already collected batch can be waiting when the first update finishes. Counting two later updates as two complete new collections then overstates sustainable throughput. Report the full block through save as well. A short block cannot establish overnight reliability.
+
+The history test swaps card order, changes turns and reorders Test Subject forms. It checks both the pooled vectors and the transformer context, then backpropagates through the history projection and the enemy embedding. This checks distinguishability in those cases. It cannot establish that the trained policy will use those distinctions. The new projection changes parameter layout and initial weights. Use the new contract for scratch trials and keep the previous checkpoints separate.
+
+The private actor uses reusable thread-local workspace and AVX-512 attention. A matrix multiplication variant changed a top choice between identical cards, so the selected implementation preserves query reduction order. All 586 archived top choices matched the Torch reference. The fast18b client uses msgspec 0.23.0 from the private CPython 3.11 directory `artifacts/schema14-wire-py311`. The row cache verifies sequence and count for each response. On 236 responses including reset and restore, 7,249 row references yielded the same public frames, commands and snapshot digests as the original client. Initial saves differed in timing metadata.
+
+#### Results on 14 December
+
+The [timing and length report](evidence/arch11-history.json) uses 73,728 fresh decisions divided by elapsed time from the third to the sixth completed update. Collection uses its own third and sixth 24-lane completion times. The last column divides all 147,456 decisions by time from ready to the final save. It excludes process startup before ready.
+
+| Private block | Warm training decisions/s | Warm collection decisions/s | Entire block decisions/s |
+| --- | ---: | ---: | ---: |
+| speed7, previous control | 1,716 | 1,702 | 1,340 |
+| speed8, history projection, native changes and row references | 2,202 | 2,164 | 1,631 |
+| speed9, direct pipe and compiled canonical writer added | 2,777 | 2,675 | 1,928 |
+
+Speed9 saved v6 in 76.50 s. Warm training rose 61.8% over speed7. This combines several changes. Speed8 and speed9 used the same manifest, but their decision mix differed by the sixth update. The comparison measures short-run performance and cannot establish long-run speed or playing strength. Avoid projecting the timing gain directly onto win rate. Use held-out fights to check whether compressed history preserves decisions across revival and enemy intent changes. All 166 tests passed. CPU reload recovered 147,456 decisions, 24 streams and 72 Adam steps for both history parameters. GPU continuation remains unverified.
+
+For speed9, install the private CPython 3.11 codec once, build the private writer and then the AVX-512 DLL. The writer uses Rtools45 and Cython under Python 3.14. Run from the project root, with the original user pause still active, the GPU idle and no competing build. Use the printed absolute DLL path for $dll in the six-generation command below and select a fresh output directory. The speed9 DLL SHA-256 was 38185efbc8dfb23ed44ba6b6ca2f4506074b1f9b745bb68f505ac74f1f16599c. The new ABI and history weights require a new contract. Keep older builds for historical reproduction.
+
+```powershell
+uv pip install --python .venv/cpu/Scripts/python.exe --no-deps --only-binary=:all: --target artifacts/schema14-wire-py311 msgspec==0.23.0
+.venv/cpu/Scripts/python.exe -B experiments/silent_online/public_ppo/schema14_wire_build.py
+.venv/cpu/Scripts/python.exe -B experiments/silent_online/public_ppo/schema14_native_build.py --test --vector
+```
+
+Recompute the evidence on the original machine with `py -3.14 -B scripts/arch11_rollout_report.py speed7 speed8 speed9`. This requires local pre5 inputs, metrics, logs and final checkpoint files.
 
 ### Six-generation benchmark
 

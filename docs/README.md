@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 history and actor throughput](schema14_interfaces.md#history-and-actor-throughput) compares the original and compressed history paths, native inference and simulator transport.
+
 [Schema 14 six-generation results](schema14_interfaces.md#six-generation-benchmark) separate actor throughput, completed PPO updates and whole-block time.
 
 [Parallel Schema 14 benchmark](schema14_interfaces.md#parallel-rollout) covers actor groups, numeric inputs, restart boundaries and measured costs.
