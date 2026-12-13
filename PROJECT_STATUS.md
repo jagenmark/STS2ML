@@ -1,6 +1,6 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 13:55 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 17:04 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
@@ -11,10 +11,10 @@ No pending decision. Review paired results before any extension.
 | Work | Owner | State and next action |
 | --- | --- | --- |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Review the cost estimate after RL-01 before releasing any engines. |
-| Continuous training | Astra and scheduled monitors | Verified full speed from v25747. Astra owns the temporary RL-01 pause at v25781 and verified full-speed restart. |
+| Continuous training | Astra and scheduled monitors | Verified full speed from v25747. Astra owns the temporary RL-01 pause at v26870 and verified full-speed restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |
 | [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Astra and scheduled EMA job | Eight-hour cleanup enabled in the two-hour EMA job. Copy restore passed. The first scheduled run at v25557 deleted zero files and passed inventory. Verify reclaimed space when eligible checkpoints first appear. |
-| [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. Playing strength remains unknown. [Selection](docs/evidence/combat-practice-selection-v25519.json) also passed. Weighted sampling accounted for 265 of 366 draws. Approved strength pair running for one hour per arm plus evaluation. |
+| [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. Playing strength remains unknown. [Selection](docs/evidence/combat-practice-selection-v25519.json) also passed. Weighted sampling accounted for 265 of 366 draws. The control is saved. Candidate running from the same v25781 start to v26450. Compare 669 updates per arm with desktop use allowed. See the [amended protocol](docs/combat_practice.md#strength-pair-at-v25781). |
 
 ## Recent decisions
 

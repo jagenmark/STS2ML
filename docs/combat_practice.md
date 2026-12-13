@@ -2,6 +2,16 @@
 
 ## Strength pair at v25781
 
+### Current protocol — 669 updates per arm
+
+The control reached v26450 after 669 updates in 3,595.2 seconds. Disk headroom blocked the second launch and a later idle check failed. On 13 December 2026 the user changed the primary comparison to **16,441,344 decisions per arm** before candidate training or paired evaluation. Compare sampled EMA wins at v26450 on the same 4,096 seeds. The secondary v26165 comparison uses 384 updates and 1,024 pairs. Keep the original paired tests, cap handling and replication criteria. This measures learning per decision, with no speed or equal-time claim. The endpoint was chosen from the completed control clock, not from evaluation outcomes.
+
+The local recovery wrapper `perf04-runs/fixedrl.py` and private `fixed669/learning_pair.py` adapter verify the original five v25781 files, frozen code and control hashes independently of the newer main pause at **v26870**. The first preflight saw a lingering supervisor wrapper. It exited before the successful second preflight. See `fixed669.json` in the pair root for the exact command and pins. The candidate runs to v26450 with a 7,100-second safety timeout. League and desktop activity are allowed for this run only. Resource limits, competing training checks and replay checks remain in force. The legacy names `time.npz` and `time-result.json` now denote the 669-update primary endpoint. Incomplete runs cannot support adoption.
+
+The wrapper owns the unchanged temporary STOP and verifies full-speed restart from v26870 after evaluation or failure. Never resume main from a private model. To cancel, create STOP in the private pair root and leave main's marker alone.
+
+### Original equal-time plan (superseded)
+
 Timing caveat for control only. At 14:34:37–14:34:57 CET, low-priority NTFS compression and hash checks on 23 closed private lab files outside the trial increased available disk by 0.61 GiB. See local perf04-runs/cold-1312rl.jsonl. Keep the original clock and report possible contention alongside the equal-decision diagnostic.
 
 On 13 December 2026 Astra started the approved private comparison in `combat_practice_runs/pair-strength1312a`. Both arms start from the same paused checkpoint using full-speed B, local critic refresh and binding Smith. The control keeps ordinary replay. The candidate reserves lanes 0, 8 and 16 for uncertainty sampling with a 25% uniform floor. Main remains unchanged.
