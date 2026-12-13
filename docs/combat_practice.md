@@ -1,17 +1,16 @@
 # RL-01 · Dedicated combat practice
 
-**13 December 2026 — volume screen passed (`volume-25395b`).** Starting from the cleanly paused main boundary `v25395` under the active full-speed B and `PUBLIC_CRITIC_REFRESH=local` configuration (`plan_sha256` `5177f5be517666de38ee115e47b4bcfb1609743901b6add60f59ecdd83765ac5`), reserving three of 24 lanes (`0, 8, 16`) with uniform selection passed every exposure, macro-retention and throughput gate ([volume evidence](evidence/combat-practice-volume-v25395.json)). Main training resumed immediately from `v25395` (`PID 20436`, segment `5a92d681c54243ac937c9e80647c0f65`) and passed three verified updates (`v25395–v25397`) with `critic_refresh.mode=local`. Selection, strength testing and adoption remain separate decisions.
+**13 December 2026 — both volume (`volume-25395b`) and selection (`selection-25519`) screens passed.** Starting from cleanly paused main boundaries (`v25395` and `v25519`) under the active full-speed B and `PUBLIC_CRITIC_REFRESH=local` configuration, three reserved lanes (`0, 8, 16`) passed every exposure, macro-retention, selection-share and throughput gate ([volume evidence](evidence/combat-practice-volume-v25395.json), [selection evidence](evidence/combat-practice-selection-v25519.json)). Main training resumed immediately after each screen (`v25395–v25397` and `v25519–v25521`, `PID 48064`) with verified `critic_refresh.mode=local`. Playing strength and adoption remain separate decisions.
 
-| Metric (6 measured updates, 147,456 decisions/arm) | Control (0 reserved) | Candidate (3 reserved, uniform) | Gate / change |
+| Screen (6 measured updates, 147,456 decisions/arm) | Control | Candidate | Gate / change |
 |---|---:|---:|---|
-| Encounter decision share | 0.63% (933) | 13.27% (19,569) | **+12.64 pp** (≥ +5 pp, pass) |
-| Dedicated lane utilization | — | 100.0% (18,432 / 18,432) | 406/406 uniform restores, 0 empty |
-| Fresh macro / fresh multi-option macro | 20,052 / 14,264 | 17,829 / 12,569 | **−11.09%** / −11.88% (≤ 15% loss, pass) |
-| Throughput | 4,627.4 dec/s | 4,676.7 dec/s | **101.1%** (≥ 90%, pass) |
-| Completed encounter fights (Act 3 Boss 1 / Boss 2) | 26 (1 / 10) | 464 (69 / 83) | 17.8× total (69× Boss 1, 8.3× Boss 2) |
-| Local critic refresh (`anchors` / `nonterminal_cuts`) | 9,785 / 152 | 9,541 / 372 | `value_rms` 0.0808 → 0.0969, `cont_rms` 0.1100 → 0.1307 |
+| **Volume (`volume-25395b`)**: 0 vs 3 uniform lanes | 0.63% enc, 4,627 dec/s, 26 fights | **13.27% enc**, 4,677 dec/s, **464 fights** | **+12.64 pp** (≥+5 pp), −11.09% fresh macro (≤15%), **101.1%** speed — **pass** |
+| **Selection (`selection-25519`)**: 3 uniform vs `[p(1-p)]^3` | 13.51% enc, 4,624 dec/s, 466 fights | **13.43% enc**, 4,702 dec/s, **453 fights** | **−0.08 pp** (±1 pp), +1.63% fresh macro, **101.7%** speed, **72.4%** weighted draws (265/366) — **pass** |
+| Act 3 Boss 1 / Boss 2 practice fights (`volume` → `selection`) | 1 / 10 (0 lanes) → 79 / 85 (3 uniform) | **129 / 141** (3 `[p(1-p)]^3`) | Act 3 boss share of practice fights **35.2% → 59.6%** |
+| Calibration (`selection-25519`, candidate fresh forecasts) | 85 groups, 3,200 forecasts (Brier 0.0455) | **85 groups, 3,253 forecasts** | Weighted Brier **0.0450** (boss 0.1578, elite 0.0572, monster 0.0146) |
+| Local critic refresh (`selection-25519` `anchors` / `cuts`) | 9,559 / 360 (`v_rms` 0.0661) | 9,552 / 273 (`v_rms` 0.0734) | Stable (`cont_rms` 0.0888 → 0.0911) |
 
-Earlier pause instructions and historical v21618 examples below document the original restore preparation. The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). Playing strength and uncertainty-selection calibration remain unmeasured.
+Earlier pause instructions and historical v21618 examples below document the original restore preparation. The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). Playing strength remains unmeasured.
 
 [Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
 

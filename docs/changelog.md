@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [RL-01 selection screen](combat_practice.md) passed from v25519 under full-speed B and local critic refresh (`selection-25519`, 72.4% weighted `[p(1-p)]^3` draws, Act 3 Boss 1+2 share of practice fights 35.2% to 59.6%, −0.08 pp encounter diff, 101.7% speed, Brier 0.0450). Main resumed and verified through v25521.
+
 2026-12-13 - Verified [CKPT-01 offline retention](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) on three copied checkpoints. The main dry run retained all 74 boundaries at v25519. Scheduled jobs stayed unchanged.
 
 2026-12-13 - [RL-01 volume screen](combat_practice.md) passed from v25395 under full-speed B and local critic refresh (`volume-25395b`, +12.64 pp encounter share, 100% lane utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 completed encounter fights). Main resumed and verified through v25397.

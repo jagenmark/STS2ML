@@ -1,0 +1,208 @@
+{
+  "experiment": "RL-01",
+  "trial": "selection-25519",
+  "volume_run": "volume-25395b",
+  "date": "2026-12-13",
+  "start_generation": 25519,
+  "updates": 8,
+  "warmup": 2,
+  "lanes": 3,
+  "fast": true,
+  "preserved": false,
+  "plan_sha256": "060c570f91fcf5c4dcd54267ef95f1a812628bb801b7365124281e562703aecd",
+  "exposure_gate": "pass",
+  "encounter_change_pp": -0.0793,
+  "relative_speed": 1.016716,
+  "strength": "unmeasured",
+  "macro_lost": {
+    "macro": {
+      "rows": -194,
+      "fraction": -0.010003,
+      "per_second": -16.352782
+    },
+    "full_run_macro": {
+      "rows": -198,
+      "fraction": -0.010281,
+      "per_second": -16.409554
+    },
+    "fresh_macro": {
+      "rows": -291,
+      "fraction": -0.01632,
+      "per_second": -18.626324
+    },
+    "fresh_macro_choice": {
+      "rows": -135,
+      "fraction": -0.010594,
+      "per_second": -10.984859
+    }
+  },
+  "control": {
+    "decisions": 147456,
+    "seconds": 31.8862,
+    "decisions_per_second": 4624.44,
+    "reserved": 18432,
+    "dedicated": 18432,
+    "utilization": 1.0,
+    "encounter_share": 0.135071,
+    "macro": 19394,
+    "full_run_macro": 19259,
+    "fresh_macro": 17831,
+    "fresh_macro_choice": 12743,
+    "draws": {
+      "uniform": 397
+    },
+    "resets": {
+      "restored": 397
+    },
+    "origins": {
+      "fresh": {
+        "decisions": 117638,
+        "macro": 17831,
+        "macro_choice": 12743,
+        "inherited": 0,
+        "share": 0.797784
+      },
+      "seed": {
+        "decisions": 9901,
+        "macro": 1428,
+        "macro_choice": 988,
+        "inherited": 0,
+        "share": 0.067145
+      },
+      "encounter": {
+        "decisions": 19917,
+        "macro": 135,
+        "macro_choice": 96,
+        "inherited": 0,
+        "share": 0.135071
+      }
+    },
+    "critic_refresh": {
+      "anchors": 9559,
+      "nonterminal_cuts": 360,
+      "value_rms": 0.066061,
+      "continuation_rms": 0.088754
+    },
+    "encounter_fights_completed": 466,
+    "encounter_fights_by_stage": {
+      "act1_boss": 66,
+      "act1_elite": 32,
+      "act1_monster": 9,
+      "act2_boss": 63,
+      "act2_elite": 50,
+      "act2_monster": 25,
+      "act3_boss_b1": 79,
+      "act3_boss_b2": 85,
+      "act3_elite": 33,
+      "act3_monster": 24
+    },
+    "calibration": {
+      "all": {
+        "groups": 85,
+        "forecasts": 3200,
+        "weighted_brier": 0.045484
+      },
+      "boss": {
+        "groups": 15,
+        "forecasts": 481,
+        "weighted_brier": 0.15348
+      },
+      "elite": {
+        "groups": 12,
+        "forecasts": 654,
+        "weighted_brier": 0.063778
+      },
+      "monster": {
+        "groups": 58,
+        "forecasts": 2065,
+        "weighted_brier": 0.014535
+      }
+    },
+    "metrics_sha256": "6a88cf37f5fbeea4d3357217d1fdff4b27ac125ae947acd5ad37d46192137c04"
+  },
+  "candidate": {
+    "decisions": 147456,
+    "seconds": 31.362,
+    "decisions_per_second": 4701.74,
+    "reserved": 18432,
+    "dedicated": 18432,
+    "utilization": 1.0,
+    "encounter_share": 0.134277,
+    "macro": 19588,
+    "full_run_macro": 19457,
+    "fresh_macro": 18122,
+    "fresh_macro_choice": 12878,
+    "draws": {
+      "uniform": 101,
+      "weighted": 265
+    },
+    "resets": {
+      "restored": 366
+    },
+    "origins": {
+      "fresh": {
+        "decisions": 119111,
+        "macro": 18122,
+        "macro_choice": 12878,
+        "inherited": 0,
+        "share": 0.807773
+      },
+      "seed": {
+        "decisions": 8545,
+        "macro": 1335,
+        "macro_choice": 953,
+        "inherited": 0,
+        "share": 0.057949
+      },
+      "encounter": {
+        "decisions": 19800,
+        "macro": 131,
+        "macro_choice": 75,
+        "inherited": 0,
+        "share": 0.134277
+      }
+    },
+    "critic_refresh": {
+      "anchors": 9552,
+      "nonterminal_cuts": 273,
+      "value_rms": 0.073414,
+      "continuation_rms": 0.091137
+    },
+    "encounter_fights_completed": 453,
+    "encounter_fights_by_stage": {
+      "act1_boss": 42,
+      "act1_elite": 20,
+      "act1_monster": 4,
+      "act2_boss": 57,
+      "act2_elite": 19,
+      "act2_monster": 12,
+      "act3_boss_b1": 129,
+      "act3_boss_b2": 141,
+      "act3_elite": 13,
+      "act3_monster": 16
+    },
+    "calibration": {
+      "all": {
+        "groups": 85,
+        "forecasts": 3253,
+        "weighted_brier": 0.045008
+      },
+      "boss": {
+        "groups": 15,
+        "forecasts": 495,
+        "weighted_brier": 0.157806
+      },
+      "elite": {
+        "groups": 12,
+        "forecasts": 657,
+        "weighted_brier": 0.057193
+      },
+      "monster": {
+        "groups": 58,
+        "forecasts": 2101,
+        "weighted_brier": 0.014622
+      }
+    },
+    "metrics_sha256": "d5ae60b3ac42e18070a3386ec6d3ade3e51563b9fcb0fcfc339652ea4f4ddba6"
+  }
+}
