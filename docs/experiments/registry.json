@@ -22,12 +22,14 @@
       "status": "active",
       "updated": "2026-12-13",
       "why": "Does a larger search budget improve survival at an acceptable cost?",
-      "result": "Preparation started. No new combat outcomes measured.",
+      "result": "Runner prepared with seven synthetic tests. The 16 archived v22016 positions can start mid-fight. No host build, timing or survival results yet.",
       "expectation": null,
-      "next": "Prepare five arms and validate pairing offline. Coordinate calibration after RL-01.",
+      "next": "After RL-01, check disk and coordinate a separate calibration window. Verify restore and estimate pilot cost before releasing simulation.",
       "evidence": [
-        "docs/roadmap.md",
-        "docs/pimc-quality-v22016.md"
+        "docs/pimc-scaling.md",
+        "scripts/pimc_scaling.py",
+        "scripts/pimc_scaling_host.py",
+        "scripts/test_pimc_scaling.py"
       ]
     },
     {

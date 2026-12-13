@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [Scaling runner](pimc-scaling.md) prepared for archived combat continuations. [RL-01](combat_practice.md#strength-pair-at-v25781) records a short competing disk operation.
+
 2026-12-13 - Linked the [first encounter report](pimc-encounter-stats.md) and recorded Bayesian search tuning as a conditional proposal.
 
 2026-12-13 - Completed the [PIMC-07 reference design](pimc-reference-design.md). Select a diagnostic after the scaling pilot.

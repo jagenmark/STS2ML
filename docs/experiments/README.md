@@ -10,11 +10,11 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 Does a larger search budget improve survival at an acceptable cost?
 
-**Observed** — Preparation started. No new combat outcomes measured.
+**Observed** — Runner prepared with seven synthetic tests. The 16 archived v22016 positions can start mid-fight. No host build, timing or survival results yet.
 
-**Next** — Prepare five arms and validate pairing offline. Coordinate calibration after RL-01.
+**Next** — After RL-01, check disk and coordinate a separate calibration window. Verify restore and estimate pilot cost before releasing simulation.
 
-Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+Reviewed 2026-12-13 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py)
 
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 

@@ -2,6 +2,8 @@
 
 ## Strength pair at v25781
 
+Timing caveat for control only. At 14:34:37–14:34:57 CET, low-priority NTFS compression and hash checks on 23 closed private lab files outside the trial increased available disk by 0.61 GiB. See local perf04-runs/cold-1312rl.jsonl. Keep the original clock and report possible contention alongside the equal-decision diagnostic.
+
 On 13 December 2026 Astra started the approved private comparison in `combat_practice_runs/pair-strength1312a`. Both arms start from the same paused checkpoint using full-speed B, local critic refresh and binding Smith. The control keeps ordinary replay. The candidate reserves lanes 0, 8 and 16 for uncertainty sampling with a 25% uniform floor. Main remains unchanged.
 
 The [timed controller](../scripts/combat_strength.py) supplies a clock to [learning_pair](../scripts/learning_pair.py). Use `plan(name, start)`, verify the pause with `lp.verify`, run `lp.execute(spec, timed_factory=Clock)` and then `evaluate(spec)` only under an authorized restart owner. The local wrapper `perf04-runs/rl1312.py` owns the temporary STOP, verifies its hash and runs full-speed startup checks in a finally block. To cancel, create STOP in the private pair root and leave main's marker alone. Stop on changed inputs, invalid replay, memory pressure or insufficient disk. Incomplete pairs cannot support adoption.

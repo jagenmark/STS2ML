@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Scaling protocol](pimc-scaling.md) measures repeated search from archived decisions through fight exit.
+
 [Encounter diagnostics](pimc-encounter-stats.md) report mortality, HP and potion use by enemy group.
 
 [Reference design and decision rules](pimc-reference-design.md) separate public search from perfect-information diagnostics.
