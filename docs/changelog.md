@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [RL-01 retry](combat_practice.md#strength-pair-at-v25781) excludes the first 12 updates after a memory interruption. Verified the v26881 main boundary before retry.
+
 2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) switched to 669 updates per arm before candidate launch. Desktop activity is allowed during this private comparison.
 
 2026-12-13 - [Scaling runner](pimc-scaling.md) prepared for archived combat continuations. [RL-01](combat_practice.md#strength-pair-at-v25781) records a short competing disk operation.
