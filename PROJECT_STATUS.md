@@ -1,18 +1,18 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 12:10 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 12:27 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
-Decide whether to screen uncertainty-based fight selection on three lanes before a strength comparison. The short screen can establish sampling feasibility only. Neither a new pause nor adoption has been approved.
+Decide whether to authorize a longer RL-01 strength comparison and its training budget. No pause for it is booked.
 
 ## Priorities and owners
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| Continuous training | Neon, operations | Full speed resumed from v25395 after RL-01. Three updates verified. |
-| [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Neon | Eight-hour cleanup approved for implementation and verification at ordinary EMA pauses. Activation pending. |
-| [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. Playing strength remains unknown. Review selection coverage before committing to a longer run. |
+| Continuous training | Neon, operations | Full speed resumed from v25519 after RL-01 selection. Three updates verified. Desktop resource sampling started at 12:23 CET and ends on the next pause or after 30 minutes. |
+| [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Neon | Eight-hour cleanup enabled in the two-hour EMA job. Copy restore passed. The main dry run retained all 74 boundaries. Verify the first scheduled receipt. |
+| [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. Playing strength remains unknown. [Selection](docs/evidence/combat-practice-selection-v25519.json) also passed. Weighted sampling accounted for 265 of 366 draws. Compare full-run wins on untouched paired seeds if approved. |
 
 ## Recent decisions
 
