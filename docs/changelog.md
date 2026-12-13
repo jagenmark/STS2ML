@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11 reward reference](schema14_design.md#first-cpu-result) passed four CPU tests including the historical permutation panel. Offline only.
+
 2026-12-13 - [ARCH-11](schema14_design.md) prioritizes an isolated Schema 14 build from random initialization. The historical migration design remains available. No change to live training.
 
 2026-12-13 - [ARCH-10 Test Subject audit](mechanic_audit.md#test-subject-follow-up-at-v26805) checked host actions and documented discard and revival gaps. Training unchanged.

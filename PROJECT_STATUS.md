@@ -10,7 +10,7 @@ Schema 14 from scratch is the development priority. No decision needed for offli
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | Start with public fixtures, CPU reference and crossed sequence/capacity costs. Preserve Schema 13 as the running fallback. |
+| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | Reward reference passed four checks. Add combat and deck-dependent choices before crossed cost tests. Preserve Schema 13 as the running fallback. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
 | Continuous training | Astra and scheduled monitors | Full speed verified through v27750 after the scheduled v27696 evaluation. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |

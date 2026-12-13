@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[ARCH-11 reward reference](schema14_reward.py) separates public choices from commands and scores them with a CPU deck query. [Tests](test_schema14_reward.py) include an optional local archive panel. This module has no production caller.
+
 [combat_strength.py](../../../scripts/combat_strength.py) stages the ordinary actor for paired evaluation. Only private training uses the practice actor.
 
 [critic_local.py](critic_local.py) computes detached critic labels for [ppo_learner.py](ppo_learner.py). [ppo_timed.py](ppo_timed.py) checks the saved mode before resuming. See [combined verification](../../../docs/perf04.md) for private pilot switches.

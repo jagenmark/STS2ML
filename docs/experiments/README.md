@@ -10,13 +10,13 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 Build a public player without inherited weights and measure the cost of representing individual entities.
 
-**Observed** — Design review complete. Historical fork separated from clean initialization. No Schema 14 training or speed result yet.
+**Observed** — Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength or speed result.
 
 **Expected** — Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.
 
-**Next** — Build the public binding fixtures and CPU reference. Cross sequence layout with trunk size before committing to a native implementation.
+**Next** — Add combat bindings and a deck-dependent fixture. Cross sequence layout with trunk size before committing to a native implementation.
 
-Reviewed 2026-12-13 · [schema14_design](../../docs/schema14_design.md) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md)
+Reviewed 2026-12-13 · [schema14_design](../../docs/schema14_design.md) · [schema14_reward](../../experiments/silent_online/public_ppo/schema14_reward.py) · [test_schema14_reward](../../experiments/silent_online/public_ppo/test_schema14_reward.py) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md)
 
 ### PIMC-06 · Whole-fight search scaling
 

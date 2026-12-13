@@ -8,6 +8,14 @@ Create a separate schema ID, vocabulary manifest, weight format, native ABI, out
 
 A fresh start removes inheritance as a dependency. A difference in win rate after changing the architecture and training recipe cannot tell us whether the old warm start caused a plateau.
 
+## First CPU result
+
+[RewardReference](../experiments/silent_online/public_ppo/schema14_reward.py) is a small standalone Torch module. It reads HP fraction, card identities, costs, upgrades and enchantment names and amounts. Command objects remain outside the forward pass. The deck is a set of individual card instances. Each choice including skip reads it with an HP-conditioned query. This narrow reference omits relics, card modifiers beyond the listed fields, alternative rewards and the full transformer.
+
+On 13 December 2026 four [CPU tests](../experiments/silent_online/public_ppo/test_schema14_reward.py) passed. With random weights, all 552 display orders including originals across 86 ordinary v21293 menus matched remapped logits and values within 1e-5. A separate synthetic model trained for 60 steps at the original order chose A at 20% HP and B at 80% across all six orders with reversed deck order. This does not isolate the attention contribution because HP also enters the score directly. No gameplay strength was measured.
+
+Run the test file using CPU Torch and one OpenMP thread. The archive test requires the local v21293 macro states and the certified ARCH-08 bridge. Next cover a combat turn with target bindings and a deck-dependent task where HP alone cannot solve the label.
+
 ## First implementation sequence
 
 | Owner and handoff | Work | Evidence required to proceed |

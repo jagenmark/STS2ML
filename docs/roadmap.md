@@ -2,7 +2,7 @@
 
 ## Primary development priority
 
-On 13 December 2026 [ARCH-11](schema14_design.md) takes priority over new search trials and Schema 13 tuning. Build Schema 14 from random initialization alongside continuous Schema 13 training. Start with the public action contract, CPU reference and cost comparison. The rankings below apply to earlier Schema 13 work. No compute window or cutover is booked.
+On 13 December 2026 [ARCH-11](schema14_design.md) takes priority over new search trials and Schema 13 tuning. Build Schema 14 from random initialization alongside continuous Schema 13 training. The [reward reference](schema14_design.md#first-cpu-result) passed. Extend the public contract to combat before the cost comparison. The rankings below apply to earlier Schema 13 work. No compute window or cutover is booked.
 
 ## Whole-fight search pilot
 

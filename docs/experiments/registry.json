@@ -7,11 +7,13 @@
       "status": "active",
       "updated": "2026-12-13",
       "why": "Build a public player without inherited weights and measure the cost of representing individual entities.",
-      "result": "Design review complete. Historical fork separated from clean initialization. No Schema 14 training or speed result yet.",
+      "result": "Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength or speed result.",
       "expectation": "Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.",
-      "next": "Build the public binding fixtures and CPU reference. Cross sequence layout with trunk size before committing to a native implementation.",
+      "next": "Add combat bindings and a deck-dependent fixture. Cross sequence layout with trunk size before committing to a native implementation.",
       "evidence": [
         "docs/schema14_design.md",
+        "experiments/silent_online/public_ppo/schema14_reward.py",
+        "experiments/silent_online/public_ppo/test_schema14_reward.py",
         "docs/mechanic_audit.md",
         "docs/schema14_deck.md",
         "docs/alphadefect-comparison.md"
