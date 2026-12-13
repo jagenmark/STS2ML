@@ -35,6 +35,10 @@ Until the contract is ready, use static inspection and short single-threaded CPU
 - Reproduce the [route collision](schema13-strategy.md) and check reachable paths against enumeration on tiny maps. Keep shared resources feasible when previewing actions.
 - Exercise [Test Subject](mechanic_audit.md#test-subject-follow-up-at-v26805) through revival. Preserve visible form history, targetability and known powers. Audit legal potion discard separately against the game UI. Vary hidden draw order, future rolls and seed behind a fixed public history. Require identical policy inputs, logits and public values.
 
+## Policy and critic capacity
+
+[RL-01 routing](combat_practice.md#head-routing-at-v26450) already separates the two policy MLPs. Preserve explicit domain routing in a full model. The isolated reward reference covers one domain. Compare 128-wide ReLU policy heads with the [Silent 512-wide GELU heads](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/python/sts2rl/model.py#L115-L122) on actual menu sizes. Measure the value path separately. A trunk benchmark with Schema 13 output layers excludes these costs.
+
 ## Proposed training recipe
 
 The [AlphaDefect comparison](alphadefect-comparison.md) informs these candidates. A historical endpoint is not a starting schedule.

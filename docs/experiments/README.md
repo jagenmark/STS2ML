@@ -164,7 +164,7 @@ Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_exp
 
 The player rarely trains on late bosses in isolation.
 
-**Observed** — At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268.
+**Observed** — At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic.
 
 **Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
 

@@ -19,6 +19,14 @@ Both cleared 60, only A cleared 3, only B cleared 8, neither cleared 25. The sma
 
 Menu data record counts and average probabilities on identical inputs. B assigned 56.55% vs A's 58.78% to SMITH and 42.87% vs 40.09% to HEAL. Skip probabilities differed by 0.60 percentage points. For cards offered at least 35 times, card_deltas contains offer count and mean A and B probabilities. card_counts counts copies across 48 entry decks per model. The same offer can appear on both paths. These are descriptive signals. Next decision candidate is the ordinary macro and practice combat hybrid on fresh games.
 
+### Head routing at v26450
+
+Both archived arms in `combat_practice_runs/pair-strength1312a` used separate policy MLPs. [Net13](../experiments/silent_online/public_ppo/schema13_torch.py#L68) delegates to [the shared forward implementation](../experiments/silent_online/public_ppo/schema12_torch.py#L116). The leading dimension in policy_in [2,1024,128] selects independent macro (0) and combat (1) weights. The two 59-bin linear value projections share a context. [The continuation loss](../experiments/silent_online/public_ppo/ppo_learner.py#L583) trains the macro projection on combat rows as well.
+
+Routing check, 13 December 2026. For raw and EMA arrays from both time.npz files, feed four synthetic 1024-wide candidates owned by one combat state through the archived policy equations. Backpropagate negative log probability of candidate zero. The macro policy input gradient norm was zero in all four cases and the combat norm was positive. Use a random 256-wide context and uniform 59-bin targets for both critic terms. Both value slices received gradients. This isolates direct paths before optimizer state. It cannot measure historical gradient conflict or changes through the shared encoder.
+
+The 36 versus 27 clears hold the first boss player fixed at A and change the entire prefix. To separate macro from earlier combat, hold the combat player fixed throughout the game and switch only the macro player on fresh paired seeds. Such a comparison could localize behavior but would not identify its training cause.
+
 ### Current protocol — 669 updates per arm
 
 The control reached v26450 after 669 updates in 3,595.2 seconds. Disk headroom blocked the second launch and a later idle check failed. On 13 December 2026 the user changed the primary comparison to **16,441,344 decisions per arm** before candidate training or paired evaluation. Compare sampled EMA wins at v26450 on the same 4,096 seeds. The secondary v26165 comparison uses 384 updates and 1,024 pairs. Keep the original paired tests, cap handling and replication criteria. This measures learning per decision, with no speed or equal-time claim. The endpoint was chosen from the completed control clock, not from evaluation outcomes.

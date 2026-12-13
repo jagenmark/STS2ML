@@ -1,5 +1,7 @@
 # Research backlog
 
+[RL-01 routing](combat_practice.md#head-routing-at-v26450) excludes direct combat policy gradients into the macro MLP. Check shared encoder gradient alignment and macro continuation loss on fresh versus practice rows before attributing weaker boss entries to interference.
+
 Check [Test Subject revival visibility](mechanic_audit.md#test-subject-follow-up-at-v26805) on matched transitions. Add form context only if a missing distinction changes a playable decision. No evidence yet links the discard gap to losses.
 
 ### Double boss and reward credit at v27614

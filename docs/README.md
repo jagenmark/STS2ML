@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[RL-01 policy and critic routing](combat_practice.md#head-routing-at-v26450) explains which weights combat updates can reach.
+
 [Test Subject parity and policy visibility](mechanic_audit.md#test-subject-follow-up-at-v26805) covers the v26805 replay and audit limits.
 
 [Reward accounting through v27614](ideas.md#double-boss-and-reward-credit-at-v27614) separates floor bonuses from final wins.
