@@ -10,7 +10,7 @@ Schema 13 is paused indefinitely by explicit user request. Keep its STOP in plac
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_interfaces.md#parallel-rollout) | Astra and S14 throughput owner | The first private parallel blocks completed three updates each. The two later intervals reached 640 and 819 decisions/s. Reduce learner synchronization, padding, staging and shard size. Preserve the new learning design. |
+| [ARCH-11 Schema 14](docs/schema14_interfaces.md#parallel-rollout) | Astra and S14 throughput owner | [Speed7](docs/schema14_interfaces.md#six-generation-benchmark) saved v6. Final three intervals 1,716 decisions/s, whole block 1,340/s. Next focus on actor cost and macro KL. No long run active. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
 | Schema 13 | User pause | Clean stop at v29640. The hourly recovery and EMA jobs are disabled. No automatic restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |

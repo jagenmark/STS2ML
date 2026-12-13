@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+The parallel path uses `schema14_shard.py` for sparse numeric lane transfers, `schema14_packed.py` for pinned prefetch and `schema14_model.py` for packed projections with masked SDPA. See the [benchmark](../../../docs/schema14_interfaces.md#six-generation-benchmark).
+
 The private [parallel Schema 14 benchmark](../../../docs/schema14_interfaces.md#parallel-rollout) uses `schema14_speed.py` for bounded timing, `schema14_workers.py` for persistent groups, `schema14_packed.py` for numerical batches and `schema14_vector.h` for the optional AVX-512 build. The serial pipeline remains the CPU comparison path.
 
 The [staging contract](../../../docs/schema14_interfaces.md#staged-scratch-rollout) permits a single verified CPU rollout at version zero.

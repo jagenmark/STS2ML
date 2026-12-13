@@ -12,6 +12,26 @@ Build a separate DLL with the CPU interpreter and `schema14_native_build.py --ve
 
 Six work packages share the [scratch design](schema14_design.md). These are implementation assignments under ARCH-11. The running Schema 13 modules, binaries and training directory stay untouched. Astra owns integration, compatibility review, the register and shared guides. Each owner supplies code, focused tests and an English module docstring in experiments/silent_online/public_ppo. Report gaps rather than returning silent fallback actions.
 
+### Packed learner and transport
+
+The next implementation uses numeric per-lane arrays with offsets, a separate private record per trajectory and compressed payloads. There is no pickle loader in the numeric shard path. Candidate routing indices are built on CPU. The learner prefetches one pinned microbatch and submits nonblocking transfers. It checks finite values and continuation agreement in groups before applying optimizer steps. QKV, feed-forward layers and normalization run on valid records. Attention uses masked SDPA with rectangular inputs, so padding still costs attention work. New scratch plans use a 10,000,000-decision EMA half-life. The benchmark uses 256 rows per microbatch and 4,096 per optimizer step.
+
+Use the time between completed 24-lane collections and the update times separately. An already collected batch can be waiting when the first update finishes. Counting two later updates as two complete new collections then overstates sustainable throughput. Report the full block through save as well. A short block cannot establish overnight reliability.
+
+### Six-generation benchmark
+
+The [complete measurements](evidence/arch11-speed.json) include speed4 and speed5, followed by speed7. Speed6 stopped after three updates when Endless Conveyor had an empty last dish title. The v7 public vocabulary includes that exact case. Its new vocabulary and initialization preclude a strictly paired comparison with v6 vocabulary runs.
+
+Speed7 saved a private v6 checkpoint. The final three update intervals took 42.953 s for 73,728 decisions (1,716/s). Collections four through six took 43.313 s (1,702/s). The full block from ready through save took 110.078 s for 147,456 decisions (1,340/s), excluding process and pipeline creation. Updates two through six took 9.11-9.52 s each. Numeric shards totaled 11.87-12.08 MB per update. Peak Torch allocation was 2,143,320,576 bytes. Collection is now the slower stage. No strength measurement or production cutover.
+
+For a new isolated measurement with the same explicit retirement marker and no competing GPU job, use single-thread BLAS and OMP. Build a fresh private DLL with the CPU interpreter and verify the native tests. Set $dll to its absolute path. The measured DLL SHA-256 was 69a8584af385abe094260edb3083980a2bce8d5e8f776ac63f99cad7128ec253. From the project root run the following in a fresh shell with an unused output path.
+
+```powershell
+$env:OMP_NUM_THREADS = $env:OPENBLAS_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
+$sha = (Get-FileHash artifacts/public-ppo-schema13-v114-main/STOP).Hash.ToLowerInvariant()
+.venv/rocm/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_speed.py --out artifacts/s14-check-dec13/repeat7 --dll $dll --generations 6 --micro 256 --sha $sha
+```
+
 ### First timing results
 
 [Timing evidence](evidence/arch11-speed.json) records elapsed seconds from entry into the block after pipeline construction. The private 512-row attempt before sparse embeddings stopped at a memory guard. No timings from that partial update count. Both completed blocks used the separate vector DLL and 24,576 fresh decisions per update. The 256-row run also regrouped rows by record count within each Adam batch, padded policy logits with one gather and shared key/value memory across queries for ordinary menus. Very wide menus retain the original attention path. Numerical ordering can change. These measurements do not isolate the effect of microbatch size.

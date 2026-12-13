@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [ARCH-11 packed learner](schema14_interfaces.md#six-generation-benchmark) completed six private updates at 1,716 decisions/s over the last three intervals. Added grouped GPU checks, pinned prefetch, sparse lane shards, packed projections, masked SDPA, shared native weights and vocabulary v7.
+
 2026-12-14 - [ARCH-11 parallel rollout](schema14_interfaces.md#parallel-rollout) adds eight actor groups, shared snapshots, numerical shards, optional AVX-512 inference, sparse public embeddings and grouped action attention. The private timing path uses a ten-million-decision EMA half-life. The user paused Schema 13 at v29640 and both recovery schedules were disabled.
 
 2026-12-13 - [ARCH-11 initial rollout](schema14_interfaces.md#staged-scratch-rollout) stages fresh CPU lanes before the GPU pause. Added rest-site actions and event card and relic variables in vocabulary v5.
