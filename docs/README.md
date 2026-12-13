@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Reference design and decision rules](pimc-reference-design.md) separate public search from perfect-information diagnostics.
+
 [Whole-fight search pilot](roadmap.md#whole-fight-search-pilot) covers encounter diagnostics, paired search budgets and reference design.
 
 [RL-01 strength protocol and restart ownership](combat_practice.md#strength-pair-at-v25781) cover the private comparison after the exposure screens.

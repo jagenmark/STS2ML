@@ -1,6 +1,6 @@
 # Research backlog
 
-**Search and practice selection.** Use the [whole-fight pilot](roadmap.md#whole-fight-search-pilot) to separate frequent losses from recoverable mistakes. Compare improvements on held-out starts before considering search gaps as practice priorities. A flat budget curve can also reflect biased rollouts. Test depth or continuation policy separately before attributing the gap to hidden information.
+**Search and practice selection.** Use the [whole-fight pilot](roadmap.md#whole-fight-search-pilot) to separate frequent losses from recoverable mistakes. Compare improvements on held-out starts before considering search gaps as practice priorities. A flat budget curve can also reflect biased rollouts. [Check omitted openings](pimc-reference-design.md) when extra simulations rarely change choices. Test depth or continuation policy separately before attributing the gap to hidden information.
 
 **Storage.** Compare peak engine log growth over a full segment with retained boundary bytes after recycling. Use the [v25192 incident](windows-workstation.md#experiment-storage) to decide whether to cap temporary logs before expanding checkpoint retention.
 

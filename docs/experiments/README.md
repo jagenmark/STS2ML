@@ -26,16 +26,6 @@ Does a larger search budget improve survival at an acceptable cost?
 
 Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
 
-### PIMC-07 · Public and privileged reference design
-
-A flat sampling curve can hide depth or rollout limitations.
-
-**Observed** — Preparation started. No new combat outcomes measured.
-
-**Next** — Specify separate public and privileged diagnostics. Defer implementation.
-
-Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
-
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
@@ -331,6 +321,16 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PIMC-07 · Public and privileged reference design
+
+A flat sampling curve can hide depth or rollout limitations.
+
+**Observed** — Design complete. Candidate coverage, rollout depth and continuation policy have separate checks. No new combat runs or strength estimate.
+
+**Next** — Use PIMC-06 outcomes to choose one diagnostic. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.
+
+Reviewed 2026-12-13 · [pimc-reference-design](../../docs/pimc-reference-design.md) · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
 
 ### PERF-05 · Measure paced desktop collection under memory pressure
 

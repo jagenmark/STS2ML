@@ -32,13 +32,14 @@
     {
       "id": "PIMC-07",
       "title": "Public and privileged reference design",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-13",
       "why": "A flat sampling curve can hide depth or rollout limitations.",
-      "result": "Preparation started. No new combat outcomes measured.",
+      "result": "Design complete. Candidate coverage, rollout depth and continuation policy have separate checks. No new combat runs or strength estimate.",
       "expectation": null,
-      "next": "Specify separate public and privileged diagnostics. Defer implementation.",
+      "next": "Use PIMC-06 outcomes to choose one diagnostic. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.",
       "evidence": [
+        "docs/pimc-reference-design.md",
         "docs/roadmap.md",
         "docs/pimc-quality-v22016.md"
       ]

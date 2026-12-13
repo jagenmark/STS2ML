@@ -10,7 +10,7 @@ No pending decision. Review paired results before any extension.
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | PIMC-05 offline diagnostics, PIMC-06 runner and PIMC-07 design underway. Review the cost estimate after RL-01 before releasing any engines. |
+| [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | PIMC-05 offline diagnostics, PIMC-06 runner underway. [PIMC-07 design](docs/pimc-reference-design.md) complete. Review the cost estimate after RL-01 before releasing any engines. |
 | Continuous training | Astra and scheduled monitors | Verified full speed from v25747. Astra owns the temporary RL-01 pause at v25781 and verified full-speed restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |
 | [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Astra and scheduled EMA job | Eight-hour cleanup enabled in the two-hour EMA job. Copy restore passed. The first scheduled run at v25557 deleted zero files and passed inventory. Verify reclaimed space when eligible checkpoints first appear. |
