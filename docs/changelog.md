@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11 CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) checked 586 archived menus and a 24-row scratch update through disk reload. Live training unchanged.
+
 2026-12-13 - [ARCH-11 FFN comparison](arch11-ffn.md) measures a 17.7% CPU cost for widening four blocks and 22.2% for five. Four blocks at 768 and five at 512 cost about the same. The replay now includes a full current-learner value pass and 8,545 nonterminal successors. No change to training.
 
 2026-12-13 - [ARCH-11 implementation](schema14_interfaces.md) started across six isolated CPU work packages. Main remains on Schema 13.

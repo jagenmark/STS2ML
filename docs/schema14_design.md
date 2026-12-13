@@ -4,6 +4,8 @@
 
 See the [six implementation interfaces](schema14_interfaces.md) for module ownership, common fixtures and the first integration milestone.
 
+[CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers archived menus and synthetic updates. Live collection is still pending.
+
 ## What changes at initialization
 
 Create a separate schema ID, vocabulary manifest, weight format, native ABI, output directory and evaluation namespace. Initialize raw weights from a recorded seed, EMA from those weights, optimizers with empty state, fresh game streams and empty practice and replay queues. Reject older checkpoints on resume. Reuse the simulator, legal command bindings, infrastructure, tests and evaluation tools where their contracts still hold. Old trajectories are permitted as offline fixtures. They supply no imitation targets or initialization state.

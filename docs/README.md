@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 integration evidence](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers native parity and a lagged update after restore.
+
 [Schema 14 FFN comparison](arch11-ffn.md) measures four and five blocks at 512 and 768 and projects throughput with learner-side targets.
 
 [Schema 14 implementation interfaces](schema14_interfaces.md) define module ownership and integration checks.

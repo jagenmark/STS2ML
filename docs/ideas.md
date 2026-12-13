@@ -1,5 +1,7 @@
 # Research backlog
 
+[ARCH-11 vocabulary](schema14_interfaces.md#cpu-handoff-on-13-december-2026) was fitted to the test panel. Check a frozen vocabulary on disjoint runs, especially dynamic deck-pool keys, before live rollout. Audit which private records exist before the first action.
+
 [Scratch rate](schema14_design.md#scratch-learning-rate-and-rollout-growth) may be too low if inherited from a mature run. Check early progress at 2e-4 and stability at 3e-4 before paying for longer training. Silent optimized selected matrices with Muon.
 
 [Current learner targets](schema14_design.md#learner-version-and-gradient-contract) avoid stale context. Measure full prepass time and check residual actor lag before attributing any stability change to the new baseline.

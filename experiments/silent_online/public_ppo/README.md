@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[ARCH-11 integration](test_schema14_integration.py) combines schema14_public and schema14_actions with schema14_tensor, schema14_model and schema14_native. The update test exercises schema14_learner, schema14_training and schema14_value with synthetic private inputs. See [CPU reproduction](../../../docs/schema14_interfaces.md#cpu-handoff-on-13-december-2026).
+
 [Schema 14 interfaces](../../../docs/schema14_interfaces.md) list planned modules and the first CPU integration fixtures.
 
 LearnerForward in [Schema 14 heads](schema14_heads.py) separates target scoring from live PPO forwards. [Version contract](../../../docs/schema14_design.md#learner-version-and-gradient-contract).

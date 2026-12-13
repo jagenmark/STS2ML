@@ -2,6 +2,15 @@
 
 Six work packages share the [scratch design](schema14_design.md). These are implementation assignments under ARCH-11. The running Schema 13 modules, binaries and training directory stay untouched. Astra owns integration, compatibility review, the register and shared guides. Each owner supplies code, focused tests and an English module docstring in experiments/silent_online/public_ppo. Report gaps rather than returning silent fallback actions.
 
+## CPU handoff on 13 December 2026
+
+The [integration tests](../experiments/silent_online/public_ppo/test_schema14_integration.py) exercise the six modules together. Both checks passed in the shared checkout. The public encoder was still under development. Recheck after changes to records, vocabulary or native layout.
+
+- **Parity.** The first 500 mixed v16916 menus and all 86 ordinary v21293 reward menus retained the original command bindings. Using vocabulary built from these 586 examples (1,221 entries) and random seed 1411, the 4-block 256-wide public CPU model and native actor agreed on every top action. Maximum absolute differences were 1.43e-6 for contexts and candidates, 5.37e-7 for logits and 1.20e-7 for probabilities, rounded up. This panel checks implementation agreement. It cannot measure vocabulary coverage on new games.
+- **Update and reload.** On 12 combat and 12 reward observations a two-block width-32 model took 12 optimizer steps. All episodes were synthetic one-step terminals with artificial private IDs and rewards. Restore the checkpoint from disk and repeat the next lag-one update. Raw, EMA and behavior weights matched uninterrupted training exactly. This does not cover live sampler state or simulator restores.
+- **Reproduction.** Use CPU Torch with one thread under the resource lock, the archived Python bridge, the v16916 inputs and the v21293 macro states. Build the isolated library with schema14_native_build.py, set S14_TEST_DLL to its absolute path and run pytest on test_schema14_integration.py. Require two passes without skips.
+- **Remaining gates.** Audit unseen terms and unsupported menus, initial save contents and action independence before using private labels. Validate cut successors and simulator resume in actual rollouts. No actor throughput or GPU result is established by these checks.
+
 ## First CPU integration
 
 Use ordinary card rewards and a combat turn including targeting, a potion and end turn as the first common fixtures. Extend coverage within each module. Do not silently drop unsupported records. All dimensions below describe a reference interface. Native implementations may pack internally.
