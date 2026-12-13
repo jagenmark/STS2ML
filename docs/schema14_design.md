@@ -4,7 +4,7 @@
 
 See the [six implementation interfaces](schema14_interfaces.md) for module ownership, common fixtures and the first integration milestone.
 
-[CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers archived menus and synthetic updates. Live collection is still pending.
+[CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers archived menus and synthetic updates. The [private pipeline](schema14_interfaces.md#private-pipeline) now connects the actor and learner. Live collection is still pending.
 
 ## What changes at initialization
 

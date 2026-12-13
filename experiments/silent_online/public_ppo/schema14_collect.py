@@ -28,7 +28,7 @@ from schema14_learner import Decision, Observation
 from schema14_native import NativeActor
 import schema14_private as private
 from schema14_public import encode_public
-from schema14_tensor import collate_public
+from schema14_tensor import _collate_validated, validate_vocab
 
 
 def _counter(n):
@@ -101,6 +101,7 @@ class Collector:
         self.lane, self.seed = lane, seed
         self.vocab, self.private_vocab = MappingProxyType(dict(vocab)), tuple(private_vocab)
         self.manifest, self.capture_private = manifest, capture_private
+        validate_vocab(self.vocab)
         self._identity = dict(schema=14, format=1, manifest=manifest, seed=seed, lane=lane,
                               capture_private=capture_private, vocab_hash=_digest(dict(self.vocab)),
                               private_hash=_digest(self.private_vocab))
@@ -131,7 +132,7 @@ class Collector:
             raise ValueError("Action encoder changed a legal binding")
         # Validate even the last cut before returning the rollout. Private inputs
         # are attached only to learner observations and never to the tensor batch.
-        batch = collate_public([(public, menu)], self.vocab)
+        batch = _collate_validated([(public, menu)], self.vocab)
         obs = Observation(self.lane, self._trajectory, self._step, public, menu,
                           **self._record.inputs(lane=self.lane, trajectory=self._trajectory))
         return obs, batch

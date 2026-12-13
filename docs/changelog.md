@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11 private pipeline](schema14_interfaces.md#private-pipeline) adds pinned content, simulator lanes, shared transport, native sampling, device selection and bounded overlap. Format 2 requires a frozen vocabulary. Schema 13 continues unchanged.
+
 2026-12-13 - [ARCH-11 final CPU rerun](schema14_interfaces.md#vocabulary-coverage-blocker) passed after 6284261. The fixture vocabulary misses terms in three other archives.
 
 2026-12-13 - [ARCH-11 CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) checked 586 archived menus and a 24-row scratch update through disk reload. Live training unchanged.

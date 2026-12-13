@@ -1,0 +1,146 @@
+"""Native actor -> shared mapping -> CPU learner, with deterministic fake lanes."""
+import os
+from types import SimpleNamespace
+
+import pytest
+from test_schema14_training import assert_identical
+
+from schema14_actions import encode_actions
+from schema14_pipeline import Pipeline, Plan, Shape
+from schema14_public import encode_public
+from schema14_tensor import build_vocab
+
+
+class Lane:
+    def reset(self, seed):
+        self.seed, self.history = seed, []
+        return self._frame(0.)
+
+    def _frame(self, reward):
+        state = dict(decision="card_reward", cards=[dict(id="A", index=0)], can_skip=True,
+                     player=dict(hp=28, max_hp=56, deck=[dict(id="B")]))
+        actions = (SimpleNamespace(kind="select_card_reward", args={"card_index": 0}),
+                   SimpleNamespace(kind="skip_card_reward", args={}))
+        done = len(self.history) == 3
+        self.frame = SimpleNamespace(state=state, actions=() if done else actions,
+                                     reward=reward, done=done, won=False,
+                                     step_limit=False, steps=len(self.history))
+        return self.frame
+
+    def step(self, action):
+        assert any(action is a for a in self.frame.actions)
+        self.history.append(action.kind)
+        return self._frame(float(action.kind == "skip_card_reward"))
+
+    def initial_save(self):
+        assert not self.history
+        rooms = dict(boss_id="ENCOUNTER.A", boss_encounters_visited=0,
+                     normal_encounters_visited=0, elite_encounters_visited=0, events_visited=0)
+        return dict(schema_version=22, current_act_index=0, visited_map_coords=[],
+                    map_point_history=[], events_seen=[], acts=[dict(rooms=rooms), {}, {}])
+
+    def snapshot(self):
+        return dict(seed=self.seed, history=self.history.copy())
+
+    def restore(self, snapshot):
+        self.reset(snapshot["seed"])
+        for kind in snapshot["history"]:
+            self.step(next(a for a in self.frame.actions if a.kind == kind))
+        return self.frame
+
+
+@pytest.fixture
+def config():
+    if not os.getenv("S14_TEST_DLL"):
+        pytest.skip("Require a separately built private Schema 14 DLL")
+    frame = Lane().reset("example")
+    public = encode_public(frame.state)
+    menu = encode_actions(frame.state, frame.actions, public)
+    return dict(dll=os.environ["S14_TEST_DLL"], vocab=build_vocab([(public, menu)]),
+                runtime_id="injected-v1", seed=14, shape=Shape(32, 2, 4, 64),
+                plan=Plan(initial_rows=8, effective_rows=4, micro_rows=2))
+
+
+@pytest.mark.parametrize("capture", [False, True])
+def test_pipeline_resume(config, tmp_path, capture):
+    config.update(capture_private=capture, private_vocab=("ENCOUNTER.A",))
+    path = tmp_path / "v2.pt"
+    base = Pipeline([Lane(), Lane()], **config)
+    with pytest.raises(RuntimeError):
+        base.save(path)
+    assert base.step()["policy_lag"] == 0
+    assert base.step()["policy_lag"] == 1
+    base.save(path)
+    with pytest.raises(FileExistsError):
+        base.save(path)
+    resumed = Pipeline([Lane(), Lane()], resume=path, **config)
+    for metrics in base.run_block(2):
+        assert metrics["transport_bytes"] > 0
+        assert metrics == resumed.step()
+    assert_identical(base.run.checkpoint(), resumed.run.checkpoint())
+    with pytest.raises(ValueError, match="contract"):
+        Pipeline([Lane(), Lane()], resume=path, **dict(config, seed=15))
+
+
+def test_failed_collection_cannot_be_retried(config, tmp_path):
+    lanes = [Lane(), Lane()]
+    run = Pipeline(lanes, **config)
+    run.step()
+
+    def fail(action):
+        raise OSError("interrupted lane")
+
+    lanes[1].step = fail
+    with pytest.raises(OSError):
+        run.step()
+    with pytest.raises(RuntimeError):
+        run.save(tmp_path / "invalid.pt")
+    with pytest.raises(RuntimeError):
+        run.step()
+
+
+def test_pinned_host_adapter_with_injected_replies(config, tmp_path, monkeypatch):
+    """Use the pinned dictionaries and real Lane code, with no executable host."""
+    import json
+    from schema14_env import Lane as Bridge
+    from schema14_pipeline import fast18b_pipeline
+
+    closed = []
+
+    class Host:
+        def reset(self, seed):
+            self.commands = []
+            return dict(decision="card_reward", player=dict(hp=30, max_hp=70),
+                        cards=[dict(id="CARD.NEUTRALIZE", index=0)], can_skip=True)
+
+        def step(self, command):
+            self.commands.append(command)
+            if len(self.commands) == 1:
+                return dict(decision="combat_play", player=dict(hp=27, max_hp=70),
+                            context=dict(act=1, floor=1), hand=[],
+                            enemies=[dict(id="MONSTER.TEST_SUBJECT", hp=10, max_hp=30)])
+            return dict(decision="game_over", victory=False, player=dict(hp=0))
+
+        def request(self, request):
+            assert not self.commands and request["cmd"] == "write_continue_save"
+            sample = Lane()
+            sample.reset("fixture")
+            save = sample.initial_save()
+            save["acts"][0]["rooms"]["boss_id"] = "ENCOUNTER.TEST_SUBJECT_BOSS"
+            return dict(success=True, save_json=json.dumps(save))
+
+        def close(self):
+            closed.append(self)
+
+    monkeypatch.setattr(Bridge, "fast18b", staticmethod(lambda folder: Bridge(Host())))
+    args = dict(folder=tmp_path, lane_count=1, dll=config["dll"], seed=14,
+                plan=Plan(initial_rows=3, effective_rows=3, micro_rows=2),
+                shape=config["shape"], capture_private=True)
+    file = tmp_path / "host.pt"
+    with fast18b_pipeline(**args) as run:
+        run.step()
+        run.save(file)
+        expected = run.step()
+    with fast18b_pipeline(**args, resume=file) as resumed:
+        assert resumed.step() == expected
+    assert len(closed) == 2

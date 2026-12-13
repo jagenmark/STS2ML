@@ -1,0 +1,179 @@
+"""Private Schema 14 reference runner. No production supervisor or implicit devices.
+
+Collect serially or prefetch one generation using immutable public weights.
+Callers own the lanes and close them even on failure. Only resume trusted local
+boundaries. Never reuse an interrupted pipeline or its live simulator instances.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
+from dataclasses import asdict, dataclass, replace
+from functools import partial
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+
+import torch
+
+from schema14_collect import Collector, FrozenBehavior
+from schema14_heads import PublicPolicy
+from schema14_learner import Learner
+from schema14_model import PublicTrunk
+from schema14_native import NativeActor
+from schema14_private import SLOTS
+from schema14_tensor import collate_public
+from schema14_training import Plan, ScratchTraining
+from schema14_transport import publish, read
+from schema14_value import ValueBranch
+
+
+@dataclass(frozen=True)
+class Shape:
+    width: int = 256
+    layers: int = 4
+    heads: int = 4
+    ffn: int = 512
+
+
+def _factory(vocab, private_size, shape):
+    return Learner(partial(collate_public, vocab=vocab),
+                   PublicTrunk(len(vocab), **asdict(shape)), PublicPolicy(shape.width),
+                   ValueBranch(private_size + 1, SLOTS, shape.width))
+
+
+class Pipeline:
+    def __init__(self, lanes, *, dll, vocab, runtime_id, seed, private_vocab=(),
+                 capture_private=False, plan=Plan(), shape=Shape(), device="cpu",
+                 resume=None):
+        lanes = tuple(lanes)
+        if (not lanes or len({id(env) for env in lanes}) != len(lanes)
+                or plan.initial_rows % len(lanes)):
+            raise ValueError("Require independent lanes with equal row counts")
+        if not runtime_id or (capture_private and not private_vocab):
+            raise ValueError("Missing runtime identity or private vocabulary")
+        self.dll = Path(dll).resolve(strict=True)
+        vocab, private_vocab = dict(vocab), tuple(private_vocab)
+        self.contract = dict(format=1, runtime=runtime_id, shape=asdict(shape),
+                             dll=hashlib.sha256(self.dll.read_bytes()).hexdigest(),
+                             lanes=len(lanes), plan=asdict(plan), seed=seed,
+                             capture_private=capture_private, private_vocab=private_vocab,
+                             slots=SLOTS, vocab=vocab)
+        payload = json.dumps(self.contract, sort_keys=True, allow_nan=False).encode()
+        self.manifest = hashlib.sha256(payload).hexdigest()
+        factory = partial(_factory, vocab, len(private_vocab), shape)
+        if resume is None:
+            self.run = ScratchTraining(factory, seed=seed, manifest=self.manifest,
+                                       plan=plan, device=device)
+        else:
+            state = torch.load(resume, map_location="cpu", weights_only=True)
+            if (state["contract"] != self.contract or state["training"]["seed"] != seed
+                    or state["training"]["plan"] != asdict(plan)):
+                raise ValueError("Incompatible pipeline contract")
+            self.run = ScratchTraining.resume(factory, state["training"],
+                                              manifest=self.manifest, device=device)
+            if (not self.run.version or set(self.run.streams) != set(range(len(lanes)))
+                    or any(stream["last_version"] != max(0, self.run.version - 2)
+                           for stream in self.run.streams.values())):
+                raise ValueError("Incomplete lane checkpoint")
+        self.collectors = []
+        for i, env in enumerate(lanes):
+            collector = Collector(env, lane=i, seed=seed + i, vocab=vocab,
+                                  private_vocab=private_vocab, manifest=self.manifest,
+                                  capture_private=capture_private)
+            if resume is not None:
+                collector.restore(self.run.streams[i])
+            self.collectors.append(collector)
+        self.clean = resume is not None
+        self._failed = False
+
+    def _collect(self, behavior, count):
+        tags = dict(manifest=self.manifest, behavior_version=behavior.version)
+        rows, streams, nbytes = [], {}, 0
+        for lane, collector in enumerate(self.collectors):
+            with publish(collector.collect(count, behavior), **tags) as descriptor:
+                batch = read(descriptor, **tags)
+                nbytes += descriptor["nbytes"]
+            if len(batch) != count or any(r.observation.lane != lane for r in batch):
+                raise ValueError("Incorrect lane or collection length")
+            rows.extend(batch)
+            streams[lane] = collector.checkpoint()
+        return rows, streams, nbytes
+
+    def step(self):
+        return self.run_block(1)[0]
+
+    def run_block(self, generations):
+        """Overlap only within a bounded block. Drain before saving or advancing stage."""
+        if self._failed:
+            raise RuntimeError("Restore a clean boundary before continuing")
+        if type(generations) is not int or generations < 1:
+            raise ValueError("Expected a positive number of generations")
+        self.clean = False
+        self._failed = True
+        behavior = FrozenBehavior.from_training(self.dll, self.run)
+        count = self.run.plan.schedule(self.run.stage)[0] // len(self.collectors)
+        results = []
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            batch = self._collect(behavior, count)
+            for i in range(generations):
+                rows, streams, nbytes = batch
+                if i + 1 < generations:
+                    # Freeze public t before the learner mutates it. The next batch
+                    # will train t+1. No optimizer or value weights go to the DLL.
+                    actor = self.run.learner.actor
+                    state = {k: v.detach().to("cpu", copy=True)
+                             for k, v in actor.state_dict().items()}
+                    native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
+                    upcoming = replace(behavior, actor=native, version=self.run.version)
+                    pending = pool.submit(self._collect, upcoming, count)
+                metrics = self.run.update(rows)
+                self.run.streams = streams
+                results.append(dict(metrics, transport_bytes=nbytes))
+                del rows, batch
+                if i + 1 < generations:
+                    batch = pending.result()
+                    del pending
+        self.clean = True
+        self._failed = False
+        return results
+
+    def save(self, path):
+        """Publish a complete new boundary without replacing a previous one."""
+        if not self.clean:
+            raise RuntimeError("No complete collection boundary")
+        path = Path(path)
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+            tmp = Path(f.name)
+        try:
+            with tmp.open("wb") as out:
+                torch.save(dict(contract=self.contract, training=self.run.checkpoint()), out)
+                out.flush()
+                os.fsync(out.fileno())
+            os.link(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
+                     device="cpu", capture_private=False, resume=None):
+    """Explicit private host entry for an approved window. Caller owns resource guards."""
+    from schema14_env import Lane, _RUNTIME, _HOST_SHA
+    from schema14_private import build_private_vocab
+    from schema14_vocab import build_public_vocab, public_vocab_manifest
+
+    if type(lane_count) is not int or lane_count <= 0 or plan.initial_rows % lane_count:
+        raise ValueError("Invalid lane count")
+    vocab = build_public_vocab()
+    private_vocab = build_private_vocab(_RUNTIME) if capture_private else ()
+    identity = dict(host=_HOST_SHA, public=public_vocab_manifest())
+    with ExitStack() as stack:
+        lanes = []
+        for _ in range(lane_count):
+            env = Lane.fast18b(folder)
+            stack.callback(env.close)
+            lanes.append(env)
+        yield Pipeline(lanes, dll=dll, vocab=vocab, runtime_id=identity, seed=seed,
+                       private_vocab=private_vocab, capture_private=capture_private,
+                       plan=plan, shape=shape, device=device, resume=resume)

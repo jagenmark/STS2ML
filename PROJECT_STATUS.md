@@ -1,6 +1,6 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 21:12 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 22:58 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
@@ -10,9 +10,9 @@ Schema 14 from scratch is the development priority. No decision needed for offli
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | [Integrated CPU checks](docs/schema14_interfaces.md#cpu-handoff-on-13-december-2026) passed on 586 menus plus synthetic training and restore. All six CPU packages delivered. Replace the fixture vocabulary before live use and verify simulator input availability. Training-only privileged value inputs, 0.05 macro entropy and larger effective batches selected for design. Use the [scratch rate plan](docs/schema14_design.md#scratch-learning-rate-and-rollout-growth) for the new learner. Preserve Schema 13 as the running fallback. |
+| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | [Integrated CPU checks](docs/schema14_interfaces.md#cpu-handoff-on-13-december-2026) passed on 586 menus plus synthetic training and restore. The [private pipeline](docs/schema14_interfaces.md#private-pipeline) passed injected CPU tests. Next verify actual initial-save invariance, fresh menu coverage and seeded simulator restore before GPU work. Training-only privileged value inputs, 0.05 macro entropy and larger effective batches selected for design. Use the [scratch rate plan](docs/schema14_design.md#scratch-learning-rate-and-rollout-growth) for the new learner. Preserve Schema 13 as the running fallback. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
-| Continuous training | Astra and scheduled monitors | Full speed verified through v27750 after the scheduled v27696 evaluation. |
+| Continuous training | Astra and scheduled monitors | The scheduled v29004 evaluation released its pause. New weights reached v29007 after restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |
 | [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Astra and scheduled EMA job | Eight-hour cleanup enabled in the two-hour EMA job. Copy restore passed. The first scheduled run at v25557 deleted zero files and passed inventory. Verify reclaimed space when eligible checkpoints first appear. |
 | [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. [Selection](docs/evidence/combat-practice-selection-v25519.json) also passed. Weighted sampling accounted for 265 of 366 draws. Paired EMA wins were 518 vs 524 of 4,096. [First boss crossover](docs/combat_practice.md#first-boss-crossover) suggests investigating earlier choices before expanding practice. Both earlier attempts are excluded. See the [amended protocol](docs/combat_practice.md#strength-pair-at-v25781). |

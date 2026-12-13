@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[Schema 14 private pipeline](schema14_pipeline.py) joins [pinned public terms](schema14_vocab.py), [initial private records](schema14_private.py), [simulator lanes](schema14_env.py), [native collection](schema14_collect.py), [shared memory](schema14_transport.py) and [scratch updates](schema14_training.py). [Pipeline tests](test_schema14_pipeline.py) exercise overlap, interruption and disk recovery. [Device probe](schema14_device.py) is synthetic. Read the [release checks](../../../docs/schema14_interfaces.md#private-pipeline) before using any host or GPU.
+
 [ARCH-11 integration](test_schema14_integration.py) combines schema14_public and schema14_actions with schema14_tensor, schema14_model and schema14_native. The update test exercises schema14_learner, schema14_training and schema14_value with synthetic private inputs. See [CPU reproduction](../../../docs/schema14_interfaces.md#cpu-handoff-on-13-december-2026).
 
 [Schema 14 interfaces](../../../docs/schema14_interfaces.md) list planned modules and the first CPU integration fixtures.

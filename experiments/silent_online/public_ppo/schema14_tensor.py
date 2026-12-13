@@ -85,10 +85,18 @@ def _index(index, count, *, absent=False):
 
 def collate_public(examples, vocab):
     """Pack legal actions, preserving their alignment with external commands."""
+    validate_vocab(vocab)
+    return _collate_validated(examples, vocab)
+
+
+def validate_vocab(vocab):
     if (vocab.get(_PAD) != 0 or any(type(i) is not int for i in vocab.values())
             or set(vocab.values()) != set(range(len(vocab)))):
         raise ValueError("Expected a dense vocabulary with padding ID zero")
 
+
+def _collate_validated(examples, vocab):
+    """Internal path for a previously checked immutable actor vocabulary."""
     boards, actions, macro, owner, refs = [], [], [], [], []
     for b, (public, menu) in enumerate(examples):
         if not isinstance(public["macro"], bool):

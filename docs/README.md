@@ -2,6 +2,8 @@
 
 [Schema 14 vocabulary coverage](schema14_interfaces.md#vocabulary-coverage-blocker) records the first cross-archive failures.
 
+[Schema 14 private pipeline](schema14_interfaces.md#private-pipeline) covers pinned inputs, bounded overlap, host checks and restart.
+
 [Schema 14 integration evidence](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers native parity and a lagged update after restore.
 
 [Schema 14 FFN comparison](arch11-ffn.md) measures four and five blocks at 512 and 768 and projects throughput with learner-side targets.
