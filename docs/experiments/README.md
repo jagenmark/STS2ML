@@ -8,15 +8,15 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ### ARCH-11 · Schema 14 from scratch
 
-Build a public player without inherited weights and measure the cost of representing individual entities.
+Build a public player from scratch, isolate training-only value inputs and measure the cost of individual entities.
 
-**Observed** — Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength or speed result. Three separate CPU checks passed for public and private heads including inactive optimizer moments. Three CPU checks passed for independent combat and macro GAE decays at a shared 0.95 default.
+**Observed** — Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength result. Three separate CPU checks passed for public and private heads including inactive optimizer moments. Three CPU checks passed for independent combat and macro GAE decays at a shared 0.95 default. On 512 archived decisions the four-block public 512-GELU policy with individual deck cards at macro used 2.424M CPU cycles per decision versus 1.987M for the full-speed Schema 13 control with values. No Schema 14 GPU run.
 
-**Expected** — Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.
+**Expected** — A separate private value pass with saved public context could sustain 3,943–4,451 unique decisions/s under the modeled assumptions. Playing strength and actual throughput remain unknown.
 
-**Next** — Verify simulator-level isolation, frozen behavior bootstrap and learner cost for private values. Complete deck-only profiling and larger effective batch checks.
+**Next** — Verify behavior-version bootstrap, private input isolation and deck-dependent choices. Before locking capacity, request a private GPU comparison with 4,096 and 8,192 effective rows, preserving separate GAE clocks and macro entropy 0.05.
 
-Reviewed 2026-12-13 · [schema14_design](../../docs/schema14_design.md) · [schema14_reward](../../experiments/silent_online/public_ppo/schema14_reward.py) · [test_schema14_reward](../../experiments/silent_online/public_ppo/test_schema14_reward.py) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [schema14_heads](../../experiments/silent_online/public_ppo/schema14_heads.py) · [test_schema14_heads](../../experiments/silent_online/public_ppo/test_schema14_heads.py) · [schema14_credit](../../experiments/silent_online/public_ppo/schema14_credit.py) · [test_schema14_credit](../../experiments/silent_online/public_ppo/test_schema14_credit.py)
+Reviewed 2026-12-13 · [schema14_design](../../docs/schema14_design.md) · [arch11-cost](../../docs/arch11-cost.md) · [arch11-cost](../../docs/evidence/arch11-cost.json) · [schema14_reward](../../experiments/silent_online/public_ppo/schema14_reward.py) · [test_schema14_reward](../../experiments/silent_online/public_ppo/test_schema14_reward.py) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [schema14_heads](../../experiments/silent_online/public_ppo/schema14_heads.py) · [test_schema14_heads](../../experiments/silent_online/public_ppo/test_schema14_heads.py) · [schema14_credit](../../experiments/silent_online/public_ppo/schema14_credit.py) · [test_schema14_credit](../../experiments/silent_online/public_ppo/test_schema14_credit.py)
 
 ### PIMC-06 · Whole-fight search scaling
 

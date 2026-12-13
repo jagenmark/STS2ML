@@ -1,0 +1,3428 @@
+{
+  "fixture_sha256": "200d839e04e07c1f518139ccfae6884734e71f282b36586a5e6a6aa311640c97",
+  "control_sha256": "a2eb00c97a7a1de334f2b5dd0a5f707ecaafef57d98f5846bf105cb9a61ec1b2",
+  "wide_sha256": "0d75285947d99788c1a020ad7bb1104b6577c41e2fa02070f0d921e02def9c66",
+  "seed": 4911,
+  "trace": {
+    "segment": "83ec566361ce4eaba0ff40db815c4fec",
+    "start": 27760,
+    "end": 28080,
+    "sha256": "1eb4840d2d35365e5ab5a65790a33d72084bb168609f1ed94b30644793c8613f",
+    "intervals": 320,
+    "seconds": 1663.8876614999026,
+    "decisions": 7864320,
+    "unique_per_second": 4726.472935625204,
+    "learner_last": 239,
+    "learner_s": 5.160695605957881,
+    "collection_s": 4.90740114904911,
+    "gpu_event_s": 4.937344793701172,
+    "epochs_s": 4.430806668108562,
+    "adam_ema_submission_s": 0.08387633338861633,
+    "batch_calls": [
+      5320029,
+      1049211,
+      151471
+    ],
+    "board_tokens": 17.598701604207356,
+    "macro_fraction": 0.142947260538737,
+    "step_limits": 10,
+    "restores_failed": 0,
+    "vram_peak_allocated_gib": 2.754488468170166,
+    "vram_peak_reserved_gib": 7.064453125
+  },
+  "raw_sha256": {
+    "check-silent-a": "0cce0ece1f2590887333872ab2cf33836dbad9046aa6f15b5da2772701b02040",
+    "check-s13-a": "8e2e3fca73d4846c6ea3aed3a5cc85b562d8a05c77dd8fd59a7790822e84e794",
+    "check-draft-a": "7700d0dfe2d48de965d43833934e4b357788d93eeabff0f23221ca9963bfa8f3",
+    "check-mid-a": "6a59a3a25a04d5313462943cdc3914936eb9e2258a9baa1528c2eeceb3d9d4c5",
+    "check-small-a": "337c14775304e8363989b4e673ec5b55860d0038fe94257040a7d35ee44a4d76",
+    "heads-small": "90555ecb4118d5626c8d6041514716f7e60b917b20103276a40a55d74d8ca072",
+    "heads-silent": "9b851613900380ddfde42e1b389bedf29363fac6722c5ec5b5d7512e9e1fc525",
+    "deck-value-small": "cd96336f9919bc7f04357a29583d9236bd8ffaac8b41b0a3be759eb9a41f597f",
+    "deck-check-small": "6b10975e2f3ccb1fa7c596a9e3538a37a43a1eb8927dd789818e466e896b273c",
+    "deck-value-silent": "fd9ccff7c1e872a11e63dfda19f4000a254b611841e6876048950841271a2793",
+    "deck-check-silent": "5ec2c021f42f656bc77ddf5ba99f6ee4a24f2f81f48ce074d55a08309e4dd7b3",
+    "one-pooled-a": "45ae372b760fce9f5e1aa9636d1cb9dc16e15a68591f6c1624caeec9e636be1b",
+    "one-pooled-b": "6cd24c093fae7a0886d25f77c63f8ba18862aea82cd7d4c9f857c1dc891aebb9",
+    "one-hybrid-a": "8f7ad651edfb3bad26fdd1a39e7da29ead9c770e0e6c20183f1829b8f9686618",
+    "one-hybrid-b": "91921c4ee5215133638503d531355051228ffa5e83f53f8375eee3552026436b",
+    "one-expanded-a": "5fcc2f5d42c8ea74f5a94507086e49569639d351996391621604787fe51ff625",
+    "one-expanded-b": "5afe300b62850ebdbe177f7f1b10ce84ebcca57fd5b619e5aaacef6a381e0444",
+    "deck-one-a": "ca6f4b157d443424196453c1acf4436d1151d37b2d796eada09cc2bb9e995418",
+    "deck-one-b": "8d93101f82283145a059206330977cdb0defe8e722f8ca11ed318af5a48802e3",
+    "mix-pooled-a": "b3b454b7f05677ae68a4a2f017a3ef111e21b6fbf7e659f971d153bf8ac334f7",
+    "mix-pooled-b": "8005049c9ee6b5d2e85441cb0a1dd572827150b33a3644f0f1f0762b80378e6f",
+    "mix-hybrid-a": "7fc63b7fa1140c2fc66132152bc614e60df48a60deb9375d28d39f91422ff24a",
+    "mix-hybrid-b": "671fade6fe0439a2519334668bf766d47b058c1d560018bb30a5072e9fcd1abc",
+    "mix-expanded-a": "6b9ce0d50e3d78425303ab4fa40083c34128cd55ca1d456292a2d5f098eb6ae4",
+    "mix-expanded-b": "54fc4e9ef9f0f7dda47b4e8d9ed3c5a067a69cbe0ae15e43e3ff5520dd637213",
+    "deck-mix-a": "a99963b687fbb7c9f965d956574e8c02cdb1dde386b3638b0a7a1c364dba17c7",
+    "deck-mix-b": "f27d202bebd2124cf209c56e9adf9595f450a6b3e98d3e57e2e7dfad3128d622",
+    "policy-check-small-pooled": "61537a87ba31246f7b97b5eda770c657e514346a37ebd751021ccf03f89a4a04",
+    "policy-check-small-deck_macro": "26730ab3a5277af9ba5e7309a2eaf2e85b376120ca3b4f77e664bd0a04067a84",
+    "policy-check-small-deck_all": "094a6ddcaf26684ec2995b3954b0438a1e0f7920ef7eae579af18aba4291bb42",
+    "policy-check-silent-pooled": "e176eccf65d03312dc821a327423f8eda2dbc7b2f23e40e6e6bc2d5cebb0d995",
+    "policy-check-silent-deck_macro": "917a6df2504e49431c7afc3de0ce2b7a7aab01f551ca78f4e9f1822854a1bfa4",
+    "policy-check-silent-deck_all": "c6f5cdb59dab7073a34fe7fb740d6ba7043a35d50ce48a59e9f18cb2baa201b3",
+    "policy-one-a": "b9c29eb93ad1cdfcfb9f034e595eefac34a7a39a742c5dcf8866ddafa1e15071",
+    "policy-one-b": "c7602375812e2d927cb6c9959219c57cd32825eb773527eaa6eb952088be9801",
+    "policy-mix-a": "d64b55ec14a3b635f419b54a7a8268e79b4f20adb92ecd6ee7b68d71a39f1d0e",
+    "policy-mix-b": "4e48df3d595799b1c2f20f99a13a57fbb720a42f52b4748c35ce54eba5aade3f"
+  },
+  "layouts": {
+    "pooled": {
+      "tokens": {
+        "n": 512,
+        "mean": 16.81445,
+        "p50": 18.0,
+        "p95": 22.0,
+        "maximum": 34.0
+      },
+      "tokens_squared": 301.853515625,
+      "menus": {
+        "bundle_select": {
+          "n": 1,
+          "mean": 7.0,
+          "p50": 7.0,
+          "p95": 7.0,
+          "maximum": 7.0
+        },
+        "card_reward": {
+          "n": 12,
+          "mean": 10.0,
+          "p50": 10.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "card_select": {
+          "n": 23,
+          "mean": 21.65217,
+          "p50": 22.0,
+          "p95": 28.7,
+          "maximum": 34.0
+        },
+        "combat_play": {
+          "n": 410,
+          "mean": 18.22927,
+          "p50": 18.0,
+          "p95": 21.0,
+          "maximum": 25.0
+        },
+        "event_choice": {
+          "n": 7,
+          "mean": 6.85714,
+          "p50": 7.0,
+          "p95": 7.0,
+          "maximum": 7.0
+        },
+        "map_select": {
+          "n": 39,
+          "mean": 7.0,
+          "p50": 7.0,
+          "p95": 7.0,
+          "maximum": 7.0
+        },
+        "rest_site": {
+          "n": 11,
+          "mean": 7.0,
+          "p50": 7.0,
+          "p95": 7.0,
+          "maximum": 7.0
+        },
+        "shop": {
+          "n": 9,
+          "mean": 12.44444,
+          "p50": 14.0,
+          "p95": 14.0,
+          "maximum": 14.0
+        }
+      },
+      "choices": {
+        "n": 512,
+        "mean": 5.16016,
+        "p50": 5.0,
+        "p95": 10.45,
+        "maximum": 27.0
+      },
+      "total_board_bytes": 47448146,
+      "records": {
+        "n": 512,
+        "mean": 65.64648,
+        "p50": 66.0,
+        "p95": 89.0,
+        "maximum": 109.0
+      },
+      "history": {
+        "n": 512,
+        "mean": 14.48633,
+        "p50": 15.0,
+        "p95": 15.0,
+        "maximum": 15.0
+      }
+    },
+    "hybrid": {
+      "tokens": {
+        "n": 512,
+        "mean": 21.60156,
+        "p50": 19.0,
+        "p95": 41.0,
+        "maximum": 70.0
+      },
+      "tokens_squared": 533.90625,
+      "menus": {
+        "bundle_select": {
+          "n": 1,
+          "mean": 24.0,
+          "p50": 24.0,
+          "p95": 24.0,
+          "maximum": 24.0
+        },
+        "card_reward": {
+          "n": 12,
+          "mean": 34.5,
+          "p50": 33.5,
+          "p95": 43.15,
+          "maximum": 47.0
+        },
+        "card_select": {
+          "n": 23,
+          "mean": 29.47826,
+          "p50": 22.0,
+          "p95": 57.7,
+          "maximum": 70.0
+        },
+        "combat_play": {
+          "n": 410,
+          "mean": 18.22927,
+          "p50": 18.0,
+          "p95": 21.0,
+          "maximum": 25.0
+        },
+        "event_choice": {
+          "n": 7,
+          "mean": 34.71429,
+          "p50": 40.0,
+          "p95": 41.7,
+          "maximum": 42.0
+        },
+        "map_select": {
+          "n": 39,
+          "mean": 36.23077,
+          "p50": 36.0,
+          "p95": 44.1,
+          "maximum": 45.0
+        },
+        "rest_site": {
+          "n": 11,
+          "mean": 37.27273,
+          "p50": 38.0,
+          "p95": 45.5,
+          "maximum": 46.0
+        },
+        "shop": {
+          "n": 9,
+          "mean": 44.88889,
+          "p50": 43.0,
+          "p95": 53.6,
+          "maximum": 54.0
+        }
+      },
+      "choices": {
+        "n": 512,
+        "mean": 5.16016,
+        "p50": 5.0,
+        "p95": 10.45,
+        "maximum": 27.0
+      },
+      "total_board_bytes": 50286404,
+      "records": {
+        "n": 512,
+        "mean": 70.43359,
+        "p50": 69.0,
+        "p95": 94.9,
+        "maximum": 118.0
+      },
+      "history": {
+        "n": 512,
+        "mean": 14.48633,
+        "p50": 15.0,
+        "p95": 15.0,
+        "maximum": 15.0
+      }
+    },
+    "expanded": {
+      "tokens": {
+        "n": 512,
+        "mean": 63.39453,
+        "p50": 64.5,
+        "p95": 89.0,
+        "maximum": 109.0
+      },
+      "tokens_squared": 4302.53125,
+      "menus": {
+        "bundle_select": {
+          "n": 1,
+          "mean": 24.0,
+          "p50": 24.0,
+          "p95": 24.0,
+          "maximum": 24.0
+        },
+        "card_reward": {
+          "n": 12,
+          "mean": 34.5,
+          "p50": 33.5,
+          "p95": 43.15,
+          "maximum": 47.0
+        },
+        "card_select": {
+          "n": 23,
+          "mean": 64.95652,
+          "p50": 66.0,
+          "p95": 89.7,
+          "maximum": 95.0
+        },
+        "combat_play": {
+          "n": 410,
+          "mean": 68.42927,
+          "p50": 68.0,
+          "p95": 89.0,
+          "maximum": 109.0
+        },
+        "event_choice": {
+          "n": 7,
+          "mean": 34.71429,
+          "p50": 40.0,
+          "p95": 41.7,
+          "maximum": 42.0
+        },
+        "map_select": {
+          "n": 39,
+          "mean": 36.23077,
+          "p50": 36.0,
+          "p95": 44.1,
+          "maximum": 45.0
+        },
+        "rest_site": {
+          "n": 11,
+          "mean": 37.27273,
+          "p50": 38.0,
+          "p95": 45.5,
+          "maximum": 46.0
+        },
+        "shop": {
+          "n": 9,
+          "mean": 44.88889,
+          "p50": 43.0,
+          "p95": 53.6,
+          "maximum": 54.0
+        }
+      },
+      "choices": {
+        "n": 512,
+        "mean": 5.16016,
+        "p50": 5.0,
+        "p95": 10.45,
+        "maximum": 27.0
+      },
+      "total_board_bytes": 75065288,
+      "records": {
+        "n": 512,
+        "mean": 112.22656,
+        "p50": 111.5,
+        "p95": 159.0,
+        "maximum": 199.0
+      },
+      "history": {
+        "n": 512,
+        "mean": 14.48633,
+        "p50": 15.0,
+        "p95": 15.0,
+        "maximum": 15.0
+      }
+    },
+    "deck_macro": {
+      "tokens": {
+        "n": 512,
+        "mean": 19.81445,
+        "p50": 19.0,
+        "p95": 27.0,
+        "maximum": 60.0
+      },
+      "tokens_squared": 413.888671875,
+      "menus": {
+        "bundle_select": {
+          "n": 1,
+          "mean": 18.0,
+          "p50": 18.0,
+          "p95": 18.0,
+          "maximum": 18.0
+        },
+        "card_reward": {
+          "n": 12,
+          "mean": 27.0,
+          "p50": 27.0,
+          "p95": 32.7,
+          "maximum": 36.0
+        },
+        "card_select": {
+          "n": 23,
+          "mean": 27.21739,
+          "p50": 22.0,
+          "p95": 46.9,
+          "maximum": 60.0
+        },
+        "combat_play": {
+          "n": 410,
+          "mean": 18.22927,
+          "p50": 18.0,
+          "p95": 21.0,
+          "maximum": 25.0
+        },
+        "event_choice": {
+          "n": 7,
+          "mean": 23.28571,
+          "p50": 26.0,
+          "p95": 26.7,
+          "maximum": 27.0
+        },
+        "map_select": {
+          "n": 39,
+          "mean": 25.07692,
+          "p50": 26.0,
+          "p95": 29.4,
+          "maximum": 33.0
+        },
+        "rest_site": {
+          "n": 11,
+          "mean": 26.36364,
+          "p50": 26.0,
+          "p95": 33.0,
+          "maximum": 33.0
+        },
+        "shop": {
+          "n": 9,
+          "mean": 30.22222,
+          "p50": 27.0,
+          "p95": 35.6,
+          "maximum": 36.0
+        }
+      },
+      "choices": {
+        "n": 512,
+        "mean": 5.16016,
+        "p50": 5.0,
+        "p95": 10.45,
+        "maximum": 27.0
+      },
+      "total_board_bytes": 47252386,
+      "records": {
+        "n": 512,
+        "mean": 65.31055,
+        "p50": 66.0,
+        "p95": 89.0,
+        "maximum": 109.0
+      },
+      "history": {
+        "n": 512,
+        "mean": 14.48633,
+        "p50": 15.0,
+        "p95": 15.0,
+        "maximum": 15.0
+      }
+    },
+    "deck_all": {
+      "tokens": {
+        "n": 512,
+        "mean": 35.7832,
+        "p50": 36.0,
+        "p95": 46.0,
+        "maximum": 60.0
+      },
+      "tokens_squared": 1321.181640625,
+      "menus": {
+        "bundle_select": {
+          "n": 1,
+          "mean": 18.0,
+          "p50": 18.0,
+          "p95": 18.0,
+          "maximum": 18.0
+        },
+        "card_reward": {
+          "n": 12,
+          "mean": 27.0,
+          "p50": 27.0,
+          "p95": 32.7,
+          "maximum": 36.0
+        },
+        "card_select": {
+          "n": 23,
+          "mean": 40.6087,
+          "p50": 40.0,
+          "p95": 49.8,
+          "maximum": 60.0
+        },
+        "combat_play": {
+          "n": 410,
+          "mean": 37.41951,
+          "p50": 37.0,
+          "p95": 46.0,
+          "maximum": 51.0
+        },
+        "event_choice": {
+          "n": 7,
+          "mean": 23.28571,
+          "p50": 26.0,
+          "p95": 26.7,
+          "maximum": 27.0
+        },
+        "map_select": {
+          "n": 39,
+          "mean": 25.07692,
+          "p50": 26.0,
+          "p95": 29.4,
+          "maximum": 33.0
+        },
+        "rest_site": {
+          "n": 11,
+          "mean": 26.36364,
+          "p50": 26.0,
+          "p95": 33.0,
+          "maximum": 33.0
+        },
+        "shop": {
+          "n": 9,
+          "mean": 30.22222,
+          "p50": 27.0,
+          "p95": 35.6,
+          "maximum": 36.0
+        }
+      },
+      "choices": {
+        "n": 512,
+        "mean": 5.16016,
+        "p50": 5.0,
+        "p95": 10.45,
+        "maximum": 27.0
+      },
+      "total_board_bytes": 46283826,
+      "records": {
+        "n": 512,
+        "mean": 63.64648,
+        "p50": 64.0,
+        "p95": 87.0,
+        "maximum": 107.0
+      },
+      "history": {
+        "n": 512,
+        "mean": 14.48633,
+        "p50": 15.0,
+        "p95": 15.0,
+        "maximum": 15.0
+      }
+    }
+  },
+  "cpu": {
+    "silent-pooled-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 4.1178038017578125,
+        "pass_mcycles": [
+          3.6473973046875,
+          4.588210298828125
+        ],
+        "wall_us_per_decision": 1163.37626953125,
+        "p50_call_us": 886.8,
+        "p95_call_us": 2533.124999999998,
+        "p95_call_mcycles": 6.5056216499999975
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 4.3263539912109374,
+        "pass_mcycles": [
+          4.105305759765625,
+          4.54740222265625
+        ],
+        "wall_us_per_decision": 1283.86904296875,
+        "p50_call_us": 1057.05,
+        "p95_call_us": 3830.1149999999993,
+        "p95_call_mcycles": 9.754583149999998
+      }
+    },
+    "s13-pooled-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.032470111328125,
+        "pass_mcycles": [
+          1.86909593359375,
+          2.1958442890625
+        ],
+        "wall_us_per_decision": 602.6712890624999,
+        "p50_call_us": 428.5,
+        "p95_call_us": 1339.1899999999969,
+        "p95_call_mcycles": 3.1894103999999985
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.0895766650390626,
+        "pass_mcycles": [
+          2.076661783203125,
+          2.102491546875
+        ],
+        "wall_us_per_decision": 695.3597656249999,
+        "p50_call_us": 491.65,
+        "p95_call_us": 1981.9449999999988,
+        "p95_call_mcycles": 4.6312367000000005
+      }
+    },
+    "draft-pooled-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 4.324428573242187,
+        "pass_mcycles": [
+          3.99555371484375,
+          4.653303431640625
+        ],
+        "wall_us_per_decision": 1258.89990234375,
+        "p50_call_us": 934.8,
+        "p95_call_us": 2861.619999999999,
+        "p95_call_mcycles": 6.845601549999999
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 4.434036758789063,
+        "pass_mcycles": [
+          4.11763521484375,
+          4.750438302734375
+        ],
+        "wall_us_per_decision": 1509.3326171875,
+        "p50_call_us": 1061.25,
+        "p95_call_us": 5265.679999999999,
+        "p95_call_mcycles": 10.04992625
+      }
+    },
+    "mid-pooled-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.430371357421875,
+        "pass_mcycles": [
+          2.249716509765625,
+          2.611026205078125
+        ],
+        "wall_us_per_decision": 674.2108398437499,
+        "p50_call_us": 508.25,
+        "p95_call_us": 1517.5349999999976,
+        "p95_call_mcycles": 3.863413799999993
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.4418377392578123,
+        "pass_mcycles": [
+          2.348321029296875,
+          2.53535444921875
+        ],
+        "wall_us_per_decision": 735.4595703125001,
+        "p50_call_us": 593.1,
+        "p95_call_us": 2029.414999999999,
+        "p95_call_mcycles": 5.364604849999999
+      }
+    },
+    "small-pooled-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 1.982807810546875,
+        "pass_mcycles": [
+          1.80184698046875,
+          2.163768640625
+        ],
+        "wall_us_per_decision": 511.86220703125,
+        "p50_call_us": 412.6,
+        "p95_call_us": 1122.9299999999996,
+        "p95_call_mcycles": 3.095238799999999
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.006409408203125,
+        "pass_mcycles": [
+          1.9604284375,
+          2.05239037890625
+        ],
+        "wall_us_per_decision": 608.2748046874999,
+        "p50_call_us": 466.15,
+        "p95_call_us": 1637.4849999999997,
+        "p95_call_mcycles": 4.53636145
+      }
+    },
+    "silent-hybrid-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 5.627111483398438,
+        "pass_mcycles": [
+          5.833885201171875,
+          5.420337765625
+        ],
+        "wall_us_per_decision": 1772.3010742187498,
+        "p50_call_us": 1233.95,
+        "p95_call_us": 4071.094999999989,
+        "p95_call_mcycles": 10.624787199999995
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 5.368581504882813,
+        "pass_mcycles": [
+          5.0561833359375,
+          5.680979673828125
+        ],
+        "wall_us_per_decision": 1782.7771484374998,
+        "p50_call_us": 1325.4,
+        "p95_call_us": 5829.149999999997,
+        "p95_call_mcycles": 13.616424349999997
+      }
+    },
+    "s13-hybrid-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.6345374921875,
+        "pass_mcycles": [
+          2.739479837890625,
+          2.529595146484375
+        ],
+        "wall_us_per_decision": 793.66484375,
+        "p50_call_us": 525.75,
+        "p95_call_us": 1797.2749999999999,
+        "p95_call_mcycles": 4.806304449999998
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.4978640205078126,
+        "pass_mcycles": [
+          2.51872983203125,
+          2.476998208984375
+        ],
+        "wall_us_per_decision": 771.1970703125,
+        "p50_call_us": 575.2,
+        "p95_call_us": 2498.919999999999,
+        "p95_call_mcycles": 6.1604799
+      }
+    },
+    "draft-hybrid-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 5.64713622265625,
+        "pass_mcycles": [
+          5.744442888671875,
+          5.549829556640625
+        ],
+        "wall_us_per_decision": 1599.74296875,
+        "p50_call_us": 1191.95,
+        "p95_call_us": 3511.8049999999953,
+        "p95_call_mcycles": 10.231610899999998
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 5.389060237304688,
+        "pass_mcycles": [
+          5.31954911328125,
+          5.458571361328125
+        ],
+        "wall_us_per_decision": 1729.9443359375,
+        "p50_call_us": 1328.9,
+        "p95_call_us": 5041.175,
+        "p95_call_mcycles": 13.146313749999996
+      }
+    },
+    "mid-hybrid-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 3.2403055048828127,
+        "pass_mcycles": [
+          3.321916984375,
+          3.158694025390625
+        ],
+        "wall_us_per_decision": 1085.4365234375,
+        "p50_call_us": 676.8,
+        "p95_call_us": 2337.035,
+        "p95_call_mcycles": 5.7669743
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.988594900390625,
+        "pass_mcycles": [
+          2.89549594140625,
+          3.081693859375
+        ],
+        "wall_us_per_decision": 942.4706054687499,
+        "p50_call_us": 667.5,
+        "p95_call_us": 3079.0199999999973,
+        "p95_call_mcycles": 7.449192
+      }
+    },
+    "small-hybrid-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.5238129453125,
+        "pass_mcycles": [
+          2.662705025390625,
+          2.384920865234375
+        ],
+        "wall_us_per_decision": 739.1462890624999,
+        "p50_call_us": 496.45000000000005,
+        "p95_call_us": 1685.319999999998,
+        "p95_call_mcycles": 4.678122950000001
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.37527959765625,
+        "pass_mcycles": [
+          2.34587566796875,
+          2.40468352734375
+        ],
+        "wall_us_per_decision": 748.1703124999999,
+        "p50_call_us": 513.1500000000001,
+        "p95_call_us": 1996.2749999999994,
+        "p95_call_mcycles": 5.7025900499999995
+      }
+    },
+    "silent-expanded-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 15.08219130078125,
+        "pass_mcycles": [
+          14.888422361328125,
+          15.275960240234374
+        ],
+        "wall_us_per_decision": 4470.8314453125,
+        "p50_call_us": 3750.4,
+        "p95_call_us": 9391.864999999994,
+        "p95_call_mcycles": 22.437802549999997
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 14.972196958984375,
+        "pass_mcycles": [
+          14.75334987109375,
+          15.191044046875
+        ],
+        "wall_us_per_decision": 4851.99599609375,
+        "p50_call_us": 4465.700000000001,
+        "p95_call_us": 14334.679999999998,
+        "p95_call_mcycles": 34.681332850000004
+      }
+    },
+    "s13-expanded-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 7.021133760742187,
+        "pass_mcycles": [
+          6.921268189453125,
+          7.12099933203125
+        ],
+        "wall_us_per_decision": 2013.00791015625,
+        "p50_call_us": 1674.9,
+        "p95_call_us": 3931.365,
+        "p95_call_mcycles": 10.62527815
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 7.025293318359375,
+        "pass_mcycles": [
+          6.847463603515625,
+          7.203123033203125
+        ],
+        "wall_us_per_decision": 2375.14208984375,
+        "p50_call_us": 1893.6999999999998,
+        "p95_call_us": 7866.019999999994,
+        "p95_call_mcycles": 16.597017899999994
+      }
+    },
+    "draft-expanded-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 15.845822811523437,
+        "pass_mcycles": [
+          15.418717826171875,
+          16.272927796875
+        ],
+        "wall_us_per_decision": 4842.1841796875,
+        "p50_call_us": 4017.8999999999996,
+        "p95_call_us": 10431.379999999997,
+        "p95_call_mcycles": 23.607458299999998
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 15.468756669921875,
+        "pass_mcycles": [
+          15.129893359375,
+          15.80761998046875
+        ],
+        "wall_us_per_decision": 4820.3208984375,
+        "p50_call_us": 4426.65,
+        "p95_call_us": 15001.649999999996,
+        "p95_call_mcycles": 35.409330049999994
+      }
+    },
+    "mid-expanded-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 8.633166576171876,
+        "pass_mcycles": [
+          8.63144091015625,
+          8.6348922421875
+        ],
+        "wall_us_per_decision": 2607.6548828125,
+        "p50_call_us": 2089.3,
+        "p95_call_us": 5722.854999999993,
+        "p95_call_mcycles": 13.013164499999997
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 8.378118625976562,
+        "pass_mcycles": [
+          8.4330244296875,
+          8.323212822265624
+        ],
+        "wall_us_per_decision": 2799.401171875,
+        "p50_call_us": 2323.95,
+        "p95_call_us": 7802.614999999999,
+        "p95_call_mcycles": 19.903936799999997
+      }
+    },
+    "small-expanded-grid": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 6.877405435546875,
+        "pass_mcycles": [
+          6.77549248828125,
+          6.9793183828125
+        ],
+        "wall_us_per_decision": 2076.623046875,
+        "p50_call_us": 1634.0,
+        "p95_call_us": 4323.514999999997,
+        "p95_call_mcycles": 10.346400749999995
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 6.696699826171875,
+        "pass_mcycles": [
+          6.681232830078125,
+          6.712166822265625
+        ],
+        "wall_us_per_decision": 2114.17607421875,
+        "p50_call_us": 1830.5,
+        "p95_call_us": 6846.779999999995,
+        "p95_call_mcycles": 15.8982262
+      }
+    },
+    "s13-pooled": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.146559447265625,
+        "pass_mcycles": [
+          2.143396681640625,
+          2.149722212890625
+        ],
+        "wall_us_per_decision": 658.969140625,
+        "p50_call_us": 469.0,
+        "p95_call_us": 1553.2899999999988,
+        "p95_call_mcycles": 3.1976191999999988,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            353.7,
+            222.7
+          ],
+          "card_reward": [
+            405.99167,
+            770.83333
+          ],
+          "card_select": [
+            660.3,
+            1142.56087
+          ],
+          "combat_play": [
+            641.41512,
+            752.10366
+          ],
+          "event_choice": [
+            287.28571,
+            357.15714
+          ],
+          "map_select": [
+            312.10513,
+            382.52308
+          ],
+          "rest_site": [
+            395.91818,
+            289.14545
+          ],
+          "shop": [
+            422.78889,
+            481.68889
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            353.7,
+            222.7
+          ],
+          "card_reward": [
+            872.46,
+            2893.845
+          ],
+          "card_select": [
+            1381.76,
+            4532.39
+          ],
+          "combat_play": [
+            1361.75,
+            1749.02
+          ],
+          "event_choice": [
+            538.25,
+            909.71
+          ],
+          "map_select": [
+            771.76,
+            722.94
+          ],
+          "rest_site": [
+            758.9,
+            478.45
+          ],
+          "shop": [
+            692.76,
+            699.96
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.0390132490234376,
+        "pass_mcycles": [
+          2.14647336328125,
+          1.931553134765625
+        ],
+        "wall_us_per_decision": 585.57978515625,
+        "p50_call_us": 498.8,
+        "p95_call_us": 1693.9049999999997,
+        "p95_call_mcycles": 4.46189175
+      }
+    },
+    "small-pooled": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.0804218525390623,
+        "pass_mcycles": [
+          2.093235970703125,
+          2.067607734375
+        ],
+        "wall_us_per_decision": 610.4435546875001,
+        "p50_call_us": 439.45000000000005,
+        "p95_call_us": 1295.1299999999999,
+        "p95_call_mcycles": 3.0782105499999997,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            298.0,
+            223.1
+          ],
+          "card_reward": [
+            433.03333,
+            381.05
+          ],
+          "card_select": [
+            633.03043,
+            648.43913
+          ],
+          "combat_play": [
+            653.30585,
+            668.41366
+          ],
+          "event_choice": [
+            375.88571,
+            679.18571
+          ],
+          "map_select": [
+            286.22051,
+            271.62051
+          ],
+          "rest_site": [
+            247.14545,
+            272.60909
+          ],
+          "shop": [
+            361.52222,
+            590.33333
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            298.0,
+            223.1
+          ],
+          "card_reward": [
+            1009.575,
+            836.9
+          ],
+          "card_select": [
+            1102.59,
+            1050.72
+          ],
+          "combat_play": [
+            1478.855,
+            1312.43
+          ],
+          "event_choice": [
+            981.11,
+            2413.45
+          ],
+          "map_select": [
+            665.98,
+            408.43
+          ],
+          "rest_site": [
+            297.35,
+            432.1
+          ],
+          "shop": [
+            520.46,
+            1627.32
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 1.9464246318359375,
+        "pass_mcycles": [
+          1.94577365234375,
+          1.947075611328125
+        ],
+        "wall_us_per_decision": 599.3708984375,
+        "p50_call_us": 473.4,
+        "p95_call_us": 1840.894999999999,
+        "p95_call_mcycles": 4.4061153
+      }
+    },
+    "small-deck_macro": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.251292875,
+        "pass_mcycles": [
+          2.216244640625,
+          2.286341109375
+        ],
+        "wall_us_per_decision": 647.768359375,
+        "p50_call_us": 470.04999999999995,
+        "p95_call_us": 1430.1399999999985,
+        "p95_call_mcycles": 3.2421851999999998,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            371.5,
+            767.5
+          ],
+          "card_reward": [
+            664.29167,
+            816.825
+          ],
+          "card_select": [
+            1017.03478,
+            1300.60435
+          ],
+          "combat_play": [
+            560.71561,
+            640.42366
+          ],
+          "event_choice": [
+            513.87143,
+            655.42857
+          ],
+          "map_select": [
+            750.18205,
+            748.91538
+          ],
+          "rest_site": [
+            631.34545,
+            641.13636
+          ],
+          "shop": [
+            676.07778,
+            1321.96667
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            371.5,
+            767.5
+          ],
+          "card_reward": [
+            1010.44,
+            1432.215
+          ],
+          "card_select": [
+            1735.18,
+            4938.18
+          ],
+          "combat_play": [
+            1381.29,
+            1233.36
+          ],
+          "event_choice": [
+            610.78,
+            1043.94
+          ],
+          "map_select": [
+            1938.8,
+            1645.26
+          ],
+          "rest_site": [
+            996.7,
+            881.05
+          ],
+          "shop": [
+            867.54,
+            3425.8
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.205235,
+        "pass_mcycles": [
+          2.223909640625,
+          2.186560359375
+        ],
+        "wall_us_per_decision": 668.2562499999999,
+        "p50_call_us": 529.7,
+        "p95_call_us": 2037.2399999999993,
+        "p95_call_mcycles": 5.03381685
+      }
+    },
+    "small-deck_all": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 3.8442946728515626,
+        "pass_mcycles": [
+          3.749755453125,
+          3.938833892578125
+        ],
+        "wall_us_per_decision": 1199.8777343749998,
+        "p50_call_us": 870.75,
+        "p95_call_us": 2329.4599999999987,
+        "p95_call_mcycles": 5.631216549999999,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            576.1,
+            443.1
+          ],
+          "card_reward": [
+            733.63333,
+            2999.175
+          ],
+          "card_select": [
+            1102.70435,
+            1204.9
+          ],
+          "combat_play": [
+            1202.60756,
+            1278.58073
+          ],
+          "event_choice": [
+            1047.88571,
+            703.42857
+          ],
+          "map_select": [
+            675.97179,
+            733.55128
+          ],
+          "rest_site": [
+            657.55455,
+            880.43636
+          ],
+          "shop": [
+            723.96667,
+            2426.17778
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            576.1,
+            443.1
+          ],
+          "card_reward": [
+            1517.06,
+            11041.69
+          ],
+          "card_select": [
+            1778.96,
+            2463.75
+          ],
+          "combat_play": [
+            2038.855,
+            2668.305
+          ],
+          "event_choice": [
+            2215.33,
+            1382.07
+          ],
+          "map_select": [
+            1322.45,
+            1090.65
+          ],
+          "rest_site": [
+            1036.7,
+            1820.3
+          ],
+          "shop": [
+            1074.04,
+            8184.24
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 3.72952365625,
+        "pass_mcycles": [
+          3.808804294921875,
+          3.650243017578125
+        ],
+        "wall_us_per_decision": 1159.51943359375,
+        "p50_call_us": 969.7,
+        "p95_call_us": 3167.955,
+        "p95_call_mcycles": 8.327252099999999
+      }
+    },
+    "silent-pooled": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 4.579879639648437,
+        "pass_mcycles": [
+          4.38174587890625,
+          4.778013400390625
+        ],
+        "wall_us_per_decision": 1314.937109375,
+        "p50_call_us": 1047.1999999999998,
+        "p95_call_us": 2854.8349999999955,
+        "p95_call_mcycles": 6.8411446499999995,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            526.5,
+            1047.3
+          ],
+          "card_reward": [
+            815.675,
+            1613.93333
+          ],
+          "card_select": [
+            1355.96957,
+            2095.53043
+          ],
+          "combat_play": [
+            1242.43293,
+            1526.04756
+          ],
+          "event_choice": [
+            720.84286,
+            737.72857
+          ],
+          "map_select": [
+            722.55128,
+            865.7
+          ],
+          "rest_site": [
+            713.07273,
+            601.13636
+          ],
+          "shop": [
+            717.05556,
+            915.93333
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            526.5,
+            1047.3
+          ],
+          "card_reward": [
+            1612.53,
+            5247.52
+          ],
+          "card_select": [
+            1721.26,
+            4871.94
+          ],
+          "combat_play": [
+            2434.895,
+            3427.735
+          ],
+          "event_choice": [
+            1239.39,
+            1716.21
+          ],
+          "map_select": [
+            1524.83,
+            1973.12
+          ],
+          "rest_site": [
+            1177.85,
+            1047.75
+          ],
+          "shop": [
+            1007.58,
+            1233.38
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 4.30077344921875,
+        "pass_mcycles": [
+          4.453044451171875,
+          4.148502447265625
+        ],
+        "wall_us_per_decision": 1323.73759765625,
+        "p50_call_us": 1134.4,
+        "p95_call_us": 3838.309999999998,
+        "p95_call_mcycles": 10.113725749999997
+      }
+    },
+    "silent-deck_macro": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 5.261689961914063,
+        "pass_mcycles": [
+          5.005764287109375,
+          5.51761563671875
+        ],
+        "wall_us_per_decision": 1739.82333984375,
+        "p50_call_us": 1221.75,
+        "p95_call_us": 3954.1149999999993,
+        "p95_call_mcycles": 8.441313399999997,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            2290.7,
+            827.6
+          ],
+          "card_reward": [
+            1673.45,
+            2271.36667
+          ],
+          "card_select": [
+            1597.3087,
+            2114.72174
+          ],
+          "combat_play": [
+            1448.85659,
+            1947.93488
+          ],
+          "event_choice": [
+            1401.8,
+            2381.3
+          ],
+          "map_select": [
+            1757.3,
+            1709.25385
+          ],
+          "rest_site": [
+            1947.44545,
+            2889.99091
+          ],
+          "shop": [
+            1669.97778,
+            2571.43333
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            2290.7,
+            827.6
+          ],
+          "card_reward": [
+            2634.965,
+            5038.15
+          ],
+          "card_select": [
+            3224.41,
+            4242.63
+          ],
+          "combat_play": [
+            3065.335,
+            4709.63
+          ],
+          "event_choice": [
+            2340.47,
+            5522.46
+          ],
+          "map_select": [
+            3048.01,
+            3301.42
+          ],
+          "rest_site": [
+            3982.45,
+            9390.0
+          ],
+          "shop": [
+            2479.3,
+            6409.06
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 4.9692152041015625,
+        "pass_mcycles": [
+          5.093293521484375,
+          4.84513688671875
+        ],
+        "wall_us_per_decision": 1536.0067382812501,
+        "p50_call_us": 1280.6,
+        "p95_call_us": 4328.614999999994,
+        "p95_call_mcycles": 11.88403785
+      }
+    },
+    "silent-deck_all": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 8.656167606445312,
+        "pass_mcycles": [
+          8.467538013671875,
+          8.84479719921875
+        ],
+        "wall_us_per_decision": 2514.29443359375,
+        "p50_call_us": 2038.15,
+        "p95_call_us": 5276.774999999999,
+        "p95_call_mcycles": 12.6948306,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            1012.6,
+            1041.0
+          ],
+          "card_reward": [
+            1536.98333,
+            1994.75
+          ],
+          "card_select": [
+            2799.33043,
+            2804.35217
+          ],
+          "combat_play": [
+            2545.82732,
+            2700.55659
+          ],
+          "event_choice": [
+            1729.5,
+            1721.05714
+          ],
+          "map_select": [
+            1626.38205,
+            1783.17949
+          ],
+          "rest_site": [
+            1623.72727,
+            2901.2
+          ],
+          "shop": [
+            1865.98889,
+            2956.23333
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            1012.6,
+            1041.0
+          ],
+          "card_reward": [
+            2351.22,
+            4103.605
+          ],
+          "card_select": [
+            4495.36,
+            6368.96
+          ],
+          "combat_play": [
+            5285.93,
+            5486.49
+          ],
+          "event_choice": [
+            3038.11,
+            2542.49
+          ],
+          "map_select": [
+            2809.81,
+            3411.3
+          ],
+          "rest_site": [
+            2661.5,
+            8317.45
+          ],
+          "shop": [
+            3485.8,
+            7971.26
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 8.537731756835937,
+        "pass_mcycles": [
+          8.61458357421875,
+          8.460879939453125
+        ],
+        "wall_us_per_decision": 2607.069140625,
+        "p50_call_us": 2380.3,
+        "p95_call_us": 7439.585,
+        "p95_call_mcycles": 19.11014805
+      }
+    }
+  },
+  "checks": {
+    "silent": {
+      "meta": {
+        "shape": "L6H4F1024",
+        "seed": 4911,
+        "actor_params": 5809304,
+        "actor_mib": 22.160736083984375,
+        "all_params": 5810846,
+        "panels_mib": 18.0,
+        "status": "publisher",
+        "private_warm_mib": 28.734375,
+        "cpu": [
+          15
+        ],
+        "blas": "OpenBLAS 0.3.29 NO_LAPACK NO_LAPACKE NO_AFFINITY USE_LOCKING SKYLAKEX SINGLE_THREADED",
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "minimum_gib": [
+          7.44,
+          9.794,
+          32.417
+        ],
+        "start": 1797194111.7906544,
+        "duration": 12.811,
+        "peak_rss_mib": 246.078125
+      },
+      "results": {
+        "pooled": {
+          "rows": 512,
+          "max_probability": 5.733832645349324e-07,
+          "max_value": 3.814697265625e-06,
+          "max_macro": 3.337860107421875e-06,
+          "checked_rebind": true
+        },
+        "expanded": {
+          "rows": 512,
+          "max_probability": 8.150352492908297e-07,
+          "max_value": 3.337860107421875e-06,
+          "max_macro": 3.337860107421875e-06,
+          "checked_rebind": true
+        }
+      }
+    },
+    "s13": {
+      "meta": {
+        "shape": "L4H8F512",
+        "seed": 4911,
+        "actor_params": 3185816,
+        "actor_mib": 12.152923583984375,
+        "all_params": 3187358,
+        "panels_mib": 8.0,
+        "status": "publisher",
+        "private_warm_mib": 19.28515625,
+        "cpu": [
+          15
+        ],
+        "blas": "OpenBLAS 0.3.29 NO_LAPACK NO_LAPACKE NO_AFFINITY USE_LOCKING SKYLAKEX SINGLE_THREADED",
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "minimum_gib": [
+          7.52,
+          10.31,
+          32.314
+        ],
+        "start": 1797194131.4425976,
+        "duration": 5.84,
+        "peak_rss_mib": 218.1484375
+      },
+      "results": {
+        "pooled": {
+          "rows": 512,
+          "max_probability": 5.749385386666361e-07,
+          "max_value": 2.86102294921875e-06,
+          "max_macro": 2.86102294921875e-06,
+          "checked_rebind": true
+        },
+        "expanded": {
+          "rows": 512,
+          "max_probability": 7.278739670990575e-07,
+          "max_value": 2.86102294921875e-06,
+          "max_macro": 3.814697265625e-06,
+          "checked_rebind": true
+        }
+      }
+    },
+    "draft": {
+      "meta": {
+        "shape": "L6H8F1024",
+        "seed": 4911,
+        "actor_params": 5809304,
+        "actor_mib": 22.160736083984375,
+        "all_params": 5810846,
+        "panels_mib": 18.0,
+        "status": "publisher",
+        "private_warm_mib": 28.25390625,
+        "cpu": [
+          15
+        ],
+        "blas": "OpenBLAS 0.3.29 NO_LAPACK NO_LAPACKE NO_AFFINITY USE_LOCKING SKYLAKEX SINGLE_THREADED",
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "minimum_gib": [
+          7.69,
+          10.116,
+          32.276
+        ],
+        "start": 1797194148.9601595,
+        "duration": 13.527,
+        "peak_rss_mib": 248.5625
+      },
+      "results": {
+        "pooled": {
+          "rows": 512,
+          "max_probability": 6.728675921441329e-07,
+          "max_value": 3.337860107421875e-06,
+          "max_macro": 3.337860107421875e-06,
+          "checked_rebind": true
+        },
+        "expanded": {
+          "rows": 512,
+          "max_probability": 7.712043840202298e-07,
+          "max_value": 2.86102294921875e-06,
+          "max_macro": 3.814697265625e-06,
+          "checked_rebind": true
+        }
+      }
+    },
+    "mid": {
+      "meta": {
+        "shape": "L5H4F512",
+        "seed": 4911,
+        "actor_params": 3711128,
+        "actor_mib": 14.156829833984375,
+        "all_params": 3712670,
+        "panels_mib": 10.0,
+        "status": "publisher",
+        "private_warm_mib": 21.3046875,
+        "cpu": [
+          15
+        ],
+        "blas": "OpenBLAS 0.3.29 NO_LAPACK NO_LAPACKE NO_AFFINITY USE_LOCKING SKYLAKEX SINGLE_THREADED",
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "minimum_gib": [
+          7.466,
+          10.313,
+          32.269
+        ],
+        "start": 1797194166.3139565,
+        "duration": 7.658,
+        "peak_rss_mib": 223.48046875
+      },
+      "results": {
+        "pooled": {
+          "rows": 512,
+          "max_probability": 7.150252989140959e-07,
+          "max_value": 2.86102294921875e-06,
+          "max_macro": 3.337860107421875e-06,
+          "checked_rebind": true
+        },
+        "expanded": {
+          "rows": 512,
+          "max_probability": 9.016920810012152e-07,
+          "max_value": 2.86102294921875e-06,
+          "max_macro": 3.337860107421875e-06,
+          "checked_rebind": true
+        }
+      }
+    },
+    "small": {
+      "meta": {
+        "shape": "L4H4F512",
+        "seed": 4911,
+        "actor_params": 3185816,
+        "actor_mib": 12.152923583984375,
+        "all_params": 3187358,
+        "panels_mib": 8.0,
+        "status": "publisher",
+        "private_warm_mib": 19.2734375,
+        "cpu": [
+          15
+        ],
+        "blas": "OpenBLAS 0.3.29 NO_LAPACK NO_LAPACKE NO_AFFINITY USE_LOCKING SKYLAKEX SINGLE_THREADED",
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "minimum_gib": [
+          7.319,
+          10.052,
+          32.262
+        ],
+        "start": 1797194178.54573,
+        "duration": 6.386,
+        "peak_rss_mib": 216.328125
+      },
+      "results": {
+        "pooled": {
+          "rows": 512,
+          "max_probability": 6.693133774993143e-07,
+          "max_value": 4.291534423828125e-06,
+          "max_macro": 4.291534423828125e-06,
+          "checked_rebind": true
+        },
+        "expanded": {
+          "rows": 512,
+          "max_probability": 7.269995785375016e-07,
+          "max_value": 2.86102294921875e-06,
+          "max_macro": 2.86102294921875e-06,
+          "checked_rebind": true
+        }
+      }
+    }
+  },
+  "heads": {
+    "small": {
+      "model": "small",
+      "sha256": "4c6c828087c04468bc690798df41a94b926473ff7cf7d83caa34811ffc463c61",
+      "segment": "83ec566361ce4eaba0ff40db815c4fec",
+      "decisions": 512,
+      "counts": [
+        319,
+        2323
+      ],
+      "minimum_gib": [
+        7.645,
+        10.254,
+        31.961
+      ],
+      "heads": {
+        "policy128": {
+          "cycles": 44062.876,
+          "wall_us": 11.791,
+          "cycles_range": [
+            40797.04,
+            49352.62
+          ]
+        },
+        "policy512": {
+          "cycles": 310822.277,
+          "wall_us": 95.291,
+          "cycles_range": [
+            291870.9,
+            331480.53
+          ]
+        },
+        "current_value": {
+          "cycles": 16480.803,
+          "wall_us": 3.505,
+          "cycles_range": [
+            13154.96,
+            19181.79
+          ]
+        },
+        "scalar": {
+          "cycles": 81229.887,
+          "wall_us": 20.552,
+          "cycles_range": [
+            67040.07,
+            83170.88
+          ]
+        },
+        "hl128": {
+          "cycles": 109481.707,
+          "wall_us": 30.266,
+          "cycles_range": [
+            97253.04,
+            116319.39
+          ]
+        },
+        "extra_scalar": {
+          "cycles": 61783.312,
+          "wall_us": 17.844,
+          "cycles_range": [
+            54751.85,
+            65510.92
+          ]
+        },
+        "extra_hl128": {
+          "cycles": 91328.36,
+          "wall_us": 32.933,
+          "cycles_range": [
+            87688.71,
+            102484.62
+          ]
+        },
+        "aux": {
+          "cycles": 73016.972,
+          "wall_us": 26.014,
+          "cycles_range": [
+            70981.61,
+            76782.14
+          ]
+        },
+        "phi": {
+          "cycles": 16280.61,
+          "wall_us": 4.406,
+          "cycles_range": [
+            16084.08,
+            18115.32
+          ]
+        }
+      }
+    },
+    "silent": {
+      "model": "silent",
+      "sha256": "39a016871b46d5ebcbc67f930ddf301bd75e9234b71cccfe34b4a2ef9f9cca20",
+      "segment": "83ec566361ce4eaba0ff40db815c4fec",
+      "decisions": 512,
+      "counts": [
+        319,
+        2323
+      ],
+      "minimum_gib": [
+        7.575,
+        9.93,
+        31.966
+      ],
+      "heads": {
+        "policy128": {
+          "cycles": 33563.556,
+          "wall_us": 7.159,
+          "cycles_range": [
+            32282.69,
+            36117.95
+          ]
+        },
+        "policy512": {
+          "cycles": 215397.068,
+          "wall_us": 45.967,
+          "cycles_range": [
+            212825.72,
+            242226.02
+          ]
+        },
+        "current_value": {
+          "cycles": 9760.854,
+          "wall_us": 2.079,
+          "cycles_range": [
+            9511.19,
+            11206.18
+          ]
+        },
+        "scalar": {
+          "cycles": 51766.376,
+          "wall_us": 11.06,
+          "cycles_range": [
+            49704.45,
+            57042.38
+          ]
+        },
+        "hl128": {
+          "cycles": 72738.901,
+          "wall_us": 15.515,
+          "cycles_range": [
+            69548.66,
+            81645.39
+          ]
+        },
+        "extra_scalar": {
+          "cycles": 39273.384,
+          "wall_us": 8.374,
+          "cycles_range": [
+            38020.92,
+            46023.11
+          ]
+        },
+        "extra_hl128": {
+          "cycles": 56440.428,
+          "wall_us": 12.074,
+          "cycles_range": [
+            55432.59,
+            57614.09
+          ]
+        },
+        "aux": {
+          "cycles": 47241.667,
+          "wall_us": 10.074,
+          "cycles_range": [
+            46792.72,
+            49842.79
+          ]
+        },
+        "phi": {
+          "cycles": 12646.459,
+          "wall_us": 2.702,
+          "cycles_range": [
+            12617.14,
+            12945.14
+          ]
+        }
+      }
+    }
+  },
+  "reads": {
+    "small": {
+      "timing": {
+        "fresh": {
+          "cycles": 44614.896,
+          "wall_us": 15.166,
+          "cycles_range": [
+            41501.61,
+            59513.4
+          ]
+        },
+        "precomputed": {
+          "cycles": 7761.682,
+          "wall_us": 1.804,
+          "cycles_range": [
+            7034.67,
+            9008.19
+          ]
+        }
+      },
+      "max_error": 1.430511474609375e-06,
+      "synthetic_change": 1.3151847124099731,
+      "parameters": 40960,
+      "deck_kv_bytes": 2748416
+    },
+    "silent": {
+      "timing": {
+        "fresh": {
+          "cycles": 44704.224,
+          "wall_us": 11.172,
+          "cycles_range": [
+            43003.28,
+            46060.67
+          ]
+        },
+        "precomputed": {
+          "cycles": 8186.804,
+          "wall_us": 1.76,
+          "cycles_range": [
+            7475.37,
+            8304.54
+          ]
+        }
+      },
+      "max_error": 1.1920928955078125e-06,
+      "synthetic_change": 1.3201539516448975,
+      "parameters": 40960,
+      "deck_kv_bytes": 2748416
+    }
+  },
+  "deck_checks": {
+    "small": {
+      "rows": 512,
+      "max_probability": 7.218917905671418e-07,
+      "max_value": 2.86102294921875e-06,
+      "max_macro": 2.86102294921875e-06,
+      "checked_rebind": true
+    },
+    "silent": {
+      "rows": 512,
+      "max_probability": 9.325700349172017e-07,
+      "max_value": 2.86102294921875e-06,
+      "max_macro": 3.814697265625e-06,
+      "checked_rebind": true
+    }
+  },
+  "reframe_us": {
+    "pooled": [
+      {
+        "n": 512,
+        "mean": 0.65176,
+        "p50": 0.6,
+        "p95": 0.8,
+        "maximum": 14.0
+      },
+      {
+        "n": 512,
+        "mean": 0.56523,
+        "p50": 0.5,
+        "p95": 0.6,
+        "maximum": 21.0
+      }
+    ],
+    "hybrid": [
+      {
+        "n": 512,
+        "mean": 12.23145,
+        "p50": 0.8,
+        "p95": 65.815,
+        "maximum": 652.1
+      },
+      {
+        "n": 512,
+        "mean": 6.15664,
+        "p50": 0.5,
+        "p95": 39.6,
+        "maximum": 99.3
+      }
+    ],
+    "expanded": [
+      {
+        "n": 512,
+        "mean": 58.96719,
+        "p50": 53.25,
+        "p95": 123.005,
+        "maximum": 183.8
+      },
+      {
+        "n": 512,
+        "mean": 48.71074,
+        "p50": 43.65,
+        "p95": 104.28,
+        "maximum": 147.2
+      }
+    ],
+    "deck_all": [
+      {
+        "n": 512,
+        "mean": 68.20937,
+        "p50": 40.25,
+        "p95": 86.935,
+        "maximum": 12104.9
+      },
+      {
+        "n": 512,
+        "mean": 37.96172,
+        "p50": 34.65,
+        "p95": 75.685,
+        "maximum": 212.2
+      }
+    ]
+  },
+  "deck_lengths": {
+    "n": 512,
+    "mean": 20.96875,
+    "p50": 21.0,
+    "p95": 28.0,
+    "maximum": 31.0
+  },
+  "public": {
+    "s13-pooled": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.1034329384765624,
+        "pass_mcycles": [
+          2.06299002734375,
+          2.143875849609375
+        ],
+        "wall_us_per_decision": 597.8310546875,
+        "p50_call_us": 440.29999999999995,
+        "p95_call_us": 1260.474999999999,
+        "p95_call_mcycles": 3.3088208,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            965.0,
+            247.4
+          ],
+          "card_reward": [
+            466.25,
+            429.91667
+          ],
+          "card_select": [
+            570.65652,
+            573.17391
+          ],
+          "combat_play": [
+            571.09951,
+            687.35927
+          ],
+          "event_choice": [
+            247.07143,
+            448.27143
+          ],
+          "map_select": [
+            639.70256,
+            318.57179
+          ],
+          "rest_site": [
+            313.13636,
+            404.19091
+          ],
+          "shop": [
+            466.86667,
+            400.43333
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            965.0,
+            247.4
+          ],
+          "card_reward": [
+            1126.455,
+            1015.975
+          ],
+          "card_select": [
+            1013.09,
+            1028.89
+          ],
+          "combat_play": [
+            1257.41,
+            1486.645
+          ],
+          "event_choice": [
+            400.58,
+            1062.45
+          ],
+          "map_select": [
+            625.62,
+            567.41
+          ],
+          "rest_site": [
+            645.05,
+            1000.3
+          ],
+          "shop": [
+            891.94,
+            602.24
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 1.987170345703125,
+        "pass_mcycles": [
+          1.899023984375,
+          2.07531670703125
+        ],
+        "wall_us_per_decision": 552.8884765625,
+        "p50_call_us": 459.65,
+        "p95_call_us": 1634.3249999999996,
+        "p95_call_mcycles": 4.528339399999998
+      }
+    },
+    "small-pooled": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.3059824111328124,
+        "pass_mcycles": [
+          2.258654193359375,
+          2.35331062890625
+        ],
+        "wall_us_per_decision": 680.22705078125,
+        "p50_call_us": 486.25,
+        "p95_call_us": 1583.854999999998,
+        "p95_call_mcycles": 3.6666252499999987,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            318.0,
+            299.5
+          ],
+          "card_reward": [
+            397.24167,
+            607.96667
+          ],
+          "card_select": [
+            748.47391,
+            787.22174
+          ],
+          "combat_play": [
+            666.51268,
+            780.87244
+          ],
+          "event_choice": [
+            287.77143,
+            452.3
+          ],
+          "map_select": [
+            311.47179,
+            492.14103
+          ],
+          "rest_site": [
+            416.62727,
+            385.85455
+          ],
+          "shop": [
+            514.74444,
+            571.35556
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            318.0,
+            299.5
+          ],
+          "card_reward": [
+            701.405,
+            1156.49
+          ],
+          "card_select": [
+            1820.87,
+            1376.59
+          ],
+          "combat_play": [
+            1446.14,
+            2003.805
+          ],
+          "event_choice": [
+            500.89,
+            1237.02
+          ],
+          "map_select": [
+            517.62,
+            914.23
+          ],
+          "rest_site": [
+            1038.15,
+            877.15
+          ],
+          "shop": [
+            904.68,
+            1077.64
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.1183969482421876,
+        "pass_mcycles": [
+          2.117931521484375,
+          2.118862375
+        ],
+        "wall_us_per_decision": 551.9373046874999,
+        "p50_call_us": 488.7,
+        "p95_call_us": 1592.9249999999988,
+        "p95_call_mcycles": 4.761529149999999
+      }
+    },
+    "small-deck_macro": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 2.5733451474609375,
+        "pass_mcycles": [
+          2.5740515390625,
+          2.572638755859375
+        ],
+        "wall_us_per_decision": 775.4064453125001,
+        "p50_call_us": 530.15,
+        "p95_call_us": 1602.6399999999985,
+        "p95_call_mcycles": 4.091163349999997,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            714.7,
+            467.9
+          ],
+          "card_reward": [
+            1109.325,
+            693.7
+          ],
+          "card_select": [
+            773.22174,
+            841.84348
+          ],
+          "combat_play": [
+            827.39195,
+            706.93902
+          ],
+          "event_choice": [
+            989.14286,
+            769.51429
+          ],
+          "map_select": [
+            844.78462,
+            738.34103
+          ],
+          "rest_site": [
+            754.68182,
+            795.9
+          ],
+          "shop": [
+            757.83333,
+            782.85556
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            714.7,
+            467.9
+          ],
+          "card_reward": [
+            1881.865,
+            935.345
+          ],
+          "card_select": [
+            1761.48,
+            1871.31
+          ],
+          "combat_play": [
+            1577.225,
+            1430.545
+          ],
+          "event_choice": [
+            2032.4,
+            1351.78
+          ],
+          "map_select": [
+            1945.23,
+            1341.93
+          ],
+          "rest_site": [
+            1283.1,
+            1536.5
+          ],
+          "shop": [
+            1186.92,
+            1178.78
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 2.4235928193359375,
+        "pass_mcycles": [
+          2.458606310546875,
+          2.388579328125
+        ],
+        "wall_us_per_decision": 672.17548828125,
+        "p50_call_us": 538.5999999999999,
+        "p95_call_us": 1946.9549999999995,
+        "p95_call_mcycles": 5.8185042
+      }
+    },
+    "small-deck_all": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 3.9679286328125,
+        "pass_mcycles": [
+          3.811746306640625,
+          4.124110958984375
+        ],
+        "wall_us_per_decision": 1169.5625,
+        "p50_call_us": 872.7,
+        "p95_call_us": 2413.804999999998,
+        "p95_call_mcycles": 5.972909999999999,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            443.3,
+            938.7
+          ],
+          "card_reward": [
+            679.19167,
+            723.08333
+          ],
+          "card_select": [
+            1171.48261,
+            1431.85217
+          ],
+          "combat_play": [
+            1163.17415,
+            1275.83707
+          ],
+          "event_choice": [
+            625.77143,
+            677.02857
+          ],
+          "map_select": [
+            740.84103,
+            1194.59487
+          ],
+          "rest_site": [
+            627.70909,
+            638.67273
+          ],
+          "shop": [
+            1348.06667,
+            987.44444
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            443.3,
+            938.7
+          ],
+          "card_reward": [
+            1163.5,
+            1202.06
+          ],
+          "card_select": [
+            2323.34,
+            3348.25
+          ],
+          "combat_play": [
+            2113.575,
+            2484.105
+          ],
+          "event_choice": [
+            958.39,
+            1015.22
+          ],
+          "map_select": [
+            1494.84,
+            3074.5
+          ],
+          "rest_site": [
+            973.5,
+            860.35
+          ],
+          "shop": [
+            3807.28,
+            2212.54
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 3.8754151396484375,
+        "pass_mcycles": [
+          3.78529068359375,
+          3.965539595703125
+        ],
+        "wall_us_per_decision": 1107.95634765625,
+        "p50_call_us": 935.5999999999999,
+        "p95_call_us": 3180.1699999999996,
+        "p95_call_mcycles": 8.793724749999997
+      }
+    },
+    "silent-pooled": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 4.630633157226563,
+        "pass_mcycles": [
+          4.57039092578125,
+          4.690875388671875
+        ],
+        "wall_us_per_decision": 1357.328125,
+        "p50_call_us": 985.55,
+        "p95_call_us": 2876.8449999999993,
+        "p95_call_mcycles": 7.524481049999997,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            594.0,
+            526.2
+          ],
+          "card_reward": [
+            1198.0,
+            969.525
+          ],
+          "card_select": [
+            1423.48261,
+            1829.07391
+          ],
+          "combat_play": [
+            1427.02293,
+            1460.04854
+          ],
+          "event_choice": [
+            747.14286,
+            488.87143
+          ],
+          "map_select": [
+            692.48462,
+            1006.02308
+          ],
+          "rest_site": [
+            813.78182,
+            594.53636
+          ],
+          "shop": [
+            770.21111,
+            772.01111
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            594.0,
+            526.2
+          ],
+          "card_reward": [
+            3190.94,
+            2270.645
+          ],
+          "card_select": [
+            2567.02,
+            2958.13
+          ],
+          "combat_play": [
+            3034.97,
+            2837.56
+          ],
+          "event_choice": [
+            1340.45,
+            646.2
+          ],
+          "map_select": [
+            2161.53,
+            2955.15
+          ],
+          "rest_site": [
+            2083.05,
+            927.25
+          ],
+          "shop": [
+            1099.38,
+            997.96
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 4.304387874023438,
+        "pass_mcycles": [
+          4.22984631640625,
+          4.378929431640625
+        ],
+        "wall_us_per_decision": 1219.316796875,
+        "p50_call_us": 1024.0,
+        "p95_call_us": 3572.7349999999997,
+        "p95_call_mcycles": 10.037215949999998
+      }
+    },
+    "silent-deck_macro": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 5.129819249023438,
+        "pass_mcycles": [
+          4.911122486328125,
+          5.34851601171875
+        ],
+        "wall_us_per_decision": 1422.8107421875,
+        "p50_call_us": 1081.5500000000002,
+        "p95_call_us": 3096.0999999999954,
+        "p95_call_mcycles": 8.384013249999994,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            1068.4,
+            1102.8
+          ],
+          "card_reward": [
+            1679.64167,
+            2949.925
+          ],
+          "card_select": [
+            1801.68261,
+            1862.41304
+          ],
+          "combat_play": [
+            1234.40463,
+            1411.17512
+          ],
+          "event_choice": [
+            1260.22857,
+            3574.02857
+          ],
+          "map_select": [
+            1625.94615,
+            1543.22308
+          ],
+          "rest_site": [
+            1976.20909,
+            1335.74545
+          ],
+          "shop": [
+            2011.56667,
+            2033.03333
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            1068.4,
+            1102.8
+          ],
+          "card_reward": [
+            2895.79,
+            8342.77
+          ],
+          "card_select": [
+            3044.84,
+            3846.9
+          ],
+          "combat_play": [
+            2811.095,
+            2823.335
+          ],
+          "event_choice": [
+            2048.36,
+            9061.0
+          ],
+          "map_select": [
+            3378.28,
+            2888.6
+          ],
+          "rest_site": [
+            4887.2,
+            1706.9
+          ],
+          "shop": [
+            3963.94,
+            4664.44
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 5.07032144140625,
+        "pass_mcycles": [
+          4.94130701171875,
+          5.19933587109375
+        ],
+        "wall_us_per_decision": 1569.5831054687499,
+        "p50_call_us": 1202.2,
+        "p95_call_us": 4716.304999999995,
+        "p95_call_mcycles": 12.25786595
+      }
+    },
+    "silent-deck_all": {
+      "one": {
+        "calls_per_pass": 512,
+        "per_decision_mcycles": 8.767792297851562,
+        "pass_mcycles": [
+          8.403709380859375,
+          9.13187521484375
+        ],
+        "wall_us_per_decision": 2474.4646484375,
+        "p50_call_us": 2057.0,
+        "p95_call_us": 4815.054999999995,
+        "p95_call_mcycles": 13.374720749999991,
+        "menu_pass_mean_us": {
+          "bundle_select": [
+            2378.3,
+            988.4
+          ],
+          "card_reward": [
+            2911.33333,
+            1864.24167
+          ],
+          "card_select": [
+            2378.74783,
+            3046.91304
+          ],
+          "combat_play": [
+            2550.52488,
+            2662.53073
+          ],
+          "event_choice": [
+            1438.88571,
+            1224.74286
+          ],
+          "map_select": [
+            1472.28205,
+            1792.56154
+          ],
+          "rest_site": [
+            1302.60909,
+            1785.50909
+          ],
+          "shop": [
+            1663.46667,
+            1791.15556
+          ]
+        },
+        "menu_pass_p95_us": {
+          "bundle_select": [
+            2378.3,
+            988.4
+          ],
+          "card_reward": [
+            9251.645,
+            3147.62
+          ],
+          "card_select": [
+            4967.89,
+            7827.16
+          ],
+          "combat_play": [
+            5435.76,
+            5066.595
+          ],
+          "event_choice": [
+            2274.66,
+            1603.31
+          ],
+          "map_select": [
+            2461.63,
+            3778.03
+          ],
+          "rest_site": [
+            1748.05,
+            2891.4
+          ],
+          "shop": [
+            3218.56,
+            3149.76
+          ]
+        }
+      },
+      "mix": {
+        "calls_per_pass": 424,
+        "per_decision_mcycles": 8.40724922265625,
+        "pass_mcycles": [
+          8.258830818359375,
+          8.555667626953126
+        ],
+        "wall_us_per_decision": 2387.523046875,
+        "p50_call_us": 2183.7,
+        "p95_call_us": 6620.294999999999,
+        "p95_call_mcycles": 19.035773099999997
+      }
+    }
+  },
+  "public_parity": {
+    "small-pooled": {
+      "rows": 512,
+      "choices": 2642,
+      "max_prob": 2.842775417288834e-07,
+      "max_context": 2.682209014892578e-06,
+      "meta": {
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "cpu": [
+          15
+        ],
+        "start": 1797195386.5434873,
+        "duration": 2.14,
+        "minimum_gib": [
+          7.602,
+          10.285,
+          31.469
+        ]
+      }
+    },
+    "small-deck_macro": {
+      "rows": 512,
+      "choices": 2642,
+      "max_prob": 2.842775417288834e-07,
+      "max_context": 2.7120113372802734e-06,
+      "meta": {
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "cpu": [
+          15
+        ],
+        "start": 1797195401.7238457,
+        "duration": 2.193,
+        "minimum_gib": [
+          7.368,
+          10.257,
+          31.459
+        ]
+      }
+    },
+    "small-deck_all": {
+      "rows": 512,
+      "choices": 2642,
+      "max_prob": 3.490756674273676e-07,
+      "max_context": 2.8908252716064453e-06,
+      "meta": {
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "cpu": [
+          15
+        ],
+        "start": 1797195407.803635,
+        "duration": 4.14,
+        "minimum_gib": [
+          8.047,
+          10.37,
+          31.454
+        ]
+      }
+    },
+    "silent-pooled": {
+      "rows": 512,
+      "choices": 2642,
+      "max_prob": 3.9522717476536684e-07,
+      "max_context": 2.205371856689453e-06,
+      "meta": {
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "cpu": [
+          15
+        ],
+        "start": 1797195415.007311,
+        "duration": 2.821,
+        "minimum_gib": [
+          7.302,
+          9.598,
+          31.432
+        ]
+      }
+    },
+    "silent-deck_macro": {
+      "rows": 512,
+      "choices": 2642,
+      "max_prob": 5.008267284223322e-07,
+      "max_context": 2.205371856689453e-06,
+      "meta": {
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "cpu": [
+          15
+        ],
+        "start": 1797195421.6714957,
+        "duration": 4.689,
+        "minimum_gib": [
+          7.736,
+          10.061,
+          31.457
+        ]
+      }
+    },
+    "silent-deck_all": {
+      "rows": 512,
+      "choices": 2642,
+      "max_prob": 3.613462961626901e-07,
+      "max_context": 2.1904706954956055e-06,
+      "meta": {
+        "segment": "83ec566361ce4eaba0ff40db815c4fec",
+        "cpu": [
+          15
+        ],
+        "start": 1797195429.8561013,
+        "duration": 6.353,
+        "minimum_gib": [
+          7.317,
+          9.859,
+          31.451
+        ]
+      }
+    }
+  },
+  "public_budget": {
+    "small-pooled": {
+      "cpu_ratio": 1.06603691667542,
+      "pass_ratio": [
+        1.1152737084473532,
+        1.0209826614999127
+      ],
+      "work_ratio": 1.1089769503476619,
+      "dps_actor_only_no_hiding": 4584,
+      "dps_sensitivity": [
+        4400,
+        4626
+      ],
+      "dps_if_all_device_time_scales": 4305,
+      "dps_if_extra_500ms": 4050
+    },
+    "small-deck_macro": {
+      "cpu_ratio": 1.219620061549576,
+      "pass_ratio": [
+        1.2946683826934617,
+        1.150946898867245
+      ],
+      "work_ratio": 1.2872027724292017,
+      "dps_actor_only_no_hiding": 4254,
+      "dps_sensitivity": [
+        3943,
+        4451
+      ],
+      "dps_if_all_device_time_scales": 3733,
+      "dps_if_extra_500ms": 3652
+    },
+    "small-deck_all": {
+      "cpu_ratio": 1.9502178804289627,
+      "pass_ratio": [
+        1.9932821885025065,
+        1.9108117726165506
+      ],
+      "work_ratio": 2.2532887378632114,
+      "dps_actor_only_no_hiding": 3289,
+      "dps_sensitivity": [
+        2506,
+        3661
+      ],
+      "dps_if_all_device_time_scales": 2165,
+      "dps_if_extra_500ms": 2385
+    },
+    "silent-pooled": {
+      "cpu_ratio": 2.1660890236867973,
+      "pass_ratio": [
+        2.2273790911589573,
+        2.110005387035458
+      ],
+      "work_ratio": 2.3221430740789275,
+      "dps_actor_only_no_hiding": 3045,
+      "dps_sensitivity": [
+        2443,
+        3616
+      ],
+      "dps_if_all_device_time_scales": 2102,
+      "dps_if_extra_500ms": 2327
+    },
+    "silent-deck_macro": {
+      "cpu_ratio": 2.5515283339296246,
+      "pass_ratio": [
+        2.602024541225062,
+        2.5053216472831386
+      ],
+      "work_ratio": 2.7184478122624034,
+      "dps_actor_only_no_hiding": 2719,
+      "dps_sensitivity": [
+        2132,
+        3358
+      ],
+      "dps_if_all_device_time_scales": 1800,
+      "dps_if_extra_500ms": 2043
+    },
+    "silent-deck_all": {
+      "cpu_ratio": 4.230764232585956,
+      "pass_ratio": [
+        4.348987104066246,
+        4.122584084620052
+      ],
+      "work_ratio": 4.854052058186917,
+      "dps_actor_only_no_hiding": 1812,
+      "dps_sensitivity": [
+        1264,
+        2170
+      ],
+      "dps_if_all_device_time_scales": 1016,
+      "dps_if_extra_500ms": 1233
+    },
+    "small-deck_macro-no-cross": {
+      "cpu_ratio": 1.219620061549576,
+      "pass_ratio": [
+        1.2946683826934617,
+        1.150946898867245
+      ],
+      "work_ratio": 1.2754215924631707,
+      "dps_actor_only_no_hiding": 4254,
+      "dps_sensitivity": [
+        3970,
+        4462
+      ],
+      "dps_if_all_device_time_scales": 3766,
+      "dps_if_extra_500ms": 3676
+    },
+    "small-deck_macro-redo": {
+      "cpu_ratio": 1.219620061549576,
+      "pass_ratio": [
+        1.2946683826934617,
+        1.150946898867245
+      ],
+      "work_ratio": 1.4803521791531333,
+      "dps_actor_only_no_hiding": 4254,
+      "dps_sensitivity": [
+        3539,
+        4268
+      ],
+      "dps_if_all_device_time_scales": 3261,
+      "dps_if_extra_500ms": 3301
+    },
+    "small-deck_macro-8": {
+      "cpu_ratio": 1.219620061549576,
+      "pass_ratio": [
+        1.2946683826934617,
+        1.150946898867245
+      ],
+      "work_ratio": 1.2683952300244483,
+      "dps_actor_only_no_hiding": 4254,
+      "dps_sensitivity": [
+        3985,
+        4469
+      ],
+      "dps_if_all_device_time_scales": 3786,
+      "dps_if_extra_500ms": 3691
+    },
+    "small-deck_macro-128": {
+      "cpu_ratio": 1.219620061549576,
+      "pass_ratio": [
+        1.2946683826934617,
+        1.150946898867245
+      ],
+      "work_ratio": 1.3624329420482153,
+      "dps_actor_only_no_hiding": 4254,
+      "dps_sensitivity": [
+        3777,
+        4378
+      ],
+      "dps_if_all_device_time_scales": 3534,
+      "dps_if_extra_500ms": 3507
+    }
+  },
+  "public_dll": {
+    "small": "411f295301806b145933a25de4dc8ef85a003dc0ae0724f5d58fa3691d6acbc9",
+    "silent": "72a18d6749d1b64924f4da7ed73ddf29326cab899a8fae2a571ffb7725e26654"
+  },
+  "counterfactual_actor_values": {
+    "silent-pooled-grid": {
+      "mixed_forward_ratio": 2.0704452072018427,
+      "cpu_ratio_with_heads": [
+        2.2581826343867246,
+        2.354762061395318
+      ],
+      "work_ratio_with_heads": 2.2974111098998256,
+      "ffn_mib_per_1024": 403.5468,
+      "dps_sensitivity": [
+        2465,
+        3629
+      ],
+      "dps_actor_only_no_hiding": 2926,
+      "dps_if_all_device_time_scales": 2124
+    },
+    "s13-pooled-grid": {
+      "mixed_forward_ratio": 1.0,
+      "cpu_ratio_with_heads": [
+        1.1877374271848822,
+        1.2843168541934755
+      ],
+      "work_ratio_with_heads": 1.0842449861685597,
+      "ffn_mib_per_1024": 134.5156,
+      "dps_sensitivity": [
+        4248,
+        4650
+      ],
+      "dps_actor_only_no_hiding": 4273,
+      "dps_if_all_device_time_scales": 4235
+    },
+    "draft-pooled-grid": {
+      "mixed_forward_ratio": 2.121978500705631,
+      "cpu_ratio_with_heads": [
+        2.309715927890513,
+        2.4062953548991066
+      ],
+      "work_ratio_with_heads": 2.2974111098998256,
+      "ffn_mib_per_1024": 403.5468,
+      "dps_sensitivity": [
+        2465,
+        3617
+      ],
+      "dps_actor_only_no_hiding": 2880,
+      "dps_if_all_device_time_scales": 2124
+    },
+    "mid-pooled-grid": {
+      "mixed_forward_ratio": 1.1685801148684654,
+      "cpu_ratio_with_heads": [
+        1.3563175420533473,
+        1.4528969690619409
+      ],
+      "work_ratio_with_heads": 1.329412640734072,
+      "ffn_mib_per_1024": 168.1445,
+      "dps_sensitivity": [
+        3828,
+        4410
+      ],
+      "dps_actor_only_no_hiding": 3991,
+      "dps_if_all_device_time_scales": 3618
+    },
+    "small-pooled-grid": {
+      "mixed_forward_ratio": 0.9601989923473888,
+      "cpu_ratio_with_heads": [
+        1.147936419532271,
+        1.2445158465408646
+      ],
+      "work_ratio_with_heads": 1.0842449861685597,
+      "ffn_mib_per_1024": 134.5156,
+      "dps_sensitivity": [
+        4313,
+        4650
+      ],
+      "dps_actor_only_no_hiding": 4345,
+      "dps_if_all_device_time_scales": 4292
+    },
+    "silent-hybrid-grid": {
+      "mixed_forward_ratio": 2.56921968679357,
+      "cpu_ratio_with_heads": [
+        2.756957113978452,
+        2.8535365409870455
+      ],
+      "work_ratio_with_heads": 2.934269230432365,
+      "ffn_mib_per_1024": 518.4374399999999,
+      "dps_sensitivity": [
+        1994,
+        3148
+      ],
+      "dps_actor_only_no_hiding": 2536,
+      "dps_if_all_device_time_scales": 1670
+    },
+    "s13-hybrid-grid": {
+      "mixed_forward_ratio": 1.195392378896573,
+      "cpu_ratio_with_heads": [
+        1.3831298060814552,
+        1.4797092330900488
+      ],
+      "work_ratio_with_heads": 1.3716227437483957,
+      "ffn_mib_per_1024": 172.81248,
+      "dps_sensitivity": [
+        3746,
+        4370
+      ],
+      "dps_actor_only_no_hiding": 3950,
+      "dps_if_all_device_time_scales": 3511
+    },
+    "draft-hybrid-grid": {
+      "mixed_forward_ratio": 2.5790201084600763,
+      "cpu_ratio_with_heads": [
+        2.7667575356449583,
+        2.863336962653552
+      ],
+      "work_ratio_with_heads": 2.934269230432365,
+      "ffn_mib_per_1024": 518.4374399999999,
+      "dps_sensitivity": [
+        1994,
+        3140
+      ],
+      "dps_actor_only_no_hiding": 2529,
+      "dps_if_all_device_time_scales": 1670
+    },
+    "mid-hybrid-grid": {
+      "mixed_forward_ratio": 1.430239411835486,
+      "cpu_ratio_with_heads": [
+        1.6179768390203682,
+        1.7145562660289615
+      ],
+      "work_ratio_with_heads": 1.6886348377088674,
+      "ffn_mib_per_1024": 216.0156,
+      "dps_sensitivity": [
+        3185,
+        4086
+      ],
+      "dps_actor_only_no_hiding": 3620,
+      "dps_if_all_device_time_scales": 2869
+    },
+    "small-hybrid-grid": {
+      "mixed_forward_ratio": 1.1367276623046738,
+      "cpu_ratio_with_heads": [
+        1.324465089489556,
+        1.4210445164981496
+      ],
+      "work_ratio_with_heads": 1.3716227437483957,
+      "ffn_mib_per_1024": 172.81248,
+      "dps_sensitivity": [
+        3754,
+        4370
+      ],
+      "dps_actor_only_no_hiding": 4042,
+      "dps_if_all_device_time_scales": 3511
+    },
+    "silent-expanded-grid": {
+      "mixed_forward_ratio": 7.1651819287063505,
+      "cpu_ratio_with_heads": [
+        7.352919355891233,
+        7.449498782899827
+      ],
+      "work_ratio_with_heads": 8.640563818540997,
+      "ffn_mib_per_1024": 1521.46872,
+      "dps_sensitivity": [
+        735,
+        1253
+      ],
+      "dps_actor_only_no_hiding": 1137,
+      "dps_if_all_device_time_scales": 573
+    },
+    "s13-expanded-grid": {
+      "mixed_forward_ratio": 3.362065357974336,
+      "cpu_ratio_with_heads": [
+        3.5498027851592178,
+        3.6463822121678113
+      ],
+      "work_ratio_with_heads": 3.9780697179227804,
+      "ffn_mib_per_1024": 507.15624,
+      "dps_sensitivity": [
+        1518,
+        2500
+      ],
+      "dps_actor_only_no_hiding": 2093,
+      "dps_if_all_device_time_scales": 1237
+    },
+    "draft-expanded-grid": {
+      "mixed_forward_ratio": 7.402818441041838,
+      "cpu_ratio_with_heads": [
+        7.59055586822672,
+        7.687135295235313
+      ],
+      "work_ratio_with_heads": 8.640563818540997,
+      "ffn_mib_per_1024": 1521.46872,
+      "dps_sensitivity": [
+        735,
+        1217
+      ],
+      "dps_actor_only_no_hiding": 1106,
+      "dps_if_all_device_time_scales": 573
+    },
+    "mid-expanded-grid": {
+      "mixed_forward_ratio": 4.009481329951558,
+      "cpu_ratio_with_heads": [
+        4.19721875713644,
+        4.293798184145034
+      ],
+      "work_ratio_with_heads": 4.946693555426849,
+      "ffn_mib_per_1024": 633.9453000000001,
+      "dps_sensitivity": [
+        1242,
+        2134
+      ],
+      "dps_actor_only_no_hiding": 1831,
+      "dps_if_all_device_time_scales": 997
+    },
+    "small-expanded-grid": {
+      "mixed_forward_ratio": 3.204811739246086,
+      "cpu_ratio_with_heads": [
+        3.3925491664309684,
+        3.4891285934395615
+      ],
+      "work_ratio_with_heads": 3.9780697179227804,
+      "ffn_mib_per_1024": 507.15624,
+      "dps_sensitivity": [
+        1518,
+        2600
+      ],
+      "dps_actor_only_no_hiding": 2168,
+      "dps_if_all_device_time_scales": 1237
+    },
+    "small-pooled": {
+      "mixed_forward_ratio": 0.9545914587696552,
+      "cpu_ratio_with_heads": [
+        1.1469843954942613,
+        1.2459587974981006
+      ],
+      "work_ratio_with_heads": 1.0842449861685597,
+      "ffn_mib_per_1024": 134.5156,
+      "dps_sensitivity": [
+        4311,
+        4650
+      ],
+      "dps_actor_only_no_hiding": 4342,
+      "dps_if_all_device_time_scales": 4290
+    },
+    "small-deck_macro": {
+      "mixed_forward_ratio": 1.0815206821516106,
+      "cpu_ratio_with_heads": [
+        1.2739136188762168,
+        1.372888020880056
+      ],
+      "work_ratio_with_heads": 1.2624708082500995,
+      "ffn_mib_per_1024": 158.5156,
+      "dps_sensitivity": [
+        3977,
+        4475
+      ],
+      "dps_actor_only_no_hiding": 4120,
+      "dps_if_all_device_time_scales": 3802
+    },
+    "small-deck_all": {
+      "mixed_forward_ratio": 1.8290826006335237,
+      "cpu_ratio_with_heads": [
+        2.02147553735813,
+        2.1204499393619693
+      ],
+      "work_ratio_with_heads": 2.2285567736841094,
+      "ffn_mib_per_1024": 286.2656,
+      "dps_sensitivity": [
+        2530,
+        3678
+      ],
+      "dps_actor_only_no_hiding": 3153,
+      "dps_if_all_device_time_scales": 2188
+    },
+    "silent-pooled": {
+      "mixed_forward_ratio": 2.10924252271463,
+      "cpu_ratio_with_heads": [
+        2.301635459439236,
+        2.4006098614430753
+      ],
+      "work_ratio_with_heads": 2.2974111098998256,
+      "ffn_mib_per_1024": 403.5468,
+      "dps_sensitivity": [
+        2465,
+        3620
+      ],
+      "dps_actor_only_no_hiding": 2885,
+      "dps_if_all_device_time_scales": 2124
+    },
+    "silent-deck_macro": {
+      "mixed_forward_ratio": 2.437068619579354,
+      "cpu_ratio_with_heads": [
+        2.62946155630396,
+        2.728435958307799
+      ],
+      "work_ratio_with_heads": 2.693715848083301,
+      "ffn_mib_per_1024": 475.5468,
+      "dps_sensitivity": [
+        2149,
+        3288
+      ],
+      "dps_actor_only_no_hiding": 2624,
+      "dps_if_all_device_time_scales": 1817
+    },
+    "silent-deck_all": {
+      "mixed_forward_ratio": 4.187187974832918,
+      "cpu_ratio_with_heads": [
+        4.379580911557524,
+        4.4785553135613645
+      ],
+      "work_ratio_with_heads": 4.829320094007815,
+      "ffn_mib_per_1024": 858.7968000000001,
+      "dps_sensitivity": [
+        1270,
+        2057
+      ],
+      "dps_actor_only_no_hiding": 1768,
+      "dps_if_all_device_time_scales": 1021
+    },
+    "small-pooled+read": {
+      "mixed_forward_ratio": 0.9545914587696552,
+      "cpu_ratio_with_heads": [
+        1.1689088356720831,
+        1.2678394282499448
+      ],
+      "work_ratio_with_heads": 1.0943431404251576,
+      "ffn_mib_per_1024": 134.5156,
+      "dps_sensitivity": [
+        4271,
+        4640
+      ],
+      "dps_actor_only_no_hiding": 4302,
+      "dps_if_all_device_time_scales": 4249
+    },
+    "silent-pooled+read": {
+      "mixed_forward_ratio": 2.10924252271463,
+      "cpu_ratio_with_heads": [
+        2.3235598996170577,
+        2.4224904921949197
+      ],
+      "work_ratio_with_heads": 2.3075092641564234,
+      "ffn_mib_per_1024": 403.5468,
+      "dps_sensitivity": [
+        2456,
+        3607
+      ],
+      "dps_actor_only_no_hiding": 2866,
+      "dps_if_all_device_time_scales": 2115
+    },
+    "small-deck_macro+read": {
+      "mixed_forward_ratio": 1.0815206821516106,
+      "cpu_ratio_with_heads": [
+        1.2958380590540384,
+        1.3947686516319002
+      ],
+      "work_ratio_with_heads": 1.2725689625066974,
+      "ffn_mib_per_1024": 158.5156,
+      "dps_sensitivity": [
+        3949,
+        4465
+      ],
+      "dps_actor_only_no_hiding": 4084,
+      "dps_if_all_device_time_scales": 3773
+    },
+    "silent-deck_macro+read": {
+      "mixed_forward_ratio": 2.437068619579354,
+      "cpu_ratio_with_heads": [
+        2.651385996481782,
+        2.7503165890596435
+      ],
+      "work_ratio_with_heads": 2.7038140023398993,
+      "ffn_mib_per_1024": 475.5468,
+      "dps_sensitivity": [
+        2142,
+        3268
+      ],
+      "dps_actor_only_no_hiding": 2608,
+      "dps_if_all_device_time_scales": 1810
+    }
+  },
+  "minimum_gib": [
+    6.899,
+    9.376,
+    31.418
+  ],
+  "machine": {
+    "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "os": "Windows",
+    "priority": "BelowNormal",
+    "segment": "83ec566361ce4eaba0ff40db815c4fec",
+    "toolchain": "Rtools45",
+    "logical_cpu": 15,
+    "fp32": true
+  },
+  "notes": {
+    "measured": "CPU forward and microkernels in private blocks. Historical full-speed S13 trace.",
+    "modeled": "public_budget uses 32 synthetic future positions, continuation, rank 32 deck read and pre-GAE context reuse unless labeled otherwise. No GPU trial.",
+    "units": "Mcycles and us per decision. Call percentiles include preemption. See ../arch11-cost.md for cohort definitions and caveats."
+  }
+}

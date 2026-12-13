@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 cost study](arch11-cost.md) separates public policy latency, deck access, learner-only value work and the full-pipeline estimate.
+
 [Schema 14 GAE settings](schema14_design.md#independent-gae-clocks) cover both decision clocks.
 
 [Post-transformer value interface](schema14_design.md#post-transformer-value-interface) covers the public actor boundary and learner-side bootstrap plan.
