@@ -8,7 +8,7 @@
 
 [Whole-fight search pilot](roadmap.md#whole-fight-search-pilot) covers encounter diagnostics, paired search budgets and reference design.
 
-[RL-01 fixed-decision protocol, retry and restart ownership](combat_practice.md#strength-pair-at-v25781) cover the private comparison after the exposure screens.
+[RL-01 fixed-decision protocol, memory stops and recovery](combat_practice.md#strength-pair-at-v25781) cover the private comparison after the exposure screens.
 
 Silent A10 is the test case. Our long-term goal is to exceed expert human play under comparable conditions. We have not demonstrated that result. We track the model playing alone and the model with combat search separately.
 

@@ -28,18 +28,6 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-### RL-01 · Targeted combat practice
-
-The player rarely trains on late bosses in isolation.
-
-**Observed** — Passed both private screens under full-speed B and local critic refresh: volume-25395b (0 vs 3 uniform lanes, encounter share 0.63% to 13.27%, +12.64 pp, 100% utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 fights) and selection-25519 (3 uniform vs [p(1-p)]^3 uncertainty lanes, encounter share 13.51% vs 13.43%, -0.08 pp, 72.4% weighted draws 265/366, 0 empty draws, 101.7% speed, +1.63% fresh macro, Act 3 Boss 1+2 share of practice fights rose from 35.2% to 59.6% = 129/141 vs 79/85, online calibration Brier 0.0450 across 85 groups and 3,253 forecasts, boss Brier 0.1578, stable local refresh). Main resumed and verified through v25521. Playing strength remains unmeasured.
-
-**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
-
-**Next** — Control saved. Compare 669 updates per arm from v25781 on 4,096 paired seeds. League allowed for the candidate. Treat time as descriptive only. First candidate stopped after 12 updates. Retry from v25781 with unchanged limits, then restore main v26881.
-
-Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-selection-v25519](../../docs/evidence/combat-practice-selection-v25519.json) · [combat-practice-volume-v25395](../../docs/evidence/combat-practice-volume-v25395.json) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
-
 ## Planned trials
 
 ### REG-09 · Correct both critic targets with clipped V-trace
@@ -159,6 +147,18 @@ A useful teacher should improve unaided play.
 **Next** — Keep disabled. Require EI-01 to establish independent safety and verified corrections per lost training hour. Only then consider a private comparison of paired unaided wins from identical optimizer states.
 
 Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
+
+### RL-01 · Targeted combat practice
+
+The player rarely trains on late bosses in isolation.
+
+**Observed** — Passed both private screens under full-speed B and local critic refresh: volume-25395b (0 vs 3 uniform lanes, encounter share 0.63% to 13.27%, +12.64 pp, 100% utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 fights) and selection-25519 (3 uniform vs [p(1-p)]^3 uncertainty lanes, encounter share 13.51% vs 13.43%, -0.08 pp, 72.4% weighted draws 265/366, 0 empty draws, 101.7% speed, +1.63% fresh macro, Act 3 Boss 1+2 share of practice fights rose from 35.2% to 59.6% = 129/141 vs 79/85, online calibration Brier 0.0450 across 85 groups and 3,253 forecasts, boss Brier 0.1578, stable local refresh). Main resumed and verified through v25521. Playing strength remains unmeasured. Control complete. Two candidate memory stops at 12 and 76 of 669 updates. Full-speed main restored from v26881.
+
+**Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
+
+**Next** — Retry the candidate from v25781 with adequate memory. Keep the saved control and require 669 updates per arm before evaluating 4,096 paired seeds.
+
+Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-selection-v25519](../../docs/evidence/combat-practice-selection-v25519.json) · [combat-practice-volume-v25395](../../docs/evidence/combat-practice-volume-v25395.json) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
 
 ### ARCH-10 · Audit public mechanics coverage
 
