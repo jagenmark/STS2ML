@@ -1,6 +1,6 @@
 # Research backlog
 
-[ARCH-11 vocabulary](schema14_interfaces.md#cpu-handoff-on-13-december-2026) was fitted to the test panel. Check a frozen vocabulary on disjoint runs, especially dynamic deck-pool keys, before live rollout. Audit which private records exist before the first action.
+[ARCH-11 vocabulary](schema14_interfaces.md#cpu-handoff-on-13-december-2026) was fitted to the test panel. A [cross-archive check](schema14_interfaces.md#vocabulary-coverage-blocker) found unknown terms in 40/86 ordinary v27696 offers. Generate a pinned content vocabulary and test unseen menus before live rollout. Audit which private records exist before the first action.
 
 [Scratch rate](schema14_design.md#scratch-learning-rate-and-rollout-growth) may be too low if inherited from a mature run. Check early progress at 2e-4 and stability at 3e-4 before paying for longer training. Silent optimized selected matrices with Muon.
 

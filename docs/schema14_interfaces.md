@@ -4,12 +4,16 @@ Six work packages share the [scratch design](schema14_design.md). These are impl
 
 ## CPU handoff on 13 December 2026
 
-The [integration tests](../experiments/silent_online/public_ppo/test_schema14_integration.py) exercise the six modules together. Both checks passed in the shared checkout. The public encoder was still under development. Recheck after changes to records, vocabulary or native layout.
+The [integration tests](../experiments/silent_online/public_ppo/test_schema14_integration.py) exercise the six modules together. Both checks passed again after all six local commits through 6284261. Recheck after changes to records, vocabulary or native layout.
 
-- **Parity.** The first 500 mixed v16916 menus and all 86 ordinary v21293 reward menus retained the original command bindings. Using vocabulary built from these 586 examples (1,221 entries) and random seed 1411, the 4-block 256-wide public CPU model and native actor agreed on every top action. Maximum absolute differences were 1.43e-6 for contexts and candidates, 5.37e-7 for logits and 1.20e-7 for probabilities, rounded up. This panel checks implementation agreement. It cannot measure vocabulary coverage on new games.
+- **Parity.** The first 500 mixed v16916 menus and all 86 ordinary v21293 reward menus retained the original command bindings. Using vocabulary built from these 586 examples (1,239 entries) and random seed 1411, the 4-block 256-wide public CPU model and native actor agreed on every top action. Maximum absolute differences were 1.44e-6 for contexts, 1.67e-6 for candidates, 5.67e-7 for logits and 1.20e-7 for probabilities, rounded up. This panel checks implementation agreement. It cannot measure vocabulary coverage on new games.
 - **Update and reload.** On 12 combat and 12 reward observations a two-block width-32 model took 12 optimizer steps. All episodes were synthetic one-step terminals with artificial private IDs and rewards. Restore the checkpoint from disk and repeat the next lag-one update. Raw, EMA and behavior weights matched uninterrupted training exactly. This does not cover live sampler state or simulator restores.
 - **Reproduction.** Use CPU Torch with one thread under the resource lock, the archived Python bridge, the v16916 inputs and the v21293 macro states. Build the isolated library with schema14_native_build.py, set S14_TEST_DLL to its absolute path and run pytest on test_schema14_integration.py. Require two passes without skips.
 - **Remaining gates.** Audit unseen terms and unsupported menus, initial save contents and action independence before using private labels. Validate cut successors and simulator resume in actual rollouts. No actor throughput or GPU result is established by these checks.
+
+### Vocabulary coverage blocker
+
+At 6284261 freeze build_vocab on the above 586 examples. For every ordinary card_reward without reward_alternatives in each named macro-states.json, use the same certified legal_actions and both public encoders. Count menus where build_vocab on that single example has any key absent from the frozen set. Missing terms occurred in 38/86 at v20630, 39/86 at v19903 and 40/86 at v27696. Each failing menu had an unseen id, some also had stat or variable fields. Archives may share seeds. These counts describe the fixture vocabulary only. A production vocabulary must cover the pinned public content, constrain dynamic field names and preserve distinctions on unseen menus. Never expand a frozen embedding silently or use evaluation outcomes to initialize it.
 
 ## First CPU integration
 
