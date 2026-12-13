@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) isolated evaluation from the private practice actor after both models reached v26450.
+
 2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) restarted the private candidate from v25781 with main paused at v27072.
 
 2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) paused after a second memory stop. Full-speed main recovered from v26881.

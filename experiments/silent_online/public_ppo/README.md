@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[combat_strength.py](../../../scripts/combat_strength.py) stages the ordinary actor for paired evaluation. Only private training uses the practice actor.
+
 [critic_local.py](critic_local.py) computes detached critic labels for [ppo_learner.py](ppo_learner.py). [ppo_timed.py](ppo_timed.py) checks the saved mode before resuming. See [combined verification](../../../docs/perf04.md) for private pilot switches.
 
 [Project overview](../../../README.md) · [Architecture](../../../docs/architecture.md) · [Windows setup](../../../docs/windows-workstation.md) · [Active Main Run](../../../AGENTS.md#active-main-run)

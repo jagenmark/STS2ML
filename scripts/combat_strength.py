@@ -90,9 +90,28 @@ class Clock:
                                                 resume=perf.boundary(train, start+len(data))))
 
 
+def evaluation_code(spec):
+    """Keep practice instrumentation confined to training workers."""
+    lp.verify_sources(spec)
+    root = Path(spec["root"])
+    code = root / "eval-code"
+    timed = "ppo_timed.py"
+    raw = (practice.CODE / timed).read_text(encoding="utf-8")
+    require(practice.instrument(raw).encode() == (root / "code" / timed).read_bytes(),
+            "Cannot reproduce the frozen training actor")
+    if not code.exists():
+        shutil.copytree(root / "code", code)
+        (code / timed).write_bytes(raw.encode())
+    expected = dict(spec["sources"]["code"])
+    expected[timed] = lp.reg07.sha(raw.encode())
+    require(not perf.linked(code) and {p.name: perf.digest(p) for p in code.iterdir()} == expected,
+            "Evaluation code changed")
+    return code
+
+
 def evaluate(spec):
     root = Path(spec["root"])
-    code = root/"code"
+    code = evaluation_code(spec)
     pins = spec["inputs"]["pins"]
     env = {k:v for k,v in perf.environment({}).items() if not k.startswith("COMBAT_PRACTICE_")}
     env.update(PYTHONPATH=str(code), PYTHONDONTWRITEBYTECODE="1", OPENBLAS_NUM_THREADS="1",
