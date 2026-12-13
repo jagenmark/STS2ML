@@ -1,0 +1,151 @@
+"""CPU parity gates. Use schema14_native_build.py --test with CPU Torch."""
+
+import os
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+from schema14_heads import PublicPolicy, TrainingValue
+from schema14_model import PublicTrunk
+from schema14_native import ABI, NativeActor
+from schema14_tensor import build_vocab, collate_public
+
+
+@pytest.fixture(scope="module")
+def dll():
+    if "S14_TEST_DLL" not in os.environ:
+        pytest.skip("Run schema14_native_build.py --test for native parity")
+    assert torch.get_num_threads() == 1
+    return os.environ["S14_TEST_DLL"]
+
+
+@pytest.fixture(autouse=True)
+def seeded():
+    with torch.random.fork_rng(devices=[]), torch.no_grad():
+        torch.manual_seed(1405)
+        yield
+
+
+def examples():
+    reward = dict(macro=True, refs={("reward", 0): 3, ("reward", 1): 4},
+                  records=[dict(kind="player", hp=.6), dict(kind="deck", card="A"),
+                           dict(kind="deck", card="A"), dict(kind="offer", card="B"),
+                           dict(kind="offer", card="C")])
+    offers = dict(records=[dict(kind="take"), dict(kind="take"), dict(kind="skip")],
+                  refs=[(3, -1), (4, -1), (-1, -1)], bindings=["B", "C", "skip"])
+    combat = dict(macro=False, refs={("hand", 0): 0, ("enemy", 0): 1, ("potion", 0): 2},
+                  records=[dict(kind="hand", cost=1), dict(kind="enemy", hp=13),
+                           dict(kind="potion", name="fire")])
+    turn = dict(records=[dict(kind="play", energy=-1), dict(kind="use"), dict(kind="end")],
+                refs=[(0, 1), (2, 1), (-1, -1)], bindings=["attack", "potion", "end"])
+    return [(combat, turn), (reward, offers)]
+
+
+def compare(actor, trunk, policy, batch):
+    out = actor.forward(batch)
+    ref = trunk(batch)
+    owner = batch["owner"]
+    ref["logits"] = policy(ref["candidates"], batch["macro"][owner])
+    assert out.keys() == ref.keys()
+    errors = {}
+    for key, tensor in ref.items():
+        native = torch.from_numpy(out[key])
+        torch.testing.assert_close(native, tensor, atol=1e-5, rtol=0)
+        errors[key] = (native - tensor).abs().max().item()
+    errors["probability"] = 0.
+    for i in range(len(batch["macro"])):
+        actual = torch.from_numpy(out["logits"])[owner == i].softmax(0)
+        expected = ref["logits"][owner == i].softmax(0)
+        torch.testing.assert_close(actual, expected, atol=2e-5, rtol=0)
+        assert actual.argmax() == expected.argmax()
+        errors["probability"] = max(errors["probability"], (actual - expected).abs().max().item())
+    print(actor.config, errors)
+    return out
+
+
+@pytest.mark.parametrize("config", [dict(), dict(width=24, heads=3, layers=5, ffn=768)])
+def test_full_public_forward(dll, config):
+    pairs = examples()
+    vocab = build_vocab(pairs)
+    batch = collate_public(pairs, vocab)
+    trunk = PublicTrunk(len(vocab), **config)
+    policy = PublicPolicy(trunk.width)
+    actor = NativeActor(dll, trunk, policy)
+    assert actor._dll.schema14_abi_version() == ABI
+    assert not hasattr(actor._dll, "schema13_forward")
+    out = compare(actor, trunk, policy, batch)
+    # Padded keys must remain invisible in both attention operations.
+    batch["public_ids"][~batch["valid"]] = 1
+    batch["public_weights"][~batch["valid"]] = -2
+    padded = actor.forward(batch)
+    for name in out:
+        np.testing.assert_array_equal(out[name], padded[name])
+    # Permute both observations and legal commands including the external bindings.
+    for _, menu in pairs:
+        for field in ("records", "refs", "bindings"):
+            menu[field].reverse()
+    reversed_out = actor.forward(collate_public(pairs[::-1], vocab))
+    np.testing.assert_allclose(reversed_out["logits"], out["logits"][::-1], atol=1e-5, rtol=0)
+
+
+def test_exact_gelu_domains_and_new_snapshot(dll):
+    trunk = PublicTrunk(8, width=8, heads=2, layers=1, ffn=16)
+    policy = PublicPolicy(8)
+    x = torch.randn(7, 64)[:, ::2]
+    mixed = torch.tensor([False, True, False, False, True, True, False])
+    actor = NativeActor(dll, trunk, policy)
+    for flags in (mixed, torch.zeros_like(mixed), torch.ones_like(mixed)):
+        torch.testing.assert_close(torch.from_numpy(actor.score(x, flags)), policy(x, flags),
+                                   atol=1e-5, rtol=0)
+    old = actor.score(x, mixed)
+    policy.cand_mlp_m[2].bias.add_(2)
+    np.testing.assert_array_equal(old, actor.score(x, mixed))
+    fresh = NativeActor(dll, trunk, policy)
+    np.testing.assert_allclose(fresh.score(x, mixed) - old, mixed.numpy()*2, atol=1e-6, rtol=0)
+    policy.cand_mlp[1] = torch.nn.GELU(approximate="tanh")
+    with pytest.raises(ValueError, match="GELU"):
+        NativeActor(dll, trunk, policy)
+
+
+def test_trunk_reload_and_single_owner(dll):
+    pairs = examples()
+    vocab = build_vocab(pairs)
+    trunk = PublicTrunk(len(vocab), width=12, layers=1, heads=3, ffn=27)
+    policy = PublicPolicy(12)
+    actor = NativeActor(dll, trunk, policy)
+    batch = collate_public(pairs[:1], vocab)
+    before = actor.forward(batch)
+    trunk.read.bias.add_(1)
+    np.testing.assert_array_equal(before["logits"], actor.forward(batch)["logits"])
+    fresh = NativeActor(dll, trunk, policy)
+    after = compare(fresh, trunk, policy, batch)
+    assert not np.allclose(before["logits"], after["logits"])
+    compare(fresh, trunk, policy, collate_public(pairs[1:], vocab))
+
+
+def test_reject_malformed_or_private_input(dll):
+    pairs = examples()
+    vocab = build_vocab(pairs)
+    trunk = PublicTrunk(len(vocab), width=8, layers=1, heads=2, ffn=16)
+    policy = PublicPolicy(8)
+    actor = NativeActor(dll, trunk, policy)
+    batch = collate_public(pairs, vocab)
+    refs = batch["refs"].clone()
+    refs[0, 1] = 4  # Valid only for the other owner.
+    for change in (dict(refs=refs), dict(refs=refs-10), dict(macro=batch["macro"].long()),
+                   dict(owner=torch.tensor([0, 1, 0, 1, 1, 1])), dict(future_ids=torch.ones(2, 1)),
+                   dict(valid=torch.zeros_like(batch["valid"])), dict(public_ids=batch["public_ids"]+100),
+                   dict(action_weights=batch["action_weights"]*torch.nan)):
+        with pytest.raises(ValueError):
+            actor.forward(dict(batch, **change))
+    with pytest.raises(TypeError):
+        NativeActor(dll, trunk, TrainingValue(8, 2, 8))
+    with pytest.raises(ValueError, match="shape"):
+        NativeActor(dll, trunk, PublicPolicy(16))
+    policy.register_buffer("future", torch.ones(1))
+    with pytest.raises(ValueError, match="keys"):
+        NativeActor(dll, trunk, policy)
+    trunk.cls[0] = torch.nan
+    with pytest.raises(ValueError, match="Nonfinite"):
+        NativeActor(dll, trunk, PublicPolicy(8))

@@ -1,0 +1,183 @@
+"""Isolated Schema 14 public CPU actor (S14-05).
+
+Build using schema14_native_build.py --test. Pass its explicit private DLL
+path, a CPU PublicTrunk and a CPU PublicPolicy to NativeActor. The constructor
+copies a frozen FP32 snapshot. Construct a new actor after a checkpoint reload
+or update. Never mutate the source modules during export. The caller owns the
+matching frozen vocabulary, command bindings and sampling.
+
+actor.forward(collate_public(examples, vocab)) returns NumPy context [B,D],
+candidates [N,4D] and logits [N] in original legal order. The same interface
+accepts contiguous NumPy batches. Only export needs Torch. No private features,
+critic, production ABI, priors, implicit fallback or environment DLL lookup.
+"""
+
+import ctypes as C
+from pathlib import Path
+
+import numpy as np
+
+
+ABI = 0x000E0001
+_FIELDS = {
+    "public_ids": np.int64, "public_weights": np.float32, "valid": np.bool_,
+    "action_ids": np.int64, "action_weights": np.float32, "refs": np.int64,
+    "macro": np.bool_, "owner": np.int64,
+}
+
+
+def _library(path):
+    dll = C.CDLL(str(Path(path).resolve(strict=True)))
+    dll.schema14_abi_version.argtypes = []
+    dll.schema14_abi_version.restype = C.c_int
+    if dll.schema14_abi_version() != ABI:
+        raise OSError("Incompatible Schema 14 actor ABI")
+    dll.schema14_init.argtypes = []
+    dll.schema14_init.restype = None
+    dll.schema14_init()
+    dll.schema14_encode.argtypes = [C.c_void_p] * 10
+    dll.schema14_encode.restype = C.c_int
+    dll.schema14_policy.argtypes = [C.c_int, C.c_int] + [C.c_void_p] * 4
+    dll.schema14_policy.restype = C.c_int
+    return dll
+
+
+def _pair(name, out, inputs=None):
+    weight = (out,) if inputs is None else (out, inputs)
+    return {name + ".weight": weight, name + ".bias": (out,)}
+
+
+def _trunk_shapes(vocab, d, layers, ffn):
+    shapes = {"feature.weight": (vocab, d), "cls": (d,)}
+    for i in range(layers):
+        prefix = f"blocks.{i}."
+        for name, dims in (("norm1", (d,)), ("qkv", (3*d, d)), ("proj", (d, d)),
+                           ("norm2", (d,)), ("fc1", (ffn, d)), ("fc2", (d, ffn))):
+            shapes.update(_pair(prefix + name, *dims))
+    shapes.update(_pair("final_norm", d))
+    shapes.update(_pair("query", d, 4*d))
+    shapes.update(_pair("kv", 2*d, d))
+    shapes.update(_pair("read", d, d))
+    return shapes
+
+
+def _array(name, value, dtype):
+    if hasattr(value, "detach"):
+        if value.device.type != "cpu":
+            raise ValueError(f"{name} must be on CPU")
+        value = value.detach().numpy()
+    if not isinstance(value, np.ndarray) or value.dtype != dtype:
+        raise ValueError(f"Expected {name} with dtype {dtype}")
+    if dtype == np.float32 and not np.isfinite(value).all():
+        raise ValueError(f"Nonfinite {name}")
+    return np.require(value, requirements=["C", "A"])
+
+
+class _Weights:
+    """Own all arrays for the lifetime of the ABI pointer table."""
+
+    def __init__(self, module, shapes):
+        state = module.state_dict()
+        if state.keys() != shapes.keys():
+            raise ValueError(f"Unexpected actor state keys {state.keys() ^ shapes.keys()}")
+        self.arrays = []
+        for name, shape in shapes.items():
+            value = _array(name, state[name], np.float32)
+            if value.shape != shape:
+                raise ValueError(f"Expected {name} with shape {shape}")
+            snapshot = value.copy()
+            snapshot.flags.writeable = False
+            self.arrays.append(snapshot)
+        self.ptr = (C.c_void_p * len(shapes))(*(a.ctypes.data for a in self.arrays))
+
+
+def _batch(batch, vocab):
+    if batch.keys() != _FIELDS.keys():
+        raise ValueError(f"Unexpected public batch keys {batch.keys() ^ _FIELDS.keys()}")
+    data = {k: _array(k, batch[k], dtype) for k, dtype in _FIELDS.items()}
+    pub, act = data["public_ids"], data["action_ids"]
+    b, t, f = pub.shape
+    n, a = act.shape
+    if min(b, t, f, n, a) < 1 or t > 65535 or max(b, n, a, f) > 2**31 - 1:
+        raise ValueError("Unsupported public batch dimensions")
+    for name, shape in (("valid", (b, t)), ("refs", (n, 2)), ("owner", (n,)), ("macro", (b,)),
+                        ("public_weights", pub.shape), ("action_weights", act.shape)):
+        if data[name].shape != shape:
+            raise ValueError(f"Expected {name} with shape {shape}")
+    for ids in (pub, act):
+        if ids.min() < 0 or ids.max() >= vocab:
+            raise ValueError("Feature ID outside frozen vocabulary")
+    owner, valid, refs = data["owner"], data["valid"], data["refs"]
+    if (owner.min() != 0 or owner.max() != b-1 or not np.isin(np.diff(owner), [0, 1]).all()):
+        raise ValueError("Expected packed legal actions grouped by every owner")
+    if (not valid.any(axis=1).all() or refs.min() < -1 or refs.max() >= t
+            or not ((refs < 0) | valid[owner[:, None], refs]).all()):
+        raise ValueError("Empty public memory or invalid reference")
+    return data
+
+
+class NativeActor:
+    """A public CPU snapshot. Each forward allocates independent output arrays."""
+
+    def __init__(self, path, trunk, policy):
+        from schema14_heads import PublicPolicy
+        from schema14_model import PublicTrunk
+        from torch import nn
+
+        if type(trunk) is not PublicTrunk or type(policy) is not PublicPolicy:
+            raise TypeError("Only PublicTrunk and PublicPolicy can be exported")
+        d, heads, layers, ffn = trunk.width, trunk.heads, trunk.layers, trunk.ffn
+        self.vocab = trunk.feature.num_embeddings
+        if not (1 <= d <= 4096 and 1 <= heads <= d and d % heads == 0
+                and 1 <= layers <= 256 and 1 <= ffn <= 16384):
+            raise ValueError("Unsupported native trunk configuration")
+        if (any(block.heads != heads for block in trunk.blocks)
+                or any(m.eps != 1e-5 for m in trunk.modules() if isinstance(m, nn.LayerNorm))):
+            raise ValueError("Incompatible attention or normalization")
+        self.config = (d, heads, layers, ffn)
+        self._trunk = _Weights(trunk, _trunk_shapes(self.vocab, d, layers, ffn))
+        shapes = {}
+        for name in ("cand_mlp", "cand_mlp_m"):
+            head = getattr(policy, name)
+            if len(head) != 3 or type(head[1]) is not nn.GELU or head[1].approximate != "none":
+                raise ValueError("Expected exact GELU in both policy heads")
+            shapes.update(_pair(name + ".0", 2*d, 4*d))
+            shapes.update(_pair(name + ".2", 1, 2*d))
+        self._policy = _Weights(policy, shapes)
+        self._dll = _library(path)
+
+    def score(self, candidates, candidate_macro):
+        """PublicPolicy parity entry point with one bool per packed candidate."""
+        x = _array("candidates", candidates, np.float32)
+        domain = _array("candidate_macro", candidate_macro, np.bool_)
+        d = self.config[0]
+        if (x.ndim != 2 or x.shape[1] != 4*d or not 1 <= len(x) < 2**31
+                or domain.shape != (len(x),)):
+            raise ValueError("Invalid public candidate or domain shape")
+        logits = np.empty(len(x), np.float32)
+        if not self._dll.schema14_policy(d, len(x), self._policy.ptr, x.ctypes.data,
+                                         domain.ctypes.data, logits.ctypes.data):
+            raise RuntimeError("Schema 14 native policy failed")
+        if not np.isfinite(logits).all():
+            raise FloatingPointError("Nonfinite native logits")
+        return logits
+
+    def forward(self, batch):
+        data = _batch(batch, self.vocab)
+        owner = data["owner"]
+        b, t, f = data["public_ids"].shape
+        n, a = data["action_ids"].shape
+        d = self.config[0]
+        context = np.empty((b, d), np.float32)
+        candidates = np.empty((n, 4*d), np.float32)
+        start = 0
+        for i, end in enumerate(np.bincount(owner).cumsum()):
+            shape = (C.c_int * 8)(*self.config, t, f, end-start, a)
+            arrays = (data["public_ids"][i], data["public_weights"][i], data["valid"][i],
+                      data["action_ids"][start:end], data["action_weights"][start:end],
+                      data["refs"][start:end], context[i], candidates[start:end])
+            if not self._dll.schema14_encode(shape, self._trunk.ptr, *(x.ctypes.data for x in arrays)):
+                raise RuntimeError("Schema 14 native encoder failed")
+            start = end
+        logits = self.score(candidates, data["macro"][owner])
+        return dict(context=context, candidates=candidates, logits=logits)
