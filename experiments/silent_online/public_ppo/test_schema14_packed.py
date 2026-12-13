@@ -67,6 +67,10 @@ def test_shard_targets_routes_and_live_gradients(order):
     from schema14_shard import encode, decode
 
     pairs = list(examples())[::-1]
+    pairs[0][0]["records"].extend([
+        dict(role="past_enemy", age=2, hp=2), dict(role="past_enemy", age=1, hp=3),
+        dict(role="history", age=2, id="A"), dict(role="history", age=1, id="B")])
+    pairs[1][0]["records"].append(dict(role="history", age=1, id="B"))
     vocab = build_vocab(pairs)
     encoder = Encoder(vocab)
     obs = [compact(Observation(0, 0, i, p, a, (1, 2), (0, 1)), encoder(p, a))
@@ -108,5 +112,7 @@ def test_shard_targets_routes_and_live_gradients(order):
     loss.sum().backward()
     got.sum().backward()
     assert other.actor.trunk.cls.grad.abs().sum() > 0
+    if 0 in order:
+        assert other.actor.trunk.history.weight.grad.norm() > 0
     for x, y in zip(model.parameters(), other.parameters(), strict=True):
         torch.testing.assert_close(x.grad, y.grad, atol=3e-6, rtol=2e-5)

@@ -8,7 +8,9 @@ logits = policy(out["candidates"], batch["macro"][batch["owner"]])
 
 Native layout (Torch Linear [out,in], all linears biased, LayerNorm eps 1e-5).
 Sum feature.weight[id] * weight over the feature axis for records and
-actions. Prepend learned cls [D] to public records, with no position encoding.
+actions. Keep every current record, including each macro deck instance. Project
+historical rows with a separate Linear and GELU, weighted by 1/sqrt(age * count)
+within each nonempty group (commands, past enemies). Prepend learned cls [D] to public records, with no position encoding.
 blocks.i each use pre-norm residual attention (norm1, qkv split Q,K,V,
 scale by inverse sqrt of head width, mask invalid keys, proj), then pre-norm
 residual FFN (norm2, fc1, exact GELU, fc2). final_norm over all outputs.
@@ -75,6 +77,18 @@ class PublicTrunk(nn.Module):
         self.query = nn.Linear(4 * width, width)
         self.kv = nn.Linear(width, 2 * width)
         self.read = nn.Linear(width, width)
+        self.history = nn.Linear(width, width)
+
+    def _summarize(self, records, plan):
+        flat = records.flatten(0, 1)
+        projected = F.gelu(self.history(flat.index_select(0, plan["history_src"])))
+        weighted = projected * plan["history_scale"][:, None]
+        padded = torch.cat((weighted, weighted.new_zeros((1, self.width))))
+        pooled = padded[plan["history_pool"]].sum(1)
+        short = flat.new_zeros((plan["short_valid"].numel(), self.width))
+        short.index_copy_(0, plan["live_dst"], flat.index_select(0, plan["live_src"]))
+        short.index_copy_(0, plan["history_dst"], pooled)
+        return short.view(*plan["short_valid"].shape, self.width)
 
     def _embed(self, ids, weights):
         return (self.feature(ids) * weights.unsqueeze(-1)).sum(-2)
@@ -109,10 +123,18 @@ class PublicTrunk(nn.Module):
             records = records.view(*valid.shape, self.width)
         else:
             records = self._embed(batch["public_ids"], batch["public_weights"])
+        plan = batch
+        if "short_valid" not in batch and "history_age" in batch:
+            from schema14_tensor import history_plan
+            plan = {key: value.to(records.device) for key, value in history_plan(
+                valid.cpu().numpy(), batch["history_age"].cpu().numpy()).items()}
+        if "short_valid" in plan:
+            records = self._summarize(records, plan)
+            valid = plan["short_valid"]
         state = torch.cat((self.cls.expand(len(records), 1, -1), records), dim=1)
         with_cls = F.pad(valid, (1, 0), value=True)
         if "state_slot" in batch:
-            slots = batch["state_slot"]
+            slots = plan.get("short_slots", batch["state_slot"])
             x = state.flatten(0, 1).index_select(0, slots)
             for block in self.blocks:
                 x = block.packed(x, with_cls, slots)

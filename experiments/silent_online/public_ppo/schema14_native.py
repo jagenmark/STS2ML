@@ -17,16 +17,17 @@ critic, production ABI, priors, implicit fallback or environment DLL lookup.
 
 import ctypes as C
 from pathlib import Path
+from threading import local
 
 import numpy as np
 
 
-ABI = 0x000E0001
-PANEL_ABI = 0x000E0002
+ABI = 0x000E0003
+PANEL_ABI = 0x000E0004
 _FIELDS = {
     "public_ids": np.int64, "public_weights": np.float32, "valid": np.bool_,
     "action_ids": np.int64, "action_weights": np.float32, "refs": np.int64,
-    "macro": np.bool_, "owner": np.int64,
+    "history_age": np.int64, "macro": np.bool_, "owner": np.int64,
 }
 
 
@@ -39,9 +40,9 @@ def _library(path):
     dll.schema14_init.argtypes = []
     dll.schema14_init.restype = None
     dll.schema14_init()
-    dll.schema14_encode.argtypes = [C.c_void_p] * 10
+    dll.schema14_encode.argtypes = [C.c_void_p] * 12 + [C.c_size_t]
     dll.schema14_encode.restype = C.c_int
-    dll.schema14_policy.argtypes = [C.c_int, C.c_int] + [C.c_void_p] * 4
+    dll.schema14_policy.argtypes = [C.c_int, C.c_int] + [C.c_void_p] * 5 + [C.c_size_t]
     dll.schema14_policy.restype = C.c_int
     return dll
 
@@ -62,6 +63,7 @@ def _trunk_shapes(vocab, d, layers, ffn):
     shapes.update(_pair("query", d, 4*d))
     shapes.update(_pair("kv", 2*d, d))
     shapes.update(_pair("read", d, d))
+    shapes.update(_pair("history", d, d))
     return shapes
 
 
@@ -74,6 +76,8 @@ def _array(name, value, dtype):
         raise ValueError(f"Expected {name} with dtype {dtype}")
     if dtype == np.float32 and not np.isfinite(value).all():
         raise ValueError(f"Nonfinite {name}")
+    if value.flags.c_contiguous and value.flags.aligned:
+        return value
     return np.require(value, requirements=["C", "A"])
 
 
@@ -111,7 +115,7 @@ def _batch(batch, vocab):
     n, a = act.shape
     if min(b, t, f, n, a) < 1 or t > 65535 or max(b, n, a, f) > 2**31 - 1:
         raise ValueError("Unsupported public batch dimensions")
-    for name, shape in (("valid", (b, t)), ("refs", (n, 2)), ("owner", (n,)), ("macro", (b,)),
+    for name, shape in (("history_age", (b, t)), ("valid", (b, t)), ("refs", (n, 2)), ("owner", (n,)), ("macro", (b,)),
                         ("public_weights", pub.shape), ("action_weights", act.shape)):
         if data[name].shape != shape:
             raise ValueError(f"Expected {name} with shape {shape}")
@@ -119,12 +123,30 @@ def _batch(batch, vocab):
         if ids.min() < 0 or ids.max() >= vocab:
             raise ValueError("Feature ID outside frozen vocabulary")
     owner, valid, refs = data["owner"], data["valid"], data["refs"]
-    if (owner.min() != 0 or owner.max() != b-1 or not np.isin(np.diff(owner), [0, 1]).all()):
+    if b == 1:
+        if owner.any():
+            raise ValueError("Expected packed legal actions grouped by every owner")
+    elif owner.min() != 0 or owner.max() != b-1 or not np.isin(np.diff(owner), [0, 1]).all():
         raise ValueError("Expected packed legal actions grouped by every owner")
-    if (not valid.any(axis=1).all() or refs.min() < -1 or refs.max() >= t
-            or not ((refs < 0) | valid[owner[:, None], refs]).all()):
+    if refs.min() < -1 or refs.max() >= t:
         raise ValueError("Empty public memory or invalid reference")
+    age = data["history_age"]
+    base = valid & (age == 0)
+    if (age.min() < -65535 or age.max() > 65535 or (age[~valid] != 0).any()
+            or not base.any(1).all() or not ((refs < 0) | base[owner[:, None], refs]).all()):
+        raise ValueError("Invalid history age or reference")
     return data
+
+
+_scratch = local()
+
+
+def _workspace(size):
+    # Reuse across actors on one thread. Never expose a scratch view as output.
+    buffer = getattr(_scratch, "buffer", None)
+    if buffer is None or buffer.size < size:
+        _scratch.buffer = buffer = np.empty(1 << (size-1).bit_length(), np.float32)
+    return buffer.ctypes.data, buffer.size
 
 
 class NativeActor:
@@ -183,7 +205,8 @@ class NativeActor:
             raise ValueError("Invalid public candidate or domain shape")
         logits = np.empty(len(x), np.float32)
         if not self._dll.schema14_policy(d, len(x), self._policy.ptr, x.ctypes.data,
-                                         domain.ctypes.data, logits.ctypes.data):
+                                         domain.ctypes.data, logits.ctypes.data,
+                                         *_workspace(len(x)*2*d)):
             raise RuntimeError("Schema 14 native policy failed")
         if not np.isfinite(logits).all():
             raise FloatingPointError("Nonfinite native logits")
@@ -200,12 +223,16 @@ class NativeActor:
         context = np.empty((b, d), np.float32)
         candidates = np.empty((n, 4*d), np.float32)
         start = 0
-        for i, end in enumerate(np.bincount(owner).cumsum()):
+        rows = t+1
+        size = rows*(d+max(3*d, self.config[3])+64) + 2*max(n, rows)*d
+        workspace = _workspace(size)
+        for i, end in enumerate((n,) if b == 1 else np.bincount(owner).cumsum()):
             shape = (C.c_int * 8)(*self.config, t, f, end-start, a)
-            arrays = (data["public_ids"][i], data["public_weights"][i], data["valid"][i],
+            arrays = (data["public_ids"][i], data["public_weights"][i], data["valid"][i], data["history_age"][i],
                       data["action_ids"][start:end], data["action_weights"][start:end],
                       data["refs"][start:end], context[i], candidates[start:end])
-            if not self._dll.schema14_encode(shape, self._trunk.ptr, *(x.ctypes.data for x in arrays)):
+            if not self._dll.schema14_encode(shape, self._trunk.ptr, *(x.ctypes.data for x in arrays),
+                                             *workspace):
                 raise RuntimeError("Schema 14 native encoder failed")
             start = end
         logits = self.score(candidates, data["macro"][owner])

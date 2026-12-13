@@ -56,7 +56,7 @@ class Pipeline:
             raise ValueError("Missing runtime identity or private vocabulary")
         self.dll = Path(dll).resolve(strict=True)
         vocab, private_vocab = dict(vocab), tuple(private_vocab)
-        self.contract = dict(format=1, runtime=runtime_id, shape=asdict(shape),
+        self.contract = dict(format=2, history="gelu-age-v1", runtime=runtime_id, shape=asdict(shape),
                              dll=hashlib.sha256(self.dll.read_bytes()).hexdigest(),
                              lanes=len(lanes), plan=asdict(plan), seed=seed,
                              capture_private=capture_private, private_vocab=private_vocab,

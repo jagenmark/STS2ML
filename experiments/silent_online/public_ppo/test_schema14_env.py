@@ -269,3 +269,37 @@ def test_archive_legal_order_and_arguments():
             count += len(actual)
         assert not stream.read(1)
     assert count == 3099
+
+
+def test_row_wire_lifetime_and_validation():
+    package = env._codec()
+    if package is None:
+        pytest.skip("Optional msgspec unavailable")
+    cache = env._RowCache(package.msgpack)
+    first = {"id": 9, "items": [{"x": -0.0}]}
+    data = dict(_public_rows_v1=[1, 0], player=dict(deck=[[0, first]], relics=[0]),
+                combat_state=dict(public_combat_history=[0]), hand=[0])
+    cache.consume(data)
+    assert "_public_rows_v1" not in data and data["hand"] == [0]
+    data["player"]["deck"][0]["items"][0].clear()
+    data["player"]["relics"][0].clear()
+    assert data["combat_state"]["public_combat_history"][0]["items"] == [{"x": -0.0}]
+    more = dict(_public_rows_v1=[2, 1], draw_pile=[0] + [[i, {"id": i}] for i in range(1, 1024)])
+    cache.consume(more)
+    assert more["draw_pile"][0]["items"] == [{"x": -0.0}]
+    cache.consume(dict(_public_rows_v1=[3, 0], draw_pile=[[0, {"id": 88}]]))
+    with pytest.raises(ValueError, match="reference"):
+        cache.consume(dict(_public_rows_v1=[4, 1], draw_pile=[1]))
+    with pytest.raises(ValueError, match="Invalidated"):
+        cache.consume(dict(_public_rows_v1=[4, 1]))
+
+
+def test_private_writer_matches_original_canonical_bytes():
+    factory = env._writer()
+    if factory is None:
+        pytest.skip("Optional private CPython writer unavailable")
+    writer = factory()
+    for data in ([{"id": "A", "field": [-0.0, 1e-10, 4e26]}, "é", "🐍", True, None],
+                 [{"b": -9001, "x": ["abc", "x"*6000], "a": dict(action="play")}]):
+        assert writer.encode(data) == env._canonical(data)
+    assert writer.encode([float("inf")]) is None

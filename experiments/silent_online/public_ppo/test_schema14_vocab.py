@@ -180,8 +180,8 @@ def test_archive_coverage_and_bytes(version, monkeypatch):
             dims.append((len(side["records"]), width))
         (t, f), (n, a) = dims
         # CPU collate_public single-menu layout: int64 IDs, FP32 weights,
-        # validity, macro, owner and the two local references.
-        size = 12 * (t*f + n*a) + t + 1 + 24*n
+        # validity, int64 history age, macro, owner and the two local references.
+        size = 12 * (t*f + n*a) + 9*t + 1 + 24*n
         if size > peak:
             largest, peak = [(public, menu)], size
         counts.update(menus=1, commands=n, bytes=size)

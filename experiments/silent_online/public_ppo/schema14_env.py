@@ -16,6 +16,9 @@ must be restored by its owner, never recaptured at a restored boundary.
 from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
+import importlib.util
+from functools import lru_cache
+import sysconfig
 import json
 from math import comb
 import os
@@ -62,22 +65,112 @@ def _launch(folder):
     return [str(executable), str(dll)], env
 
 
-class _Fast18b:
-    """Plain UTF-8 line protocol. Only this object's child owns its pipes and save profile."""
+class _RowCache:
+    """One bounded public table per host, retained across training_restore.
 
-    def __init__(self, folder):
+    fast18b's serial and IDs follow actual JSON traversal order, not sorted
+    keys. Materialize each use from immutable bytes to isolate frame edits.
+    """
+    def __init__(self, codec):
+        self.codec = codec
+        self.entries = []
+        self.serial = self.hits = 0
+
+    def _bind(self, group):
+        for i, item in enumerate(group):
+            if type(item) is int:
+                if not 0 <= item < len(self.entries):
+                    raise ValueError("Invalid public row reference")
+                frozen = self.entries[item]
+                group[i] = (self.codec.decode(frozen) if type(frozen) is bytes
+                            else deepcopy(frozen))
+                self.hits += 1
+            elif type(item) is list:
+                if (len(item) != 2 or type(item[0]) is not int or item[0] != len(self.entries)
+                        or item[0] >= 1024 or type(item[1]) is not dict):
+                    raise ValueError("Invalid public row definition")
+                try:
+                    frozen = self.codec.encode(item[1])
+                except (OverflowError, UnicodeError):
+                    frozen = deepcopy(item[1])
+                self.entries.append(frozen)
+                group[i] = item[1]
+            elif type(item) is not dict and item is not None:
+                raise ValueError("Invalid public row")
+
+    def _visit(self, obj, scope=0):
+        for key, value in obj.items():
+            if type(value) is dict:
+                if scope == 0 and key == "combat_state":
+                    self._visit(value, 1)
+                elif scope < 2 and key == "player":
+                    self._visit(value, 2)
+            elif type(value) is list:
+                if key in (("deck", "relics") if scope == 2 else
+                           ("draw_pile", "discard_pile", "play_pile", "exhaust_pile",
+                            "public_combat_history")):
+                    self._bind(value)
+
+    def consume(self, reply):
+        if self.serial is None:
+            raise ValueError("Invalidated public row stream")
+        expected, self.serial = self.serial+1, None
+        if len(self.entries) == 1024:
+            self.entries.clear()
+        header = reply.pop("_public_rows_v1", None)
+        if (type(header) is not list or any(type(i) is not int for i in header)
+                or header != [expected, len(self.entries)]):
+            raise ValueError("Public row sequence or count mismatch")
+        self._visit(reply)
+        self.serial = expected
+
+
+def _codec():
+    from response_wire import load_msgspec
+    return load_msgspec(_RUNTIME.parent / "schema14-wire-py311")
+
+
+@lru_cache(maxsize=1)
+def _writer():
+    source = Path(__file__).with_name("_response_canonical_v2.pyx").read_bytes()
+    name = "_schema14_response_" + hashlib.sha256(source).hexdigest()[:16]
+    path = _RUNTIME.parent / "schema14-wire-py311" / (name + sysconfig.get_config_var("EXT_SUFFIX"))
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.Encoder
+
+
+class _Fast18b:
+    """One private process, pipe and optional public-row dictionary per simulator."""
+
+    def __init__(self, folder, *, fast=True):
+        from response_wire import ResponseWire
+        codec = _codec() if fast else None
+        self._wire = ResponseWire(codec, None) if codec else None
+        self._rows = _RowCache(codec.msgpack) if codec else None
+        writer = _writer() if fast else None
+        self.writer = writer() if writer is not None else None
+        launcher = subprocess
+        if fast and os.name == "nt":
+            from response_pipe import BinaryReplies, ResponsePipe
+            launcher = BinaryReplies
         parent = Path(folder).resolve()
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
         argv, env = _launch(self.folder)
         self._lines = queue.Queue()
         with (self.folder / "engine.log").open("wb") as errors:
-            self._proc = subprocess.Popen(
+            self._proc = launcher.Popen(
                 argv, cwd=self.folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=errors, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        self._reader = threading.Thread(target=self._pump, daemon=True)
+        self._reader = None
         try:
-            self._reader.start()
+            if launcher is subprocess or not isinstance(self._proc.stdout, ResponsePipe):
+                self._reader = threading.Thread(target=self._pump, daemon=True)
+                self._reader.start()
             if self._read().get("type") != "ready":
                 raise RuntimeError("Missing fast18b handshake")
         except BaseException:
@@ -94,15 +187,19 @@ class _Fast18b:
 
     def _read(self):
         try:
-            line = self._lines.get(timeout=30)
+            line = (self._lines.get(timeout=30) if self._reader is not None
+                    else self._proc.stdout.readline(30))
         except queue.Empty:
             raise TimeoutError("fast18b RPC timed out") from None
         if line is None:
             raise RuntimeError("fast18b closed stdout")
-        return json.loads(line)
+        return self._wire.choice(line) if self._wire else json.loads(line)
 
     def request(self, payload):
         try:
+            compact = self._rows is not None and payload.get("cmd") == "action"
+            if compact:
+                payload = dict(payload, _public_rows_v1=True)
             self._proc.stdin.write(_canonical(payload) + b"\n")
             self._proc.stdin.flush()
             result = self._read()
@@ -110,6 +207,8 @@ class _Fast18b:
                 raise RuntimeError(result.get("message", "fast18b command failed"))
             if result.get("runtime_identity") != _IDENTITY:
                 raise RuntimeError("Unexpected fast18b identity")
+            if compact:
+                self._rows.consume(result)
             return result
         except BaseException:
             self.close()
@@ -138,7 +237,7 @@ class _Fast18b:
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait(timeout=5)
-        if self._reader.ident is not None:
+        if self._reader is not None and self._reader.ident is not None:
             self._reader.join(timeout=2)
         proc.stdout.close()
 
@@ -249,10 +348,10 @@ from_event gold_earned reward_alternatives prompt
 """.split())
 
 
-def _public(reply):
-    state = {k: deepcopy(v) for k, v in reply.items() if k in _FIELDS and k != "combat_state"}
+def _public(reply, *, owned=False):
+    state = {k: v if owned else deepcopy(v) for k, v in reply.items() if k in _FIELDS and k != "combat_state"}
     if reply.get("combat_state"):
-        state["combat_state"] = _public(reply["combat_state"])
+        state["combat_state"] = _public(reply["combat_state"], owned=owned)
     for pile in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
         if pile in state:
             if state.get("pile_order") != "unordered":
@@ -341,7 +440,7 @@ class Lane:
         return save
 
     def _decision(self, reply):
-        state = _public(reply)
+        state = _public(reply, owned=type(self._host) is _Fast18b)
         phase = state["decision"]
         if phase == "map_select":
             layout = self._host.request(dict(cmd="get_map"))
@@ -369,10 +468,13 @@ class Lane:
         prefix = self._choices[-1] if self._choices else self._seed
         fields = [prefix, frame.state, [a.command() for a in frame.actions],
                   frame.reward, frame.done, frame.won, frame.step_limit, frame.steps]
-        return hashlib.sha256(_canonical(fields)).hexdigest()
+        writer = self._host.writer if type(self._host) is _Fast18b else None
+        encoded = writer.encode(fields) if writer is not None else None
+        return hashlib.sha256(_canonical(fields) if encoded is None else encoded).hexdigest()
 
     def _publish(self, state):
-        state["observed_history"] = deepcopy(self._history)
+        # _history contains only scalar command metadata, never nested host rows.
+        state["observed_history"] = [[kind, row.copy()] for kind, row in self._history]
         steps = len(self._choices)
         reward, won = self._progress.observe(state)
         over = state["decision"] == "game_over"

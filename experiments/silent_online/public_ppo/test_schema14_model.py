@@ -160,6 +160,9 @@ def test_each_domain_and_critic_reach_shared_attention():
         trunk.zero_grad(set_to_none=True)
         (-logits.log_softmax(0)[0]).backward()
         for name, p in trunk.named_parameters():
+            if name.startswith("history."):
+                assert p.grad is None  # These fixtures contain no history.
+                continue
             assert p.grad is not None and torch.isfinite(p.grad).all(), name
         assert not trunk.feature.weight.grad[0].count_nonzero()
         for p in (attention, trunk.query.weight, trunk.kv.weight, trunk.read.weight):
@@ -233,3 +236,43 @@ def test_default_reference():
     assert out["context"].shape == (2, 256)
     assert out["candidates"].shape == (8, 1024)
     assert logits.shape == (8,) and torch.isfinite(logits).all()
+
+
+def test_history_projection_binds_card_order_turn_and_test_subject_form():
+    from schema14_tensor import history_plan
+
+    def case(cards=("A", "B"), forms=(111, 212, 313), rounds=(1, 2, 3)):
+        public, menu = combat()
+        history = [dict(role="history", age=2-i, kind="play_card", id=name, round=3)
+                   for i, name in enumerate(cards)]
+        enemies = [dict(role="past_enemy", age=3-i, id="MONSTER.TEST_SUBJECT",
+                        max_hp=form, round=rounds[i], is_reviving=int(i < 2))
+                   for i, form in enumerate(forms)]
+        # Historical rows are unaddressable even when a selector follows them.
+        public["records"] = [*history, *public["records"], *enemies]
+        public["refs"] = {k: i+2 for k, i in public["refs"].items()}
+        menu["refs"] = [tuple(i+2 if i >= 0 else i for i in pair) for pair in menu["refs"]]
+        return public, menu
+
+    cases = [case(), case(cards=("B", "A")), case(forms=(212, 111, 313)), case(rounds=(1, 3, 2))]
+    vocab = build_vocab(cases)
+    batch = collate_public(cases, vocab)
+    assert batch["refs"][:4].tolist() == [list(pair) for pair in combat()[1]["refs"]]
+    plan = history_plan(batch["valid"].numpy(), batch["history_age"].numpy())
+    assert plan["short_valid"].sum(1).tolist() == [6]*4
+    model, policy = models(vocab)
+    memory = []
+    with model.blocks[0].register_forward_pre_hook(lambda module, args: memory.append(args[0])):
+        out, logits = forward(model, policy, batch)
+    summary = memory[0][:, -2:]
+    assert torch.equal(summary[0, 0], summary[2, 0])
+    assert torch.equal(summary[0, 1], summary[1, 1])
+    for i, group in [(1, 0), (2, 1), (3, 1)]:
+        assert (summary[0, group] - summary[i, group]).abs().max() > 1e-4
+        assert (out["context"][0] - out["context"][i]).abs().max() > 1e-6
+    logits[:4].log_softmax(0)[0].backward()
+    assert model.history.weight.grad.norm() > 0
+    assert model.feature.weight.grad[vocab[json.dumps(["str", "id", "MONSTER.TEST_SUBJECT"])]].norm() > 0
+    cases[0][1]["refs"][0] = (0, -1)
+    with pytest.raises(ValueError, match="History"):
+        collate_public(cases, vocab)

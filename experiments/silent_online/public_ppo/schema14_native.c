@@ -1,6 +1,6 @@
 /* S14-05 public FP32 inference. All row-major weights retain Torch [out,in].
    The schema14_native.py binding checks tensor extents and index ranges.
-   No persistent workspace or borrowed pointers survive a call. */
+   Caller owns the thread-local workspace. No borrowed pointers survive a call. */
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -14,9 +14,9 @@
 typedef const float *const *Weights;
 
 #ifdef S14_VECTOR
-API int schema14_abi_version(void) { return 0x000E0002; }
+API int schema14_abi_version(void) { return 0x000E0004; }
 #else
-API int schema14_abi_version(void) { return 0x000E0001; }
+API int schema14_abi_version(void) { return 0x000E0003; }
 #endif
 API void schema14_init(void) { openblas_set_num_threads(1); }
 
@@ -65,12 +65,11 @@ static void gelu(float *x, size_t count)
 /* One four-pointer group per head, combat first. Batch contiguous runs
    without reordering packed rows or applying offsets to legal actions. */
 API int schema14_policy(int d, int n, Weights w, const float *x,
-                        const uint8_t *macro, float *logits)
+                        const uint8_t *macro, float *logits, float *hidden, size_t capacity)
 {
     if (d < 1 || d > 4096 || n < 1 || !x || !w || !macro || !logits)
         return 0;
-    float *hidden = malloc((size_t)n * 2 * d * sizeof(float));
-    if (!hidden)
+    if (!hidden || capacity < (size_t)n * 2 * d)
         return 0;
     for (int start = 0; start < n;) {
         int end = start + 1;
@@ -82,13 +81,28 @@ API int schema14_policy(int d, int n, Weights w, const float *x,
         linear(end-start, 2*d, 1, hidden, head+2, logits+start);
         start = end;
     }
-    free(hidden);
     return 1;
 }
 
 static void embed(int d, int terms, const int64_t *ids, const float *coeff,
                   const float *table, float *out)
 {
+#ifdef S14_VECTOR
+    if (d == 256) {
+        __m512 sums[16];
+        for (int j = 0; j < 16; ++j) sums[j] = _mm512_setzero_ps();
+        for (int i = 0; i < terms; ++i) {
+            if (coeff[i] == 0.f) continue;
+            const float *row = table + ids[i]*256;
+            __m512 factor = _mm512_set1_ps(coeff[i]);
+#pragma GCC unroll 16
+            for (int j = 0; j < 16; ++j)
+                sums[j] = _mm512_fmadd_ps(_mm512_loadu_ps(row+j*16), factor, sums[j]);
+        }
+        for (int j = 0; j < 16; ++j) _mm512_storeu_ps(out+j*16, sums[j]);
+        return;
+    }
+#endif
     memset(out, 0, d * sizeof(float));
     for (int i = 0; i < terms; ++i) {
         if (coeff[i] == 0.f)
@@ -134,20 +148,11 @@ static void norm(int rows, int d, const float *x, Weights w, float *out)
     }
 }
 
-/* One head, one query, O(record count) temporary space. Keys and values
-   are strided views of fused QKV or KV. A CLS key, when present, is valid. */
-static void attend(int width, int count, int stride, const float *q,
-                   const float *keys, const float *values, const uint8_t *valid,
-                   int cls, float *scores, float *out)
+static void normalize_scores(int count, float *scores)
 {
-    cblas_sgemv(CblasRowMajor, CblasNoTrans, count, width, 1.f/sqrtf((float)width),
-                keys, stride, q, 1, 0.f, scores, 1);
     float peak = -INFINITY, total = 0.f;
-    for (int i = 0; i < count; ++i) {
-        if (i >= cls && !valid[i-cls])
-            scores[i] = -INFINITY;
+    for (int i = 0; i < count; ++i)
         if (scores[i] > peak) peak = scores[i];
-    }
     int start = 0;
 #ifdef S14_VECTOR
     for (; start < count; start += 16) {
@@ -172,43 +177,120 @@ static void attend(int width, int count, int stride, const float *q,
         total += (scores[i] = expf(scores[i] - peak));
     for (int i = 0; i < count; ++i)
         scores[i] /= total;
-    cblas_sgemv(CblasRowMajor, CblasTrans, count, width, 1.f, values, stride,
-                scores, 1, 0.f, out, 1);
+}
+
+/* One head at a time, tiling queries to keep scratch bounded even on large menus. */
+static void attend(int queries, int width, int count, int stride, const float *q,
+                   const float *keys, const float *values, float *scores, float *out,
+                   int query_stride, int out_stride)
+{
+#ifdef S14_VECTOR
+    /* Every query uses the same reduction, including partial tiles and duplicate
+       public cards. OpenBLAS changes kernel for a short tail of the query axis. */
+    if (width == 64 || width == 256) {
+        const float scale = 1.f/sqrtf((float)width);
+        for (int i = 0; i < queries; ++i, q += query_stride, out += out_stride) {
+            for (int j = 0; j < count; ++j) {
+                const float *k = keys + j*stride;
+                __m512 sum = _mm512_setzero_ps();
+                for (int c = 0; c < width; c += 16)
+                    sum = _mm512_fmadd_ps(_mm512_loadu_ps(q+c), _mm512_loadu_ps(k+c), sum);
+                scores[j] = scale * _mm512_reduce_add_ps(sum);
+            }
+            normalize_scores(count, scores);
+            for (int c = 0; c < width; c += 64) {
+                __m512 v0 = _mm512_setzero_ps(), v1 = v0, v2 = v0, v3 = v0;
+                for (int j = 0; j < count; ++j) {
+                    const float *v = values + j*stride + c;
+                    __m512 a = _mm512_set1_ps(scores[j]);
+                    v0 = _mm512_fmadd_ps(a, _mm512_loadu_ps(v), v0);
+                    v1 = _mm512_fmadd_ps(a, _mm512_loadu_ps(v+16), v1);
+                    v2 = _mm512_fmadd_ps(a, _mm512_loadu_ps(v+32), v2);
+                    v3 = _mm512_fmadd_ps(a, _mm512_loadu_ps(v+48), v3);
+                }
+                _mm512_storeu_ps(out+c, v0);
+                _mm512_storeu_ps(out+c+16, v1);
+                _mm512_storeu_ps(out+c+32, v2);
+                _mm512_storeu_ps(out+c+48, v3);
+            }
+        }
+        return;
+    }
+#endif
+    for (int i = 0; i < queries; i += 64) {
+        int n = queries-i < 64 ? queries-i : 64;
+        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, n, count, width,
+                    1.f/sqrtf((float)width), q+(size_t)i*query_stride, query_stride,
+                    keys, stride, 0.f, scores, count);
+        for (int j = 0; j < n; ++j)
+            normalize_scores(count, scores+j*count);
+        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, n, width, count,
+                    1.f, scores, count, values, stride, 0.f, out+(size_t)i*out_stride, out_stride);
+    }
 }
 
 /* One observation. Shape is D, heads, blocks, FFN, T, F, N, A.
-   Weight order is feature, cls, six pairs per block, final_norm, query, kv, read. */
+   Weight order is feature, cls, six pairs per block, final_norm, query, kv, read, history. */
 API int schema14_encode(const int *shape, Weights weights,
-                        const int64_t *ids, const float *coeff, const uint8_t *valid,
+                        const int64_t *ids, const float *coeff, const uint8_t *valid, const int64_t *age,
                         const int64_t *actions, const float *action_coeff, const int64_t *refs,
-                        float *context, float *candidates)
+                        float *context, float *candidates, float *x, size_t capacity)
 {
     const int d = shape[0], heads = shape[1], layers = shape[2], ffn = shape[3];
-    const int t = shape[4], f = shape[5], n = shape[6], a = shape[7];
+    int t = shape[4];
+    const int f = shape[5], n = shape[6], a = shape[7];
     if (d < 1 || d > 4096 || heads < 1 || d % heads || layers < 1 || layers > 256 ||
         ffn < 1 || ffn > 16384 || t < 1 || t > 65535 || f < 1 || n < 1 || a < 1)
         return 0;
-    const int rows = t+1, head = d/heads;
-    const size_t size = (size_t)rows*d;
-    /* Reuse the QKV panel for FFN activations and the action KV projection. */
-    const size_t panel = (size_t)rows * (ffn > 3*d ? ffn : 3*d);
-    const size_t scratch = (size_t)(n > rows ? n : rows)*d;
-    float *x = malloc((size + 2*scratch + panel + rows) * sizeof(float));
-    if (!x)
-        return 0;
-    float *tmp = x+size, *mix = tmp+scratch, *buf = mix+scratch, *scores = buf+panel;
+    while (t && !valid[t-1]) --t;
+    if (!t) return 0;
+    int base = 0, commands = 0;
+    for (int i = 0; i < t; ++i) {
+        if (!valid[i] || age[i] > 65535 || age[i] < -65535) return 0;
+        if (!age[i]) {
+            if (base != i) return 0;
+            ++base;
+        } else if (age[i] > 0) {
+            if (base+commands != i) return 0;
+            ++commands;
+        }
+    }
+    const int enemies = t-base-commands;
+    const int head = d/heads;
+    const size_t raw = (size_t)t+1;
+    const size_t panel = raw * (ffn > 3*d ? ffn : 3*d);
+    const size_t scratch = ((size_t)n > raw ? (size_t)n : raw)*d;
+    if (!x || capacity < raw*d + 2*scratch + panel + 64*raw) return 0;
+    float *tmp = x+raw*d, *mix = tmp+scratch, *buf = mix+scratch, *scores = buf+panel;
     memcpy(x, weights[1], d*sizeof(float));
     for (int i = 0; i < t; ++i)
         embed(d, f, ids+(size_t)i*f, coeff+(size_t)i*f, weights[0], x+(i+1)*d);
 
+    if (t > base) {
+        linear(t-base, d, d, x+(base+1)*d, weights+2+12*layers+8, tmp);
+        gelu(tmp, (size_t)(t-base)*d);
+        t = base;
+        int offset = 0;
+        for (int group = 0; group < 2; ++group) {
+            int count = group ? enemies : commands;
+            if (!count) continue;
+            float *summary = x+(++t)*d;
+            memset(summary, 0, d*sizeof(float));
+            for (int i = 0; i < count; ++i, ++offset) {
+                float factor = (float)(1./sqrt(fabs((double)age[base+offset])*count));
+                for (int k = 0; k < d; ++k)
+                    summary[k] += factor*tmp[offset*d+k];
+            }
+        }
+    }
+    const int rows = t+1;
+    const size_t size = (size_t)rows*d;
     Weights w = weights+2;
     for (int layer = 0; layer < layers; ++layer, w += 12) {
         norm(rows, d, x, w, tmp);
         linear(rows, d, 3*d, tmp, w+2, buf);
-        for (int i = 0; i < rows; ++i)
-            for (int j = 0; j < d; j += head)
-                attend(head, rows, 3*d, buf+i*3*d+j, buf+d+j, buf+2*d+j,
-                       valid, 1, scores, mix+i*d+j);
+        for (int j = 0; j < d; j += head)
+            attend(rows, head, rows, 3*d, buf+j, buf+d+j, buf+2*d+j, scores, mix+j, 3*d, d);
         linear(rows, d, d, mix, w+4, tmp);
         for (size_t j = 0; j < size; ++j)
             x[j] += tmp[j];
@@ -235,12 +317,10 @@ API int schema14_encode(const int *shape, Weights weights,
     }
     candidates -= (size_t)n*4*d;
     linear(n, 4*d, d, candidates, w+2, tmp);
-    for (int i = 0; i < n; ++i)
-        attend(d, t, 2*d, tmp+(size_t)i*d, buf, buf+d, valid, 0, scores, mix+(size_t)i*d);
+    attend(n, d, t, 2*d, tmp, buf, buf+d, scores, mix, d, d);
     linear(n, d, d, mix, w+6, tmp);
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < d; ++j)
             candidates[(size_t)i*4*d+j] += tmp[(size_t)i*d+j];
-    free(x);
     return 1;
 }

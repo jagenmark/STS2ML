@@ -5,7 +5,7 @@ from functools import lru_cache
 import numpy as np
 import torch
 
-from schema14_tensor import _encode, _index
+from schema14_tensor import _encode, history_layout, history_plan
 
 
 class Encoder:
@@ -30,15 +30,13 @@ class Encoder:
         if (not t or not n or type(public["macro"]) is not bool
                 or len(menu["bindings"]) != n or len(menu["refs"]) != n):
             raise ValueError("Invalid public menu")
-        for index in public["refs"].values():
-            _index(index, t)
-        refs = np.array([[_index(i, t, absent=True) for i in pair]
-                         for pair in menu["refs"]], dtype=np.int64)
+        ordered, age, mapped = history_layout(public, menu)
+        refs = np.asarray(mapped, dtype=np.int64)
         if refs.shape != (n, 2):
             raise ValueError("Expected two action references")
-        ids, weights = self._matrix(public["records"])
+        ids, weights = self._matrix(ordered)
         actions, aw = self._matrix(menu["records"])
-        return dict(public_ids=ids[None], public_weights=weights[None],
+        return dict(history_age=np.array([age], dtype=np.int64), public_ids=ids[None], public_weights=weights[None],
                     action_ids=actions, action_weights=aw, refs=refs,
                     valid=np.ones((1, t), bool), owner=np.zeros(n, np.int64),
                     macro=np.array([public["macro"]]))
@@ -61,7 +59,7 @@ def gather(observations, *, sparse=False):
     f = max(x["public_ids"].shape[2] for x in batches)
     a = max(x["action_ids"].shape[1] for x in batches)
     n = sum(len(x["refs"]) for x in batches)
-    data = dict(public_ids=np.zeros((b,t,f), np.int64), public_weights=np.zeros((b,t,f), np.float32),
+    data = dict(history_age=np.zeros((b,t), np.int64), public_ids=np.zeros((b,t,f), np.int64), public_weights=np.zeros((b,t,f), np.float32),
                 action_ids=np.zeros((n,a), np.int64), action_weights=np.zeros((n,a), np.float32),
                 owner=np.empty(n, np.int64), refs=np.empty((n,2), np.int64),
                 valid=np.zeros((b,t), bool), macro=np.empty(b, bool))
@@ -75,6 +73,7 @@ def gather(observations, *, sparse=False):
         for key in ("action_ids", "action_weights"):
             data[key][start:end, :width] = x[key]
         data["valid"][i, :length] = True
+        data["history_age"][i, :length] = x["history_age"][0]
         data["macro"][i] = x["macro"][0]
         data["owner"][start:end] = i
         data["refs"][start:end] = x["refs"]
@@ -110,7 +109,9 @@ def _flat(observations, batches, sparse):
     weights = np.concatenate([x["weights"] for x in batches])
     owner = np.repeat(np.arange(b), counts)
     a = max(x["action_ids"].shape[1] for x in batches)
-    data = dict(valid=valid, macro=np.array([o.public["macro"] for o in observations]),
+    ages = np.zeros((b,t), np.int64)
+    ages[valid] = np.concatenate([x["history_age"] for x in batches])
+    data = dict(valid=valid, history_age=ages, macro=np.array([o.public["macro"] for o in observations]),
                 owner=owner, refs=np.concatenate([x["refs"] for x in batches]).astype(np.int64),
                 action_ids=np.zeros((len(owner), a), np.int64),
                 action_weights=np.zeros((len(owner), a), np.float32))
@@ -147,6 +148,7 @@ def _prepare(observations, actions, indices, pin):
     """Prepare a microbatch on CPU, keeping private fields outside the public dict."""
     obs = [observations[i] for i in indices.tolist()]
     batch = gather(obs, sparse=True)
+    batch.update(history_plan(batch["valid"].numpy(), batch.pop("history_age").numpy()))
     counts = np.asarray([len(o.actions["bindings"]) for o in obs])
     owner = np.repeat(np.arange(len(obs)), counts)
     macro = batch["macro"].numpy()

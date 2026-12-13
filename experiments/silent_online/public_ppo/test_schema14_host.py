@@ -109,3 +109,33 @@ def test_real_native_update_and_disk_resume(tmp_path):
     with fast18b_pipeline(**args, resume=file) as resumed:
         assert resumed.step() == expected
         assert_identical(resumed.run.checkpoint(), state)
+
+
+def test_row_wire_plain_frame_parity_and_restore(tmp_path):
+    from schema14_env import _Fast18b
+    guard()
+    with closing(Lane(_Fast18b(tmp_path, fast=False))) as plain, closing(Lane.fast18b(tmp_path)) as fast:
+        assert fast._host._rows is not None
+        for seed in ("S14_ROWS_1", "S14_ROWS_2"):
+            f = fast.reset(seed)
+            assert f == plain.reset(seed)
+            # Process wall time is independently stamped by each host.
+            saves = [lane.initial_save() for lane in (fast, plain)]
+            for save in saves:
+                for key in ("run_time", "start_time", "save_time"):
+                    save.pop(key, None)
+            assert saves[0] == saves[1]
+            rng = random.Random(37)
+            for i in range(96):
+                if f.done:
+                    break
+                j = rng.randrange(len(f.actions))
+                f = fast.step(f.actions[j])
+                assert f == plain.step(plain.frame.actions[j])
+                assert plain.snapshot() == fast.snapshot()
+                if i == 16:
+                    f = fast.restore(plain.snapshot())
+                    assert f == plain.frame
+            assert fast._host._rows.hits > 0
+            assert fast.restore(plain.snapshot()) == plain.frame
+        print("row references", fast._host._rows.hits, fast._host._rows.serial)

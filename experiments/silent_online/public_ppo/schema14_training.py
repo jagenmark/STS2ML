@@ -168,7 +168,7 @@ class ScratchTraining:
             from schema14_packed import prefetch
             observations = [r.observation for r in rows]
             actions = torch.tensor([r.action for r in rows])
-            lengths = torch.tensor([len(r.observation.public["packed"]["lengths"]) for r in rows])
+            lengths = torch.tensor([r.observation.public["packed"]["short_size"] for r in rows])
         for _ in range(2):
             order = torch.randperm(count, generator=self.rng)
             for batch in order.split(plan.effective_rows):

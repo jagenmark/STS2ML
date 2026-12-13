@@ -30,6 +30,11 @@ def benchmark(out, dll, sha, groups, generations, micro):
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline
 
+    from schema14_env import _codec, _writer
+    codec = _codec()
+    if codec is None or codec.__version__ != "0.23.0":
+        raise RuntimeError("Install msgspec 0.23.0 in artifacts/schema14-wire-py311")
+    canonical = _writer() is not None
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     plan = Plan(micro_rows=micro, half_life=10_000_000)
@@ -70,6 +75,7 @@ def benchmark(out, dll, sha, groups, generations, micro):
                     metrics["behavior_version"] != max(0, metrics["version"] - 2)):
                 raise RuntimeError("Incorrect training schedule")
             entry = dict(metrics, elapsed=now, targets_done=targets_done[-1],
+                         wire="msgspec-0.23.0-rows-v1", canonical=canonical,
                          groups=groups, peak=torch.cuda.max_memory_allocated(),
                          lane_times=completed[23::24],
                          lanes_done=len(completed), free=guard(), manifest=p.manifest)

@@ -7,12 +7,16 @@ batch = collate_public(examples, vocab) returns only contiguous CPU tensors.
     public_ids      long [B,T,F]    public_weights   float32 [B,T,F]
     action_ids      long [N,A]      action_weights   float32 [N,A]
     valid           bool [B,T]      macro            bool    [B]
+    history_age     long [B,T]      zero for current rows and padding
     owner           long [N]        refs             long    [N,2]
 
 B observations, T maximum public records, F/A maximum feature terms per
 public/action record. Zero pad both IDs and weights. True means valid.
 N packed legal actions in input order grouped by owner, no dummy rows.
-refs index local public records (no CLS offset), -1 for a missing reference.
+refs index local current records (no CLS offset), -1 for a missing reference.
+Historical command and past-enemy rows form two suffixes in that order. Their
+signed ages (positive commands, negative enemies) also appear unsigned in the
+original feature terms. The model projects and pools each suffix before CLS.
 Bindings stay with the caller. No features from bindings or physical keys.
 String features use one ID per (field, value). Numbers use a presence ID
 and a signed log1p coefficient on a field-specific ID. Freeze the sorted
@@ -26,6 +30,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from numbers import Integral, Real
 
+import numpy as np
 import torch
 
 
@@ -89,6 +94,63 @@ def _index(index, count, *, absent=False):
     return int(index)
 
 
+def history_layout(public, menu):
+    """Move non-addressable rows to a suffix. Sign distinguishes command and enemy ages."""
+    records = public["records"]
+    base, actions, enemies = [], [], []
+    positions = {}
+    for i, row in enumerate(records):
+        role = row.get("role")
+        if role in ("history", "past_enemy"):
+            if type(row.get("age")) is not int or not 1 <= row["age"] <= 65535:
+                raise ValueError("Invalid history age")
+            (actions if role == "history" else enemies).append(row)
+        else:
+            positions[i] = len(base)
+            base.append(row)
+    if not base:
+        raise ValueError("Missing current public records")
+
+    def remap(index, absent=False):
+        i = _index(index, len(records), absent=absent)
+        if i == -1:
+            return -1
+        if i not in positions:
+            raise ValueError("History cannot be an action reference")
+        return positions[i]
+
+    for index in public["refs"].values():
+        remap(index)
+    refs = [tuple(remap(i, True) for i in pair) for pair in menu["refs"]]
+    ages = [0] * len(base) + [r["age"] for r in actions] + [-r["age"] for r in enemies]
+    return base + actions + enemies, ages, refs
+
+
+def history_plan(valid, ages):
+    """CPU indices for a single learned projection, then two disjoint weighted pools."""
+    if not ages.any():
+        return {}
+    live = valid & (ages == 0)
+    base = live.sum(1)
+    sizes = np.stack(((ages > 0).sum(1), (ages < 0).sum(1)), axis=1)
+    active = sizes > 0
+    lengths = base + active.sum(1)
+    width = int(lengths.max())
+    mask = np.arange(width) < lengths[:, None]
+    counts = sizes[active]
+    offsets = counts.cumsum() - counts
+    col = np.arange(counts.max())[None, :]
+    indices = np.where(col < counts[:, None], offsets[:, None] + col, counts.sum())
+    hist = np.flatnonzero(ages)
+    scale = 1.0 / np.sqrt(np.repeat(counts, counts) * np.abs(ages.ravel()[hist]))
+    slots = np.arange(width)[None, :] < base[:, None]
+    plan = dict(history_src=hist, history_scale=scale.astype(np.float32), history_pool=indices,
+                live_src=np.flatnonzero(live), live_dst=np.flatnonzero(slots),
+                history_dst=np.flatnonzero(mask & ~slots), short_valid=mask,
+                short_slots=np.flatnonzero(np.pad(mask, ((0,0),(1,0)), constant_values=True)))
+    return {k: torch.from_numpy(v) for k, v in plan.items()}
+
+
 def collate_public(examples, vocab):
     """Pack legal actions, preserving their alignment with external commands."""
     validate_vocab(vocab)
@@ -103,7 +165,7 @@ def validate_vocab(vocab):
 
 def _collate_validated(examples, vocab):
     """Internal path for a previously checked immutable actor vocabulary."""
-    boards, actions, macro, owner, refs = [], [], [], [], []
+    boards, actions, macro, owner, refs, ages = [], [], [], [], [], []
     for b, (public, menu) in enumerate(examples):
         if not isinstance(public["macro"], bool):
             raise ValueError("Expected a boolean macro flag")
@@ -113,13 +175,12 @@ def _collate_validated(examples, vocab):
             raise ValueError("Expected public records and at least one legal action")
         if len(menu["refs"]) != size or len(menu["bindings"]) != size:
             raise ValueError("Expected aligned action records, references and bindings")
-        for index in public["refs"].values():
-            _index(index, count)
-        for pair in menu["refs"]:
-            if len(pair) != 2:
-                raise ValueError("Expected two references per action")
-            refs.append([_index(i, count, absent=True) for i in pair])
-        boards.append(list(_encode(public["records"], vocab)))
+        ordered, age, mapped = history_layout(public, menu)
+        if any(len(pair) != 2 for pair in mapped):
+            raise ValueError("Expected two references per action")
+        refs.extend(mapped)
+        ages.append(age)
+        boards.append(list(_encode(ordered, vocab)))
         actions.extend(_encode(menu["records"], vocab))
         macro.append(public["macro"])
         owner.extend([b] * size)
@@ -135,6 +196,7 @@ def _collate_validated(examples, vocab):
                 public_weights=public_weights.view(len(boards), t, -1),
                 action_ids=action_ids, action_weights=action_weights,
                 valid=torch.arange(t) < lengths[:, None],
+                history_age=torch.tensor([row + [0]*(t-len(row)) for row in ages]),
                 macro=torch.tensor(macro, dtype=torch.bool),
                 owner=torch.tensor(owner, dtype=torch.long),
                 refs=torch.tensor(refs, dtype=torch.long))

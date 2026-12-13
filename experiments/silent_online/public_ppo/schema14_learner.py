@@ -217,7 +217,7 @@ class Learner(nn.Module):
         scores, values, continuations = [], [], []
         if packed:
             from schema14_packed import prefetch
-            lengths = torch.tensor([len(o.public["packed"]["lengths"]) for o in obs])
+            lengths = torch.tensor([o.public["packed"]["short_size"] for o in obs])
             order = lengths.argsort(stable=True)
             actions = torch.tensor([r.action for r in rows] + [0] * len(extra))
             device = next(self.parameters()).device

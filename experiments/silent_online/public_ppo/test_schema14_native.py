@@ -178,3 +178,32 @@ def test_shared_native_panel_and_oversized_menu(dll):
         with pytest.raises(ValueError, match="publication ABI"):
             with _load(wrong, dll, trunk, policy, "manifest", "vocab"):
                 pytest.fail("Wrong layout accepted")
+
+
+def test_real_test_subject_forms_survive_native_history_pool(dll):
+    import json
+    from pathlib import Path
+    from schema14_public import encode_public
+
+    source = Path(__file__).resolve().parents[3] / "artifacts/test-subject-check-v26805/block0.json"
+    if not source.exists():
+        pytest.skip("Requires the Test Subject partial trace")
+    trace = next(iter(json.loads(source.read_bytes()).values()))
+    # Keep the current enemy fixed. Swap only the chronological assignment
+    # of the previous visible forms, retaining the same rounds and ages.
+    forms = {}
+    for step in trace:
+        enemy = step["enemy"]
+        forms.setdefault(enemy["max_hp"], enemy)
+    assert set(forms) == {111, 212, 313}
+    menu = dict(records=[dict(kind="end_turn")], refs=[(-1, -1)], bindings=["end"])
+    pairs = []
+    for order in [(111, 212, 313), (212, 111, 313)]:
+        turns = [dict(round=i+1, enemies=[forms[k]]) for i, k in enumerate(order)]
+        state = dict(decision="combat_play", player={"hp": 42}, enemies=[forms[313]],
+                     public_combat_history=turns)
+        pairs.append((encode_public(state), menu))
+    vocab = build_vocab(pairs)
+    trunk, policy = PublicTrunk(len(vocab)), PublicPolicy()
+    output = compare(NativeActor(dll, trunk, policy), trunk, policy, collate_public(pairs, vocab))
+    assert np.abs(output["context"][0]-output["context"][1]).max() > 1e-6

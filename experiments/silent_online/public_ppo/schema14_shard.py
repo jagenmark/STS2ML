@@ -37,6 +37,7 @@ def encode(rows, stream):
     header = json.dumps([stream, meta, private, choices], allow_nan=False, separators=(",", ":"))
     buf = BytesIO()
     np.savez(buf, header=np.frombuffer(header.encode(), np.uint8),
+             ages=np.concatenate([o.public["packed"]["history_age"][0] for o in obs]).astype(np.int32),
              ids=np.concatenate(terms).astype(np.int32), weights=np.concatenate(weights),
              lengths=np.concatenate(lengths).astype(np.int32), refs=np.concatenate(refs).astype(np.int32),
              actions=np.concatenate(actions).astype(np.int32), coefficients=np.concatenate(coefficients))
@@ -50,6 +51,7 @@ def decode(data, lane, version, manifest):
         raise ValueError("Invalid lane compression")
     with np.load(BytesIO(content), allow_pickle=False) as archive:
         stream, meta, private, choices = json.loads(archive["header"].tobytes())
+        ages = archive["ages"]
         ids, weights = archive["ids"], archive["weights"]
         lengths, refs = archive["lengths"], archive["refs"]
         actions, coefficients = archive["actions"], archive["coefficients"]
@@ -65,7 +67,9 @@ def decode(data, lane, version, manifest):
     for trajectory, step, macro, size, count, width in meta:
         span = slice(offsets[t], offsets[t + size])
         act = slice(a, a + count * width)
-        x = dict(lengths=lengths[t:t+size], ids=ids[span], weights=weights[span],
+        age = ages[t:t+size]
+        x = dict(history_age=age, short_size=size - np.count_nonzero(age) + int((age > 0).any())
+                 + int((age < 0).any()), lengths=lengths[t:t+size], ids=ids[span], weights=weights[span],
                  action_ids=actions[act].reshape(count, width),
                  action_weights=coefficients[act].reshape(count, width), refs=refs[n:n+count])
         obs.append(Observation(lane, trajectory, step, dict(macro=macro, packed=x),
@@ -73,7 +77,7 @@ def decode(data, lane, version, manifest):
         t += size
         n += count
         a += count * width
-    if (t != len(lengths) or n != len(refs) or a != len(actions) or a != len(coefficients)
+    if (t != len(ages) or t != len(lengths) or n != len(refs) or a != len(actions) or a != len(coefficients)
             or offsets[-1] != len(ids) or len(weights) != len(ids)):
         raise ValueError("Inconsistent lane offsets")
     rows = [Decision(obs[i], action, version, logp, reward, terminal)
