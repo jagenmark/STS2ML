@@ -6,7 +6,7 @@
 
 ### Offline retention for an ordinary EMA pause
 
-**Implementation verified on private copies on 13 December 2026.** The lead owns the scheduled step and its review. No scheduled instructions or main files changed here. The historical monitor proposals below describe the earlier audit. The [active run rules](../AGENTS.md#active-main-run) govern pause ownership and restart.
+**Activated in the existing 2h EMA task on 13 December 2026.** After passing 150 tests, the independent copy-restore test and the read-only v25519 main dry run (`5fd6460e`), Neon updated only steps 2 and 4 of `scheduled-task:1f57be2c-e94b-4436-be5b-d172ba9dfb84` and verified the read-back prompt (`SHA-256` `a09d3444af932e3a482b217c07c652df2923ef4e37b0d0df79e650bbc29c9cc4`, schedule and safety guards unchanged). If step 3 EMA evaluation fails or is aborted, step 4 skips pruning and runs only the read-only latest inventory so mandatory restart is not blocked. The historical monitor proposals below describe the earlier audit. The [active run rules](../AGENTS.md#active-main-run) govern pause ownership and restart.
 
 Use Windows CPython 3.14 with psutil from the repository root. The [pruner](../scripts/checkpoint_retention_prune.py) reads a new [full inventory](#reproduce-the-inventory) on every invocation. It accepts no previous plan. The default below takes no locks and makes no changes. During collection a newer transient weight can produce the sole warning `Unpublished files newer than the latest boundary`. A dry run still reports the published history. Execution refuses every global issue.
 

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Activated [CKPT-01 eight-hour lag-safe checkpoint pruning](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) in steps 2 and 4 of the existing 2h EMA scheduled task (`prompt SHA-256` `a09d3444...`, all safety guards and schedule unchanged, skip prune if EMA eval fails).
+
 2026-12-13 - [RL-01 selection screen](combat_practice.md) passed from v25519 under full-speed B and local critic refresh (`selection-25519`, 72.4% weighted `[p(1-p)]^3` draws, Act 3 Boss 1+2 share of practice fights 35.2% to 59.6%, −0.08 pp encounter diff, 101.7% speed, Brier 0.0450). Main resumed and verified through v25521.
 
 2026-12-13 - Verified [CKPT-01 offline retention](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) on three copied checkpoints. The main dry run retained all 74 boundaries at v25519. Scheduled jobs stayed unchanged.
