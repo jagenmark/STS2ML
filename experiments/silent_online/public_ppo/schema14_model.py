@@ -1,0 +1,95 @@
+"""Schema 14 differentiable public reference (S14-02). See schema14_tensor.
+
+from schema14_heads import PublicPolicy
+trunk = PublicTrunk(len(vocab), width=256, layers=4, heads=4, ffn=512)
+policy = PublicPolicy(trunk.width)
+out = trunk(batch)  # context [B,D], candidates [N,4D]
+logits = policy(out["candidates"], batch["macro"][batch["owner"]])
+
+Native layout (Torch Linear [out,in], all linears biased, LayerNorm eps 1e-5).
+Sum feature.weight[id] * weight over the feature axis for records and
+actions. Prepend learned cls [D] to public records, with no position encoding.
+blocks.i each use pre-norm residual attention (norm1, qkv split Q,K,V,
+scale by inverse sqrt of head width, mask invalid keys, proj), then pre-norm
+residual FFN (norm2, fc1, exact GELU, fc2). final_norm over all outputs.
+Context = CLS. Gather normalized refs, filling missing refs with exact zeros.
+
+For each action form x = cat(action, ref1, ref2, context). Single-head
+query(x) reads all valid normalized public records excluding CLS via kv
+(split K,V), scale D**-0.5. Replace the first D columns of x with
+action + read(attention @ V). No private data, action priors or dropout.
+"""
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+class _Block(nn.Module):
+    def __init__(self, width, heads, ffn):
+        super().__init__()
+        self.heads = heads
+        self.norm1 = nn.LayerNorm(width)
+        self.qkv = nn.Linear(width, 3 * width)
+        self.proj = nn.Linear(width, width)
+        self.norm2 = nn.LayerNorm(width)
+        self.fc1 = nn.Linear(width, ffn)
+        self.fc2 = nn.Linear(ffn, width)
+
+    def forward(self, x, valid):
+        b, t, d = x.shape
+        qkv = self.qkv(self.norm1(x)).view(b, t, 3, self.heads, d // self.heads)
+        q, k, v = qkv.permute(2, 0, 3, 1, 4).unbind(0)
+        scores = (q @ k.transpose(-2, -1)) * (q.size(-1) ** -0.5)
+        weights = scores.masked_fill(~valid[:, None, None, :], -torch.inf).softmax(-1)
+        mix = (weights @ v).transpose(1, 2).reshape(b, t, d)
+        x = x + self.proj(mix)
+        return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
+
+
+class PublicTrunk(nn.Module):
+    """Shared public transformer with a context-conditioned read per legal action."""
+
+    def __init__(self, vocab_size, width=256, layers=4, heads=4, ffn=512):
+        super().__init__()
+        if (any(type(n) is not int or n <= 0 for n in (vocab_size, width, layers, heads, ffn))
+                or vocab_size < 2 or width % heads):
+            raise ValueError("Expected positive dimensions, a nonempty vocabulary and heads dividing width")
+        self.width, self.layers, self.heads, self.ffn = width, layers, heads, ffn
+        self.feature = nn.Embedding(vocab_size, width, padding_idx=0)
+        self.cls = nn.Parameter(torch.randn(width))
+        self.blocks = nn.ModuleList(_Block(width, heads, ffn) for _ in range(layers))
+        self.final_norm = nn.LayerNorm(width)
+        self.query = nn.Linear(4 * width, width)
+        self.kv = nn.Linear(width, 2 * width)
+        self.read = nn.Linear(width, width)
+
+    def _embed(self, ids, weights):
+        return (self.feature(ids) * weights.unsqueeze(-1)).sum(-2)
+
+    def _attend(self, x, records, owner, valid):
+        # The reference materializes one public memory per action. Native code
+        # can tile by owner without changing either softmax denominator.
+        q = self.query(x)
+        k, v = self.kv(records).chunk(2, dim=-1)
+        scores = torch.bmm(k[owner], q.unsqueeze(-1)).squeeze(-1) * (self.width ** -0.5)
+        weights = scores.masked_fill(~valid[owner], -torch.inf).softmax(-1)
+        return self.read(torch.bmm(weights.unsqueeze(1), v[owner]).squeeze(1))
+
+    def forward(self, batch):
+        valid, owner, refs = batch["valid"], batch["owner"], batch["refs"]
+        records = self._embed(batch["public_ids"], batch["public_weights"])
+        state = torch.cat((self.cls.expand(len(records), 1, -1), records), dim=1)
+        with_cls = F.pad(valid, (1, 0), value=True)
+        for block in self.blocks:
+            state = block(state, with_cls)
+        state = self.final_norm(state)
+        context, records = state[:, 0], state[:, 1:]
+
+        # The collator validates each reference against the unpadded owner.
+        selected = records[owner[:, None], refs.clamp_min(0)]
+        selected = selected.masked_fill((refs < 0).unsqueeze(-1), 0).flatten(1)
+        action = self._embed(batch["action_ids"], batch["action_weights"])
+        tail = torch.cat((selected, context[owner]), dim=-1)
+        update = self._attend(torch.cat((action, tail), dim=-1), records, owner, valid)
+        return dict(context=context, candidates=torch.cat((action + update, tail), dim=-1))

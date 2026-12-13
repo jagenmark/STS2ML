@@ -1,0 +1,126 @@
+"""Schema 14 frozen public vocabulary and CPU reference batch (S14-02).
+
+examples = [(public, actions), ...] from encode_public and encode_actions.
+vocab = build_vocab(examples) returns a JSON-safe dict[str, int] including pad 0.
+batch = collate_public(examples, vocab) returns only contiguous CPU tensors.
+
+    public_ids      long [B,T,F]    public_weights   float32 [B,T,F]
+    action_ids      long [N,A]      action_weights   float32 [N,A]
+    valid           bool [B,T]      macro            bool    [B]
+    owner           long [N]        refs             long    [N,2]
+
+B observations, T maximum public records, F/A maximum feature terms per
+public/action record. Zero pad both IDs and weights. True means valid.
+N packed legal actions in input order grouped by owner, no dummy rows.
+refs index local public records (no CLS offset), -1 for a missing reference.
+Bindings stay with the caller. No features from bindings or physical keys.
+String features use one ID per (field, value). Numbers use a presence ID
+and a signed log1p coefficient on a field-specific ID. Freeze the sorted
+mapping with the checkpoint. Unseen terms fail instead of growing the table.
+Use PublicTrunk(len(vocab), width=256, layers=4, heads=4, ffn=512).
+"""
+
+import json
+import math
+from collections.abc import Mapping
+from numbers import Integral, Real
+
+import torch
+
+
+_PAD = "<pad>"
+
+
+def _terms(record):
+    """Sort by field for reproducible sums. Numeric zero still signals presence."""
+    if not isinstance(record, Mapping) or not record:
+        raise ValueError("Expected a nonempty public feature dictionary")
+    if any(not isinstance(key, str) or not key for key in record):
+        raise ValueError("Expected nonempty string feature names")
+    for key in sorted(record):
+        value = record[key]
+        if isinstance(value, str):
+            yield json.dumps(["str", key, value]), 1.0
+        elif isinstance(value, Real) and math.isfinite(value):
+            number = float(value)
+            yield json.dumps(["present", key]), 1.0
+            yield json.dumps(["number", key]), math.copysign(math.log1p(abs(number)), number)
+        else:
+            raise ValueError(f"Expected a string or finite number for {key!r}")
+
+
+def build_vocab(examples):
+    """Assign stable IDs to field-qualified terms. Numeric magnitudes need no IDs."""
+    names = {name for pair in examples for side in pair for row in side["records"]
+             for name, _ in _terms(row)}
+    if not names:
+        raise ValueError("Cannot build a vocabulary without records")
+    return {_PAD: 0, **{name: i for i, name in enumerate(sorted(names), 1)}}
+
+
+def _encode(rows, vocab):
+    for record in rows:
+        terms = []
+        for term, weight in _terms(record):
+            if term not in vocab:
+                raise ValueError(f"Unknown frozen public feature {term}")
+            terms.append((vocab[term], weight))
+        yield terms
+
+
+def _pad(rows):
+    size = max(map(len, rows))
+    padded = [row + [(0, 0.0)] * (size - len(row)) for row in rows]
+    ids = torch.tensor([[i for i, _ in row] for row in padded], dtype=torch.long)
+    weights = torch.tensor([[w for _, w in row] for row in padded], dtype=torch.float32)
+    return ids, weights
+
+
+def _index(index, count, *, absent=False):
+    if (isinstance(index, bool) or not isinstance(index, Integral)
+            or not (-1 if absent else 0) <= index < count):
+        raise ValueError(f"Invalid reference {index!r} for {count} public rows")
+    return int(index)
+
+
+def collate_public(examples, vocab):
+    """Pack legal actions, preserving their alignment with external commands."""
+    if (vocab.get(_PAD) != 0 or any(type(i) is not int for i in vocab.values())
+            or set(vocab.values()) != set(range(len(vocab)))):
+        raise ValueError("Expected a dense vocabulary with padding ID zero")
+
+    boards, actions, macro, owner, refs = [], [], [], [], []
+    for b, (public, menu) in enumerate(examples):
+        if not isinstance(public["macro"], bool):
+            raise ValueError("Expected a boolean macro flag")
+        count = len(public["records"])
+        size = len(menu["records"])
+        if not count or not size:
+            raise ValueError("Expected public records and at least one legal action")
+        if len(menu["refs"]) != size or len(menu["bindings"]) != size:
+            raise ValueError("Expected aligned action records, references and bindings")
+        for index in public["refs"].values():
+            _index(index, count)
+        for pair in menu["refs"]:
+            if len(pair) != 2:
+                raise ValueError("Expected two references per action")
+            refs.append([_index(i, count, absent=True) for i in pair])
+        boards.append(list(_encode(public["records"], vocab)))
+        actions.extend(_encode(menu["records"], vocab))
+        macro.append(public["macro"])
+        owner.extend([b] * size)
+
+    if not boards:
+        raise ValueError("Cannot collate an empty batch")
+    lengths = torch.tensor(list(map(len, boards)))
+    t = max(map(len, boards))
+    rows = [row for board in boards for row in board + [[]] * (t - len(board))]
+    public_ids, public_weights = _pad(rows)
+    action_ids, action_weights = _pad(actions)
+    return dict(public_ids=public_ids.view(len(boards), t, -1),
+                public_weights=public_weights.view(len(boards), t, -1),
+                action_ids=action_ids, action_weights=action_weights,
+                valid=torch.arange(t) < lengths[:, None],
+                macro=torch.tensor(macro, dtype=torch.bool),
+                owner=torch.tensor(owner, dtype=torch.long),
+                refs=torch.tensor(refs, dtype=torch.long))
