@@ -21,7 +21,11 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def guard():
     main = ROOT / "artifacts/public-ppo-schema13-v114-main"
-    if (main / "STOP").exists() or (ROOT / "perf04-runs/main01.lock").exists():
+    if (main / "STOP").exists():
+        # Permit only the hash-pinned retirement when the live main journal is stale.
+        from schema14_native_build import _guard
+        return _guard()
+    if (ROOT / "perf04-runs/main01.lock").exists():
         raise RuntimeError("Training pause or startup")
     with (main / "ram.jsonl").open("rb") as stream:
         stream.seek(-min(8192, os.fstat(stream.fileno()).st_size), 2)

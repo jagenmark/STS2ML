@@ -1,0 +1,112 @@
+"""Checks for the numeric path without starting a host or accelerator."""
+from copy import deepcopy
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+from schema14_packed import Encoder, compact, gather
+from schema14_learner import Observation
+from schema14_model import PublicTrunk
+from schema14_tensor import build_vocab, collate_public
+
+
+def examples():
+    for i in (0, 1, 2):
+        public = dict(macro=i == 0, refs={"x": 0},
+                      records=[{"hp": 42 - i, "card": "A", "delta": 0}] +
+                              [{"hp": -5}] * i)
+        actions = dict(records=[{"verb": "play"}] * (i+1), refs=[(i, -1)] * (i+1),
+                       bindings=[SimpleNamespace(kind="play")] * (i+1))
+        yield public, actions
+
+
+def test_packed_public_and_sparse_backward():
+    pairs = list(examples())
+    vocab = build_vocab(pairs)
+    encode = Encoder(vocab)
+    observations = [compact(Observation(0, 0, i, p, a, (1,), (2,)), encode(p, a))
+                    for i, (p, a) in enumerate(pairs)]
+    dense = collate_public(pairs, vocab)
+    actual = gather(observations)
+    assert all(torch.equal(actual[key], val) for key, val in dense.items())
+    sparse = gather(observations, sparse=True)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(17)
+        model = PublicTrunk(len(vocab), 32, 2, 4, 64)
+    other = deepcopy(model)
+    first, second = model(dense), other(sparse)
+    torch.testing.assert_close(first, second, atol=2e-6, rtol=2e-5)
+    for result in (first, second):
+        sum(v.square().mean() for v in result.values()).backward()
+    for x, y in zip(model.parameters(), other.parameters(), strict=True):
+        torch.testing.assert_close(x.grad, y.grad, atol=2e-6, rtol=2e-5)
+
+
+def test_packed_rejects_bad_ref_and_unknown():
+    pairs = list(examples())
+    encode = Encoder(build_vocab(pairs))
+    p, a = pairs[0]
+    a["refs"] = [(1, -1)]
+    with pytest.raises(ValueError, match="reference"):
+        encode(p, a)
+    a["refs"] = [(0, -1)]
+    p["records"][0]["card"] = "unknown"
+    with pytest.raises(ValueError, match="Unknown"):
+        encode(p, a)
+
+
+@pytest.mark.parametrize("order", [[1, 0], [1], [0]])
+def test_shard_targets_routes_and_live_gradients(order):
+    from dataclasses import replace
+    from functools import partial
+    from schema14_learner import Decision, Learner
+    from schema14_heads import PublicPolicy
+    from schema14_value import ValueBranch
+    from schema14_packed import prefetch
+    from schema14_shard import encode, decode
+
+    pairs = list(examples())[::-1]
+    vocab = build_vocab(pairs)
+    encoder = Encoder(vocab)
+    obs = [compact(Observation(0, 0, i, p, a, (1, 2), (0, 1)), encoder(p, a))
+           for i, (p, a) in enumerate(pairs)]
+    # Include the final macro decision and use the medium-length combat row as cut.
+    obs[1], obs[2] = replace(obs[2], step=1), replace(obs[1], step=2)
+    rows = [Decision(obs[0], 1, 0, -1.2, .5), Decision(obs[1], 0, 0, 0., 1., cut_successor=obs[2])]
+    stream = dict(lane=0, last_version=0, manifest="test")
+    payload = encode(rows, stream)
+    with pytest.raises(ValueError, match="private episode"):
+        encode([rows[0], replace(rows[1], cut_successor=replace(obs[2], future_ids=(2, 1)))],
+               stream)
+    decoded, restored = decode(payload, 0, 0, "test")
+    assert restored == stream
+    with pytest.raises(ValueError):
+        decode(payload, 1, 0, "test")
+    with pytest.raises(ValueError):
+        decode(payload[:-1], 0, 0, "test")
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(13)
+        model = Learner(partial(collate_public, vocab=vocab), PublicTrunk(len(vocab), 16, 2, 4, 32),
+                        PublicPolicy(16), ValueBranch(3, 2, 16))
+        torch.nn.init.normal_(model.critic.fut_out.weight, std=.1)
+    other = deepcopy(model)
+    options = dict(behavior_version=0, batch_size=2, gamma=1, combat_lambda=.95, macro_lambda=.95)
+    expected = model.targets(rows, **options)
+    actual = other.targets(decoded, packed=True, **options)
+    assert not any(t.requires_grad for t in vars(actual).values())
+    torch.testing.assert_close(vars(expected), vars(actual), atol=2e-6, rtol=2e-5)
+    indices = torch.tensor(order)
+    loss, stats = model.loss(rows, expected, indices)
+    batches = list(prefetch([r.observation for r in decoded], torch.tensor([1, 0]),
+                            [indices], torch.device("cpu")))
+    checks = []
+    got, metrics = other.loss(decoded, actual, indices, prepared=batches[0], checks=checks)
+    assert torch.stack(checks).all()
+    torch.testing.assert_close(loss, got, atol=2e-6, rtol=2e-5)
+    torch.testing.assert_close(stats, metrics, atol=2e-6, rtol=2e-5)
+    loss.sum().backward()
+    got.sum().backward()
+    assert other.actor.trunk.cls.grad.abs().sum() > 0
+    for x, y in zip(model.parameters(), other.parameters(), strict=True):
+        torch.testing.assert_close(x.grad, y.grad, atol=3e-6, rtol=2e-5)

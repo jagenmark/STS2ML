@@ -8,7 +8,7 @@ import pytest
 torch = pytest.importorskip("torch")
 from schema14_heads import PublicPolicy, TrainingValue
 from schema14_model import PublicTrunk
-from schema14_native import ABI, NativeActor
+from schema14_native import ABI, PANEL_ABI, NativeActor
 from schema14_tensor import build_vocab, collate_public
 
 
@@ -72,7 +72,7 @@ def test_full_public_forward(dll, config):
     trunk = PublicTrunk(len(vocab), **config)
     policy = PublicPolicy(trunk.width)
     actor = NativeActor(dll, trunk, policy)
-    assert actor._dll.schema14_abi_version() == ABI
+    assert actor._dll.schema14_abi_version() in (ABI, PANEL_ABI)
     assert not hasattr(actor._dll, "schema13_forward")
     out = compare(actor, trunk, policy, batch)
     # Padded keys must remain invisible in both attention operations.
@@ -149,3 +149,32 @@ def test_reject_malformed_or_private_input(dll):
     trunk.cls[0] = torch.nan
     with pytest.raises(ValueError, match="Nonfinite"):
         NativeActor(dll, trunk, PublicPolicy(8))
+
+
+def test_shared_native_panel_and_oversized_menu(dll):
+    """Cover both full and partial 12-row tiles and a menu longer than its memory."""
+    from schema14_collect import FrozenBehavior
+    from schema14_workers import _load, _panel
+
+    pairs = examples()
+    vocab = build_vocab(pairs)
+    trunk, policy = PublicTrunk(len(vocab)), PublicPolicy()
+    actor = NativeActor(dll, trunk, policy)
+    public, menu = pairs[0]
+    public["records"] *= 6
+    for field in ("records", "refs", "bindings"):
+        menu[field] *= 9
+    batch = collate_public(pairs, vocab)
+    expected = compare(actor, trunk, policy, batch)
+    with _panel(FrozenBehavior(actor, 7, "manifest", "vocab")) as descriptor:
+        with _load(descriptor, dll, trunk, policy, "manifest", "vocab") as worker:
+            assert worker.version == 7
+            actual = worker.actor.forward(batch)
+            for key, value in expected.items():
+                np.testing.assert_array_equal(value, actual[key])
+        with pytest.raises(RuntimeError, match="expired"):
+            worker.actor.forward(batch)
+        wrong = descriptor[:-1] + (0,)
+        with pytest.raises(ValueError, match="publication ABI"):
+            with _load(wrong, dll, trunk, policy, "manifest", "vocab"):
+                pytest.fail("Wrong layout accepted")

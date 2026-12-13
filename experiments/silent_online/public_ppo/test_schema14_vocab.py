@@ -41,9 +41,11 @@ def test_pinned_contract_and_independent_copies():
     assert first["<pad>"] == 0 and list(first.values()) == list(range(len(first)))
     assert list(first)[1:] == sorted(list(first)[1:])
     assert meta["vocab_sha256"] == vocab._digest(first) == (
-        "20b9e7768aa05feec460157eb0fd39fae6122c0be6caec2df5e5a35584d96c3d")
+        "ad565b7a220c594e416f6cbe655fadb7dbd5eaad0bcbb9a1d5ebfe52f27422a4")
     assert meta["size"] == len(first)
-    assert meta["version"] == 5 and meta["schema"] == 14
+    assert json.dumps(["str", "vars.lastdishtitle", ""]) in first
+    assert json.dumps(["str", "vars.lastdishtitle", "unknown"]) not in first
+    assert meta["version"] == 7 and meta["schema"] == 14
     print("python_table_bytes", sys.getsizeof(first) + sum(
         sys.getsizeof(k) + sys.getsizeof(v) for k, v in first.items()),
         "compact_json_bytes", len(json.dumps(first, sort_keys=True, separators=(",", ":")).encode()))

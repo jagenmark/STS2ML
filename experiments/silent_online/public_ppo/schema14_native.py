@@ -3,7 +3,9 @@
 Build using schema14_native_build.py --test. Pass its explicit private DLL
 path, a CPU PublicTrunk and a CPU PublicPolicy to NativeActor. Optionally supply
 the public actor state dict as behavior to use lagged weights with those module
-shapes. The constructor copies a frozen FP32 snapshot. Construct a new actor
+shapes. Ordinary callers receive an owned frozen FP32 snapshot. Only the local
+worker context borrows a CRC-checked publication in DLL layout until the last
+lane completes. Never retain this borrowed actor outside _load. Construct a new actor
 after a checkpoint reload or update. Keep sources fixed during export. The caller owns the
 matching frozen vocabulary, command bindings and sampling.
 
@@ -20,6 +22,7 @@ import numpy as np
 
 
 ABI = 0x000E0001
+PANEL_ABI = 0x000E0002
 _FIELDS = {
     "public_ids": np.int64, "public_weights": np.float32, "valid": np.bool_,
     "action_ids": np.int64, "action_weights": np.float32, "refs": np.int64,
@@ -31,7 +34,7 @@ def _library(path):
     dll = C.CDLL(str(Path(path).resolve(strict=True)))
     dll.schema14_abi_version.argtypes = []
     dll.schema14_abi_version.restype = C.c_int
-    if dll.schema14_abi_version() != ABI:
+    if dll.schema14_abi_version() not in (ABI, PANEL_ABI):
         raise OSError("Incompatible Schema 14 actor ABI")
     dll.schema14_init.argtypes = []
     dll.schema14_init.restype = None
@@ -77,7 +80,7 @@ def _array(name, value, dtype):
 class _Weights:
     """Own all arrays for the lifetime of the ABI pointer table."""
 
-    def __init__(self, state, shapes):
+    def __init__(self, state, shapes, panel=False, published=False):
         if state.keys() != shapes.keys():
             raise ValueError(f"Unexpected actor state keys {state.keys() ^ shapes.keys()}")
         self.arrays = []
@@ -85,10 +88,18 @@ class _Weights:
             value = _array(name, state[name], np.float32)
             if value.shape != shape:
                 raise ValueError(f"Expected {name} with shape {shape}")
-            snapshot = value.copy()
+            snapshot = value if published else value.copy()
             snapshot.flags.writeable = False
             self.arrays.append(snapshot)
-        self.ptr = (C.c_void_p * len(shapes))(*(a.ctypes.data for a in self.arrays))
+        # Checkpoints retain Torch order. Worker mappings arrive in DLL order.
+        self.panels = []
+        for name, value in zip(shapes, self.arrays, strict=True):
+            if (panel and not published and name != "feature.weight" and value.ndim == 2
+                    and value.shape[0] % 32 == 0):
+                value = value.reshape(-1, 32, value.shape[1]).transpose(0, 2, 1).copy()
+                value.flags.writeable = False
+            self.panels.append(value)
+        self.ptr = (C.c_void_p * len(shapes))(*(a.ctypes.data for a in self.panels))
 
 
 def _batch(batch, vocab):
@@ -119,7 +130,7 @@ def _batch(batch, vocab):
 class NativeActor:
     """A public CPU snapshot. Each forward allocates independent output arrays."""
 
-    def __init__(self, path, trunk, policy, *, behavior=None):
+    def __init__(self, path, trunk, policy, *, behavior=None, _published_abi=None):
         from schema14_heads import PublicPolicy
         from schema14_model import PublicTrunk
         from torch import nn
@@ -152,12 +163,18 @@ class NativeActor:
                 raise ValueError("Unexpected keys outside public behavior actor")
             trunk_state = {k.removeprefix("trunk."): v for k, v in behavior.items() if k.startswith("trunk.")}
             policy_state = {k.removeprefix("policy."): v for k, v in behavior.items() if k.startswith("policy.")}
-        self._trunk = _Weights(trunk_state, trunk_shapes)
-        self._policy = _Weights(policy_state, shapes)
         self._dll = _library(path)
+        abi = self._dll.schema14_abi_version()
+        published = _published_abi is not None
+        if published and (_published_abi != abi or behavior is None):
+            raise ValueError("Mismatched publication ABI")
+        self._trunk = _Weights(trunk_state, trunk_shapes, abi == PANEL_ABI, published)
+        self._policy = _Weights(policy_state, shapes, abi == PANEL_ABI, published)
 
     def score(self, candidates, candidate_macro):
         """PublicPolicy parity entry point with one bool per packed candidate."""
+        if self._policy is None:
+            raise RuntimeError("Actor publication expired")
         x = _array("candidates", candidates, np.float32)
         domain = _array("candidate_macro", candidate_macro, np.bool_)
         d = self.config[0]
@@ -173,6 +190,8 @@ class NativeActor:
         return logits
 
     def forward(self, batch):
+        if self._trunk is None:
+            raise RuntimeError("Actor publication expired")
         data = _batch(batch, self.vocab)
         owner = data["owner"]
         b, t, f = data["public_ids"].shape

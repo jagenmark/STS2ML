@@ -122,7 +122,7 @@ class Collector:
             save, lane=self.lane, trajectory=self._trajectory, vocab=self.private_vocab)
         self._frame = frame
 
-    def _observe(self):
+    def _observe(self, encoder=None):
         frame = self._frame
         if frame.done or frame.steps != self._step:
             raise ValueError("Unexpected environment decision position")
@@ -132,12 +132,13 @@ class Collector:
             raise ValueError("Action encoder changed a legal binding")
         # Validate even the last cut before returning the rollout. Private inputs
         # are attached only to learner observations and never to the tensor batch.
-        batch = _collate_validated([(public, menu)], self.vocab)
+        batch = (encoder(public, menu) if encoder is not None
+                 else _collate_validated([(public, menu)], self.vocab))
         obs = Observation(self.lane, self._trajectory, self._step, public, menu,
                           **self._record.inputs(lane=self.lane, trajectory=self._trajectory))
         return obs, batch
 
-    def collect(self, count: int, behavior: FrozenBehavior) -> list[Decision]:
+    def collect(self, count: int, behavior: FrozenBehavior, *, encoder=None, cancel=None) -> list[Decision]:
         """Run exactly count actions. No extra sample or env.step at a cut."""
         if self._partial:
             raise RuntimeError("Discard the partial lane and restore a clean checkpoint")
@@ -150,9 +151,11 @@ class Collector:
         self._partial = True
         rows = []
         for i in range(count):
+            if cancel is not None and cancel.is_set():
+                raise InterruptedError("Collection cancelled")
             if self._frame is None:
                 self._reset()
-            obs, batch = self._observe()
+            obs, batch = self._observe(encoder)
             logits = behavior.actor.forward(batch)["logits"]
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")
@@ -170,7 +173,12 @@ class Collector:
                 self._frame = frame
                 self._step += 1
                 if i + 1 == count:
-                    cut, _ = self._observe()
+                    cut, cut_batch = self._observe(encoder)
+            if encoder is not None:
+                from schema14_packed import compact
+                obs = compact(obs, batch)
+                if cut is not None:
+                    cut = compact(cut, cut_batch)
             rows.append(Decision(obs, action, behavior.version, logp, float(frame.reward),
                                  terminal=frame.done, cut_successor=cut))
         self._last_version = behavior.version

@@ -46,6 +46,18 @@ class _Block(nn.Module):
         x = x + self.proj(mix)
         return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
 
+    def packed(self, x, valid, slots):
+        # Only the attention kernel sees a rectangular sequence. No padded
+        # records enter either layer norm, the linear projections or the FFN.
+        b, t = valid.shape
+        d = x.size(1)
+        projected = self.qkv(self.norm1(x))
+        qkv = projected.new_zeros((b*t, 3*d)).index_copy_(0, slots, projected)
+        q, k, v = qkv.view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4).unbind(0)
+        mix = F.scaled_dot_product_attention(q, k, v, attn_mask=valid[:, None, None, :])
+        x = x + self.proj(mix.transpose(1, 2).reshape(b*t, d).index_select(0, slots))
+        return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
+
 
 class PublicTrunk(nn.Module):
     """Shared public transformer with a context-conditioned read per legal action."""
@@ -67,23 +79,49 @@ class PublicTrunk(nn.Module):
     def _embed(self, ids, weights):
         return (self.feature(ids) * weights.unsqueeze(-1)).sum(-2)
 
-    def _attend(self, x, records, owner, valid):
+    def _attend(self, x, records, owner, valid, slots=None, grid=None):
         # The reference materializes one public memory per action. Native code
         # can tile by owner without changing either softmax denominator.
         q = self.query(x)
         k, v = self.kv(records).chunk(2, dim=-1)
+        if slots is not None:
+            # Use batched matrix products without copying each owner's memory
+            # for every legal action. Discard unused queries before the read.
+            tiled = q.new_zeros((grid.numel(), self.width)).index_copy_(0, slots, q)
+            scores = torch.bmm(tiled.view(*grid.shape, self.width), k.transpose(1, 2))
+            scores = scores * (self.width ** -0.5)
+            weights = scores.masked_fill(~valid[:, None, :], -torch.inf).softmax(-1)
+            return self.read(torch.bmm(weights, v).flatten(0, 1)[slots])
         scores = torch.bmm(k[owner], q.unsqueeze(-1)).squeeze(-1) * (self.width ** -0.5)
         weights = scores.masked_fill(~valid[owner], -torch.inf).softmax(-1)
         return self.read(torch.bmm(weights.unsqueeze(1), v[owner]).squeeze(1))
 
     def forward(self, batch):
         valid, owner, refs = batch["valid"], batch["owner"], batch["refs"]
-        records = self._embed(batch["public_ids"], batch["public_weights"])
+        if "public_offsets" in batch:
+            records = F.embedding_bag(
+                batch["public_ids"], self.feature.weight, batch["public_offsets"],
+                mode="sum", per_sample_weights=batch["public_weights"],
+                include_last_offset=True)
+            if "record_slot" in batch:
+                records = records.new_zeros((valid.numel(), self.width)).index_copy_(
+                    0, batch["record_slot"], records)
+            records = records.view(*valid.shape, self.width)
+        else:
+            records = self._embed(batch["public_ids"], batch["public_weights"])
         state = torch.cat((self.cls.expand(len(records), 1, -1), records), dim=1)
         with_cls = F.pad(valid, (1, 0), value=True)
-        for block in self.blocks:
-            state = block(state, with_cls)
-        state = self.final_norm(state)
+        if "state_slot" in batch:
+            slots = batch["state_slot"]
+            x = state.flatten(0, 1).index_select(0, slots)
+            for block in self.blocks:
+                x = block.packed(x, with_cls, slots)
+            state = x.new_zeros((with_cls.numel(), self.width)).index_copy_(
+                0, slots, self.final_norm(x)).view_as(state)
+        else:
+            for block in self.blocks:
+                state = block(state, with_cls)
+            state = self.final_norm(state)
         context, records = state[:, 0], state[:, 1:]
 
         # The collator validates each reference against the unpadded owner.
@@ -91,5 +129,6 @@ class PublicTrunk(nn.Module):
         selected = selected.masked_fill((refs < 0).unsqueeze(-1), 0).flatten(1)
         action = self._embed(batch["action_ids"], batch["action_weights"])
         tail = torch.cat((selected, context[owner]), dim=-1)
-        update = self._attend(torch.cat((action, tail), dim=-1), records, owner, valid)
+        update = self._attend(torch.cat((action, tail), dim=-1), records, owner, valid,
+                              batch.get("query_slot"), batch.get("query_grid"))
         return dict(context=context, candidates=torch.cat((action + update, tail), dim=-1))

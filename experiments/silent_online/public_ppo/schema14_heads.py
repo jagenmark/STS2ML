@@ -8,10 +8,20 @@ def _mlp(inputs, width):
     return nn.Sequential(nn.Linear(inputs, 2 * width), nn.GELU(), nn.Linear(2 * width, 1))
 
 
-def _route(x, macro, combat_head, macro_head):
+def _route(x, macro, combat_head, macro_head, routes=None):
     if macro.dtype != torch.bool or macro.shape != (len(x),):
         raise ValueError("Expected one boolean domain flag per row")
     # Avoid creating zero gradients for an inactive head with existing Adam moments.
+    if routes is not None:
+        combat, strategic = routes
+        if not strategic.numel():
+            return combat_head(x).squeeze(-1)
+        if not combat.numel():
+            return macro_head(x).squeeze(-1)
+        out = x.new_empty(len(x))
+        out.index_copy_(0, strategic, macro_head(x.index_select(0, strategic)).squeeze(-1))
+        out.index_copy_(0, combat, combat_head(x.index_select(0, combat)).squeeze(-1))
+        return out
     if not macro.any():
         return combat_head(x).squeeze(-1)
     if macro.all():
@@ -30,8 +40,8 @@ class PublicPolicy(nn.Module):
         self.cand_mlp = _mlp(4 * width, width)
         self.cand_mlp_m = _mlp(4 * width, width)
 
-    def forward(self, public_candidates, candidate_macro):
-        return _route(public_candidates, candidate_macro, self.cand_mlp, self.cand_mlp_m)
+    def forward(self, public_candidates, candidate_macro, *, routes=None):
+        return _route(public_candidates, candidate_macro, self.cand_mlp, self.cand_mlp_m, routes)
 
 
 class TrainingValue(nn.Module):

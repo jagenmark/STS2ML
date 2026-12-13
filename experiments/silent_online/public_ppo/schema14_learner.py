@@ -65,17 +65,19 @@ class PublicActor(nn.Module):
         self.trunk = trunk
         self.policy = policy
 
-    def forward(self, batch):
+    def forward(self, batch, **routing):
         out = self.trunk(batch)
-        logits = self.policy(out["candidates"], batch["macro"][batch["owner"]])
+        logits = self.policy(out["candidates"], batch["macro"][batch["owner"]], **routing)
         return out["context"], logits
 
 
 def _policy(menus, rows):
     """One batched normalization for ragged legal menus. Exclude padding from entropy."""
-    logits = pad_sequence(menus, batch_first=True, padding_value=-torch.inf)
+    logits = (menus if isinstance(menus, torch.Tensor)
+              else pad_sequence(menus, batch_first=True, padding_value=-torch.inf))
     logs = logits.log_softmax(1)
-    actions = torch.tensor([row.action for row in rows], device=logs.device)
+    actions = rows if isinstance(rows, torch.Tensor) else torch.tensor(
+        [row.action for row in rows], device=logs.device)
     chosen = logs.gather(1, actions[:, None]).squeeze(1)
     # Replace -inf before multiplying by zero to keep both loss and gradients finite.
     entropy = -(logs.exp() * logs.masked_fill(logits.isneginf(), 0)).sum(1)
@@ -131,17 +133,25 @@ class Learner(nn.Module):
         """Frozen ID map for collate_public. Injected vocabulary-free fixtures use None."""
         return self.collate.keywords.get("vocab") if isinstance(self.collate, partial) else None
 
-    def forward(self, observations):
+    def forward(self, observations, *, padded=False):
         """One shared public computation, followed by the private value branch."""
         counts = []
+        packed = "packed" in observations[0].public
         for obs in observations:
             n = len(obs.actions["bindings"])
-            if not n or n != len(obs.actions["records"]) or n != len(obs.actions["refs"]):
+            if packed:
+                if not n or n != len(obs.public["packed"]["refs"]):
+                    raise ValueError("Invalid packed action count")
+            elif not n or n != len(obs.actions["records"]) or n != len(obs.actions["refs"]):
                 raise ValueError("Missing or misaligned legal actions")
             if len(obs.future_ids) != len(obs.future_slots):
                 raise ValueError("Misaligned private records")
             counts.append(n)
-        batch = self.collate([(o.public, o.actions) for o in observations])
+        if packed:
+            from schema14_packed import gather
+            batch = gather(observations, sparse=next(self.parameters()).is_cuda)
+        else:
+            batch = self.collate([(o.public, o.actions) for o in observations])
         macro = batch["macro"]
         owner = torch.repeat_interleave(torch.arange(len(counts)), torch.tensor(counts))
         if (batch["owner"].dtype != torch.long or not torch.equal(batch["owner"], owner)
@@ -154,10 +164,12 @@ class Learner(nn.Module):
         context, logits = self.actor(batch)
         if torch.is_grad_enabled() and not context.requires_grad:
             raise RuntimeError("PPO requires differentiable public context")
-        ids = pad_sequence([torch.tensor(o.future_ids, dtype=torch.long) for o in observations],
-                           batch_first=True)
-        slots = pad_sequence([torch.tensor(o.future_slots, dtype=torch.long) for o in observations],
-                             batch_first=True)
+        def private_column(values):
+            size = max(map(len, values))
+            return torch.tensor([tuple(v) + (0,) * (size - len(v)) for v in values],
+                                dtype=torch.long)
+        ids = private_column([o.future_ids for o in observations])
+        slots = private_column([o.future_slots for o in observations])
         value, continuation = self.critic(context, macro, future_ids=ids.to(device),
                                           future_slots=slots.to(device))
         if (logits.shape != owner.shape or value.shape != macro.shape
@@ -167,21 +179,68 @@ class Learner(nn.Module):
         if not (torch.isfinite(logits).all() & torch.isfinite(value).all()
                 & torch.isfinite(continuation).all()):
             raise ValueError("Nonfinite learner outputs")
+        if padded and packed:
+            # One gather and backward instead of a chain of per-menu copies.
+            width = max(counts)
+            lengths = torch.tensor(counts)
+            columns = torch.arange(width)[None, :]
+            positions = (lengths.cumsum(0) - lengths)[:, None] + columns
+            positions.masked_fill_(columns >= lengths[:, None], len(logits))
+            padded_logits = torch.cat((logits, logits.new_full((1,), -torch.inf)))
+            return padded_logits[positions.to(device)], value, continuation
         return logits.split(counts), value, continuation
 
+    def _prepared(self, prepared, checks):
+        batch, aux = prepared
+        macro = batch["macro"]
+        context, logits = self.actor(batch, routes=(aux["candidate_combat"], aux["candidate_macro"]))
+        if torch.is_grad_enabled() and not context.requires_grad:
+            raise RuntimeError("PPO requires differentiable public context")
+        ids, slots = aux["private"].unbind()
+        value, continuation = self.critic(
+            context, macro, future_ids=ids, future_slots=slots,
+            routes=(aux["row_combat"], aux["row_macro"]))
+        if (logits.shape != batch["owner"].shape or value.shape != macro.shape
+                or continuation.shape != macro.shape):
+            raise ValueError("Invalid actor or value branch outputs")
+        checks.append(((continuation == value) | ~macro).all() & torch.isfinite(logits).all()
+                      & torch.isfinite(value).all() & torch.isfinite(continuation).all())
+        padded = torch.cat((logits, logits.new_full((1,), -torch.inf)))
+        return padded[aux["positions"]], value, continuation
+
     @torch.no_grad()
-    def targets(self, rows, *, behavior_version, batch_size, gamma, combat_lambda, macro_lambda):
+    def targets(self, rows, *, behavior_version, batch_size, gamma, combat_lambda, macro_lambda,
+                packed=False):
         """Use raw learner t once, including private records at nonterminal cuts."""
         successor, extra = _validate(rows, behavior_version)
         obs = [row.observation for row in rows] + extra
         scores, values, continuations = [], [], []
-        for start in range(0, len(obs), batch_size):
-            menus, v, c = self(obs[start:start + batch_size])
-            selected = rows[start:start + batch_size]
-            if selected:
-                scores.append(_policy(menus[:len(selected)], selected)[0])
-            values.append(v)
-            continuations.append(c)
+        if packed:
+            from schema14_packed import prefetch
+            lengths = torch.tensor([len(o.public["packed"]["lengths"]) for o in obs])
+            order = lengths.argsort(stable=True)
+            actions = torch.tensor([r.action for r in rows] + [0] * len(extra))
+            device = next(self.parameters()).device
+            checks = []
+            for prepared in prefetch(obs, actions, order.split(batch_size), device):
+                menus, v, c = self._prepared(prepared, checks)
+                scores.append(_policy(menus, prepared[1]["actions"])[0])
+                values.append(v)
+                continuations.append(c)
+            if not torch.stack(checks).all():
+                raise ValueError("Invalid learner targets")
+            inverse = order.argsort().to(device)
+            scores = [torch.cat(scores)[inverse][:len(rows)]]
+            values = [torch.cat(values)[inverse]]
+            continuations = [torch.cat(continuations)[inverse]]
+        else:
+            for start in range(0, len(obs), batch_size):
+                menus, v, c = self(obs[start:start + batch_size], padded=True)
+                selected = rows[start:start + batch_size]
+                if selected:
+                    scores.append(_policy(menus[:len(selected)], selected)[0])
+                values.append(v)
+                continuations.append(c)
         device = values[0].device
         # Transfer only the two detached bootstrap columns for the shared NumPy GAE.
         v, c = torch.stack([torch.cat(values), torch.cat(continuations)]).cpu()
@@ -200,13 +259,21 @@ class Learner(nn.Module):
             torch.from_numpy(standardize(advantage, combat[:n].numpy())).to(device),
             (v[:n] + torch.from_numpy(advantage)).to(device), torch.from_numpy(continuation).to(device))
 
-    def loss(self, rows, targets, indices):
+    def loss(self, rows, targets, indices, *, prepared=None, checks=None):
         """Fresh PPO graph for these rows. Return per-decision losses for accumulation."""
-        selected = [rows[i] for i in indices.tolist()]
-        menus, value, continuation = self([row.observation for row in selected])
-        indices = indices.to(value.device)
-        logp, entropy = _policy(menus, selected)
-        macro = torch.tensor([row.observation.public["macro"] for row in selected], device=value.device)
+        if prepared is None:
+            selected = [rows[i] for i in indices.tolist()]
+            menus, value, continuation = self([row.observation for row in selected], padded=True)
+            indices = indices.to(value.device)
+            logp, entropy = _policy(menus, selected)
+            macro = torch.tensor([row.observation.public["macro"] for row in selected], device=value.device)
+            choice = torch.tensor([len(r.observation.actions["bindings"]) > 1 for r in selected],
+                                  device=value.device)
+        else:
+            menus, value, continuation = self._prepared(prepared, checks)
+            batch, aux = prepared
+            indices, choice, macro = aux["indices"], aux["choice"], batch["macro"]
+            logp, entropy = _policy(menus, aux["actions"])
         delta = logp - targets.behavior_logp[indices]
         ratio = delta.exp()
         adv = targets.advantage[indices]
@@ -214,13 +281,16 @@ class Learner(nn.Module):
         mse = (value - targets.returns[indices]).square()
         aux = (continuation - targets.continuation[indices]).square().masked_fill(macro, 0)
         loss = -objective + 0.5 * (mse + aux) - torch.where(macro, 0.05, 0.01) * entropy
-        if not (torch.isfinite(loss).all() & torch.isfinite(ratio).all()):
+        finite = torch.isfinite(loss).all() & torch.isfinite(ratio).all()
+        if checks is not None:
+            checks.append(finite)
+        elif not finite:
             raise ValueError("Nonfinite PPO loss or ratio")
         with torch.no_grad():
             drift = logp - targets.start_logp[indices]
             # Actions were sampled by behavior, so reweight the learner-start KL.
             weight = (targets.start_logp[indices] - targets.behavior_logp[indices]).exp()
-            stats = dict(macro=macro, choice=torch.tensor([len(p) > 1 for p in menus], device=value.device),
+            stats = dict(macro=macro, choice=choice,
                          entropy=entropy.detach(), clip=(ratio < .8) | (ratio > 1.2),
                          behavior_kl=delta.expm1() - delta,
                          start_kl=weight * (drift.expm1() - drift),

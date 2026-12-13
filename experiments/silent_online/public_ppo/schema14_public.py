@@ -44,7 +44,7 @@ rooms sappingvulnerable sappingweak serpentformpower shivs speedsterpower starne
 stars startercard starterrelic stranglepower strengthloss strengthpower summon swift thornspower
 turns upgradedrelic vigorpower violencehits vulnerablepower weakpower wisdomcards
 enchantment1 enchantment2 enchantment3 enchantment1amount enchantment2amount enchantment3amount
-card card1 card2 cursetitle weapontitle wingstitle shieldtitle resistcurse
+card card1 card2 cursetitle weapontitle wingstitle shieldtitle resistcurse currentdishtitle lastdishtitle
 bathrobesdescription bathtoweldescription drinkrelicname relicname randomrelic
 toprelicnew toprelicowned middlerelicnew middlerelicowned bottomrelicnew bottomrelicowned
 prize1 prize2 prize3 negotiatecostkey paymentplancount thermalbathscost taketimehploss

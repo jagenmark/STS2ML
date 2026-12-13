@@ -82,6 +82,23 @@ def test_pipeline_resume(config, tmp_path, capture):
         Pipeline([Lane(), Lane()], resume=path, **dict(config, seed=15))
 
 
+def test_persistent_parallel_equivalence(config, tmp_path):
+    from schema14_workers import Workers
+    config.update(capture_private=True, private_vocab=("ENCOUNTER.A",))
+    serial = Pipeline([Lane(), Lane()], **config)
+    remote = Pipeline(2, remote=True, **config)
+    with Workers(remote, Lane, 2) as remote.workers:
+        remote.run_block(3)
+        serial.run_block(3)
+        assert_identical(serial.run.checkpoint(), remote.run.checkpoint())
+        remote.save(tmp_path / "v3.pt")
+    resumed = Pipeline(2, remote=True, resume=tmp_path / "v3.pt", **config)
+    with Workers(resumed, Lane, 1) as resumed.workers:
+        resumed.step()
+        serial.step()
+        assert_identical(serial.run.checkpoint(), resumed.run.checkpoint())
+
+
 def test_failed_collection_cannot_be_retried(config, tmp_path):
     lanes = [Lane(), Lane()]
     run = Pipeline(lanes, **config)

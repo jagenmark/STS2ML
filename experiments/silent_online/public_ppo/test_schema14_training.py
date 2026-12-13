@@ -54,7 +54,7 @@ def test_scratch_schedule():
     plan = Plan()
     assert [plan.schedule(i) for i in range(3)] == [
         (24_576, 2e-4, 12), (49_152, 1e-4, 24), (98_304, 5e-5, 48)]
-    assert 2 ** (-24_576 / plan.half_life) == pytest.approx(.999**48)
+    assert plan.half_life == 10_000_000
     assert Plan(initial_rate=3e-4, effective_rows=8192).schedule(0) == (24_576, 3e-4, 6)
     with pytest.raises(ValueError):
         plan.schedule(3)

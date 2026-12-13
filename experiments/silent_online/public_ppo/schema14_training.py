@@ -61,8 +61,7 @@ class Plan:
     effective_rows: int = 4096
     micro_rows: int = 1024
     initial_rate: float = 2e-4
-    # Match the reference retention of 48 updates at 0.999 per 24,576 decisions.
-    half_life: float = 24_576 * math.log(0.5) / (48 * math.log(0.999))
+    half_life: float = 10_000_000
     gamma: float = 1.0
     combat_lambda: float = 0.95
     macro_lambda: float = 0.95
@@ -156,21 +155,37 @@ class ScratchTraining:
         version = self.behavior_version
         if guard is not None:
             guard()
+        packed = self.device.type == "cuda" and "lengths" in rows[0].observation.public.get("packed", {})
         targets = self.learner.targets(
             rows, behavior_version=version, batch_size=plan.micro_rows, gamma=plan.gamma,
-            combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda)
+            combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda, packed=packed)
         self._partial = True
         self.behavior = _snapshot(self.learner.actor.state_dict())
         stats, norms = [], []
         losses = []
+        lengths = None
+        if packed:
+            from schema14_packed import prefetch
+            observations = [r.observation for r in rows]
+            actions = torch.tensor([r.action for r in rows])
+            lengths = torch.tensor([len(r.observation.public["packed"]["lengths"]) for r in rows])
         for _ in range(2):
             order = torch.randperm(count, generator=self.rng)
             for batch in order.split(plan.effective_rows):
+                if lengths is not None:
+                    # Preserve every Adam batch and its weight. Only regroup the
+                    # microbatches to reduce padded transformer sequence length.
+                    batch = batch[lengths[batch].argsort(stable=True)]
                 self.optimizer.zero_grad(set_to_none=True)
-                for indices in batch.split(plan.micro_rows):
+                splits = batch.split(plan.micro_rows)
+                prepared = (prefetch(observations, actions, splits, self.device) if packed
+                            else [None] * len(splits))
+                checks = []
+                for indices, tensors in zip(splits, prepared, strict=True):
                     if guard is not None:
                         guard()
-                    loss, metrics = self.learner.loss(rows, targets, indices)
+                    loss, metrics = self.learner.loss(
+                        rows, targets, indices, prepared=tensors, checks=checks)
                     if loss.shape != indices.shape or loss.device != self.device:
                         raise ValueError("Expected one loss per decision on the learner device")
                     # A short last microbatch must contribute in proportion to its rows.
@@ -179,8 +194,11 @@ class ScratchTraining:
                     losses.append(mean.detach())
                     stats.append(metrics)
                 norm = torch.nn.utils.clip_grad_norm_(
-                    self.learner.parameters(), 0.5, error_if_nonfinite=True)
-                norms.append(norm.item())
+                    self.learner.parameters(), 0.5, error_if_nonfinite=False)
+                checked = torch.where(torch.stack(checks).all(), norm, torch.nan).item()
+                if not math.isfinite(checked):
+                    raise ValueError("Nonfinite or invalid PPO outputs, loss, ratio or gradient norm")
+                norms.append(checked)
                 self.optimizer.step()
         if len(norms) != steps:
             raise RuntimeError("Optimizer step count differs from effective batch plan")

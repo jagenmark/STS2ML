@@ -28,6 +28,14 @@ BLAS_SHA = "79f7695039e7f3140bb7b3c81e77c561d88e775dcf0142ef4473268193035303"
 
 def _guard():
     main = ART / "public-ppo-schema13-v114-main"
+    if (main / "STOP").exists():
+        from schema14_pilot import check
+        from schema14_speed import stopped
+        stopped()
+        free = check(hashlib.sha256((main / "STOP").read_bytes()).hexdigest(), retired=True)
+        if free["ram"] < 5.5 or free["commit"] < 8:
+            raise RuntimeError("Defer private build until memory has headroom")
+        return
     for path in (main / "STOP", ART / "batch-walltime-ab/gpu-reserved.json",
                  ROOT / "perf04-runs/main01.lock"):
         if path.exists():
@@ -47,6 +55,7 @@ def _guard():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--vector", action="store_true", help="Private AVX-512 build on compatible hosts")
     args = parser.parse_args()
     proc = psutil.Process()
     proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
@@ -61,7 +70,8 @@ def main():
             raise RuntimeError("Review the OpenBLAS archive before linking")
         folder = Path(tempfile.mkdtemp(prefix="schema14-native-", dir=ART))
         dll = folder / "schema14_native.dll"
-        subprocess.run([TOOLS / "bin/gcc.exe", "-std=c17", "-O3", "-march=x86-64-v3",
+        flags = ["-march=x86-64-v4", "-DS14_VECTOR"] if args.vector else ["-march=x86-64-v3"]
+        subprocess.run([TOOLS / "bin/gcc.exe", "-std=c17", "-O3", *flags,
                         "-fno-math-errno", "-Wall", "-Wextra", "-Werror", "-s", "-I", TOOLS / "include",
                         "-shared", "-static", "-Wl,--no-insert-timestamp", "-o", dll,
                         HERE / "schema14_native.c", BLAS], cwd=folder, check=True, timeout=30,

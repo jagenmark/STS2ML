@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 
 import torch
 
@@ -45,8 +46,9 @@ def _factory(vocab, private_size, shape):
 class Pipeline:
     def __init__(self, lanes, *, dll, vocab, runtime_id, seed, private_vocab=(),
                  capture_private=False, plan=Plan(), shape=Shape(), device="cpu",
-                 resume=None):
-        lanes = tuple(lanes)
+                 resume=None, remote=False):
+        self.remote, self.workers = remote, None
+        lanes = tuple(range(lanes)) if remote else tuple(lanes)
         if (not lanes or len({id(env) for env in lanes}) != len(lanes)
                 or plan.initial_rows % len(lanes)):
             raise ValueError("Require independent lanes with equal row counts")
@@ -77,7 +79,7 @@ class Pipeline:
                            for stream in self.run.streams.values())):
                 raise ValueError("Incomplete lane checkpoint")
         self.collectors = []
-        for i, env in enumerate(lanes):
+        for i, env in enumerate(() if remote else lanes):
             collector = Collector(env, lane=i, seed=seed + i, vocab=vocab,
                                   private_vocab=private_vocab, manifest=self.manifest,
                                   capture_private=capture_private)
@@ -88,6 +90,10 @@ class Pipeline:
         self._failed = False
 
     def _collect(self, behavior, count, on_lane=None):
+        if self.remote:
+            if self.workers is None:
+                raise RuntimeError("Missing worker context")
+            return self.workers.collect(behavior, count, on_lane)
         tags = dict(manifest=self.manifest, behavior_version=behavior.version)
         rows, streams, nbytes = [], {}, 0
         for lane, collector in enumerate(self.collectors):
@@ -105,7 +111,7 @@ class Pipeline:
     def step(self, **kwargs):
         return self.run_block(1, **kwargs)[0]
 
-    def run_block(self, generations, *, on_lane=None, guard=None):
+    def run_block(self, generations, *, on_lane=None, guard=None, on_update=None):
         """Overlap only within a bounded block. Drain before saving or advancing stage."""
         if self._failed:
             raise RuntimeError("Restore a clean boundary before continuing")
@@ -114,7 +120,7 @@ class Pipeline:
         self.clean = False
         self._failed = True
         behavior = FrozenBehavior.from_training(self.dll, self.run)
-        count = self.run.plan.schedule(self.run.stage)[0] // len(self.collectors)
+        count = self.run.plan.schedule(self.run.stage)[0] // self.contract["lanes"]
         results = []
         with ThreadPoolExecutor(max_workers=1) as pool:
             batch = self._collect(behavior, count, on_lane)
@@ -129,7 +135,16 @@ class Pipeline:
                     native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
                     upcoming = replace(behavior, actor=native, version=self.run.version)
                     pending = pool.submit(self._collect, upcoming, count, on_lane)
-                metrics = self.run.update(rows, guard=guard)
+                try:
+                    started = time.monotonic()
+                    metrics = self.run.update(rows, guard=guard)
+                    if on_update:
+                        on_update(dict(metrics, update_seconds=time.monotonic()-started,
+                                       transport_bytes=nbytes))
+                except BaseException:
+                    if self.workers:
+                        self.workers.cancel.set()
+                    raise
                 self.run.streams = streams
                 results.append(dict(metrics, transport_bytes=nbytes))
                 del rows, batch
@@ -159,7 +174,7 @@ class Pipeline:
 
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
-                     device="cpu", capture_private=False, resume=None):
+                     device="cpu", capture_private=False, resume=None, groups=0, guard=None):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA
     from schema14_private import build_private_vocab
@@ -170,6 +185,14 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
     vocab = build_public_vocab()
     private_vocab = build_private_vocab(_RUNTIME) if capture_private else ()
     identity = dict(host=_HOST_SHA, public=public_vocab_manifest())
+    if groups:
+        from schema14_workers import Workers
+        p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
+                     seed=seed, private_vocab=private_vocab, capture_private=capture_private,
+                     plan=plan, shape=shape, device=device, resume=resume)
+        with Workers(p, partial(Lane.fast18b, folder), groups, guard) as p.workers:
+            yield p
+        return
     with ExitStack() as stack:
         lanes = []
         for _ in range(lane_count):

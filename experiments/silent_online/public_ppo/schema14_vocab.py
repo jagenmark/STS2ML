@@ -28,7 +28,7 @@ from pathlib import Path
 import schema14_public as public
 
 
-VERSION = 5
+VERSION = 7
 _HERE = Path(__file__).resolve().parent
 _CONTENT = _HERE / "schema14_vocab_content.json"
 _GAME = "179030d0ea0026883465f6ab9dd6c3f2393871a7e96592ea6d9ec0b505ed40f0"
@@ -180,6 +180,16 @@ def _contract(content, models, actions):
     for key in ("enchantment1", "enchantment2", "enchantment3", "snakeenchantment"):
         categories("vars." + key, (name + ".title" for name in content["enchantments"]))
     categories("vars.birdcard", ["PECK.title"])
+    # Endless Conveyor, pinned English events.json. The host can expose either
+    # the title key or its visible text. Do not admit arbitrary event strings.
+    dishes = ("Caviar", "Clam Roll", "Fried Eel", "Golden Fysh", "Jelly Liver",
+              "Seapunk Salad", "Spicy Snappy", "Suspicious Condiment")
+    keys = tuple("ENDLESS_CONVEYOR.DISHES." + d.upper().replace(" ", "_") + ".title"
+                 for d in dishes)
+    for key in ("currentdishtitle", "lastdishtitle"):
+        categories("vars." + key, dishes + keys)
+    # fast18b exposes an empty previous dish before any selection (speed6).
+    categories("vars.lastdishtitle", [""])
     categories("vars.toriccard", ["TORIC_TOUGHNESS.title"])
     # Event placeholders use model title keys, independent of the displayed locale.
     for key in ("card", "card1", "card2", "cursetitle", "weapontitle", "wingstitle",

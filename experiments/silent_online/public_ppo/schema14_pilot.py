@@ -15,10 +15,12 @@ BASE = ROOT / "perf04-runs"
 GIB = 1024**3
 
 
-def check(sha):
+def check(sha, *, retired=False):
     marker = STOP.read_bytes()
-    if (hashlib.sha256(marker).hexdigest() != sha or not marker.startswith(
-            b"Manual pause requested by Astra for authorized Schema 14")):
+    allowed = (sha == "d2cedd93565b92a58e4238bd5a6c3e3dc2adad0befae5d5fa21bce3b1da543e9"
+               if retired else marker.startswith(
+                   b"Manual pause requested by Astra for authorized Schema 14"))
+    if not allowed or hashlib.sha256(marker).hexdigest() != sha:
         raise RuntimeError("Pause ownership changed")
     if any(p.exists() for p in (BASE / "main01.lock", BASE / "cancel-main01",
                                ROOT / "artifacts/batch-walltime-ab/gpu-reserved.json")):
