@@ -6,8 +6,9 @@ in a record. The public host exports pile multisets. A public memory adapter
 may additionally provide known_draw (a list of revealed cards, next first).
 No knowledge is inferred from host storage order.
 
-Combat pools the permanent deck into counts. Public piles group exact visible
-duplicates. Macro deck cards, offers, hand cards and targets retain their own
+Combat pools the permanent deck into counts. Each distinct modifier with its
+amount has a separate sparse histogram over affected identities. Public piles
+group exact visible duplicates. Macro deck cards, offers, hands and targets retain their own
 rows. Attach intents and powers to the enemy row so even equal species with
 different effects have distinct representations without a target index.
 """
@@ -20,6 +21,9 @@ import math
 _PHASES = {"card_reward", "combat_play", "card_select", "map_select", "shop",
            "rest_site", "event_choice", "bundle_select"}
 _PILES = ("draw_pile", "discard_pile", "exhaust_pile", "play_pile")
+MAX_INTENTS = 8
+MAX_CHILDREN = 7
+MAX_SAME_POWER = 2
 _CARD = """id type cost card_cost rarity can_play target_type upgrades max_upgrades
            costs_x star_cost stars_x exhaust_on_next_play retain_this_turn sly_this_turn
            enchantment enchantment_amount affliction affliction_amount stats_mode
@@ -39,7 +43,7 @@ power preptimepower radiancepower regenpower relics repeat replay ritualpower ro
 rooms sappingvulnerable sappingweak serpentformpower shivs speedsterpower starnextturnpower
 stars startercard starterrelic stranglepower strengthloss strengthpower summon swift thornspower
 turns upgradedrelic vigorpower violencehits vulnerablepower weakpower wisdomcards
-curse enchantment envenompower foulpotions potion pricklyspongegold relic times visits wishes
+curse enchantment envenompower foulpotions potion pricklyspongegold relic times visits wishes randomcard
 """.split())
 
 
@@ -57,7 +61,17 @@ def _fields(item, keys, prefix=""):
 
 def _variables(item, key="vars", prefix=""):
     data = item.get(key) or {}
-    return _fields(data, (k for k in data if k.lower() in _VARS), prefix + key + ".")
+    values = {}
+    for k, v in data.items():
+        name = k.lower()
+        if name not in _VARS:
+            if isinstance(v, str):
+                raise ValueError(f"Unreviewed public string variable {k!r}")
+            continue
+        if name in values:
+            raise ValueError(f"Duplicate public variable {name!r}")
+        values[name] = v
+    return _fields(values, values, prefix + key + ".")
 
 
 def _identity(item):
@@ -116,6 +130,8 @@ def _enemy(item):
     row["targetable"] = int(bool(item.get("targetable", True)) and not item.get("is_reviving")
                             and item.get("hp", 1) > 0)
     for i, intent in enumerate(item.get("intents") or ()):
+        if i >= MAX_INTENTS:
+            raise ValueError("Public intent count exceeds vocabulary contract")
         if not intent.get("type"):
             raise ValueError("Missing public intent type")
         row.update(_fields(intent, ("type", "damage", "hits", "total_damage", "status_count"),
@@ -123,13 +139,15 @@ def _enemy(item):
     seen = Counter()
     for power in _powers(item.get("powers")):
         name = power["id"]
+        if seen[name] >= MAX_SAME_POWER:
+            raise ValueError("Repeated power exceeds vocabulary contract")
         row.update(_fields(power, power, f"power.{name}.{seen[name]}."))
         seen[name] += 1
     return row
 
 
-def _pool(items):
-    """Count base identities and modified copies without a position or a deck-size cap."""
+def _pool(items, modifiers=None):
+    """Keep magnitudes numeric. No card x modifier or card x level vocabulary."""
     counts = Counter()
     for card in items:
         ident = _identity(card)
@@ -138,14 +156,19 @@ def _pool(items):
         if type(level) is not int or level < 0:
             raise ValueError("Invalid public upgrade level")
         if level:
-            counts[f"upgraded.{ident}.{level}"] += 1
+            counts[f"upgraded.{ident}"] += 1
+            counts[f"levels.{ident}"] += level
         for kind in ("enchantment", "affliction"):
             mod = card.get(kind + "_state") or {}
-            name = _identity(mod) if mod.get("id") else _fields(card, (kind,)).get(kind)
+            name = _identity(mod) if mod else card.get(kind)
             if name:
-                key = f"{kind}.{ident}.{name}"
-                counts[key] += 1
-                counts[key + ".amount"] += mod.get("amount", card.get(kind + "_amount")) or 0
+                if modifiers is None:
+                    raise ValueError("Modified bundles require a public binding")
+                field = kind + "_state.id" if mod else kind
+                amount = mod.get("amount", card.get(kind + "_amount")) or 0
+                if not isinstance(name, str) or type(amount) not in (int, float) or not math.isfinite(amount):
+                    raise ValueError(f"Invalid public {kind} or amount")
+                modifiers.setdefault((field, name, amount), Counter())["copies." + ident] += 1
     return dict(count=len(items), **dict(sorted(counts.items())))
 
 
@@ -198,6 +221,8 @@ def _routes(state):
         node = nodes[key]
         kind = node["type"]
         children = sorted(_point(c) for c in node.get("children") or ())
+        if len(children) > MAX_CHILDREN:
+            raise ValueError("Map child count exceeds vocabulary contract")
         if any(c not in nodes or c[0] <= key[0] for c in children) or len(set(children)) != len(children):
             raise ValueError("Invalid public map edge")
         edges[key] = children
@@ -244,7 +269,7 @@ def _context(state, board):
     row = _fields(ctx, ("act", "act_name", "floor", "room_type", "second_boss_id"))
     row.update(_fields(board, ("round", "energy", "max_energy", "stars", "max_stars", "orb_slots",
                                "draw_pile_count", "discard_pile_count", "exhaust_pile_count")))
-    row.update(_fields(state, ("decision", "act", "act_name", "floor", "event_id", "event_name",
+    row.update(_fields(state, ("decision", "act", "act_name", "floor", "event_id",
                                "min_select", "max_select", "can_skip", "can_leave", "gold_earned",
                                "card_removal_cost", "card_removal_available", "from_event")))
     for name, boss in (("boss", ctx.get("boss")), ("map_boss", state.get("map_boss"))):
@@ -287,7 +312,17 @@ def _menu(state, add):
                 add("shop_" + role, _equipment(item), _index(item, i))
     elif phase in ("event_choice", "rest_site"):
         for i, item in enumerate(state["options"]):
-            row = _fields(item, ("id", "option_id", "text_key", "title", "name", "is_enabled", "is_locked"))
+            # Use stable option identifiers. Localized fallback titles can
+            # include display indices or substitutions from the current run.
+            row = _fields(item, ("id", "option_id", "text_key", "is_enabled", "is_locked"))
+            if not any(row.get(k) for k in ("id", "option_id", "text_key")):
+                raise ValueError("Missing public option identity")
+            # The event ID is already on context. Factor its initial option
+            # key to avoid a separate embedding for every Ancient x relic.
+            if (event := state.get("event_id")) and "text_key" in row:
+                prefix = event.removeprefix("EVENT.") + ".pages.INITIAL.options."
+                if row["text_key"].startswith(prefix):
+                    row["initial_option"] = row.pop("text_key")[len(prefix):]
             row.update(_variables(item))
             add("option", row, _index(item, i))
     elif phase == "bundle_select":
@@ -373,7 +408,10 @@ def encode_public(state):
         for i, card in enumerate(deck):
             add("deck", _card(card), i)
     else:
-        add("deck_pool", _pool(deck))
+        modifiers = {}
+        add("deck_pool", _pool(deck, modifiers))
+        for (field, name, amount), counts in sorted(modifiers.items()):
+            add("deck_modifier", {field: name, "amount": amount, **dict(sorted(counts.items()))})
         _combat(state, board, add)
     _menu(state, add)
     if macro and (phase == "map_select" or state.get("map_rows")):
