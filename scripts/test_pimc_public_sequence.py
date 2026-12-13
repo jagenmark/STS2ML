@@ -1,5 +1,6 @@
 """Synthetic tests only. Never open a game, a checkpoint or a GPU context."""
 
+from collections import Counter
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
@@ -68,6 +69,61 @@ def choose_fixture(*, mismatch=False, reverse=False):
 
 
 class SequenceTests(unittest.TestCase):
+    def test_scored_plan_uses_only_the_actual_response_and_counts_fallback(self):
+        class Episode:
+            steps = 0
+            won = False
+
+            def observe(self, game, was_in_combat):
+                self.won = game._state.get("victory", False)
+
+        class Game:
+            def restore(self, root, seed):
+                self.key = "a" * 64 if seed == 100 else "b" * 64
+                self._game = SimpleNamespace(history=[])
+                self.phase = "combat_play"
+                self._state = dict(round=1)
+                self._pending = (None, [action(0), action(1)])
+
+            def features(self):
+                return None, self.key
+
+            def step(self, ticket, move):
+                self._game.history.append({"action": "play_card", "index": move})
+                if len(self._game.history) == 2:
+                    self.phase = "game_over"
+                    self._state = dict(victory=move == 1, player={"hp": 11 if move else 0})
+
+        game = Game()
+        lane = SimpleNamespace(game=game, restore=game.restore, features=game.features)
+        worker = SimpleNamespace(
+            search_lanes=lambda: (lane,),
+            budget=SimpleNamespace(gamma=1, greedy=False, lanes=1),
+            profile=SimpleNamespace(samples={}),
+            inference=SimpleNamespace(run=lambda rows: [(seq.np.array([100.0, -100.0]), 0.0, 0.0)]),
+        )
+        root = SimpleNamespace(episode=Episode(), stage="act3_boss2", observation={"round": 1})
+        plan = seq.Plan(0, 1, "a" * 64)
+        with (
+            patch.object(seq, "streams", return_value=([], [], [100, 101], [20, 21])),
+            patch.object(seq, "choose", return_value=(plan, dict(work=Counter()))),
+            patch.object(seq, "public_key", side_effect=lambda g, row: row),
+            patch.object(seq.study, "fingerprint", side_effect=lambda g, row: row),
+        ):
+            result = seq.score(worker, root, dict(case={}, standard=1), lambda: None)
+        matched, missed = result["rows"]
+        self.assertTrue(matched["applied"] and matched["result"]["won"])
+        self.assertFalse(matched["opening"]["won"])
+        self.assertEqual(matched["second"], dict(sample=0, choice=1))
+        self.assertFalse(missed["applied"] or missed["result"]["won"])
+        self.assertEqual(missed["opening"], missed["result"])
+        self.assertEqual(missed["second"], dict(sample=0, choice=0))
+        self.assertEqual(result["audit"]["replayed"], 0)
+        self.assertEqual(
+            dict(result["audit"]["work"]),
+            dict(verification_steps=5, continuations=6, continuation_steps=12),
+        )
+
     def test_only_legal_card_alternatives_excluding_greedy(self):
         actions = [action(i) for i in range(5)]
         actions[3].kind = "use_potion"
@@ -139,15 +195,20 @@ class SequenceTests(unittest.TestCase):
             )
 
     def test_receipt_rejects_tampering_and_missing_outcomes(self):
-        _, audit, job = choose_fixture()
+        plan, audit, job = choose_fixture()
 
         def receipt(win):
             return dict(steps=11, capped=False, won=win, alive=win, hp=20 if win else 0, used=1)
 
         w = dict(
-            applied=True, standard=receipt(False), opening=receipt(False), result=receipt(True)
+            applied=True,
+            standard=receipt(False),
+            opening=receipt(False),
+            result=receipt(True),
+            second=dict(sample=0, choice=plan.second),
         )
-        audit["work"].update(continuations=96, continuation_steps=1056)
+        audit["work"].update(continuations=96, continuation_steps=1056, verification_steps=23)
+        audit["replayed"] = 0
         row = dict(case=job["case"], audit=audit, rows=[deepcopy(w) for _ in range(32)])
         cfg = dict(screen=0.005, worlds=32)
         report.check(row, job, cfg)
@@ -159,6 +220,14 @@ class SequenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.check(row, job, cfg)
         row["rows"][0]["applied"] = True
+        row["rows"][0]["second"]["choice"] = 3
+        with self.assertRaises(ValueError):
+            report.check(row, job, cfg)
+        row["rows"][0]["second"]["choice"] = plan.second
+        audit["replayed"] = 1
+        with self.assertRaises(ValueError):
+            report.check(row, job, cfg)
+        audit["replayed"] = 0
         audit["selected"] = 1
         with self.assertRaises(ValueError):
             report.check(row, job, cfg)
@@ -166,6 +235,32 @@ class SequenceTests(unittest.TestCase):
         row["rows"].pop()
         with self.assertRaises(ValueError):
             report.check(row, job, cfg)
+
+    def test_native_check_comparison_requires_both_replays_and_a_fresh_sample(self):
+        plan = seq.Plan(0, 1, "0" * 64)
+
+        def replay(worker, root, missed, world, seed, check, trace):
+            self.assertEqual(missed, seq.Plan(0, 1, "0" * 63 + "1"))
+            self.assertEqual((world, seed), (7, 9))
+            trace.update(choice=0, sample=0)
+            return {"steps": 17}, False
+
+        def response(w, r, a, seed, counter):
+            counter["public_probes"] += 1
+            return {"key": plan.public_key, "proof": "visible"}
+
+        args = None, None, plan, 7, 9, lambda: None, {"steps": 17}, {"steps": 11}
+        with (
+            patch.object(seq, "response", side_effect=response),
+            patch.object(seq.study, "follow", return_value={"steps": 11}) as f,
+            patch.object(seq, "conditional", side_effect=replay),
+        ):
+            self.assertEqual(seq.recheck(*args, dict(choice=1, sample=0)), 29)
+            with self.assertRaises(ValueError):
+                seq.recheck(*args, dict(choice=1, sample=1))
+            f.return_value = {"steps": 9}
+            with self.assertRaises(ValueError):
+                seq.recheck(*args, dict(choice=1, sample=0))
 
     def test_expired_slot_cannot_launch(self):
         for when, n in (("01:04:29", 256), ("01:04:30", 128), ("01:07:30", 64), ("01:08:40", 0)):

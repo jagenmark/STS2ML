@@ -74,16 +74,33 @@ def check(row, job, cfg):
     )
     if not outcomes:
         return
-    same = candidates[a["selected"]]["first"] == a["standard"]
+    plan = candidates[a["selected"]]
+    same = plan["first"] == a["standard"]
     boss = row["case"]["stage"] in report.ACT3
     steps = 0
-    for group in outcomes:
+    replayed = None
+    for i, group in enumerate(outcomes):
+        second = group["second"]
+        require(
+            (
+                not second
+                and not group["applied"]
+                or set(second) == {"sample", "choice"}
+                and all(type(v) is int and v >= 0 for v in second.values())
+                and second["choice"] == (plan["second"] if group["applied"] else second["sample"])
+            ),
+            "The second action did not match the recorded decision",
+        )
         require(
             type(group["applied"]) is bool
-            and (group["applied"] or group["opening"] == group["result"])
+            and (
+                second.get("choice") != second.get("sample") or group["opening"] == group["result"]
+            )
             and (not same or group["opening"] == group["standard"]),
             "Broken fallback or shared arm",
         )
+        if group["applied"] and replayed is None:
+            replayed = i
         for arm in ("standard", "opening", "result"):
             v = group[arm]
             require(type(v["capped"]) is bool and 0 < v["steps"] <= 1024, "Invalid continuation")
@@ -104,11 +121,23 @@ def check(row, job, cfg):
         and a["work"]["continuation_steps"] == steps,
         "Inconsistent simulation count",
     )
+    expected = (
+        0
+        if replayed is None
+        else (1 + outcomes[replayed]["result"]["steps"] + outcomes[replayed]["opening"]["steps"])
+    )
+    require(
+        a["replayed"] == replayed and a["work"].get("verification_steps", 0) == expected,
+        "Missing match and fallback verification",
+    )
 
 
 def load():
     cfg = json.loads((panel.LAB / "protocol.json").read_bytes())
-    require(cfg == panel.manifest(cfg["reservation"], cfg["cutoff"]), "Pilot protocol changed")
+    require(
+        cfg == panel.manifest(cfg["reservation"], cfg["cutoff"], cfg["workers"]),
+        "Pilot protocol changed",
+    )
     n = cfg["size"]
     pin = panel.base.checksum(cfg)
     require(
@@ -139,6 +168,7 @@ def load():
         ordered_results=digest.hexdigest(),
         model=cfg["model"],
         capture=cfg["capture"],
+        binding=cfg["binding"],
         runtime=cfg["runtime"],
         report_sha=panel.base.t.digest(Path(__file__)),
     )
@@ -191,6 +221,10 @@ def describe(rows):
         different_openings=changes,
         worlds=len(outcomes),
         applied=sum(z["applied"] for z in outcomes),
+        changed_second=sum(
+            z["second"].get("sample") != z["second"].get("choice") for z in outcomes
+        ),
+        rechecked_plans=sum(r["audit"]["replayed"] is not None for r in selected),
         fallbacks=sum(not z["applied"] for z in outcomes),
         censored_pairs=sum(
             any(z[k]["capped"] for k in ("result", "opening", "standard")) for z in outcomes
@@ -252,6 +286,9 @@ def summary():
                 pilot=fmean(p["pilot"]),
                 confirmation=fmean(a["matched"]),
                 applied=sum(z["applied"] for z in r["rows"]),
+                changed_second=sum(
+                    z["second"].get("sample") != z["second"].get("choice") for z in r["rows"]
+                ),
                 net_outcomes=change,
             )
         )

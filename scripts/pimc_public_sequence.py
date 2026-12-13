@@ -178,7 +178,7 @@ def choose(w, root, job, pilot, confirmation, check):
     return plan, info
 
 
-def conditional(w, root, plan, seed, rng_seed, check):
+def conditional(w, root, plan, seed, rng_seed, check, trace):
     """Play from the root once. Second-action selection never simulates past that decision."""
     (lane,) = w.search_lanes()
     game = lane.game
@@ -218,10 +218,37 @@ def conditional(w, root, plan, seed, rng_seed, check):
         logits, _, _ = w.inference.run([row])[0]
         move = int(rng.choice(len(logits), p=distribution(logits)))
         if step == 1:
+            trace["sample"] = move
             move, applied = plan.execute(game, row, root.observation["round"], move)
+            trace["choice"] = move
     if fight is None:
         fight = dict(alive=None, hp=None, used=None, left=None, fight_steps=None)
     return dict(fight, won=None, steps=step, capped=True), applied
+
+
+def recheck(w, root, plan, seed, rng, check, original, planned, trace):
+    """Verify one actual follow-up and a forced miss after the scored decision."""
+    check()
+    verification = Counter()
+    actual = response(w, root, plan.opening, seed, verification)
+    require(
+        actual is not None and actual["key"] == plan.public_key, "Cannot reproduce visible response"
+    )
+    fixed = study.follow(w, root, (plan.opening, plan.second), seed, rng, actual["proof"], check)
+    require(fixed == planned and trace["choice"] == plan.second, "Forced continuation changed")
+    check()
+    # Flip a bit of the expected public key. Neither the world nor the sampled
+    # stream changes. A different choice here would indicate accidental commitment.
+    missed = Plan(plan.opening, plan.second, f"{int(plan.public_key, 16) ^ 1:064x}")
+    other = {}
+    fallback, applied = conditional(w, root, missed, seed, rng, check, other)
+    require(
+        not applied
+        and fallback == original
+        and other["sample"] == other["choice"] == trace["sample"],
+        "Forced mismatch changed the sampled policy",
+    )
+    return verification["public_probes"] + fixed["steps"] + fallback["steps"]
 
 
 def score(w, root, job, check):
@@ -233,6 +260,7 @@ def score(w, root, job, check):
     plan, audit = choose(w, root, job, pilot, verify, check)
     rows = []
     if plan is not None:
+        audit["replayed"] = None
         for i, (seed, rng) in enumerate(zip(holdout, rngs, strict=True)):
             check()
             moves = tuple(dict.fromkeys([job["standard"], plan.opening]))
@@ -243,13 +271,21 @@ def score(w, root, job, check):
 
             if i % 2 == 0:
                 refs = controls()
-            result, applied = conditional(w, root, plan, seed, rng, check)
+            trace = {}
+            result, applied = conditional(w, root, plan, seed, rng, check, trace)
             if i % 2 == 1:
                 refs = controls()
-            if not applied:
+            changed = applied and trace["sample"] != plan.second
+            require(not applied or trace["choice"] == plan.second, "Wrong second action")
+            if not changed:
                 require(
-                    result == refs[plan.opening], "Fallback diverged from the sampled continuation"
+                    result == refs[plan.opening], "Unchanged actions diverged from sampled play"
                 )
+            if applied and audit["replayed"] is None:
+                audit["work"]["verification_steps"] = recheck(
+                    w, root, plan, seed, rng, check, refs[plan.opening], result, trace
+                )
+                audit["replayed"] = i
             audit["work"]["continuations"] += len(refs) + 1
             audit["work"]["continuation_steps"] += result["steps"] + sum(
                 r["steps"] for r in refs.values()
@@ -260,6 +296,7 @@ def score(w, root, job, check):
                     opening=refs[plan.opening],
                     result=result,
                     applied=applied,
+                    second=trace,
                 )
             )
             w.profile.samples.clear()

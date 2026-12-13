@@ -13,6 +13,36 @@ import pimc_boss_repro as repro
 
 
 class InterruptedTests(unittest.TestCase):
+    def test_live_gate_checks_six_current_unbroken_samples_and_both_limits(self):
+        guard = repro.shared
+        limit = int(8.25 * repro.base.GIB)
+        rows = [
+            dict(
+                segment="x",
+                seconds=2 * i,
+                groups={"dotnet": {"count": 24}},
+                available=limit,
+                commit_free=limit,
+            )
+            for i in range(6)
+        ]
+        self.assertTrue(guard.admit(rows, 1))
+        for key in ("available", "commit_free"):
+            for i in range(6):
+                rows[i][key] -= 1
+                self.assertFalse(guard.admit(rows, 2))
+                rows[i][key] += 1
+        for bad, age in (
+            (rows[:-1], 1),
+            (rows, 6),
+            (rows, -1),
+            ([*rows[:-1], dict(rows[-1], segment="y")], 1),
+            ([*rows[:-1], dict(rows[-1], seconds=19)], 1),
+            ([*rows[:-1], dict(rows[-1], groups={"dotnet": {"count": 23}})], 1),
+        ):
+            with self.assertRaises(ValueError):
+                guard.admit(bad, age)
+
     def test_prefix_stops_before_first_gap_and_balances_arm_order(self):
         plan = list(range(20))
         self.assertEqual(audit.prefix([*range(11), 12, 16, 19], plan), list(range(8)))
@@ -52,7 +82,7 @@ class InterruptedTests(unittest.TestCase):
             def episode(i, record=None, match=None):
                 if record is not None:
                     record.extend([("hash", 3)] * 483)
-                    return {}, [], {}, {}
+                    return {"status": "terminal", "steps": 500}, [], {}, {}
                 v.check_pair_prefix(i, 482, observed, match)
                 self.fail("Original check should have rejected the pair")
 
@@ -65,10 +95,60 @@ class InterruptedTests(unittest.TestCase):
                     worker, {"standard": None, "boss": None}, repro.TARGET, lambda: None, trace=True
                 )
             self.assertEqual(result["arm"], "standard")
+            self.assertEqual(
+                result["signature"]["reason"], "observation" if observed[0] == "hash2" else "sample"
+            )
             self.assertEqual(result["signature"]["expected"], ["hash", "3"])
             self.assertEqual(result["signature"]["observed"], list(map(str, observed)))
             self.assertIs(v.check_pair_prefix, verify)
             self.assertIs(worker.policy_step, marker)
+
+    def test_terminal_and_exhausted_prefix_are_not_sample_changes(self):
+        self.assertEqual(repro.reason(("hash", 3), ("hash", None)), "terminal")
+        self.assertEqual(repro.reason(("hash", None), ("hash", 3)), "terminal")
+        self.assertEqual(repro.reason(("hash", None), None), "exhausted")
+        self.assertEqual(repro.reason(("other", None), ("hash", None)), "observation")
+
+    def test_cycle_requires_repeated_suffix_and_keeps_distinct_arguments(self):
+        a = dict(action="play_card", index=2)
+        b = dict(action="play_card", index=3)
+        self.assertIsNone(repro.action_cycle([]))
+        self.assertIsNone(repro.action_cycle([a, a, b]))
+        self.assertEqual(
+            repro.action_cycle([b] + [a, b] * 7),
+            dict(width=2, repetitions=7, covered=14, commands=[a, b]),
+        )
+
+    def test_only_blocked_modules_may_change_outside_the_pinned_player(self):
+        private = repro.inputs
+        old = dict(source={"perf04_probe.py": "a", "ppo_actor.py": "b"}, model="before")
+        pin = repro.base.checksum(old)
+        current = dict(
+            old, source={**old["source"], "perf04_probe.py": "c", "critic_local.py": "d"}
+        )
+        self.assertEqual(
+            private.compare(old, pin, current)["blocked_changes"],
+            {"perf04_probe.py": ["a", "c"], "critic_local.py": [None, "d"]},
+        )
+        for doc in (
+            dict(current, model="other"),
+            dict(old, source={"ppo_actor.py": "b"}),
+            dict(current, source={**current["source"], "ppo_actor.py": "new"}),
+            dict(current, source={**current["source"], "unknown.py": "extra"}),
+        ):
+            with self.assertRaises(ValueError):
+                private.compare(old, pin, doc)
+        with self.assertRaises(ValueError):
+            private.compare(old, "bad", old)
+        for name in private.TRAINING_ONLY:
+            with self.assertRaises(ImportError):
+                private._PrivateImports.find_spec("package." + name)
+        self.assertIsNone(private._PrivateImports.find_spec("ppo_actor"))
+        with (
+            patch.dict(sys.modules, {"package.ppo_learner": object()}),
+            self.assertRaises(ValueError),
+        ):
+            private.isolate()
 
     def test_absence_is_distinct_from_false_in_public_diff(self):
         before = {"potions": [{"can_discard": False}]}

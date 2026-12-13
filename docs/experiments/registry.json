@@ -770,12 +770,12 @@
     {
       "id": "PIMC-03",
       "title": "Should the first search be saved for a boss?",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-13",
       "why": "In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.",
       "result": "Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision.",
       "expectation": null,
-      "next": "Reproduce the prefix with the private cold and warm tracer during a new CPU window. Resolve the cause before a complete fresh comparison. Keep the existing default.",
+      "next": "Compare cold and warm prefixes without filling the interrupted panel. Trace the separate cap on 6740558. Hold the routing change.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
         "scripts/pimc_boss_panel.py",
@@ -784,7 +784,9 @@
         "scripts/pimc_boss_interrupted.py",
         "scripts/pimc_boss_repro.py",
         "scripts/test_pimc_boss_interrupted.py",
-        "docs/evidence/pimc-boss-interrupted-v22016.json"
+        "docs/evidence/pimc-boss-interrupted-v22016.json",
+        "scripts/pimc_private_inputs.py",
+        "scripts/pimc_repro_guard.py"
       ]
     },
     {
@@ -793,15 +795,16 @@
       "status": "planned",
       "updated": "2026-12-13",
       "why": "Only one of 256 positions admitted a certified two-card plan.",
-      "result": "Engine pilot deferred to leave the machine free for REG-08. Eight synthetic tests cover public matching and fallback. Native coverage and strength are unmeasured.",
-      "expectation": "Conditioning the next action on a matching public decision may expand coverage without knowing hidden draws.",
-      "next": "Use a new private CPU reservation during a manual pause. Validate public responses and paired outcomes before considering any use by the teacher.",
+      "result": "Ten synthetic tests passed, including a complete simulated response match and miss. No engine result yet.",
+      "expectation": "A matched public follow-up may allow more plans than the deterministic certificate used in PIMC-02.",
+      "next": "Wait for a new exclusive CPU slot and an agreed manual pause. Verify execution on independent worlds and fallback. No sequence collection beside training.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
         "scripts/pimc_public_sequence.py",
         "scripts/pimc_sequence_panel.py",
         "scripts/pimc_sequence_report.py",
-        "scripts/test_pimc_public_sequence.py"
+        "scripts/test_pimc_public_sequence.py",
+        "scripts/pimc_private_inputs.py"
       ]
     }
   ]

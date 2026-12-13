@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Prepared the [private prefix diagnostic and conditional card study](pimc-quality-v22016.md#separate-follow-up-on-13-december-2026). Kept the interrupted full games separate from the frozen positions.
+
 2026-12-13 - Continued from v21618 after the [combined GPU and restart checks](perf04.md). Enabled [local critic refresh](reg08-refresh.md) and preserved both rollback weights and optimizer state. No strength result yet.
 
 2026-12-13 - Declined the [overnight start](perf04.md#overnight-handoff) after quick01 failed. Verified both monitors and retained the original v21618 pause.

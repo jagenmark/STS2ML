@@ -1,4 +1,4 @@
-"""One manually reserved, private CPU allocation for PIMC-04 after PIMC-03."""
+"""One private CPU allocation for PIMC-04 on the frozen PIMC-02 roots."""
 
 import argparse
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
@@ -14,6 +14,7 @@ import time
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pimc_boss_panel as previous
+import pimc_private_inputs as inputs
 
 q = previous.q
 base, require = q.base, q.require
@@ -30,8 +31,9 @@ def size_at(start, cutoff):
     return 0
 
 
-def manifest(start, cutoff):
-    base.initialize()
+def manifest(start, cutoff, workers=1):
+    require(type(workers) is int and 1 <= workers <= 6, "Invalid CPU allocation")
+    binding = inputs.binding()
     import pimc_quality_eval as study
     import pimc_public_sequence as seq
 
@@ -51,13 +53,10 @@ def manifest(start, cutoff):
         and capture["archive"] == base.t.digest(q.ARCHIVE),
         "Changed public inputs",
     )
-    prior = json.loads(q.ARCHIVE.read_bytes())["design"]
-    for name, spec in zip(("first", "second"), prior, strict=True):
-        require(
-            base.checksum(base.protocol(name, 8)) == spec["protocol_sha"], "Changed PIMC-01 binding"
-        )
     return dict(
         id="PIMC-04",
+        binding=binding,
+        workers=workers,
         size=n,
         reservation=start,
         cutoff=cutoff,
@@ -97,6 +96,7 @@ def guard(pause, cutoff, starting=False):
 
 
 def block(batch, cfg, pause):
+    inputs.isolate()
     budget = base.initialize()["default"]
     import pimc_public_sequence as seq
     import pimc_v2 as v
@@ -124,37 +124,51 @@ def block(batch, cfg, pause):
     return len(batch)
 
 
-def run(cfg, pause):
-    base.publish(LAB / "protocol.json", cfg)
-    n = cfg["size"]
-    count = 0
-    minimum = base.resources()
-    chunks = iter([list(range(i, min(i + 8, n))) for i in range(0, n, 8)])
-    print("Selected", n, "roots", base.checksum(cfg), minimum, flush=True)
+def blocks(cfg, pause, chunks):
+    if cfg["workers"] == 1:
+        for batch in chunks:
+            yield block(batch, cfg, pause)
+        return
     with ProcessPoolExecutor(
-        max_workers=6, mp_context=multiprocessing.get_context("spawn")
+        max_workers=cfg["workers"], mp_context=multiprocessing.get_context("spawn")
     ) as pool:
         active = set()
         try:
             while True:
                 guard(pause, cfg["cutoff"], True)
-                while len(active) < 6 and (batch := next(chunks, None)):
+                while len(active) < cfg["workers"] and (batch := next(chunks, None)):
                     active.add(pool.submit(block, batch, cfg, pause))
                 if not active:
                     break
                 finished, active = wait(active, timeout=2, return_when=FIRST_COMPLETED)
-                minimum = list(map(min, minimum, base.resources()))
                 for f in finished:
-                    count += f.result()
-                    if count % 64 == 0:
-                        print("Verified", count, minimum, flush=True)
+                    yield f.result()
         except BaseException:
             (LAB / "STOP").touch(exist_ok=True)
             raise
-    require(
-        count == n and cfg == manifest(cfg["reservation"], cfg["cutoff"]),
-        "Incomplete or changed pilot",
-    )
+
+
+def run(cfg, pause):
+    base.publish(LAB / "protocol.json", cfg)
+    n = cfg["size"]
+    count = 0
+    minimum = base.resources()
+    chunks = (list(range(i, min(i + 8, n))) for i in range(0, n, 8))
+    print("Selected", n, "roots", base.checksum(cfg), minimum, flush=True)
+    try:
+        for completed in blocks(cfg, pause, chunks):
+            count += completed
+            minimum = list(map(min, minimum, base.resources()))
+            if count % 32 == 0:
+                print("Verified", count, minimum, flush=True)
+        guard(pause, cfg["cutoff"])
+        require(
+            count == n and cfg == manifest(cfg["reservation"], cfg["cutoff"], cfg["workers"]),
+            "Incomplete or changed pilot",
+        )
+    except BaseException:
+        (LAB / "STOP").touch(exist_ok=True)
+        raise
     print("Complete", count, minimum, flush=True)
 
 
@@ -166,13 +180,16 @@ def main():
         required=True,
         help="End of a new, coordinated CPU reservation including the UTC offset",
     )
-    end = parser.parse_args().until
+    parser.add_argument("--workers", type=int, choices=range(1, 7), default=1)
+    args = parser.parse_args()
+    end = args.until
     require(end.tzinfo is not None, "A timezone is required")
     cutoff = end.timestamp() - 180
     require(
         time.time() > q.LIMIT + 180 and size_at(time.time(), cutoff),
         "The original PIMC slot was released to REG-08. Supply a new reservation.",
     )
+    inputs.isolate()
     base.initialize()
     import psutil
 
@@ -181,18 +198,15 @@ def main():
         pause.startswith(b"Manual pause requested") and q.capacity() == 6,
         "No exclusive reservation",
     )
+    inputs.inactive_panel()
     require(
-        not (previous.LAB / "STOP").exists()
-        and not (previous.LAB / "active.lock").exists()
-        and all(previous.out(i).exists() for i in previous.indices())
-        and not (q.LAB / "active.lock").exists()
-        and not any(
+        not any(
             (p.info["name"] or "").lower() == "dotnet.exe" for p in psutil.process_iter(["name"])
         ),
-        "Previous panel not complete or machine busy",
+        "Machine busy",
     )
     guard(pause, cutoff, True)
-    cfg = manifest(time.time(), cutoff)
+    cfg = manifest(time.time(), cutoff, args.workers)
     LAB.mkdir()
     require(LAB.resolve() == LAB, "Unexpected lab directory")
     lock = LAB / "active.lock"
