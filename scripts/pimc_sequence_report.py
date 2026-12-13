@@ -132,6 +132,42 @@ def check(row, job, cfg):
     )
 
 
+def sessions(paths, pin, size):
+    """Verify that resource deferrals resume in order without losing or replacing a row."""
+    cursor = 0
+    result = []
+    for path in sorted(paths):
+        data = json.loads(path.read_bytes())
+        stats = data["usage"]
+        require(
+            data["pin"] == pin
+            and data["start"] == cursor <= data["count"] <= size
+            and data["outcome"] != "error"
+            and (not result or result[-1]["outcome"] != "complete"),
+            "Overlapping or failed session",
+        )
+        require(
+            stats["samples"] >= 0
+            and all(isfinite(x) and x >= 0 for x in stats["min_free_gib"])
+            and (
+                data["count"] == cursor
+                or (
+                    stats["samples"] > 0
+                    and stats["peak_private_mib"] > 0
+                    and stats["peak_working_set_sum_mib"] > 0
+                    and len(stats["min_free_gib"]) == 3
+                )
+            ),
+            "Missing memory observations",
+        )
+        result.append(dict(data, receipt_sha=panel.base.t.digest(path)))
+        cursor = data["count"]
+    require(
+        result and cursor == size and result[-1]["outcome"] == "complete", "No completed session"
+    )
+    return result
+
+
 def load():
     cfg = json.loads((panel.LAB / "protocol.json").read_bytes())
     require(
@@ -146,11 +182,13 @@ def load():
     )
     n = cfg["size"]
     pin = panel.base.checksum(cfg)
+    receipts = []
     if "trace" in cfg:
         require(
             json.loads((panel.LAB / "complete.json").read_bytes()) == dict(pin=pin, size=n),
             "Missing final binding check",
         )
+        receipts = sessions(panel.LAB.glob("session-*.json"), pin, n)
     require(
         {p.name for p in panel.LAB.glob("case-*.z")} == {panel.out(i).name for i in range(n)}
         and not (panel.LAB / "active.lock").exists()
@@ -180,6 +218,8 @@ def load():
         model=cfg["model"],
         capture=cfg["capture"],
         binding=cfg["binding"],
+        diagnostic=cfg.get("trace"),
+        sessions=receipts,
         runtime=cfg["runtime"],
         report_sha=panel.base.t.digest(Path(__file__)),
     )
@@ -215,12 +255,45 @@ def effect(rows, ref, metric):
     )
 
 
+def successes(worlds, metric):
+    """Keep unknown endpoints out of win and survival counts."""
+    return {
+        key: (
+            sum(z[key][metric] is True for z in worlds)
+            if all(not z[key]["capped"] for z in worlds)
+            else None
+        )
+        for key in ("standard", "opening", "result")
+    }
+
+
+def rejection_counts(rows, screen):
+    """Explain a failed gate without using or re-selecting on terminal outcomes."""
+    counts = Counter()
+    for row in rows:
+        audit = row["audit"]
+        counts["candidate_pairs"] += len(audit["candidates"])
+        if "matched" not in audit:
+            continue
+        counts["confirmed_or_weak"] += 1
+        if audit["reason"] == "weak":
+            avg = fmean(audit["matched"])
+            if avg <= 0:
+                counts["no_positive_mean"] += 1
+            elif avg < screen:
+                counts["small_positive_mean"] += 1
+            else:
+                counts["failed_after_error_deduction"] += 1
+    return counts
+
+
 def describe(rows):
     boss = all(r["case"]["stage"] in report.ACT3 for r in rows)
     fields = ("alive", "hp", "used", "won") if boss else ("alive", "hp", "used")
     available = sum(bool(r["audit"]["candidates"]) for r in rows)
     selected = [r for r in rows if r["rows"]]
     outcomes = [z for r in selected for z in r["rows"]]
+    primary = "won" if boss else "alive"
     changes = sum(
         r["audit"]["candidates"][r["audit"]["selected"]]["first"] != r["audit"]["standard"]
         for r in selected
@@ -231,6 +304,8 @@ def describe(rows):
         selected=len(selected),
         different_openings=changes,
         worlds=len(outcomes),
+        primary=primary,
+        successes_on_confirmed=successes(outcomes, primary),
         applied=sum(z["applied"] for z in outcomes),
         changed_second=sum(
             z["second"].get("sample") != z["second"].get("choice") for z in outcomes
@@ -265,6 +340,9 @@ def decision(groups):
 
 def summary():
     rows, pins = load()
+    from pimc_quality_eval import margin
+    from pimc_public_sequence import GAIN
+
     groups = {
         name: describe([r for r in rows if r["case"]["stage"] in stages])
         for name, stages in (("act2", report.ACT2), ("act3", report.ACT3))
@@ -291,16 +369,24 @@ def summary():
         plans.append(
             dict(
                 index=r["index"],
+                panel=r["case"]["panel"],
                 stage=r["case"]["stage"],
                 cards=p["cards"],
                 changed_opening=p["first"] != a["standard"],
                 pilot=fmean(p["pilot"]),
                 confirmation=fmean(a["matched"]),
+                confirmation_margin=margin(a["matched"]),
+                successes=successes(r["rows"], main),
                 applied=sum(z["applied"] for z in r["rows"]),
                 changed_second=sum(
                     z["second"].get("sample") != z["second"].get("choice") for z in r["rows"]
                 ),
                 net_outcomes=change,
+                net_vs_opening=(
+                    sum(int(z["result"][main]) - int(z["opening"][main]) for z in r["rows"])
+                    if uncensored and not any(z["opening"]["capped"] for z in r["rows"])
+                    else None
+                ),
             )
         )
     return dict(
@@ -308,6 +394,7 @@ def summary():
         pins=pins,
         screen=decision(groups),
         groups=groups,
+        proposal_audit=rejection_counts(rows, GAIN),
         work=work,
         opening_failures=failures,
         plans=plans,

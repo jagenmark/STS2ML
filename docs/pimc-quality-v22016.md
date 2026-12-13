@@ -17,6 +17,8 @@ The [aggregate evidence](evidence/pimc-quality-v22016.json) covers all 256 posit
 | Win prediction at two turns | 16 | +0.098 [−0.342, +0.562] | 22 | −0.049 [−0.366, +0.244] |
 | Separate terminal check in Act 3 | 28 | +0.146 [−0.269, +0.586] | 2 | −0.098 [−0.562, +0.293] |
 
+The later [conditional sequence pilot](#conditional-plan-results) found 213 positions with a possible two-card plan. Only 10 confirmed on new worlds, below the required 13. The [independent replay](#what-the-independent-replay-established) did not reproduce the earlier routing discrepancy. That full-game comparison remains closed and incomplete.
+
 ### What limited the decisions
 
 - **Noisy proposals.** Of 256 proposals, 102 passed the pilot, 27 of those reversed or tied on new worlds and 25 more missed the margin. For the 55 Act 3 proposals passing the pilot, the mean reward advantage fell from 0.1158 to 0.0391. In Act 2 it fell from 0.0810 to 0.0338. Standard halving can keep two challengers plus the baseline. Its final challenger differed from the pilot winner 27 times, including seven switches. The locked comparison changes both selection and the acceptance rule.
@@ -82,7 +84,7 @@ py -3.14 -I -B scripts/pimc_boss_interrupted.py
 
 ### Reopen on a matching prefix
 
-A [single-seed tracer](../scripts/pimc_boss_repro.py) records the first mismatched signature, public fields, action probabilities, memory and recent commands around step 482 while preserving the original comparison. Synthetic tests cover digest and action differences, missing public fields, restoring the original hooks, and reconstructing the order of the preceding nine seeds. No native reproduction was run. After REG-08 the volume had 23.36 GiB free, below the 23.59 GiB launch guard. No search job was left pending.
+A [single-seed tracer](../scripts/pimc_boss_repro.py) records the first mismatched signature, public fields, action probabilities, memory and recent commands around step 482 while preserving the original comparison. Synthetic tests cover digest and action differences, missing public fields, restoring the original hooks, and reconstructing the order of the preceding nine seeds. No native reproduction ran in that slot. After REG-08 the volume had 23.36 GiB free, below the 23.59 GiB launch guard. No search job was left pending.
 
 In a newly coordinated private CPU window, use the same local game files, frozen model, verified sources and a manual main pause. With the new reservation end including its UTC offset in `$end`, run `py -3.14 -I -B scripts/pimc_boss_repro.py --until "$end" --warm`. The process checks an idle machine, reserves one minute for exit, uses one below-normal worker and writes separate timestamped records under `artifacts/pimc-boss-v22016-prefix`. The cold attempt runs first. The warm attempt reconstructs the nine preceding triples and requires each to match the original receipts before checking the target. An observation difference, a sampling difference and an exhausted prefix require different fixes. Preserve the original failure and diagnose before restarting a new complete comparison. Never splice a successful retry into this partial panel. Separately, retain the terminal action history when investigating the capped game.
 
@@ -120,7 +122,53 @@ On 13 December the user approved a narrower physical RAM margin for a single Bel
 
 The 02:20 prefix test passed the narrower admission check. The first attempt stopped while loading the worker at 5.3612 GiB free before opening any engine. A fresh admission passed. The second attempt matched cold and after all nine preceding triples. The public frame at decision 482 matched across all six plays. It was an Act 3 floor 4 shop card selection. The original unexplained interruption still bars a routing conclusion. A separate exact replay of 6740558 reproduced the step cap with Spectral Knight at one HP and no attack cards left. Neither replay supplies additional outcomes for PIMC-03.
 
-The independent PIMC-04 pilot may proceed in blocks of eight with one BelowNormal worker and the same resource limits. Recheck all six supervisor readings before each block. Pin the completed diagnostic, check the timing window separately, retain the original sample-size rule and stop before the hourly monitor. No game from PIMC-03 enters the sample. With a verified supervisor and the previously agreed end time, use `py -3.14 -I -B -u scripts/pimc_sequence_panel.py --live-pid $supervisor --until "$end" --replay 20261213-022022-588367`. After a resource deferral, only a new admission with `--resume` and matching inputs can continue the exact same root order. Refuse a gap, changed source, partial file, explicit stop or active session. Failed checks are never scored. Keep the original thresholds, held-out worlds and adoption rule.
+The independent PIMC-04 pilot was authorized in blocks of eight with one BelowNormal worker and the same resource limits. Recheck all six supervisor readings before each block. Pin the completed diagnostic, check the timing window separately, retain the original sample-size rule and stop before the hourly monitor. No game from PIMC-03 enters the sample. With a verified supervisor and the previously agreed end time, use `py -3.14 -I -B -u scripts/pimc_sequence_panel.py --live-pid $supervisor --until "$end" --replay 20261213-022022-588367`. After a resource deferral, only a new admission with `--resume` and matching inputs can continue the exact same root order. Refuse a gap, changed source, partial file, explicit stop or active session. Failed checks are never scored. Keep the original thresholds, held-out worlds and adoption rule.
+
+#### What the independent replay established
+
+The [reproduction record](evidence/pimc-replay-v22016.json) includes the private directory IDs, source checks and public signatures. The three arms played without an intervention on 6750664 in both attempts. The full triple hashes matched cold and warm. In all six traces the same public frame appeared at step 482. The shop required a card selection with 36 legal actions. The player had Energy Potion and Cure All. A [historical shop entry](row-transport-v21161.md#why-the-joint-run-diverged) varied in two potion discard fields. This is a plausible check if the mismatch returns. The interrupted run lacks the original frame, so this explanation is unproven. Continue to hash the entire observation and compare the return to the shop. Preserve the 1,374 original triples separately.
+
+On 6740558 the new triple reproduced the archived checksum including the single 3,000-decision cap. All last 300 decisions occurred in combat on Act 3 floor 12. The player had 45 HP and Spectral Knight had one HP at both turns 486 and 566. Twenty cards were exhausted at the cap, leaving only Backflip and Dodge and Roll in the active piles. A potion action was legal. This supports a [combat stall](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight), but does not prove that damage was impossible. This replay cannot attribute the cap to a particular choice within the fight. The last search switch in that arm was on the Act 2 boss at step 434.
+
+The sampled peak private footprint was 375.06 MiB on the cold reproduction and 448.12 MiB across the cold and warm checks together. The capped replay peaked at 363.04 MiB. The smallest physical margin in the two invocations was 5.0202 GiB. Sampling covered the worker with two open engines. The 338 samples across cold and warm found a peak summed working set of 573.12 MiB. Private bytes and summed working sets describe different quantities. No measurement here estimates the impact on PPO throughput.
+
+### Conditional plan results
+
+**Keep standard PIMC.** The [frozen pilot](evidence/pimc-sequence-v22016.json) finished all 256 positions in 32 blocks. A pair could be compared at 213 positions (83.2%). Only 10 positions (3.91%) confirmed, short of the prespecified 5% minimum of 13. This closes PIMC-04 at the feasibility check. No full-game promotion or extension of the beam follows from this sample.
+
+**Where proposals failed.** The two possible openings per position produced 667 candidate pairs. Of 512 openings, 64 were not card plays, 42 offered no usable alternative and 61 did not produce the same public continuation in both proposal worlds. The counts below refer to positions.
+
+| Stage | Positions left | Exclusions at this step |
+|---|---:|---|
+| Frozen sample | 256 | None |
+| At least one public two-card candidate | 213 | 43 without a candidate |
+| Best two-world estimate at least 0.005 | 49 | 164 below threshold |
+| Same follow-up available on four new worlds | 47 | 2 changed public responses |
+| Four-world mean minus one standard error at least 0.005 | 10 | 24 nonpositive means, 1 small positive mean, 12 missed after the uncertainty deduction |
+
+**Execution.** In all 320 held-out worlds the public response permitted the proposed follow-up. It changed 278 of the actual sampled second actions. The other 42 produced exactly the same outcome as the opening-only control. Four of the ten plans also changed the first action from standard. One fixed replay and one forced public-key mismatch passed for every plan. Each mismatch restored the sampled second action and the result of playing only the proposed opening. No natural execution mismatch occurred. These 20 diagnostic replays add no scored worlds. No scored continuation reached a cap.
+
+**What did the second card add?** Each act contributed five confirmed positions with 32 paired worlds apiece. The middle column of outcomes uses only the proposed first card, then resumes sampled play. Standard also resumes sampled play after its opening. Each column includes the same 160 worlds per act. No search runs during the remaining play.
+
+| Outcome on confirmed positions | Standard | Proposed opening only | Both cards | Gained / lost vs standard | Gained / lost vs opening only |
+|---|---:|---:|---:|---:|---:|
+| Act 2 fight survived | 159 | 156 | 157 | 1 / 3 | 1 / 0 |
+| Act 3 game won | 85 | 87 | 88 | 9 / 6 | 8 / 7 |
+
+The two-card plan added one net success in each act over the same opening. For the prespecified comparison, all 128 sampled positions in each act have equal weight. Each of the 123 unconfirmed positions per act contributes zero difference by construction, with no simulated baseline win imputed. The table shows percentage point differences and paired 95% bootstrap intervals over 8,192 resamples of positions within panel and encounter. These are sparse, conditional estimates on known positions. The 32 worlds per plan are repeated measurements. They cannot establish a full-game win rate on new seeds.
+
+| Plan effect per sampled position | Versus standard | Versus same opening |
+|---|---:|---:|
+| Act 2 survival | −0.049 [−0.146, 0.000] | +0.024 [0.000, +0.073] |
+| Act 3 game win | +0.073 [−0.049, +0.244] | +0.024 [−0.195, +0.244] |
+
+**Sensitivity to individual decisions.** All three net Act 3 gains over standard disappear when omitting position 147 (Neutralize then Strike). Position 2 (Assassinate then Calculated Gamble) had the largest confirmed two-turn reward margin, +0.244 after the uncertainty deduction. It won 21 of 32 versus 24 with the same opening alone and 22 with standard. Position 208 (Blur then Precise Cut) accounts for the entire net Act 2 loss. Its 29 survivals beat the same opening alone by one, yet trailed standard by two. These examples were selected after scoring. They offer debugging cases only.
+
+**Next decision.** A proposal can score well because of its opening. The confirmation forecast compares the whole plan to a greedy continuation of the standard opening. Actual play samples subsequent moves. Reopen only for a separately specified test that compares the proposed second card with sampled continuation after the **same first action**, on fresh paired worlds. Keep an independent comparison with standard to catch a bad opening. Check whether the ranking predicts incremental gains on untouched positions before expanding search. No threshold was tuned on the observed outcomes.
+
+**Cost and audit.** The private worker made 1,045 opening probes, 2,136 short forecasts (22,723 steps), 768 distinct scored continuations (29,059 steps) and 811 additional verification steps. Equal first actions shared control trajectories. The 3,109 samples with both hosts present peaked at 346.40 MiB of summed private memory and 414.77 MiB of summed working sets. Minimum free disk, physical and commit headroom were 18.7359, 5.4417 and 8.9522 GiB respectively. The worker released both engines by 02:31 CET, before the hourly check. Training continued. No speed comparison was made.
+
+The live command above used an end time of `2026-12-13T02:42:00+01:00` and reserved three minutes before that time. The completed directory is sealed. With the verified local inputs, run `py -3.14 -I -B scripts/pimc_sequence_report.py` to reproduce the evidence without starting an engine. The report checks all 256 receipts, the paired actions and the resource session. The source inventory still matched 214 files in both panels. Sixteen sequence tests, twelve diagnostic tests and six panel tests passed. The training code, teacher, service and production search settings are unchanged.
 
 **Original plan before the slot was released**
 

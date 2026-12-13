@@ -1,0 +1,1038 @@
+{
+  "id": "PIMC-04",
+  "pins": {
+    "protocol": "f6462fb9ed30f2bd60ba19138984b7beda33e3b71b345c9c2dcd69334b2802c3",
+    "count": 256,
+    "ordered_results": "d6715fbe34bf441ac29e5e1401e3f4a1f69df816bb9ba4c11512d3d464779797",
+    "model": "38c07fbb42a5370f9a366d4aa0b5dade0edeeb67add93a61864db53047955a16",
+    "capture": "fdfd459ed572294705ebb01abb380d899a4fb83a202b58d4da092fcab0540f62",
+    "binding": {
+      "boss": "b1f8814b33809a94b465e3f563b7f1d28fbe5c60054cf2d42cb6874331fce791",
+      "inputs": [
+        {
+          "blocked_changes": {
+            "clip_reference_trial.py": [
+              "bddd0788ffc6b68d24e3302dba63b5c4a57d1e3afce1b384a4b3092fa65477fb",
+              "6815919a9cbfc795f0ad6fff0a82f92f1b3a5425d306fac3c8a8498c31c8aaf1"
+            ],
+            "critic_local.py": [
+              null,
+              "7e7a07ae6bf2736ef1e7b51185ffab0657122761158cfc9614bcb6350192c315"
+            ],
+            "perf04.py": [
+              "0512ac3c1a3f465add4ea5c5398ee733bea50049b622be39e16e24de605710ee",
+              "3bbfc8c64b7c05cc45368254b301a1ea941f3954f0ce59bb90266511a8e6f531"
+            ],
+            "perf04_probe.py": [
+              "702c22e38ee80040658fcd998490d9ccc55dfd7d3d29df185636e42e3f6c2455",
+              "a0b258c29e91ee616a4733789f60940e32ca6804d0a9795aaa4c0595ab422103"
+            ],
+            "perf04_protocol.py": [
+              "510559bfebb3edf454d6724cbf9862d5e5a988e2172070698721a7289e7d9111",
+              "6513b51c0cfb6d3567dc8eadbf0c3f808921d8bd13e531fa9380e6bc1afb4d47"
+            ],
+            "ppo_learner.py": [
+              "7d21192d371b028278ea1f429e3aa11e765b321e1f5f862a8bfeeef35d23fabf",
+              "62e9b74924aa2c936d0917e24f4f3d844dd0debeee00419c51e6ca232b1b359a"
+            ],
+            "ppo_timed.py": [
+              "646fec7fc3daf1d9deb78eb782fedb52749a8bfb7df6cfce04157085752f61b0",
+              "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26"
+            ]
+          },
+          "observed": "00f2805f1b90a89438a116b78531bdfd712615f89661741a357c0833236b7689",
+          "reference": "b6440b75cf0502ce508e62d755d61983437d35f720793e91295b13a839a95bd1"
+        },
+        {
+          "blocked_changes": {
+            "clip_reference_trial.py": [
+              "bddd0788ffc6b68d24e3302dba63b5c4a57d1e3afce1b384a4b3092fa65477fb",
+              "6815919a9cbfc795f0ad6fff0a82f92f1b3a5425d306fac3c8a8498c31c8aaf1"
+            ],
+            "critic_local.py": [
+              null,
+              "7e7a07ae6bf2736ef1e7b51185ffab0657122761158cfc9614bcb6350192c315"
+            ],
+            "perf04.py": [
+              "0512ac3c1a3f465add4ea5c5398ee733bea50049b622be39e16e24de605710ee",
+              "3bbfc8c64b7c05cc45368254b301a1ea941f3954f0ce59bb90266511a8e6f531"
+            ],
+            "perf04_probe.py": [
+              "702c22e38ee80040658fcd998490d9ccc55dfd7d3d29df185636e42e3f6c2455",
+              "a0b258c29e91ee616a4733789f60940e32ca6804d0a9795aaa4c0595ab422103"
+            ],
+            "perf04_protocol.py": [
+              "510559bfebb3edf454d6724cbf9862d5e5a988e2172070698721a7289e7d9111",
+              "6513b51c0cfb6d3567dc8eadbf0c3f808921d8bd13e531fa9380e6bc1afb4d47"
+            ],
+            "ppo_learner.py": [
+              "7d21192d371b028278ea1f429e3aa11e765b321e1f5f862a8bfeeef35d23fabf",
+              "62e9b74924aa2c936d0917e24f4f3d844dd0debeee00419c51e6ca232b1b359a"
+            ],
+            "ppo_timed.py": [
+              "646fec7fc3daf1d9deb78eb782fedb52749a8bfb7df6cfce04157085752f61b0",
+              "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26"
+            ]
+          },
+          "observed": "e41e27ee62791daefa44e747087bb9c4ab47f7c0ed74da0dbf4d205bc5c4260b",
+          "reference": "5ae869ebe3c327272b0cf97e068d383959c6d789ea8c5e68f902c1fe9e013c98"
+        }
+      ],
+      "interrupted": "3d722e7ddd164c1a81533b1853aac33ee21edd573744bdfb8bee5bd3f27fb24d",
+      "verifier": "322de76c3212743ea0b632f8d01f00a2686ada5f5ffd00a92ca7e76840aa53be"
+    },
+    "diagnostic": {
+      "folder": "20261213-022022-588367",
+      "sha": "10a47eaac03d1e8b1de5de89b6e6f55abf73e3456678c9768dc5a8334c3bdc0b"
+    },
+    "sessions": [
+      {
+        "count": 256,
+        "cutoff": 1797125940.0,
+        "outcome": "complete",
+        "pin": "f6462fb9ed30f2bd60ba19138984b7beda33e3b71b345c9c2dcd69334b2802c3",
+        "start": 0,
+        "usage": {
+          "min_free_gib": [
+            18.7359,
+            5.4417,
+            8.9522
+          ],
+          "peak_log_mib": 0.97,
+          "peak_private_mib": 346.4,
+          "peak_working_set_sum_mib": 414.77,
+          "samples": 3109
+        },
+        "receipt_sha": "d9269ee1f76b90085b732a0f3d7250045fcafc8780f59dcf4ecf1b1c30559cd8"
+      }
+    ],
+    "runtime": {
+      "actor": "06b314401af83af6737caa53da5657147b90505791711079dcbdc7f7901c51d6",
+      "host": "044508ce0bf2eaab03cd479ec066c2342bda4804c9db9329e85d85655d1f131b",
+      "manifest": "2c71f079c2475c677fcb83cf8368a9007f4e35074127be9be84dccfbb3623377"
+    },
+    "report_sha": "f495ed9055a098ed2bcdafd5c982e2819099e23dbe39e792a6547f9258cc667e"
+  },
+  "screen": "retain_insufficient_coverage",
+  "groups": {
+    "act2": {
+      "positions": 128,
+      "available": 107,
+      "selected": 5,
+      "different_openings": 2,
+      "worlds": 160,
+      "primary": "alive",
+      "successes_on_confirmed": {
+        "standard": 159,
+        "opening": 156,
+        "result": 157
+      },
+      "applied": 160,
+      "changed_second": 136,
+      "rechecked_plans": 5,
+      "fallbacks": 0,
+      "censored_pairs": 0,
+      "gate": {
+        "weak": 14,
+        "screen": 87,
+        "confirmed": 5,
+        "unavailable": 21,
+        "confirmation_menu": 1
+      },
+      "vs_standard": {
+        "alive": {
+          "estimate": [
+            -0.048828125,
+            -0.146484375,
+            0.0
+          ],
+          "higher": 1,
+          "lower": 3,
+          "higher_positions": 0,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.03515625,
+            -0.0029296875,
+            0.09063110351562487
+          ],
+          "higher": 45,
+          "lower": 36,
+          "higher_positions": 3,
+          "lower_positions": 2,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            -0.00390625,
+            -0.010986328125,
+            0.0
+          ],
+          "higher": 6,
+          "lower": 21,
+          "higher_positions": 0,
+          "lower_positions": 2,
+          "position_sign_p": 0.5
+        }
+      },
+      "vs_opening_only": {
+        "alive": {
+          "estimate": [
+            0.0244140625,
+            0.0,
+            0.0732421875
+          ],
+          "higher": 1,
+          "lower": 0,
+          "higher_positions": 1,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.041748046875,
+            -0.00048828125,
+            0.09917602539062487
+          ],
+          "higher": 39,
+          "lower": 15,
+          "higher_positions": 4,
+          "lower_positions": 1,
+          "position_sign_p": 0.375
+        },
+        "used": {
+          "estimate": [
+            -0.0029296875,
+            -0.009521484375,
+            0.000732421875
+          ],
+          "higher": 2,
+          "lower": 14,
+          "higher_positions": 1,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        }
+      }
+    },
+    "act3": {
+      "positions": 128,
+      "available": 106,
+      "selected": 5,
+      "different_openings": 2,
+      "worlds": 160,
+      "primary": "won",
+      "successes_on_confirmed": {
+        "standard": 85,
+        "opening": 87,
+        "result": 88
+      },
+      "applied": 160,
+      "changed_second": 142,
+      "rechecked_plans": 5,
+      "fallbacks": 0,
+      "censored_pairs": 0,
+      "gate": {
+        "confirmed": 5,
+        "screen": 77,
+        "unavailable": 22,
+        "weak": 23,
+        "confirmation_menu": 1
+      },
+      "vs_standard": {
+        "alive": {
+          "estimate": [
+            0.0732421875,
+            -0.048828125,
+            0.244140625
+          ],
+          "higher": 9,
+          "lower": 6,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.012451171875,
+            -0.02978515625,
+            0.05859375
+          ],
+          "higher": 32,
+          "lower": 37,
+          "higher_positions": 2,
+          "lower_positions": 2,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.001708984375,
+            0.0,
+            0.005126953125
+          ],
+          "higher": 12,
+          "lower": 7,
+          "higher_positions": 1,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "won": {
+          "estimate": [
+            0.0732421875,
+            -0.048828125,
+            0.244140625
+          ],
+          "higher": 9,
+          "lower": 6,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        }
+      },
+      "vs_opening_only": {
+        "alive": {
+          "estimate": [
+            0.0244140625,
+            -0.1953125,
+            0.244140625
+          ],
+          "higher": 8,
+          "lower": 7,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.000732421875,
+            -0.065673828125,
+            0.05615234375
+          ],
+          "higher": 31,
+          "lower": 37,
+          "higher_positions": 2,
+          "lower_positions": 2,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.0029296875,
+            0.0,
+            0.0087890625
+          ],
+          "higher": 13,
+          "lower": 4,
+          "higher_positions": 1,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "won": {
+          "estimate": [
+            0.0244140625,
+            -0.1953125,
+            0.244140625
+          ],
+          "higher": 8,
+          "lower": 7,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        }
+      }
+    },
+    "act2_boss": {
+      "positions": 64,
+      "available": 57,
+      "selected": 2,
+      "different_openings": 1,
+      "worlds": 64,
+      "primary": "alive",
+      "successes_on_confirmed": {
+        "standard": 63,
+        "opening": 60,
+        "result": 61
+      },
+      "applied": 64,
+      "changed_second": 49,
+      "rechecked_plans": 2,
+      "fallbacks": 0,
+      "censored_pairs": 0,
+      "gate": {
+        "weak": 8,
+        "screen": 46,
+        "unavailable": 7,
+        "confirmation_menu": 1,
+        "confirmed": 2
+      },
+      "vs_standard": {
+        "alive": {
+          "estimate": [
+            -0.09765625,
+            -0.29296875,
+            0.0
+          ],
+          "higher": 1,
+          "lower": 3,
+          "higher_positions": 0,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.03271484375,
+            -0.00146484375,
+            0.099609375
+          ],
+          "higher": 23,
+          "lower": 30,
+          "higher_positions": 1,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            -0.0078125,
+            -0.02197265625,
+            0.0
+          ],
+          "higher": 5,
+          "lower": 20,
+          "higher_positions": 0,
+          "lower_positions": 2,
+          "position_sign_p": 0.5
+        }
+      },
+      "vs_opening_only": {
+        "alive": {
+          "estimate": [
+            0.048828125,
+            0.0,
+            0.146484375
+          ],
+          "higher": 1,
+          "lower": 0,
+          "higher_positions": 1,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.0458984375,
+            0.0,
+            0.125
+          ],
+          "higher": 17,
+          "lower": 9,
+          "higher_positions": 2,
+          "lower_positions": 0,
+          "position_sign_p": 0.5
+        },
+        "used": {
+          "estimate": [
+            -0.005859375,
+            -0.01904296875,
+            0.00146484375
+          ],
+          "higher": 1,
+          "lower": 13,
+          "higher_positions": 1,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        }
+      }
+    },
+    "act3_boss2": {
+      "positions": 64,
+      "available": 56,
+      "selected": 4,
+      "different_openings": 2,
+      "worlds": 128,
+      "primary": "won",
+      "successes_on_confirmed": {
+        "standard": 78,
+        "opening": 80,
+        "result": 81
+      },
+      "applied": 128,
+      "changed_second": 110,
+      "rechecked_plans": 4,
+      "fallbacks": 0,
+      "censored_pairs": 0,
+      "gate": {
+        "confirmed": 4,
+        "screen": 40,
+        "weak": 12,
+        "unavailable": 8
+      },
+      "vs_standard": {
+        "alive": {
+          "estimate": [
+            0.146484375,
+            -0.09765625,
+            0.48828125
+          ],
+          "higher": 9,
+          "lower": 6,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.025390625,
+            -0.0595703125,
+            0.11328125
+          ],
+          "higher": 32,
+          "lower": 36,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.00341796875,
+            0.0,
+            0.01025390625
+          ],
+          "higher": 12,
+          "lower": 7,
+          "higher_positions": 1,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "won": {
+          "estimate": [
+            0.146484375,
+            -0.09765625,
+            0.48828125
+          ],
+          "higher": 9,
+          "lower": 6,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        }
+      },
+      "vs_opening_only": {
+        "alive": {
+          "estimate": [
+            0.048828125,
+            -0.390625,
+            0.48828125
+          ],
+          "higher": 8,
+          "lower": 7,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.001953125,
+            -0.130859375,
+            0.1123046875
+          ],
+          "higher": 31,
+          "lower": 36,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.005859375,
+            0.0,
+            0.017578125
+          ],
+          "higher": 13,
+          "lower": 4,
+          "higher_positions": 1,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "won": {
+          "estimate": [
+            0.048828125,
+            -0.390625,
+            0.48828125
+          ],
+          "higher": 8,
+          "lower": 7,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        }
+      }
+    },
+    "act3_boss1": {
+      "positions": 64,
+      "available": 50,
+      "selected": 1,
+      "different_openings": 0,
+      "worlds": 32,
+      "primary": "won",
+      "successes_on_confirmed": {
+        "standard": 7,
+        "opening": 7,
+        "result": 7
+      },
+      "applied": 32,
+      "changed_second": 32,
+      "rechecked_plans": 1,
+      "fallbacks": 0,
+      "censored_pairs": 0,
+      "gate": {
+        "unavailable": 14,
+        "screen": 37,
+        "weak": 11,
+        "confirmed": 1,
+        "confirmation_menu": 1
+      },
+      "vs_standard": {
+        "alive": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            -0.00048828125,
+            -0.00146484375,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 1,
+          "higher_positions": 0,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "won": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        }
+      },
+      "vs_opening_only": {
+        "alive": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            -0.00048828125,
+            -0.00146484375,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 1,
+          "higher_positions": 0,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "won": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        }
+      }
+    },
+    "act2_elite": {
+      "positions": 64,
+      "available": 50,
+      "selected": 3,
+      "different_openings": 1,
+      "worlds": 96,
+      "primary": "alive",
+      "successes_on_confirmed": {
+        "standard": 96,
+        "opening": 96,
+        "result": 96
+      },
+      "applied": 96,
+      "changed_second": 87,
+      "rechecked_plans": 3,
+      "fallbacks": 0,
+      "censored_pairs": 0,
+      "gate": {
+        "screen": 41,
+        "confirmed": 3,
+        "unavailable": 14,
+        "weak": 6
+      },
+      "vs_standard": {
+        "alive": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.03759765625,
+            -0.0078125,
+            0.12060546875
+          ],
+          "higher": 22,
+          "lower": 6,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 1,
+          "lower": 1,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        }
+      },
+      "vs_opening_only": {
+        "alive": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 0,
+          "lower": 0,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        },
+        "hp": {
+          "estimate": [
+            0.03759765625,
+            -0.0078125,
+            0.12060546875
+          ],
+          "higher": 22,
+          "lower": 6,
+          "higher_positions": 2,
+          "lower_positions": 1,
+          "position_sign_p": 1.0
+        },
+        "used": {
+          "estimate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "higher": 1,
+          "lower": 1,
+          "higher_positions": 0,
+          "lower_positions": 0,
+          "position_sign_p": 1.0
+        }
+      }
+    }
+  },
+  "proposal_audit": {
+    "candidate_pairs": 667,
+    "confirmed_or_weak": 47,
+    "failed_after_error_deduction": 12,
+    "small_positive_mean": 1,
+    "no_positive_mean": 24
+  },
+  "work": {
+    "public_probes": 1045,
+    "forecast_steps": 22723,
+    "forecasts": 2136,
+    "verification_steps": 811,
+    "continuations": 768,
+    "continuation_steps": 29059
+  },
+  "opening_failures": {
+    "different_response": 61,
+    "no_alternative": 42,
+    "non_card": 64
+  },
+  "plans": [
+    {
+      "index": 2,
+      "panel": "first",
+      "stage": "act3_boss2",
+      "cards": [
+        "CARD.ASSASSINATE",
+        "CARD.CALCULATED_GAMBLE"
+      ],
+      "changed_opening": true,
+      "pilot": 0.16586768627166748,
+      "confirmation": 0.49899154901504517,
+      "confirmation_margin": 0.24434141169865403,
+      "successes": {
+        "standard": 22,
+        "opening": 24,
+        "result": 21
+      },
+      "applied": 32,
+      "changed_second": 29,
+      "net_outcomes": -1,
+      "net_vs_opening": -3
+    },
+    {
+      "index": 23,
+      "panel": "second",
+      "stage": "act2_elite",
+      "cards": [
+        "CARD.STRIKE_SILENT",
+        "CARD.STRIKE_SILENT"
+      ],
+      "changed_opening": false,
+      "pilot": 0.007344663143157959,
+      "confirmation": 0.010552197694778442,
+      "confirmation_margin": 0.008909026304372512,
+      "successes": {
+        "standard": 32,
+        "opening": 32,
+        "result": 32
+      },
+      "applied": 32,
+      "changed_second": 32,
+      "net_outcomes": 0,
+      "net_vs_opening": 0
+    },
+    {
+      "index": 51,
+      "panel": "second",
+      "stage": "act3_boss2",
+      "cards": [
+        "CARD.BACKSTAB",
+        "CARD.DODGE_AND_ROLL"
+      ],
+      "changed_opening": true,
+      "pilot": 0.007141895592212677,
+      "confirmation": 0.01045253872871399,
+      "confirmation_margin": 0.008830603379301381,
+      "successes": {
+        "standard": 1,
+        "opening": 1,
+        "result": 1
+      },
+      "applied": 32,
+      "changed_second": 20,
+      "net_outcomes": 0,
+      "net_vs_opening": 0
+    },
+    {
+      "index": 68,
+      "panel": "first",
+      "stage": "act3_boss1",
+      "cards": [
+        "CARD.DEADLY_POISON",
+        "CARD.FLECHETTES"
+      ],
+      "changed_opening": false,
+      "pilot": 0.008669614791870117,
+      "confirmation": 0.00677114725112915,
+      "confirmation_margin": 0.005730648933570232,
+      "successes": {
+        "standard": 7,
+        "opening": 7,
+        "result": 7
+      },
+      "applied": 32,
+      "changed_second": 32,
+      "net_outcomes": 0,
+      "net_vs_opening": 0
+    },
+    {
+      "index": 99,
+      "panel": "second",
+      "stage": "act3_boss2",
+      "cards": [
+        "CARD.BLUR",
+        "CARD.MALAISE"
+      ],
+      "changed_opening": false,
+      "pilot": 0.12306857109069824,
+      "confirmation": 0.1079222559928894,
+      "confirmation_margin": 0.03304118004209769,
+      "successes": {
+        "standard": 27,
+        "opening": 27,
+        "result": 28
+      },
+      "applied": 32,
+      "changed_second": 32,
+      "net_outcomes": 1,
+      "net_vs_opening": 1
+    },
+    {
+      "index": 118,
+      "panel": "first",
+      "stage": "act2_elite",
+      "cards": [
+        "CARD.DEFEND_SILENT",
+        "CARD.DEFEND_SILENT"
+      ],
+      "changed_opening": false,
+      "pilot": 0.03312242031097412,
+      "confirmation": 0.05129438638687134,
+      "confirmation_margin": 0.03374147804417321,
+      "successes": {
+        "standard": 32,
+        "opening": 32,
+        "result": 32
+      },
+      "applied": 32,
+      "changed_second": 23,
+      "net_outcomes": 0,
+      "net_vs_opening": 0
+    },
+    {
+      "index": 147,
+      "panel": "second",
+      "stage": "act3_boss2",
+      "cards": [
+        "CARD.NEUTRALIZE",
+        "CARD.STRIKE_SILENT"
+      ],
+      "changed_opening": false,
+      "pilot": 0.01587235927581787,
+      "confirmation": 0.026599347591400146,
+      "confirmation_margin": 0.02546464489732741,
+      "successes": {
+        "standard": 28,
+        "opening": 28,
+        "result": 31
+      },
+      "applied": 32,
+      "changed_second": 29,
+      "net_outcomes": 3,
+      "net_vs_opening": 3
+    },
+    {
+      "index": 151,
+      "panel": "second",
+      "stage": "act2_elite",
+      "cards": [
+        "CARD.DEFEND_SILENT",
+        "CARD.DAGGER_THROW"
+      ],
+      "changed_opening": true,
+      "pilot": 0.011660397052764893,
+      "confirmation": 0.0110262930393219,
+      "confirmation_margin": 0.005397098393746232,
+      "successes": {
+        "standard": 32,
+        "opening": 32,
+        "result": 32
+      },
+      "applied": 32,
+      "changed_second": 32,
+      "net_outcomes": 0,
+      "net_vs_opening": 0
+    },
+    {
+      "index": 208,
+      "panel": "first",
+      "stage": "act2_boss",
+      "cards": [
+        "CARD.BLUR",
+        "CARD.PRECISE_CUT"
+      ],
+      "changed_opening": true,
+      "pilot": 0.017728567123413086,
+      "confirmation": 0.016280680894851685,
+      "confirmation_margin": 0.009773453722313577,
+      "successes": {
+        "standard": 31,
+        "opening": 28,
+        "result": 29
+      },
+      "applied": 32,
+      "changed_second": 24,
+      "net_outcomes": -2,
+      "net_vs_opening": 1
+    },
+    {
+      "index": 241,
+      "panel": "second",
+      "stage": "act2_boss",
+      "cards": [
+        "CARD.BACKSTAB",
+        "CARD.DEFEND_SILENT"
+      ],
+      "changed_opening": false,
+      "pilot": 0.05327439308166504,
+      "confirmation": 0.09601172804832458,
+      "confirmation_margin": 0.06067039172952083,
+      "successes": {
+        "standard": 32,
+        "opening": 32,
+        "result": 32
+      },
+      "applied": 32,
+      "changed_second": 25,
+      "net_outcomes": 0,
+      "net_vs_opening": 0
+    }
+  ],
+  "method": "Conditional line minus reference per sampled position. Percentage points for survival and wins. Paired 95% resampling within panel and stage. Unchanged positions contribute exactly zero. Worlds are new. Positions overlap PIMC-02. Sparse intervals are descriptive."
+}

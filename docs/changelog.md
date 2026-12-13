@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [PIMC-04](pimc-quality-v22016.md#conditional-plan-results) confirmed 10 of 256 positions against a minimum of 13. Retained standard play and archived [PIMC-03 diagnostics](pimc-quality-v22016.md#what-the-independent-replay-established) separately from the interrupted comparison.
+
 2026-12-13 - [Matched the diagnostic replay](pimc-quality-v22016.md#matched-prefix-and-independent-pilot) and admitted independent PIMC-04 blocks. Kept the interrupted routing panel closed.
 
 2026-12-13 - Separated physical and commit limits for the [single-worker PIMC diagnostic](pimc-quality-v22016.md#single-worker-beside-training). Added direct memory sampling for both private hosts and the worker.

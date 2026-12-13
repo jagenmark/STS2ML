@@ -30,18 +30,6 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
-### PIMC-04 · Can a public second decision support more card sequences?
-
-Only one of 256 positions admitted a certified two-card plan.
-
-**Observed** — Ten synthetic tests passed, including a complete simulated response match and miss. No engine result yet.
-
-**Expected** — A matched public follow-up may allow more plans than the deterministic certificate used in PIMC-02.
-
-**Next** — Check the predeclared feasibility rule on the independent frozen positions. No production change.
-
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
-
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
@@ -248,21 +236,11 @@ Reviewed 2026-12-12 · [potion_choices](../../experiments/silent_online/public_p
 
 Some fights consume the entire step budget.
 
-**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first. All five REG-02 B caps reproduced with Spectral Knight alone at the end. No attack cards were offered in the last 200 decisions of each game. Replacing end turn with Neutralize won three fights and dealt six damage in a fourth. The remaining case lost Dash after playing Leg Sweep.
+**Observed** — One saved fight ended in six decisions with Neutralize first and stalled after ending the turn first. All five REG-02 B caps reproduced with Spectral Knight alone at the end. No attack cards were offered in the last 200 decisions of each game. Replacing end turn with Neutralize won three fights and dealt six damage in a fourth. The remaining case lost Dash after playing Leg Sweep. One independently reproduced PIMC cap on 6740558 ended with Spectral Knight at one HP and only Backflip and Dodge and Roll in the active piles.
 
 **Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
-Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
-
-### PIMC-03 · Should the first search be saved for a boss?
-
-In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
-
-**Observed** — The original 1,374/1,792 triples remain incomplete. Cold and warm replay matched on 6750664, including nine preceding triples. The original cause is unknown. A separate replay of 6740558 reached the same Spectral Knight stall.
-
-**Next** — Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.
-
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
+Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
 
 ## Adopted changes
 
@@ -478,6 +456,26 @@ Standard search changed many decisions without a reliable complete-game win adva
 
 **Observed** — On 256 positions and 18,464 held-out continuations, locked confirmation changed 33 of 128 Act 3 decisions and tied standard search on terminal wins. Act 2 survival differed by +0.146 percentage points. Only one position admitted a certified two-card line.
 
-**Next** — Keep the standard setting. Check the allocation to bosses in PIMC-03 and conditional card plans in PIMC-04.
+**Next** — Keep standard search. PIMC-03 ended incomplete and PIMC-04 missed the minimum confirmed coverage. Reopen for a new comparison on independent positions.
 
 Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc_quality](../../scripts/pimc_quality.py) · [pimc_quality_eval](../../scripts/pimc_quality_eval.py) · [pimc_quality_report](../../scripts/pimc_quality_report.py) · [pimc_quality_recheck](../../scripts/pimc_quality_recheck.py) · [test_pimc_quality](../../scripts/test_pimc_quality.py) · [pimc-quality-v22016](../../docs/evidence/pimc-quality-v22016.json)
+
+### PIMC-03 · Should the first search be saved for a boss?
+
+In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
+
+**Observed** — The original 1,374/1,792 triples remain incomplete. Cold and warm replay matched on 6750664, including nine preceding triples. The original cause is unknown. A separate replay of 6740558 reached the same Spectral Knight stall.
+
+**Next** — Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
+
+### PIMC-04 · Can a public second decision support more card sequences?
+
+Only one of 256 positions admitted a certified two-card plan.
+
+**Observed** — Of 256 positions, 213 allowed a comparison and 10 confirmed a plan (3.91%, below 5%). All 320 responses matched and 278 changed the sampled second action. Relative to the same opening, the second card added one net survival in Act 2 and one net win in Act 3. Five positions per act confirmed.
+
+**Next** — Retain standard search. Reopen for a prespecified paired test of incremental follow-up value under sampled continuation on new positions. Keep the standard opening as a separate control.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py) · [pimc-sequence-v22016](../../docs/evidence/pimc-sequence-v22016.json)

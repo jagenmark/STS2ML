@@ -1,0 +1,272 @@
+{
+  "id": "PIMC-03",
+  "decision": "retain_interrupted_panel",
+  "protocol": "b1f8814b33809a94b465e3f563b7f1d28fbe5c60054cf2d42cb6874331fce791",
+  "model": "38c07fbb42a5370f9a366d4aa0b5dade0edeeb67add93a61864db53047955a16",
+  "facts": "CPU-only diagnostics on the private ticket host. No outcomes were inserted into the interrupted full-game comparison. The first entry check passed but current RAM fell to 5.3612 GiB after player setup, before host startup. Fresh admission passed.",
+  "input_proof": {
+    "boss": "b1f8814b33809a94b465e3f563b7f1d28fbe5c60054cf2d42cb6874331fce791",
+    "inputs": [
+      {
+        "blocked_changes": {
+          "clip_reference_trial.py": [
+            "bddd0788ffc6b68d24e3302dba63b5c4a57d1e3afce1b384a4b3092fa65477fb",
+            "6815919a9cbfc795f0ad6fff0a82f92f1b3a5425d306fac3c8a8498c31c8aaf1"
+          ],
+          "critic_local.py": [
+            null,
+            "7e7a07ae6bf2736ef1e7b51185ffab0657122761158cfc9614bcb6350192c315"
+          ],
+          "perf04.py": [
+            "0512ac3c1a3f465add4ea5c5398ee733bea50049b622be39e16e24de605710ee",
+            "3bbfc8c64b7c05cc45368254b301a1ea941f3954f0ce59bb90266511a8e6f531"
+          ],
+          "perf04_probe.py": [
+            "702c22e38ee80040658fcd998490d9ccc55dfd7d3d29df185636e42e3f6c2455",
+            "a0b258c29e91ee616a4733789f60940e32ca6804d0a9795aaa4c0595ab422103"
+          ],
+          "perf04_protocol.py": [
+            "510559bfebb3edf454d6724cbf9862d5e5a988e2172070698721a7289e7d9111",
+            "6513b51c0cfb6d3567dc8eadbf0c3f808921d8bd13e531fa9380e6bc1afb4d47"
+          ],
+          "ppo_learner.py": [
+            "7d21192d371b028278ea1f429e3aa11e765b321e1f5f862a8bfeeef35d23fabf",
+            "62e9b74924aa2c936d0917e24f4f3d844dd0debeee00419c51e6ca232b1b359a"
+          ],
+          "ppo_timed.py": [
+            "646fec7fc3daf1d9deb78eb782fedb52749a8bfb7df6cfce04157085752f61b0",
+            "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26"
+          ]
+        },
+        "observed": "00f2805f1b90a89438a116b78531bdfd712615f89661741a357c0833236b7689",
+        "reference": "b6440b75cf0502ce508e62d755d61983437d35f720793e91295b13a839a95bd1"
+      },
+      {
+        "blocked_changes": {
+          "clip_reference_trial.py": [
+            "bddd0788ffc6b68d24e3302dba63b5c4a57d1e3afce1b384a4b3092fa65477fb",
+            "6815919a9cbfc795f0ad6fff0a82f92f1b3a5425d306fac3c8a8498c31c8aaf1"
+          ],
+          "critic_local.py": [
+            null,
+            "7e7a07ae6bf2736ef1e7b51185ffab0657122761158cfc9614bcb6350192c315"
+          ],
+          "perf04.py": [
+            "0512ac3c1a3f465add4ea5c5398ee733bea50049b622be39e16e24de605710ee",
+            "3bbfc8c64b7c05cc45368254b301a1ea941f3954f0ce59bb90266511a8e6f531"
+          ],
+          "perf04_probe.py": [
+            "702c22e38ee80040658fcd998490d9ccc55dfd7d3d29df185636e42e3f6c2455",
+            "a0b258c29e91ee616a4733789f60940e32ca6804d0a9795aaa4c0595ab422103"
+          ],
+          "perf04_protocol.py": [
+            "510559bfebb3edf454d6724cbf9862d5e5a988e2172070698721a7289e7d9111",
+            "6513b51c0cfb6d3567dc8eadbf0c3f808921d8bd13e531fa9380e6bc1afb4d47"
+          ],
+          "ppo_learner.py": [
+            "7d21192d371b028278ea1f429e3aa11e765b321e1f5f862a8bfeeef35d23fabf",
+            "62e9b74924aa2c936d0917e24f4f3d844dd0debeee00419c51e6ca232b1b359a"
+          ],
+          "ppo_timed.py": [
+            "646fec7fc3daf1d9deb78eb782fedb52749a8bfb7df6cfce04157085752f61b0",
+            "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26"
+          ]
+        },
+        "observed": "e41e27ee62791daefa44e747087bb9c4ab47f7c0ed74da0dbf4d205bc5c4260b",
+        "reference": "5ae869ebe3c327272b0cf97e068d383959c6d789ea8c5e68f902c1fe9e013c98"
+      }
+    ],
+    "interrupted": "3d722e7ddd164c1a81533b1853aac33ee21edd573744bdfb8bee5bd3f27fb24d",
+    "verifier": "322de76c3212743ea0b632f8d01f00a2686ada5f5ffd00a92ca7e76840aa53be"
+  },
+  "tracer": "1ab1ab903a69f8af2ea6f64957e33ae94e9310e918564d100f9b2ca439fc7a1f",
+  "guard": "9e820b0f47516047f782180665472537c2a108a93f81699e2e8b94f99662a6d9",
+  "local_directories": {
+    "20261213-022022-588367": "10a47eaac03d1e8b1de5de89b6e6f55abf73e3456678c9768dc5a8334c3bdc0b",
+    "20261213-022244-021747": "fcc6954168f7dd4658e97ac648802a5b4935e4984497df2286d5a82e321809e7"
+  },
+  "prefix": {
+    "seed": 6750664,
+    "step": 482,
+    "prior_triples": [
+      6740660,
+      6750660,
+      6740661,
+      6750661,
+      6740662,
+      6750662,
+      6740663,
+      6750663,
+      6740664
+    ],
+    "arms": [
+      "boss",
+      "policy",
+      "standard"
+    ],
+    "identical_frames": 6,
+    "checksum": "bed3eb72bfdd7c3b06263bf3d4430090c1310b5bd7dbc15b672ef7bb8a137892",
+    "frame_sha": "24ec3aaf81a55cda461f8cc7856553cdad14807a346085628e24cb0a4f2051b7",
+    "phase": "card_select",
+    "location": [
+      3,
+      4,
+      "Shop"
+    ],
+    "hp": 61,
+    "potions": [
+      "POTION.ENERGY_POTION",
+      "POTION.CURE_ALL"
+    ],
+    "actions": 36,
+    "interventions": {
+      "boss": [],
+      "policy": [],
+      "standard": []
+    },
+    "limitation": "No recurrence. Potion field timing on entering a shop is a hypothesis only. No raw frame was saved by the original failed run."
+  },
+  "cap": {
+    "seed": 6740558,
+    "checksum": "1f02bb734d6cd99e257437d2336674d7dfdd01386bf712e0858a66d898a8b913",
+    "interventions": {
+      "boss": [
+        434
+      ],
+      "policy": [],
+      "standard": [
+        303
+      ]
+    },
+    "steps": 3000,
+    "tail_phases": {
+      "combat_play": 300
+    },
+    "first": {
+      "round": 486,
+      "step": 2700,
+      "hp": 45,
+      "hand": [
+        "CARD.DODGE_AND_ROLL",
+        "CARD.BACKFLIP"
+      ],
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          1
+        ]
+      ],
+      "location": [
+        3,
+        12,
+        "Elite"
+      ],
+      "phase": "combat_play",
+      "legal": [
+        "end_turn",
+        "play_card",
+        "use_potion"
+      ]
+    },
+    "last": {
+      "round": 566,
+      "step": 2999,
+      "hp": 45,
+      "hand": [
+        "CARD.BACKFLIP",
+        "CARD.DODGE_AND_ROLL"
+      ],
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          1
+        ]
+      ],
+      "location": [
+        3,
+        12,
+        "Elite"
+      ],
+      "phase": "combat_play",
+      "legal": [
+        "end_turn",
+        "play_card",
+        "use_potion"
+      ]
+    },
+    "combat": {
+      "attacks": 0,
+      "block": 48,
+      "cards": 2,
+      "encounter": "MONSTER.SPECTRAL_KNIGHT",
+      "enemies": [
+        [
+          "MONSTER.SPECTRAL_KNIGHT",
+          1,
+          0
+        ]
+      ],
+      "exhausted": 20,
+      "hp": 45,
+      "omitted_kinds": 0,
+      "powers": [
+        "POWER.BLOCK_NEXT_TURN_POWER",
+        "POWER.DEXTERITY_POWER",
+        "POWER.HEX_POWER"
+      ],
+      "remaining": [
+        [
+          "CARD.BACKFLIP",
+          1
+        ],
+        [
+          "CARD.DODGE_AND_ROLL",
+          1
+        ]
+      ],
+      "turn": 566
+    },
+    "repeated_suffix": {
+      "width": 4,
+      "covered": 12,
+      "repetitions": 3
+    },
+    "limitation": "A potion action was legal. No potion intervention or reachability proof was tested."
+  },
+  "sampling": "Cumulative samples per invocation, Python worker and two dedicated engine processes. Private memory is a sum per observation. The summed working sets can double-count pages. Minimum headroom is disk, physical and Windows commit in GiB. Sampling can miss transient peaks.",
+  "resources": {
+    "cold": {
+      "min_free_gib": [
+        19.142,
+        5.7671,
+        10.1701
+      ],
+      "peak_log_mib": 0.45,
+      "peak_private_mib": 375.06,
+      "peak_working_set_sum_mib": 494.14,
+      "samples": 38
+    },
+    "cold_and_warm": {
+      "min_free_gib": [
+        19.0916,
+        5.3295,
+        9.0387
+      ],
+      "peak_log_mib": 3.17,
+      "peak_private_mib": 448.12,
+      "peak_working_set_sum_mib": 573.12,
+      "samples": 338
+    },
+    "cap": {
+      "min_free_gib": [
+        19.0557,
+        5.0202,
+        8.7551
+      ],
+      "peak_log_mib": 0.62,
+      "peak_private_mib": 363.04,
+      "peak_working_set_sum_mib": 496.4,
+      "samples": 81
+    }
+  }
+}

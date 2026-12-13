@@ -6,6 +6,8 @@ Inspect action probabilities, enemy HP and repeated sequences before changing le
 
 The [REG-04 replays](schema13-ppo-start.md#five-capped-games) independently located five more caps in the same Act 3 elite encounter. All five ended with Spectral Knight alone.
 
+An independent [PIMC replay](pimc-quality-v22016.md#what-the-independent-replay-established) of seed 6740558 with v22016 also reached the cap with Spectral Knight alone at one HP. Only Backflip and Dodge and Roll remained in the active piles. Potion use was legal. This observation leaves the last opportunity to deal damage unresolved.
+
 ## Losing the last attack against Spectral Knight
 
 All five [reproduced caps](schema13-ppo-start.md#five-capped-games) in B (v22290 EMA) occurred against Knight Gang. Spectral Knight's Hex makes cards Ethereal. Ending a turn with an unplayed Ethereal card exhausts it for the fight. Defense kept working after the last attack disappeared. The player's HP stayed constant from each decision below to the cap, with 2,163–2,339 further decisions in each game. These are counts of decisions across turns. The game continued advancing.

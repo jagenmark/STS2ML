@@ -3,6 +3,7 @@
 from collections import Counter
 from copy import deepcopy
 from datetime import datetime
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -69,6 +70,87 @@ def choose_fixture(*, mismatch=False, reverse=False):
 
 
 class SequenceTests(unittest.TestCase):
+    def test_minimum_coverage_and_safety_rules_are_distinct(self):
+        def group(n, endpoint):
+            return dict(
+                positions=128,
+                available=32,
+                selected=n,
+                worlds=32 * n,
+                applied=32 * n,
+                censored_pairs=0,
+                vs_standard={endpoint: {"estimate": [0.0, -0.1, 0.0]}},
+            )
+
+        a = group(6, "alive")
+        b = group(7, "won")
+        for change, expected in (
+            ({}, "feasible_for_independent_validation"),
+            (dict(available=31), "retain_insufficient_coverage"),
+            (group(6, "won"), "retain_insufficient_coverage"),
+            (dict(applied=182), "retain_mismatch"),
+            (dict(censored_pairs=1), "hold_censored"),
+            (
+                dict(vs_standard={"won": {"estimate": [-0.2, -0.3, -0.1]}}),
+                "retain_adverse_interval",
+            ),
+        ):
+            self.assertEqual(report.decision(dict(act2=a, act3=b | change)), expected)
+
+    def test_missing_endpoints_are_never_counted_as_losses(self):
+        lost = dict(capped=False, won=False)
+        won = dict(capped=False, won=True)
+        first = dict(standard=lost, opening=won, result=won)
+        second = dict(standard=won, opening=won, result=dict(capped=True, won=None))
+        self.assertEqual(
+            report.successes([first, second], "won"),
+            dict(standard=1, opening=2, result=None),
+        )
+
+    def test_distinguish_reversal_from_error_deduction(self):
+        rows = [dict(audit=dict(candidates=[], reason="unavailable"))]
+        for score in (-0.1, 0.0, 0.001, 0.005):
+            rows.append(
+                dict(audit=dict(candidates=[{}], reason="weak", matched=[0, 0, 0, 4 * score]))
+            )
+        rows.append(dict(audit=dict(candidates=[{}], reason="confirmed", matched=[0.1] * 4)))
+        self.assertEqual(
+            report.rejection_counts(rows, 0.005),
+            dict(
+                candidate_pairs=5,
+                confirmed_or_weak=5,
+                no_positive_mean=2,
+                small_positive_mean=1,
+                failed_after_error_deduction=1,
+            ),
+        )
+
+    def test_recorded_sessions_must_span_one_consecutive_sample(self):
+        usage = dict(
+            samples=22,
+            peak_private_mib=350,
+            peak_working_set_sum_mib=444,
+            min_free_gib=[18.4, 5.1, 9.3],
+        )
+        with tempfile.TemporaryDirectory() as t:
+            a, b = Path(t) / "a.json", Path(t) / "b.json"
+            first = dict(pin="bound", start=0, count=5, outcome="headroom", usage=usage)
+            last = dict(pin="bound", start=5, count=16, outcome="complete", usage=usage)
+            a.write_text(json.dumps(first))
+            b.write_text(json.dumps(last))
+            self.assertEqual(len(report.sessions([b, a], "bound", 16)), 2)
+            for alteration in (
+                dict(start=4),
+                dict(start=6),
+                dict(outcome="error"),
+                dict(count=15),
+                dict(pin="wrong"),
+                dict(usage=dict(usage, samples=0)),
+            ):
+                b.write_text(json.dumps(last | alteration))
+                with self.assertRaises(ValueError):
+                    report.sessions([a, b], "bound", 16)
+
     def test_resume_rejects_gaps_stops_incomplete_writes_and_wrong_pins(self):
         p = report.panel
         cfg = {"size": 8}
