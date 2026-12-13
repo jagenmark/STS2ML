@@ -10,7 +10,7 @@ This directory contains the whole-run Silent A10 training loop, the host adapter
 
 | Question | Read first | What to trace |
 | --- | --- | --- |
-| Who starts and stops training? | [ppo_long.py](ppo_long.py) | Windows job control, memory limits, segment journal, continuation and checkpoint validation |
+| Who starts and stops training? | [ppo_long.py](ppo_long.py) | Windows job control, [paced target](../../../docs/windows-workstation.md#paced-training-speed), memory limits, segment journal, continuation and checkpoint validation |
 | What must survive for a restart? | [Offline retention](../../../scripts/checkpoint_retention_prune.py), [preview](../../../scripts/checkpoint_retention_preview.py), [checkpoint_files.py](checkpoint_files.py), [checkpoint_inventory.py](checkpoint_inventory.py) | Published dependencies, optimizer digest, protocol snapshot and [read-only archive audit](../../../docs/schema13-checkpoint-retention.md) |
 | What blocks unattended recovery? | [monitor_preflight.py](monitor_preflight.py), [fixture matrix](test_monitor_preflight.py) | Offline review of STOP ownership, monitor exclusion, evaluation receipts and [restart requirements](../../../docs/schema13-checkpoint-retention.md#offline-restart-review). Neither scheduled task calls it. |
 | How are fixed action offsets withdrawn? | [prior_withdrawal.py](prior_withdrawal.py), [rollout.py](rollout.py) | Checkpoint scales, actor and search binding, [activation and rollback](../../../docs/action-priors.md) |

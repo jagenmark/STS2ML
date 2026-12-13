@@ -24,6 +24,23 @@ HALF_SPEED_DECISIONS_PER_SECOND = 675
 GENERATION_FAULT_LIMIT = 12
 
 
+def paced_target(half_speed):
+    """Read the operator's ceiling only for a paced training segment."""
+    if not half_speed:
+        return None
+    raw = os.getenv("PUBLIC_PACED_DPS")
+    if raw is None:
+        return HALF_SPEED_DECISIONS_PER_SECOND
+    if not (raw.isascii() and raw.isdecimal() and len(raw) <= 4 and 675 <= int(raw) <= 2500):
+        raise ValueError("PUBLIC_PACED_DPS must be an integer from 675 to 2500")
+    return int(raw)
+
+
+def pacing_delay(anchor, now, decisions, target):
+    """A slow generation earns no credit toward a later burst."""
+    return max(0.0, anchor + decisions / target - now)
+
+
 def act1_elite_bonus_value(value):
     bonus = float(value)
     if not math.isfinite(bonus) or bonus < 0:

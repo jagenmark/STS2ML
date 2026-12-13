@@ -17,7 +17,7 @@ from ppo_actor import Actor, Episode, EVAL_SEEDS, SAVE_RESTORE_ERRORS, combat_ac
 from encounter_replay import ReplayConfig, SeedReplayConfig, ReplayManager, SAVE_REPLAY_KIND, add_replay_arguments
 from numeric import SCHEMA
 from pipeline_state import (
-    ACTORS, DEFAULT_MINIBATCH, HALF_SPEED_DECISIONS_PER_SECOND, HORIZON, LANES, MINIBATCH, EpisodeSteps, Rollout,
+    ACTORS, DEFAULT_MINIBATCH, HORIZON, LANES, MINIBATCH, EpisodeSteps, Rollout, paced_target, pacing_delay,
     act1_elite_bonus_value, actor_lanes, boundary_weights, resolve_act1_elite_bonus, sha,
 )
 from rollout import (
@@ -35,7 +35,7 @@ MAX_SEGMENT_RESTORE_FAILURES = 2
 
 def defer_rollout(available, shard_bytes, *, commit_free=None):
     # Allow for the incoming batch, minibatch staging and desktop applications.
-    # Under pressure we can spend part of the 675 decisions/s pacing interval
+    # Under pressure we can spend part of the pacing interval
     # on sequential work without changing which policy generates the rollout.
     floor = shard_bytes + 5 * 2**30
     return available < floor or (commit_free is not None and commit_free < floor)
@@ -736,6 +736,7 @@ def run(
     from contextlib import ExitStack
     from multiprocessing.connection import wait
 
+    target_dps = paced_target(half_speed)
     if rollout_mode is None:
         rollout_mode = os.getenv("PUBLIC_ROLLOUT_MODE", "overlap" if SCHEMA >= 10 else "sync")
     if bf16 is None:
@@ -1087,7 +1088,7 @@ def run(
                     # Gate the next rollout AND learner update. A slow cycle earns no credit.
                     anchor = dispatch if learner_start is None else learner_start
                     wait_start = time.perf_counter()
-                    delay = anchor + LANES * HORIZON / HALF_SPEED_DECISIONS_PER_SECOND - wait_start
+                    delay = pacing_delay(anchor, wait_start, LANES * HORIZON, target_dps)
                     if delay > 0:
                         time.sleep(delay)
                     pacing_wait = time.perf_counter() - wait_start
@@ -1137,6 +1138,7 @@ def run(
                     r["published_prior_scales"] = withdrawal.scales(plan, completed)
                 if half_speed:
                     r["pacing_wait_seconds"] = pacing_wait
+                    r["target_unique_per_second"] = target_dps
                     r["memory_deferred_rollout"] = defer
                 if paced_shards:
                     r["idle_released_shard_bytes"] = released

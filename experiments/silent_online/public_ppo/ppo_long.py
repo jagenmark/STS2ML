@@ -21,7 +21,7 @@ import psutil
 from checkpoint_files import boundary_files, check_boundary, check_copy_protocol, dependencies, linked
 from encounter_replay import ReplayConfig, SeedReplayConfig, add_replay_arguments
 from pipeline_state import (
-    HALF_SPEED_DECISIONS_PER_SECOND, act1_elite_bonus_value, resolve_act1_elite_bonus, sha,
+    HALF_SPEED_DECISIONS_PER_SECOND, act1_elite_bonus_value, paced_target, resolve_act1_elite_bonus, sha,
 )
 
 
@@ -371,6 +371,7 @@ def supervise_training(args):
     schema, layers, width, heads = checkpoint_architecture(args, protocol)
     if args.half_speed and schema < 11:
         raise ValueError("--half-speed requires PPO schema 11 or later")
+    target_dps = paced_target(args.half_speed)
     if args.half_speed:
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     elif schema == 13 and psutil.Process().nice() == psutil.BELOW_NORMAL_PRIORITY_CLASS:
@@ -404,7 +405,7 @@ def supervise_training(args):
     inference_library = str(dll._name) if dll is not None else None
     if schema == 13 and inference_library:
         env.update(PUBLIC_SCHEMA13_INFERENCE="native", PUBLIC_SCHEMA13_DLL=str(Path(inference_library).resolve()))
-    speed = f"half ({HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s, BelowNormal)" if args.half_speed else "full"
+    speed = f"half ({target_dps} unique decisions/s, BelowNormal)" if args.half_speed else "full"
     print(f"Schema {schema}: {layers} layers, width {width}, {heads} heads, inference={inference}, speed={speed}",
           flush=True)
     train_seed = protocol.get("train_seed") if generation else args.train_seed
@@ -426,7 +427,7 @@ def supervise_training(args):
         with ((args.output / "segments.jsonl").open("a", encoding="utf-8") as journal,
               (args.output / "ram.jsonl").open("a", encoding="utf-8") as ram):
             record(journal, event="supervisor", generation=generation, target=args.generations,
-                   target_unique_per_second=HALF_SPEED_DECISIONS_PER_SECOND if args.half_speed else None,
+                   target_unique_per_second=target_dps,
                    seconds=args.seconds, checkpoint_every=args.checkpoint_every,
                    schema=schema, layers=layers, width=width, heads=heads, inference=inference,
                    commit_smith=env.get("PUBLIC_COMMIT_SMITH") == "1",
@@ -488,7 +489,8 @@ def main():
     parser.add_argument("--max-restarts", type=int, default=24)
     parser.add_argument("--schema", type=int, choices=(10, 11, 12, 13))
     parser.add_argument("--half-speed", action="store_true",
-                        help=f"Schema 11 and later: pace training at {HALF_SPEED_DECISIONS_PER_SECOND} unique decisions/s "
+                        help=f"Schema 11 and later: pace training at PUBLIC_PACED_DPS (675-2500, default "
+                             f"{HALF_SPEED_DECISIONS_PER_SECOND}) unique decisions/s "
                              "with BelowNormal Windows priority (default: full speed)")
     parser.add_argument("--width", type=int, choices=(64, 96, 128, 192, 256))
     parser.add_argument("--heads", type=int)

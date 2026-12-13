@@ -137,6 +137,12 @@ if (!(Test-Path -LiteralPath "$run/STOP")) {
 py -3.14 experiments/silent_online/public_ppo/ppo_long.py <training-directory> --runtime <runtime-directory> <current-key-flags> [--half-speed]
 ```
 
+### Paced training speed
+
+For supervised `--half-speed` training, set `PUBLIC_PACED_DPS` in the supervisor environment before starting the process. The optional integer ceiling accepts 675 through 2500 unique decisions per second and defaults to 675. Full speed ignores it. Keep the chosen operating value in the [run record](../AGENTS.md#active-main-run) and both monitors. Clear it for unrelated jobs.
+
+Check `target_unique_per_second` in the supervisor journal and new paced metrics. Measure the actual rate from completed version differences times decisions per generation divided by elapsed seconds within one segment. Inspect `pacing_wait_seconds`, `memory_deferred_rollout`, actor queues and the minimum available RAM. A zero wait means the ceiling is no longer limiting that cycle. Increasing it changes only the wait between batches. It leaves the memory thresholds, lane count, actor concurrency, update order and optimizer unchanged. To restore the original rate, omit the override on a verified paced restart.
+
 Full speed overlaps collection and GPU learning. Half speed lowers Windows priority, limits simultaneous collection, releases acknowledged mappings before waiting and can delay overlap when memory is tight. The learner can still produce short GPU bursts. Changing speed also changes the environment and lane grouping. Follow the complete mode-specific settings each time.
 
 Use `--continue` for in-place recovery. A controlled fork uses `--resume-from` pointing to the source **train** directory, `--resume-generation` and a separate output directory. A warm start initializes a new run from weights with fresh optimizer state. Keep experimental outputs separate from the main run.

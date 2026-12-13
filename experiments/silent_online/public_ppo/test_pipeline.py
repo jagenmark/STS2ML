@@ -16,6 +16,25 @@ from ppo_long import boundary_files, copy_boundary, latest_boundary, process_job
 
 
 class RestartTests(unittest.TestCase):
+    def test_paced_target_is_opt_in_and_bounded(self):
+        from pipeline_state import paced_target, pacing_delay
+
+        with patch.dict(os.environ):
+            os.environ.pop("PUBLIC_PACED_DPS", None)
+            self.assertEqual(paced_target(True), 675)
+            for value in (675, 1800, 2500):
+                os.environ["PUBLIC_PACED_DPS"] = str(value)
+                self.assertEqual(paced_target(True), value)
+                self.assertIsNone(paced_target(False))
+            for value in ("", "0", "674", "2501", "nan", "1.5", "-1"):
+                os.environ["PUBLIC_PACED_DPS"] = value
+                with self.assertRaisesRegex(ValueError, "PUBLIC_PACED_DPS"):
+                    paced_target(True)
+                self.assertIsNone(paced_target(False))
+        self.assertAlmostEqual(pacing_delay(10, 17, 24576, 2500), 2.8304)
+        self.assertEqual(pacing_delay(10, 21, 24576, 2500), 0)
+        self.assertAlmostEqual(pacing_delay(21, 22, 24576, 2500), 8.8304)
+
     def test_device_cache_release_is_paced_or_pressure_only(self):
         from ppo_timed import release_training_cache
 
