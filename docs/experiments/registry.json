@@ -371,12 +371,12 @@
     {
       "id": "RL-01",
       "title": "Targeted combat practice",
-      "status": "planned",
-      "updated": "2026-12-12",
+      "status": "active",
+      "updated": "2026-12-13",
       "why": "The player rarely trains on late bosses in isolation.",
-      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured. Both speed plans passed read-only input checks. Synthetic reports reproduced the volume decision.",
+      "result": "Isolated encounters supplied 1.17% of decisions in generations 20275–20786. The native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Offline checks reconstructed refresh03 and exercised fresh checkpoint guards and synthetic reports for both phases. Volume, speed and strength remain unmeasured.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
-      "next": "The restore prerequisite passed. Seek separate approval for a private zero versus three lane volume comparison at v21618. Keep uniform sampling and rewards fixed. Check encounter share, fresh macro loss and speed before any selection trial.",
+      "next": "Neon coordinates the approved private volume comparison after runner checks on a fresh boundary. Compare zero and three reserved lanes with uniform sampling and unchanged rewards. Verify restart and review exposure, fresh macro loss and speed before any longer trial.",
       "evidence": [
         "docs/combat_practice.md",
         "docs/evidence/combat-practice-v21618.json",

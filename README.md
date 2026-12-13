@@ -8,6 +8,7 @@ The current research track uses **Schema 13**, an entity transformer trained wit
 
 | Goal | Where to go |
 | --- | --- |
+| Current priorities, decisions and owners | [Project handoff](PROJECT_STATUS.md) |
 | Understand what the policy sees and how it learns | [Architecture](docs/architecture.md) and [PPO code map](experiments/silent_online/public_ppo/README.md) |
 | Interpret a reported win rate or compare checkpoints | [Evaluation guide](docs/evaluation.md) and [experiment register](docs/experiments/README.md) |
 | See what changed and what comes next | [Changelog](docs/changelog.md), [learning priorities](docs/roadmap.md#learning-priorities) and [ideas](docs/ideas.md) |

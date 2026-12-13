@@ -18,19 +18,19 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
-## Planned trials
-
 ### RL-01 · Targeted combat practice
 
 The player rarely trains on late bosses in isolation.
 
-**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. After 31 offline checks, the native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Volume, speed and strength remain unmeasured. Both speed plans passed read-only input checks. Synthetic reports reproduced the volume decision.
+**Observed** — Isolated encounters supplied 1.17% of decisions in generations 20275–20786. The native test reproduced both fixture wins and all 55 commands on two independent v21618 boss saves. Both start and boundary digests matched. Offline checks reconstructed refresh03 and exercised fresh checkpoint guards and synthetic reports for both phases. Volume, speed and strength remain unmeasured.
 
 **Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
 
-**Next** — The restore prerequisite passed. Seek separate approval for a private zero versus three lane volume comparison at v21618. Keep uniform sampling and rewards fixed. Check encounter share, fresh macro loss and speed before any selection trial.
+**Next** — Neon coordinates the approved private volume comparison after runner checks on a fresh boundary. Compare zero and three reserved lanes with uniform sampling and unchanged rewards. Verify restart and review exposure, fresh macro loss and speed before any longer trial.
 
-Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
+Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
+
+## Planned trials
 
 ### REG-09 · Correct both critic targets with clipped V-trace
 

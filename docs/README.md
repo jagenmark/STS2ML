@@ -4,6 +4,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 | What do you need? | Start here |
 | --- | --- |
+| Check priorities and ownership | [Project handoff](../PROJECT_STATUS.md) · [Coordination rules](../AGENTS.md#project-coordination) |
 | Review checkpoint storage | [Eight-hour preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026) |
 | Find an answer with minimal context | [Token-efficient navigation for agents](token-efficient.md) · [DOC-01 calibration](doc01.md) |
 | Pause and resume training | [Continuous training and restart ownership](../AGENTS.md#active-main-run) |
@@ -23,7 +24,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 - **Is the policy still alternating?** [REG-08 fixed menus, action changes and win trends](reg08-policy.md) across the v21618 restart.
 
-- **How much full-run experience would dedicated combat practice displace?** [RL-01 restore results and lane accounting](combat_practice.md#native-restore-results), the [v21618 dry run](evidence/combat-practice-v21618.json) and the [passing native check](evidence/combat-practice-native-v21618.json). The volume pair still needs separate approval.
+- **How much full-run experience would dedicated combat practice displace?** [RL-01 restore results and lane accounting](combat_practice.md#native-restore-results), [current pair commands](private-learning.md#plan-and-reproduce), the [v21618 dry run](evidence/combat-practice-v21618.json) and the [passing native check](evidence/combat-practice-native-v21618.json). The volume pair still needs separate approval.
 
 - **Which visible mechanics reach the policy?** [ARCH-10 public fields, action bindings and collision probes](mechanic_audit.md) and [machine-readable results](../experiments/silent_online/public_ppo/mechanic_audit_report.json).
 

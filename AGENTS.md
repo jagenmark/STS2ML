@@ -4,6 +4,14 @@
 
 Reuse instructions already in context. For unfamiliar tasks, [find the smallest relevant section](docs/token-efficient.md) before opening whole files.
 
+## Project coordination
+
+- The main conversation (Astra) is the user's primary contact. The lead owns priorities, research direction, delegation, review and the [project handoff](PROJECT_STATUS.md). Bring decisions to the user here. Direct user instructions in other threads still apply.
+- Neon coordinates operations, storage, compute windows, incident follow-up and recovery under the [active run rules](#active-main-run). The person or job that pauses training still owns its verified restart. Coordinate existing work before assigning another owner.
+- The lead can initiate small investigations, implementation within an approved direction, testing and documentation. The user decides changes to the main learning algorithm, major architecture or project direction, and long experiments with material training cost. Only approved work can reserve a training pause.
+- Before delegation, name the decision or improvement, owner, resource budget, stop criteria and deliverable. Prefer visible threads for larger work, small scoped checks for routine questions and local scripts for repeated work. Use effort proportional to the task. Avoid duplicate work and unnecessary polling.
+- Report blockers, conflicts, decisions and completion to the lead. Lead summaries in Swedish put user decisions first, then training health, changes since the last update, active work with owners and estimates when known, and a recommendation. Keep repository documentation in English.
+
 ## Active Main Run
 
 **Full-speed B with deterministic GPU algorithms and local critic refresh from v21618, 13 December 2026.** The user authorized continuous training after the combined private pilot and restart. Keep full speed until the user requests a pause or paced mode. No morning cutoff. Preserve the complete v21618 rollback copy in `perf04-runs/preserved-v21618` including v21617. A rollback is a separate decision. See the [handoff](docs/perf04.md).

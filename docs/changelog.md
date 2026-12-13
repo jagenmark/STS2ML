@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Established a [single project handoff](../PROJECT_STATUS.md), assigned operations to Neon and recorded approval for the short RL-01 exposure test.
+
+2026-12-13 - Prepared [RL-01](private-learning.md#plan-and-reproduce) for a verified fresh main boundary and the approved refresh03 configuration. Added offline checks and [critic and cut reporting](combat_practice.md#read-the-result). The volume pair awaits approval.
+
 2026-12-13 - Recovered 8.12 GiB from retired performance labs, resumed at v25192 and verified the [read-only checkpoint preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
 
 2026-12-13 - [REG-07](reg07-local.md) retained 1x. No GA2 or GA4 arm met the reversal gate on the repeated v18583 rollout. The separate Adam decay check stopped during a disk hold.

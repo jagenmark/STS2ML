@@ -1,5 +1,7 @@
 # Research roadmap
 
+See the [project handoff](../PROJECT_STATUS.md) for active owners, approved work and pending decisions.
+
 Keep [checkpoint retention](schema13-checkpoint-retention.md) read-only pending a reviewed pin ledger and restore tests.
 
 [Experiment register](experiments/README.md) · [Evaluation rules](evaluation.md) · [Live configuration](../AGENTS.md#active-main-run)
@@ -66,7 +68,7 @@ The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not ch
 
 **Performance handoff.** The [combined pilot and restart](perf04.md) verified compatibility. Track actual throughput. PERF-02 completed [two isolated checks](pimc-teacher-fast18b.md). Keep codec35 private and retain T.
 
-**Proposed combat feasibility test — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Use the [private pair runner](private-learning.md) after separate approval to compare zero and three reserved lanes on private v21618 copies with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
+**Proposed combat feasibility test — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Use the [private pair runner](private-learning.md) after separate approval to compare zero and three reserved lanes on copies of one fresh main boundary with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
 
 **Within action offsets, isolate position first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 
