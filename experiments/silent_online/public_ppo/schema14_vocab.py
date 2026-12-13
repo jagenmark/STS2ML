@@ -28,7 +28,7 @@ from pathlib import Path
 import schema14_public as public
 
 
-VERSION = 2
+VERSION = 3
 _HERE = Path(__file__).resolve().parent
 _CONTENT = _HERE / "schema14_vocab_content.json"
 _GAME = "179030d0ea0026883465f6ab9dd6c3f2393871a7e96592ea6d9ec0b505ed40f0"
@@ -177,6 +177,10 @@ def _contract(content, models, actions):
                        ("potion", entries("POTION")), ("enchantment", content["enchantments"])):
         categories("vars." + key, (k + ".title" for k in names))
     categories("vars.randomcard", content["card_names"])
+    for key in ("enchantment1", "enchantment2", "enchantment3", "snakeenchantment"):
+        categories("vars." + key, (name + ".title" for name in content["enchantments"]))
+    categories("vars.birdcard", ["PECK.title"])
+    categories("vars.toriccard", ["TORIC_TOUGHNESS.title"])
     for tea in ("BONE_TEA", "EMBER_TEA", "TEA_OF_DISCOURTESY"):
         categories("vars." + tea.lower().replace("_", "") + "description", [tea + ".description"])
     for prefix in ("keywords", "added_keywords", "removed_keywords"):

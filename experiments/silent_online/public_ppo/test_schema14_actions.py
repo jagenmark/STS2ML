@@ -75,6 +75,9 @@ def test_target_binding_preview_potion_slot_and_end_turn():
     assert records == [dict(kind="end_turn"), dict(kind="play_card", preview_damage=0),
                        dict(kind="use_potion"), dict(kind="play_card"), dict(kind="use_potion"),
                        dict(kind="play_card", preview_damage=9)]
+    no_preview = deepcopy(state)
+    del no_preview["hand"][0]["damage_by_target"][0]["damage"]
+    assert check(no_preview, actions, public, expected)[1] == dict(kind="play_card")
     changed = deepcopy(actions)
     for i, action in enumerate(changed):
         action.id, action.snapshot = str(i), "other"

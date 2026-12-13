@@ -143,7 +143,7 @@ class ScratchTraining:
                 self.ema[name].copy_(current)
         return decay
 
-    def update(self, rows):
+    def update(self, rows, *, guard=None):
         """Consume exactly one fresh collection. Discard a failed partial update."""
         if self._partial:
             raise RuntimeError("Reload a clean checkpoint after a partial update")
@@ -154,6 +154,8 @@ class ScratchTraining:
         if len(rows) != count or self.optimizer.param_groups[0]["lr"] != rate:
             raise ValueError("Collection size or Adam rate differs from scratch stage")
         version = self.behavior_version
+        if guard is not None:
+            guard()
         targets = self.learner.targets(
             rows, behavior_version=version, batch_size=plan.micro_rows, gamma=plan.gamma,
             combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda)
@@ -166,6 +168,8 @@ class ScratchTraining:
             for batch in order.split(plan.effective_rows):
                 self.optimizer.zero_grad(set_to_none=True)
                 for indices in batch.split(plan.micro_rows):
+                    if guard is not None:
+                        guard()
                     loss, metrics = self.learner.loss(rows, targets, indices)
                     if loss.shape != indices.shape or loss.device != self.device:
                         raise ValueError("Expected one loss per decision on the learner device")

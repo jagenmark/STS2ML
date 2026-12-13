@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[Private scratch pilot](schema14_pilot.py) requires a verified exclusive GPU window and an external recovery owner. See the [pilot protocol](../../../docs/schema14_interfaces.md#first-gpu-and-overnight-pilot).
+
 [Opt-in simulator checks](test_schema14_host.py) require a free CPU window and a private host. See [reproduction](../../../docs/schema14_interfaces.md#first-fast18b-check).
 
 [Schema 14 private pipeline](schema14_pipeline.py) joins [pinned public terms](schema14_vocab.py), [initial private records](schema14_private.py), [simulator lanes](schema14_env.py), [native collection](schema14_collect.py), [shared memory](schema14_transport.py) and [scratch updates](schema14_training.py). [Pipeline tests](test_schema14_pipeline.py) exercise overlap, interruption and disk recovery. [Device probe](schema14_device.py) is synthetic. Read the [release checks](../../../docs/schema14_interfaces.md#private-pipeline) before using any host or GPU.

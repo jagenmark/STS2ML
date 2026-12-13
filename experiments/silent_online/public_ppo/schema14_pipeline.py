@@ -87,10 +87,12 @@ class Pipeline:
         self.clean = resume is not None
         self._failed = False
 
-    def _collect(self, behavior, count):
+    def _collect(self, behavior, count, on_lane=None):
         tags = dict(manifest=self.manifest, behavior_version=behavior.version)
         rows, streams, nbytes = [], {}, 0
         for lane, collector in enumerate(self.collectors):
+            if on_lane is not None:
+                on_lane(lane)
             with publish(collector.collect(count, behavior), **tags) as descriptor:
                 batch = read(descriptor, **tags)
                 nbytes += descriptor["nbytes"]
@@ -100,10 +102,10 @@ class Pipeline:
             streams[lane] = collector.checkpoint()
         return rows, streams, nbytes
 
-    def step(self):
-        return self.run_block(1)[0]
+    def step(self, **kwargs):
+        return self.run_block(1, **kwargs)[0]
 
-    def run_block(self, generations):
+    def run_block(self, generations, *, on_lane=None, guard=None):
         """Overlap only within a bounded block. Drain before saving or advancing stage."""
         if self._failed:
             raise RuntimeError("Restore a clean boundary before continuing")
@@ -115,7 +117,7 @@ class Pipeline:
         count = self.run.plan.schedule(self.run.stage)[0] // len(self.collectors)
         results = []
         with ThreadPoolExecutor(max_workers=1) as pool:
-            batch = self._collect(behavior, count)
+            batch = self._collect(behavior, count, on_lane)
             for i in range(generations):
                 rows, streams, nbytes = batch
                 if i + 1 < generations:
@@ -126,8 +128,8 @@ class Pipeline:
                              for k, v in actor.state_dict().items()}
                     native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
                     upcoming = replace(behavior, actor=native, version=self.run.version)
-                    pending = pool.submit(self._collect, upcoming, count)
-                metrics = self.run.update(rows)
+                    pending = pool.submit(self._collect, upcoming, count, on_lane)
+                metrics = self.run.update(rows, guard=guard)
                 self.run.streams = streams
                 results.append(dict(metrics, transport_bytes=nbytes))
                 del rows, batch

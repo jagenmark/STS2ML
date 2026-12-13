@@ -43,7 +43,8 @@ power preptimepower radiancepower regenpower relics repeat replay ritualpower ro
 rooms sappingvulnerable sappingweak serpentformpower shivs speedsterpower starnextturnpower
 stars startercard starterrelic stranglepower strengthloss strengthpower summon swift thornspower
 turns upgradedrelic vigorpower violencehits vulnerablepower weakpower wisdomcards
-boneteacost emberteacost boneteadescription emberteadescription teaofdiscourtesydescription
+enchantment1 enchantment2 enchantment3 enchantment1amount enchantment2amount enchantment3amount
+birdcard toriccard snakeenchantment boneteacost emberteacost boneteadescription emberteadescription teaofdiscourtesydescription
 curse enchantment envenompower foulpotions potion pricklyspongegold relic times visits wishes randomcard
 """.split())
 

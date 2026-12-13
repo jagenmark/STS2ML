@@ -23,12 +23,18 @@ Use PublicTrunk(len(vocab), width=256, layers=4, heads=4, ffn=512).
 import json
 import math
 from collections.abc import Mapping
+from functools import lru_cache
 from numbers import Integral, Real
 
 import torch
 
 
 _PAD = "<pad>"
+
+
+@lru_cache(maxsize=32768)
+def _term_key(*parts):
+    return json.dumps(parts)
 
 
 def _terms(record):
@@ -40,11 +46,11 @@ def _terms(record):
     for key in sorted(record):
         value = record[key]
         if isinstance(value, str):
-            yield json.dumps(["str", key, value]), 1.0
+            yield _term_key("str", key, value), 1.0
         elif isinstance(value, Real) and math.isfinite(value):
             number = float(value)
-            yield json.dumps(["present", key]), 1.0
-            yield json.dumps(["number", key]), math.copysign(math.log1p(abs(number)), number)
+            yield _term_key("present", key), 1.0
+            yield _term_key("number", key), math.copysign(math.log1p(abs(number)), number)
         else:
             raise ValueError(f"Expected a string or finite number for {key!r}")
 

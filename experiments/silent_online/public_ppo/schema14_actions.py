@@ -56,9 +56,9 @@ def _combat(state, add):
                     enemy = preview["target_index"]
                     if type(enemy) is not int or enemy in damage:
                         raise ValueError("Ambiguous damage preview")
-                    damage[enemy] = preview["damage"]
+                    damage[enemy] = preview.get("damage")
                 for enemy in targets:
-                    features = {"preview_damage": damage[enemy]} if enemy in damage else {}
+                    features = {"preview_damage": damage[enemy]} if damage.get(enemy) is not None else {}
                     add(kind, dict(args, target_index=enemy), (role, index), ("enemy", enemy),
                         features=features)
             elif target in _UNTARGETED:

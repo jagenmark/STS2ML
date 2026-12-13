@@ -6,6 +6,8 @@ See the [six implementation interfaces](schema14_interfaces.md) for module owner
 
 [CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) covers archived menus and synthetic updates. The [private pipeline](schema14_interfaces.md#private-pipeline) now connects the actor and learner. The [first simulator check](schema14_interfaces.md#first-fast18b-check) passed on four short games and a small native CPU update.
 
+See the [first GPU check and pilot](schema14_interfaces.md#first-gpu-and-overnight-pilot) for device evidence and limits.
+
 ## What changes at initialization
 
 Create a separate schema ID, vocabulary manifest, weight format, native ABI, output directory and evaluation namespace. Initialize raw weights from a recorded seed, EMA from those weights, optimizers with empty state, fresh game streams and empty practice and replay queues. Reject older checkpoints on resume. Reuse the simulator, legal command bindings, infrastructure, tests and evaluation tools where their contracts still hold. Old trajectories are permitted as offline fixtures. They supply no imitation targets or initialization state.
