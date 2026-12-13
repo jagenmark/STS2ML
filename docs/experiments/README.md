@@ -30,16 +30,6 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
-### PIMC-03 · Should the first search be saved for a boss?
-
-In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
-
-**Observed** — Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision.
-
-**Next** — Compare cold and warm prefixes without filling the interrupted panel. Trace the separate cap on 6740558. Hold the routing change.
-
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
-
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
@@ -263,6 +253,16 @@ Some fights consume the entire step budget.
 **Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
 Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
+
+### PIMC-03 · Should the first search be saved for a boss?
+
+In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
+
+**Observed** — Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision. The 02:00 diagnostic did not start because of the physical memory gate.
+
+**Next** — Wait for a separately coordinated CPU window with sufficient headroom. Reproduce seed 6750664 cold and warm before changing routing. No retry scheduled.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
 
 ## Adopted changes
 

@@ -11,6 +11,8 @@ import json
 from pathlib import Path
 import sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pimc_boss_panel as panel
 
 q, base, require = panel.q, panel.base, panel.require
@@ -77,14 +79,50 @@ def inactive_panel():
     )
 
 
-def binding():
-    """Verify all previous pins. The sequence pilot uses PIMC-02 roots only."""
+def references():
     isolate()
     inactive_panel()
     cfg = json.loads((panel.LAB / "protocol.json").read_bytes())
     require(base.checksum(cfg) == BOSS, "Wrong PIMC-03 experiment")
     for p in (Path(panel.__file__), Path(q.__file__), q.ARCHIVE):
         base.t.verify(p, cfg["sources"][p.name])
+    return cfg
+
+
+def sources_only():
+    """Audit the original inventory without importing a player or loading a model."""
+    cfg = references()
+    files = [
+        p
+        for p in base.t.CODE.iterdir()
+        if p.suffix in (".py", ".pyx", ".pyd", ".dll", ".json", ".gz")
+        and not p.name.startswith("test_")
+    ]
+    files.extend(
+        base.HERE / f"pimc_{k}.py"
+        for k in (
+            "teacher_fast18b",
+            "ticket_host",
+            "budget_panel",
+            "budget_seed",
+            "budget_report",
+            "budget_variants",
+        )
+    )
+    current = {p.name: base.t.digest(p) for p in files}
+    require(len(current) == len(files), "Duplicate source name")
+    summary = {}
+    for name, pin in zip(("first", "second"), cfg["reference"], strict=True):
+        old = json.loads((base.OUT / (name + "ticket") / "protocol.json").read_bytes())
+        require(old["python"] == sys.version, "Python interpreter changed")
+        changes = compare(old, pin, dict(old, source=current))["blocked_changes"]
+        summary[name] = dict(matched=len(files) - len(changes), blocked_changes=sorted(changes))
+    return dict(inventory=base.checksum(current), panels=summary)
+
+
+def binding():
+    """Verify all previous pins. The sequence pilot uses PIMC-02 roots only."""
+    cfg = references()
     variants = panel.plan()
     require(
         cfg["model"] == base.MODEL_SHA
@@ -102,3 +140,7 @@ def binding():
         checks.append(compare(old, pin, base.protocol(name, 8)))
     isolate()
     return dict(boss=BOSS, interrupted=HOLD, inputs=checks, verifier=base.t.digest(Path(__file__)))
+
+
+if __name__ == "__main__":
+    print(json.dumps(sources_only(), indent=2))
