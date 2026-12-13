@@ -9,9 +9,10 @@
       "why": "Build a public player from scratch, isolate training-only value inputs and measure the cost of individual entities.",
       "result": "Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength result. Three separate CPU checks passed for public and private heads including inactive optimizer moments. Three CPU checks passed for independent combat and macro GAE decays at a shared 0.95 default. On 512 archived decisions the four-block public 512-GELU policy with individual deck cards at macro used 2.424M CPU cycles per decision versus 1.987M for the full-speed Schema 13 control with values. No Schema 14 GPU run. Two CPU transformer tests verified current targets and live value gradients.",
       "expectation": "Recomputing the trunk before GAE gives a modeled 3,539 to 4,268 decisions/s for four blocks with FFN 512 and macro deck expansion. GPU cost and playing strength remain unknown.",
-      "next": "Profile FFN 768. Verify learner-version bootstrap, private isolation and end-to-end throughput before selecting capacity. Calibrate scratch Adam at 2e-4 and 3e-4 separately from resume.",
+      "next": "Integrate six CPU work packages on reward and combat decisions through update and reload. Verify learner-version bootstrap, private isolation and end-to-end throughput before selecting capacity. Calibrate scratch Adam separately from resume.",
       "evidence": [
         "docs/schema14_design.md",
+        "docs/schema14_interfaces.md",
         "docs/arch11-cost.md",
         "docs/evidence/arch11-cost.json",
         "experiments/silent_online/public_ppo/schema14_reward.py",

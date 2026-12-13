@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11 implementation](schema14_interfaces.md) started across six isolated CPU work packages. Main remains on Schema 13.
+
 2026-12-13 - [ARCH-11](schema14_design.md#scratch-learning-rate-and-rollout-growth) separates scratch learning rate from resume settings. First candidate 2e-4 with a 3e-4 stability check.
 
 2026-12-13 - [ARCH-11](schema14_design.md#learner-version-and-gradient-contract) supersedes actor-context reuse with a current-learner prepass and verifies both critic gradients on a CPU transformer. FFN 768 profiling requested.

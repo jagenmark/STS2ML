@@ -2,6 +2,8 @@
 
 **ARCH-11 · 13 December 2026 · Primary development priority.** Build a new Silent A10 player with random initialization. Keep [Schema 13](../AGENTS.md#active-main-run) training during development. The first deliverable is an isolated CPU implementation of a public decision and a trainable policy. No switch of the live run, GPU booking or long training budget is implied.
 
+See the [six implementation interfaces](schema14_interfaces.md) for module ownership, common fixtures and the first integration milestone.
+
 ## What changes at initialization
 
 Create a separate schema ID, vocabulary manifest, weight format, native ABI, output directory and evaluation namespace. Initialize raw weights from a recorded seed, EMA from those weights, optimizers with empty state, fresh game streams and empty practice and replay queues. Reject older checkpoints on resume. Reuse the simulator, legal command bindings, infrastructure, tests and evaluation tools where their contracts still hold. Old trajectories are permitted as offline fixtures. They supply no imitation targets or initialization state.

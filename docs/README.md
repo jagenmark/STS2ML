@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 implementation interfaces](schema14_interfaces.md) define module ownership and integration checks.
+
 [Schema 14 scratch rate](schema14_design.md#scratch-learning-rate-and-rollout-growth) covers initial calibration and later rollout growth.
 
 [Schema 14 learner versions](schema14_design.md#learner-version-and-gradient-contract) separates behavior probabilities, target computation and differentiable PPO passes.

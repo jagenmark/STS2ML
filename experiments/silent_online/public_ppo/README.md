@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[Schema 14 interfaces](../../../docs/schema14_interfaces.md) list planned modules and the first CPU integration fixtures.
+
 LearnerForward in [Schema 14 heads](schema14_heads.py) separates target scoring from live PPO forwards. [Version contract](../../../docs/schema14_design.md#learner-version-and-gradient-contract).
 
 [Schema 14 credit](schema14_credit.py) exposes independent GAE decays. [Tests](test_schema14_credit.py) check default parity and isolation. Offline reference only.
