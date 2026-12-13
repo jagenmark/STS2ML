@@ -1,0 +1,165 @@
+"""Short single-process CPU updates on synthetic encoded menus, no game host."""
+
+from copy import deepcopy
+from dataclasses import replace
+from functools import partial
+
+import pytest
+
+torch = pytest.importorskip("torch")
+from schema14_training import Plan, ScratchTraining
+from test_schema14_learner import example_rows, factory
+
+
+def assert_identical(actual, expected):
+    if isinstance(expected, torch.Tensor):
+        assert actual.shape == expected.shape and actual.dtype == expected.dtype
+        assert torch.equal(actual.reshape(-1).view(torch.uint8), expected.reshape(-1).view(torch.uint8))
+    elif isinstance(expected, dict):
+        assert actual.keys() == expected.keys()
+        for key in expected:
+            assert_identical(actual[key], expected[key])
+    elif isinstance(expected, (list, tuple)):
+        for a, b in zip(actual, expected, strict=True):
+            assert_identical(a, b)
+    else:
+        assert actual == expected
+
+
+def scratch(micro=3):
+    plan = Plan(initial_rows=8, effective_rows=4, micro_rows=micro, half_life=8,
+                combat_lambda=.6, macro_lambda=.9)
+    return ScratchTraining(factory, seed=14, manifest="tiny", plan=plan)
+
+
+@torch.no_grad()
+def collect(run):
+    """Reconstruct the actor from its public checkpoint for actual behavior logps."""
+    model = deepcopy(run.learner)
+    model.actor.load_state_dict(run.behavior)
+    rows = []
+    count, _, _ = run.plan.schedule(run.stage)
+    for k in range(count // 4):
+        for row in example_rows():
+            obs = replace(row.observation, trajectory=k)
+            cut = replace(row.cut_successor, trajectory=k) if row.cut_successor else None
+            menus, _, _ = model([obs])
+            logp = menus[0].log_softmax(0)[row.action].item()
+            rows.append(replace(row, observation=obs, cut_successor=cut,
+                                behavior_version=run.behavior_version, behavior_logp=logp))
+    return rows
+
+
+def test_scratch_schedule():
+    plan = Plan()
+    assert [plan.schedule(i) for i in range(3)] == [
+        (24_576, 2e-4, 12), (49_152, 1e-4, 24), (98_304, 5e-5, 48)]
+    assert 2 ** (-24_576 / plan.half_life) == pytest.approx(.999**48)
+    assert Plan(initial_rate=3e-4, effective_rows=8192).schedule(0) == (24_576, 3e-4, 6)
+    with pytest.raises(ValueError):
+        plan.schedule(3)
+
+
+def test_prepass_then_accumulate_clip_once_and_smooth_once(monkeypatch):
+    run = scratch()
+    assert not run.optimizer.state
+    before = run.checkpoint()
+    assert all(name.startswith(("trunk.", "policy.")) for name in run.behavior)
+    calls = []
+    clip = torch.nn.utils.clip_grad_norm_
+
+    def record(*args, **kwargs):
+        calls.append(args[1])
+        return clip(*args, **kwargs)
+
+    monkeypatch.setattr(torch.nn.utils, "clip_grad_norm_", record)
+    metrics = run.update(collect(run))
+    assert calls == [0.5] * 4
+    assert run.learner.actor.trunk.passes == [(False, 3)] * 3 + [(False, 1)] + [
+        (True, 3), (True, 1)] * 4
+    assert metrics["optimizer_steps"] == 4 and metrics["clipped_steps"] > 0
+    assert metrics["policy_lag"] == 0 and metrics["ema_decay"] == .5
+    assert metrics["macro_choices"] == metrics["combat_choices"] == 4
+    torch.testing.assert_close(run.behavior, before["behavior"], atol=0, rtol=0)
+    assert run.learner.actor.trunk.scale.item() != 1
+    for key, current in run.learner.state_dict().items():
+        torch.testing.assert_close(run.ema[key], (before["raw"][key] + current) * .5)
+
+
+def test_uneven_accumulation_matches_whole_effective_minibatch():
+    a, b = scratch(), scratch(micro=4)
+    rows = collect(a)
+    a.update(rows)
+    b.update(rows)
+    torch.testing.assert_close(a.learner.state_dict(), b.learner.state_dict(), atol=2e-6, rtol=1e-6)
+    torch.testing.assert_close(a.optimizer.state_dict(), b.optimizer.state_dict(), atol=1e-7, rtol=1e-5)
+
+
+def test_lag_and_bit_exact_next_collection_after_disk_reload(tmp_path):
+    run = scratch()
+    run.update(collect(run))
+    run.advance_stage()
+    result = run.update(collect(run))
+    assert result["rate"] == 1e-4 and result["policy_lag"] == 1
+    assert result["ema_decay"] == .25 and result["decisions"] == 24
+    run.streams[0] = {"trajectory": 8, "position": 2}
+    path = tmp_path / "scratch.pt"
+    torch.save(run.checkpoint(), path)
+    rows = collect(run)
+    expected = run.update(rows)
+    saved = torch.load(path, weights_only=True, map_location="cpu")
+    restored = ScratchTraining.resume(factory, saved, manifest="tiny")
+    assert restored.version == 2 and restored.behavior_version == 1
+    assert restored.plan == run.plan and restored.decisions == 24
+    assert restored.optimizer.param_groups[0]["lr"] == 1e-4
+    assert collect(restored) == rows
+    assert restored.update(rows) == expected
+    assert_identical(restored.checkpoint(), run.checkpoint())
+
+
+def test_invalid_checkpoint_and_collection():
+    run = scratch()
+    state = run.checkpoint()
+    for change in (dict(schema=13), dict(manifest="stale"), dict(rate=5e-5),
+                   dict(behavior_version=1), dict(optimizer_steps=1)):
+        with pytest.raises(ValueError):
+            ScratchTraining.resume(factory, state | change, manifest="tiny")
+    with pytest.raises(ValueError, match="Collection size"):
+        run.update(collect(run)[:-1])
+    rows = collect(run)
+    rows[0] = replace(rows[0], behavior_logp=-1000.0)
+    with pytest.raises(ValueError, match="Nonfinite"):
+        run.update(rows)
+    with pytest.raises(RuntimeError, match="partial"):
+        run.checkpoint()
+
+
+def test_small_public_transformer_and_value_branch():
+    """Keep the 12-step schedule on 24 rows with real attention and value heads."""
+    from schema14_heads import PublicPolicy
+    from schema14_learner import Learner
+    from schema14_model import PublicTrunk
+    from schema14_tensor import build_vocab, collate_public
+    from schema14_value import ValueBranch
+
+    vocab = build_vocab([(r.observation.public, r.observation.actions) for r in example_rows()])
+
+    def integrated():
+        return Learner(partial(collate_public, vocab=vocab),
+                       PublicTrunk(len(vocab), width=8, layers=1, heads=2, ffn=16),
+                       PublicPolicy(8), ValueBranch(16, 2, width=8))
+
+    run = ScratchTraining(integrated, seed=14, manifest="small-transformer",
+                          plan=Plan(initial_rows=24, effective_rows=4, micro_rows=2))
+    before = run.checkpoint()
+    metrics = run.update(collect(run))
+    assert metrics["optimizer_steps"] == 12
+    current = run.learner.state_dict()
+    for key in ("actor.trunk.blocks.0.qkv.weight", "actor.policy.cand_mlp_m.0.weight",
+                "actor.policy.cand_mlp.0.weight", "critic.continuation_mlp.0.weight",
+                "critic.value_mlp.0.weight", "critic.value_mlp_m.0.weight"):
+        assert not torch.equal(current[key], before["raw"][key]), key
+    restored = ScratchTraining.resume(integrated, run.checkpoint(), manifest=run.manifest)
+    rows = collect(run)
+    assert run.update(rows) == restored.update(rows)
+    assert_identical(run.checkpoint(), restored.checkpoint())
