@@ -2,7 +2,7 @@
 
 ## Primary development priority
 
-On 13 December 2026 [ARCH-11](schema14_design.md) takes priority over new search trials and Schema 13 tuning. Build Schema 14 from random initialization alongside continuous Schema 13 training. The [reward reference](schema14_design.md#first-cpu-result) passed. Measure deck-only costs before choosing capacity. The [isolated heads](schema14_design.md#post-transformer-value-interface) passed CPU checks. Verify behavior-version bootstraps before integration. The [training recipe](schema14_design.md#training-only-information-and-macro-credit) includes [separate domain heads](schema14_design.md#policy-and-critic-capacity), a privileged critic, 0.05 macro entropy and larger effective minibatches. The rankings below apply to earlier Schema 13 work. No compute window or cutover is booked.
+On 13 December 2026 [ARCH-11](schema14_design.md) takes priority over new search trials and Schema 13 tuning. Build Schema 14 from random initialization alongside continuous Schema 13 training. The [reward reference](schema14_design.md#first-cpu-result) passed. Measure deck-only costs before choosing capacity. The [isolated heads](schema14_design.md#post-transformer-value-interface) passed CPU checks. Verify behavior-version bootstraps before integration. Keep [both GAE clocks](schema14_design.md#independent-gae-clocks) at 0.95 initially. The [training recipe](schema14_design.md#training-only-information-and-macro-credit) includes [separate domain heads](schema14_design.md#policy-and-critic-capacity), a privileged critic, 0.05 macro entropy and larger effective minibatches. The rankings below apply to earlier Schema 13 work. No compute window or cutover is booked.
 
 ## Whole-fight search pilot
 

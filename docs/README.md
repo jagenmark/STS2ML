@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 GAE settings](schema14_design.md#independent-gae-clocks) cover both decision clocks.
+
 [Post-transformer value interface](schema14_design.md#post-transformer-value-interface) covers the public actor boundary and learner-side bootstrap plan.
 
 [Schema 14 head routing](schema14_design.md#policy-and-critic-capacity) defines gradient isolation checks for combat and macro.

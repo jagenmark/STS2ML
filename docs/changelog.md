@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11](schema14_design.md#independent-gae-clocks) separates combat and macro GAE settings with identical initial decay. Three reference tests passed.
+
 2026-12-13 - [ARCH-11](schema14_design.md#post-transformer-value-interface) adds CPU reference heads and private input isolation tests. No production path changed.
 
 2026-12-13 - [ARCH-11](schema14_design.md#policy-and-critic-capacity) requires separate combat and macro policy and value MLPs with tests for continuation gradients and optimizer state.

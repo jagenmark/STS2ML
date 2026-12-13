@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[Schema 14 credit](schema14_credit.py) exposes independent GAE decays. [Tests](test_schema14_credit.py) check default parity and isolation. Offline reference only.
+
 [Schema 14 heads](schema14_heads.py) exposes a public candidate scorer and a separate training-only scalar value reader after the transformer. [CPU tests](test_schema14_heads.py) exercise isolation and optimizer routing. Offline reference only.
 
 [ARCH-11 reward reference](schema14_reward.py) separates public choices from commands and scores them with a CPU deck query. [Tests](test_schema14_reward.py) include an optional local archive panel. This module has no production caller.

@@ -62,6 +62,10 @@ The [CPU reference](../experiments/silent_online/public_ppo/schema14_heads.py) i
 
 [Three CPU tests](../experiments/silent_online/public_ppo/test_schema14_heads.py) passed on 13 December 2026. A synthetic Adam step activated private sensitivity in both domains while public scores stayed identical at fixed public inputs. AdamW steps left inactive head weights and moments unchanged in both directions. The transformer, simulator export, full learner, continuation predictor and native actor are outside this test. Repeat isolation tests from the raw simulator boundary before deployment.
 
+### Independent GAE clocks
+
+The [Schema 14 reference](../experiments/silent_online/public_ppo/schema14_credit.py) starts combat_lambda and macro_lambda at 0.95 each with gamma 1.0. Equal decays use one pass. Unequal decays select each domain from two passes of the same recurrence. Continuation targets stay unchanged. Log and checkpoint both settings when integrating the learner, including refresh and diagnostic calls. No change to Schema 13.
+
 ### How much macro evidence reaches one update
 
 The 35 diagnostic rows in segment 83ec566361ce4eaba0ff40db815c4fec from v27696 through v28251 contained 89,045 multi-option macro decisions. Sum macro_choice_count and divide by 35 and 24 minibatches per epoch. This gives 106.0 choices per 1,024-row optimizer step on average. The second epoch reuses rows. Growing the rollout alone leaves the expected composition of each step unchanged.
