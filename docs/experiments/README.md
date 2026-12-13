@@ -286,7 +286,7 @@ The fastest private configuration has not been validated against the saved main 
 
 **Expected** — Operational speed will be observable during training. No matched speedup estimate is planned.
 
-**Next** — Monitor sustained throughput, memory and restore errors through segment recycling.
+**Next** — Monitor sustained throughput, memory and restore errors through segment recycling. Verify three new updates after every temporary pause. Report any restart blocker.
 
 Reviewed 2026-12-13 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [refresh03](../../docs/evidence/refresh03.json)
 

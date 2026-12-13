@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Made [continuous training](../AGENTS.md#active-main-run) the operating rule. Temporary pauses require a verified restart even if the side job fails, subject to all safety checks and user holds.
+
 2026-12-13 - [PIMC-03 follow-up](pimc-quality-v22016.md#separate-follow-up-on-13-december-2026) deferred by the RAM preflight. PIMC-04 has synthetic checks only. Training continued independently.
 
 2026-12-13 - Prepared the [private prefix diagnostic and conditional card study](pimc-quality-v22016.md#separate-follow-up-on-13-december-2026). Kept the interrupted full games separate from the frozen positions.

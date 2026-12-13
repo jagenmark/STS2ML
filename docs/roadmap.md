@@ -34,7 +34,7 @@
 
 **Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
 
-**Main training resumed from v21618.** Preserve the [complete rollback copy](../AGENTS.md#active-main-run). Check errors, disk headroom and learning across consecutive checkpoints.
+**Main training resumed from v21618.** Optional work yields to training. The owner of a temporary pause must [resume and verify training](../AGENTS.md#active-main-run) or report the blocker. Preserve the [complete rollback copy](../AGENTS.md#active-main-run). Check errors, disk headroom and learning across consecutive checkpoints.
 
 **Private experiment storage.** Use the [DISK-01 budget](windows-workstation.md#plan-a-private-job) for temporary hosts, engine logs and overlapping disk shards as well as retained files. Recheck each volume before separate trials. The observer remains manual.
 
