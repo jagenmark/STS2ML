@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [REG-07](reg07-local.md) retained 1x. No GA2 or GA4 arm met the reversal gate on the repeated v18583 rollout. The separate Adam decay check stopped during a disk hold.
+
 2026-12-13 - [REG-08 policy follow-up](reg08-policy.md) verified 29 retained main pairs after the restart. Kept clipping and update frequency. The consecutive reader passed offline replay and remains inactive.
 
 2026-12-13 - [DOC-01](doc01.md) compared two independent reviews of the policy alarm question. Kept navigation guidance optional after one pair showed no input saving.

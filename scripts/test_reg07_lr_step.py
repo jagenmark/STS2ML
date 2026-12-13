@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments/silent
 import critic_update as study
 
 
-@pytest.mark.parametrize("factor", [1, 4])
+@pytest.mark.parametrize("factor", [1, 2, 4])
 def test_group_preserves_minibatch_weights_and_clips_once(monkeypatch, factor):
     size = study.step.BATCH
     n = factor * size
@@ -51,7 +51,7 @@ def test_group_preserves_minibatch_weights_and_clips_once(monkeypatch, factor):
     assert net.weight.grad.item() == pytest.approx(np.sign(slope)*.5, abs=1e-6)
 
 
-@pytest.mark.parametrize("indices", [[], [np.arange(1024)]*2, [np.arange(1023)], [np.arange(1024)-1]])
+@pytest.mark.parametrize("indices", [[], [np.arange(1024)]*3, [np.arange(1023)], [np.arange(1024)-1]])
 def test_reject_incomplete_or_invalid_order(indices):
     with pytest.raises(ValueError):
         train_group(None, None, range(4096), {}, indices)

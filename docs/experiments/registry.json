@@ -666,12 +666,12 @@
     {
       "id": "REG-07",
       "title": "Isolate optimizer update frequency at fixed rollout size",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-13",
       "why": "Large policy changes may amplify the effect of delayed experience. The earlier batch trial changed two sizes together.",
-      "result": "In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured.",
+      "result": "In the private 4x pilot on lane 0, combat policy motion retained 14.8% of control. Median absolute value projection was 1.068 versus 1.030. Speed retained 97.8%. Strength was not measured. Neither historical rate passed. With local refresh on a repeated v18583 rollout, GA2 retained 95.6% of movement and cut combat retracing by 6.21 percentage points. All four alternatives missed the 10 point threshold. The separate beta test stopped during a disk hold.",
       "expectation": "Smaller policy gaps may reduce lag effects, but a reduction in total movement can also slow learning.",
-      "next": "Review the CPU rate screen launched at 00:11:20 CET after verified PIMC release. Keep 1x unless fixed-panel results justify a private follow-up. No live change.",
+      "next": "Retain 1x. Reopen only with complete lagged rollouts in both directions, including menus and independent prior batches. Check moment retention separately.",
       "evidence": [
         "docs/ideas.md",
         "docs/alphadefect-comparison.md",
@@ -685,7 +685,12 @@
         "docs/evidence/reg07-acc4b.json",
         "scripts/reg07_report.py",
         "scripts/reg07_lr_screen.py",
-        "scripts/reg07_lr_build.py"
+        "scripts/reg07_lr_build.py",
+        "docs/reg07-local.md",
+        "docs/evidence/reg07-local-18583.json",
+        "scripts/reg07_local.py",
+        "scripts/reg07_local_report.py",
+        "scripts/test_reg07_local.py"
       ]
     },
     {
