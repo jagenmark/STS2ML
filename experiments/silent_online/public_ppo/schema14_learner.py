@@ -1,13 +1,16 @@
-"""ARCH-11 CPU PPO on encoded public menus and separate training-only records.
+"""ARCH-11 PPO on encoded public menus and separate training-only records.
 
 Pass a frozen-vocabulary collator (e.g. partial(collate_public, vocab=vocab)),
 PublicTrunk, PublicPolicy and ValueBranch to Learner. Only actor.state_dict()
 belongs on the sampling side. A collection consists of contiguous trajectory
 segments. End each segment with terminal=True or a concrete cut_successor.
 Selected indices refer to the original local binding order, including duplicates.
+Collation and trajectory credit run on CPU. Packed inputs, private IDs, selected
+log probabilities, fixed PPO targets and fresh graphs follow the model device.
 """
 
 from dataclasses import dataclass
+from functools import partial
 import math
 
 import torch
@@ -68,6 +71,17 @@ class PublicActor(nn.Module):
         return out["context"], logits
 
 
+def _policy(menus, rows):
+    """One batched normalization for ragged legal menus. Exclude padding from entropy."""
+    logits = pad_sequence(menus, batch_first=True, padding_value=-torch.inf)
+    logs = logits.log_softmax(1)
+    actions = torch.tensor([row.action for row in rows], device=logs.device)
+    chosen = logs.gather(1, actions[:, None]).squeeze(1)
+    # Replace -inf before multiplying by zero to keep both loss and gradients finite.
+    entropy = -(logs.exp() * logs.masked_fill(logits.isneginf(), 0)).sum(1)
+    return chosen, entropy
+
+
 def _validate(rows, behavior_version):
     """Check links before any forward. Return successor indices and extra cut rows."""
     seen, ended, successors, extra = set(), set(), [], []
@@ -105,9 +119,17 @@ def _validate(rows, behavior_version):
 class Learner(nn.Module):
     def __init__(self, collate, trunk, policy, critic):
         super().__init__()
+        if isinstance(collate, partial) and "vocab" in collate.keywords:
+            # Keep the scored IDs independent of later edits to the caller's mapping.
+            collate = partial(collate, vocab=dict(collate.keywords["vocab"]))
         self.collate = collate
         self.actor = PublicActor(trunk, policy)
         self.critic = critic
+
+    @property
+    def vocab(self):
+        """Frozen ID map for collate_public. Injected vocabulary-free fixtures use None."""
+        return self.collate.keywords.get("vocab") if isinstance(self.collate, partial) else None
 
     def forward(self, observations):
         """One shared public computation, followed by the private value branch."""
@@ -126,6 +148,9 @@ class Learner(nn.Module):
                 or macro.dtype != torch.bool
                 or not torch.equal(macro, torch.tensor([o.public["macro"] for o in observations]))):
             raise ValueError("Collator changed candidate ownership or decision domain")
+        device = next(self.parameters()).device
+        batch = {key: tensor.to(device) for key, tensor in batch.items()}
+        macro = batch["macro"]
         context, logits = self.actor(batch)
         if torch.is_grad_enabled() and not context.requires_grad:
             raise RuntimeError("PPO requires differentiable public context")
@@ -133,12 +158,14 @@ class Learner(nn.Module):
                            batch_first=True)
         slots = pad_sequence([torch.tensor(o.future_slots, dtype=torch.long) for o in observations],
                              batch_first=True)
-        value, continuation = self.critic(context, macro, future_ids=ids, future_slots=slots)
+        value, continuation = self.critic(context, macro, future_ids=ids.to(device),
+                                          future_slots=slots.to(device))
         if (logits.shape != owner.shape or value.shape != macro.shape
                 or continuation.shape != macro.shape
-                or not torch.equal(continuation[macro], value[macro])):
+                or not ((continuation == value) | ~macro).all()):
             raise ValueError("Invalid actor or value branch outputs")
-        if not all(torch.isfinite(x).all() for x in (logits, value, continuation)):
+        if not (torch.isfinite(logits).all() & torch.isfinite(value).all()
+                & torch.isfinite(continuation).all()):
             raise ValueError("Nonfinite learner outputs")
         return logits.split(counts), value, continuation
 
@@ -150,11 +177,14 @@ class Learner(nn.Module):
         scores, values, continuations = [], [], []
         for start in range(0, len(obs), batch_size):
             menus, v, c = self(obs[start:start + batch_size])
-            scores.extend(menu.log_softmax(0)[rows[i].action]
-                          for i, menu in enumerate(menus, start) if i < len(rows))
+            selected = rows[start:start + batch_size]
+            if selected:
+                scores.append(_policy(menus[:len(selected)], selected)[0])
             values.append(v)
             continuations.append(c)
-        v, c = torch.cat(values), torch.cat(continuations)
+        device = values[0].device
+        # Transfer only the two detached bootstrap columns for the shared NumPy GAE.
+        v, c = torch.stack([torch.cat(values), torch.cat(continuations)]).cpu()
         combat = torch.tensor([not o.public["macro"] for o in obs])
         terminal = torch.tensor([row.terminal for row in rows])
         cut = [row.terminal or row.cut_successor is not None for row in rows]
@@ -165,18 +195,18 @@ class Learner(nn.Module):
             c[:n].numpy(), c[successor].masked_fill(terminal, 0).numpy(),
             gamma=gamma, combat_lambda=combat_lambda, macro_lambda=macro_lambda)
         return Targets(
-            torch.tensor([row.behavior_logp for row in rows], dtype=torch.float32),
-            torch.stack(scores), v[:n], torch.from_numpy(standardize(advantage, combat[:n].numpy())),
-            v[:n] + torch.from_numpy(advantage), torch.from_numpy(continuation))
+            torch.tensor([row.behavior_logp for row in rows], dtype=torch.float32, device=device),
+            torch.cat(scores), v[:n].to(device),
+            torch.from_numpy(standardize(advantage, combat[:n].numpy())).to(device),
+            (v[:n] + torch.from_numpy(advantage)).to(device), torch.from_numpy(continuation).to(device))
 
     def loss(self, rows, targets, indices):
         """Fresh PPO graph for these rows. Return per-decision losses for accumulation."""
-        selected = [rows[i] for i in indices]
+        selected = [rows[i] for i in indices.tolist()]
         menus, value, continuation = self([row.observation for row in selected])
-        logs = [menu.log_softmax(0) for menu in menus]
-        logp = torch.stack([p[row.action] for p, row in zip(logs, selected, strict=True)])
-        entropy = torch.stack([-(p.exp() * p).sum() for p in logs])
-        macro = torch.tensor([row.observation.public["macro"] for row in selected])
+        indices = indices.to(value.device)
+        logp, entropy = _policy(menus, selected)
+        macro = torch.tensor([row.observation.public["macro"] for row in selected], device=value.device)
         delta = logp - targets.behavior_logp[indices]
         ratio = delta.exp()
         adv = targets.advantage[indices]
@@ -184,13 +214,13 @@ class Learner(nn.Module):
         mse = (value - targets.returns[indices]).square()
         aux = (continuation - targets.continuation[indices]).square().masked_fill(macro, 0)
         loss = -objective + 0.5 * (mse + aux) - torch.where(macro, 0.05, 0.01) * entropy
-        if not torch.isfinite(loss).all() or not torch.isfinite(ratio).all():
+        if not (torch.isfinite(loss).all() & torch.isfinite(ratio).all()):
             raise ValueError("Nonfinite PPO loss or ratio")
         with torch.no_grad():
             drift = logp - targets.start_logp[indices]
             # Actions were sampled by behavior, so reweight the learner-start KL.
             weight = (targets.start_logp[indices] - targets.behavior_logp[indices]).exp()
-            stats = dict(macro=macro, choice=torch.tensor([len(p) > 1 for p in logs]),
+            stats = dict(macro=macro, choice=torch.tensor([len(p) > 1 for p in menus], device=value.device),
                          entropy=entropy.detach(), clip=(ratio < .8) | (ratio > 1.2),
                          behavior_kl=delta.expm1() - delta,
                          start_kl=weight * (drift.expm1() - drift),

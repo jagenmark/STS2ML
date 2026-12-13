@@ -163,3 +163,78 @@ def test_small_public_transformer_and_value_branch():
     rows = collect(run)
     assert run.update(rows) == restored.update(rows)
     assert_identical(run.checkpoint(), restored.checkpoint())
+
+
+def test_cpu_default_and_auto_fallback_without_accelerator(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Unexpected accelerator access")
+
+    monkeypatch.setattr(torch.cuda, "_lazy_init", forbidden)
+    monkeypatch.setattr(torch.cuda, "is_available", forbidden)
+    run = scratch()
+    assert run.device == torch.device("cpu")
+    assert all(weight.device.type == "cpu" and weight.data_ptr() !=
+               run.learner.actor.state_dict()[key].data_ptr() for key, weight in run.behavior.items())
+    with pytest.raises(ValueError, match="Expected cpu"):
+        ScratchTraining(factory, seed=3, manifest="tiny", device="meta")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    restored = ScratchTraining.resume(factory, run.checkpoint(), manifest="tiny", device="auto")
+    assert restored.device == run.device
+    result = restored.update(collect(restored))
+    assert result["device"] == "cpu"
+
+
+def test_resume_can_reduce_microbatch_but_keeps_effective_rows_and_rng():
+    run = scratch()
+    run.update(collect(run))
+    state = run.checkpoint()
+    smaller = ScratchTraining.resume(factory, state, manifest="tiny", micro_rows=1)
+    rows = collect(run)
+    normal = run.update(rows)
+    actual = smaller.update(rows)
+    assert actual["micro_rows"] == 1
+    for key in ("optimizer_steps", "effective_rows", "ema_decay", "rate"):
+        assert actual[key] == normal[key]
+    assert_identical(smaller.rng.get_state(), run.rng.get_state())
+    torch.testing.assert_close(smaller.learner.state_dict(), run.learner.state_dict(),
+                               atol=2e-6, rtol=1e-6)
+    with pytest.raises(ValueError, match="minibatch"):
+        ScratchTraining.resume(factory, state, manifest="tiny", micro_rows=5)
+
+
+def test_checkpoint_binds_frozen_vocabulary_and_manifest():
+    from schema14_tensor import build_vocab, collate_public
+
+    vocab = build_vocab([(r.observation.public, r.observation.actions) for r in example_rows()])
+
+    def with_vocab(vocabulary):
+        def build():
+            model = factory()
+            return type(model)(partial(collate_public, vocab=vocabulary), model.actor.trunk,
+                               model.actor.policy, model.critic)
+        return build
+
+    run = ScratchTraining(with_vocab(vocab), seed=12, manifest="archive")
+    state = run.checkpoint()
+    assert state["vocab"] == vocab
+    a, b = list(vocab)[1:3]
+    vocab[a], vocab[b] = vocab[b], vocab[a]
+    assert run.checkpoint()["vocab"] == state["vocab"] != vocab
+    with pytest.raises(ValueError, match="vocabulary"):
+        ScratchTraining.resume(with_vocab(vocab), state, manifest="archive")
+    with pytest.raises(ValueError, match="vocabulary digest"):
+        ScratchTraining.resume(with_vocab(vocab), state | {"vocab": vocab}, manifest="archive")
+    restored = ScratchTraining.resume(with_vocab(state["vocab"]), state, manifest="archive")
+    state["vocab"].clear()
+    assert restored.checkpoint()["vocab"] == run.checkpoint()["vocab"]
+    restored.learner.vocab.clear()
+    with pytest.raises(ValueError, match="vocabulary"):
+        restored.checkpoint()
+
+
+def test_device_probe_on_cpu():
+    from schema14_device import probe
+
+    result = probe("cpu")
+    assert result["device"] == "cpu" and result["optimizer_steps"] == 2
+    assert result["peak_allocated_bytes"] is None

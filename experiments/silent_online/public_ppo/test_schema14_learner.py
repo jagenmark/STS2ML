@@ -6,7 +6,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 from schema14_heads import PublicPolicy
-from schema14_learner import Decision, Learner, Observation
+from schema14_learner import Decision, Learner, Observation, _policy
 
 
 def observation(step, macro, *, lane=0, future=()):
@@ -129,3 +129,19 @@ def test_no_implicit_cross_lane_link_or_missing_cut():
         targets(factory(), [rows[0], *rows[2:]])
     with pytest.raises(ValueError, match="trajectory successor"):
         targets(factory(), rows[:1])
+
+
+def test_padded_policy_matches_ragged_logits_and_gradients_including_forced():
+    rows = example_rows()[:3]
+    logits = torch.tensor([2., -1., 0., 1., -2., 4.], requires_grad=True)
+    menus = logits.split([2, 3, 1])
+    logp, entropy = _policy(menus, rows)
+    logs = [menu.log_softmax(0) for menu in menus]
+    expected = torch.stack([p[row.action] for p, row in zip(logs, rows, strict=True)])
+    reference = torch.stack([-(p.exp() * p).sum() for p in logs])
+    torch.testing.assert_close(logp, expected)
+    torch.testing.assert_close(entropy, reference)
+    actual_grad, = torch.autograd.grad((logp + entropy).sum(), logits)
+    expected_grad, = torch.autograd.grad((expected + reference).sum(), logits)
+    torch.testing.assert_close(actual_grad, expected_grad)
+    assert logp[-1] == entropy[-1] == actual_grad[-1] == 0

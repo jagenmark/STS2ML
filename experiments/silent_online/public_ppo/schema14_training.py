@@ -1,4 +1,4 @@
-"""Isolated Schema 14 CPU collection updates and boundary checkpoints.
+"""Isolated Schema 14 CPU or CUDA/ROCm collection updates and boundary checkpoints.
 
 Construct ScratchTraining with a zero-argument Learner factory and a stable
 manifest identifier covering architecture, public vocabulary and private codec.
@@ -10,14 +10,49 @@ The factory and collator must be deterministic apart from CPU Torch initializati
 The only training RNG is the private shuffle generator. Store external sampler
 positions and RNG in streams as tensors or primitive data. Practice and replay
 start empty and are never sampled here. Save checkpoint() with torch.save and
-pass torch.load(..., weights_only=True, map_location="cpu") to resume().
+pass torch.load(..., weights_only=True, map_location="cpu") to resume(). Build
+the same factory using the saved vocab. Format 2 binds the complete ID mapping.
+
+The default device is CPU with no accelerator probe. In a released GPU window
+use device="cuda" for a required accelerator or "auto" for availability-based
+fallback. Never retry a failed step on a different device. Resume a clean CPU
+snapshot instead. Set micro_rows on resume to fit memory while retaining the
+effective batch. Floating-point results may differ across devices or batch shapes.
 """
 
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
 import math
 
 import torch
+
+
+def _device(device):
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    result = torch.device(device)
+    if result.type not in ("cpu", "cuda"):
+        raise ValueError("Expected cpu, cuda (including ROCm) or auto")
+    return result
+
+
+def _snapshot(data):
+    """Make independent CPU copies without staging a full second snapshot on GPU."""
+    if isinstance(data, torch.Tensor):
+        return data.detach().to("cpu", copy=True)
+    if isinstance(data, dict):
+        return {key: _snapshot(value) for key, value in data.items()}
+    if isinstance(data, (tuple, list)):
+        return type(data)(_snapshot(item) for item in data)
+    return deepcopy(data)
+
+
+def _vocab_digest(manifest, vocab):
+    """Also check the ID mapping when the factory is built from the snapshot itself."""
+    data = json.dumps([manifest, vocab], sort_keys=True, allow_nan=False).encode()
+    return hashlib.sha256(data).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -51,7 +86,7 @@ class Plan:
 
 def _diagnostics(batches):
     """Sampled PPO diagnostics across both epochs, excluding forced policy choices."""
-    data = {key: torch.cat([b[key] for b in batches]) for key in batches[0]}
+    data = {key: torch.cat([b[key] for b in batches]).cpu() for key in batches[0]}
     result = {}
     for domain, mask in (("macro", data["macro"]), ("combat", ~data["macro"])):
         choice = mask & data["choice"]
@@ -63,8 +98,8 @@ def _diagnostics(batches):
 
 
 class ScratchTraining:
-    def __init__(self, factory, *, seed, manifest, plan=Plan()):
-        if not manifest:
+    def __init__(self, factory, *, seed, manifest, plan=Plan(), device="cpu"):
+        if not isinstance(manifest, str) or not manifest:
             raise ValueError("Missing Schema 14 manifest")
         self.seed, self.manifest, self.plan = seed, manifest, plan
         self.stage = self.version = self.decisions = self.optimizer_steps = 0
@@ -73,11 +108,14 @@ class ScratchTraining:
             # Keep scoring deterministic even during differentiable PPO passes.
             self.learner = factory().eval()
         if any(t.device.type != "cpu" for t in self.learner.state_dict().values()):
-            raise ValueError("Scratch reference requires CPU modules")
+            raise ValueError("Scratch factory must initialize on CPU")
+        self._vocab = deepcopy(self.learner.vocab)
+        self.behavior = _snapshot(self.learner.actor.state_dict())
+        self.learner.to(_device(device))
+        self.device = next(self.learner.parameters()).device
         self.rng = torch.Generator(device="cpu").manual_seed(seed)
         self.optimizer = torch.optim.Adam(self.learner.parameters(), lr=plan.initial_rate, eps=1e-5)
         self.ema = deepcopy(self.learner.state_dict())
-        self.behavior = deepcopy(self.learner.actor.state_dict())
         self.streams = {}
         self.queues = {"practice": [], "replay": []}
         self._partial = False
@@ -95,9 +133,10 @@ class ScratchTraining:
     @torch.no_grad()
     def _smooth(self, rows):
         decay = 2 ** (-rows / self.plan.half_life)
-        for name, current in self.learner.state_dict().items():
-            if not torch.isfinite(current).all():
-                raise ValueError("Nonfinite updated weights")
+        state = self.learner.state_dict()
+        if not torch.stack([torch.isfinite(t).all() for t in state.values()]).all():
+            raise ValueError("Nonfinite updated weights")
+        for name, current in state.items():
             if current.is_floating_point():
                 self.ema[name].lerp_(current, 1 - decay)
             else:
@@ -108,6 +147,8 @@ class ScratchTraining:
         """Consume exactly one fresh collection. Discard a failed partial update."""
         if self._partial:
             raise RuntimeError("Reload a clean checkpoint after a partial update")
+        if self._vocab != self.learner.vocab:
+            raise ValueError("Frozen vocabulary changed")
         plan = self.plan
         count, rate, steps = plan.schedule(self.stage)
         if len(rows) != count or self.optimizer.param_groups[0]["lr"] != rate:
@@ -117,24 +158,28 @@ class ScratchTraining:
             rows, behavior_version=version, batch_size=plan.micro_rows, gamma=plan.gamma,
             combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda)
         self._partial = True
-        self.behavior = deepcopy(self.learner.actor.state_dict())
+        self.behavior = _snapshot(self.learner.actor.state_dict())
         stats, norms = [], []
-        total_loss = 0.0
+        losses = []
         for _ in range(2):
             order = torch.randperm(count, generator=self.rng)
             for batch in order.split(plan.effective_rows):
                 self.optimizer.zero_grad(set_to_none=True)
                 for indices in batch.split(plan.micro_rows):
                     loss, metrics = self.learner.loss(rows, targets, indices)
+                    if loss.shape != indices.shape or loss.device != self.device:
+                        raise ValueError("Expected one loss per decision on the learner device")
                     # A short last microbatch must contribute in proportion to its rows.
                     mean = loss.sum() / len(batch)
                     mean.backward()
-                    total_loss += mean.detach().item()
+                    losses.append(mean.detach())
                     stats.append(metrics)
                 norm = torch.nn.utils.clip_grad_norm_(
                     self.learner.parameters(), 0.5, error_if_nonfinite=True)
                 norms.append(norm.item())
                 self.optimizer.step()
+        if len(norms) != steps:
+            raise RuntimeError("Optimizer step count differs from effective batch plan")
         decay = self._smooth(count)
         self.decisions += count
         self.optimizer_steps += len(norms)
@@ -142,18 +187,23 @@ class ScratchTraining:
         self._partial = False
         return dict(version=self.version, behavior_version=version, policy_lag=self.version - 1 - version,
                     stage=self.stage, rate=rate, rows=count, decisions=self.decisions,
+                    device=str(self.device), micro_rows=plan.micro_rows,
                     effective_rows=plan.effective_rows, optimizer_steps=len(norms),
                     steps_per_million=steps * 1e6 / count, ema_decay=decay,
                     gamma=plan.gamma, combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
-                    loss=total_loss / len(norms), peak_grad_norm=max(norms),
+                    loss=sum(torch.stack(losses).tolist()) / len(norms), peak_grad_norm=max(norms),
                     clipped_steps=sum(norm > 0.5 for norm in norms), **_diagnostics(stats))
 
     def checkpoint(self):
         """Snapshot at a completed collection boundary without sharing mutable tensors."""
         if self._partial:
             raise RuntimeError("Cannot checkpoint a partial update")
-        return deepcopy(dict(
-            schema=14, format=1, manifest=self.manifest, seed=self.seed, plan=asdict(self.plan),
+        if self._vocab != self.learner.vocab:
+            raise ValueError("Frozen vocabulary changed")
+        return _snapshot(dict(
+            schema=14, format=2, manifest=self.manifest, vocab=self._vocab,
+            vocab_digest=_vocab_digest(self.manifest, self._vocab),
+            seed=self.seed, plan=asdict(self.plan),
             stage=self.stage, rate=self.optimizer.param_groups[0]["lr"], version=self.version,
             decisions=self.decisions, optimizer_steps=self.optimizer_steps,
             raw=self.learner.state_dict(), ema=self.ema, optimizer=self.optimizer.state_dict(),
@@ -161,11 +211,18 @@ class ScratchTraining:
             rng=self.rng.get_state(), streams=self.streams, queues=self.queues))
 
     @classmethod
-    def resume(cls, factory, state, *, manifest):
-        if (state.get("schema"), state.get("format"), state.get("manifest")) != (14, 1, manifest):
+    def resume(cls, factory, state, *, manifest, device="cpu", micro_rows=None):
+        if (state.get("schema"), state.get("format"), state.get("manifest")) != (14, 2, manifest):
             raise ValueError("Incompatible Schema 14 checkpoint or manifest")
+        if ("vocab" not in state
+                or state.get("vocab_digest") != _vocab_digest(manifest, state["vocab"])):
+            raise ValueError("Invalid frozen vocabulary digest")
         plan = Plan(**state["plan"])
-        run = cls(factory, seed=state["seed"], manifest=manifest, plan=plan)
+        if micro_rows is not None:
+            plan = replace(plan, micro_rows=micro_rows)
+        run = cls(factory, seed=state["seed"], manifest=manifest, plan=plan, device=device)
+        if state["vocab"] != run._vocab:
+            raise ValueError("Incompatible frozen vocabulary")
         run.version, run.stage = state["version"], state["stage"]
         run.decisions, run.optimizer_steps = state["decisions"], state["optimizer_steps"]
         count, rate, _ = plan.schedule(run.stage)
@@ -179,10 +236,13 @@ class ScratchTraining:
             raise ValueError("Inconsistent scratch checkpoint counters, lag or rate")
         # Strict loads validate shadow and actor keys/shapes against the same factory.
         run.learner.load_state_dict(state["ema"])
+        for name, tensor in run.learner.state_dict().items():
+            run.ema[name].copy_(tensor)
         run.learner.actor.load_state_dict(state["behavior"])
+        run.behavior = _snapshot(state["behavior"])
         run.learner.load_state_dict(state["raw"])
-        run.ema, run.behavior = deepcopy(state["ema"]), deepcopy(state["behavior"])
-        run.optimizer.load_state_dict(deepcopy(state["optimizer"]))
-        run.rng.set_state(state["rng"])
-        run.streams, run.queues = deepcopy(state["streams"]), deepcopy(state["queues"])
+        # Adam casts moments to each parameter device and keeps its step counters on CPU.
+        run.optimizer.load_state_dict(_snapshot(state["optimizer"]))
+        run.rng.set_state(state["rng"].cpu())
+        run.streams, run.queues = _snapshot(state["streams"]), _snapshot(state["queues"])
         return run
