@@ -2,6 +2,48 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PIMC-05",
+      "title": "Encounter outcomes by enemy",
+      "status": "active",
+      "updated": "2026-12-13",
+      "why": "Find costly encounters without confusing exposure with skill.",
+      "result": "Preparation started. No new combat outcomes measured.",
+      "expectation": null,
+      "next": "Audit outcome coverage and report available strata.",
+      "evidence": [
+        "docs/roadmap.md",
+        "docs/pimc-quality-v22016.md"
+      ]
+    },
+    {
+      "id": "PIMC-06",
+      "title": "Whole-fight search scaling",
+      "status": "active",
+      "updated": "2026-12-13",
+      "why": "Does a larger search budget improve survival at an acceptable cost?",
+      "result": "Preparation started. No new combat outcomes measured.",
+      "expectation": null,
+      "next": "Prepare five arms and validate pairing offline. Coordinate calibration after RL-01.",
+      "evidence": [
+        "docs/roadmap.md",
+        "docs/pimc-quality-v22016.md"
+      ]
+    },
+    {
+      "id": "PIMC-07",
+      "title": "Public and privileged reference design",
+      "status": "active",
+      "updated": "2026-12-13",
+      "why": "A flat sampling curve can hide depth or rollout limitations.",
+      "result": "Preparation started. No new combat outcomes measured.",
+      "expectation": null,
+      "next": "Specify separate public and privileged diagnostics. Defer implementation.",
+      "evidence": [
+        "docs/roadmap.md",
+        "docs/pimc-quality-v22016.md"
+      ]
+    },
+    {
       "id": "PERF-05",
       "title": "Measure paced desktop collection under memory pressure",
       "status": "closed",

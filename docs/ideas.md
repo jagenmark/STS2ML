@@ -1,5 +1,7 @@
 # Research backlog
 
+**Search and practice selection.** Use the [whole-fight pilot](roadmap.md#whole-fight-search-pilot) to separate frequent losses from recoverable mistakes. Compare improvements on held-out starts before considering search gaps as practice priorities. A flat budget curve can also reflect biased rollouts. Test depth or continuation policy separately before attributing the gap to hidden information.
+
 **Storage.** Compare peak engine log growth over a full segment with retained boundary bytes after recycling. Use the [v25192 incident](windows-workstation.md#experiment-storage) to decide whether to cap temporary logs before expanding checkpoint retention.
 
 Use the [roadmap](roadmap.md) to choose work and the [register](experiments/README.md) to check existing experiments. This page preserves ideas, including ones we may never run. A proposal here has no scheduled compute or approval. An experiment ID links an idea to related evidence without extending that experiment's scope.

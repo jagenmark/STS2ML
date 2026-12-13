@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Opened [PIMC-05 through PIMC-07](roadmap.md#whole-fight-search-pilot) for offline preparation. RL-01 keeps the machine until its verified handoff.
+
 2026-12-13 - Full-speed B resumed at v25747. Both monitors now restore full speed. [RL-01](combat_practice.md#strength-pair-at-v25781) started from v25781 after the two feasibility screens. Desktop optimization is deferred.
 
 2026-12-13 - [Astra took over operational coordination](../AGENTS.md#project-coordination). Reserve Neon for explicit advisory requests. Existing scheduled monitoring and training settings remain unchanged.

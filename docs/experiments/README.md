@@ -6,6 +6,36 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### PIMC-05 · Encounter outcomes by enemy
+
+Find costly encounters without confusing exposure with skill.
+
+**Observed** — Preparation started. No new combat outcomes measured.
+
+**Next** — Audit outcome coverage and report available strata.
+
+Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+
+### PIMC-06 · Whole-fight search scaling
+
+Does a larger search budget improve survival at an acceptable cost?
+
+**Observed** — Preparation started. No new combat outcomes measured.
+
+**Next** — Prepare five arms and validate pairing offline. Coordinate calibration after RL-01.
+
+Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+
+### PIMC-07 · Public and privileged reference design
+
+A flat sampling curve can hide depth or rollout limitations.
+
+**Observed** — Preparation started. No new combat outcomes measured.
+
+**Next** — Specify separate public and privileged diagnostics. Defer implementation.
+
+Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
