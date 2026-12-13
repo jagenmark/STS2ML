@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [RL-01 volume screen](combat_practice.md) passed from v25395 under full-speed B and local critic refresh (`volume-25395b`, +12.64 pp encounter share, 100% lane utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 completed encounter fights). Main resumed and verified through v25397.
+
 2026-12-13 - Established a [single project handoff](../PROJECT_STATUS.md), assigned operations to Neon and recorded approval for the short RL-01 exposure test.
 
 2026-12-13 - Prepared [RL-01](private-learning.md#plan-and-reproduce) for a verified fresh main boundary and the approved refresh03 configuration. Added offline checks and [critic and cut reporting](combat_practice.md#read-the-result). Live input verification requires the exclusive window.

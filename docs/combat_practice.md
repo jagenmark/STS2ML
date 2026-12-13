@@ -1,8 +1,17 @@
 # RL-01 · Dedicated combat practice
 
-**13 December 2026.** The short private volume comparison is approved, pending runner verification against a fresh checkpoint and an exclusive window coordinated by Neon. Follow the [active training rules](../AGENTS.md#active-main-run) for temporary stops and restart. Earlier pause instructions and launch examples below describe the historical setup. Selection, strength testing and adoption remain separate decisions.
+**13 December 2026 — volume screen passed (`volume-25395b`).** Starting from the cleanly paused main boundary `v25395` under the active full-speed B and `PUBLIC_CRITIC_REFRESH=local` configuration (`plan_sha256` `5177f5be517666de38ee115e47b4bcfb1609743901b6add60f59ecdd83765ac5`), reserving three of 24 lanes (`0, 8, 16`) with uniform selection passed every exposure, macro-retention and throughput gate ([volume evidence](evidence/combat-practice-volume-v25395.json)). Main training resumed immediately from `v25395` (`PID 20436`, segment `5a92d681c54243ac937c9e80647c0f65`) and passed three verified updates (`v25395–v25397`) with `critic_refresh.mode=local`. Selection, strength testing and adoption remain separate decisions.
 
-The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). The zero versus three lane comparison uses uniform selection and unchanged rewards. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
+| Metric (6 measured updates, 147,456 decisions/arm) | Control (0 reserved) | Candidate (3 reserved, uniform) | Gate / change |
+|---|---:|---:|---|
+| Encounter decision share | 0.63% (933) | 13.27% (19,569) | **+12.64 pp** (≥ +5 pp, pass) |
+| Dedicated lane utilization | — | 100.0% (18,432 / 18,432) | 406/406 uniform restores, 0 empty |
+| Fresh macro / fresh multi-option macro | 20,052 / 14,264 | 17,829 / 12,569 | **−11.09%** / −11.88% (≤ 15% loss, pass) |
+| Throughput | 4,627.4 dec/s | 4,676.7 dec/s | **101.1%** (≥ 90%, pass) |
+| Completed encounter fights (Act 3 Boss 1 / Boss 2) | 26 (1 / 10) | 464 (69 / 83) | 17.8× total (69× Boss 1, 8.3× Boss 2) |
+| Local critic refresh (`anchors` / `nonterminal_cuts`) | 9,785 / 152 | 9,541 / 372 | `value_rms` 0.0808 → 0.0969, `cont_rms` 0.1100 → 0.1307 |
+
+Earlier pause instructions and historical v21618 examples below document the original restore preparation. The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). Playing strength and uncertainty-selection calibration remain unmeasured.
 
 [Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
 

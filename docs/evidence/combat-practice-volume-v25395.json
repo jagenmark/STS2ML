@@ -1,0 +1,156 @@
+{
+  "experiment": "RL-01",
+  "trial": "volume-25395b",
+  "date": "2026-12-13",
+  "start_generation": 25395,
+  "updates": 8,
+  "warmup": 2,
+  "lanes": 3,
+  "fast": true,
+  "preserved": false,
+  "plan_sha256": "5177f5be517666de38ee115e47b4bcfb1609743901b6add60f59ecdd83765ac5",
+  "exposure_gate": "pass",
+  "encounter_change_pp": 12.6383,
+  "relative_speed": 1.01064,
+  "strength": "unmeasured",
+  "macro_lost": {
+    "macro": {
+      "rows": 2529,
+      "fraction": 0.11568,
+      "per_second": 72.909296
+    },
+    "full_run_macro": {
+      "rows": 2637,
+      "fraction": 0.120648,
+      "per_second": 76.33625
+    },
+    "fresh_macro": {
+      "rows": 2223,
+      "fraction": 0.110862,
+      "per_second": 63.80866
+    },
+    "fresh_macro_choice": {
+      "rows": 1695,
+      "fraction": 0.118831,
+      "per_second": 48.995365
+    }
+  },
+  "control": {
+    "decisions": 147456,
+    "seconds": 31.8657,
+    "decisions_per_second": 4627.42,
+    "reserved": 0,
+    "dedicated": 0,
+    "utilization": null,
+    "encounter_share": 0.006327,
+    "macro": 21862,
+    "full_run_macro": 21857,
+    "fresh_macro": 20052,
+    "fresh_macro_choice": 14264,
+    "draws": {},
+    "resets": {},
+    "origins": {
+      "fresh": {
+        "decisions": 134388,
+        "macro": 20052,
+        "macro_choice": 14264,
+        "inherited": 0,
+        "share": 0.911377
+      },
+      "seed": {
+        "decisions": 12135,
+        "macro": 1805,
+        "macro_choice": 1298,
+        "inherited": 0,
+        "share": 0.082296
+      },
+      "encounter": {
+        "decisions": 933,
+        "macro": 5,
+        "macro_choice": 4,
+        "inherited": 0,
+        "share": 0.006327
+      }
+    },
+    "critic_refresh": {
+      "anchors": 9785,
+      "nonterminal_cuts": 152,
+      "value_rms": 0.08082,
+      "continuation_rms": 0.109958
+    },
+    "encounter_fights_completed": 26,
+    "encounter_fights_by_stage": {
+      "act1_boss": 3,
+      "act1_elite": 4,
+      "act1_monster": 1,
+      "act2_boss": 3,
+      "act2_elite": 1,
+      "act3_boss_b1": 1,
+      "act3_boss_b2": 10,
+      "act3_elite": 3
+    },
+    "metrics_sha256": "0bd504085bd5d925b03402454d9b3af7055c2ab8b2ec709d95bdb9066ad4ee88"
+  },
+  "candidate": {
+    "decisions": 147456,
+    "seconds": 31.5302,
+    "decisions_per_second": 4676.65,
+    "reserved": 18432,
+    "dedicated": 18432,
+    "utilization": 1.0,
+    "encounter_share": 0.132711,
+    "macro": 19333,
+    "full_run_macro": 19220,
+    "fresh_macro": 17829,
+    "fresh_macro_choice": 12569,
+    "draws": {
+      "uniform": 406
+    },
+    "resets": {
+      "restored": 406
+    },
+    "origins": {
+      "fresh": {
+        "decisions": 118253,
+        "macro": 17829,
+        "macro_choice": 12569,
+        "inherited": 0,
+        "share": 0.801954
+      },
+      "seed": {
+        "decisions": 9634,
+        "macro": 1391,
+        "macro_choice": 981,
+        "inherited": 0,
+        "share": 0.065335
+      },
+      "encounter": {
+        "decisions": 19569,
+        "macro": 113,
+        "macro_choice": 79,
+        "inherited": 0,
+        "share": 0.132711
+      }
+    },
+    "critic_refresh": {
+      "anchors": 9541,
+      "nonterminal_cuts": 372,
+      "value_rms": 0.096937,
+      "continuation_rms": 0.130746
+    },
+    "encounter_fights_completed": 464,
+    "encounter_fights_by_stage": {
+      "act1_boss": 49,
+      "act1_elite": 51,
+      "act1_monster": 8,
+      "act2_boss": 60,
+      "act2_elite": 40,
+      "act2_monster": 21,
+      "act3_boss_b1": 69,
+      "act3_boss_b2": 83,
+      "act3_elite": 50,
+      "act3_monster": 33
+    },
+    "metrics_sha256": "5690081784429d6b10d157445b8ed1f29489734997b3aa7a18ac8f5f4fa634d3"
+  }
+}
