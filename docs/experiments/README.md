@@ -30,15 +30,17 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
-### PIMC-03 · Should the first search be saved for a boss?
+### PIMC-04 · Can a public second decision support more card sequences?
 
-In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
+Only one of 256 positions admitted a certified two-card plan.
 
-**Observed** — Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision. The 02:00 diagnostic did not start because of the physical memory gate.
+**Observed** — Ten synthetic tests passed, including a complete simulated response match and miss. No engine result yet.
 
-**Next** — Check the interrupted prefix under the new single-worker guard and record actual private memory. Keep the original result incomplete.
+**Expected** — A matched public follow-up may allow more plans than the deterministic certificate used in PIMC-02.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
+**Next** — Check the predeclared feasibility rule on the independent frozen positions. No production change.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
 
 ## Planned trials
 
@@ -77,18 +79,6 @@ A small fixed panel can fluctuate even with stable weights.
 **Next** — Estimate sampling noise at fixed weights and budget a rolling capture for 2M, 8M and 32M decision half-lives.
 
 Reviewed 2026-12-12 · [evaluation](../../docs/evaluation.md) · [ema_horizons](../../experiments/silent_online/public_ppo/ema_horizons.py)
-
-### PIMC-04 · Can a public second decision support more card sequences?
-
-Only one of 256 positions admitted a certified two-card plan.
-
-**Observed** — Ten synthetic tests passed, including a complete simulated response match and miss. No engine result yet.
-
-**Expected** — A matched public follow-up may allow more plans than the deterministic certificate used in PIMC-02.
-
-**Next** — Run only after the prefix check, with an explicit CPU allocation and working memory guards. Verify both execution and fallback.
-
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py)
 
 ## Hypotheses
 
@@ -263,6 +253,16 @@ Some fights consume the entire step budget.
 **Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
 Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
+
+### PIMC-03 · Should the first search be saved for a boss?
+
+In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
+
+**Observed** — The original 1,374/1,792 triples remain incomplete. Cold and warm replay matched on 6750664, including nine preceding triples. The original cause is unknown. A separate replay of 6740558 reached the same Spectral Knight stall.
+
+**Next** — Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py)
 
 ## Adopted changes
 

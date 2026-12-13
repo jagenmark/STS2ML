@@ -135,11 +135,22 @@ def check(row, job, cfg):
 def load():
     cfg = json.loads((panel.LAB / "protocol.json").read_bytes())
     require(
-        cfg == panel.manifest(cfg["reservation"], cfg["cutoff"], cfg["workers"]),
+        cfg
+        == panel.manifest(
+            cfg["reservation"],
+            cfg["cutoff"],
+            cfg["workers"],
+            trace=cfg.get("trace", {}).get("folder"),
+        ),
         "Pilot protocol changed",
     )
     n = cfg["size"]
     pin = panel.base.checksum(cfg)
+    if "trace" in cfg:
+        require(
+            json.loads((panel.LAB / "complete.json").read_bytes()) == dict(pin=pin, size=n),
+            "Missing final binding check",
+        )
     require(
         {p.name for p in panel.LAB.glob("case-*.z")} == {panel.out(i).name for i in range(n)}
         and not (panel.LAB / "active.lock").exists()

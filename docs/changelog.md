@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [Matched the diagnostic replay](pimc-quality-v22016.md#matched-prefix-and-independent-pilot) and admitted independent PIMC-04 blocks. Kept the interrupted routing panel closed.
+
 2026-12-13 - Separated physical and commit limits for the [single-worker PIMC diagnostic](pimc-quality-v22016.md#single-worker-beside-training). Added direct memory sampling for both private hosts and the worker.
 
 2026-12-13 - Made [continuous training](../AGENTS.md#active-main-run) the operating rule. Temporary pauses require a verified restart even if the side job fails, subject to all safety checks and user holds.

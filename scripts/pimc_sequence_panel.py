@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pimc_boss_panel as previous
 import pimc_private_inputs as inputs
+import pimc_repro_guard as shared
 
 q = previous.q
 base, require = q.base, q.require
@@ -31,7 +32,49 @@ def size_at(start, cutoff):
     return 0
 
 
-def manifest(start, cutoff, workers=1):
+def verified_trace(folder):
+    """The interrupted routing panel stays locked. Only the diagnostic is eligible."""
+    import pimc_boss_repro as repro
+
+    require(
+        Path(folder).name == folder and folder not in ("", ".", ".."),
+        "Use a diagnostic directory name",
+    )
+    path = repro.LAB / folder
+    require(path.resolve(strict=True) == path, "Unexpected replay location")
+    complete = json.loads((path / "complete.json").read_bytes())
+    original = complete["inputs"]
+    require(
+        original["boss"] == inputs.BOSS and set(complete["modes"]) == {"cold", "warm"},
+        "Require one complete cold and warm replay",
+    )
+    results = []
+    for mode in ("cold", "warm"):
+        f = path / (mode + ".json")
+        base.t.verify(f, complete["modes"][mode])
+        r = json.loads(f.read_bytes())
+        require(
+            r["mode"] == mode
+            and r["seed"] == repro.TARGET
+            and r["preceding"] == (repro.preceding() if mode == "warm" else [])
+            and r["protocol"] == inputs.BOSS
+            and r["inputs"] == original
+            and r["result"] == "matched"
+            and not r["limits"]
+            and r["source"] == base.t.digest(Path(repro.__file__))
+            and r["guard"] == base.t.digest(Path(shared.__file__)),
+            "Prefix unresolved or replay code changed",
+        )
+        results.append(r)
+    require(
+        results[0]["checksum"] == results[1]["checksum"]
+        and results[0]["frames"] == results[1]["frames"],
+        "Replay changed with host history",
+    )
+    return dict(folder=folder, sha=base.t.digest(path / "complete.json"), inputs=original)
+
+
+def manifest(start, cutoff, workers=1, *, trace=None):
     require(type(workers) is int and 1 <= workers <= 6, "Invalid CPU allocation")
     binding = inputs.binding()
     import pimc_quality_eval as study
@@ -53,7 +96,7 @@ def manifest(start, cutoff, workers=1):
         and capture["archive"] == base.t.digest(q.ARCHIVE),
         "Changed public inputs",
     )
-    return dict(
+    cfg = dict(
         id="PIMC-04",
         binding=binding,
         workers=workers,
@@ -70,6 +113,13 @@ def manifest(start, cutoff, workers=1):
         screen=seq.GAIN,
         salt=seq.SALT,
     )
+    if trace is not None:
+        require(workers == 1, "Only one worker may share the machine with training")
+        proof = verified_trace(trace)
+        require(proof["inputs"] == binding, "Different player between diagnostic and pilot")
+        cfg["trace"] = {k: proof[k] for k in ("folder", "sha")}
+        cfg["sources"][Path(shared.__file__).name] = base.t.digest(Path(shared.__file__))
+    return cfg
 
 
 def out(i):
@@ -82,44 +132,56 @@ def input_row(i, cfg):
     return q.read(p, CAPTURE)
 
 
-def guard(pause, cutoff, starting=False):
+def guard(pause, cutoff, starting=False, *, temporary=None, force=False):
     if (
         time.time() >= cutoff - (60 if starting else 0)
         or (LAB / "STOP").exists()
         or (q.LAB / "STOP").exists()
-        or base.PAUSE.read_bytes() != pause
     ):
         raise q.Paused("Reservation ended or state changed")
+    if isinstance(pause, shared.Live):
+        return shared.check(pause, temporary, starting=starting, force=force)
+    if base.PAUSE.read_bytes() != pause:
+        raise q.Paused("Manual pause changed")
     disk, ram, commit = base.resources()
     if disk < 23.59 or min(ram, commit) < 7.45:
         raise q.Paused("Insufficient headroom")
 
 
-def block(batch, cfg, pause):
+def block(batch, cfg, pause, *, end=None):
     inputs.isolate()
     budget = base.initialize()["default"]
     import pimc_public_sequence as seq
     import pimc_v2 as v
 
+    cutoff = cfg["cutoff"] if end is None else end
+
     def check():
-        guard(pause, cfg["cutoff"])
+        guard(pause, cutoff, temporary=Path(tmp))
 
     pin = base.checksum(cfg)
-    guard(pause, cfg["cutoff"], True)
+    guard(pause, cutoff, True)
     with (
         TemporaryDirectory(dir=LAB) as tmp,
         closing(v.Worker(base.MODEL, budget, Path(tmp), "below_normal")) as w,
     ):
+        guard(pause, cutoff, True)
         base.open_hosts(w)
+        guard(pause, cutoff, temporary=Path(tmp), force=True)
         for i in batch:
-            guard(pause, cfg["cutoff"], True)
+            check()
+            if time.time() >= cutoff - 60:
+                raise q.Paused("No time for another root")
             job = input_row(i, cfg)
             w.profile.samples.clear()
             root, _ = q.load_root(w, job)
             try:
                 result = seq.score(w, root, job, check)
+            except q.Paused:
+                raise
             except Exception as exc:
                 raise RuntimeError(f"Case {i} failed") from exc
+            check()
             q.atomic(out(i), dict(result, pin=pin, index=i))
     return len(batch)
 
@@ -172,6 +234,96 @@ def run(cfg, pause):
     print("Complete", count, minimum, flush=True)
 
 
+def verified_prefix(cfg):
+    """Resume only a complete consecutive prefix after a resource deferral."""
+    require(
+        not (LAB / "STOP").exists() and not any(LAB.glob("*.partial")), "Private stop or torn file"
+    )
+    files = {p.name for p in LAB.glob("case-*.z")}
+    count = len(files)
+    require(
+        count <= cfg["size"] and files == {out(i).name for i in range(count)},
+        "Noncontiguous results",
+    )
+    pin = base.checksum(cfg)
+    for i in range(count):
+        row = q.read(out(i), pin)
+        require(
+            row["index"] == i and row["case"] == input_row(i, cfg)["case"], "Changed result prefix"
+        )
+    return count
+
+
+def live_blocks(args, cutoff):
+    require(args.workers == 1 and args.replay, "One worker and completed prefix replay required")
+    if not shared.enough_history():
+        return
+    live = shared.acquire(args.live_pid)
+    base.initialize()
+    guard(live, cutoff, True)
+    if args.resume:
+        require(LAB.is_dir() and LAB.resolve() == LAB, "Missing private trial")
+    else:
+        LAB.mkdir()
+    require(LAB.resolve() == LAB, "Unexpected output path")
+    lock = LAB / "active.lock"
+    lock.mkdir()
+    try:
+        path = LAB / "protocol.json"
+        if args.resume:
+            cfg = json.loads(path.read_bytes())
+            require(
+                not (LAB / "complete.json").exists()
+                and cfg == manifest(cfg["reservation"], cfg["cutoff"], trace=args.replay),
+                "Completed or changed run",
+            )
+        else:
+            cfg = manifest(time.time(), cutoff, trace=args.replay)
+            base.publish(path, cfg)
+        count = verified_prefix(cfg)
+        size = cfg["size"]
+        print("Selected", size, "starting at", count, "protocol", base.checksum(cfg), flush=True)
+        receipt = LAB / datetime.now().strftime("session-%Y%m%d-%H%M%S-%f.json")
+        initial = count
+        outcome = "error"
+        try:
+            while count < size:
+                guard(live, cutoff, True)
+                if not shared.enough_history():
+                    raise q.Paused("Insufficient recent margin for next block")
+                batch = range(count, min(count + 8, size))
+                count += block(batch, cfg, live, end=cutoff)
+                guard(live, cutoff, force=True)
+                print("Verified", count, live.usage.summary(), flush=True)
+            require(
+                verified_prefix(cfg) == size
+                and cfg == manifest(cfg["reservation"], cfg["cutoff"], trace=args.replay),
+                "Changed pilot inputs or outputs",
+            )
+            base.publish(LAB / "complete.json", dict(pin=base.checksum(cfg), size=size))
+            outcome = "complete"
+        except q.Paused as exc:
+            outcome = str(exc)
+            print("Deferred", outcome, flush=True)
+        except BaseException:
+            (LAB / "STOP").touch(exist_ok=True)
+            raise
+        finally:
+            base.publish(
+                receipt,
+                dict(
+                    pin=base.checksum(cfg),
+                    start=initial,
+                    cutoff=cutoff,
+                    count=len(list(LAB.glob("case-*.z"))),
+                    outcome=outcome,
+                    usage=live.usage.summary(),
+                ),
+            )
+    finally:
+        lock.rmdir()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -181,15 +333,27 @@ def main():
         help="End of a new, coordinated CPU reservation including the UTC offset",
     )
     parser.add_argument("--workers", type=int, choices=range(1, 7), default=1)
+    parser.add_argument("--live-pid", type=int)
+    parser.add_argument(
+        "--replay", help="Directory name of the verified cold and warm reproduction"
+    )
+    parser.add_argument(
+        "--resume", action="store_true", help="Continue a deferred private live pilot"
+    )
     args = parser.parse_args()
     end = args.until
     require(end.tzinfo is not None, "A timezone is required")
     cutoff = end.timestamp() - 180
     require(
-        time.time() > q.LIMIT + 180 and size_at(time.time(), cutoff),
+        time.time() > q.LIMIT + 180
+        and (size_at(time.time(), cutoff) or (args.resume and cutoff > time.time() + 60)),
         "The original PIMC slot was released to REG-08. Supply a new reservation.",
     )
     inputs.isolate()
+    if args.live_pid is not None:
+        live_blocks(args, cutoff)
+        return
+    require(not args.resume and not args.replay, "Live arguments require a supervisor")
     base.initialize()
     import psutil
 

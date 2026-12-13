@@ -770,12 +770,12 @@
     {
       "id": "PIMC-03",
       "title": "Should the first search be saved for a boss?",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-13",
       "why": "In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.",
-      "result": "Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision. The 02:00 diagnostic did not start because of the physical memory gate.",
+      "result": "The original 1,374/1,792 triples remain incomplete. Cold and warm replay matched on 6750664, including nine preceding triples. The original cause is unknown. A separate replay of 6740558 reached the same Spectral Knight stall.",
       "expectation": null,
-      "next": "Check the interrupted prefix under the new single-worker guard and record actual private memory. Keep the original result incomplete.",
+      "next": "Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
         "scripts/pimc_boss_panel.py",
@@ -792,19 +792,20 @@
     {
       "id": "PIMC-04",
       "title": "Can a public second decision support more card sequences?",
-      "status": "planned",
+      "status": "active",
       "updated": "2026-12-13",
       "why": "Only one of 256 positions admitted a certified two-card plan.",
       "result": "Ten synthetic tests passed, including a complete simulated response match and miss. No engine result yet.",
       "expectation": "A matched public follow-up may allow more plans than the deterministic certificate used in PIMC-02.",
-      "next": "Run only after the prefix check, with an explicit CPU allocation and working memory guards. Verify both execution and fallback.",
+      "next": "Check the predeclared feasibility rule on the independent frozen positions. No production change.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
         "scripts/pimc_public_sequence.py",
         "scripts/pimc_sequence_panel.py",
         "scripts/pimc_sequence_report.py",
         "scripts/test_pimc_public_sequence.py",
-        "scripts/pimc_private_inputs.py"
+        "scripts/pimc_private_inputs.py",
+        "scripts/pimc_repro_guard.py"
       ]
     }
   ]

@@ -69,6 +69,39 @@ def choose_fixture(*, mismatch=False, reverse=False):
 
 
 class SequenceTests(unittest.TestCase):
+    def test_resume_rejects_gaps_stops_incomplete_writes_and_wrong_pins(self):
+        p = report.panel
+        cfg = {"size": 8}
+        pin = p.base.checksum(cfg)
+        with (
+            tempfile.TemporaryDirectory() as t,
+            patch.object(p, "LAB", Path(t)),
+            patch.object(p, "input_row", return_value={"case": "test"}),
+        ):
+            self.assertEqual(p.verified_prefix(cfg), 0)
+            p.q.atomic(p.out(1), dict(pin=pin, index=1, case="test"))
+            with self.assertRaises(ValueError):
+                p.verified_prefix(cfg)
+            p.q.atomic(p.out(0), dict(pin=pin, index=0, case="test"))
+            self.assertEqual(p.verified_prefix(cfg), 2)
+            with self.assertRaises(ValueError):
+                p.verified_prefix(dict(cfg, size=16))
+            for name in ("STOP", "case-002.partial"):
+                f = Path(t) / name
+                f.touch()
+                with self.assertRaises(ValueError):
+                    p.verified_prefix(cfg)
+                f.unlink()
+
+    def test_live_mode_rejects_parallel_and_unverified_starts(self):
+        p = report.panel
+        for workers, trace in [(2, "checked"), (1, None)]:
+            with self.assertRaises(ValueError):
+                p.live_blocks(SimpleNamespace(workers=workers, replay=trace), 100.0)
+        for path in ["..", "../outside", ""]:
+            with self.assertRaises(ValueError):
+                p.verified_trace(path)
+
     def test_scored_plan_uses_only_the_actual_response_and_counts_fallback(self):
         class Episode:
             steps = 0
