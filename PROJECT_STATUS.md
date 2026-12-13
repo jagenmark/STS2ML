@@ -10,7 +10,7 @@ Schema 14 from scratch is the development priority. No decision needed for offli
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | Reward reference passed four checks. Deck-only costs under review. Training-only privileged value inputs, 0.05 macro entropy and larger effective batches selected for design. Preserve Schema 13 as the running fallback. |
+| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | Reward reference passed four checks. Deck-only costs under review. Training-only privileged value inputs, 0.05 macro entropy and larger effective batches selected for design. Use the [scratch rate plan](docs/schema14_design.md#scratch-learning-rate-and-rollout-growth) for the new learner. Preserve Schema 13 as the running fallback. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
 | Continuous training | Astra and scheduled monitors | Full speed verified through v27750 after the scheduled v27696 evaluation. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |

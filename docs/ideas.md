@@ -1,5 +1,7 @@
 # Research backlog
 
+[Scratch rate](schema14_design.md#scratch-learning-rate-and-rollout-growth) may be too low if inherited from a mature run. Check early progress at 2e-4 and stability at 3e-4 before paying for longer training. Silent optimized selected matrices with Muon.
+
 [Current learner targets](schema14_design.md#learner-version-and-gradient-contract) avoid stale context. Measure full prepass time and check residual actor lag before attributing any stability change to the new baseline.
 
 [Head isolation](schema14_design.md#policy-and-critic-capacity) still permits cross-domain effects through the shared trunk. Check macro drift under a combat-only step with inactive optimizer state protected before changing trunk sharing.
