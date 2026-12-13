@@ -35,12 +35,13 @@ def trace_rows():
 
 
 def overlap(rows, cpu=1., work=1., elastic=0., hide=True, per_update=0.):
-    """Align the learner at i with collection at i+1. Retain the measured gap."""
+    """Align learner i (constant work ratio or a per-row function) with collection i+1."""
     seconds = 0.
     for a, b in zip(rows, rows[1:]):
         residual = b["learner_start"] - max(a["learner_end"], b["barrier"])
+        ratio = work(a) if callable(work) else work
         learner = (a["learner_end"] - a["learner_start"] +
-                   elastic * a["gpu_update_seconds"] * (work - 1.) + per_update)
+                   elastic * a["gpu_update_seconds"] * (ratio - 1.) + per_update)
         actors = b["dispatch"] - a["learner_start"] + max(
             t + max(0., timing["forward"]*(cpu-1.) - (timing["idle"] if hide else 0.))
             for t, timing in zip(b["actor_seconds"], b["actor_timing_seconds"], strict=True))
@@ -132,7 +133,7 @@ def estimate(rows, data, key, info_name, read=False):
 
 
 def public_budget(rows, data, key, *, slots=32, read=True, redo=False):
-    """CPU selects the action. The lagged private value pass precedes GAE on device."""
+    """Reproduce the historical context study. Current-learner estimates use arch11_ffn_report."""
     spec = cost.SHAPES[key.split("-")[0]]
     info = data["layouts"][key.split("-")[1]]
     cpu = data["public"][key]["mix"]

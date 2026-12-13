@@ -34,30 +34,38 @@ SOURCES = {
     "schema13_token_panels.h": "763af17e0341c730e13a0c312f96123fc01845fe57b8dca0ccee711a832f8c82",
     "schema13_shared_panels.h": "4924e86491491ceb0c1224792b926f162ba91b2f98e3202b2f6a7924ab4209c2",
 }
-# Guard the offsets in the shared arena, the packed weight layout and all
-# hard-coded leading dimensions of the 256-wide sparse down projection.
-CHANGES = {
-    "schema10_actor.c": [
-        ("input_floats = 2 * token_floats", "input_floats = 4 * token_floats", 1),
-        ("input_floats = 3 * token_floats", "input_floats = 4 * token_floats", 1),
-        ("needed = 7 * token_floats", "needed = 9 * token_floats", 1),
-        ("hidden + 2 * token_floats", "hidden + 4 * token_floats", 1),
-        ("UP, total_tokens, 2 * width, width", "UP, total_tokens, 4 * width, width", 1),
-        ("j < 2 * token_floats", "j < 4 * token_floats", 1),
-        ("DOWN, total_tokens, width, 2 * width", "DOWN, total_tokens, width, 4 * width", 1),
-    ],
-    "schema11_actor.c": [
-        ("actor->layers * 8 * width", "actor->layers * 12 * width", 2),
-        ("3 * width, width, 2 * width, width", "3 * width, width, 4 * width, width", 1),
-        ("{width, width, width, 2 * width}", "{width, width, width, 4 * width}", 1),
-        ("{0, 3, 4, 6}", "{0, 3, 4, 8}", 1),
-        ("8 * layer + offsets", "12 * layer + offsets", 1),
-    ],
-    "schema12_actor.c": [("(size_t)7 * total_tokens", "(size_t)9 * total_tokens", 1)],
-    "schema13_actor.c": [("return 0x000D0001;", f"return 0x{ABI:08X};", 1)],
-    "schema13_token_panels.h": [(" * 512", " * 1024", 3), ("channels[512]", "channels[1024]", 1)],
-    "schema13_shared_panels.h": [("STS2ML-s13-v1-", "STS2ML-arch11-x4-", 1)],
-}
+
+
+def changes(ffn):
+    """Sizes in multiples of D. QKV + attention output + up + down share a panel."""
+    if ffn not in (768, 1024):
+        raise ValueError("Expected 3D or 4D private FFN")
+    ratio = ffn // 256
+    panel = 4 + 2 * ratio
+    arena = 5 + ratio
+    abi = ABI if ffn == 1024 else 0x0A110300
+    return {
+        "schema10_actor.c": [
+            ("input_floats = 3 * token_floats", f"input_floats = {ratio} * token_floats", 1),
+            ("input_floats = 2 * token_floats", f"input_floats = {ratio} * token_floats", 1),
+            ("needed = 7 * token_floats", f"needed = {arena} * token_floats", 1),
+            ("hidden + 2 * token_floats", f"hidden + {ratio} * token_floats", 1),
+            ("UP, total_tokens, 2 * width, width", f"UP, total_tokens, {ratio} * width, width", 1),
+            ("j < 2 * token_floats", f"j < {ratio} * token_floats", 1),
+            ("DOWN, total_tokens, width, 2 * width", f"DOWN, total_tokens, width, {ratio} * width", 1),
+        ],
+        "schema11_actor.c": [
+            ("actor->layers * 8 * width", f"actor->layers * {panel} * width", 2),
+            ("3 * width, width, 2 * width, width", f"3 * width, width, {ratio} * width, width", 1),
+            ("width, width, width, 2 * width}", f"width, width, width, {ratio} * width}}", 1),
+            ("{0, 3, 4, 6}", f"{{0, 3, 4, {4 + ratio}}}", 1),
+            ("8 * layer + offsets", f"{panel} * layer + offsets", 1),
+        ],
+        "schema12_actor.c": [("(size_t)7 * total_tokens", f"(size_t){arena} * total_tokens", 1)],
+        "schema13_actor.c": [("return 0x000D0001;", f"return 0x{abi:08X};", 1)],
+        "schema13_token_panels.h": [(" * 512", f" * {ffn}", 3), ("channels[512]", f"channels[{ffn}]", 1)],
+        "schema13_shared_panels.h": [("STS2ML-s13-v1-", f"STS2ML-arch11-x{ratio}-", 1)],
+    }
 
 
 def sha(data):
@@ -101,11 +109,11 @@ def guard():
     return sample["segment"], free, commit, disk
 
 
-def private_source(name, *, wide=True):
+def private_source(name, *, ffn=1024):
     src = (PPO / name).read_text(encoding="utf-8")
     if sha(src.encode()) != SOURCES[name]:
         raise RuntimeError(f"Review changed source {name}")
-    for old, new, expected in (CHANGES[name] if wide else ()):
+    for old, new, expected in (changes(ffn)[name] if ffn != 512 else ()):
         if src.count(old) != expected:
             raise RuntimeError(f"Unexpected match count for {old!r} in {name}")
         src = src.replace(old, new)
@@ -161,7 +169,7 @@ class Shape:
     ffn: int
 
     def __post_init__(self):
-        if self.ffn not in (512, 1024) or self.heads not in (4, 8) or self.layers not in (4, 5, 6):
+        if self.ffn not in (512, 768, 1024) or self.heads not in (4, 8) or self.layers not in (4, 5, 6):
             raise ValueError("Unsupported shape")
 
     @property
@@ -176,8 +184,8 @@ class Shape:
         w = model.initialize(seed, 256, 8, self.layers)
         w["heads"] = np.array(self.heads)
         expected = model.actor_shapes(256, self.layers)
-        if self.ffn == 1024:
-            rng = np.random.default_rng([seed, 1024])
+        if self.ffn != 512:
+            rng = np.random.default_rng([seed, self.ffn])
             for i in range(self.layers):
                 for name, size in ((f"up{i}", (256, self.ffn)), (f"down{i}", (self.ffn, 256))):
                     expected[name] = size
@@ -187,7 +195,7 @@ class Shape:
     def actor(self, dll, seed, *, reader=False):
         import schema13_native as native
 
-        if dll.schema13_abi_version() != (ABI if self.ffn == 1024 else 0x000D0001):
+        if self.ffn == 768 or dll.schema13_abi_version() != (ABI if self.ffn == 1024 else 0x000D0001):
             raise ValueError("Wrong packed weight layout")
         w, expected = self.make_weights(seed)
         actor = native.NativeForward(dll, (256, self.heads, self.layers), expected)

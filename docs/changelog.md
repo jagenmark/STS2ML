@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11 FFN comparison](arch11-ffn.md) measures a 17.7% CPU cost for widening four blocks and 22.2% for five. Four blocks at 768 and five at 512 cost about the same. The replay now includes a full current-learner value pass and 8,545 nonterminal successors. No change to training.
+
 2026-12-13 - [ARCH-11 implementation](schema14_interfaces.md) started across six isolated CPU work packages. Main remains on Schema 13.
 
 2026-12-13 - [ARCH-11](schema14_design.md#scratch-learning-rate-and-rollout-growth) separates scratch learning rate from resume settings. First candidate 2e-4 with a 3e-4 stability check.

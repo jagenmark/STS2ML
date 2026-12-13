@@ -1,4 +1,4 @@
-"""Public-only selected 512-GELU policy with a copy of the pre-value context."""
+"""Public-only 512-GELU policies. Only the historical pair copies the public context."""
 
 import argparse
 import ctypes as C
@@ -13,23 +13,29 @@ import arch11_deck as deck
 import arch11_heads as heads
 import arch11_native as native
 
-ABI = {"small": 0x0A111200, "silent": 0x0A111400}
-PIN = {"small": "411f295301806b145933a25de4dc8ef85a003dc0ae0724f5d58fa3691d6acbc9",
+FFN = {"small": 512, "silent": 1024, "ffn512": 512, "ffn768": 768}
+ABI = {"small": 0x0A111200, "silent": 0x0A111400, "ffn512": 0x0A112200, "ffn768": 0x0A112300}
+BASE = {"small": "0x1d9ca0000", "silent": "0x1daca0000", "ffn512": "0x1dbca0000", "ffn768": "0x1dcca0000"}
+PIN = {"ffn512": "eea724208ee90226057a151d1b85e55c0abc2bf30f1b2ce99ec4944cafbd1ecd",
+       "ffn768": "ef66cc535f1d0b0839c3cd1f77bf9a463ee725d15562d548b803c9e868e97b03",
+       "small": "411f295301806b145933a25de4dc8ef85a003dc0ae0724f5d58fa3691d6acbc9",
        "silent": "72a18d6749d1b64924f4da7ed73ddf29326cab899a8fae2a571ffb7725e26654"}
 
 
 def policy_source(name, key):
-    wide = key == "silent"
-    src = native.private_source(name, wide=wide)
+    ffn = FFN[key]
+    legacy = key in ("small", "silent")
+    src = native.private_source(name, ffn=ffn)
     if name == "schema10_actor.c":
         i = src.index("        macro[b] = dot(ctx, weights[VALUE]")
         j = src.index("        row_start[b]", i)
-        src = src[:i] + """        if (!actor->public_context)
+        export = """        if (!actor->public_context)
             return 1;
         memcpy(actor->public_context + b * width, ctx, width * sizeof(float));
-        values[b] = macro[b] = 0.f;
-""" + src[j:]
-        src = src.replace("    int cache_embeddings;", "    int cache_embeddings;\n    float *public_context;")
+""" if legacy else ""
+        src = src[:i] + export + "        values[b] = macro[b] = 0.f;\n" + src[j:]
+        if legacy:
+            src = src.replace("    int cache_embeddings;", "    int cache_embeddings;\n    float *public_context;")
         src = src.replace("policy = width / 2;", "policy = 2 * width;")
         src = src.replace("count >= 56 &&", "count >= 14 &&")
         src = src.replace("(x > 0.0f ? x : 0.0f) * out[k]",
@@ -40,27 +46,28 @@ def policy_source(name, key):
                src[src.index("API int schema12_forward"):src.index("    if (error)")] +
                "    return error;\n}\n")
     elif name == "schema13_actor.c":
-        old = f"0x{native.ABI:08X}" if wide else "0x000D0001"
+        old = {512: "0x000D0001", 768: "0x0A110300", 1024: f"0x{native.ABI:08X}"}[ffn]
         src = src.replace(old, f"0x{ABI[key]:08X}")
-        src += "\nAPI void arch11_bind(Actor *a, float *ctx) { a->public_context = ctx; }\n"
+        if legacy:
+            src += "\nAPI void arch11_bind(Actor *a, float *ctx) { a->public_context = ctx; }\n"
     elif name == "schema13_shared_panels.h":
-        old = "STS2ML-arch11-x4-" if wide else "STS2ML-s13-v1-"
+        old = f"STS2ML-arch11-x{ffn // 256}-" if ffn != 512 else "STS2ML-s13-v1-"
         src = src.replace(old, f"STS2ML-arch11-p-{key}-")
     return src
 
 
 def build(key):
     path = native.build(actor_source=partial(policy_source, key=key), basename=f"policy_{key}",
-                        base="0x1d9ca0000" if key == "small" else "0x1daca0000")
+                        base=BASE[key])
     if native.sha(path.read_bytes()) != PIN[key]:
         raise ValueError(f"Review private compiler output {path}")
     lib = native.wide_library(path, ABI[key])
-    if not hasattr(lib, "arch11_bind"):
-        raise ValueError("Missing context export")
+    if hasattr(lib, "arch11_bind") != (key in ("small", "silent")):
+        raise ValueError("Unexpected context ABI")
     return dict(path=path.relative_to(native.ROOT).as_posix(), sha256=native.sha(path.read_bytes()))
 
 
-def actor(folder, key, reader=False):
+def actor(folder, key, reader=False, *, spec=None):
     import numpy as np
     import schema13_native as n13
 
@@ -71,7 +78,9 @@ def actor(folder, key, reader=False):
             or manifest["sha256"] != PIN[key]):
         raise ValueError("Review private policy DLL")
     lib = native.wide_library(path, ABI[key])
-    spec = cost.SHAPES[key]
+    spec = spec or cost.SHAPES[key]
+    if spec.ffn != FFN[key]:
+        raise ValueError("FFN and private DLL must agree")
     w, expected = spec.make_weights(cost.SEED)
     rng = np.random.default_rng(cost.SEED + 99)
     for k, shape, width in (("policy_in", (2, 1024, 512), 1024), ("policy_bias", (2, 512), 1024),
@@ -82,9 +91,11 @@ def actor(folder, key, reader=False):
     w["value"].fill(np.nan)
     w["value_bias"].fill(np.nan)
     work = n13.NativeForward(lib, (256, spec.heads, spec.layers), expected)
-    work.context = np.empty((lib.max_batch, 256), dtype=np.float32)
-    lib.arch11_bind.argtypes, lib.arch11_bind.restype = [C.c_void_p, C.c_void_p], None
-    lib.arch11_bind(work.handle, work.context.ctypes.data)
+    work.context = None
+    if hasattr(lib, "arch11_bind"):
+        work.context = np.empty((lib.max_batch, 256), dtype=np.float32)
+        lib.arch11_bind.argtypes, lib.arch11_bind.restype = [C.c_void_p, C.c_void_p], None
+        lib.arch11_bind(work.handle, work.context.ctypes.data)
     work.bind(w, expected)
     if work.panel_status != ("reader" if reader else "publisher"):
         raise ValueError("Unexpected panel status")
@@ -114,16 +125,18 @@ def check(work, data, spec, guard):
         exp = np.exp(v.astype(np.float64) - v.max())
         return exp / exp.sum()
 
-    ci, bi, err, delta = 0, 0, 0., 0.
+    ci, bi, err, delta, logit = 0, 0, 0., 0., 0.
     for i, batch in enumerate(plan):
         if i % 48 == 0:
             guard()
         logits, values, macro = cost.forward(work, batch)
-        context = work.context[:len(batch)]
-        if (not np.isfinite(context).all() or not np.isfinite(logits).all()
-                or np.any(values != 0) or np.any(macro != 0)):
+        if not np.isfinite(logits).all() or np.any(values != 0) or np.any(macro != 0):
             raise ValueError("Unexpected private or non-finite output")
-        delta = max(delta, float(np.max(np.abs(context - ctx[bi:bi+len(batch)]))))
+        if work.context is not None:
+            context = work.context[:len(batch)]
+            if not np.isfinite(context).all():
+                raise ValueError("Non-finite diagnostic context")
+            delta = max(delta, float(np.max(np.abs(context - ctx[bi:bi+len(batch)]))))
         for k in (0, 1):
             for j, row in enumerate(batch):
                 if row[0][0] != k:
@@ -134,11 +147,13 @@ def check(work, data, spec, guard):
                         or np.any(logits[j, count:] > -1e6) or np.any(logits[j, :count] <= -1e6)):
                     raise ValueError("Mismatch in legal set")
                 err = max(err, float(np.max(np.abs(p(logits[j, :count]) - p(expected)))))
+                logit = max(logit, float(np.max(np.abs(logits[j, :count] - expected))))
                 ci += count
         bi += len(batch)
     if ci != len(x) or bi != 512 or err > 2e-5 or delta > 2e-5:
         raise ValueError(f"Unexpected mismatch {ci} {bi} {err} {delta}")
-    return dict(rows=bi, choices=ci, max_prob=err, max_context=delta)
+    return dict(rows=bi, choices=ci, max_prob=err, max_logit=logit,
+                max_context=delta if work.context is not None else None)
 
 
 def run(folder, mode, choice, layout):
