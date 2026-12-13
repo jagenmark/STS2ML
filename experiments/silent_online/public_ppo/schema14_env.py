@@ -1,0 +1,453 @@
+"""One isolated Schema 14 lane for fresh Silent A10 episodes on fast18b.
+
+Nothing starts on import. Supply Lane(host) for an offline fixture or explicitly
+open Lane.fast18b(folder) in a released simulator window. Always call close().
+The injected host implements reset(seed), step(command_dict), request(payload)
+and close(). Encode Frame.state and Frame.actions together, then pass the exact
+selected object to step. The frame reports the reward of the incoming step.
+There is no automatic reset, private capture, learner import or practice replay.
+
+Snapshots are PRIVATE. Restore by replaying the recorded choices on a fresh
+seeded reset, checking the entire public trajectory including menu order. This
+reference favors verification over fast resume. The private training record
+must be restored by its owner, never recaptured at a restored boundary.
+"""
+
+from copy import deepcopy
+from dataclasses import dataclass
+import hashlib
+import json
+from math import comb
+import os
+from pathlib import Path
+import queue
+import subprocess
+import tempfile
+import threading
+
+from schema14_actions import visit_actions
+
+
+_RUNTIME = Path(__file__).resolve().parents[3] / "artifacts/public-ppo-schema13-v114-fast18b"
+_DLL = "src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll"
+_HOST_SHA = "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774"
+_IDENTITY = dict(character="SILENT", ascension=10,
+                 assembly_version="0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4")
+_MAX_STEPS = 3000
+_SNAPSHOT = "s14-fast18b-seeded-a10-v1"
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def _launch(folder):
+    """Check the pinned host and construct a child-only environment."""
+    dll = _RUNTIME / _DLL
+    manifest = json.loads((_RUNTIME / "runtime.json").read_text(encoding="utf-8-sig"))
+    if (manifest["patch"] != "v0.114.0" or manifest["inline_save"] != 1
+            or manifest["files"][_DLL] != _HOST_SHA
+            or hashlib.sha256(dll.read_bytes()).hexdigest() != _HOST_SHA):
+        raise ValueError("Expected the pinned fast18b training host")
+    client = _RUNTIME / "client/artifacts"
+    dotnet = client / "tools/dotnet"
+    game = client / "upstreams/sts2-cli"
+    executable = dotnet / "dotnet.exe"
+    if not executable.is_file() or not (game / "lib").is_dir():
+        raise FileNotFoundError("Incomplete fast18b client")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("STS2_", "PUBLIC_"))}
+    env.update(DOTNET_ROOT=str(dotnet), DOTNET_TieredCompilation="0", DOTNET_CLI_TELEMETRY_OPTOUT="1",
+               STS2_LIB=str(game / "lib"), STS2_GAME_DIR=str(game), STS2_TRAINING="1",
+               STS2_OBSERVATION_SCHEMA="12", APPDATA=str(folder), LOCALAPPDATA=str(folder))
+    return [str(executable), str(dll)], env
+
+
+class _Fast18b:
+    """Plain UTF-8 line protocol. Only this object's child owns its pipes and save profile."""
+
+    def __init__(self, folder):
+        parent = Path(folder).resolve()
+        parent.mkdir(parents=True, exist_ok=True)
+        self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
+        argv, env = _launch(self.folder)
+        self._lines = queue.Queue()
+        with (self.folder / "engine.log").open("wb") as errors:
+            self._proc = subprocess.Popen(
+                argv, cwd=self.folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=errors, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self._reader = threading.Thread(target=self._pump, daemon=True)
+        try:
+            self._reader.start()
+            if self._read().get("type") != "ready":
+                raise RuntimeError("Missing fast18b handshake")
+        except BaseException:
+            self.close()
+            raise
+
+    def _pump(self):
+        try:
+            for line in self._proc.stdout:
+                if line.startswith(b"{"):
+                    self._lines.put(line)
+        finally:
+            self._lines.put(None)
+
+    def _read(self):
+        try:
+            line = self._lines.get(timeout=30)
+        except queue.Empty:
+            raise TimeoutError("fast18b RPC timed out") from None
+        if line is None:
+            raise RuntimeError("fast18b closed stdout")
+        return json.loads(line)
+
+    def request(self, payload):
+        try:
+            self._proc.stdin.write(_canonical(payload) + b"\n")
+            self._proc.stdin.flush()
+            result = self._read()
+            if result.get("type") in ("error", "save_error"):
+                raise RuntimeError(result.get("message", "fast18b command failed"))
+            if result.get("runtime_identity") != _IDENTITY:
+                raise RuntimeError("Unexpected fast18b identity")
+            return result
+        except BaseException:
+            self.close()
+            raise
+
+    def reset(self, seed):
+        result = self.request(dict(cmd="training_restore", seed=seed, ascension=10,
+                                   act_list="seeded", history=[]))
+        if result.get("act_list") != "seeded":
+            raise RuntimeError("Seeded act list not confirmed")
+        return result
+
+    def step(self, command):
+        return self.request(command)
+
+    def close(self):
+        proc = self._proc
+        if proc.stdin.closed:
+            return
+        try:
+            proc.stdin.close()  # EOF exits the headless command loop.
+        except BrokenPipeError:
+            pass
+        try:
+            proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+        if self._reader.ident is not None:
+            self._reader.join(timeout=2)
+        proc.stdout.close()
+
+
+@dataclass(frozen=True)
+class Action:
+    """A policy choice. Lane combines include/omit choices before host dispatch."""
+
+    kind: str
+    args: dict
+
+    def command(self):
+        return dict(cmd="action", action=self.kind, args=self.args.copy())
+
+
+@dataclass(frozen=True)
+class Frame:
+    state: dict
+    actions: tuple[Action, ...]
+    reward: float
+    done: bool
+    won: bool
+    step_limit: bool
+    steps: int
+
+
+def legal_actions(state, *, smith=False, paid=()):
+    """Match the live menu, including campfire commitment and pending shop purchases."""
+    actions = []
+    phase = state["decision"]
+    if phase == "game_over":
+        return ()
+    if phase == "combat_play" and state.get("observation_version", 2) != 2:
+        raise ValueError("Expected combat observation v2")
+
+    def add(kind, args, *refs, **metadata):
+        if kind == "buy_relic" and paid:
+            item = _item(state["relics"], args["relic_index"])
+            if (args["relic_index"], item["name"], item["cost"]) in paid:
+                return
+        actions.append(Action(kind, args))
+
+    visit_actions(state, add)
+    if (smith and phase == "card_select" and not state.get("in_combat")
+            and (state.get("context") or {}).get("room_type") == "RestSite"
+            and (state.get("card_selection") or {}).get("kind") == "smith"
+            and state["min_select"] == state["max_select"] == 1
+            and any(a.kind == "select_cards" for a in actions)):
+        actions = [a for a in actions if a.kind != "skip_select"]
+    if not actions or len({_canonical(a.command()) for a in actions}) != len(actions):
+        raise ValueError("Empty or ambiguous action set")
+    return tuple(actions)
+
+
+def _item(items, index):
+    item, = (v for i, v in enumerate(items) if v.get("index", i) == index)
+    return item
+
+
+class _Progress:
+    """Fresh-lane reward accounting equivalent to S13 Episode.observe, without replay."""
+
+    def __init__(self):
+        self.act = 1
+        self.floors = [0, 0, 0]
+        self.bosses = set()
+        self.paid_first = False
+
+    def observe(self, state):
+        ctx = state.get("context") or {}
+        act = ctx.get("act")
+        if act is None:
+            act = self.act
+        if type(act) is not int or act not in (1, 2, 3) or not self.act <= act <= self.act + 1:
+            raise ValueError("Unexpected act sequence")
+        units = 0
+        if act > self.act:
+            if not any(a == self.act for a, _ in self.bosses):
+                raise ValueError("Act advance without observed boss")
+            units = (2, 10)[act - 2]
+            self.act = act
+        old = self.floors[act - 1]
+        floor = self.floors[act - 1] = max(old, ctx.get("floor") or 0)
+        if state["decision"] == "combat_play" and ctx.get("room_type") == "Boss":
+            self.bosses.add((act, floor))
+        if act == 3 and not self.paid_first and state.get("act3_boss1_cleared"):
+            units += 30
+            self.paid_first = True
+        terminal = state["decision"] == "game_over"
+        if terminal and (state.get("abandoned") or type(state.get("victory")) is not bool):
+            raise ValueError("Unverified terminal")
+        won = terminal and state["victory"]
+        if won and sum(a == 3 for a, _ in self.bosses) < 2:
+            raise ValueError("Missing A10 double boss proof")
+        return 0.02 * (floor - old) + 0.05 * units + 4.0 * won, won
+
+
+# Only the public decision reply participates. In particular, never attach
+# runtime metadata, a private RPC result, or the reset specification here.
+_FIELDS = frozenset("""
+type decision context player victory abandoned act3_boss1_cleared act act_name floor
+hand enemies round energy max_energy stars max_stars orb_slots orbs osty player_powers
+draw_pile discard_pile exhaust_pile play_pile draw_pile_count discard_pile_count exhaust_pile_count
+pile_order combat_state public_combat_history observation_version in_combat
+choices current_coord options cards relics potions bundles card_removal_cost card_removal_available
+event_id event_name can_leave can_skip min_select max_select card_selection selection_source
+from_event gold_earned reward_alternatives prompt
+""".split())
+
+
+def _public(reply):
+    state = {k: deepcopy(v) for k, v in reply.items() if k in _FIELDS and k != "combat_state"}
+    if reply.get("combat_state"):
+        state["combat_state"] = _public(reply["combat_state"])
+    for pile in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
+        if pile in state:
+            if state.get("pile_order") != "unordered":
+                raise ValueError("Unreviewed pile visibility")
+            state[pile].sort(key=_canonical)
+    if state.get("player_powers"):
+        state["player_powers"] = [p for p in state["player_powers"] if p.get("visible", True)]
+    for turn in [state, *(state.get("public_combat_history") or ())]:
+        for enemy in turn.get("enemies", ()):
+            if enemy.get("powers"):
+                enemy["powers"] = [p for p in enemy["powers"] if p.get("visible", True)]
+    return state
+
+
+def _history(state, action):
+    """Resolve visible identities now, before the next response reuses addresses."""
+    kind, args = action.kind, action.args
+    row = dict(phase=state["decision"], round=(state.get("combat_state") or state).get("round"))
+    if kind == "select_map_node":
+        row.update(args)
+    elif kind == "choose_card_reward_alternative":
+        row["option_id"] = args["option_id"]
+    elif kind == "choose_option":
+        row["option_id"] = _item(state["options"], args["option_index"]).get("option_id")
+    elif "card_index" in args:
+        row["id"] = _item(state["hand" if kind == "play_card" else "cards"], args["card_index"]).get("id")
+    elif "potion_index" in args:
+        owner = state if kind == "buy_potion" else state["player"]
+        row["id"] = _item(owner["potions"], args["potion_index"]).get("id")
+    elif kind == "buy_relic":
+        row["id"] = _item(state["relics"], args["relic_index"]).get("id")
+    if "target_index" in args:
+        row["target_id"] = _item(state["enemies"], args["target_index"])["id"]
+    return [kind, row]
+
+
+class Lane:
+    """Single-use action bindings. A failed transition invalidates the current frame."""
+
+    def __init__(self, host):
+        self._host = host
+        self.frame = None
+        self._fresh = False
+
+    @classmethod
+    def fast18b(cls, folder):
+        """Start a new isolated child explicitly. folder is its private workspace parent."""
+        return cls(_Fast18b(folder))
+
+    def close(self):
+        self.frame = None
+        self._fresh = False
+        if self._host is not None:
+            self._host.close()
+            self._host = None
+
+    def reset(self, seed):
+        if self._host is None or not isinstance(seed, str) or not seed.strip():
+            raise ValueError("Expected an open lane and nonempty string seed")
+        self.frame = None
+        self._fresh = False
+        self._seed = seed
+        self._choices = []
+        self._progress = _Progress()
+        self._history = []
+        self._paid = set()
+        self._smith = False
+        state = self._decision(self._host.reset(seed))
+        if state["decision"] == "game_over":
+            raise ValueError("Reset returned a terminal")
+        self._publish(state)
+        self._fresh = True
+        return self.frame
+
+    def initial_save(self):
+        """One explicit private inline save immediately after a new reset, never restore."""
+        if not self._fresh:
+            raise ValueError("Private save requires a fresh reset")
+        self._fresh = False
+        result = self._host.request(dict(cmd="write_continue_save", inline_save=True))
+        if result.get("success") is not True or not isinstance(result.get("save_json"), str):
+            raise ValueError("Missing inline initial save")
+        save = json.loads(result["save_json"])
+        if not isinstance(save, dict):
+            raise ValueError("Invalid inline initial save")
+        return save
+
+    def _decision(self, reply):
+        state = _public(reply)
+        phase = state["decision"]
+        if phase == "map_select":
+            layout = self._host.request(dict(cmd="get_map"))
+            if layout.get("type") != "map" or layout.get("context") != state.get("context"):
+                raise ValueError("Map and decision context disagree")
+            state.update(map_rows=layout["rows"], map_boss=layout.get("boss"))
+        elif phase == "card_select":
+            n = len(state["cards"])
+            lo, hi = state["min_select"], min(n, state["max_select"])
+            if not 0 <= lo <= hi:
+                raise ValueError("Invalid host selection bounds")
+            # Preserve all subsets without squeezing three identities into
+            # two reference columns. One step per include/omit, in host order.
+            if hi > 2 or sum(comb(n, k) for k in range(lo, hi + 1)) > 1024:
+                state["subset_progress"] = dict(cursor=0, selected=[])
+        elif phase == "game_over" and state.get("victory") is False:
+            player = state.get("player") or {}
+            if player.get("hp") == 0 and "schema12_enemy_hp_loss" in player:
+                player.setdefault("schema12_end_combat_hp", 0)
+        return state
+
+    def _fingerprint(self, frame):
+        # Chain the seed and every preceding choice, even if two actions
+        # happen to lead to visually identical next decisions.
+        prefix = self._choices[-1] if self._choices else self._seed
+        fields = [prefix, frame.state, [a.command() for a in frame.actions],
+                  frame.reward, frame.done, frame.won, frame.step_limit, frame.steps]
+        return hashlib.sha256(_canonical(fields)).hexdigest()
+
+    def _publish(self, state):
+        state["observed_history"] = deepcopy(self._history)
+        steps = len(self._choices)
+        reward, won = self._progress.observe(state)
+        over = state["decision"] == "game_over"
+        limit = not over and steps >= _MAX_STEPS
+        done = over or limit
+        actions = () if done else legal_actions(state, smith=self._smith, paid=self._paid)
+        if limit:
+            reward -= 1.0
+        frame = Frame(state, actions, reward if steps else 0.0, done, won, limit, steps)
+        self._digest = self._fingerprint(frame)
+        self.frame = frame
+        return frame
+
+    def _dispatch(self, state, action):
+        if action.kind in ("include_card", "omit_card"):
+            progress = deepcopy(state["subset_progress"])
+            if action.kind == "include_card":
+                progress["selected"].append(action.args["card_index"])
+            progress["cursor"] += 1
+            if progress["cursor"] < len(state["cards"]):
+                return dict(state, subset_progress=progress)
+            chosen = progress["selected"]
+            action = (Action("select_cards", {"indices": ",".join(map(str, chosen))})
+                      if chosen else Action("skip_select", {}))
+
+        entry = _history(state, action)
+        after = self._decision(self._host.step(action.command()))
+        if state["decision"] == "map_select":
+            self._paid.clear()
+        if (action.kind == "buy_relic" and after["decision"] == "card_select"
+                and after["player"]["gold"] < state["player"]["gold"]
+                and len(after["player"]["relics"]) > len(state["player"]["relics"])):
+            index = action.args["relic_index"]
+            item = _item(state["relics"], index)
+            self._paid.add((index, item["name"], item["cost"]))
+        self._smith = action.kind == "choose_option" and entry[1].get("option_id") == "SMITH"
+        self._history = self._history[-15:] + [entry]
+        return after
+
+    def step(self, action):
+        frame = self.frame
+        if frame is None or frame.done:
+            raise ValueError("No current decision")
+        index = next((i for i, a in enumerate(frame.actions) if action is a), None)
+        if index is None or self._fingerprint(frame) != self._digest:
+            raise ValueError("Expired or modified decision")
+        self._fresh = False
+        self.frame = None
+        self._choices.append([self._digest, index])
+        return self._publish(self._dispatch(frame.state, action))
+
+    def snapshot(self):
+        """Return JSON data including private seed and verified policy choice prefix."""
+        if self.frame is None or self._fingerprint(self.frame) != self._digest:
+            raise ValueError("Missing or modified frame")
+        return dict(version=_SNAPSHOT, seed=self._seed, choices=deepcopy(self._choices), digest=self._digest)
+
+    def restore(self, snapshot):
+        """Never dispatch an arbitrary saved command. Check each regenerated menu first."""
+        if (not isinstance(snapshot, dict) or set(snapshot) != {"version", "seed", "choices", "digest"}
+                or snapshot["version"] != _SNAPSHOT or not isinstance(snapshot["choices"], list)
+                or len(snapshot["choices"]) > _MAX_STEPS):
+            raise ValueError("Invalid lane snapshot")
+        try:
+            self.reset(snapshot["seed"])
+            self._fresh = False
+            for digest, index in snapshot["choices"]:
+                if (self._digest != digest or type(index) is not int
+                        or not 0 <= index < len(self.frame.actions)):
+                    raise ValueError("Divergent replay prefix")
+                self.step(self.frame.actions[index])
+            if self._digest != snapshot["digest"]:
+                raise ValueError("Divergent replay boundary")
+            return self.frame
+        except BaseException:
+            self._fresh = False
+            self.frame = None
+            raise

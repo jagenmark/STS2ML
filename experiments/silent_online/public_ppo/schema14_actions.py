@@ -90,12 +90,14 @@ def _selection(state, add):
         return
     if hi > 2:
         raise ValueError("Flat selections with more than two references are unsupported")
+    if not lo:
+        add("skip_select", {})
     for size in range(max(1, lo), hi + 1):
         for chosen in combinations(cards, size):
             add("select_cards", {"indices": ",".join(map(str, chosen))},
                 *(("selectable", i) for i in chosen))
-    if not lo or state.get("can_skip"):
-        add("skip_select", {}, optional=bool(lo))
+    if lo and state.get("can_skip"):
+        add("skip_select", {}, optional=True)
 
 
 def _shop(state, add):
@@ -108,17 +110,18 @@ def _shop(state, add):
             if role == "potion" and not item.get("can_procure", len(player["potions"]) < 2):
                 continue
             add("buy_" + role, {role + "_index": i}, ("shop_" + role, i), optional=True)
-    for i, potion in _indexed(player["potions"]).items():
-        if potion.get("can_use"):
-            add("use_potion", {"potion_index": i}, ("potion", i), optional=True)
-        if -1 not in player.get("potion_slots", ()) and potion.get("can_discard", True):
-            add("discard_potion", {"potion_index": i}, ("potion", i), optional=True)
+    add("leave_room", {})
     if state.get("card_removal_available") and state["card_removal_cost"] <= gold:
         add("remove_card", {}, features={"cost": state["card_removal_cost"]})
-    add("leave_room", {})
+    for i, potion in _indexed(player["potions"]).items():
+        if -1 not in player.get("potion_slots", ()) and potion.get("can_discard", True):
+            add("discard_potion", {"potion_index": i}, ("potion", i), optional=True)
+        if potion.get("can_use"):
+            add("use_potion", {"potion_index": i}, ("potion", i), optional=True)
 
 
-def _menu(state, add):
+def visit_actions(state, add, *, potion_extension=False):
+    """Visit public command shapes in host order. The caller applies episode restrictions."""
     phase = state["decision"]
     if phase == "combat_play":
         _combat(state, add)
@@ -155,7 +158,7 @@ def _menu(state, add):
 
     # The optional out-of-combat potion extension can supply additional
     # commands. Never create them or treat a pending reward swap as a use.
-    if (phase in ("map_select", "card_reward", "rest_site", "event_choice")
+    if (potion_extension and phase in ("map_select", "card_reward", "rest_site", "event_choice")
             and not state.get("in_combat") and not state.get("from_event")
             and not any(o.get("option_id") == "POTION_KEEP" for o in state.get("options", ()))):
         for i, potion in _indexed(state.get("player", {}).get("potions", ())).items():
@@ -199,7 +202,7 @@ def encode_actions(state, actions, public):
         records[i] = {"kind": kind, **(features or {})}
         refs[i] = resolve(first), resolve(second)
 
-    _menu(state, add)
+    visit_actions(state, add, potion_extension=True)
     if pending:
         raise ValueError(f"Unexpected command {next(iter(pending))}")
     return {"records": records, "refs": refs, "bindings": bindings}

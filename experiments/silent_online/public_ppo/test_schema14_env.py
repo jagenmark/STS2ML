@@ -1,0 +1,271 @@
+"""S14-03 adapter checks using injected replies and frozen public menus only."""
+
+from collections import deque
+from copy import deepcopy
+import hashlib
+import json
+import os
+import pickle
+from types import SimpleNamespace
+
+import pytest
+
+import schema14_env as env
+from schema14_actions import encode_actions
+from schema14_public import encode_public
+
+
+class Host:
+    def __init__(self, *states):
+        self.states = states
+        self.requests = []
+        self.closed = False
+
+    def reset(self, seed):
+        self.commands = []
+        self.seed = seed
+        return self.states[0]
+
+    def step(self, command):
+        self.commands.append(command)
+        return self.states[len(self.commands)]
+
+    def request(self, payload):
+        self.requests.append(payload)
+        if payload == {"cmd": "get_map"}:
+            state = self.states[len(self.commands)]
+            return dict(type="map", context=state["context"], rows=state["map_rows"], boss=state["map_boss"])
+        assert payload == dict(cmd="write_continue_save", inline_save=True)
+        return dict(success=True, save_json=json.dumps(dict(schema_version=22, private="unseen")))
+
+    def close(self):
+        self.closed = True
+
+
+def state(phase, act=1, floor=1, room="Monster", **kw):
+    return dict(decision=phase, player=dict(hp=60, max_hp=70, deck=[], potions=[]),
+                context=dict(act=act, floor=floor, room_type=room), **kw)
+
+
+def reward(**kw):
+    return state("card_reward", cards=[dict(index=0, id="CARD.A"), dict(index=1, id="CARD.A")],
+                 can_skip=True, **kw)
+
+
+def fight(**kw):
+    return state("combat_play", observation_version=2, in_combat=True,
+                 hand=[dict(id="CARD.A", index=0, can_play=True, target_type="AnyEnemy")],
+                 enemies=[dict(index=1, hp=10, id="MONSTER.B")], **kw)
+
+
+def choose(lane, kind, **args):
+    frame = lane.frame
+    menu = encode_actions(frame.state, frame.actions, encode_public(frame.state))
+    action, = [a for a in menu["bindings"] if a.kind == kind and a.args == args]
+    return lane.step(action)
+
+
+def test_new_episode_map_combat_reward_resume_and_private_capture():
+    first = state("event_choice", options=[dict(index=0, option_id="START")], seed="private", future_ids=[1])
+    node = dict(row=1, col=2, type="Monster")
+    route = state("map_select", choices=[node], map_rows=[[node]], map_boss=None)
+    battle = fight(floor=2, player_powers=[dict(id="PRIVATE", visible=False)],
+                   pile_order="unordered", draw_pile=[dict(id="Z"), dict(id="A")])
+    battle["player"].update(potion_slots=[-1, 0], potions=[
+        dict(id="POTION.FIRE_POTION", index=0, can_use=True, target_type="AnyEnemy")])
+    battle["enemies"][0]["powers"] = [dict(id="HIDDEN", visible=False)]
+    host = Host(first, route, battle, fight(floor=2), reward(floor=2), fight(floor=3),
+                state("game_over", floor=3, victory=False))
+    lane = env.Lane(host)
+    start = lane.reset("S14_SAMPLE")
+    assert start.steps == start.reward == 0 and not start.done
+    assert "seed" not in start.state and "future_ids" not in start.state
+    snap0 = lane.snapshot()
+    assert lane.initial_save() == dict(schema_version=22, private="unseen")
+    assert "unseen" not in repr(start) and "unseen" not in repr(lane.snapshot())
+    with pytest.raises(ValueError):
+        lane.initial_save()
+    assert lane.restore(snap0) == start
+    with pytest.raises(ValueError):
+        lane.initial_save()
+    choose(lane, "choose_option", option_index=0)
+    frame = choose(lane, "select_map_node", row=1, col=2)
+    assert frame.reward == 0.02 and frame.state["draw_pile"] == [dict(id="A"), dict(id="Z")]
+    assert "HIDDEN" not in repr(frame) and "PRIVATE" not in repr(frame)
+    assert battle["draw_pile"][0]["id"] == "Z"
+    choose(lane, "use_potion", potion_index=0, target_index=1)
+    cut = json.loads(json.dumps(lane.snapshot()))
+    after = choose(lane, "play_card", card_index=0, target_index=1)
+    assert after.steps == 4 and after.state["observed_history"][-1][1]["target_id"] == "MONSTER.B"
+    assert host.commands[-1] == dict(cmd="action", action="play_card", args=dict(card_index=0, target_index=1))
+    other = env.Lane(Host(*host.states))
+    other.restore(cut)
+    assert choose(other, "play_card", card_index=0, target_index=1) == after
+    assert choose(other, "select_card_reward", card_index=1).reward == 0.02
+    final = choose(other, "end_turn")
+    assert final.done and not final.won and not final.step_limit and final.reward == 0 and not final.actions
+    assert final.steps == 6
+    assert lane.restore(other.snapshot()) == final
+    assert sum(r["cmd"] == "write_continue_save" for r in host.requests) == 1
+    lane.close()
+    assert host.closed
+
+
+def test_reject_unknown_pile_visibility_stale_map_and_missing_private_capture():
+    with pytest.raises(ValueError, match="pile visibility"):
+        env.Lane(Host(fight(draw_pile=[dict(id="CARD.A")]))).reset("X")
+    host = Host(state("map_select", choices=[]))
+    host.request = lambda _: dict(type="map", context=dict(act=2), rows=[])
+    with pytest.raises(ValueError, match="context"):
+        env.Lane(host).reset("X")
+    host = Host(reward())
+    host.request = lambda _: dict(success=True, path="never-read")
+    lane = env.Lane(host)
+    lane.reset("X")
+    with pytest.raises(ValueError, match="inline"):
+        lane.initial_save()
+
+
+def test_stale_commands_mutation_and_divergent_replay():
+    host = Host(reward(), reward(), reward())
+    lane = env.Lane(host)
+    start = lane.reset("A")
+    with pytest.raises(ValueError):
+        lane.step(deepcopy(start.actions[0]))
+    lane.step(start.actions[0])
+    with pytest.raises(ValueError):
+        lane.initial_save()
+    with pytest.raises(ValueError):
+        lane.step(start.actions[0])
+    snap = lane.snapshot()
+    lane.frame.actions[0].args["card_index"] = 1
+    with pytest.raises(ValueError):
+        lane.step(lane.frame.actions[0])
+    assert len(host.commands) == 1
+    for bad in (dict(snap, version="13"), dict(snap, digest="bad"), dict(snap, seed="B"),
+                dict(snap, choices=[[snap["choices"][0][0], True]])):
+        with pytest.raises(ValueError):
+            lane.restore(bad)
+    host.states[0]["cards"][0]["id"] = "CARD.CHANGED"
+    with pytest.raises(ValueError, match="prefix"):
+        lane.restore(snap)
+    assert lane.frame is None and not host.commands
+    with pytest.raises(ValueError):
+        lane.initial_save()
+
+
+def test_boss_credit_once_act_transitions_win_and_terminal_precedence(monkeypatch):
+    monkeypatch.setattr(env, "_MAX_STEPS", 6)
+    lane = env.Lane(Host(fight(room="Boss"), fight(act=2, room="Boss"), fight(act=3, room="Boss"),
+                         reward(act=3, act3_boss1_cleared=True), reward(act=3, act3_boss1_cleared=True),
+                         fight(act=3, floor=2, room="Boss"), state("game_over", act=3, floor=2, victory=True)))
+    lane.reset("B")
+    assert choose(lane, "end_turn").reward == pytest.approx(0.12)
+    assert choose(lane, "end_turn").reward == pytest.approx(0.52)
+    assert choose(lane, "end_turn").reward == 1.5
+    assert choose(lane, "skip_card_reward").reward == 0
+    assert choose(lane, "skip_card_reward").reward == 0.02
+    final = choose(lane, "end_turn")
+    assert final.won and final.done and not final.step_limit and final.reward == 4
+
+
+def test_cap_and_unverified_terminal(monkeypatch):
+    assert env._MAX_STEPS == 3000
+    monkeypatch.setattr(env, "_MAX_STEPS", 1)
+    lane = env.Lane(Host(fight(room="Elite"), reward(room="Elite")))
+    lane.reset("A")
+    final = choose(lane, "end_turn")
+    assert final.step_limit and final.done and not final.won and not final.actions and final.reward == -1
+    for invalid in (state("game_over"), state("game_over", victory=True),
+                    state("game_over", victory=False, abandoned=True), fight(act=2)):
+        lane = env.Lane(Host(fight(), invalid))
+        lane.reset("A")
+        with pytest.raises(ValueError):
+            choose(lane, "end_turn")
+        assert lane.frame is None
+
+
+def test_subset_prefix_and_committed_smith():
+    options = state("rest_site", room="RestSite", can_leave=True, options=[dict(index=1, option_id="SMITH")])
+    cards = [dict(index=i, id="CARD.A") for i in (0, 1, 2)]
+    prompt = state("card_select", room="RestSite", min_select=1, max_select=1, cards=cards,
+                   can_skip=True, card_selection=dict(kind="smith"))
+    select = state("card_select", cards=cards, min_select=1, max_select=3)
+    host = Host(options, prompt, select, reward())
+    lane = env.Lane(host)
+    assert len(lane.reset("X").actions) == 2
+    smith = choose(lane, "choose_option", option_index=1)
+    assert len(smith.actions) == 3 and all(a.kind == "select_cards" for a in smith.actions)
+    choose(lane, "select_cards", indices="1")
+    choose(lane, "include_card", card_index=0)
+    lane.restore(lane.snapshot())
+    choose(lane, "omit_card", card_index=1)
+    assert len(host.commands) == 2
+    assert choose(lane, "include_card", card_index=2).steps == 5
+    assert host.commands[-1] == dict(cmd="action", action="select_cards", args=dict(indices="0,2"))
+
+
+
+def test_pending_purchase_cannot_be_bought_twice():
+    relic = dict(index=2, id="RELIC.A", name="A", cost=20, is_stocked=True)
+    shop = state("shop", relics=[relic])
+    shop["player"].update(gold=60, relics=[])
+    prompt = state("card_select", min_select=1, max_select=1, cards=[dict(index=1, id="CARD.A")])
+    prompt["player"].update(gold=40, relics=[relic])
+    lane = env.Lane(Host(shop, prompt, dict(shop, player=prompt["player"])))
+    lane.reset("X")
+    choose(lane, "buy_relic", relic_index=2)
+    result = choose(lane, "select_cards", indices="1")
+    assert [a.kind for a in result.actions] == ["leave_room"]
+    assert lane.restore(lane.snapshot()) == result
+
+
+def test_fast18b_request_shape_and_child_only_environment(tmp_path, monkeypatch):
+    # No Popen or host initialization, even on a workstation with the real DLL.
+    def forbidden(*args, **kwargs):
+        pytest.fail("A process must not be started")
+
+    monkeypatch.setattr(env.subprocess, "Popen", forbidden)
+    calls = []
+
+    def request(cmd):
+        calls.append(cmd)
+        return dict(act_list="seeded")
+
+    env._Fast18b.reset(SimpleNamespace(request=request), "S14_TEST")
+    assert calls == [dict(cmd="training_restore", seed="S14_TEST", ascension=10, act_list="seeded", history=[])]
+    if not env._RUNTIME.is_dir():
+        pytest.skip("Requires the local fast18b manifest and files")
+    monkeypatch.setenv("STS2_OBSERVATION_SCHEMA", "other")
+    monkeypatch.setenv("PUBLIC_MODEL_SCHEMA", "13")
+    argv, child = env._launch(tmp_path)
+    assert os.environ["STS2_OBSERVATION_SCHEMA"] == "other" and "PUBLIC_MODEL_SCHEMA" not in child
+    assert child["STS2_OBSERVATION_SCHEMA"] == "12" and child["STS2_TRAINING"] == "1"
+    assert child["APPDATA"] == child["LOCALAPPDATA"] == str(tmp_path)
+    assert argv[0].endswith("dotnet.exe") and argv[1].endswith("Sts2Headless.dll")
+
+
+def test_archive_legal_order_and_arguments():
+    from audit_schema13 import ROOT, CACHE_SHA
+
+    path = ROOT / "pimc-tuning-v16916/inputs.pkl"
+    if not path.exists():
+        pytest.skip("Requires local v16916 inputs")
+
+    class Archive(pickle.Unpickler):
+        def find_class(self, module, name):
+            return {("sts2rl.native", "Action"): SimpleNamespace, ("collections", "deque"): deque,
+                    ("schema12_features", "CommandHistory"): SimpleNamespace}[module, name]
+
+    count = 0
+    with path.open("rb") as stream:
+        assert hashlib.file_digest(stream, "sha256").hexdigest() == CACHE_SHA
+        stream.seek(0)
+        for _ in range(500):
+            (state, expected), _ = Archive(stream).load()
+            actual = env.legal_actions(state)
+            assert [a.command() for a in actual] == [dict(cmd="action", action=a.kind, args=a.args)
+                                                     for a in expected]
+            count += len(actual)
+        assert not stream.read(1)
+    assert count == 3099
