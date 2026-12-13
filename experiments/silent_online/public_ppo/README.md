@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+The [staging contract](../../../docs/schema14_interfaces.md#staged-scratch-rollout) permits a single verified CPU rollout at version zero.
+
 [Private scratch pilot](schema14_pilot.py) requires a verified exclusive GPU window and an external recovery owner. See the [pilot protocol](../../../docs/schema14_interfaces.md#first-gpu-and-overnight-pilot).
 
 [Opt-in simulator checks](test_schema14_host.py) require a free CPU window and a private host. See [reproduction](../../../docs/schema14_interfaces.md#first-fast18b-check).

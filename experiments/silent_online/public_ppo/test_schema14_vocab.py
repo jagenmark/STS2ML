@@ -41,9 +41,9 @@ def test_pinned_contract_and_independent_copies():
     assert first["<pad>"] == 0 and list(first.values()) == list(range(len(first)))
     assert list(first)[1:] == sorted(list(first)[1:])
     assert meta["vocab_sha256"] == vocab._digest(first) == (
-        "379829bcd2d0192fae25113835b5b806262b4dc900f5349bf4cb959b70ed99ca")
+        "20b9e7768aa05feec460157eb0fd39fae6122c0be6caec2df5e5a35584d96c3d")
     assert meta["size"] == len(first)
-    assert meta["version"] == 3 and meta["schema"] == 14
+    assert meta["version"] == 5 and meta["schema"] == 14
     print("python_table_bytes", sys.getsizeof(first) + sum(
         sys.getsizeof(k) + sys.getsizeof(v) for k, v in first.items()),
         "compact_json_bytes", len(json.dumps(first, sort_keys=True, separators=(",", ":")).encode()))
@@ -197,3 +197,15 @@ def test_archive_coverage_and_bytes(version, monkeypatch):
         assert counts["previous_failures"] == 40
     print(version, dict(counts), "distinct_terms", len(seen), "peak_bytes", peak,
           "embedding_fp32_bytes_at_256", len(table)*256*4)
+
+
+def test_pinned_rest_site_options():
+    runtime = ART / "public-ppo-schema13-v114-fast18b"
+    if not runtime.is_dir():
+        pytest.skip("Requires the pinned game tables")
+    labels = json.loads((runtime / "localization_eng/rest_site_ui.json").read_bytes())
+    table = vocab.build_public_vocab()
+    options = [k[7:-5] for k in labels if k.startswith("OPTION_") and k.endswith(".name")]
+    assert "RESTORE" in options
+    for option in options:
+        assert json.dumps(["str", "option_id", option]) in table

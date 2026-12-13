@@ -33,7 +33,77 @@ def check(sha):
     return free
 
 
-def train(out, dll, sha, hours):
+def stage(directory, dll, guard, plan=None, lane_count=24, seed=141):
+    """Collect initial CPU lanes one at a time with an injected resource guard."""
+    from contextlib import closing
+    from schema14_pipeline import Pipeline, Plan
+    from schema14_env import Lane, _RUNTIME, _HOST_SHA
+    from schema14_private import build_private_vocab
+    from schema14_vocab import build_public_vocab, public_vocab_manifest
+    from schema14_collect import FrozenBehavior
+    from schema14_transport import _encode
+
+    plan = plan or Plan(micro_rows=128)
+    guard()
+    directory.mkdir(exist_ok=False)
+    with tempfile.TemporaryDirectory(dir=directory) as folder, closing(Lane.fast18b(folder)) as env:
+        pipeline = Pipeline([object() for _ in range(lane_count)], dll=dll, seed=seed, plan=plan,
+                            vocab=build_public_vocab(), private_vocab=build_private_vocab(_RUNTIME),
+                            runtime_id=dict(host=_HOST_SHA, public=public_vocab_manifest()),
+                            capture_private=True)
+        behavior = FrozenBehavior.from_training(dll, pipeline.run)
+        for i, collector in enumerate(pipeline.collectors):
+            guard()
+            collector.env = env
+            rows = collector.collect(plan.initial_rows // lane_count, behavior)
+            payload, raw = _encode(rows)
+            meta = dict(manifest=pipeline.manifest, raw=raw, digest=hashlib.sha256(payload).hexdigest(),
+                        stream=collector.checkpoint())
+            (directory / f"{i}.z").write_bytes(payload)
+            (directory / f"{i}.json").write_text(json.dumps(meta), encoding="utf-8")
+
+
+def initial_batch(pipeline, directory, on_lane, guard):
+    """Import a complete locally staged v0 rollout, never a partial or mixed generation."""
+    from schema14_transport import _decode, _check_rows
+    run = pipeline.run
+    if run.version or run.decisions or run.streams or pipeline.clean:
+        raise ValueError("Initial collection only")
+    count = run.plan.initial_rows // len(pipeline.collectors)
+    rows, streams, nbytes = [], {}, 0
+    for i, collector in enumerate(pipeline.collectors):
+        on_lane(i)
+        meta = json.loads((directory / f"{i}.json").read_bytes())
+        payload = (directory / f"{i}.z").read_bytes()
+        if (meta["manifest"] != pipeline.manifest or meta["stream"]["last_version"] != 0
+                or hashlib.sha256(payload).hexdigest() != meta["digest"]
+                or not 0 < meta["raw"] <= 256 * 1024**2):
+            raise ValueError("Incompatible staged shard")
+        batch = _decode(payload, meta["raw"])
+        _check_rows(batch, 0)
+        if (len(batch) != count or any(r.observation.lane != i for r in batch)
+                or batch[0].observation.trajectory != 0 or batch[0].observation.step != 0):
+            raise ValueError("Unexpected initial lane")
+        collector.restore(meta["stream"])
+        last = batch[-1]
+        if (last.terminal != (meta["stream"]["active"] is None)
+                or meta["stream"]["trajectory"] != last.observation.trajectory + int(last.terminal)):
+            raise ValueError("Inconsistent lane boundary")
+        if not last.terminal:
+            from schema14_collect import _menu_digest
+            if (last.cut_successor is None or _menu_digest(last.cut_successor) != meta["stream"]["active"]["menu"]
+                    or last.cut_successor.step != meta["stream"]["step"]):
+                raise ValueError("Inconsistent staged successor")
+        rows.extend(batch)
+        streams[i] = meta["stream"]
+        nbytes += len(payload)
+    metrics = run.update(rows, guard=guard)
+    run.streams = streams
+    pipeline.clean = True
+    return dict(metrics, transport_bytes=nbytes)
+
+
+def train(out, dll, sha, hours, staged=None):
     check(sha)
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline
@@ -59,7 +129,9 @@ def train(out, dll, sha, hours):
                 check(sha)
                 if not times:
                     times.append(time.monotonic())
-            metrics = p.step(on_lane=on_lane, guard=guard)
+            imported = staged is not None and not p.run.version
+            metrics = (initial_batch(p, staged, on_lane, guard) if imported
+                       else p.step(on_lane=on_lane, guard=guard))
             collected = times[0]
             torch.cuda.synchronize()
             if metrics["optimizer_steps"] != 12 or metrics["behavior_version"] != max(0, p.run.version-2):
@@ -67,7 +139,7 @@ def train(out, dll, sha, hours):
             check(sha)
             if p.run.version <= 3 or p.run.version % 4 == 0:
                 p.save(out / f"v{p.run.version}.pt")
-            metrics.update(collect_seconds=collected-start, seconds=time.monotonic()-start,
+            metrics.update(staged=imported, collect_seconds=collected-start, seconds=time.monotonic()-start,
                            peak=torch.cuda.max_memory_allocated(),
                            free=check(sha))
             line = json.dumps(metrics, allow_nan=False)
@@ -84,5 +156,6 @@ if __name__ == "__main__":
     parser.add_argument("--dll", type=Path, required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--hours", type=float, required=True)
+    parser.add_argument("--staged", type=Path)
     args = parser.parse_args()
-    train(args.out, args.dll, args.sha, args.hours)
+    train(args.out, args.dll, args.sha, args.hours, args.staged)

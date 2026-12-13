@@ -144,3 +144,32 @@ def test_pinned_host_adapter_with_injected_replies(config, tmp_path, monkeypatch
     with fast18b_pipeline(**args, resume=file) as resumed:
         assert resumed.step() == expected
     assert len(closed) == 2
+
+
+def test_staged_initial_rollout(config, tmp_path):
+    import json
+    from hashlib import sha256
+    from schema14_collect import FrozenBehavior
+    from schema14_pilot import initial_batch
+    from schema14_transport import _encode
+
+    def fresh():
+        return Pipeline([Lane(), Lane()], **config)
+
+    src = fresh()
+    behavior = FrozenBehavior.from_training(src.dll, src.run)
+    for i, collector in enumerate(src.collectors):
+        payload, size = _encode(collector.collect(4, behavior))
+        meta = dict(manifest=src.manifest, digest=sha256(payload).hexdigest(),
+                    raw=size, stream=collector.checkpoint())
+        (tmp_path / f"{i}.z").write_bytes(payload)
+        (tmp_path / f"{i}.json").write_text(json.dumps(meta))
+    actual, expected = fresh(), fresh()
+    assert initial_batch(actual, tmp_path, lambda i: None, lambda: None) == expected.step()
+    assert actual.step() == expected.step()
+    assert_identical(actual.run.checkpoint(), expected.run.checkpoint())
+    with pytest.raises(ValueError, match="Initial collection"):
+        initial_batch(actual, tmp_path, lambda i: None, lambda: None)
+    (tmp_path / "0.z").write_bytes(b"bad")
+    with pytest.raises(ValueError, match="staged shard"):
+        initial_batch(fresh(), tmp_path, lambda i: None, lambda: None)

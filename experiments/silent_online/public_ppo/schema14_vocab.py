@@ -28,7 +28,7 @@ from pathlib import Path
 import schema14_public as public
 
 
-VERSION = 3
+VERSION = 5
 _HERE = Path(__file__).resolve().parent
 _CONTENT = _HERE / "schema14_vocab_content.json"
 _GAME = "179030d0ea0026883465f6ab9dd6c3f2393871a7e96592ea6d9ec0b505ed40f0"
@@ -149,7 +149,7 @@ def _contract(content, models, actions):
     categories("act_name", content["acts"])
     categories("room_type", _ROOMS)
     categories("event_id", family("EVENT"))
-    categories("option_id", "HEAL SMITH REMOVE_CARD DIG LIFT RECALL REROLL SACRIFICE POTION_KEEP POTION_REPLACE".split())
+    categories("option_id", "CLONE COOK DIG EVOLVE HATCH HEAL KINDLE LIFT MEND RESTORE SMITH REMOVE_CARD RECALL REROLL SACRIFICE POTION_KEEP POTION_REPLACE".split())
     categories("text_key", [*content["options"], "PROCEED"])
     categories("initial_option", entries("CARD") | entries("RELIC") | entries("POTION"))
     categories("initial_option", (k.split(".pages.INITIAL.options.", 1)[1] for k in content["options"]
@@ -181,7 +181,14 @@ def _contract(content, models, actions):
         categories("vars." + key, (name + ".title" for name in content["enchantments"]))
     categories("vars.birdcard", ["PECK.title"])
     categories("vars.toriccard", ["TORIC_TOUGHNESS.title"])
-    for tea in ("BONE_TEA", "EMBER_TEA", "TEA_OF_DISCOURTESY"):
+    # Event placeholders use model title keys, independent of the displayed locale.
+    for key in ("card", "card1", "card2", "cursetitle", "weapontitle", "wingstitle",
+                "shieldtitle", "resistcurse"):
+        categories("vars." + key, (name + ".title" for name in entries("CARD")))
+    for key in ("drinkrelicname", "relicname", "randomrelic", "toprelicnew", "toprelicowned",
+                "middlerelicnew", "middlerelicowned", "bottomrelicnew", "bottomrelicowned"):
+        categories("vars." + key, (name + ".title" for name in entries("RELIC")))
+    for tea in ("BATH_ROBES", "BATH_TOWEL", "BONE_TEA", "EMBER_TEA", "TEA_OF_DISCOURTESY"):
         categories("vars." + tea.lower().replace("_", "") + "description", [tea + ".description"])
     for prefix in ("keywords", "added_keywords", "removed_keywords"):
         fields.update(f"{prefix}.{_pascal(word)}" for word in content["keywords"])

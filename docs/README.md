@@ -2,6 +2,8 @@
 
 [Schema 14 vocabulary coverage](schema14_interfaces.md#vocabulary-coverage-blocker) records the first cross-archive failures.
 
+[Staged scratch rollout](schema14_interfaces.md#staged-scratch-rollout) describes CPU staging, manifest validation and the first full batch.
+
 [Schema 14 GPU check and pilot](schema14_interfaces.md#first-gpu-and-overnight-pilot) documents the isolated window and recovery.
 
 [Schema 14 simulator check](schema14_interfaces.md#first-fast18b-check) covers capture, replay and a real CPU update.
