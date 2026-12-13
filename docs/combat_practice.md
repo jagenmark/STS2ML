@@ -2,7 +2,7 @@
 
 **13 December 2026.** The short private volume comparison is approved, pending runner verification against a fresh checkpoint and an exclusive window coordinated by Neon. Follow the [active training rules](../AGENTS.md#active-main-run) for temporary stops and restart. Earlier pause instructions and launch examples below describe the historical setup. Selection, strength testing and adoption remain separate decisions.
 
-**13 December 2026.** The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). The proposed private zero versus three lane comparison uses a fresh main boundary with uniform selection and unchanged rewards. Keep main running until an exclusive window is approved. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
+The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). The zero versus three lane comparison uses uniform selection and unchanged rewards. Training exposure, speed, calibration quality on real fights and strength are unmeasured.
 
 [Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
 

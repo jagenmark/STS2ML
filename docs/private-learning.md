@@ -9,7 +9,7 @@ The [pair runner](../scripts/learning_pair.py) prepares one change at a time. It
 | RL-01 `volume` | Ordinary replay | Reserve lanes 0, 8 and 16 for uniform practice | Apply the [exposure rule](combat_practice.md#read-the-result). |
 | RL-01 `selection` | Three uniform practice lanes | Same lanes with uncertainty sampling | Require a passing volume report with the same code and speed settings first. |
 
-Both arms start privately at v21618 with the same Adam, raw and EMA weights, lagged actor, RNG and saved lanes. They run sequentially for eight updates each. Discard two updates per arm for timing. Six updates leave 147,456 measured decisions per arm. Later actions and trajectories can diverge even with the same shuffle. This short comparison cannot establish a win-rate change.
+Both arms start privately from one verified boundary with the same Adam, raw and EMA weights, lagged actor, RNG and saved lanes. REG-07 stays at v21618. They run sequentially for eight updates each. Discard two updates per arm for timing. Six updates leave 147,456 measured decisions per arm. Later actions and trajectories can diverge even with the same shuffle. This short comparison cannot establish a win-rate change.
 
 ## REG-07 result
 
@@ -56,25 +56,29 @@ Separate combat and macro choices, excluding forced rows. Inspect both KL refere
 
 ## Plan and reproduce
 
-Use Windows CPython 3.14 at the repository root. Check the [active run](../AGENTS.md#active-main-run) and [storage](windows-workstation.md#experiment-storage). The first command only prints the proposed jobs. The second reads pinned inputs and computes a plan digest. Neither starts an engine or reserves the GPU.
+Use Windows CPython 3.14 at the repository root. For a read-only example while main runs, use `py -3.14 -B scripts/learning_pair.py volume --name preview --fast --start 25192`. This prints a plan and hash without verifying a checkpoint or starting workers.
+
+**Only in an approved exclusive window** follow the [pause and restart contract](../AGENTS.md#active-main-run) and [storage rules](windows-workstation.md#experiment-storage). The pause owner must create a new main STOP containing `Manual pause requested for RL-01 by <owner>` with their name. Never replace an existing marker. Wait for a clean user stop and supervisor exit. The runner checks the exact marker digest, startup lock, safety hold, supervisor and GPU reservation. It never writes main STOP. After either success or failure the owner must resume and verify main under the same contract.
 
 ~~~powershell
 $pair = 'scripts/learning_pair.py'
-$trial = @('volume', '--name', 'volume01', '--fast')
-py -3.14 -B $pair @trial
-py -3.14 -B $pair @trial --verify-inputs
+$gen = (Get-Content 'artifacts/public-ppo-schema13-v114-main/segments.jsonl' -Tail 1 | ConvertFrom-Json).end_generation
+$trial = @('volume', '--name', "volume-$gen", '--fast', '--start', "$gen")
+$verified = py -3.14 -B $pair @trial --verify-inputs | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$verified.sha256) { throw 'Verification failed' }
+$verified | ConvertTo-Json -Depth 12
 ~~~
 
-Omit `--fast` for the saved tokens7 configuration. With it, both arms use the same frozen shared DLL, direct pipe, early reads and gradient gather. Execution requires the completed and reconstructed PERF-04 quick report. Checking the DLL alone does not clear this gate. After main advances, use `--preserved` with the handoff's verified v21618 archive and a separate, unchanged manual pause. A running main, safety hold or startup lock is incompatible with a private pair. The new launcher never pauses or resumes main.
+For RL-01, `--start` requires the latest published main boundary after v21618, including both lagged weights, optimizer digest and matching protocol. Alternatively use `--preserved` for the verified v21618 archive. Fresh or fast RL-01 plans enable local critic refresh and deterministic GPU algorithms. The `--fast` path verifies the shared DLL against the [refresh03 receipt](evidence/refresh03.json) and reconstructs the private pilot and restart before launch. Omit it for tokens7. The original v21618 tokens7 plans keep their historical learner settings.
 
-Only in a separately authorized exclusive window, execute the reviewed plan using its exact digest. Reserve at least 16.25 GiB free including the 10 GiB floor, 11 GiB available RAM and 20.5 GiB commit headroom. Allow 360 seconds per arm plus initialization and drain. Stop on changed inputs, host or restore failures, mismatched training conditions, invalid resource checks or incomplete publication. Create `combat_practice_runs/pair-volume01/STOP` for a graceful private stop. Never retry under the same name.
+Review the verified plan before execution. Reserve at least 16.25 GiB free including the 10 GiB floor, 11 GiB available RAM and 20.5 GiB commit headroom. Allow 360 seconds per arm plus initialization and drain. Stop on changed inputs, host or restore failures, mismatched training conditions, invalid resource checks or incomplete publication. Create `combat_practice_runs/pair-volume-<gen>/STOP` for a graceful private stop. Never retry under the same name.
 
 ~~~powershell
-py -3.14 -B $pair @trial --execute $reviewedDigest
-py -3.14 -B $pair report --name volume01
+py -3.14 -B $pair @trial --execute $verified.sha256
+py -3.14 -B $pair report --name "volume-$gen"
 ~~~
 
-For selection use a fresh name and `--volume-run volume01` with the same speed option. For accumulation use `acc4` or `acc8` and a fresh name. The runner verifies both lagged weight chains, the final two model hashes, the ordered minibatches, EMA cadence and execution settings. It reconstructs the report from both arms. Assess uncertainty selection only at matched exposure. Require independent search-free full games before adoption.
+For a separately approved selection window, repeat verification with `selection`, a fresh name and `--volume-run volume-<prior-gen>`. Require a passing volume report with the same code, speed and critic mode. For accumulation use `acc4` or `acc8` and a fresh name. The runner verifies both lagged weight chains, the final two model hashes, the ordered minibatches, EMA cadence and execution settings. It reconstructs the report from both arms. Assess uncertainty selection only at matched exposure. Require independent search-free full games before adoption.
 
 ## Offline verification
 

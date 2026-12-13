@@ -72,10 +72,13 @@ def instrument(text):
     return result
 
 
-def plan(phase, lanes, name):
+def plan(phase, lanes, name, *, start=START, local_refresh=False):
     if phase not in ("volume", "selection"):
         raise ValueError("Choose volume or selection")
     root = destination(name)
+    if start < START:
+        raise ValueError("Expected a current Schema 13 boundary")
+    end = start + UPDATES
     control = Allocation(0 if phase == "volume" else lanes)
     candidate = Allocation(lanes, "uniform" if phase == "volume" else "uncertainty")
     jobs = []
@@ -83,15 +86,17 @@ def plan(phase, lanes, name):
         folder = root / arm
         temp = str(root / "tmp")
         env = dict(ENV, COMBAT_PRACTICE_ALLOCATION=json.dumps(asdict(allocation)), TEMP=temp, TMP=temp, TMPDIR=temp)
+        if local_refresh or start > START:
+            env.update(PUBLIC_CRITIC_REFRESH="local", PUBLIC_DETERMINISTIC_GPU="1")
         argv = [sys.executable, "-B", "-u", root / "code/ppo_long.py", folder,
-                "--runtime", HOST, "--resume-from", MAIN / "train", "--resume-generation", START,
-                "--generations", START + UPDATES, "--checkpoint-every", START + UPDATES,
+                "--runtime", HOST, "--resume-from", MAIN / "train", "--resume-generation", start,
+                "--generations", end, "--checkpoint-every", end,
                 "--private-gib", 16, "--available-gib", 3, "--seconds", 360, "--restart-seconds", 7200,
                 "--max-restarts", 0, "--learner-device", "cuda"]
         jobs.append(dict(arm=arm, allocation=asdict(allocation), reserved=list(allocation.reserved),
                          argv=list(map(str, argv)), env=env))
     private = instrument((CODE / "ppo_timed.py").read_text(encoding="utf-8")).encode()
-    return dict(experiment="RL-01", phase=phase, lanes=lanes, root=str(root), start=START,
+    return dict(experiment="RL-01", phase=phase, lanes=lanes, root=str(root), start=start,
                 updates=UPDATES, warmup=2, budget_gib=BUDGET, required_gib=sum(BUDGET.values()),
                 private_timed_sha256=hashlib.sha256(private).hexdigest(), jobs=jobs)
 

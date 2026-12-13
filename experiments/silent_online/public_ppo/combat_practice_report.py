@@ -108,6 +108,25 @@ def summarize(lanes, seconds):
                 fresh_macro=fresh["macro"], fresh_macro_choice=fresh["macro_choice"])
 
 
+def refresh_summary(metrics):
+    """Pool per-update RMS over the rows each critic actually uses."""
+    def pooled(field, combat):
+        squares = count = 0
+        for row in metrics:
+            n = row["unique"] - (row["macro_decisions"] if combat else 0)
+            if n:
+                rms = row["critic_refresh"][field]
+                if not math.isfinite(rms) or rms < 0:
+                    raise ValueError("Invalid critic refresh RMS")
+                squares += n * rms ** 2
+                count += n
+        return math.sqrt(squares / count) if count else None
+
+    return dict(anchors=sum(m["critic_refresh"]["anchors"] for m in metrics),
+                nonterminal_cuts=sum(m["nonterminal_cuts"] for m in metrics),
+                value_rms=pooled("value_rms", False), continuation_rms=pooled("continuation_rms", True))
+
+
 def read_arm(folder, allocation, start, updates, warmup=2):
     metrics_file, = folder.glob("metrics-*.jsonl")
     metrics = rows(metrics_file)
@@ -136,7 +155,12 @@ def read_arm(folder, allocation, start, updates, warmup=2):
     seconds = metrics[-1]["seconds"] - metrics[warmup - 1]["seconds"]
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError("Invalid measurement clock")
-    return summarize(measured, seconds)
+    arm = summarize(measured, seconds)
+    if any("critic_refresh" in m for m in metrics):
+        if not all(m.get("critic_refresh", {}).get("mode") == "local" for m in metrics):
+            raise ValueError("Inconsistent critic refresh")
+        arm["critic_refresh"] = refresh_summary(metrics[warmup:])
+    return arm
 
 
 def compare(control, candidate, phase):

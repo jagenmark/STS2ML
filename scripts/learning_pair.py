@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -25,11 +26,14 @@ PRESERVED = perf.BASE / "preserved-v21618"
 PAUSE = perf.MAIN / "STOP"
 
 
-def plan(name, mode, fast=False, preserved=False):
+def plan(name, mode, fast=False, preserved=False, start=None):
     require(mode in ("volume", "selection", "acc4", "acc8"), "Unknown trial")
-    spec = practice.plan("selection" if mode == "selection" else "volume", 3, name)
-    root = Path(spec["root"])
     accumulation = mode.startswith("acc")
+    require(start is None or (not preserved and not accumulation and start > START),
+            "--start requires a newer main boundary and RL-01 without --preserved")
+    spec = practice.plan("selection" if mode == "selection" else "volume", 3, name,
+                         start=start if start is not None else START, local_refresh=fast and not accumulation)
+    root = Path(spec["root"])
     if accumulation:
         spec.update(experiment="REG-07", phase=mode, lanes=0)
         del spec["private_timed_sha256"]
@@ -57,37 +61,80 @@ def private_files(job):
                      if p.name == "ppo_timed.py" else p.read_bytes()) for p in practice.private_sources()}
 
 
+def main_running():
+    import psutil
+    for proc in psutil.process_iter(["name"]):
+        if (proc.info["name"] or "").lower().startswith(("python", "py.exe")):
+            try:
+                command = " ".join(proc.cmdline()).lower()
+            except psutil.NoSuchProcess:
+                continue
+            if "ppo_long" in command and perf.MAIN.name.lower() in command:
+                return True
+    return False
+
+
 def paused(spec):
     try:
-        return (not (perf.BASE / "main01.lock").exists()
-                and PAUSE.read_text(encoding="utf-8-sig").strip().startswith("Manual pause requested")
-                and perf.digest(PAUSE) == spec["pause_sha"])
-    except OSError:
+        marker = PAUSE.read_bytes()
+        note = marker.decode("utf-8-sig").strip()
+        temporary = re.fullmatch(r"Manual pause requested for RL-01 by [^\r\n]+", note)
+        return (not perf.linked(PAUSE) and reg07.sha(marker) == spec["pause_sha"]
+                and "overnight safety hold" not in note.lower()
+                and (temporary or (spec["start"] == START and note.startswith("Manual pause requested")))
+                and not (perf.BASE / "main01.lock").exists()
+                and not (perf.ART / "batch-walltime-ab/gpu-reserved.json").exists()
+                and not main_running())
+    except (OSError, UnicodeError):
         return False
 
 
+def fast_receipt(*, reconstruct=False):
+    trial = perf.output("refresh03")
+    approved = perf.read(perf.REPO / "docs/evidence/refresh03.json")
+    manifest = perf.read(trial / "manifest.json")
+    report = perf.read(trial / "report.json")
+    require(not (trial / "failure.json").exists() and not (trial / "STOP").exists()
+            and report["decision"] == approved["decision"] == "candidate_checks_passed"
+            and stamp(manifest) == report["manifest"] == approved["manifest"]
+            and manifest["dlls"]["B"] == str(FAST) and manifest["critic_refresh"] == "local"
+            and FAST.resolve() == FAST and perf.digest(FAST) == manifest["external"][str(FAST)],
+            "Invalid refresh03 receipt or fast DLL")
+    if reconstruct:
+        require(perf.process(trial, manifest) == report, "Failed refresh03 reconstruction")
+    return manifest["external"][str(FAST)]
+
+
 def inputs(spec):
-    require(paused(spec), "Expected an unchanged manual pause")
-    if not spec["preserved"]:
+    require(paused(spec), "Expected an unchanged pause and exclusive access")
+    start = spec["start"]
+    if not spec["preserved"] and start == START:
         pins, boundary = practice.verify_inputs()
     else:
-        require(PRESERVED.resolve() == PRESERVED, "Linked archive")
-        pins = perf.boundary(PRESERVED, START)
+        train = PRESERVED if spec["preserved"] else perf.MAIN / "train"
+        require(train.resolve() == train, "Linked checkpoint source")
+        if not spec["preserved"]:
+            from ppo_long import latest_boundary
+            last = perf.rows(perf.MAIN / "segments.jsonl")[-1]
+            require(last["event"] == "end" and last["reason"] == "user" and not last["emergency"]
+                    and not last["returncode"] and last["end_generation"] == latest_boundary(train) == start,
+                    "Expected the latest cleanly paused main checkpoint")
+        pins = perf.boundary(train, start)
         historical = perf.read(perf.REPO / "docs/evidence/ppo-cost-v21618.json")["frozen"]["source"]
         from settings import runtime_host
         for path in (perf.HOST / "runtime.json", runtime_host(perf.HOST)):
             pins[path.name] = perf.digest(path)
-        require(pins == {k: v for k, v in historical.items() if k != "STOP"}, "Archive mismatch")
-        boundary = practice.validate_boundary(perf.read(PRESERVED / f"boundary-{START}.json"))
+        if spec["preserved"]:
+            require(pins == {k: v for k, v in historical.items() if k != "STOP"}, "Archive mismatch")
+        else:
+            require(all(pins[k] == historical[k] for k in ("protocol.json", "runtime.json", "Sts2Headless.dll")),
+                    "Main protocol or host changed")
+        boundary = practice.validate_boundary(perf.read(train / f"boundary-{start}.json"))
         pins[perf.DLL.name] = perf.digest(perf.DLL)
         require(pins[perf.DLL.name] == perf.read(perf.REPO / "docs/evidence/shared-panels-v21618.json")
                 ["inputs"][perf.DLL.name], "Saved DLL changed")
     if spec["fast"]:
-        frozen = perf.read(perf.BASE / "inspect-quick.json")
-        expected = frozen["manifest"]["external"][str(FAST)]
-        require(stamp(frozen["manifest"]) == frozen["manifest_sha256"]
-                and FAST.resolve() == FAST and perf.digest(FAST) == expected, "Fast DLL changed")
-        pins[FAST.name] = expected
+        pins[FAST.name] = fast_receipt()
     return dict(pins=pins, boundary=boundary)
 
 
@@ -113,16 +160,16 @@ def verify(spec):
     return spec
 
 
-def audit_metrics(metrics, job, fast):
+def audit_metrics(metrics, job, fast, start=START):
     factor = job.get("factor", 1)
-    require([m["version"] for m in metrics] == list(range(START, END)), "Missing updates")
+    require([m["version"] for m in metrics] == list(range(start, start + practice.UPDATES)), "Missing updates")
     for m in metrics:
         json.dumps(m, allow_nan=False)
         require(m["behavior_version"] == m["version"] - 1 and m["rollout_id"] == m["version"]
                 and m["unique"] == 24576 and m["epochs"] == 2 and m["horizon"] == m["minibatch"] == 1024
                 and m["optimizer_steps"] == 48 // factor and m["learning_rate"] == .00005
                 and m["gamma"] == 1 and m["gae_lambda"] == .95 and m["learner_fast_packed"]
-                and m["ema_steps"] == START * 48 + (m["version"] + 1 - START) * (48 // factor),
+                and m["ema_steps"] == start * 48 + (m["version"] + 1 - start) * (48 // factor),
                 "Unexpected optimizer or rollout protocol")
         require(not any(m[k] for k in ("segment_restore_resets", "replay_save_capture_failures",
                                        "replay_save_restore_failures")), "Invalid restore")
@@ -134,35 +181,43 @@ def audit_metrics(metrics, job, fast):
                     and m["ema_step_decay"] == .999 ** factor, "Accumulation mismatch")
         else:
             require("reg07_factor" not in m, "Mixed interventions")
+            if fast or start > START:
+                refresh = m.get("critic_refresh") or {}
+                require(job["env"].get("PUBLIC_CRITIC_REFRESH") == "local"
+                        and job["env"].get("PUBLIC_DETERMINISTIC_GPU") == "1"
+                        and refresh.get("mode") == "local" and 0 < refresh.get("anchors", 0) <= m["unique"]
+                        and refresh.get("successors") == 0, "Invalid local critic refresh")
     if fast:
         require(any("next_prefetch_ready" in m for m in metrics), "Early reading absent")
 
 
 def arm_report(spec, job):
+    start = spec["start"]
+    target = start + practice.UPDATES
     folder = Path(spec["root"]) / job["arm"]
     journal = rows(folder / "segments.jsonl")
     require([r["event"] for r in journal] == ["supervisor", "start", "end"], "Unexpected restart")
     info, _, end = journal
-    require(info["generation"] == START and info["target"] == END and info["commit_smith"]
+    require(info["generation"] == start and info["target"] == target and info["commit_smith"]
             and info["inference_library"] == job["env"]["PUBLIC_SCHEMA13_DLL"]
             and info["runtime"] == str(perf.HOST) and not end["emergency"] and end["reason"] is None
-            and not end["returncode"] and end["end_generation"] == END, "Invalid supervisor")
+            and not end["returncode"] and end["end_generation"] == target, "Invalid supervisor")
     train = folder / "train"
-    perf.boundary(train, END)
-    practice.validate_boundary(perf.read(train / f"boundary-{END}.json"))
+    perf.boundary(train, target)
+    practice.validate_boundary(perf.read(train / f"boundary-{target}.json"))
     episodes, = train.glob("episodes-*.jsonl")
     perf.episodes(rows(episodes))
     path, = train.glob("metrics-*.jsonl")
     metrics = rows(path)
-    audit_metrics(metrics, job, spec["fast"])
-    hashes = {v: spec["inputs"]["pins"][f"v{v}.npz"] for v in (START-1, START)}
+    audit_metrics(metrics, job, spec["fast"], start)
+    hashes = {v: spec["inputs"]["pins"][f"v{v}.npz"] for v in (start-1, start)}
     for m in metrics:
         require(m["behavior_sha"] == hashes[m["version"] - 1], "Broken lagged weight chain")
         hashes[m["version"] + 1] = m["sha"]
-    for v in (END-1, END):
+    for v in (target-1, target):
         require(perf.digest(train / f"v{v}.npz") == hashes[v], "Endpoint mismatch")
     if "allocation" in job:
-        result = read_arm(train, practice.Allocation(**job["allocation"]), START, practice.UPDATES)
+        result = read_arm(train, practice.Allocation(**job["allocation"]), start, practice.UPDATES)
     else:
         elapsed = metrics[-1]["seconds"] - metrics[1]["seconds"]
         require(elapsed > 0, "Invalid timing")
@@ -196,7 +251,8 @@ def verify_sources(spec):
 def replay(name):
     root = practice.destination(name)
     spec = perf.read(root / "manifest.json")
-    expected = plan(name, spec["phase"], spec["fast"], spec["preserved"])
+    expected = plan(name, spec["phase"], spec["fast"], spec["preserved"],
+                    spec["start"] if spec["start"] != START else None)
     require(all(spec[k] == v for k, v in expected.items()), "Unexpected plan")
     require(not (root / "STOP").exists() and not any((root / j["arm"] / "STOP").exists()
             for j in spec["jobs"]), "Interrupted pair")
@@ -212,8 +268,7 @@ def run_arm(root, spec, job):
     practice.idle()
     require(not any((p.info["name"] or "").lower() == "league of legends.exe"
                     for p in psutil.process_iter(["name"])), "Game active")
-    require(not (perf.ART / "batch-walltime-ab/gpu-reserved.json").exists(), "GPU reserved")
-    require(paused(spec), "Manual pause changed")
+    require(paused(spec), "Pause or exclusive access changed")
     sample = perf.sample(root)
     query = ("$ErrorActionPreference='Stop'; "
              "$g=Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine; "
@@ -229,15 +284,19 @@ def run_arm(root, spec, job):
     env = {k: v for k, v in perf.environment({}).items() if not k.upper().startswith("COMBAT_PRACTICE_")}
     env.update(job["env"])
     with (root / (job["arm"] + ".log")).open("xb") as log:
+        require(paused(spec) and not (root / "STOP").exists(), "Stopped before launch")
         proc = subprocess.Popen(job["argv"], cwd=perf.REPO, env=env, stdout=log,
                                 stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
         try:
             while proc.poll() is None:
                 require(paused(spec) and not (root / "STOP").exists()
-                        and shutil.disk_usage(root).free >= 13 * perf.GIB, "Safety stop")
+                        and shutil.disk_usage(root).free >= 13.75 * perf.GIB, "Safety stop")
                 time.sleep(1)
         except BaseException:
-            (folder / "STOP").touch(exist_ok=True)
+            try:
+                (folder / "STOP").touch(exist_ok=False)
+            except FileExistsError:
+                pass
             proc.wait()
             raise
     require(proc.returncode == 0 and not (folder / "STOP").exists() and not (root / "STOP").exists()
@@ -254,13 +313,7 @@ def execute(spec):
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         practice.idle()
         if spec["fast"]:
-            trial = perf.output("quick01")
-            frozen = perf.read(perf.BASE / "inspect-quick.json")
-            require(not (trial / "failure.json").exists() and not (trial / "STOP").exists()
-                    and perf.read(trial / "report.json")["decision"] == "candidate_checks_passed"
-                    and perf.read(trial / "report.json")["manifest"] == frozen["manifest_sha256"]
-                    and perf.process(trial, frozen["manifest"]) == perf.read(trial / "report.json"),
-                    "Fast checks required")
+            require(fast_receipt(reconstruct=True) == spec["inputs"]["pins"][FAST.name], "Fast DLL changed")
         root.mkdir()
         (root / "tmp").mkdir()
         perf.save(root / "manifest.json", spec)
@@ -282,7 +335,9 @@ def main():
     cli.add_argument("mode", choices=("volume", "selection", "acc4", "acc8", "report"))
     cli.add_argument("--name", required=True)
     cli.add_argument("--fast", action="store_true")
-    cli.add_argument("--preserved", action="store_true")
+    source = cli.add_mutually_exclusive_group()
+    source.add_argument("--preserved", action="store_true")
+    source.add_argument("--start", type=int, help="Latest paused main generation after v21618 (RL-01)")
     cli.add_argument("--volume-run")
     action = cli.add_mutually_exclusive_group()
     action.add_argument("--verify-inputs", action="store_true")
@@ -291,13 +346,15 @@ def main():
     if args.mode == "report":
         print(json.dumps(replay(args.name)[1], indent=2))
         return
-    spec = plan(args.name, args.mode, args.fast, args.preserved)
+    spec = plan(args.name, args.mode, args.fast, args.preserved, args.start)
     if args.verify_inputs or args.execute is not None:
         verify(spec)
         if args.mode == "selection":
             require(args.volume_run is not None, "A completed volume pair is required")
             prior, report = replay(args.volume_run)
             require(prior["phase"] == "volume" and prior["fast"] == spec["fast"]
+                    and prior["jobs"][0]["env"].get("PUBLIC_CRITIC_REFRESH")
+                    == spec["jobs"][0]["env"].get("PUBLIC_CRITIC_REFRESH")
                     and prior["sources"] == spec["sources"] and report["exposure_gate"] == "pass",
                     "Repeat volume verification before selection")
             spec["volume_run"] = args.volume_run
