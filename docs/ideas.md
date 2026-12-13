@@ -1,5 +1,7 @@
 # Research backlog
 
+[Head isolation](schema14_design.md#policy-and-critic-capacity) still permits cross-domain effects through the shared trunk. Check macro drift under a combat-only step with inactive optimizer state protected before changing trunk sharing.
+
 [Macro credit](schema14_design.md#how-much-macro-evidence-reaches-one-update) depends on actual distances and cuts. Measure those before increasing macro lambda. Compare private critic calibration against a public baseline and profile individual public deck tokens separately.
 
 [RL-01 routing](combat_practice.md#head-routing-at-v26450) excludes direct combat policy gradients into the macro MLP. Check shared encoder gradient alignment and macro continuation loss on fresh versus practice rows before attributing weaker boss entries to interference.

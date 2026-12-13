@@ -14,7 +14,7 @@ Build a public player without inherited weights and measure the cost of represen
 
 **Expected** — Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.
 
-**Next** — Measure deck-only cost with public and value-only layouts. Verify privileged input isolation and larger effective steps with macro entropy 0.05 before a private trial.
+**Next** — Measure deck-only cost with public and value-only layouts. Verify four independent MLPs, privileged input isolation and larger effective steps with macro entropy 0.05 before a private trial.
 
 Reviewed 2026-12-13 · [schema14_design](../../docs/schema14_design.md) · [schema14_reward](../../experiments/silent_online/public_ppo/schema14_reward.py) · [test_schema14_reward](../../experiments/silent_online/public_ppo/test_schema14_reward.py) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md)
 

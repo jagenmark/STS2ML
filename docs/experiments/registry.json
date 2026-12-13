@@ -9,7 +9,7 @@
       "why": "Build a public player without inherited weights and measure the cost of representing individual entities.",
       "result": "Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength or speed result.",
       "expectation": "Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.",
-      "next": "Measure deck-only cost with public and value-only layouts. Verify privileged input isolation and larger effective steps with macro entropy 0.05 before a private trial.",
+      "next": "Measure deck-only cost with public and value-only layouts. Verify four independent MLPs, privileged input isolation and larger effective steps with macro entropy 0.05 before a private trial.",
       "evidence": [
         "docs/schema14_design.md",
         "experiments/silent_online/public_ppo/schema14_reward.py",

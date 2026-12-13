@@ -37,7 +37,13 @@ Until the contract is ready, use static inspection and short single-threaded CPU
 
 ## Policy and critic capacity
 
-[RL-01 routing](combat_practice.md#head-routing-at-v26450) already separates the two policy MLPs. Preserve explicit domain routing in a full model. The isolated reward reference covers one domain. Compare 128-wide ReLU policy heads with the [Silent 512-wide GELU heads](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/python/sts2rl/model.py#L115-L122) on actual menu sizes. Measure the value path separately. A trunk benchmark with Schema 13 output layers excludes these costs.
+[RL-01 routing](combat_practice.md#head-routing-at-v26450) already separates the two policy MLPs. **Require four separate MLPs** on the shared public transformer. Route combat to cand_mlp and value_mlp, macro to cand_mlp_m and value_mlp_m. Give each independent hidden and output weights. Use the 512-wide GELU design as the reference. Only the value path may use privileged features during training. Head width remains subject to cost measurement.
+
+[Schema 13 continuation loss](combat_practice.md#head-routing-at-v26450) reaches the macro value projection from combat. If retaining this target, budget a separate continuation predictor for combat states and verify its rollout-cut bootstrap. Keep the macro decision value MLP free of direct combat loss. Do not silently drop continuation targets.
+
+**Acceptance test.** Backpropagate combat policy, combat value, continuation and practice losses separately. Require zero direct gradient on both macro MLPs. Reverse the domain check for macro losses. With nonzero Adam history verify an isolated combat step skips inactive macro parameters including moments and weight decay. On mixed batches record per-domain trunk gradient norms and alignment before clipping, plus macro logit drift on fixed menus. Distinguish shared trunk effects and global clipping from direct head updates. Decision frequency cannot substitute for measured gradient contributions.
+
+The isolated reward reference covers one domain. Compare 128-wide ReLU policy heads with the [Silent 512-wide GELU heads](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/python/sts2rl/model.py#L115-L122) on actual menu sizes. Measure the value path separately. A trunk benchmark with Schema 13 output layers excludes these costs.
 
 ## Training-only information and macro credit
 

@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 head routing](schema14_design.md#policy-and-critic-capacity) defines gradient isolation checks for combat and macro.
+
 [Schema 14 critic and macro credit](schema14_design.md#training-only-information-and-macro-credit) distinguishes public deck tokens from private training features.
 
 [RL-01 policy and critic routing](combat_practice.md#head-routing-at-v26450) explains which weights combat updates can reach.
