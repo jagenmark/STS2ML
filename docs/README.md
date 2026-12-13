@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[RL-01 strength protocol and restart ownership](combat_practice.md#strength-pair-at-v25781) cover the private comparison after the exposure screens.
+
 Silent A10 is the test case. Our long-term goal is to exceed expert human play under comparable conditions. We have not demonstrated that result. We track the model playing alone and the model with combat search separately.
 
 | What do you need? | Start here |

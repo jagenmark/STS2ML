@@ -26,7 +26,7 @@ The player rarely trains on late bosses in isolation.
 
 **Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
 
-**Next** — Both volume and selection feasibility gates passed. Seek separate approval before any controlled equal-time strength comparison on unseen paired seeds (three [p(1-p)]^3 lanes vs standard training). No change to main.
+**Next** — Running the approved one-hour-per-arm strength comparison at v25781. Review paired EMA wins at equal time and equal decisions before any extension. Restore full speed on main.
 
 Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-selection-v25519](../../docs/evidence/combat-practice-selection-v25519.json) · [combat-practice-volume-v25395](../../docs/evidence/combat-practice-volume-v25395.json) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
 

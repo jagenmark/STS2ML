@@ -175,9 +175,9 @@ def verify(spec):
     return spec
 
 
-def audit_metrics(metrics, job, fast, start=START):
+def audit_metrics(metrics, job, fast, start=START, updates=practice.UPDATES):
     factor = job.get("factor", 1)
-    require([m["version"] for m in metrics] == list(range(start, start + practice.UPDATES)), "Missing updates")
+    require([m["version"] for m in metrics] == list(range(start, start + updates)), "Missing updates")
     for m in metrics:
         json.dumps(m, allow_nan=False)
         require(m["behavior_version"] == m["version"] - 1 and m["rollout_id"] == m["version"]
@@ -278,7 +278,7 @@ def replay(name):
     return spec, report
 
 
-def run_arm(root, spec, job):
+def run_arm(root, spec, job, *, timed=None):
     import psutil
     practice.idle()
     require(not any((p.info["name"] or "").lower() == "league of legends.exe"
@@ -306,6 +306,8 @@ def run_arm(root, spec, job):
             while proc.poll() is None:
                 require(paused(spec) and not (root / "STOP").exists()
                         and shutil.disk_usage(root).free >= 13.75 * perf.GIB, "Safety stop")
+                if timed is not None:
+                    timed.observe(folder)
                 time.sleep(1)
         except BaseException:
             try:
@@ -314,13 +316,16 @@ def run_arm(root, spec, job):
                 pass
             proc.wait()
             raise
-    require(proc.returncode == 0 and not (folder / "STOP").exists() and not (root / "STOP").exists()
+    require(proc.returncode == 0 and (timed is not None or not (folder / "STOP").exists()) and not (root / "STOP").exists()
             and inputs(spec) == spec["inputs"], "Incomplete arm")
     verify_sources(spec)
-    arm_report(spec, job)
+    if timed is None:
+        arm_report(spec, job)
+    else:
+        timed.finish(folder, job)
 
 
-def execute(spec):
+def execute(spec, *, timed_factory=None):
     import msvcrt
     root = Path(spec["root"])
     practice.BASE.mkdir(exist_ok=True)
@@ -340,7 +345,7 @@ def execute(spec):
                     (folder / name).write_bytes(data)
         verify_sources(spec)
         for job in spec["jobs"]:
-            run_arm(root, spec, job)
+            run_arm(root, spec, job, timed=timed_factory(spec) if timed_factory else None)
         perf.save(root / "report.json", dict(result(spec), plan_sha256=stamp(spec)))
         return replay(root.name.removeprefix("pair-"))[1]
 

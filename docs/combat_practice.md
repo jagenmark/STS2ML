@@ -1,5 +1,13 @@
 # RL-01 · Dedicated combat practice
 
+## Strength pair at v25781
+
+On 13 December 2026 Astra started the approved private comparison in `combat_practice_runs/pair-strength1312a`. Both arms start from the same paused checkpoint using full-speed B, local critic refresh and binding Smith. The control keeps ordinary replay. The candidate reserves lanes 0, 8 and 16 for uncertainty sampling with a 25% uniform floor. Main remains unchanged.
+
+The [timed controller](../scripts/combat_strength.py) supplies a clock to [learning_pair](../scripts/learning_pair.py). Use `plan(name, start)`, verify the pause with `lp.verify`, run `lp.execute(spec, timed_factory=Clock)` and then `evaluate(spec)` only under an authorized restart owner. The local wrapper `perf04-runs/rl1312.py` owns the temporary STOP, verifies its hash and runs full-speed startup checks in a finally block. To cancel, create STOP in the private pair root and leave main's marker alone. Stop on changed inputs, invalid replay, memory pressure or insufficient disk. Incomplete pairs cannot support adoption.
+
+Select the last update completed within 3,600 seconds of first dispatch per arm. Exclude pipeline drain updates from evaluation but preserve the final complete boundaries for possible continuation. Evaluate sampled EMA full games without search on 4,096 paired indices starting at 9,643,000. Check equal decisions at update 384 (9,437,184 decisions) on the first 1,024 pairs as a secondary diagnostic. Count caps as losses. Report paired bootstrap intervals and exact paired tests. Require a positive lower 95% bound for the primary win difference and supporting direction at equal decisions before recommending replication. Keep ordinary main training on ambiguity. A possible extra hour per arm would measure a different horizon and needs fresh evaluation seeds and validated replay continuity. Do not automatically extend or promote either private model.
+
 **13 December 2026 — both volume (`volume-25395b`) and selection (`selection-25519`) screens passed.** Starting from cleanly paused main boundaries (`v25395` and `v25519`) under the active full-speed B and `PUBLIC_CRITIC_REFRESH=local` configuration, three reserved lanes (`0, 8, 16`) passed every exposure, macro-retention, selection-share and throughput gate ([volume evidence](evidence/combat-practice-volume-v25395.json), [selection evidence](evidence/combat-practice-selection-v25519.json)). Main training resumed immediately after each screen (`v25395–v25397` and `v25519–v25521`, `PID 48064`) with verified `critic_refresh.mode=local`. Playing strength and adoption remain separate decisions.
 
 | Screen (6 measured updates, 147,456 decisions/arm) | Control | Candidate | Gate / change |

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Full-speed B resumed at v25747. Both monitors now restore full speed. [RL-01](combat_practice.md#strength-pair-at-v25781) started from v25781 after the two feasibility screens. Desktop optimization is deferred.
+
 2026-12-13 - [Astra took over operational coordination](../AGENTS.md#project-coordination). Reserve Neon for explicit advisory requests. Existing scheduled monitoring and training settings remain unchanged.
 
 2026-12-13 - [PERF-05](perf05.md) missed the 2,500 decisions/s target. The private screen reached 1,527/s across 12 warm intervals. Keep three active collectors.
