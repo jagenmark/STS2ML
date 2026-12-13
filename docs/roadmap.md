@@ -82,6 +82,8 @@ Beyond Smith, prioritize the [ARCH-08 Elite junctions](schema13-strategy-recover
 
 ## When to close a performance track
 
+[PERF-05](perf05.md) tracks desktop responsiveness and paced throughput separately from full-speed results. A private window requires approval.
+
 These are project review criteria. They do not stop or restart any process.
 
 1. For each track, agree on the baseline, workload and minimum meaningful gain before measuring. Repeat under comparable load and record memory peaks and failed runs. Count a material optimization once, regardless of how many parameter sweeps it took.

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Prepared [PERF-05](perf05.md) with a private memory-gated actor schedule and a read-only segment report. Main operation is unchanged.
+
 2026-12-13 - Switched main training to [paced mode](windows-workstation.md#paced-training-speed) (`--half-speed`, 6 actors × 4 lanes, `schema13_tokens7.dll`, `PUBLIC_CRITIC_REFRESH=local`, `PUBLIC_DETERMINISTIC_GPU=1`) after desktop RAM stops at full speed: archived unreferenced pre-boundary orphan weights `v25598.npz`/`v25599.npz` privately under `perf04-runs/orphaned-memstop-v25525/`, verified 675 baseline at v25525–v25528 (`min_available=4.45 GiB`, `min_commit=16.48 GiB`, `max_private=5.43 GiB`), raised to `PUBLIC_PACED_DPS=2500` from v25529 (verified v25529–v25531, `min_available=5.34 GiB`, `min_commit=16.24 GiB`, `max_private=5.33 GiB`), and synced both scheduled monitors to read active paced settings from [Active Main Run](../AGENTS.md#active-main-run).
 
 2026-12-13 - Added an optional [paced speed ceiling](windows-workstation.md#paced-training-speed) and per-update target telemetry. Existing launches keep their default rate.

@@ -33,6 +33,26 @@ DIAGNOSTICS_INTERVAL = 16
 MAX_SEGMENT_RESTORE_FAILURES = 2
 
 
+def paced_trial(folder, *, target, schema, actors, save_backed, mode, pinned):
+    """PERF-05 is restricted to isolated, lagged continuations."""
+    flag = os.getenv("PUBLIC_PERF05")
+    if flag is None:
+        return False
+    path = folder.resolve()
+    if (flag != "1" or target != 2500 or schema != 13 or actors != 6 or not save_backed or not pinned
+            or mode != "overlap" or path.name != "train"
+            or path.parent.parent != REPO / "artifacts" / "perf05-runs"):
+        raise ValueError("PUBLIC_PERF05 requires a private paced Schema 13 trial")
+    return True
+
+
+def paced_slots(memory):
+    # Reserve 2 GiB above both supervisor floors for the additional active heaps.
+    # Missing samples (cold start or overlap) retain the ordinary semaphore.
+    return 6 if (memory and memory.get("available", 0) >= 5 * 2**30
+                 and memory.get("commit_free", 0) >= 7 * 2**30) else 3
+
+
 def defer_rollout(available, shard_bytes, *, commit_free=None):
     # Allow for the incoming batch, minibatch staging and desktop applications.
     # Under pressure we can spend part of the pacing interval
@@ -344,7 +364,7 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                     recovery_seconds = time.perf_counter() - started
                 while msg := pipe.recv():
                     mode, *args = msg
-                    if mode == "train":
+                    if mode in ("train", "train_six"):
                         header, view = args
                         rollout = Rollout(header["rollout_id"], header["behavior_version"], header["behavior_sha"])
                         rollout.validate(header, i)
@@ -355,7 +375,7 @@ def worker(i, folder, pipe, panel, resumed, restore_budget, replay, replay_pool,
                             w = read_view(folder / f"v{rollout.behavior_version:03d}.npz", rollout.behavior_sha, view)
                         weights_seconds = time.perf_counter() - started
                         queued = time.perf_counter()
-                        with rollout_slots if rollout_slots is not None else nullcontext():
+                        with rollout_slots if mode == "train" and rollout_slots is not None else nullcontext():
                             slot_wait = time.perf_counter() - queued
                             if feedback_path is not None:
                                 from expert_stream import Offer
@@ -881,6 +901,8 @@ def run(
     if pins and not lagged:
         raise ValueError("Resume a lagged boundary in overlap or serial-lag mode")
     previous = (resume - 1, pins["previous"]["sha256"]) if pins else None
+    trial = paced_trial(folder, target=target_dps, schema=SCHEMA, actors=actor_count,
+                        save_backed=replay.fraction and replay.save_backed, mode=rollout_mode, pinned=pins)
     with ExitStack() as stack:
         replay_pool = None
         save_replay_host = None
@@ -997,12 +1019,12 @@ def run(
                 recs.append(r)
             return recs
 
-        def dispatch_rollout(version, behavior):
+        def dispatch_rollout(version, behavior, *, six=False):
             rollout = Rollout(version, *behavior)
             view = behavior_views.get(rollout.behavior_version)
             started = time.perf_counter()
             for actor, pipe in enumerate(pipes):
-                pipe.send(("train", rollout.header(actor), view))
+                pipe.send(("train_six" if six else "train", rollout.header(actor), view))
             return rollout, started
 
         paced_shards = half_speed and SCHEMA == 13
@@ -1072,7 +1094,14 @@ def run(
             (folder / f"episodes-{resume}{log_suffix}.jsonl").open("x") as episodes,
         ):
             while v < target:
-                rollout, dispatch = pending or dispatch_rollout(v, previous if lagged and previous else (v, h))
+                admission = None
+                if trial and pending is None and v > resume:
+                    # The prior update, cache release and any checkpoint have finished.
+                    from ppo_long import system_memory
+                    admission = system_memory()
+                active_limit = paced_slots(admission) if trial else limit
+                rollout, dispatch = pending or dispatch_rollout(
+                    v, previous if lagged and previous else (v, h), six=active_limit > limit)
                 receipts = advance.result() if advance is not None else finish_rollout(rollout)
                 advance = None
                 expected_scales = withdrawal.scales(plan, rollout.behavior_version) if plan else withdrawal.BASE
@@ -1144,7 +1173,9 @@ def run(
                     r["idle_released_shard_bytes"] = released
                     r["idle_trim_hosts"] = sum(receipt.get("idle_trim_hosts", 0) for receipt in receipts)
                     r["idle_trim_seconds"] = [receipt.get("idle_trim_seconds", 0.) for receipt in receipts]
-                    r["actor_concurrency"] = limit
+                    r["actor_concurrency"] = active_limit
+                    if trial:
+                        r["perf05_admission"] = admission
                     r["actor_queue_seconds"] = [receipt.get("slot_wait", 0.) for receipt in receipts]
                 if save_replay_host is not None:
                     for phase in ("capture", "restore"):

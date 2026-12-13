@@ -5,7 +5,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | What do you need? | Start here |
 | --- | --- |
 | Check priorities and ownership | [Project handoff](../PROJECT_STATUS.md) · [Coordination rules](../AGENTS.md#project-coordination) |
-| Adjust paced training | [Rate ceiling and diagnostics](windows-workstation.md#paced-training-speed) |
+| Adjust paced training | [Rate ceiling and diagnostics](windows-workstation.md#paced-training-speed) · [Private desktop screen](perf05.md) |
 | Review checkpoint storage | [Offline EMA retention](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) and [reviewed pins](checkpoint-pins.json) |
 | Find an answer with minimal context | [Token-efficient navigation for agents](token-efficient.md) · [DOC-01 calibration](doc01.md) |
 | Pause and resume training | [Continuous training and restart ownership](../AGENTS.md#active-main-run) |

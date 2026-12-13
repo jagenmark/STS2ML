@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PERF-05",
+      "title": "Measure paced desktop collection under memory pressure",
+      "status": "planned",
+      "updated": "2026-12-13",
+      "why": "Can guarded concurrent collection sustain 2,500 actual unique decisions/s with Firefox and LeagueClient open and responsive?",
+      "result": "61 warm intervals reached 1,548.2/s with all overlap deferred. Minimum sampled free RAM was 3.13 GiB. Six CPU tests passed. No private training trial has run.",
+      "expectation": "Eliminating actor queueing without extra contention projects about 2,430/s. Memory fallback and desktop impact remain unknown.",
+      "next": "Obtain separate approval for an attended private continuation and restart. Keep main unchanged on a miss, failure or inconclusive result.",
+      "evidence": [
+        "docs/perf05.md",
+        "experiments/silent_online/public_ppo/perf05.py",
+        "experiments/silent_online/public_ppo/test_perf05.py"
+      ]
+    },
+    {
       "id": "DOC-01",
       "title": "Calibrate guided repository searches",
       "status": "pilot",

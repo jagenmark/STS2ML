@@ -32,6 +32,18 @@ Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [comb
 
 ## Planned trials
 
+### PERF-05 · Measure paced desktop collection under memory pressure
+
+Can guarded concurrent collection sustain 2,500 actual unique decisions/s with Firefox and LeagueClient open and responsive?
+
+**Observed** — 61 warm intervals reached 1,548.2/s with all overlap deferred. Minimum sampled free RAM was 3.13 GiB. Six CPU tests passed. No private training trial has run.
+
+**Expected** — Eliminating actor queueing without extra contention projects about 2,430/s. Memory fallback and desktop impact remain unknown.
+
+**Next** — Obtain separate approval for an attended private continuation and restart. Keep main unchanged on a miss, failure or inconclusive result.
+
+Reviewed 2026-12-13 · [perf05](../../docs/perf05.md) · [perf05](../../experiments/silent_online/public_ppo/perf05.py) · [test_perf05](../../experiments/silent_online/public_ppo/test_perf05.py)
+
 ### REG-09 · Correct both critic targets with clipped V-trace
 
 Delayed actor predictions may contribute to value reversal. A unit-weight refresh control separates new predictions from action weighting.

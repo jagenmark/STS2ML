@@ -139,6 +139,8 @@ py -3.14 experiments/silent_online/public_ppo/ppo_long.py <training-directory> -
 
 ### Paced training speed
 
+[PERF-05](perf05.md) measures complete warm intervals and documents an isolated concurrency trial. Keep its switch out of operational launches.
+
 For supervised `--half-speed` training, set `PUBLIC_PACED_DPS` in the supervisor environment before starting the process. The optional integer ceiling accepts 675 through 2500 unique decisions per second and defaults to 675. Full speed ignores it. Keep the chosen operating value in the [run record](../AGENTS.md#active-main-run) and both monitors. Clear it for unrelated jobs.
 
 Check `target_unique_per_second` in the supervisor journal and new paced metrics. Measure the actual rate from completed version differences times decisions per generation divided by elapsed seconds within one segment. Inspect `pacing_wait_seconds`, `memory_deferred_rollout`, actor queues and the minimum available RAM. A zero wait means the ceiling is no longer limiting that cycle. Increasing it changes only the wait between batches. It leaves the memory thresholds, lane count, actor concurrency, update order and optimizer unchanged. To restore the original rate, omit the override on a verified paced restart.
