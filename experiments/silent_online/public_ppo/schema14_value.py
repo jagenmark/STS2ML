@@ -1,0 +1,54 @@
+"""S14-06 learner-only scalar values after public attention.
+
+Use both outputs for current-learner bootstrap on nonterminal successors.
+At terminal boundaries both bootstrap values are zero. On combat decisions
+only, regress continuation against the remaining macro interval target.
+Never include this module or its inputs in actor weights or public batches.
+"""
+
+import torch
+from torch.nn import functional as F
+
+from schema14_heads import TrainingValue, _mlp, _route
+
+
+class ValueBranch(TrainingValue):
+    """Reuse the two TrainingValue heads and add a combat-only continuation MLP."""
+
+    def __init__(self, vocab_size, slots, width=256):
+        if any(type(n) is not int or n <= 0 for n in (vocab_size, slots, width)):
+            raise ValueError("Expected positive value dimensions including padding ID zero")
+        super().__init__(vocab_size, slots, width)
+        self.continuation_mlp = _mlp(2 * width, width)
+
+    def _values(self, context, macro, private):
+        if context.ndim != 2 or context.size(1) != self.fut_out.out_features or not len(context):
+            raise ValueError("Expected nonempty [observations, width] public context")
+        x = torch.cat((context, private), -1)
+        value = _route(x, macro, self.value_mlp, self.value_mlp_m)
+        if macro.all():
+            return value, value
+        if not macro.any():
+            return value, self.continuation_mlp(x).squeeze(-1)
+        continuation = value.clone()
+        continuation[~macro] = self.continuation_mlp(x[~macro]).squeeze(-1)
+        return value, continuation
+
+    def public_values(self, context, macro):
+        """Public fallback for diagnostics without embedding any private records."""
+        return self._values(context, macro, torch.zeros_like(context))
+
+    def forward(self, context, macro, *, future_ids, future_slots):
+        if (future_ids.ndim != 2 or future_ids.shape != future_slots.shape
+                or len(future_ids) != len(context)
+                or future_ids.dtype != torch.long or future_slots.dtype != torch.long):
+            raise ValueError("Expected aligned long [observations, items] future records")
+        if future_ids.size(1) == 0:
+            return self.public_values(context, macro)
+
+        # TrainingValue.forward returns only the routed scalar. Share its pooled
+        # features between both predictions without a second embedding pass.
+        items = torch.cat((self.fut_emb(future_ids), self.fut_slot(future_slots)), -1)
+        keep = (future_ids != 0).unsqueeze(-1)
+        pooled = (F.gelu(self.fut_in(items)) * keep).sum(1) / keep.sum(1).clamp_min(1)
+        return self._values(context, macro, self.fut_out(pooled))
