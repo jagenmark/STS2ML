@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 learner versions](schema14_design.md#learner-version-and-gradient-contract) separates behavior probabilities, target computation and differentiable PPO passes.
+
 [Schema 14 cost study](arch11-cost.md) separates public policy latency, deck access, learner-only value work and the full-pipeline estimate.
 
 [Schema 14 GAE settings](schema14_design.md#independent-gae-clocks) cover both decision clocks.

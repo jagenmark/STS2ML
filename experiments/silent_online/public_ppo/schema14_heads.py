@@ -62,3 +62,25 @@ class TrainingValue(nn.Module):
         pooled = (encoded * keep).sum(1) / keep.sum(1).clamp_min(1)
         value_input = torch.cat((public_context, self.fut_out(pooled)), -1)
         return _route(value_input, macro, self.value_mlp, self.value_mlp_m)
+
+
+class LearnerForward(nn.Module):
+    """Run the current public trunk once per pass, with private data confined to value."""
+
+    def __init__(self, trunk, critic):
+        super().__init__()
+        self.trunk = trunk
+        self.critic = critic
+
+    def forward(self, public, macro, *, future_ids, future_slots):
+        """PPO minibatch. Reuse this live context for candidate scoring."""
+        context = self.trunk(public)
+        if not context.requires_grad:
+            raise RuntimeError("PPO requires a differentiable learner context")
+        values = self.critic(context, macro, future_ids=future_ids, future_slots=future_slots)
+        return context, values
+
+    @torch.no_grad()
+    def target_values(self, public, macro, *, future_ids, future_slots):
+        """Score rollout and nonterminal bootstrap observations before any optimizer step."""
+        return self.critic(self.trunk(public), macro, future_ids=future_ids, future_slots=future_slots)

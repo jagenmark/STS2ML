@@ -3,7 +3,7 @@
 import pytest
 
 torch = pytest.importorskip("torch")
-from schema14_heads import PublicPolicy, TrainingValue
+from schema14_heads import LearnerForward, PublicPolicy, TrainingValue
 
 
 @pytest.fixture
@@ -66,3 +66,34 @@ def test_inactive_heads_keep_weights_and_moments(heads, combat_only):
     for p, weight, moments in saved:
         assert p.grad is None and torch.equal(p, weight)
         assert moments and all(torch.equal(opt.state[p][k], t) for k, t in moments.items())
+
+
+@pytest.mark.parametrize("macro_flag", [False, True])
+def test_fresh_targets_and_live_critic_gradients(heads, macro_flag):
+    _, critic, inputs = heads
+    trunk = torch.nn.Sequential(
+        torch.nn.TransformerEncoderLayer(16, 4, 32, dropout=0, batch_first=True),
+        torch.nn.Flatten(start_dim=1),
+    )
+    learner = LearnerForward(trunk, critic)
+    public = inputs[:, None, :]
+    macro = torch.full((2,), macro_flag)
+    private = dict(future_ids=torch.ones(2, 1, dtype=torch.long),
+                   future_slots=torch.zeros(2, 1, dtype=torch.long))
+    stale = learner.target_values(public, macro, **private)
+    with torch.no_grad():
+        trunk[0].norm2.bias.add_(1)
+    targets = learner.target_values(public, macro, **private)
+    assert not targets.requires_grad and not torch.allclose(stale, targets)
+    snapshot = targets.clone()
+    _, values = learner(public, macro, **private)
+    torch.testing.assert_close(values, targets)
+    opt = torch.optim.SGD(learner.parameters(), lr=0.1)
+    (values - (targets + 1)).square().mean().backward()
+    grad = trunk[0].self_attn.in_proj_weight.grad
+    assert grad is not None and grad.isfinite().all() and grad.norm() > 0
+    opt.step()
+    assert torch.equal(targets, snapshot)
+    assert not torch.allclose(learner(public, macro, **private)[1], targets)
+    with torch.no_grad(), pytest.raises(RuntimeError, match="differentiable"):
+        learner(public, macro, **private)

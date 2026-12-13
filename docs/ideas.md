@@ -1,6 +1,6 @@
 # Research backlog
 
-[Post-transformer values](schema14_design.md#post-transformer-value-interface) may move work to learner-side behavior reconstruction. Compare storing public context with recomputing it using the frozen actor before selecting a transfer format.
+[Current learner targets](schema14_design.md#learner-version-and-gradient-contract) avoid stale context. Measure full prepass time and check residual actor lag before attributing any stability change to the new baseline.
 
 [Head isolation](schema14_design.md#policy-and-critic-capacity) still permits cross-domain effects through the shared trunk. Check macro drift under a combat-only step with inactive optimizer state protected before changing trunk sharing.
 

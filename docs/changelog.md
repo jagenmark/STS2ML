@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11](schema14_design.md#learner-version-and-gradient-contract) supersedes actor-context reuse with a current-learner prepass and verifies both critic gradients on a CPU transformer. FFN 768 profiling requested.
+
 2026-12-13 - [ARCH-11 CPU cost](arch11-cost.md) verifies Silent v26428, isolates deck expansion and prices a public 512-GELU policy with separate value reads. The first proposed GPU comparison uses four blocks and deck tokens at macro decisions. No launch or architecture lock.
 
 2026-12-13 - [ARCH-11](schema14_design.md#independent-gae-clocks) separates combat and macro GAE settings with identical initial decay. Three reference tests passed.

@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+LearnerForward in [Schema 14 heads](schema14_heads.py) separates target scoring from live PPO forwards. [Version contract](../../../docs/schema14_design.md#learner-version-and-gradient-contract).
+
 [Schema 14 credit](schema14_credit.py) exposes independent GAE decays. [Tests](test_schema14_credit.py) check default parity and isolation. Offline reference only.
 
 [Schema 14 heads](schema14_heads.py) exposes a public candidate scorer and a separate training-only scalar value reader after the transformer. [CPU tests](test_schema14_heads.py) exercise isolation and optimizer routing. Offline reference only.
