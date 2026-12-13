@@ -42,16 +42,6 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py)
 
-### PIMC-03 · Should the first search be saved for a boss?
-
-In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
-
-**Expected** — Saving search for bosses may improve complete games if early elite decisions matter less.
-
-**Next** — Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.
-
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py)
-
 ## Planned trials
 
 ### RL-01 · Targeted combat practice
@@ -287,6 +277,16 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 **Next** — Check fixed-panel movement and held-out value errors before a separate equal-time strength comparison. Keep ordinary main training.
 
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py)
+
+### PIMC-03 · Should the first search be saved for a boss?
+
+In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
+
+**Observed** — Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision.
+
+**Next** — Reproduce the prefix with the private cold and warm tracer during a new CPU window. Resolve the cause before a complete fresh comparison. Keep the existing default.
+
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json)
 
 ## Adopted changes
 

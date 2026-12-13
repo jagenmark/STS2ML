@@ -1,0 +1,857 @@
+{
+  "id": "PIMC-03",
+  "screen": "hold_prefix_mismatch",
+  "reason": "pimc_eval.PairDiverged: TIME1129_EVAL_6750664: baseline and PIMC diverged before an intervention at step 482",
+  "method": "Descriptive only. Fixed 4-game blocks before the first missing receipt. 8192 bootstrap draws within source panel. The failure and incomplete seed set preclude adoption. All other completed triples are sensitivity data only.",
+  "pins": {
+    "protocol": "b1f8814b33809a94b465e3f563b7f1d28fbe5c60054cf2d42cb6874331fce791",
+    "ordered_results": "1efdf7749d12b9084ad159c5d3e53f80a12303d4d7752ec9d9b5e8a60eec1ca1",
+    "model": "38c07fbb42a5370f9a366d4aa0b5dade0edeeb67add93a61864db53047955a16",
+    "runtime": {
+      "actor": "06b314401af83af6737caa53da5657147b90505791711079dcbdc7f7901c51d6",
+      "host": "044508ce0bf2eaab03cd479ec066c2342bda4804c9db9329e85d85655d1f131b",
+      "manifest": "2c71f079c2475c677fcb83cf8368a9007f4e35074127be9be84dccfbb3623377"
+    },
+    "reporting": "47456b2eab87e60bf30ba50cf93696183bc7ba719ccdff2f5b16e9cecf96a978",
+    "partial_audit": "5a6d01a439f76fc406de63407b17d4ebd72e1af93e7591182644245ee663f8bb"
+  },
+  "planned": 1792,
+  "completed": 1374,
+  "initial_duplicates_excluded": 33,
+  "first_absent": 6750664,
+  "prefix_last": [
+    6740663,
+    6750663
+  ],
+  "step_limits": [
+    {
+      "index": 6740558,
+      "arm": "boss",
+      "receipt": {
+        "seed": "TIME1129_EVAL_6740558",
+        "status": "step_limit",
+        "steps": 3000,
+        "act": 3,
+        "act1_name": "Overgrowth",
+        "act_floor": 12,
+        "floor": 45,
+        "floors": [
+          17,
+          16,
+          12
+        ],
+        "reached_a1_boss": true,
+        "a1": true,
+        "a2": true,
+        "win": false,
+        "reached_a2_boss": true,
+        "reached_a3_boss": false,
+        "act3_boss1_clear": false
+      },
+      "interventions": [
+        {
+          "step": 434,
+          "fight": [
+            2,
+            16,
+            "Boss"
+          ],
+          "stage": "other",
+          "digest": "64c05fa2f9c4572a6e493dda34ca1d981fedcc987392a87e2aed6179bf8a83ea",
+          "baseline": 6,
+          "choice": 3,
+          "reason": "switch",
+          "trees": 16
+        }
+      ]
+    }
+  ],
+  "balanced_prefix": {
+    "seeds": 1328,
+    "arms": {
+      "policy": {
+        "win": 153,
+        "a2": 702,
+        "reached_a2_boss": 816,
+        "reached_a3_boss": 582,
+        "act3_boss1_clear": 365,
+        "caps": 0,
+        "searches": 0,
+        "switches": 0,
+        "games_changed": 0,
+        "trees": 0,
+        "by_stage": {},
+        "changed_by_stage": {},
+        "skipped": 0
+      },
+      "standard": {
+        "win": 161,
+        "a2": 693,
+        "reached_a2_boss": 812,
+        "reached_a3_boss": 581,
+        "act3_boss1_clear": 371,
+        "caps": 0,
+        "searches": 1863,
+        "switches": 667,
+        "games_changed": 505,
+        "trees": 45522,
+        "by_stage": {
+          "act2_elite": 784,
+          "act3_boss1": 569,
+          "act3_boss2": 358,
+          "act2_boss": 151,
+          "act3_elite": 1
+        },
+        "changed_by_stage": {
+          "act3_boss2": 121,
+          "act3_boss1": 241,
+          "act2_elite": 249,
+          "act2_boss": 56
+        },
+        "skipped": 690
+      },
+      "boss": {
+        "win": 156,
+        "a2": 707,
+        "reached_a2_boss": 816,
+        "reached_a3_boss": 580,
+        "act3_boss1_clear": 361,
+        "caps": 1,
+        "searches": 1728,
+        "switches": 627,
+        "games_changed": 466,
+        "trees": 42050,
+        "by_stage": {
+          "act2_boss": 804,
+          "act3_boss1": 570,
+          "act3_boss2": 354
+        },
+        "changed_by_stage": {
+          "act2_boss": 274,
+          "act3_boss2": 127,
+          "act3_boss1": 226
+        },
+        "skipped": 536
+      }
+    },
+    "contrasts": {
+      "boss_vs_standard": {
+        "win": {
+          "n": 1328,
+          "gained": 23,
+          "lost": 28,
+          "pp": [
+            -0.37650602409638556,
+            -1.430722891566265,
+            0.677710843373494
+          ],
+          "conservative_pp": [
+            -2.1460918241146487,
+            1.3966858728199583
+          ],
+          "exact_p": 0.5758493477318467
+        },
+        "a2": {
+          "n": 1328,
+          "gained": 28,
+          "lost": 14,
+          "pp": [
+            1.0542168674698795,
+            0.07530120481927711,
+            2.033132530120482
+          ],
+          "conservative_pp": [
+            -0.5510298185189555,
+            2.647700682638643
+          ],
+          "exact_p": 0.04355852192384191
+        },
+        "reached_a2_boss": {
+          "n": 1328,
+          "gained": 12,
+          "lost": 8,
+          "pp": [
+            0.30120481927710846,
+            -0.37650602409638556,
+            0.9789156626506024
+          ],
+          "conservative_pp": [
+            -0.8541763044787487,
+            1.4504323864843904
+          ],
+          "exact_p": 0.5034446716308594
+        },
+        "reached_a3_boss": {
+          "n": 1328,
+          "gained": 35,
+          "lost": 36,
+          "pp": [
+            -0.07530120481927711,
+            -1.355421686746988,
+            1.1295180722891567
+          ],
+          "conservative_pp": [
+            -2.1419755934395823,
+            1.9919805527650603
+          ],
+          "exact_p": 1.0
+        },
+        "act3_boss1_clear": {
+          "n": 1328,
+          "gained": 37,
+          "lost": 47,
+          "pp": [
+            -0.7530120481927711,
+            -2.108433734939759,
+            0.6024096385542169
+          ],
+          "conservative_pp": [
+            -2.9805996978065963,
+            1.4802617697387
+          ],
+          "exact_p": 0.32613417119198296
+        },
+        "first_intervention": {
+          "same": {
+            "seeds": 942,
+            "win_gained": 0,
+            "win_lost": 0,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "boss_act2_boss": {
+            "seeds": 137,
+            "win_gained": 9,
+            "win_lost": 12,
+            "a2_gained": 4,
+            "a2_lost": 1
+          },
+          "standard_act2_elite": {
+            "seeds": 249,
+            "win_gained": 14,
+            "win_lost": 16,
+            "a2_gained": 24,
+            "a2_lost": 13
+          }
+        }
+      },
+      "standard_vs_policy": {
+        "win": {
+          "n": 1328,
+          "gained": 33,
+          "lost": 25,
+          "pp": [
+            0.6024096385542169,
+            -0.5271084337349398,
+            1.7319277108433735
+          ],
+          "conservative_pp": [
+            -1.2780579927637703,
+            2.477497673489726
+          ],
+          "exact_p": 0.3581433018061379
+        },
+        "a2": {
+          "n": 1328,
+          "gained": 14,
+          "lost": 23,
+          "pp": [
+            -0.677710843373494,
+            -1.5813253012048192,
+            0.22590361445783133
+          ],
+          "conservative_pp": [
+            -2.1925337971187453,
+            0.8452688842937484
+          ],
+          "exact_p": 0.18774155899882317
+        },
+        "reached_a2_boss": {
+          "n": 1328,
+          "gained": 8,
+          "lost": 12,
+          "pp": [
+            -0.30120481927710846,
+            -0.9789156626506024,
+            0.37650602409638556
+          ],
+          "conservative_pp": [
+            -1.4504323864843904,
+            0.8541763044787487
+          ],
+          "exact_p": 0.5034446716308594
+        },
+        "reached_a3_boss": {
+          "n": 1328,
+          "gained": 28,
+          "lost": 29,
+          "pp": [
+            -0.07530120481927711,
+            -1.2048192771084338,
+            0.9789156626506024
+          ],
+          "conservative_pp": [
+            -1.941978450934112,
+            1.7920520433497344
+          ],
+          "exact_p": 1.0
+        },
+        "act3_boss1_clear": {
+          "n": 1328,
+          "gained": 39,
+          "lost": 33,
+          "pp": [
+            0.45180722891566266,
+            -0.8283132530120482,
+            1.7319277108433735
+          ],
+          "conservative_pp": [
+            -1.6286696545235735,
+            2.528657802432477
+          ],
+          "exact_p": 0.5559977177609708
+        },
+        "first_intervention": {
+          "same": {
+            "seeds": 823,
+            "win_gained": 0,
+            "win_lost": 0,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "standard_act3_boss2": {
+            "seeds": 40,
+            "win_gained": 1,
+            "win_lost": 3,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "standard_act3_boss1": {
+            "seeds": 160,
+            "win_gained": 8,
+            "win_lost": 6,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "standard_act2_elite": {
+            "seeds": 249,
+            "win_gained": 19,
+            "win_lost": 16,
+            "a2_gained": 13,
+            "a2_lost": 22
+          },
+          "standard_act2_boss": {
+            "seeds": 56,
+            "win_gained": 5,
+            "win_lost": 0,
+            "a2_gained": 1,
+            "a2_lost": 1
+          }
+        }
+      },
+      "boss_vs_policy": {
+        "win": {
+          "n": 1328,
+          "gained": 28,
+          "lost": 25,
+          "pp": [
+            0.22590361445783133,
+            -0.8283132530120482,
+            1.2801204819277108
+          ],
+          "conservative_pp": [
+            -1.579727614065174,
+            2.02942210559236
+          ],
+          "exact_p": 0.7838463022094988
+        },
+        "a2": {
+          "n": 1328,
+          "gained": 9,
+          "lost": 4,
+          "pp": [
+            0.37650602409638556,
+            -0.15060240963855423,
+            0.9036144578313253
+          ],
+          "conservative_pp": [
+            -0.5722902480973957,
+            1.3128429421533028
+          ],
+          "exact_p": 0.266845703125
+        },
+        "reached_a2_boss": {
+          "n": 1328,
+          "gained": 0,
+          "lost": 0,
+          "pp": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "conservative_pp": [
+            -0.32942807621947345,
+            0.32942807621947345
+          ],
+          "exact_p": 1.0
+        },
+        "reached_a3_boss": {
+          "n": 1328,
+          "gained": 17,
+          "lost": 19,
+          "pp": [
+            -0.15060240963855423,
+            -1.0542168674698795,
+            0.7530120481927711
+          ],
+          "conservative_pp": [
+            -1.659748182946874,
+            1.3603624582779972
+          ],
+          "exact_p": 0.8679394004284404
+        },
+        "act3_boss1_clear": {
+          "n": 1328,
+          "gained": 27,
+          "lost": 31,
+          "pp": [
+            -0.30120481927710846,
+            -1.430722891566265,
+            0.8283132530120482
+          ],
+          "conservative_pp": [
+            -2.180946458505062,
+            1.5812184141534402
+          ],
+          "exact_p": 0.6940040940761316
+        },
+        "first_intervention": {
+          "same": {
+            "seeds": 862,
+            "win_gained": 0,
+            "win_lost": 0,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "boss_act2_boss": {
+            "seeds": 274,
+            "win_gained": 18,
+            "win_lost": 15,
+            "a2_gained": 9,
+            "a2_lost": 4
+          },
+          "boss_act3_boss1": {
+            "seeds": 152,
+            "win_gained": 8,
+            "win_lost": 6,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "boss_act3_boss2": {
+            "seeds": 40,
+            "win_gained": 2,
+            "win_lost": 4,
+            "a2_gained": 0,
+            "a2_lost": 0
+          }
+        }
+      }
+    }
+  },
+  "all_completed": {
+    "seeds": 1374,
+    "arms": {
+      "policy": {
+        "win": 155,
+        "a2": 720,
+        "reached_a2_boss": 837,
+        "reached_a3_boss": 596,
+        "act3_boss1_clear": 371,
+        "caps": 0,
+        "searches": 0,
+        "switches": 0,
+        "games_changed": 0,
+        "trees": 0,
+        "by_stage": {},
+        "changed_by_stage": {},
+        "skipped": 0
+      },
+      "standard": {
+        "win": 163,
+        "a2": 711,
+        "reached_a2_boss": 833,
+        "reached_a3_boss": 596,
+        "act3_boss1_clear": 377,
+        "caps": 0,
+        "searches": 1911,
+        "switches": 684,
+        "games_changed": 518,
+        "trees": 46718,
+        "by_stage": {
+          "act2_elite": 808,
+          "act3_boss1": 584,
+          "act3_boss2": 364,
+          "act2_boss": 154,
+          "act3_elite": 1
+        },
+        "changed_by_stage": {
+          "act3_boss2": 122,
+          "act3_boss1": 247,
+          "act2_elite": 257,
+          "act2_boss": 58
+        },
+        "skipped": 690
+      },
+      "boss": {
+        "win": 159,
+        "a2": 725,
+        "reached_a2_boss": 837,
+        "reached_a3_boss": 594,
+        "act3_boss1_clear": 367,
+        "caps": 1,
+        "searches": 1769,
+        "switches": 641,
+        "games_changed": 475,
+        "trees": 43022,
+        "by_stage": {
+          "act2_boss": 825,
+          "act3_boss1": 584,
+          "act3_boss2": 360
+        },
+        "changed_by_stage": {
+          "act2_boss": 281,
+          "act3_boss2": 129,
+          "act3_boss1": 231
+        },
+        "skipped": 536
+      }
+    },
+    "contrasts": {
+      "boss_vs_standard": {
+        "win": {
+          "n": 1374,
+          "gained": 24,
+          "lost": 28,
+          "pp": [
+            -0.29112081513828236,
+            -1.3100436681222707,
+            0.727802037845706
+          ],
+          "conservative_pp": [
+            -2.0187158902367663,
+            1.4391735525947524
+          ],
+          "exact_p": 0.6778086391424605
+        },
+        "a2": {
+          "n": 1374,
+          "gained": 29,
+          "lost": 15,
+          "pp": [
+            1.0189228529839884,
+            0.07278020378457059,
+            1.965065502183406
+          ],
+          "conservative_pp": [
+            -0.5682300103764248,
+            2.5952906435193768
+          ],
+          "exact_p": 0.048766765904474596
+        },
+        "reached_a2_boss": {
+          "n": 1374,
+          "gained": 12,
+          "lost": 8,
+          "pp": [
+            0.29112081513828236,
+            -0.363901018922853,
+            0.9461426491994177
+          ],
+          "conservative_pp": [
+            -0.8257478124363615,
+            1.4020975377839306
+          ],
+          "exact_p": 0.5034446716308594
+        },
+        "reached_a3_boss": {
+          "n": 1374,
+          "gained": 35,
+          "lost": 37,
+          "pp": [
+            -0.14556040756914118,
+            -1.3828238719068413,
+            1.0189228529839884
+          ],
+          "conservative_pp": [
+            -2.15662608880951,
+            1.8666448321803308
+          ],
+          "exact_p": 0.9062943247030809
+        },
+        "act3_boss1_clear": {
+          "n": 1374,
+          "gained": 38,
+          "lost": 48,
+          "pp": [
+            -0.727802037845706,
+            -2.037845705967977,
+            0.5822416302765647
+          ],
+          "conservative_pp": [
+            -2.905993302547838,
+            1.4556997855010856
+          ],
+          "exact_p": 0.3318343545999156
+        },
+        "first_intervention": {
+          "same": {
+            "seeds": 975,
+            "win_gained": 0,
+            "win_lost": 0,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "boss_act2_boss": {
+            "seeds": 142,
+            "win_gained": 9,
+            "win_lost": 12,
+            "a2_gained": 4,
+            "a2_lost": 1
+          },
+          "standard_act2_elite": {
+            "seeds": 257,
+            "win_gained": 15,
+            "win_lost": 16,
+            "a2_gained": 25,
+            "a2_lost": 14
+          }
+        }
+      },
+      "standard_vs_policy": {
+        "win": {
+          "n": 1374,
+          "gained": 33,
+          "lost": 25,
+          "pp": [
+            0.5822416302765647,
+            -0.5094614264919942,
+            1.6739446870451238
+          ],
+          "conservative_pp": [
+            -1.2359704922167758,
+            2.395364388948096
+          ],
+          "exact_p": 0.3581433018061379
+        },
+        "a2": {
+          "n": 1374,
+          "gained": 15,
+          "lost": 24,
+          "pp": [
+            -0.6550218340611353,
+            -1.5283842794759825,
+            0.2183406113537118
+          ],
+          "conservative_pp": [
+            -2.156760756085241,
+            0.8541632655854947
+          ],
+          "exact_p": 0.19959086691960692
+        },
+        "reached_a2_boss": {
+          "n": 1374,
+          "gained": 8,
+          "lost": 12,
+          "pp": [
+            -0.29112081513828236,
+            -0.9461426491994177,
+            0.363901018922853
+          ],
+          "conservative_pp": [
+            -1.4020975377839306,
+            0.8257478124363615
+          ],
+          "exact_p": 0.5034446716308594
+        },
+        "reached_a3_boss": {
+          "n": 1374,
+          "gained": 29,
+          "lost": 29,
+          "pp": [
+            0.0,
+            -1.091703056768559,
+            1.091703056768559
+          ],
+          "conservative_pp": [
+            -1.8199154416392638,
+            1.8199154416392638
+          ],
+          "exact_p": 1.0
+        },
+        "act3_boss1_clear": {
+          "n": 1374,
+          "gained": 40,
+          "lost": 34,
+          "pp": [
+            0.4366812227074236,
+            -0.8005822416302766,
+            1.6739446870451238
+          ],
+          "conservative_pp": [
+            -1.6008937340337148,
+            2.470874863094874
+          ],
+          "exact_p": 0.5613807442989819
+        },
+        "first_intervention": {
+          "same": {
+            "seeds": 856,
+            "win_gained": 0,
+            "win_lost": 0,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "standard_act3_boss2": {
+            "seeds": 40,
+            "win_gained": 1,
+            "win_lost": 3,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "standard_act3_boss1": {
+            "seeds": 163,
+            "win_gained": 8,
+            "win_lost": 6,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "standard_act2_elite": {
+            "seeds": 257,
+            "win_gained": 19,
+            "win_lost": 16,
+            "a2_gained": 14,
+            "a2_lost": 23
+          },
+          "standard_act2_boss": {
+            "seeds": 58,
+            "win_gained": 5,
+            "win_lost": 0,
+            "a2_gained": 1,
+            "a2_lost": 1
+          }
+        }
+      },
+      "boss_vs_policy": {
+        "win": {
+          "n": 1374,
+          "gained": 29,
+          "lost": 25,
+          "pp": [
+            0.29112081513828236,
+            -0.8005822416302766,
+            1.3100436681222707
+          ],
+          "conservative_pp": [
+            -1.469696423014355,
+            2.0492977741376706
+          ],
+          "exact_p": 0.6834892282353375
+        },
+        "a2": {
+          "n": 1374,
+          "gained": 9,
+          "lost": 4,
+          "pp": [
+            0.363901018922853,
+            -0.14556040756914118,
+            0.8733624454148472
+          ],
+          "conservative_pp": [
+            -0.5532203970845195,
+            1.269050056419374
+          ],
+          "exact_p": 0.266845703125
+        },
+        "reached_a2_boss": {
+          "n": 1374,
+          "gained": 0,
+          "lost": 0,
+          "pp": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "conservative_pp": [
+            -0.3184167665638893,
+            0.3184167665638893
+          ],
+          "exact_p": 1.0
+        },
+        "reached_a3_boss": {
+          "n": 1374,
+          "gained": 17,
+          "lost": 19,
+          "pp": [
+            -0.14556040756914118,
+            -1.0189228529839884,
+            0.727802037845706
+          ],
+          "conservative_pp": [
+            -1.604594480880106,
+            1.3152042088120375
+          ],
+          "exact_p": 0.8679394004284404
+        },
+        "act3_boss1_clear": {
+          "n": 1374,
+          "gained": 27,
+          "lost": 31,
+          "pp": [
+            -0.29112081513828236,
+            -1.3828238719068413,
+            0.8005822416302766
+          ],
+          "conservative_pp": [
+            -2.1087103982311284,
+            1.5290055220797072
+          ],
+          "exact_p": 0.6940040940761316
+        },
+        "first_intervention": {
+          "same": {
+            "seeds": 899,
+            "win_gained": 0,
+            "win_lost": 0,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "boss_act2_boss": {
+            "seeds": 281,
+            "win_gained": 18,
+            "win_lost": 15,
+            "a2_gained": 9,
+            "a2_lost": 4
+          },
+          "boss_act3_boss1": {
+            "seeds": 154,
+            "win_gained": 9,
+            "win_lost": 6,
+            "a2_gained": 0,
+            "a2_lost": 0
+          },
+          "boss_act3_boss2": {
+            "seeds": 40,
+            "win_gained": 2,
+            "win_lost": 4,
+            "a2_gained": 0,
+            "a2_lost": 0
+          }
+        }
+      }
+    }
+  },
+  "selection_bounds_pp": [
+    -23.549107142857142,
+    23.102678571428573
+  ]
+}

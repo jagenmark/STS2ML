@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [PIMC-03](pimc-quality-v22016.md#interrupted-before-intervention) stopped on a prefix mismatch after 1,374 complete triples. Added a descriptive audit and a private replay tracer. Keep standard search.
+
 2026-12-13 - [REG-08 local refresh](reg08-refresh.md#local-gpu-result) passed the private GPU screen. Value reversal fell sharply while most policy retracing remained. No live adoption.
 
 2026-12-13 - [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) restarted after distinguishing remembered-order skips from gameplay differences. Deferred [PIMC-04](pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for REG-08 after synthetic checks.

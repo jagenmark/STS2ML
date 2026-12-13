@@ -47,6 +47,45 @@ The candidate warrants independent replication if the pooled paired 95% interval
 
 **Collection check.** The initial validator treated the count of skipped elite opportunities as a game outcome. On seed 6,750,016 the standard arm skipped two elite opportunities because the order of upcoming draws was known. The candidate could only search bosses. Exact search records and terminal receipts matched. A private replay confirmed this was the only difference. The revised check still requires identical decisions and receipts without an elite search, allows extra remembered-order skips in the standard arm and rejects all other skip reasons. The first 33 completed triples and diagnostic replay are excluded. The [collector](../scripts/pimc_boss_panel.py) restarted from the first planned seed in a fresh directory.
 
+### Interrupted before intervention
+
+**Hold the routing comparison.** The collector stopped at the first public prefix error after 1,374 of 1,792 complete triples. The sampled player and a search arm disagreed on seed `TIME1129_EVAL_6750664` at decision 482, before an override. The paired check rejects an exhausted reference prefix, a different observation digest or a different sampled action. The original exception cannot distinguish those causes. The seed was the tenth in its host block. No replacement game, hidden retry, or extra sequence experiment entered this run.
+
+The [descriptive audit](evidence/pimc-boss-interrupted-v22016.json) checks the source hashes, seed identity and receipt integrity. For a balanced view of the interruption it takes full four-seed blocks before the first missing receipt, preserving both panels and both arm orders. That rule was defined after the failure. It yields 1,328 matched seeds, through 6,740,663 and 6,750,663. The partial evidence cannot pass the original screen. Game order, asynchronous completion and the stopping event can affect which seeds are available.
+
+| Arm on the balanced prefix | Wins | Act 2 clears | Act 3 boss reached | First Act 3 boss cleared | Searches | Switches |
+|---|---:|---:|---:|---:|---:|---:|
+| Sampled without search | 153 | 702 | 582 | 365 | 0 | 0 |
+| Standard PIMC | 161 | 693 | 581 | 371 | 1,863 | 667 |
+| Bosses only | 156 | 707 | 580 | 361 | 1,728 | 627 |
+
+Nominal differences are percentage points, first arm minus second. The paired intervals use 8,192 game resamples within each panel. Conservative intervals bound gained and lost outcomes separately. Neither interval accounts for the interruption. The exact two-sided sign test conditions on the discordant pairs.
+
+| Partial contrast | Gained / lost | Difference [95%] | Conservative interval | Exact p |
+|---|---:|---:|---:|---:|
+| Bosses only vs standard, wins | 23 / 28 | −0.377 [−1.431, +0.678] | [−2.146, +1.397] | 0.576 |
+| Bosses only vs standard, Act 2 clears | 28 / 14 | +1.054 [+0.075, +2.033] | [−0.551, +2.648] | 0.044 |
+| Standard vs sampled, wins | 33 / 25 | +0.602 [−0.527, +1.732] | [−1.278, +2.477] | 0.358 |
+| Bosses only vs sampled, wins | 28 / 25 | +0.226 [−0.828, +1.280] | [−1.580, +2.029] | 0.784 |
+
+Restricting search to bosses moved the Act 2 boss search count from 151 to 804. In the balanced subset this produced 14 more Act 2 clears but five fewer wins, with no reliable win difference. The first different action was a standard elite override in 249 games and a new Act 2 boss override in 137. The remaining 942 games had the same interventions. These counts include later play. One bosses-only game reached the 3,000-decision cap at Act 3 floor 12, seed 6,740,558. It counts as a loss. Its last recorded search had switched the opening at step 434 in the Act 2 boss room. The receipt cannot identify the cause of the cap.
+
+Across all 1,374 completed triples, switching from standard to bosses only gained 24 wins and lost 28. With 418 missing pairs the arithmetic bounds for the planned win difference are [−23.549, +23.103]. These worst-case bounds leave the direction unresolved. The completed 256-position PIMC-02 screen uses a different set of seeds and remains valid.
+
+The [strict report](../scripts/pimc_boss_report.py) refuses an interrupted panel. The separate [interruption report](../scripts/pimc_boss_interrupted.py) reads only the original receipts in `artifacts/pimc-boss-v22016-b`, the excluded validation rows in `artifacts/pimc-boss-v22016` and the diagnostic record in `artifacts/pimc-boss-v22016-audit`. All 33 early triples and the diagnostic record matched their fresh replay exactly after excluding the manifest ID. The final audit counts each completed seed once. The historical collection used six below-normal CPU workers. All workers, engines and temporary directories were gone at 01:00:06 CET. The main pause, release marker, GPU and overnight handoff were untouched.
+
+```powershell
+py -3.14 -I -B scripts/test_pimc_boss_panel.py -q
+py -3.14 -I -B scripts/test_pimc_boss_interrupted.py -q
+py -3.14 -I -B scripts/pimc_boss_interrupted.py
+```
+
+### Reopen on a matching prefix
+
+A [single-seed tracer](../scripts/pimc_boss_repro.py) records the first mismatched signature, public fields, action probabilities, memory and recent commands around step 482 while preserving the original comparison. Synthetic tests cover digest and action differences, missing public fields, restoring the original hooks, and reconstructing the order of the preceding nine seeds. No native reproduction was run. After REG-08 the volume had 23.36 GiB free, below the 23.59 GiB launch guard. No search job was left pending.
+
+In a newly coordinated private CPU window, use the same local game files, frozen model, verified sources and a manual main pause. With the new reservation end including its UTC offset in `$end`, run `py -3.14 -I -B scripts/pimc_boss_repro.py --until "$end" --warm`. The process checks an idle machine, reserves one minute for exit, uses one below-normal worker and writes separate timestamped records under `artifacts/pimc-boss-v22016-prefix`. The cold attempt runs first. The warm attempt reconstructs the nine preceding triples and requires each to match the original receipts before checking the target. An observation difference, a sampling difference and an exhausted prefix require different fixes. Preserve the original failure and diagnose before restarting a new complete comparison. Never splice a successful retry into this partial panel. Separately, retain the terminal action history when investigating the capped game.
+
 ## PIMC-04 conditional card sequence pilot
 
 **Deferred for REG-08.** The reserved CPU time after PIMC-03 was reassigned before this pilot ran. No PIMC-04 engine result exists. The [conditional policy](../scripts/pimc_public_sequence.py), [private runner](../scripts/pimc_sequence_panel.py) and [report](../scripts/pimc_sequence_report.py) are separate from the teacher and training sources. Eight [synthetic tests](../scripts/test_pimc_public_sequence.py) check public matching, fallback, fresh streams, freezing before confirmation, malformed records and admission. They do not establish native integration or playing strength.

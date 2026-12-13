@@ -768,17 +768,21 @@
     {
       "id": "PIMC-03",
       "title": "Should the first search be saved for a boss?",
-      "status": "active",
+      "status": "pilot",
       "updated": "2026-12-13",
       "why": "In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.",
-      "result": null,
-      "expectation": "Saving search for bosses may improve complete games if early elite decisions matter less.",
-      "next": "Compare 1,792 new paired games against standard and no search within the PIMC-02 CPU window. Hold on inconclusive or incomplete evidence.",
+      "result": "Stopped at 1,374 of 1,792 triples. The arms diverged before an intervention at seed 6750664, step 482. In the balanced prefix of 1,328 games bosses-only cleared Act 2 fourteen more times but won five fewer games than standard. One step cap. No routing decision.",
+      "expectation": null,
+      "next": "Reproduce the prefix with the private cold and warm tracer during a new CPU window. Resolve the cause before a complete fresh comparison. Keep the existing default.",
       "evidence": [
         "docs/pimc-quality-v22016.md",
         "scripts/pimc_boss_panel.py",
         "scripts/pimc_boss_report.py",
-        "scripts/test_pimc_boss_panel.py"
+        "scripts/test_pimc_boss_panel.py",
+        "scripts/pimc_boss_interrupted.py",
+        "scripts/pimc_boss_repro.py",
+        "scripts/test_pimc_boss_interrupted.py",
+        "docs/evidence/pimc-boss-interrupted-v22016.json"
       ]
     },
     {
