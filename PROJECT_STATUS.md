@@ -1,18 +1,18 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 11:56 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 12:10 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
-None pending at this review. The user approved the short RL-01 exposure test. A longer strength comparison and any change to the main learning algorithm require separate decisions.
+Decide whether to screen uncertainty-based fight selection on three lanes before a strength comparison. The short screen can establish sampling feasibility only. Neither a new pause nor adoption has been approved.
 
 ## Priorities and owners
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| Continuous training | Neon, operations | Running at review. Protect training time, check disk headroom, and coordinate temporary pauses and verified restarts. [Retention](docs/schema13-checkpoint-retention.md) remains read-only. |
-| [RL-01 combat practice](docs/combat_practice.md) | Neon and the RL-01 runner team | CPU preparation in progress. Verify the current training configuration and a fresh checkpoint. Compare zero and three dedicated lanes privately for eight updates each. Neon owns the pause, restart and report. |
-| RL-01 decision | Astra, project lead | Review exposure, fresh strategic decisions, speed and integrity against the [predeclared criteria](docs/combat_practice.md#read-the-result). If they pass, propose a strength comparison. Otherwise report the limiting factor. |
+| Continuous training | Neon, operations | Full speed resumed from v25395 after RL-01. Three updates verified. |
+| [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Neon | Eight-hour cleanup approved for implementation and verification at ordinary EMA pauses. Activation pending. |
+| [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. Playing strength remains unknown. Review selection coverage before committing to a longer run. |
 
 ## Recent decisions
 

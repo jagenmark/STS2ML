@@ -63,7 +63,7 @@ The report scores predictions before inserting each fresh outcome. Check counts,
 
 ## Matched execution settings
 
-Use the [private pair commands](private-learning.md#plan-and-reproduce) with `--fast --start <generation>` for both volume and selection under [active settings](../AGENTS.md#active-main-run). Each update must have positive local anchors, zero successor observations, 48 optimizer steps and at least 48 gather plans. Offline checks verified the worker injection, reconstructed the [approved B receipt](evidence/refresh03.json) and exercised both reports with synthetic data. Neither pair has run. The commands below document the historical tokens7 path at the initial v21618 pause only.
+Use the [private pair commands](private-learning.md#plan-and-reproduce) with `--fast --start <generation>` for both volume and selection under [active settings](../AGENTS.md#active-main-run). Each update must have positive local anchors, zero successor observations, 48 optimizer steps and at least 48 gather plans. Offline checks verified the worker injection, reconstructed the [approved B receipt](evidence/refresh03.json) and exercised both reports with synthetic data. The volume pair passed at v25395. The selection pair remains pending. The commands below document the historical tokens7 path at the initial v21618 pause only.
 
 ## Verification and later commands
 
