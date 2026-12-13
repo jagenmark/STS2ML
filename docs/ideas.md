@@ -118,6 +118,8 @@ Use the [outcome label audit](schema13-aux-coverage.md) to check which decisions
 
 ## Architecture and optimization
 
+**Desktop throughput.** On 13 December, [paced training](windows-workstation.md#paced-training-speed) with a 2,500 ceiling had zero pacing wait and deferred overlap on v25530-25533. The local segment starting at v25529 averaged 1,608 decisions/s across those three intervals, compared with 660 across two intervals at v25526-25528 under the original ceiling. Use 24,576 times the version difference divided by the difference in logged seconds within each segment. These short desktop observations cannot establish long-run stability. Check actor collection time and peak resident memory across longer sessions before testing faster collection under the existing concurrency and memory limits. Raising the ceiling alone cannot speed up zero-wait cycles.
+
 The [Schema 14 proposal](schema14_design.md) connects the [historical strategy tests](schema13-strategy-history.md) to candidate changes. The [AlphaDefect comparison](alphadefect-comparison.md) explains which results might transfer and where the measurements differ.
 
 | Candidate | First check and decision | Potential / effort / compute |

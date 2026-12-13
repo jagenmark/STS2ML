@@ -1,6 +1,6 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 12:27 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 12:45 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
@@ -10,7 +10,7 @@ Decide whether to authorize a longer RL-01 strength comparison and its training 
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| Continuous training | Neon, operations | Full speed resumed from v25519 after RL-01 selection. Three updates verified. Desktop resource sampling started at 12:23 CET and ends on the next pause or after 30 minutes. |
+| Continuous training | Neon, operations | After desktop memory stops, [paced training](docs/windows-workstation.md#paced-training-speed) resumed at v25529 with a 2,500 decisions/s ceiling. Three updates verified. The first three warm intervals averaged 1,608 decisions/s. Check sustained headroom after EMA. |
 | [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Neon | Eight-hour cleanup enabled in the two-hour EMA job. Copy restore passed. The main dry run retained all 74 boundaries. Verify the first scheduled receipt. |
 | [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. Playing strength remains unknown. [Selection](docs/evidence/combat-practice-selection-v25519.json) also passed. Weighted sampling accounted for 265 of 366 draws. Compare full-run wins on untouched paired seeds if approved. |
 
