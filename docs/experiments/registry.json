@@ -436,12 +436,12 @@
     {
       "id": "RL-01",
       "title": "Targeted combat practice",
-      "status": "pilot",
+      "status": "active",
       "updated": "2026-12-13",
       "why": "The player rarely trains on late bosses in isolation.",
       "result": "Passed both private screens under full-speed B and local critic refresh: volume-25395b (0 vs 3 uniform lanes, encounter share 0.63% to 13.27%, +12.64 pp, 100% utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 fights) and selection-25519 (3 uniform vs [p(1-p)]^3 uncertainty lanes, encounter share 13.51% vs 13.43%, -0.08 pp, 72.4% weighted draws 265/366, 0 empty draws, 101.7% speed, +1.63% fresh macro, Act 3 Boss 1+2 share of practice fights rose from 35.2% to 59.6% = 129/141 vs 79/85, online calibration Brier 0.0450 across 85 groups and 3,253 forecasts, boss Brier 0.1578, stable local refresh). Main resumed and verified through v25521. Playing strength remains unmeasured. Control complete. Two candidate memory stops at 12 and 76 of 669 updates. Full-speed main restored from v26881.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
-      "next": "Retry the candidate from v25781 with adequate memory. Keep the saved control and require 669 updates per arm before evaluating 4,096 paired seeds.",
+      "next": "Third candidate launched from v25781. Require 669 updates against the archived control before scoring 4,096 paired seeds. Restore full-speed main from v27072 on exit.",
       "evidence": [
         "docs/combat_practice.md",
         "docs/evidence/combat-practice-selection-v25519.json",

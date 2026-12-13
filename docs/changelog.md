@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) restarted the private candidate from v25781 with main paused at v27072.
+
 2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) paused after a second memory stop. Full-speed main recovered from v26881.
 
 2026-12-13 - [RL-01 retry](combat_practice.md#strength-pair-at-v25781) excludes the first 12 updates after a memory interruption. Verified the v26881 main boundary before retry.

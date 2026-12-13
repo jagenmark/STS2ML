@@ -2,7 +2,7 @@
 
 ## Whole-fight search pilot
 
-Approved 13 December 2026. Astra coordinates three parallel tasks. RL-01 released compute after the verified main restart. Only offline preparation is released. No change to production search, training, or scheduled jobs.
+Approved 13 December 2026. Astra coordinates three parallel tasks. RL-01 holds compute for its third candidate and evaluation. Only offline preparation is released. No change to production search, training, or scheduled jobs.
 
 - [PIMC-05](pimc-encounter-stats.md) delivered an offline analyzer that measures mortality, HP changes, potion use and frequency by enemy group on available records. Separate natural play, restored practice and frozen trials. Report missing coverage and entry conditions before ranking enemies.
 - [PIMC-06](pimc-scaling.md) compares sampled and greedy policy with 1x, 4x and 16x search from 16 archived decisions to fight exit. Pair 16 new hidden worlds per start across all five arms (1,280 continuations). The sample may omit opening turns. Hold the public information and search opportunities fixed. Measure cost on a small block before expanding. Stop on restore divergence before intervention, hidden information leakage, contention or exhausted budget. Resample starts, not individual worlds. Compare survival first, then HP and potion use among paired survivors. Only recommend scaling if larger budgets improve on standard and the policy baselines without material resource loss. Ambiguous results leave standard search unchanged.
@@ -76,7 +76,7 @@ The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not ch
 
 **Performance handoff.** The [combined pilot and restart](perf04.md) verified compatibility. Track actual throughput. PERF-02 completed [two isolated checks](pimc-teacher-fast18b.md). Keep codec35 private and retain T.
 
-**RL-01.** [Strength comparison](combat_practice.md#strength-pair-at-v25781) paused after two memory stops. Keep easy-fight skipping separate.
+**RL-01.** [Strength comparison](combat_practice.md#strength-pair-at-v25781) resumed from the original start after two memory stops. Keep easy-fight skipping separate.
 
 **Within action offsets, isolate position first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 
