@@ -469,13 +469,42 @@ class GenerationBatch10:
             yield consume()
 
 
-def inspect_partition(model, inputs, actions, *, current=None):
-    """Run both pre-update diagnostics on one contiguous, unshuffled input batch."""
+def inspect_partition(model, inputs, actions, *, current=None, choices=False):
+    """Reuse the unshuffled diagnostic pass for parity or post-update policy statistics."""
     logits, value, macro = model(*inputs, all_values=True, bf16=False)
-    lp = logits.log_softmax(-1).gather(1, actions[:, None]).squeeze(1)
+    logp = logits.log_softmax(-1)
+    lp = logp.gather(1, actions[:, None]).squeeze(1)
+    if choices:
+        # Schema 13's valid mask excludes both padding and blocked menu entries.
+        valid = inputs[13]
+        probs = logp.exp()
+        entropy = -torch.where(valid, probs * logp, 0.).sum(-1)
+        stats = torch.stack((valid.sum(-1).float(), entropy, probs.amax(-1)), dim=-1)
+        return lp, value, macro, stats
     if current is None:
         return lp, value, macro
     return lp, value, macro, current(*inputs, all_values=True, bf16=False)[1]
+
+
+def choice_diagnostics(stats, combat):
+    """Average normalized entropy per decision, never across a pooled menu."""
+    counts, entropy, top = stats.T
+    result = {}
+    for domain, mask in (("combat", combat), ("macro", ~combat)):
+        total = int(mask.sum())
+        genuine = mask & (counts >= 2)
+        n = int(genuine.sum())
+        complete = total and n + int((mask & (counts == 1)).sum()) == total
+        result[f"{domain}_forced_fraction"] = (total - n) / total if complete else None
+        result[f"{domain}_choice_count"] = n
+        normalized = confidence = None
+        if n and complete and np.isfinite(stats[genuine]).all():
+            relative = entropy[genuine] / np.log(counts[genuine])
+            normalized = float(np.clip(relative.mean(dtype=np.float64), 0., 1.))
+            confidence = float(top[genuine].mean(dtype=np.float64))
+        result[f"{domain}_normalized_entropy"] = normalized
+        result[f"{domain}_top_probability"] = confidence
+    return result
 
 
 def reward_diagnostics(net, probe, norm, tensor, adv, no_reward):
@@ -703,7 +732,7 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             return *result, macro_value, distributions, aux_prediction, *state_context
         return (*result, macro_value) if SCHEMA >= 10 else result
 
-    def inspect(model=net, *, paired=False):
+    def inspect(model=net, *, paired=False, choices=False):
         outputs = (0, 1, 3) if SCHEMA >= 10 else (0, 1)
         with torch.no_grad():
             partitions = np.array_split(np.arange(len(rows)), max(1, len(rows) // DEFAULT_MINIBATCH) if gpu_batch else 24)
@@ -712,7 +741,11 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
                 with batch.prefetch(partitions) as staged:
                     for ix, inputs in zip(partitions, staged, strict=True):
                         selected = actions[int(ix[0]):int(ix[-1]) + 1]
-                        out.append(inspect_partition(model, inputs, selected, current=net if paired else None))
+                        out.append(inspect_partition(model, inputs, selected, current=net if paired else None,
+                                                     choices=choices))
+            elif choices:
+                out = [inspect_partition(model, batch.select(ix), actions[tensor(ix)], choices=True)
+                       for ix in partitions if len(ix)]
             else:
                 probes = [probe(ix, model=model) for ix in partitions]
                 out = [tuple(probe_result[k] for k in outputs) for probe_result in probes]
@@ -860,7 +893,10 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         entropy = torch.stack(entropy).cpu().numpy().astype(np.float64)
     trained = perf_counter()
     if diagnostics:
-        after_lp, after_v, *_ = inspect()
+        report_choices = SCHEMA == 13 and rollout is not None
+        after_lp, after_v, *details = inspect(choices=report_choices)
+        if report_choices:
+            extra.update(choice_diagnostics(details[-1], a["combat"]))
         delta = (after_lp - a["logp"]).astype(np.float32)
         multi = np.asarray([len(r[1]) > 1 for r in rows])
         extra.update(

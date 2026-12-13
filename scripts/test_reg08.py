@@ -242,6 +242,12 @@ def test_private_two_epochs(tmp_path, monkeypatch):
         result = ns["update"](shards, 42, net, opt, EpisodeSteps(), np.random.default_rng(42),
                               ema=ema, diagnostics=True, behavior_net=actor, rollout=rollout)
         assert result["aux_backfill_rows"] == result["prefight_rows"] == 2
+        assert result["combat_choice_count"] + result["macro_choice_count"] == 24
+        for domain in ("combat", "macro"):
+            assert result[domain + "_choice_count"] == result[domain + "_decisions"]
+            assert result[domain + "_forced_fraction"] == 0
+            assert 0 < result[domain + "_normalized_entropy"] <= 1
+            assert .25 <= result[domain + "_top_probability"] <= 1
         assert result["step_limits"] == 2 and result["nonterminal_cuts"] == 4
         assert result["optimizer_steps"] == result["ema_steps"] == 8
         values = [*net.parameters(), *opt.prefight.parameters(), *ema.shadow.values()]

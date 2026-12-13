@@ -209,6 +209,40 @@ def test_paired_diagnostic_uses_current_value_and_behavior_predictions(initial):
                 assert torch.equal(a, b)
 
 
+def test_choice_diagnostics_reuse_existing_pass_and_exclude_blocked_actions():
+    from ppo_learner import inspect_partition, choice_diagnostics
+
+    batch = inputs(f13, [synthetic(choices=3, masked=(2,)), synthetic(choices=2, masked=(1,)),
+                         synthetic(choices=4), synthetic(combat=True, choices=2)])
+    probs = torch.tensor([[.5, .5, 0, 0], [1., 0, 0, 0], [.25] * 4, [.9, .1, 0, 0]])
+    assert torch.equal(batch[13], probs > 0)
+    calls = []
+
+    def model(*args, **kwargs):
+        calls.append(kwargs)
+        return probs.log(), torch.arange(4), torch.arange(4)
+
+    actions = torch.tensor([1, 0, 2, 0])
+    ordinary = inspect_partition(model, batch, actions)
+    observed = inspect_partition(model, batch, actions, choices=True)
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert all(torch.equal(x, y) for x, y in zip(ordinary, observed[:3], strict=True))
+    stats = observed[3].numpy()
+    result = choice_diagnostics(stats, batch[14].numpy())
+    assert result["macro_normalized_entropy"] == pytest.approx(1.)
+    assert result["macro_forced_fraction"] == pytest.approx(1/3)
+    assert result["macro_choice_count"] == 2
+    assert result["macro_top_probability"] == pytest.approx(.375)
+    assert result["combat_normalized_entropy"] == pytest.approx(.46899559)
+    assert result["combat_top_probability"] == pytest.approx(.9)
+    assert result["combat_forced_fraction"] == 0
+    forced = choice_diagnostics(stats[1:2], np.array([False]))
+    assert forced["combat_forced_fraction"] is None
+    assert forced["macro_forced_fraction"] == 1 and forced["macro_choice_count"] == 0
+    assert forced["macro_normalized_entropy"] is forced["macro_top_probability"] is None
+    json.dumps(forced, allow_nan=False)
+
+
 def test_sparse_plan():
     batch = [synthetic("shop", choices=34, masked=(0, 17)), synthetic(cards=()),
              synthetic("rest_site", cards=(2,), choices=2), synthetic(combat=True)]

@@ -98,9 +98,9 @@ More random combat choices may hide learned strength.
 
 **Expected** — A different entropy schedule might improve conversion.
 
-**Next** — Compare greedy and sampled play first. Only then isolate the training coefficient.
+**Next** — Check normalized entropy, forced decisions and top probability by domain. Compare greedy and sampled play on matched positions before testing a coefficient change.
 
-Reviewed 2026-12-12 · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
+Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
 
 ## Pilots awaiting a decision
 

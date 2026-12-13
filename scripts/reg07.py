@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "experiments/silent_online/public_ppo"
 BASE = ROOT / "reg07-runs"
 PINS = {
-    "ppo_learner.py": "a4db1cb625736e777e57cdb870ec0ee54b64406cdb15d7cff8f555f1d33f54ca",
+    "ppo_learner.py": "d7b2f06c483104edfc480698b8e93eba9b37c411a85214f27a45d073081f1ed9",
     "ppo_timed.py": "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26",
 }
 
@@ -58,12 +58,12 @@ def instrument(name, source, factor):
                 return [snapshot(model, inputs) for model in models]
         actor_probe, start_probe = probes(behavior_net, net)
     training = perf_counter()""")
-        replace("        after_lp, after_v, *_ = inspect()", """        if lagged:
+        replace("        report_choices = SCHEMA == 13 and rollout is not None", """        if lagged:
             end_probe, = probes(net)
             choices = tensor(np.array([len(rows[i][1]) > 1 for i in audit_ix]))
             extra["reg07_movement"] = movement(actor_probe, start_probe, end_probe,
                                                 combat[tensor(audit_ix)], choices)
-        after_lp, after_v, *_ = inspect()""")
+        report_choices = SCHEMA == 13 and rollout is not None""")
         replace("    term_norms = None", """    group = Group(opt, ema, parameters, factor)
     term_norms = None""")
         start = source.index("                opt.zero_grad(set_to_none=True)")

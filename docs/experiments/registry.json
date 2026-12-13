@@ -404,12 +404,13 @@
       "id": "RL-03",
       "title": "Exploration late in training",
       "status": "hypothesis",
-      "updated": "2026-12-12",
+      "updated": "2026-12-13",
       "why": "More random combat choices may hide learned strength.",
       "result": null,
       "expectation": "A different entropy schedule might improve conversion.",
-      "next": "Compare greedy and sampled play first. Only then isolate the training coefficient.",
+      "next": "Check normalized entropy, forced decisions and top probability by domain. Compare greedy and sampled play on matched positions before testing a coefficient change.",
       "evidence": [
+        "docs/policy-diagnostics.md",
         "docs/schema13-decisions-v17920.md"
       ]
     },

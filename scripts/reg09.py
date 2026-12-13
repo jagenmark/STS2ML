@@ -16,7 +16,7 @@ PINS = {
     "ppo_actor.py": "31b5a43241117fa5e06775af493fd459b3a42071432a28ea1c5f5c781aad33fc",
     "ppo_long.py": "5923b90d466195ffb78572dc6508a0c10e44968d94d342ce9a89fe7720aefb17",
     "ppo_timed.py": "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26",
-    "ppo_learner.py": "a4db1cb625736e777e57cdb870ec0ee54b64406cdb15d7cff8f555f1d33f54ca",
+    "ppo_learner.py": "d7b2f06c483104edfc480698b8e93eba9b37c411a85214f27a45d073081f1ed9",
     "schema10_credit.py": "3cf77a3423e2ab63744000f3c22a6eba4b84b0fe6a688689b81a05af5ecba280",
 }
 

@@ -76,7 +76,7 @@ def freeze_policy(model, batch, actions, actor, standardized, size):
 
 
 # Fail closed on any unreviewed learner, including an already patched one.
-REVIEWED = "a4db1cb625736e777e57cdb870ec0ee54b64406cdb15d7cff8f555f1d33f54ca"
+REVIEWED = "d7b2f06c483104edfc480698b8e93eba9b37c411a85214f27a45d073081f1ed9"
 
 
 def instrument(source: str) -> str:

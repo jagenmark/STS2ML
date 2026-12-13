@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Added [post-update choice diagnostics](policy-diagnostics.md) for RL-03 and refreshed the private source pins. Retained raw entropy, PPO objectives and diagnostic cadence.
+
 2026-12-13 - Added [targeted searches for new agents](token-efficient.md) with examples for experiment decisions and PPO code.
 
 2026-12-13 - [PIMC-04](pimc-quality-v22016.md#conditional-plan-results) confirmed 10 of 256 positions against a minimum of 13. Retained standard play and archived [PIMC-03 diagnostics](pimc-quality-v22016.md#what-the-independent-replay-established) separately from the interrupted comparison.

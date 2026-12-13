@@ -49,6 +49,8 @@ Only then test selection at equal practice volume. [AlphaDefect, sections 2 and 
 
 **RL-03 and RL-04 · Exploration and retention.** Compare old and new weights on identical positions before changing entropy. Include varied acts and deck archetypes. Record legal alternatives, action distributions and downstream outcomes. Use repeated probes for diagnosis and fresh games for promotion.
 
+Use the [choice diagnostics](policy-diagnostics.md) to check whether changes in forced decisions coincide with falling raw entropy. A sustained shift among genuine choices would motivate a fixed-position comparison. It would not establish a need to change entropy weights.
+
 The [RL-04 validation](regression_watch.md#decision-after-independent-validation) found at most 21.66 expected wins per test against a minimum of 30. A conditional Act 1 signal appeared on only one of four block origins. Before another validation, check eligible windows and paired endpoint coverage on a separate completed history. If the win guard still suppresses all scores, retain manual evaluation. A longer window might improve coverage at the cost of lead time and would require a separately registered test. Recheck the original Act 2 warning and final-boss conversion where exposure permits.
 
 At identical Act 2 rest sites between two thirds and 90% HP, both menu sources showed over 32 points less SMITH probability. Include this band and low-HP controls in paired continuations to test whether upgrading helps. PIERCING_WAIL preference also fell in three comparisons on the same 63 offers. Recheck unseen offers by seed before deciding whether to test card-specific retention.

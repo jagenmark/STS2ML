@@ -19,6 +19,7 @@ This directory contains the whole-run Silent A10 training loop, the host adapter
 | Why was this game repeated? | [encounter_replay.py](encounter_replay.py) | Save-backed encounter pool, seed eligibility, sampling weights and reuse limits |
 | How did bytes cross process boundaries? | [behavior_weights.py](behavior_weights.py), [rollout_shard.py](rollout_shard.py), [sparse_wire.py](sparse_wire.py) | Memory-mapped weights, CRC-checked shards and lossless board packing |
 | How did a decision get credit? | [schema10_credit.py](schema10_credit.py), [ppo_learner.py](ppo_learner.py) | Combat and macro advantages, clipping, critic targets, behavior parity, optimizer and EMA |
+| What does entropy mean here? | [Post-update diagnostics](ppo_learner.py), [definitions](../../../docs/policy-diagnostics.md) | Legal choices, forced decisions, normalized entropy and top probability |
 | Where did later labels come from? | [schema12_aux.py](schema12_aux.py), [online_prefight.py](online_prefight.py) | Auxiliary outcomes and separate training-only encounter labels |
 
 For a trace, match `rollout_id`, `behavior_version` and `behavior_sha` across the dispatch, the actor shard header and the learner metrics. With overlap, the model being optimized can already be one version ahead of the model that selected the actions.
