@@ -164,13 +164,13 @@ Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [comb
 
 Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.
 
-**Observed** — Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.
+**Observed** — Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4. Test Subject v26805 matched host card and potion use in 2,795 menus across 55 fights. Combat discard and revival visibility remain gaps.
 
 **Expected** — Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.
 
 **Next** — Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.
 
-Reviewed 2026-12-12 · [mechanic_audit](../../docs/mechanic_audit.md) · [mechanic_audit_report](../../experiments/silent_online/public_ppo/mechanic_audit_report.json) · [mechanic_audit](../../experiments/silent_online/public_ppo/mechanic_audit.py) · [mechanic_audit_fixtures](../../experiments/silent_online/public_ppo/mechanic_audit_fixtures.py) · [mechanic_audit_intents](../../experiments/silent_online/public_ppo/mechanic_audit_intents.py) · [test_mechanic_audit](../../experiments/silent_online/public_ppo/test_mechanic_audit.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/schema13-policy-audit.md)
+Reviewed 2026-12-13 · [mechanic_audit](../../docs/mechanic_audit.md) · [mechanic_audit_report](../../experiments/silent_online/public_ppo/mechanic_audit_report.json) · [mechanic_audit](../../experiments/silent_online/public_ppo/mechanic_audit.py) · [mechanic_audit_fixtures](../../experiments/silent_online/public_ppo/mechanic_audit_fixtures.py) · [mechanic_audit_intents](../../experiments/silent_online/public_ppo/mechanic_audit_intents.py) · [test_mechanic_audit](../../experiments/silent_online/public_ppo/test_mechanic_audit.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/schema13-policy-audit.md)
 
 ### ARCH-01 · Show reachable routes at macro decisions
 

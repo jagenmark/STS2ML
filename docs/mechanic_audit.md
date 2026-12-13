@@ -1,5 +1,21 @@
 # ARCH-10 · Public mechanics in Schema 13
 
+## Test Subject follow-up at v26805
+
+On 2026-12-13, compare the pinned v0.114.0 fast18b host against its original assembly. Mono.Cecil instruction strings matched for 131 method bodies on TestSubject, TestSubjectBoss, AdaptablePower, EnragePower, PainfulStabsPower, NemesisPower and their immediate nested types. Shared engine hooks and the player UI remain outside this check.
+
+Select all 55 Test Subject visits in the 192 sampled EMA v26805 games. Replay from seed with TimedActor, checking the evaluation policy options and host, native DLL and checkpoint hashes against the original receipt. All games matched status, win, step count and floor. Local traces live in `artifacts/test-subject-check-v26805/block*.json` from `perf04-runs/tscheck.py`. For each combat_play menu reconstruct end turn, every can_play card and every can_use potion with targetability enforced for AnyEnemy. All 2,795 menus matched (10,020 card and 1,534 potion actions). The 154 card_select prompts were outside the legality comparison. This tests agreement with the host, which could itself omit a choice.
+
+| Last visible form by max HP | Reached | Deaths by last observation | Active power |
+| --- | ---: | ---: | --- |
+| 111 | 55 | 12 | Enrage 3 |
+| 212 | 43 | 14 | Painful Stabs |
+| 313 | 29 | 12 | Nemesis |
+
+The last observation does not identify the killing move. No final menu in the 38 losses offered potion use. In 45 fights at least one potion lacked a discard prohibition. The game popup permits discard subject to UI locks, while ordinary policy combat menus omit it. This count cannot establish actual UI eligibility or the benefit of discarding.
+
+Schema 13 exposes active HP, max HP, power identities and amounts and visible intents. It omits explanatory prose. In 51 revival menus the host marked the boss untargetable. The encoder summarizes reviving enemies and omits the active enemy row during revival. There is no explicit remaining-form counter. History may still distinguish these states. Check whether identical visible inputs demand different setup actions before changing the schema.
+
 ## Decision and scope
 
 The question is whether two different public inputs can give the policy identical bytes at the same decision. Use the existing Python Schema 13 encoder with the v0.114 vocabulary and default experiment options as the baseline. Compare the entire board including history, every ordered candidate with its group addresses and the FP32 prior. Keep the public command menu fixed. A counterexample establishes information loss at the encoder boundary. It cannot establish reachability, engine behavior, a learned preference or a win-rate effect.

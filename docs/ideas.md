@@ -1,5 +1,7 @@
 # Research backlog
 
+Check [Test Subject revival visibility](mechanic_audit.md#test-subject-follow-up-at-v26805) on matched transitions. Add form context only if a missing distinction changes a playable decision. No evidence yet links the discard gap to losses.
+
 ### Double boss and reward credit at v27614
 
 On 13 December 2026, take the last two disjoint sets of 10,000 fresh completed training episodes through v27614. Sort by version in log order, deduplicate by training seed using the latest segment, require source equal to seed and start floor 1. Count caps as losses. Wins fell from 1,429 to 1,222, while first Act 3 boss arrivals were 4,761 and 4,763. Second boss arrivals fell from 3,240 to 3,094. Total floors rose from 360,284 to 363,917. Act clears rose from 7,660 to 7,832 and 5,611 to 5,650. Caps fell from seven to three.

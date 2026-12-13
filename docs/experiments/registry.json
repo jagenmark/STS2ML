@@ -524,9 +524,9 @@
       "id": "ARCH-10",
       "title": "Audit public mechanics coverage",
       "status": "pilot",
-      "updated": "2026-12-12",
+      "updated": "2026-12-13",
       "why": "Recognizing an object ID does not establish that the policy sees its changing effects or legal choices.",
-      "result": "Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4.",
+      "result": "Checked 3,099 candidates in 500 archived decisions and 98 numeric paths. Seven constructed pairs collided. An isolated intent extension separated five counterfactual Weak pairs from one trajectory. All 16 tests passed on Python and compiled v4. Test Subject v26805 matched host card and potion use in 2,795 menus across 55 fights. Combat discard and revival visibility remain gaps.",
       "expectation": "Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.",
       "next": "Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.",
       "evidence": [

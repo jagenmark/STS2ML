@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-10 Test Subject audit](mechanic_audit.md#test-subject-follow-up-at-v26805) checked host actions and documented discard and revival gaps. Training unchanged.
+
 2026-12-13 - [Double-boss decline](ideas.md#double-boss-and-reward-credit-at-v27614) recorded. Protected v27136 and v27520 for comparison. No reward or training change.
 
 2026-12-13 - [RL-01 crossover](combat_practice.md#first-boss-crossover) recorded 96 matched entries, 1,044 campfires and 1,891 offers. Both learning arms completed. Main resumed at v27268.
