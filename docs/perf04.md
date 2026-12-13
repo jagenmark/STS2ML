@@ -1,5 +1,9 @@
 # PERF-04 · Full-speed rollout and private verification
 
+**13 December 2026. Hold at v21618.** The actor gate passed. At 01:31 CET the quick01 pilot stopped before the first update. In the private B0 segment log, verify_loaded completed tensor comparisons then called len on the pre-fight Adam object. Count its state entries instead. The regression fixture checks the count and rejection of a changed optimizer. Eleven launcher tests passed. Keep the failed receipts. Any retry needs a fresh manifest, a new output directory and a new authorization. The private REG-08 learner accepts only the initial v21618 boundary and cannot resume continuous training.
+
+### Original plan
+
 **12 December 2026.** The user replaced the four timed blocks with one private `--quick` run at 01:30 CET on 13 December. ID `quick01`, objective `actor`, manifest SHA-256 `f73fb8760b35c76781d4639b511e2918b99825bd2e4e2046def77a3937f34af4`. The original sleeper exited before launch. After the original replacement process disappeared before starting a trial, Windows Task Scheduler took over. The one-time interactive task STS2ML-PERF04-Quick01-20261213 starts the same launcher at 01:29:30 CET to wait for 01:30. No trial ran before this change. Ten launcher tests passed, including synthetic reconstruction and rejection of a modified optimizer checkpoint. Live checks remain pending. The [saved run](../AGENTS.md#active-main-run) is paused.
 
 Run actor parity, three private gradient-checked B updates and four more B updates after restoring the pilot checkpoint. Budget 17.5625 GiB free including the reserve. Reconstruct the receipts with `py -3.14 -B experiments/silent_online/public_ppo/perf04.py --id quick01 --quick --report`. The result verifies correctness on this sample only. It cannot measure a sustained speedup or learning quality.

@@ -13,7 +13,28 @@ from unittest.mock import patch
 
 import perf04 as run
 import perf04_protocol as rules
-from perf04_probe import transform
+from perf04_probe import transform, verify_loaded
+
+
+class LoadedStateTest(unittest.TestCase):
+    def test_prefight_adam_counts_state_without_sizing_optimizer(self):
+        torch = SimpleNamespace(is_tensor=lambda x: False, get_rng_state=lambda: 1,
+                                cuda=SimpleNamespace(get_rng_state=lambda: 2))
+        head = SimpleNamespace(state_dict=lambda: {"weight": 4})
+        aux = SimpleNamespace(state={0: {}, 1: {}}, state_dict=lambda: {"step": 7})
+        opt = SimpleNamespace(state={0: {}}, state_dict=lambda: {"step": 3},
+                              prefight=head, prefight_adam=aux)
+        net = SimpleNamespace(named_parameters=lambda: [("w", 3)])
+        ema = SimpleNamespace(steps=48, shadow={"w": 5})
+        saved = dict(adam=opt.state_dict(), prefight=head.state_dict(), prefight_adam=aux.state_dict(),
+                     generation=1, decisions=24576, cpu=1, gpu=2)
+        checkpoint = {"w": 3, "ema__w": 5}
+        with patch.dict(sys.modules, torch=torch):
+            receipt = verify_loaded(net, ema, opt, saved, checkpoint)
+            self.assertEqual((receipt["adam"], receipt["prefight_adam"]), (1, 2))
+            saved["prefight_adam"]["step"] = 8
+            with self.assertRaises(ValueError):
+                verify_loaded(net, ema, opt, saved, checkpoint)
 
 
 V = rules.START

@@ -91,7 +91,7 @@ def verify_loaded(net, ema, opt, saved, checkpoint):
                    for name, value in net.named_parameters())):
         raise ValueError("Private resume changed model, EMA, optimizer, RNG or pre-fight state")
     return dict(generation=saved["generation"], decisions=saved["decisions"], ema_steps=ema.steps,
-                adam=len(opt.state), prefight_adam=len(opt.prefight_adam), shadow=len(ema.shadow))
+                adam=len(opt.state), prefight_adam=len(opt.prefight_adam.state), shadow=len(ema.shadow))
 
 
 def actor_stats(actor):
