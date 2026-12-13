@@ -7,16 +7,18 @@
       "status": "active",
       "updated": "2026-12-13",
       "why": "Build a public player without inherited weights and measure the cost of representing individual entities.",
-      "result": "Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength or speed result.",
+      "result": "Four CPU tests passed. A standalone reward scorer preserved logits and values across 552 orders of 86 archived menus and learned a synthetic HP switch. No game strength or speed result. Three separate CPU checks passed for public and private heads including inactive optimizer moments.",
       "expectation": "Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.",
-      "next": "Measure deck-only cost with public and value-only layouts. Verify four independent MLPs, privileged input isolation and larger effective steps with macro entropy 0.05 before a private trial.",
+      "next": "Verify simulator-level isolation, frozen behavior bootstrap and learner cost for private values. Complete deck-only profiling and larger effective batch checks.",
       "evidence": [
         "docs/schema14_design.md",
         "experiments/silent_online/public_ppo/schema14_reward.py",
         "experiments/silent_online/public_ppo/test_schema14_reward.py",
         "docs/mechanic_audit.md",
         "docs/schema14_deck.md",
-        "docs/alphadefect-comparison.md"
+        "docs/alphadefect-comparison.md",
+        "experiments/silent_online/public_ppo/schema14_heads.py",
+        "experiments/silent_online/public_ppo/test_schema14_heads.py"
       ]
     },
     {

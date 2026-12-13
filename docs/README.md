@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Post-transformer value interface](schema14_design.md#post-transformer-value-interface) covers the public actor boundary and learner-side bootstrap plan.
+
 [Schema 14 head routing](schema14_design.md#policy-and-critic-capacity) defines gradient isolation checks for combat and macro.
 
 [Schema 14 critic and macro credit](schema14_design.md#training-only-information-and-macro-credit) distinguishes public deck tokens from private training features.

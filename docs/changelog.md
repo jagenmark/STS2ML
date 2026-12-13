@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [ARCH-11](schema14_design.md#post-transformer-value-interface) adds CPU reference heads and private input isolation tests. No production path changed.
+
 2026-12-13 - [ARCH-11](schema14_design.md#policy-and-critic-capacity) requires separate combat and macro policy and value MLPs with tests for continuation gradients and optimizer state.
 
 2026-12-13 - [ARCH-11](schema14_design.md#training-only-information-and-macro-credit) specifies a privileged training critic, 0.05 macro entropy, fewer optimizer steps and deck-only cost checks. Schema 13 remains unchanged.
