@@ -29,7 +29,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 - **Which prototypes are in development?** [Implementation scope](roadmap.md#review-of-12-december-2026) and [experiment decisions](experiments/README.md) for RL-05 and PERF-04.
 
-- **What gates the full-speed restart?** [PERF-04 pilot failure and recovery](perf04.md), [continuous training handoff](perf04.md#overnight-handoff) and [the activation decision](performance-v21618.md#perf-04-follow-up-before-activation).
+- **What gates the full-speed restart?** [PERF-04 pilot failure and recovery](perf04.md), [declined overnight handoff](perf04.md#overnight-handoff) and [the activation decision](performance-v21618.md#perf-04-follow-up-before-activation).
 - **Which decisions receive outcome labels?** [AUX-01 coverage, pre-fight weighting and frozen gradient diagnostics](schema13-aux-coverage.md), [actor validation on all 12 blocks](schema13-aux-coverage.md#actor-validation-at-v21292).
 - **Did longer macro credit help?** [REG-03 error, variance and decision](credit_trial.md) and [four frozen panels](evidence/credit-trial-v21503.json).
 - **Did the recovered player's rest-site decisions change wins?** [REG-06 paired wins and intervals](schema13-campfire-swap.md#result), [paired wins by stage](schema13-campfire-swap.md#where-paired-wins-changed), [menu changes](schema13-campfire-swap.md#what-changed-during-play) and [offline verification](schema13-campfire-swap.md#verification-and-reproduction).

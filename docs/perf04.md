@@ -14,6 +14,10 @@ The one-off local process needs the Windows session to stay running. Under `perf
 
 ## Overnight handoff
 
+**Declined at 01:38 CET on 13 December.** The last event was `stopped`. The private failure receipt blocked reconstruction (exit 1). The helper SHA-256 matched, but its read-only check rejected changed inputs (exit 1). The main STOP digest matched the approved snapshot. Both scheduled monitors already enforce the manual pause, startup lock, safety hold and conditional B settings. No launch, retry or cleanup occurred. There is no main throughput sample.
+
+### Original handoff conditions
+
 The designated reviewer at 01:36 CET waits up to 25 minutes for completion. Require `candidate_checks_passed`, matching pins, complete independent reconstruction and safe preflight before starting B from main v21618. Preserve a verified copy under `perf04-runs/preserved-v21618`. Keep ordinary PPO and the saved lag. No private endpoint is eligible. A failed trial, new stop, unsafe resources or changed pins leaves main paused. The helper checks the first main segment for lag, batch size, gather and shared panels, numeric integrity and replay errors. Inspect the first three health records and use real training for descriptive throughput. Investigate failures before reverting.
 
 The local `perf04-runs/main01.py` helper checks both launch configurations without starting a process when invoked with `--check`. The reviewer alone may authorize one start. The helper requires 18 GiB free and retains the original manual marker separately. It requests a graceful stop below 13.75 GiB free. Continue at full speed until the user requests a pause or a switch to half speed. There is no morning stop. The ordinary watchdog and EMA tasks yield to `perf04-runs/main01.lock` and the resulting safety hold. The helper renames the lock after the first update to return control to the scheduled monitors. The disk guard remains active. Creating `perf04-runs/cancel-main01` prevents or gracefully ends the main continuation. The local scripts are specific to this machine and window.

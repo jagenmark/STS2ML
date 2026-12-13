@@ -149,10 +149,10 @@
     {
       "id": "PERF-04",
       "title": "Validate full-speed PPO optimizations before rollout",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-13",
       "why": "The fastest private configuration has not been validated against the saved main configuration over sustained training.",
-      "result": "quick01 passed the actor gate but stopped before any GPU update. Receipt creation tried to count an Adam object. Fixed the state count and verified 11 launcher tests. Main remains paused.",
+      "result": "quick01 passed the actor gate but stopped before any GPU update. Receipt creation tried to count an Adam object. Fixed the state count and verified 11 launcher tests. Reconstruction and the helper check failed. The reviewer declined the start and verified the v21618 pause.",
       "expectation": "Operational speed will be observable during training. No matched speedup estimate is planned.",
       "next": "Require a new approved quick manifest and verified restart before handoff. No automatic retry.",
       "evidence": [
