@@ -2,7 +2,7 @@
 
 See the [project handoff](../PROJECT_STATUS.md) for active owners, approved work and pending decisions.
 
-Keep [checkpoint retention](schema13-checkpoint-retention.md) read-only pending a reviewed pin ledger and restore tests.
+The [offline checkpoint tool](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) passed private restore tests. Keep main read-only until the lead reviews the EMA handoff and scheduled step.
 
 [Experiment register](experiments/README.md) · [Evaluation rules](evaluation.md) · [Live configuration](../AGENTS.md#active-main-run)
 

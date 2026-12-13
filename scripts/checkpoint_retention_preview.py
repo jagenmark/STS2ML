@@ -1,6 +1,7 @@
 """Model retention from a read-only CKPT-01 history. Never modify the run."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -8,11 +9,43 @@ import time
 
 
 def regular(path):
-    info = path.lstat()
+    info = os.stat(path, follow_symlinks=False)
     if (not stat.S_ISREG(info.st_mode) or not info.st_size
             or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
         raise ValueError(f"Unsafe input: {path.name}")
     return info
+
+
+def ema_versions(run):
+    """Include evaluation folders even before a summary is published."""
+    versions = set()
+    for path in run.iterdir():
+        if path.name.lower().startswith("ema-eval-v") and path.suffix.lower() == ".json":
+            match = re.fullmatch(r"ema-eval-v([0-9]+)(?:-[^.]+)?\.json", path.name)
+            if not match:
+                raise ValueError(f"Unknown EMA filename: {path.name}")
+            regular(path)
+            versions.add(int(match[1]))
+    folder = run / "ema-eval"
+    try:
+        info = os.stat(folder, follow_symlinks=False)
+    except FileNotFoundError:
+        return versions
+    if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError("Unsafe EMA directory")
+    for path in folder.iterdir():
+        if not path.name.lower().startswith("v"):
+            continue
+        info = os.stat(path, follow_symlinks=False)
+        if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError(f"Unsafe EMA entry: {path.name}")
+        if stat.S_ISREG(info.st_mode) and ".log" in path.name:
+            continue
+        match = re.fullmatch(r"v([0-9]+)", path.name)
+        if not match or not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f"Unsafe EMA directory: {path.name}")
+        versions.add(int(match[1]))
+    return versions
 
 
 def preview(train, history, pins, now):
@@ -26,12 +59,7 @@ def preview(train, history, pins, now):
     complete = sorted(v for v, r in rows.items() if r["status"] == "intact")
     if len(complete) < 2 or max(rows) != complete[-1]:
         raise ValueError("Need two intact checkpoints including latest")
-    keep = set(pins) | set(complete[-2:]) | {0, 21618}
-    for path in train.parent.glob("ema-eval-v*.json"):
-        match = re.fullmatch(r"ema-eval-v([0-9]+)(?:-[^.]+)?\.json", path.name)
-        if not match:
-            raise ValueError("Unknown EMA filename")
-        keep.add(int(match[1]))
+    keep = set(pins) | set(complete[-2:]) | ({0, 21618} & rows.keys()) | ema_versions(train.parent)
     if keep - rows.keys() - {0}:
         raise ValueError("Unknown pinned boundary")
     protected = {"protocol.json", "v000.npz"}
@@ -43,7 +71,7 @@ def preview(train, history, pins, now):
         if row["status"] not in ("intact", "migration", "review", "missing"):
             raise ValueError(f"Invalid boundary at v{v}")
         # Cover archived policy studies and all off-cadence handoffs by default.
-        if (v <= 24704 or v % 128 or row["status"] != "intact" or not row.get("optimizer_pinned")
+        if (v <= 24704 or v % 128 or row["status"] != "intact" or row.get("optimizer_pinned") is not True
                 or regular(train / f"boundary-{v}.json").st_mtime >= now - 8 * 3600):
             keep.add(v)
         if v not in keep and any(regular(train / name).st_nlink != 1 for name in names):

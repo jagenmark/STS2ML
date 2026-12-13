@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "pins": {
+    "0": "Initial Schema 13 weights.",
+    "10941": "Elite bonus and poison branch baseline. Historical start archive preserves the missing predecessor.",
+    "18583": "REG-02 resume audit and REG-07 rollout baseline.",
+    "19903": "REG-02 pre-Smith resume audit.",
+    "20630": "REG-02 historical runtime and missing predecessor audit.",
+    "21293": "First surviving complete pair in the REG-08 near baseline.",
+    "21376": "REG-08 near baseline pair.",
+    "21504": "REG-08 near baseline pair.",
+    "21618": "Refresh transition. Verified rollback set including v21617 in perf04-runs/preserved-v21618.",
+    "22293": "Post-refresh EMA and REG-08 policy panel.",
+    "23793": "REG-08 off-cadence panel pair.",
+    "24596": "Post-refresh EMA and REG-08 policy panel.",
+    "24603": "REG-08 off-cadence panel pair.",
+    "24704": "REG-08 policy panel endpoint.",
+    "25192": "Disk guard recovery and CKPT-01 preview baseline.",
+    "25395": "RL-01 combat practice volume comparison baseline."
+  }
+}

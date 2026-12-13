@@ -4,6 +4,42 @@
 
 ## Operating decision
 
+### Offline retention for an ordinary EMA pause
+
+**Implementation verified on private copies on 13 December 2026.** The lead owns the scheduled step and its review. No scheduled instructions or main files changed here. The historical monitor proposals below describe the earlier audit. The [active run rules](../AGENTS.md#active-main-run) govern pause ownership and restart.
+
+Use Windows CPython 3.14 with psutil from the repository root. The [pruner](../scripts/checkpoint_retention_prune.py) reads a new [full inventory](#reproduce-the-inventory) on every invocation. It accepts no previous plan. The default below takes no locks and makes no changes. During collection a newer transient weight can produce the sole warning `Unpublished files newer than the latest boundary`. A dry run still reports the published history. Execution refuses every global issue.
+
+```powershell
+py -3.14 -B scripts/checkpoint_retention_prune.py artifacts/public-ppo-schema13-v114-main/train --dry-run
+```
+
+The [reviewed pin register](checkpoint-pins.json) maps decimal generations to reasons under schema version 1. Add research pins before a study starts and preserve the reason in review. Main requires every listed boundary except zero, which identifies the initial weights. A private subset applies the entries present in that copy. Repeat `--pin N` for additional known boundaries on either command. The separate v21618 rollback copy in `perf04-runs/preserved-v21618` passed the latest inventory including v21617 and stays outside the tool.
+
+The [preview rules](../scripts/checkpoint_retention_preview.py) protect all history through v24704, off-grid saves, markers modified in the last eight hours including the cutoff, the two newest intact boundaries, root `ema-eval-v*.json` reports and `ema-eval/v*` directories even without a report. Only intact, optimizer-pinned publications at multiples of 128 qualify. Subtract the union of all retained dependency names, including each previous policy. Keep historical gaps unchanged. Always preserve protocol, v000, logs, metrics, episodes, evaluations and unrelated files.
+
+The [publisher](../experiments/silent_online/public_ppo/ppo_timed.py) writes `checkpoint-time-N.json` with a single finite nonnegative duration in seconds. Main had 72 such receipts for 72 markers at v25395. Only that exact receipt may accompany a removed boundary. Alternate `timing-N.json` or `checkpoint-N.json` names protect their version. Unknown or orphan evidence blocks execution. A shared file protects its set or blocks execution. The tool uses `os.stat(..., follow_symlinks=False)` for Windows link counts and rejects reparse points.
+
+#### Step 4 after a successful ordinary EMA
+
+The owning job must have created STOP exclusively for this attempt with the exact ASCII bytes `scheduled EMA ` followed by 32 lowercase hexadecimal UUID digits, without a BOM or newline. Keep `$stopSha` as the SHA-256 hex digest of those original bytes. Never derive ownership from a marker found at entry. Use the clean end generation just evaluated for `$generation`. Run only at the separately approved step, with workers gone, before releasing STOP. The CLI itself takes both bytes of the existing empty `.train.lock`. A second monitor context holding byte 1 will block it.
+
+```powershell
+py -3.14 -B scripts/checkpoint_retention_prune.py artifacts/public-ppo-schema13-v114-main/train --execute --expect-latest $generation --stop-sha $stopSha
+```
+
+Main requires both arguments, a clean user-requested segment end and the [monitor checks](../experiments/silent_online/public_ppo/monitor_preflight.py) for fresh matching EMA reports and 192 receipts. Both the main handoff lock and batch reservation block execution. A private run needs its own empty lock and no targeted worker. Recheck the offline state after hashing. Withdraw each redundant marker first, then its eligible receipt, optimizer and unshared weights. Immediately before each unlink compare device, inode, size, nanosecond mtime and single link against the original snapshot. Full and latest inventories must agree before and after, with exactly the retained rows and protocol unchanged.
+
+Capture stdout JSON and exit status. Require exit 0 and `status=ok`. An empty `deleted` array is normal. Candidate and deleted totals use logical lengths and Windows `GetCompressedFileSizeW`. The signed `free_delta_bytes` measures volume-wide free space across deletion, including unrelated disk activity. Each unlink is separate. A hold can follow partial deletion. Preserve the report and STOP, escalate to the pause owner and never replay a plan. The tool cannot release STOP or start training. Keep the normal storage and restart gates separate.
+
+#### Verification on 13 December 2026
+
+The acceptance criterion was exact removal of only the aged redundant set, unchanged surviving bytes and independent loading of both retained pairs. Any unsafe deletion or uncertain result blocks adoption. The [private tests](../scripts/test_checkpoint_retention_prune.py) ran with the preview, inventory and monitor suites on idle-priority CPU with one BLAS thread. All 150 passed. No GPU or training pause was requested.
+
+For the real-copy check, copy v000, protocol and the five files per version for v24832, v24960 and v25088 into a fresh private train directory. Create its empty sibling lock and age only the copied v24832 marker beyond eight hours. With `--execute --expect-latest 25088`, only v24832's marker, timing receipt, optimizer, v24832 and v24831 weights were removed. Both size sums were 121,928,722 bytes. Observed free space rose 121,925,632 bytes. All remaining file hashes matched. Full inventory found two intact rows. Independent `check_boundary` and `check_copy_protocol` passed, NumPy loaded all 112 arrays in each of four NPZs and both optimizer ZIPs passed CRC across 183 members each. This checks file restoration without unpickling or starting an engine.
+
+Main dry runs retained all 72 rows at v25395 with the rolling-weight warning, then all 74 at v25519 with no issues (42 intact, 32 historical gaps). Both reported zero candidates, zero candidate bytes and no deletions.
+
 ### Eight-hour preview on 13 December 2026
 
 At v25192 the disk guard stopped training cleanly. After the [private lab cleanup](windows-workstation.md#experiment-storage), the latest boundary passed the 24-checkpoint budget. One supervisor resumed at full speed. All 69 inventory rows matched on reinspection after restart, including 37 intact and 32 with pre-existing missing predecessors. The preview retained all 69. No main checkpoint was removed.
@@ -16,7 +52,7 @@ py -3.14 -B scripts/checkpoint_retention_preview.py artifacts/public-ppo-schema1
 
 Only regular 128-update boundaries older than eight hours by marker modification time are considered. Keep the two newest intact boundaries, EMA versions, all history through v24704 for the policy studies, off-cadence saves, incomplete or unpinned sets and files with uncertain link counts. Subtract the union of retained dependencies, including lagged weights. The initial weights, protocol, logs and timing receipts are outside the review list. Logical bytes are not a free-space forecast.
 
-This is a read-only review list. Manual and research pins are not discoverable automatically. Before any automation, maintain a reviewed pin ledger, reconcile orphan timing receipts with inventory checks, verify a stable offline snapshot, test restoration independently, and require separate authorization. Do not feed the output to a deletion command.
+This is a read-only review list. Manual and research pins are not discoverable automatically. The later [offline tool](#offline-retention-for-an-ordinary-ema-pause) applies the reviewed ledger and checks ownership separately. Do not feed the output to a deletion command.
 
 ### Historical policy
 

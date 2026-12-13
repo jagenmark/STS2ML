@@ -5,7 +5,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | What do you need? | Start here |
 | --- | --- |
 | Check priorities and ownership | [Project handoff](../PROJECT_STATUS.md) · [Coordination rules](../AGENTS.md#project-coordination) |
-| Review checkpoint storage | [Eight-hour preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026) |
+| Review checkpoint storage | [Offline EMA retention](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) and [reviewed pins](checkpoint-pins.json) |
 | Find an answer with minimal context | [Token-efficient navigation for agents](token-efficient.md) · [DOC-01 calibration](doc01.md) |
 | Pause and resume training | [Continuous training and restart ownership](../AGENTS.md#active-main-run) |
 | Interpret combat and macro entropy | [Policy choice diagnostics](policy-diagnostics.md) |

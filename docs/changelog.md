@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Verified [CKPT-01 offline retention](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) on three copied checkpoints. The main dry run retained all 74 boundaries at v25519. Scheduled jobs stayed unchanged.
+
 2026-12-13 - [RL-01 volume screen](combat_practice.md) passed from v25395 under full-speed B and local critic refresh (`volume-25395b`, +12.64 pp encounter share, 100% lane utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 completed encounter fights). Main resumed and verified through v25397.
 
 2026-12-13 - Established a [single project handoff](../PROJECT_STATUS.md), assigned operations to Neon and recorded approval for the short RL-01 exposure test.
