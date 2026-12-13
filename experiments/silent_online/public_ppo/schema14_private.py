@@ -1,27 +1,36 @@
-"""S14-06 private episode records for offline CPU fixtures, never actor inputs.
+"""S14-06 private episode records. Only the learner receives IDs and slots.
 
-Source audit (v0.114.0): RunSimulator.SaveCheckpoint serializes RunManager.ToSave.
-rollout.capture_continue_save stores the JSON compressed with zlib and base64.
-Two continue_save entries in the first MiB of local boundary-24596.json (save
-schema 22, Acts 1 and 3) had all three acts[].rooms, including ordered normal,
-elite and event lists, Ancient and boss IDs. Second boss was null in Acts 1–2.
-These are candidate lists, not guarantees about which rooms will be visited.
-Neither sample establishes initial availability or invariance under actions.
-Both are mid-run and intentionally rejected as sources for an episode record.
+Static fast18b audit (v0.114.0, schema 22). TrainingSupport.TrainingRestore
+must start a fresh run without history or an encounter override. In
+RunSimulator.StartRun, RunManager.GenerateRooms precedes Launch and EnterAct.
+ActModel.GenerateRooms uses UpFront for encounter lists, events, Ancient and
+boss. RunManager also selects the A10 second boss. RunManager.ToSave visits
+every act. ActModel.ToSave and RoomSet.ToSave copy ordered model IDs. Later
+event validity checks, visit counts and hooks can change which rooms occur.
+Never condition the record on a later visit or a realized event.
 
-Only supply an independently verified, pre-decision snapshot to from_initial_save.
-History checks reject obvious late saves but cannot prove capture timing. Freeze
-once per trajectory, reuse on cuts and replay, and never query RNG. Until the
-initial export is audited pass None, which records all fields as missing. Hidden
-draw order has no audited source here. No host code or live capture is enabled.
+EnterAct automatically enters Neow. SaveCheckpoint with inline_save rolls
+back the visited coordinate for an event but leaves the map history entry.
+Validate this shape in addition to the pre-entry fixture. Only the lane can
+enforce capture before the first command. Pass lane.initial_save() right after
+reset, discard the raw save, and reuse the immutable record for cuts and
+replay. On resume restore the sidecar instead of recapturing it. Use None for
+explicitly disabled capture. Draw order is unavailable. Actual initial-save
+round trips and capture/no-capture RNG parity still require a simulator gate.
 """
 
 from dataclasses import dataclass
-from hashlib import sha256
+from hashlib import file_digest, sha256
+import json
+from pathlib import Path
 import re
 
 
 VERSION = 1
+SAVE_SCHEMA = 22
+_GAME = "179030d0ea0026883465f6ab9dd6c3f2393871a7e96592ea6d9ec0b505ed40f0"
+_HOST = "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774"
+_VOCAB = "b9a0d07302ec9a65d0293e0e73de558ea2ee56237c7e499c6b84fddc2fb2fd88"
 # Each field has a stable slot range independent of missing fields or other acts.
 _FIELDS = ("normal_encounter_ids", "elite_encounter_ids", "event_ids",
            "ancient_id", "boss_id", "second_boss_id")
@@ -49,22 +58,85 @@ def _vocabulary(vocab):
     return {name: i for i, name in enumerate(names, 1)}, sha256("\n".join(names).encode()).hexdigest()
 
 
+def build_private_vocab(runtime):
+    """Freeze model names from fast18b's English title keys, independent of runs.
+
+    Check manifest identity, game library and table bytes here. The launcher
+    checks the host. Only top-level titles identify models, never option
+    text. Unknown save IDs fail at extraction without growing the vocabulary.
+    """
+    root = Path(runtime)
+    manifest = json.loads((root / "runtime.json").read_bytes())
+    files = manifest.get("files") if isinstance(manifest, dict) else None
+    if (not isinstance(files, dict) or manifest.get("patch") != "v0.114.0"
+            or manifest.get("inline_save") != 1
+            or files.get("lib/sts2.dll") != _GAME
+            or files.get("src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll") != _HOST):
+        raise ValueError("Expected the pinned fast18b runtime manifest")
+    with (root / "lib/sts2.dll").open("rb") as stream:
+        if file_digest(stream, "sha256").hexdigest() != _GAME:
+            raise ValueError("Private save game library mismatch")
+    names = set()
+    for table, prefix in (("ancients", "EVENT"), ("events", "EVENT"), ("encounters", "ENCOUNTER")):
+        path = f"localization_eng/{table}.json"
+        raw = (root / path).read_bytes()
+        if sha256(raw).hexdigest() != files.get(path):
+            raise ValueError(f"Private vocabulary table mismatch: {path}")
+        for key in json.loads(raw):
+            name, _, field = key.partition(".")
+            if field == "title":
+                names.add(f"{prefix}.{name}")
+    vocab = tuple(sorted(names))
+    if _vocabulary(vocab)[1] != _VOCAB:
+        raise ValueError("Unexpected private vocabulary hash")
+    return vocab
+
+
+def _initial_neow(save):
+    """Recognize only a single unplayed Ancient room after save rollback."""
+    history = save.get("map_point_history")
+    if history == [] or history == [[]]:
+        return False
+    if (not isinstance(history, list) or len(history) != 1
+            or not isinstance(history[0], list) or len(history[0]) != 1
+            or not isinstance(history[0][0], dict)):
+        raise ValueError("Unexpected initial map history")
+    point = history[0][0]
+    stats = point.get("player_stats")
+    extra = save.get("extra_fields")
+    if (not isinstance(extra, dict) or extra.get("started_with_neow") is not True
+            or save.get("pre_finished_room") is not None
+            or point.get("map_point_type") != "ancient"
+            or point.get("rooms") != [dict(model_id="EVENT.NEOW", room_type="event", turns_taken=0)]
+            or not isinstance(stats, list) or len(stats) != 1 or not isinstance(stats[0], dict)
+            or any(v for k, v in stats[0].items() if "choice" in k)):
+        raise ValueError("Expected the unplayed starting Neow event")
+    return True
+
+
 def _initial_rooms(save):
     if save is None:
         return [{}, {}, {}]
-    if (not isinstance(save, dict) or save.get("schema_version") != 22
-            or save.get("current_act_index") != 0 or save.get("visited_map_coords") != []
-            or not isinstance(save.get("map_point_history"), list)
-            or any(save["map_point_history"]) or save.get("events_seen") != []):
+    if (not isinstance(save, dict) or type(save.get("schema_version")) is not int
+            or save["schema_version"] != SAVE_SCHEMA or type(save.get("current_act_index")) is not int
+            or save["current_act_index"] != 0 or save.get("visited_map_coords") != []
+            or save.get("events_seen") != [] or save.get("num_reloads", 0) != 0):
         raise ValueError("Expected a schema 22 initial save before the first choice")
+    neow = _initial_neow(save)
     acts = save.get("acts")
     if not isinstance(acts, list) or len(acts) != 3:
         raise ValueError("Expected three acts in initial save")
-    for act in acts:
+    for i, act in enumerate(acts):
         if not isinstance(act, dict) or not isinstance(act.get("rooms", {}), dict):
             raise ValueError("Invalid act rooms")
-        if "rooms" in act and any(act["rooms"].get(k) != 0 for k in _VISITS):
-            raise ValueError("Missing or nonzero initial room visit counters")
+        rooms = act.get("rooms")
+        if neow and i == 0 and (rooms is None or rooms.get("ancient_id") != "EVENT.NEOW"):
+            raise ValueError("Inconsistent initial Ancient")
+        if rooms is not None:
+            for key in _VISITS:
+                expected = int(neow and i == 0 and key == "events_visited")
+                if type(rooms.get(key)) is not int or rooms[key] != expected:
+                    raise ValueError("Missing or unexpected initial visit counter")
     return [act.get("rooms", {}) for act in acts]
 
 
