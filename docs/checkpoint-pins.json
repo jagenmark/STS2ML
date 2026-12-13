@@ -17,6 +17,8 @@
     "24704": "REG-08 policy panel endpoint.",
     "25192": "Disk guard recovery and CKPT-01 preview baseline.",
     "25395": "RL-01 combat practice volume comparison baseline.",
-    "25519": "RL-01 combat practice selection comparison baseline."
+    "25519": "RL-01 combat practice selection comparison baseline.",
+    "27136": "Before the post-refresh double-boss decline through v27614. Keep for matched comparisons.",
+    "27520": "During the double-boss decline through v27614. Compare with v27136."
   }
 }

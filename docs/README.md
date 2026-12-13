@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Reward accounting through v27614](ideas.md#double-boss-and-reward-credit-at-v27614) separates floor bonuses from final wins.
+
 [Scaling protocol](pimc-scaling.md) measures repeated search from archived decisions through fight exit.
 
 [Encounter diagnostics](pimc-encounter-stats.md) report mortality, HP and potion use by enemy group.

@@ -1,5 +1,13 @@
 # Research backlog
 
+### Double boss and reward credit at v27614
+
+On 13 December 2026, take the last two disjoint sets of 10,000 fresh completed training episodes through v27614. Sort by version in log order, deduplicate by training seed using the latest segment, require source equal to seed and start floor 1. Count caps as losses. Wins fell from 1,429 to 1,222, while first Act 3 boss arrivals were 4,761 and 4,763. Second boss arrivals fell from 3,240 to 3,094. Total floors rose from 360,284 to 363,917. Act clears rose from 7,660 to 7,832 and 5,611 to 5,650. Caps fell from seven to three.
+
+At active weights, the change in mean floor reward was +0.007266 per game, versus -0.0828 from wins. Using second boss arrival as a proxy for the first boss clear, reconstructed return fell from 2.134618 to 2.041254. Separately, actual logged reward per 1,000 decisions including replays fell from 3.9223 to 3.7127 across the interior updates v27131–27370 and v27372–27613. The sampled behavior did not earn higher aggregate returns. Local incentives can still differ from the final outcome. These are different seeds and changing policies.
+
+The [pin register](checkpoint-pins.json) preserves v27136 and v27520. Before changing rewards, compare macro action probabilities on the same high-HP campfires and card offers, then check whether the continuation critic overvalues healing relative to realized wins. A change in preference alone does not establish a cause. No training change or new trial authorized.
+
 **Opening coverage.** The [archived scaling pilot](pimc-scaling.md) may begin mid-fight. Confirm promising budgets from fresh turn-one states before generalizing to whole encounters.
 
 **Bayesian optimization of combat search.** After [PIMC-06](roadmap.md#whole-fight-search-pilot) demonstrates repeatable outcome differences and measures cost, compare Bayesian optimization with random configuration search under equal total CPU time. Start with turn eligibility, opening width and rollout depth. Optimize survival under a fixed latency budget while tracking HP and potion use among paired survivors. Keep development starts separate from untouched confirmation games. Compare the frozen winner with standard search and the random-search winner. Retain the simpler method if gains do not transfer. No tuning run is scheduled.
