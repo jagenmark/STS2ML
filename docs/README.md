@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Parallel Schema 14 benchmark](schema14_interfaces.md#parallel-rollout) covers actor groups, numeric inputs, restart boundaries and measured costs.
+
 [Schema 14 vocabulary coverage](schema14_interfaces.md#vocabulary-coverage-blocker) records the first cross-archive failures.
 
 [Staged scratch rollout](schema14_interfaces.md#staged-scratch-rollout) describes CPU staging, manifest validation and the first full batch.

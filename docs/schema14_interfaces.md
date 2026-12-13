@@ -1,6 +1,27 @@
 # ARCH-11 · Schema 14 implementation interfaces
 
+## Parallel rollout
+
+The first serial pilot saved v1, then stopped at an unrecognized Endless Conveyor option on the next collection. Vocabulary v6 explicitly covers the current and last dish titles. Older v5 stages and checkpoints have different embedding IDs. Keep them separate.
+
+The private speed check uses eight persistent processes with three independent lanes each. A shared, CRC-checked publication supplies only public actor weights. Each process takes its own native snapshot. Each completed lane publishes one CRC-checked numeric shard and waits for acknowledgement. The first two completed blocks transferred local pickled numeric records over shared mappings. The parent restores lane order before computing targets. Only the complete block can be checkpointed. An interrupted block must be discarded.
+
+Cache input records under the frozen vocabulary. Reuse numeric features in the current learner prepass and both PPO epochs. Recompute the public transformer with gradients for PPO. Private records remain exclusive to the critic. The GPU path uses weighted embedding bags to omit padding features. The optional AVX-512 build uses the Schema 13 exponential kernel and interpolates the normal CDF for GELU. Check tolerances against Torch before measuring. The raw behavior model stays one update behind after the initial collection. The speed check uses a ten-million-decision EMA half-life, effective batch 4,096 and 12 optimizer steps.
+
+Build a separate DLL with the CPU interpreter and `schema14_native_build.py --vector --test` on an AVX-512 host. The benchmark entry point is `schema14_speed.py --out NEW_DIR --dll PRIVATE_DLL --sha OWNED_STOP_SHA` under the ROCm interpreter with single-thread BLAS. The initial measurements used temporary pauses with external recovery. Do not run those recovery scripts during the explicit user pause. The entry point cannot pause or restart main. It checks pause ownership, reservations, disk and memory throughout the block. The default is three generations, microbatch 128 and a four-minute budget. Compare elapsed intervals between updates separately from cold startup and final save. Stop on any guard failure or mismatch. Schema 13 is now explicitly paused. Keep its STOP in place.
+
 Six work packages share the [scratch design](schema14_design.md). These are implementation assignments under ARCH-11. The running Schema 13 modules, binaries and training directory stay untouched. Astra owns integration, compatibility review, the register and shared guides. Each owner supplies code, focused tests and an English module docstring in experiments/silent_online/public_ppo. Report gaps rather than returning silent fallback actions.
+
+### First timing results
+
+[Timing evidence](evidence/arch11-speed.json) records elapsed seconds from entry into the block after pipeline construction. The private 512-row attempt before sparse embeddings stopped at a memory guard. No timings from that partial update count. Both completed blocks used the separate vector DLL and 24,576 fresh decisions per update. The 256-row run also regrouped rows by record count within each Adam batch, padded policy logits with one gather and shared key/value memory across queries for ordinary menus. Very wide menus retain the original attention path. Numerical ordering can change. These measurements do not isolate the effect of microbatch size.
+
+| Microbatch | Update wall time (s) | Last two intervals (decisions/s) | Entire block through save (decisions/s) | Torch peak GiB |
+| --- | --- | ---: | ---: | ---: |
+| 128 | 49.11, 40.25, 36.34 | 640 | 481 | 1.23 |
+| 256 | 40.14, 31.17, 28.61 | 819 | 578 | 2.12 |
+
+The last update drains the block without competing collection. Neither estimate establishes long-run speed. The earlier serial 100/s estimate was an extrapolation from two fresh lanes and a staged first update.
 
 ## CPU handoff on 13 December 2026
 
