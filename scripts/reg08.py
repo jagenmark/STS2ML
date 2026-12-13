@@ -9,8 +9,8 @@ import reg07
 PINS = {
     "ppo_long.py": "5923b90d466195ffb78572dc6508a0c10e44968d94d342ce9a89fe7720aefb17",
     "ppo_actor.py": "31b5a43241117fa5e06775af493fd459b3a42071432a28ea1c5f5c781aad33fc",
-    "ppo_timed.py": "a6aa335a0d4416823a0ca693b151ce115ef60977518f1ddff1d8d0da12afed61",
-    "ppo_learner.py": "ff837a109e4e974ccd6e536d174b1262068a3a47d941fc4a6d5154ff1d356fc3",
+    "ppo_timed.py": "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26",
+    "ppo_learner.py": "a4db1cb625736e777e57cdb870ec0ee54b64406cdb15d7cff8f555f1d33f54ca",
     "schema10_credit.py": "3cf77a3423e2ab63744000f3c22a6eba4b84b0fe6a688689b81a05af5ecba280",
     "learning_pair.py": "0ef7da1beb3bcd871e5571cdc9c6cc68cfcb6fc98fa581786712c5ec47a6dc62",
 }

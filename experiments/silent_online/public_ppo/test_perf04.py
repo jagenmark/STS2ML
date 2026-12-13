@@ -272,6 +272,17 @@ class Perf04(unittest.TestCase):
         with self.assertRaises(ValueError):
             rules.crossover(blocks)
 
+    def test_local_ordinary_gradient(self):
+        m = run.quick_plan(self.root, "actor", self.dll, local_refresh=True, ordinary_gradient=True)
+        for job in m["jobs"][1:]:
+            self.assertNotIn("PUBLIC_SCHEMA13_GATHER_GRADIENT", job["env"])
+            self.assertEqual(job["env"]["PUBLIC_CRITIC_REFRESH"], "local")
+            self.assertEqual(job["env"]["PUBLIC_SCHEMA13_DIRECT_PIPE"], "1")
+        probe = dict(exact_forward=True, elements=32, repeat=1e-6, ordinary=2e-6)
+        rules.check_gradient(probe, ordinary=True)
+        with self.assertRaises(ValueError):
+            rules.check_gradient(dict(probe, ordinary=4e-6), ordinary=True)
+
     def test_quick_handoff(self):
         with self.assertRaises(ValueError):
             run.quick_plan(self.root, "learner", self.dll)

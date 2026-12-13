@@ -497,6 +497,8 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
     torch.backends.cuda.matmul.allow_tf32 = False
     actors = LANES // actor_lanes(SCHEMA)
     if device == "cuda":
+        if os.getenv("PUBLIC_DETERMINISTIC_GPU") == "1":
+            torch.use_deterministic_algorithms(True)
         if not (torch.version.hip and "9070 XT" in torch.cuda.get_device_name(0)):
             raise ValueError("The ROCm learner requires an RX 9070 XT")
         if bf16 and not torch.cuda.is_bf16_supported():
@@ -542,6 +544,8 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
         ema = None
     lr = os.getenv("PUBLIC_LR")
     saved = torch.load(folder / f"opt-{resume}.pt", map_location="cpu", weights_only=False) if resume else None
+    from critic_local import training_mode
+    critic_mode = training_mode(saved)
     opt = adam_optimizer(net.parameters(), saved["adam"] if resume else None,
                          learning_rate=positive_learning_rate(lr) if lr is not None else None)
     from online_prefight import ENABLED as prefight_enabled, setup_head
@@ -621,6 +625,7 @@ def learner(folder, resume, warm_start_ema=None, *, warm_start_pair=None, lagged
             destination = folder / f"opt-{gen}.pt"
             torch.save(
                 dict(
+                    critic_refresh=critic_mode,
                     adam=opt.state_dict(),
                     **(dict(prefight=opt.prefight.state_dict(), prefight_adam=opt.prefight_adam.state_dict())
                        if prefight_enabled else {}),

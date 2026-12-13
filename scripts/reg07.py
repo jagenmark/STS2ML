@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "experiments/silent_online/public_ppo"
 BASE = ROOT / "reg07-runs"
 PINS = {
-    "ppo_learner.py": "ff837a109e4e974ccd6e536d174b1262068a3a47d941fc4a6d5154ff1d356fc3",
-    "ppo_timed.py": "a6aa335a0d4416823a0ca693b151ce115ef60977518f1ddff1d8d0da12afed61",
+    "ppo_learner.py": "a4db1cb625736e777e57cdb870ec0ee54b64406cdb15d7cff8f555f1d33f54ca",
+    "ppo_timed.py": "07050f30e3eb2008116ab5e1ac748ffa61b7b0a9127e2060c0d43911b25abf26",
 }
 
 

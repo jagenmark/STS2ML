@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[critic_local.py](critic_local.py) computes detached critic labels for [ppo_learner.py](ppo_learner.py). [ppo_timed.py](ppo_timed.py) checks the saved mode before resuming. See [combined verification](../../../docs/perf04.md) for private pilot switches.
+
 [Project overview](../../../README.md) · [Architecture](../../../docs/architecture.md) · [Windows setup](../../../docs/windows-workstation.md) · [Active Main Run](../../../AGENTS.md#active-main-run)
 
 This directory contains the whole-run Silent A10 training loop, the host adapter, several generations of models, and tools for evaluating frozen policies. Start with the process that owns the behavior you want to inspect. Several files named for earlier schemas still run on the Schema 13 path.

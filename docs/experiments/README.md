@@ -254,18 +254,6 @@ Some fights consume the entire step budget.
 
 Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
 
-### REG-08 · Refresh both critic labels before fitting the rollout
-
-Two frozen updates suggested that stale value targets drive reversal. Test local refresh with ordinary replay and optimizer cadence.
-
-**Observed** — Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement.
-
-**Expected** — Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.
-
-**Next** — Check fixed-panel movement and held-out value errors before a separate equal-time strength comparison. Keep ordinary main training.
-
-Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py)
-
 ### PIMC-03 · Should the first search be saved for a boss?
 
 In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite overrides.
@@ -290,6 +278,18 @@ EMA evaluation can succeed after losing the previous behavior policy required fo
 
 Reviewed 2026-12-12 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py)
 
+### PERF-04 · Validate full-speed PPO optimizations before rollout
+
+The fastest private configuration has not been validated against the saved main configuration over sustained training.
+
+**Observed** — After a receipt error and two gradient stops, deterministic B matched 9,216 actor decisions and all three gradient checks. The restart completed four updates. Full speed resumed from v21618.
+
+**Expected** — Operational speed will be observable during training. No matched speedup estimate is planned.
+
+**Next** — Monitor sustained throughput, memory and restore errors through segment recycling.
+
+Reviewed 2026-12-13 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [refresh03](../../docs/evidence/refresh03.json)
+
 ### BUG-01 · Complete selected campfire upgrades
 
 Repeated cancellation exhausted the decision budget.
@@ -309,6 +309,18 @@ Isolated encounters do not observe a full run.
 **Next** — Recheck target masks when adding practice categories.
 
 Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md)
+
+### REG-08 · Refresh both critic labels before fitting the rollout
+
+Two frozen updates suggested that stale value targets drive reversal. Test local refresh with ordinary replay and optimizer cadence.
+
+**Observed** — Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement. Local refresh resumed from v21618 after a private restart at v21621.
+
+**Expected** — Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.
+
+**Next** — Check held-out value errors, policy movement and wins across successive checkpoints.
+
+Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json)
 
 ## Closed trials
 
@@ -353,18 +365,6 @@ More decisions per hour shorten controlled training trials.
 **Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
 
 Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
-
-### PERF-04 · Validate full-speed PPO optimizations before rollout
-
-The fastest private configuration has not been validated against the saved main configuration over sustained training.
-
-**Observed** — quick01 passed the actor gate but stopped before any GPU update. Receipt creation tried to count an Adam object. Fixed the state count and verified 11 launcher tests. Reconstruction and the helper check failed. The reviewer declined the start and verified the v21618 pause.
-
-**Expected** — Operational speed will be observable during training. No matched speedup estimate is planned.
-
-**Next** — Require a new approved quick manifest and verified restart before handoff. No automatic retry.
-
-Reviewed 2026-12-13 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md)
 
 ### ARCH-09 · Condition deck attention on the public state
 

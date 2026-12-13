@@ -109,7 +109,7 @@ def plan(root, objective, shared):
                            for key in ("code", "probe")})
 
 
-def quick_plan(root, objective, shared):
+def quick_plan(root, objective, shared, *, local_refresh=False, ordinary_gradient=False, deterministic=False):
     """Check B on a private boundary without estimating a speedup."""
     require(objective == "actor", "Quick handoff requires ordinary PPO")
     m = plan(root, objective, shared)
@@ -121,6 +121,17 @@ def quick_plan(root, objective, shared):
         job["tag"] = "B0"
     for job in (gate, pilot, resume):
         job["budget"] = budget(1)
+    if deterministic:
+        for job in (pilot, resume):
+            job["env"]["PUBLIC_DETERMINISTIC_GPU"] = "1"
+    if ordinary_gradient:
+        m["ordinary_gradient"] = True
+        for job in (pilot, resume):
+            del job["env"]["PUBLIC_SCHEMA13_GATHER_GRADIENT"]
+    if local_refresh:
+        m["critic_refresh"] = "local"
+        for job in (pilot, resume):
+            job["env"]["PUBLIC_CRITIC_REFRESH"] = "local"
     m.update(mode="quick", jobs=[gate, pilot, resume], order=["B0"], measured_seconds=0,
              total_required_gib=sum(gate["budget"].values()))
     return m
@@ -273,7 +284,8 @@ def preflight(root, remaining):
 def new_chain(job, manifest, start, hashes):
     candidate = job["tag"].startswith("B") or job["phase"] == "pilot"
     return Chain(start, hashes, candidate, manifest["dlls"]["B" if candidate else "A"],
-                 manifest["objective"], smoke=job["phase"] == "pilot")
+                 manifest["objective"], smoke=job["phase"] == "pilot",
+                 ordinary_gradient=manifest.get("ordinary_gradient", False))
 
 
 def incremental(path, offset):
@@ -373,6 +385,15 @@ def check_segment(directory, job, manifest, start, hashes, wall, samples):
         chain.append(row)
     loaded = read(train / f"perf04-loaded-{start}.json")
     chain.finish(version, loaded, timed=timed)
+    if manifest.get("critic_refresh") == "local":
+        require(job["env"]["PUBLIC_CRITIC_REFRESH"] == "local"
+                and loaded["critic_refresh"] == ("local" if phase == "resume" else "behavior"),
+                "Unexpected critic mode on load")
+        for row in chain.data:
+            refresh = row["critic_refresh"]
+            require(refresh["mode"] == "local" and 0 < refresh["anchors"] <= row["unique"]
+                    and refresh["successors"] == 0 and refresh["value_rms"] > 0
+                    and refresh["continuation_rms"] > 0, "Missing local critic corrections")
     pins = {}
     for v in sorted({version, *range((start // INTERVAL + 1) * INTERVAL, version + 1, INTERVAL)}):
         published = boundary(train, v)
@@ -504,8 +525,17 @@ def main():
     action.add_argument("--execute", metavar="APPROVED_MANIFEST_SHA256")
     action.add_argument("--report", action="store_true")
     parser.add_argument("--quick", action="store_true", help="Actor parity, B pilot and B restart only")
+    parser.add_argument("--local-refresh", action="store_true", help="Use local critic refresh in both quick segments")
+    parser.add_argument("--ordinary-gradient", action="store_true", help="Keep the baseline GPU reduction in the quick check")
+    parser.add_argument("--deterministic", action="store_true", help="Require deterministic GPU algorithms")
     args = parser.parse_args()
     planner = quick_plan if args.quick else plan
+    if args.local_refresh or args.ordinary_gradient or args.deterministic:
+        if not args.quick:
+            parser.error("Refresh and ordinary gradient options require --quick")
+        from functools import partial
+        planner = partial(quick_plan, local_refresh=args.local_refresh, ordinary_gradient=args.ordinary_gradient,
+                          deterministic=args.deterministic)
     root = output(args.id)
     if args.report:
         require(not (root / "failure.json").exists(), "Failed trial, retain the saved settings")

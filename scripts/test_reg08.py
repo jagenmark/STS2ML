@@ -262,6 +262,15 @@ def test_private_two_epochs(tmp_path, monkeypatch):
         assert result["minibatch_order_sha256"] == control["minibatch_order_sha256"]
         assert result["reward_ablation_policy_grad_norm"] == control["reward_ablation_policy_grad_norm"]
         stats = result["reg08_refresh"]
+        if mode == "local":
+            with monkeypatch.context() as env:
+                env.setenv("PUBLIC_CRITIC_REFRESH", "local")
+                live, tensors, policy, refreshed = run(None)
+            assert live["critic_refresh"]["anchors"] == stats["anchors"]
+            for key in fixed:
+                np.testing.assert_array_equal(policy[key], fixed[key])
+            for x, y in zip(tensors + refreshed, values + labels, strict=True):
+                assert torch.equal(x, y)
         for old, new in zip(original_labels, labels, strict=True):
             assert torch.equal(old, new) == (mode == "behavior")
         if mode == "behavior":
@@ -357,3 +366,20 @@ def test_rebuild_private_report(tmp_path, monkeypatch):
     log.write_text("\n".join(map(json.dumps, metrics)))
     with pytest.raises(ValueError, match="protocol mismatch"):
         pair.replay("offline")
+
+
+def test_refresh_checkpoint_mode(monkeypatch):
+    from critic_local import training_mode
+
+    monkeypatch.delenv("PUBLIC_CRITIC_REFRESH", raising=False)
+    assert training_mode({}) == "behavior"
+    with pytest.raises(ValueError):
+        training_mode({"critic_refresh": "local"})
+    monkeypatch.setenv("PUBLIC_CRITIC_REFRESH", "local")
+    assert training_mode({"generation": 21618}) == "local"
+    assert training_mode({"critic_refresh": "local"}) == "local"
+    with pytest.raises(ValueError):
+        training_mode({"reg08_mode": "local"})
+    monkeypatch.setenv("PUBLIC_CRITIC_REFRESH", "full")
+    with pytest.raises(ValueError):
+        training_mode({})

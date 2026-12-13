@@ -8,7 +8,7 @@
 
 **Goal for the next training cycle.** Improve unaided Silent A10 wins per hour of training and retain gains across consecutive checkpoints. In [one private continuation](schema13-ema-v22016.md), ordinary PPO went from 6.10% to 11.52% after 398 updates and 10.89% at the hour on the same 4,096 seeds. The middle-to-end difference was inconclusive. First check whether roughly 11-12% persists on fresh panels. Treat 15-20% as a longer-term aspiration, never a forecast or a reason to select a lucky checkpoint.
 
-**Approved work on 12-13 December, CET.** [REG-06](schema13-campfire-swap.md) released the CPU at 22:48:32 for the isolated [PIMC checks](pimc-teacher-fast18b.md). The [01:30 private check and 01:36 conditional review](perf04.md#overnight-handoff) cover throughput only. Full-speed B here means faster execution of ordinary PPO. B in REG-02 meant a different clipping rule. Only the designated reviewer may release the manual pause. Follow [live instructions](../AGENTS.md#active-main-run) for continuous training and safety holds. Review actual speed, errors and strength across checkpoints after handoff.
+**13 December 2026.** The [first handoff](perf04.md#overnight-handoff) failed. The user subsequently authorized a combined restart with [local refresh](reg08-refresh.md) after private verification. The throughput variant B uses ordinary PPO clipping. REG-02 B used a different clipping rule.
 
 **Proposed order after handoff.** These priorities do not reserve compute or change main. Start with saved data. Pick one candidate for the next private strength comparison after the cheap checks.
 
@@ -34,7 +34,7 @@
 
 **Keep research proposals separate from scheduled work.** The [Schema 14 design](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md) inform future choices. Neither opens a training branch. Select the next change only when the [backlog](ideas.md#how-to-turn-an-idea-into-a-decision) identifies an outcome that would justify its cost. Record the decision and any evidence that would reopen it in the [register](experiments/README.md).
 
-**Main training paused at v21618.** Preserve the [manual pause](../AGENTS.md#active-main-run). The [frozen comparison](schema13-checkpoint-comparison.md#decision) supports a separate decision about the next experiment. Continue isolated performance studies separately. Only the conditional PERF-04 handoff above is authorized.
+**Main training resumed from v21618.** Preserve the [complete rollback copy](../AGENTS.md#active-main-run). Check errors, disk headroom and learning across consecutive checkpoints.
 
 **Private experiment storage.** Use the [DISK-01 budget](windows-workstation.md#plan-a-private-job) for temporary hosts, engine logs and overlapping disk shards as well as retained files. Recheck each volume before separate trials. The observer remains manual.
 
@@ -58,7 +58,7 @@
 
 **Defer the native deck port.** [ARCH-09](schema14_deck.md#historical-continuations) closed after verifying 24 historical roots. One repeated loss was confined to a single seed. Reopen only on repeated mistakes across independent offers with the current continuation player. Check presentation effects separately.
 
-**Performance handoff.** PERF-01 closed the optimization search. The [PERF-04 quick check](perf04.md) stopped before the first GPU update. Hold until a fresh approved check verifies parity, gradients and restart. PERF-02 completed [two isolated checks](pimc-teacher-fast18b.md). Use the offline teacher on request. Keep codec35 private and retain T. Broader optimization stays paused. No service changes.
+**Performance handoff.** The [combined pilot and restart](perf04.md) verified compatibility. Track actual throughput. PERF-02 completed [two isolated checks](pimc-teacher-fast18b.md). Keep codec35 private and retain T.
 
 **Proposed combat feasibility test — targeted combat practice (RL-01).** The [native restore check](combat_practice.md#native-restore-results) reproduced both fixture victories and all 55 commands on two independent saved starts. Use the [private pair runner](private-learning.md) after separate approval to compare zero and three reserved lanes on private v21618 copies with uniform selection and unchanged rewards. Measure encounter share, fresh macro loss and speed before changing selection. Require search-free wins on independent seeds in a later strength trial. Keep easy-fight skipping separate.
 

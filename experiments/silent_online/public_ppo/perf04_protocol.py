@@ -95,19 +95,21 @@ def actor_gate(records, dlls):
     return dict(paired_decisions=3 * 24 * 128, digest=stamp(reference))
 
 
-def check_gradient(probe):
+def check_gradient(probe, *, ordinary=False):
+    variant = "ordinary" if ordinary else "gather"
     require(probe["exact_forward"] is True and probe["elements"] > 0
-            and all(0 <= probe[key] <= GRAD_LIMIT for key in ("repeat", "gather")), "Gradient gate failed")
+            and all(0 <= probe[key] <= GRAD_LIMIT for key in ("repeat", variant)), "Gradient gate failed")
 
 
 class Chain:
     """Consume only complete lines. Identical validation during and after a run."""
 
-    def __init__(self, start, hashes, candidate, dll, objective, *, smoke=False):
+    def __init__(self, start, hashes, candidate, dll, objective, *, smoke=False, ordinary_gradient=False):
         self.start = start
         self.chain = {v: hashes[f"v{v}.npz"] for v in (start - 1, start)}
         self.candidate, self.dll, self.objective = candidate, dll, objective
         self.smoke = smoke
+        self.ordinary_gradient = ordinary_gradient
         self.data = []
         self.bad_ess = 0
 
@@ -134,7 +136,7 @@ class Chain:
         actors(r["perf04"], self.candidate, self.dll)
         panels = (["publisher"] + ["reader"] * 7) if self.candidate else ["private"] * 8
         require(sorted(r["actor_panel_status"]) == panels and
-                (r["learner_gather_plans"] >= 48 if self.candidate else r["learner_gather_plans"] == 0),
+                (r["learner_gather_plans"] >= 48 if self.candidate and not self.ordinary_gradient else r["learner_gather_plans"] == 0),
                 f"Panel or gather mismatch at {v}")
         if "next_prefetch_ready" in r:
             require(self.candidate and (v + 1) % INTERVAL and
@@ -154,7 +156,7 @@ class Chain:
             self.bad_ess = self.bad_ess + 1 if q["relative_ess"] < .80 else 0
             require(self.bad_ess < 3, "Three low ESS updates")
         if self.smoke:
-            check_gradient(r["perf04_gradient"])
+            check_gradient(r["perf04_gradient"], ordinary=self.ordinary_gradient)
         self.chain[v + 1] = r["sha"]
         self.data.append(r)
 

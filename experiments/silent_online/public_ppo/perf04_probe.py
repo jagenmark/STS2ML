@@ -39,7 +39,8 @@ def compare_gradient(evaluate, inputs, parameters):
     """Same staged minibatch, parameters, losses and FP32 precision, before clipping."""
     import torch
 
-    if len(inputs) != 30 or inputs[23].shape[0] != 2:
+    gather = len(inputs) == 30
+    if len(inputs) not in (29, 30) or (gather and inputs[23].shape[0] != 2):
         raise ValueError("Missing Schema 13 inverse plan")
 
     def snapshot(batch):
@@ -50,10 +51,10 @@ def compare_gradient(evaluate, inputs, parameters):
         vector = torch.cat([g.flatten() for g in gradients if g is not None]).cpu().double()
         return [v.detach().cpu() for v in (*heads, loss)], [g is None for g in gradients], vector
 
-    ordinary = (*inputs[:23], *inputs[24:])
+    ordinary = (*inputs[:23], *inputs[24:]) if gather else inputs
     outputs, unused, baseline = snapshot(ordinary)
     result = {}
-    for key, batch in (("repeat", ordinary), ("gather", inputs)):
+    for key, batch in (("repeat", ordinary), ("gather" if gather else "ordinary", inputs)):
         heads, missing, gradient = snapshot(batch)
         if missing != unused or not all(torch.equal(x, y) for x, y in zip(outputs, heads, strict=True)):
             raise ValueError("First forward or gradient coverage changed")
@@ -91,6 +92,7 @@ def verify_loaded(net, ema, opt, saved, checkpoint):
                    for name, value in net.named_parameters())):
         raise ValueError("Private resume changed model, EMA, optimizer, RNG or pre-fight state")
     return dict(generation=saved["generation"], decisions=saved["decisions"], ema_steps=ema.steps,
+                critic_refresh=saved.get("critic_refresh", "behavior"),
                 adam=len(opt.state), prefight_adam=len(opt.prefight_adam.state), shadow=len(ema.shadow))
 
 

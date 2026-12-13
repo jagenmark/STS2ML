@@ -649,9 +649,6 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
             padding = aux_target.new_zeros((len(fight_rows), aux_target.shape[1]))
             aux_target = torch.cat((aux_target, padding))
             aux_mask = torch.cat((aux_mask, padding.bool()))
-        return_labels = net.gauss_labels(returns)
-        continuation_labels = net.gauss_labels(macro_target)
-        schema12_metrics = []
 
     collate = DeviceCollator()
     if SCHEMA >= 10:
@@ -664,6 +661,22 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         entropy_weight = tensor(entropy_weights(a["combat"], batch.map_select_mask()[:len(rows)]))
     else:
         batch = GenerationBatch(rows) if SCHEMA >= 8 else None
+
+    refresh_stats = None
+    if os.getenv("PUBLIC_CRITIC_REFRESH", "behavior") != "behavior":
+        from critic_local import refresh, training_mode
+
+        if SCHEMA != 13 or bf16 or expert_pairs or rollout is None or rollout.behavior_version != gen - 1:
+            raise ValueError("Local critic refresh requires Schema 13 FP32 overlap without expert feedback")
+        target, continuation, refresh_stats = refresh(
+            training_mode(), a, target, net, batch, MINIBATCH, GAMMA, LAMBDA)
+        returns = tensor(target)
+        macro_target = tensor(continuation)
+
+    if SCHEMA >= 12:
+        return_labels = net.gauss_labels(returns)
+        continuation_labels = net.gauss_labels(macro_target)
+        schema12_metrics = []
 
     decoded = perf_counter()
 
@@ -878,6 +891,8 @@ def update(prefetched, gen, net, opt, seen, rng, *, ema=None, diagnostics=True,
         **parity,
         **extra,
     )
+    if refresh_stats is not None:
+        result["critic_refresh"] = refresh_stats
     if before_v is not None:
         result["value_mse_before"] = float(np.mean((before_v - target) ** 2))
     if rollout:

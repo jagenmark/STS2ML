@@ -1,5 +1,15 @@
 # PERF-04 · Full-speed rollout and private verification
 
+## Combined handoff on 13 December 2026
+
+Following a new user decision, refresh01 tested the complete B configuration with local critic refresh. Gather drift reached 3.8174e-6. In refresh02 even the ordinary repeat reached 3.4176e-6 with gather disabled. Both exceeded the 3e-6 limit and stopped. The control demonstrates variation in the baseline. It cannot isolate the first failure to gather.
+
+Refresh03 enabled PyTorch deterministic algorithms for the entire learner with B and local refresh. All three first-minibatch comparisons matched exactly. The private restart loaded both Adam states, EMA and local mode at v21621 and completed four further updates. The [receipt](evidence/refresh03.json) records the verified handoff. On the original machine reconstruct with `py -3.14 -B experiments/silent_online/public_ppo/perf04.py --id refresh03 --quick --local-refresh --deterministic --report`. The diagnostic option `--ordinary-gradient` omits gather for both segments.
+
+The one-time, manually triggered Windows task STS2ML-MainRefresh-v21618-20261213 runs the workstation helper `perf04-runs/main-refresh.py` independently of the chat. It checks hashes and the exact pause, archives the original boundary, starts the supervisor and releases the monitor lock after three verified updates. Follow [active settings](../AGENTS.md#active-main-run) on subsequent starts. The pilot measures compatibility. Neither speedup nor win rate was established.
+
+## Superseded first review
+
 **13 December 2026. Hold at v21618.** The actor gate passed. At 01:31 CET the quick01 pilot stopped before the first update. In the private B0 segment log, verify_loaded completed tensor comparisons then called len on the pre-fight Adam object. Count its state entries instead. The regression fixture checks the count and rejection of a changed optimizer. Eleven launcher tests passed. Keep the failed receipts. Any retry needs a fresh manifest, a new output directory and a new authorization. The private REG-08 learner accepts only the initial v21618 boundary and cannot resume continuous training.
 
 ### Original plan
