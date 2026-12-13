@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Recovered 8.12 GiB from retired performance labs, resumed at v25192 and verified the [read-only checkpoint preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
+
 2026-12-13 - [REG-07](reg07-local.md) retained 1x. No GA2 or GA4 arm met the reversal gate on the repeated v18583 rollout. The separate Adam decay check stopped during a disk hold.
 
 2026-12-13 - [REG-08 policy follow-up](reg08-policy.md) verified 29 retained main pairs after the restart. Kept clipping and update frequency. The consecutive reader passed offline replay and remains inactive.

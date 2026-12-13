@@ -4,6 +4,22 @@
 
 ## Operating decision
 
+### Eight-hour preview on 13 December 2026
+
+At v25192 the disk guard stopped training cleanly. After the [private lab cleanup](windows-workstation.md#experiment-storage), the latest boundary passed the 24-checkpoint budget. One supervisor resumed at full speed. All 69 inventory rows matched on reinspection after restart, including 37 intact and 32 with pre-existing missing predecessors. The preview retained all 69. No main checkpoint was removed.
+
+At an already quiet boundary, save the full [inventory](../experiments/silent_online/public_ppo/checkpoint_inventory.py) JSON without --latest. Review its exit status and historical exceptions. Run the [preview](../scripts/checkpoint_retention_preview.py) against the same directory and fresh report. Pass every additional manual and research boundary with repeated --pin arguments. For example, from the repository root with a local history file:
+
+```powershell
+py -3.14 -B scripts/checkpoint_retention_preview.py artifacts/public-ppo-schema13-v114-main/train history.json --pin 25192
+```
+
+Only regular 128-update boundaries older than eight hours by marker modification time are considered. Keep the two newest intact boundaries, EMA versions, all history through v24704 for the policy studies, off-cadence saves, incomplete or unpinned sets and files with uncertain link counts. Subtract the union of retained dependencies, including lagged weights. The initial weights, protocol, logs and timing receipts are outside the review list. Logical bytes are not a free-space forecast.
+
+This is a read-only review list. Manual and research pins are not discoverable automatically. Before any automation, maintain a reviewed pin ledger, reconcile orphan timing receipts with inventory checks, verify a stable offline snapshot, test restoration independently, and require separate authorization. Do not feed the output to a deletion command.
+
+### Historical policy
+
 Preserve every published boundary and its dependencies. The scheduled EMA job has no permission to prune, replace, move or reconstruct any checkpoint. A successful preflight never authorizes cleanup. If space is tight, report it and plan additional capacity before a restart. Keep the user's pause in force.
 
 **Pending decision on 12 December 2026.** Require both monitors to leave every pre-existing STOP in place. The [restart review](#offline-restart-review) passed the [fixture matrix](#test-matrix) and remains offline. Review the [proposed instructions](#proposed-monitor-edits) together before any unattended operation. Neither job was edited or triggered in this review.

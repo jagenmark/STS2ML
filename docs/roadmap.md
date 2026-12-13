@@ -1,5 +1,7 @@
 # Research roadmap
 
+Keep [checkpoint retention](schema13-checkpoint-retention.md) read-only pending a reviewed pin ledger and restore tests.
+
 [Experiment register](experiments/README.md) · [Evaluation rules](evaluation.md) · [Live configuration](../AGENTS.md#active-main-run)
 
 The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not change training priorities.

@@ -248,13 +248,13 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/schema13-combat-stall.
 
 EMA evaluation can succeed after losing the previous behavior policy required for continuation.
 
-**Observed** — Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only. The offline monitor review passed 84 cases including a failed EMA handoff and two competing processes. Both scheduled prompts remain unchanged in this review.
+**Observed** — Four of 36 main boundaries retained both pinned weights. The previous EMA cleanup rule omitted older predecessors. The v10941 start archive retains the matching pair and historical protocol. Scheduled pruning is disabled and the replacement preflight is read-only. The offline monitor review passed 84 cases including a failed EMA handoff and two competing processes. Both scheduled prompts remain unchanged in this review. At v25192 the eight-hour preview retained all 69 boundaries. All 37 intact and 32 historically incomplete rows matched after restart.
 
 **Expected** — At the v21618 size, 24 additional checkpoint sets need about 2.74 GiB before logs and temporary files.
 
-**Next** — Keep all published dependencies. Decide on both monitor edits together. Verify conditional STOP release and a single launch in isolation before enabling unattended recovery. Require independent restore evidence and explicit approval for any cleanup.
+**Next** — Keep pruning disabled. Review explicit pins, timing receipts and independent restore tests before any approval.
 
-Reviewed 2026-12-12 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py)
+Reviewed 2026-12-13 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py) · [checkpoint_retention_preview](../../scripts/checkpoint_retention_preview.py) · [test_checkpoint_retention_preview](../../scripts/test_checkpoint_retention_preview.py)
 
 ### PERF-04 · Validate full-speed PPO optimizations before rollout
 
@@ -306,13 +306,13 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13
 
 Temporary engine logs and disk shards can disappear before an output inventory. Hard links and compression distort simple folder totals.
 
-**Observed** — Two metadata scans agreed on 15.22 GiB across five scopes. Two new JSON reports added 40 KiB. All 114 link pairs and 416 compression records matched. One-hour arms retained 0.87 GiB including follow-ups, with temporary logs reaching 1.84 GiB during A. All 10,808 shards were shared. An earlier raw control wrote four disk shards.
+**Observed** — Two metadata scans agreed on 15.22 GiB across five scopes. Two new JSON reports added 40 KiB. All 114 link pairs and 416 compression records matched. One-hour arms retained 0.87 GiB including follow-ups, with temporary logs reaching 1.84 GiB during A. All 10,808 shards were shared. An earlier raw control wrote four disk shards. On 13 December, retiring 16 PERF lab directories recovered 8.12 GiB measured on the volume.
 
 **Expected** — At the observed batch maxima two overlapping publications would need about 1.19 GiB packed or 5.85 GiB raw. These are planning estimates.
 
 **Next** — Use the manual budget before private jobs. Reopen for automation only after an authorized run checks temporary placement, sampled peaks and warning margins. Keep restart decisions with CKPT-01.
 
-Reviewed 2026-12-12 · [windows-workstation](../../docs/windows-workstation.md) · [experiment-storage-v21618](../../docs/evidence/experiment-storage-v21618.json) · [experiment_storage](../../scripts/experiment_storage.py) · [test_experiment_storage](../../tests/test_experiment_storage.py)
+Reviewed 2026-12-13 · [windows-workstation](../../docs/windows-workstation.md) · [experiment-storage-v21618](../../docs/evidence/experiment-storage-v21618.json) · [experiment_storage](../../scripts/experiment_storage.py) · [test_experiment_storage](../../tests/test_experiment_storage.py)
 
 ### REG-01 · Why did fresh wins fall?
 

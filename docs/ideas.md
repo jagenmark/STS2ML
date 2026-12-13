@@ -1,5 +1,7 @@
 # Research backlog
 
+**Storage.** Compare peak engine log growth over a full segment with retained boundary bytes after recycling. Use the [v25192 incident](windows-workstation.md#experiment-storage) to decide whether to cap temporary logs before expanding checkpoint retention.
+
 Use the [roadmap](roadmap.md) to choose work and the [register](experiments/README.md) to check existing experiments. This page preserves ideas, including ones we may never run. A proposal here has no scheduled compute or approval. An experiment ID links an idea to related evidence without extending that experiment's scope.
 
 [Strategic decisions](#strategic-decisions) · [Learning and retention](#learning-and-retention) · [Architecture and optimization](#architecture-and-optimization) · [Earlier negative results](#earlier-negative-results)

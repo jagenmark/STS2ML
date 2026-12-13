@@ -6,6 +6,8 @@ Use PowerShell 7 from the repository root. Start with the read-only checks below
 
 ## Experiment storage
 
+On 13 December 2026 the authorized one-time removal of 16 retired PERF lab directories increased C: free space from 15.333 to 23.452 GiB. Keep lab26a and teacher references in throughput-v21293, the v21618 rollback, batch-walltime-ab, clip-reference-v21618 and schema13-pilots. Raw outputs from the removed labs are no longer available. On Windows, use a fresh path-based stat for link counts. Cached directory entries can report zero, so a zero count cannot establish that a file has one link. Use measured volume deltas. See the [retention preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
+
 The scheduled EMA job must preserve every checkpoint. Use the [read-only inventory](schema13-checkpoint-retention.md#reproduce-the-inventory) on a stopped run and budget for [growth between checks](schema13-checkpoint-retention.md#disk-budget). The latest check covers one handoff. Never infer permission to delete older files from a successful check. Preserve both pinned weights for every lagged boundary, including historical EMA versions.
 
 Check the free space on the actual output volume before allocating a new experiment. For the local C drive use `(Get-PSDrive C).Free / 1GB` in PowerShell. Follow the [reserve and timing rule](../AGENTS.md#safety-rules). Budget for temporary copies, checkpoint pairs, optimizer state and recovery snapshots. This planning rule does not change the supervisor's emergency checks.
