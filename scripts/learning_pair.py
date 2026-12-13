@@ -61,15 +61,30 @@ def private_files(job):
                      if p.name == "ppo_timed.py" else p.read_bytes()) for p in practice.private_sources()}
 
 
+def _targets_main(cmdline):
+    main_key = perf.MAIN.name.lower()
+    for i, arg in enumerate(cmdline):
+        if Path(arg).name.lower() == "ppo_long.py":
+            rest = cmdline[i + 1 :]
+            if not rest:
+                return False
+            target = rest[1] if rest[0] == "_segment" and len(rest) > 1 else rest[0]
+            return main_key in target.lower()
+    return False
+
+
 def main_running():
     import psutil
+    me = os.getpid()
     for proc in psutil.process_iter(["name"]):
+        if proc.pid == me:
+            continue
         if (proc.info["name"] or "").lower().startswith(("python", "py.exe")):
             try:
-                command = " ".join(proc.cmdline()).lower()
-            except psutil.NoSuchProcess:
+                cmdline = proc.cmdline()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
-            if "ppo_long" in command and perf.MAIN.name.lower() in command:
+            if _targets_main(cmdline):
                 return True
     return False
 

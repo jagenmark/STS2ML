@@ -346,3 +346,18 @@ def test_screen_holds_on_missing_or_stalled_observations():
     assert not screen(report, 0, 8)["checks"]["motion"]
     report["candidate"]["movement"].pop("3")
     assert screen(report, 0, 8)["decision"] == "hold"
+
+
+def test_targets_main_ignores_private_resume_from():
+    main = str(pair.perf.MAIN)
+    assert pair._targets_main(["python.exe", "-B", "experiments/silent_online/public_ppo/ppo_long.py", main, "--continue"])
+    assert pair._targets_main(["python.exe", "-B", "ppo_long.py", "_segment", main + "\\train", "25395"])
+    assert not pair._targets_main([
+        "python.exe", "-B", "combat_practice_runs\\pair-v\\code\\ppo_long.py",
+        "combat_practice_runs\\pair-v\\control", "--resume-from", main + "\\train",
+    ])
+    assert not pair._targets_main([
+        "python.exe", "-B", "combat_practice_runs\\pair-v\\code\\ppo_long.py",
+        "_segment", "combat_practice_runs\\pair-v\\control\\train", "25395",
+    ])
+    assert not pair._targets_main(["python.exe", "-c", f"print('ppo_long.py {main}')"])
