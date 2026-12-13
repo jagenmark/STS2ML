@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - [Astra took over operational coordination](../AGENTS.md#project-coordination). Reserve Neon for explicit advisory requests. Existing scheduled monitoring and training settings remain unchanged.
+
 2026-12-13 - [PERF-05](perf05.md) missed the 2,500 decisions/s target. The private screen reached 1,527/s across 12 warm intervals. Keep three active collectors.
 
 2026-12-13 - Prepared [PERF-05](perf05.md) with a private memory-gated actor schedule and a read-only segment report. Main operation is unchanged.
