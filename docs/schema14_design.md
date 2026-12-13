@@ -1,8 +1,50 @@
-# Schema 14 proposal for public decisions
+# Schema 14 from scratch
 
-**Start by finding decisions where the missing distinction changes outcomes.** A visible route collision is reproducible. The case for a more expressive deck query still depends on finding repeatable mistakes. Neither finding explains the [historical win decline](schema13-win-trend.md).
+**ARCH-11 · 13 December 2026 · Primary development priority.** Build a new Silent A10 player with random initialization. Keep [Schema 13](../AGENTS.md#active-main-run) training during development. The first deliverable is an isolated CPU implementation of a public decision and a trainable policy. No switch of the live run, GPU booking or long training budget is implied.
 
-This is a design proposal as of 12 December 2026. [ARCH-09](schema14_deck.md) tested an isolated CPU prototype on 55 offers and linked 24 historical decisions to paired outcomes. The pilot closed without a native port. No new schema or migration is active. Follow the [experiment register](experiments/README.md) for existing trials and [Active Main Run](../AGENTS.md#active-main-run) for operating instructions.
+## What changes at initialization
+
+Create a separate schema ID, vocabulary manifest, weight format, native ABI, output directory and evaluation namespace. Initialize raw weights from a recorded seed, EMA from those weights, optimizers with empty state, fresh game streams and empty practice and replay queues. Reject older checkpoints on resume. Reuse the simulator, legal command bindings, infrastructure, tests and evaluation tools where their contracts still hold. Old trajectories are permitted as offline fixtures. They supply no imitation targets or initialization state.
+
+A fresh start removes inheritance as a dependency. A difference in win rate after changing the architecture and training recipe cannot tell us whether the old warm start caused a plateau.
+
+## First implementation sequence
+
+| Owner and handoff | Work | Evidence required to proceed |
+|---|---|---|
+| Astra, observation contract | Capture public observations, legal actions and their physical bindings separately. Start with rewards and one combat turn, then cover map, shop, event, rest, selection and potion actions. | Preserve duplicate instances, skip, targets and meaningful ordering. Fail explicitly on an unsupported menu. |
+| Model implementation | Build a CPU Torch reference with a shared actor and critic trunk, individual visible entities and candidate attention over the deck conditioned on public context. Score legal candidates without fixed type or position offsets. | Solve controlled choices whose answer reverses with context on held-out permutations. Demonstrate finite gradients and a real update. |
+| Runtime implementation | After the reference shapes are stable, port the encoder and native actor. Keep a slow reference. Profile sequence lengths and time by menu before optimizing padding, packing or caches. | On at least 512 frozen decisions require identical masks and bindings, probability error at most 2e-5 and value error below 1e-5 across reference, packed and native paths. Test cache invalidation and reload. |
+| Learner and operations | Start a private fresh run only in a released window. Save and resume its own raw and EMA weights, both critics, optimizer, RNG, lagged actor, stream positions and queues. | Compare the next update against uninterrupted execution. Reject stale schema state, nonfinite losses, invalid actions, hidden input leaks or resource guard failures. |
+| Astra, launch decision | Report measured decisions/s, peak RAM and commit, disk growth, native parity and resume results. | Agree on an acceptable training budget from measured cost before changing main. Keep Schema 13 recoverable. |
+
+Until the contract is ready, use static inspection and short single-threaded CPU checks on existing fixtures only. Avoid timing windows. Defer private simulation and GPU work to a coordinated slot. A failure goes back to the responsible implementation stage.
+
+### First acceptance fixtures
+
+- Rotate a reward menu with duplicates, skip and an upgraded card. Undo the permutation using external bindings. Compare logits for distinguishable actions, aggregate probability for identical copies and the unchanged value estimate. Never sort by hidden IDs.
+- Change only visible HP or the announced boss on a constructed choice. Verify the deck query can attend to different cards. A change in the attention weights alone does not demonstrate a better choice.
+- Reproduce the [route collision](schema13-strategy.md) and check reachable paths against enumeration on tiny maps. Keep shared resources feasible when previewing actions.
+- Exercise [Test Subject](mechanic_audit.md#test-subject-follow-up-at-v26805) through revival. Preserve visible form history, targetability and known powers. Audit legal potion discard separately against the game UI. Vary hidden draw order, future rolls and seed behind a fixed public history. Require identical policy inputs, logits and public values.
+
+## Proposed training recipe
+
+The [AlphaDefect comparison](alphadefect-comparison.md) informs these candidates. A historical endpoint is not a starting schedule.
+
+- **Capacity.** Use the same frozen menus and vary two factors independently. Cross pooled versus expanded entity sequences with four blocks at width 256 and FFN 512 versus six at width 256 and FFN 1,024, both with eight heads. Measure warm CPU forward time and p95 on identical hardware and report encoding separately. This isolates sequence cost from the combined depth and FFN cost. No CPU microbenchmark predicts end-to-end throughput by itself. Measure actual tokens per action and tail latency. Do not silently drop visible cards to meet a speed target.
+- **Exploration.** Start the candidate at 0.05 macro and 0.01 combat entropy coefficients. Log observed entropy on genuine choices, offer counts, skip rates and diversity by act. A low pick rate alone does not establish a bad policy.
+- **Updates.** Use ordinary PPO and Adam as the reference. Record rollout size, effective minibatch size, policy lag, gradient clipping, learning rate and optimizer steps per million decisions. Evaluate progressive batch growth separately from Muon plus AdamW. [REG-07](reg07-local.md) did not establish a benefit for simply enabling GA4.
+- **Smoothing.** Keep raw actors. Specify EMA by a half-life in collected decisions. For a half-life H and D new decisions, apply 2^(-D/H) once per collection. Compare longer shadows on the same weight stream. This changes evaluation smoothing only.
+- **Information and practice.** Keep both critics public initially. A privileged training-only critic would require a separately approved information boundary and leakage tests. Support tagged [combat practice](combat_practice.md) with separate counters and fresh macro throughput. Start with practice disabled until ordinary rollouts and restores work.
+- **Evaluation.** Compare search-free sampled and greedy EMA on the same unseen seeds and log raw results separately. Track wins per 100 million decisions and per training hour, boss entry HP, enemy mortality, card coverage and caps. Use matched game versions and distinguish fresh play from practice. Do not choose an endpoint after viewing wins.
+
+## Review decision
+
+The independent review recommended retaining warm-start compatibility and testing training changes on Schema 13 first. The project will pursue a clean initialization to avoid inheriting behavior, without assuming that inheritance caused the regression. Keep the smaller trunk as a buildable fallback. If the larger trunk is too expensive for the agreed time budget, retain the public representation work and downsize before a long run. Defer privileged inputs and optimizer changes. Do not repeat the prior GA4 screen as a prerequisite.
+
+## Historical Schema 13 fork proposal
+
+The remaining sections preserve the December 12 evidence and migration design for isolated Schema 13 experiments. The transplant requirements, 95% speed threshold and multi-start adoption rule below apply only to that fork. ARCH-11 uses the scratch plan above. [ARCH-09](schema14_deck.md) remains an offline prototype.
 
 ## What the evidence supports
 

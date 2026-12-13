@@ -1,17 +1,18 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-13 at 17:50 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
+Reviewed 2026-12-13 at 21:12 CET. This is a coordination snapshot. Check [live settings and safety rules](AGENTS.md#active-main-run) and the latest segment before acting.
 
 ## Decisions for the user
 
-No pending decision. Review paired results before any extension.
+Schema 14 from scratch is the development priority. No decision needed for offline design. Bring measured costs and a training budget back before any long run or cutover.
 
 ## Priorities and owners
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Review the cost estimate after RL-01 before releasing any engines. |
-| Continuous training | Astra and scheduled monitors | Full speed restored from v27268 and verified through v27270 after RL-01. |
+| [ARCH-11 Schema 14](docs/schema14_design.md) | Astra | Start with public fixtures, CPU reference and crossed sequence/capacity costs. Preserve Schema 13 as the running fallback. |
+| [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
+| Continuous training | Astra and scheduled monitors | Full speed verified through v27750 after the scheduled v27696 evaluation. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |
 | [Checkpoint retention](docs/schema13-checkpoint-retention.md) | Astra and scheduled EMA job | Eight-hour cleanup enabled in the two-hour EMA job. Copy restore passed. The first scheduled run at v25557 deleted zero files and passed inventory. Verify reclaimed space when eligible checkpoints first appear. |
 | [RL-01 combat practice](docs/combat_practice.md) | Astra, project lead | [Volume screen](docs/evidence/combat-practice-volume-v25395.json) passed. Three lanes increased replay exposure by 12.64 percentage points with 11.09% fewer fresh macro decisions. [Selection](docs/evidence/combat-practice-selection-v25519.json) also passed. Weighted sampling accounted for 265 of 366 draws. Paired EMA wins were 518 vs 524 of 4,096. [First boss crossover](docs/combat_practice.md#first-boss-crossover) suggests investigating earlier choices before expanding practice. Both earlier attempts are excluded. See the [amended protocol](docs/combat_practice.md#strength-pair-at-v25781). |

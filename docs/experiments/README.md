@@ -6,6 +6,18 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### ARCH-11 · Schema 14 from scratch
+
+Build a public player without inherited weights and measure the cost of representing individual entities.
+
+**Observed** — Design review complete. Historical fork separated from clean initialization. No Schema 14 training or speed result yet.
+
+**Expected** — Explicit public entities may preserve decision-relevant distinctions at higher inference cost. Warm-start lock-in is unproven.
+
+**Next** — Build the public binding fixtures and CPU reference. Cross sequence layout with trunk size before committing to a native implementation.
+
+Reviewed 2026-12-13 · [schema14_design](../../docs/schema14_design.md) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md)
+
 ### PIMC-06 · Whole-fight search scaling
 
 Does a larger search budget improve survival at an acceptable cost?

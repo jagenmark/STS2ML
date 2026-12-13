@@ -1,5 +1,9 @@
 # Research roadmap
 
+## Primary development priority
+
+On 13 December 2026 [ARCH-11](schema14_design.md) takes priority over new search trials and Schema 13 tuning. Build Schema 14 from random initialization alongside continuous Schema 13 training. Start with the public action contract, CPU reference and cost comparison. The rankings below apply to earlier Schema 13 work. No compute window or cutover is booked.
+
 ## Whole-fight search pilot
 
 Approved 13 December 2026. Astra coordinates three parallel tasks. RL-01 released compute after paired evaluation and a CPU crossover. Only offline preparation is released. No change to production search, training, or scheduled jobs.
@@ -26,7 +30,7 @@ The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not ch
 
 **13 December 2026.** The [first handoff](perf04.md#overnight-handoff) failed. The user subsequently authorized a combined restart with [local refresh](reg08-refresh.md) after private verification. The throughput variant B uses ordinary PPO clipping. REG-02 B used a different clipping rule.
 
-**Proposed order after handoff.** These priorities do not reserve compute or change main. Start with saved data. Pick one candidate for the next private strength comparison after the cheap checks.
+**Earlier Schema 13 priorities.** These priorities do not reserve compute or change main. Start with saved data. Pick one candidate for the next private strength comparison after the cheap checks.
 
 | Rank | Question | Decision |
 |---|---|---|
