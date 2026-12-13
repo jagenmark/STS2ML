@@ -127,6 +127,8 @@ The [Schema 14 proposal](schema14_design.md) connects the [historical strategy t
 
 ## Other hypotheses and reopening conditions
 
+**DOC-01 · Cost of navigation.** Both [pilot agents](doc01.md) used all six searches. A short inline hint may help more than reading a separate guide on a narrow question. Test on unseen tasks with a looser call ceiling and equal evidence requirements before changing the default.
+
 - **ARCH-03 · Menu order.** Does removing the position penalty improve exploration of later cards? Track upgrades, removals and transforms separately by menu size. Review the [position withdrawal](action-priors.md) and its observation window before activating the separate type stage.
 - **ARCH-07 · Potion choices.** Verify that a legal action exists before attributing an error to the player. The [isolated host](../experiments/silent_online/public_ppo/potion_choices.md) still needs checks for direct event and relic gifts. Compare on the same host with the feature disabled.
 

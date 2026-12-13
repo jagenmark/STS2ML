@@ -104,6 +104,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### DOC-01 · Calibrate guided repository searches
+
+Does using the navigation guide reduce reading without losing evidence?
+
+**Observed** — Both reviews covered all five checks. Guided input was 231,411 versus 229,413 tokens (+0.87%). Both used six searches. One pair cannot establish a general effect.
+
+**Expected** — One read-only pair on 296f8fb, GPT-6.2 Sol medium, at most six shell calls each. Screen for at least 20% lower input with no quality loss. Stop on unsafe activity or missing usage data. No expansion on inconclusive results.
+
+**Next** — Pause here. Consider an inline hint on unseen tasks if further measurement is warranted.
+
+Reviewed 2026-12-13 · [doc01](../../docs/doc01.md) · [token-efficient](../../docs/token-efficient.md)
+
 ### RL-05 · Pair alternative campfire continuations
 
 Changed HEAL and SMITH preferences alone cannot establish their effect on wins.

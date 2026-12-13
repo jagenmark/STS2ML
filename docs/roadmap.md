@@ -2,6 +2,8 @@
 
 [Experiment register](experiments/README.md) · [Evaluation rules](evaluation.md) · [Live configuration](../AGENTS.md#active-main-run)
 
+The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not change training priorities.
+
 ## Learning priorities
 
 [PIMC-02](pimc-quality-v22016.md) retained the standard reference. [PIMC-03](pimc-quality-v22016.md#interrupted-before-intervention) stopped on a mismatch before an override. Resolve the discrepancy at seed 6750664 before another full-game routing test. [Cold and warm replay](pimc-quality-v22016.md#what-the-independent-replay-established) matched under the single-worker limits. The cause remains unknown. [PIMC-04](pimc-quality-v22016.md#conditional-plan-results) confirmed 10 of 256 positions, below the required 13. Require a plan for testing the second action against sampled play after the same opening before adding candidates. [PIMC-01](pimc-budget-v22016.md) closed after 3,072 paired seeds. Both alternatives reduced search time. Standard PIMC had no clear win advantage over the sampled policy. Keep the standard configuration as the reference and test the quality of overrides before adding search work.

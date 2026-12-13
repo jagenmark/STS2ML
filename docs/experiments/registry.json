@@ -2,6 +2,20 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "DOC-01",
+      "title": "Calibrate guided repository searches",
+      "status": "pilot",
+      "updated": "2026-12-13",
+      "why": "Does using the navigation guide reduce reading without losing evidence?",
+      "result": "Both reviews covered all five checks. Guided input was 231,411 versus 229,413 tokens (+0.87%). Both used six searches. One pair cannot establish a general effect.",
+      "expectation": "One read-only pair on 296f8fb, GPT-6.2 Sol medium, at most six shell calls each. Screen for at least 20% lower input with no quality loss. Stop on unsafe activity or missing usage data. No expansion on inconclusive results.",
+      "next": "Pause here. Consider an inline hint on unseen tasks if further measurement is warranted.",
+      "evidence": [
+        "docs/doc01.md",
+        "docs/token-efficient.md"
+      ]
+    },
+    {
       "id": "DISK-01",
       "title": "Measure experiment storage and detect transient growth",
       "status": "closed",

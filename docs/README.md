@@ -4,7 +4,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 
 | What do you need? | Start here |
 | --- | --- |
-| Find an answer with minimal context | [Token-efficient navigation for agents](token-efficient.md) |
+| Find an answer with minimal context | [Token-efficient navigation for agents](token-efficient.md) · [DOC-01 calibration](doc01.md) |
 | Pause and resume training | [Continuous training and restart ownership](../AGENTS.md#active-main-run) |
 | Interpret combat and macro entropy | [Policy choice diagnostics](policy-diagnostics.md) |
 | Understand the project | [Overview](../README.md) → [Architecture](architecture.md) → [Code map](../experiments/silent_online/public_ppo/README.md) |
