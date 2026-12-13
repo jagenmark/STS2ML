@@ -4,15 +4,16 @@
     {
       "id": "PIMC-05",
       "title": "Encounter outcomes by enemy",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-13",
       "why": "Find costly encounters without confusing exposure with skill.",
-      "result": "Preparation started. No new combat outcomes measured.",
+      "result": "The first 32 shared seeds yielded 450 and 492 natural fight entries at v22293 and v24596. All tracked fields were present. Small groups and changing entry HP limit inference. Frozen and practice inputs have synthetic tests only.",
       "expectation": null,
-      "next": "Audit outcome coverage and report available strata.",
+      "next": "Use separate starts for PIMC-06. Reopen for actual frozen or practice receipts when available.",
       "evidence": [
-        "docs/roadmap.md",
-        "docs/pimc-quality-v22016.md"
+        "docs/pimc-encounter-stats.md",
+        "docs/evidence/pimc-encounter-stats.csv",
+        "scripts/pimc_encounter_stats.py"
       ]
     },
     {

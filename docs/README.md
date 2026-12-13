@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Encounter diagnostics](pimc-encounter-stats.md) report mortality, HP and potion use by enemy group.
+
 [Reference design and decision rules](pimc-reference-design.md) separate public search from perfect-information diagnostics.
 
 [Whole-fight search pilot](roadmap.md#whole-fight-search-pilot) covers encounter diagnostics, paired search budgets and reference design.

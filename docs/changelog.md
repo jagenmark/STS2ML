@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Linked the [first encounter report](pimc-encounter-stats.md) and recorded Bayesian search tuning as a conditional proposal.
+
 2026-12-13 - Completed the [PIMC-07 reference design](pimc-reference-design.md). Select a diagnostic after the scaling pilot.
 
 2026-12-13 - Opened [PIMC-05 through PIMC-07](roadmap.md#whole-fight-search-pilot) for offline preparation. RL-01 keeps the machine until its verified handoff.

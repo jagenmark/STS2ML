@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### PIMC-05 · Encounter outcomes by enemy
-
-Find costly encounters without confusing exposure with skill.
-
-**Observed** — Preparation started. No new combat outcomes measured.
-
-**Next** — Audit outcome coverage and report available strata.
-
-Reviewed 2026-12-13 · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
-
 ### PIMC-06 · Whole-fight search scaling
 
 Does a larger search budget improve survival at an acceptable cost?
@@ -321,6 +311,16 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PIMC-05 · Encounter outcomes by enemy
+
+Find costly encounters without confusing exposure with skill.
+
+**Observed** — The first 32 shared seeds yielded 450 and 492 natural fight entries at v22293 and v24596. All tracked fields were present. Small groups and changing entry HP limit inference. Frozen and practice inputs have synthetic tests only.
+
+**Next** — Use separate starts for PIMC-06. Reopen for actual frozen or practice receipts when available.
+
+Reviewed 2026-12-13 · [pimc-encounter-stats](../../docs/pimc-encounter-stats.md) · [pimc-encounter-stats](../../docs/evidence/pimc-encounter-stats.csv) · [pimc_encounter_stats](../../scripts/pimc_encounter_stats.py)
 
 ### PIMC-07 · Public and privileged reference design
 

@@ -1,5 +1,7 @@
 # Research backlog
 
+**Bayesian optimization of combat search.** After [PIMC-06](roadmap.md#whole-fight-search-pilot) demonstrates repeatable outcome differences and measures cost, compare Bayesian optimization with random configuration search under equal total CPU time. Start with turn eligibility, opening width and rollout depth. Optimize survival under a fixed latency budget while tracking HP and potion use among paired survivors. Keep development starts separate from untouched confirmation games. Compare the frozen winner with standard search and the random-search winner. Retain the simpler method if gains do not transfer. No tuning run is scheduled.
+
 **Search and practice selection.** Use the [whole-fight pilot](roadmap.md#whole-fight-search-pilot) to separate frequent losses from recoverable mistakes. Compare improvements on held-out starts before considering search gaps as practice priorities. A flat budget curve can also reflect biased rollouts. [Check omitted openings](pimc-reference-design.md) when extra simulations rarely change choices. Test depth or continuation policy separately before attributing the gap to hidden information.
 
 **Storage.** Compare peak engine log growth over a full segment with retained boundary bytes after recycling. Use the [v25192 incident](windows-workstation.md#experiment-storage) to decide whether to cap temporary logs before expanding checkpoint retention.
