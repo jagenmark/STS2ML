@@ -2,6 +2,26 @@
 
 **Private implementation, 12 December 2026.** The [two frozen updates](schema13-critic-update.md#two-complete-updates) showed less movement toward old combat values with refreshed labels. Neither update established better outcome prediction. After the [accumulation screen](private-learning.md#reg-07-result), compare refresh alone at ordinary optimizer cadence. This work has no live integration, scheduled run or adoption decision.
 
+## Local GPU result
+
+**13 December 2026. Advance local refresh to further study. Keep main unchanged.** The private tokens7 pair r8-local01 ran after PIMC released the machine. Both arms started at the manual v21618 pause and completed eight updates with the ordinary replay settings, 48 Adam steps per update and full diagnostics. The runner verified the weight chains, endpoints, shuffle and restore checks. The [screen](../scripts/reg08_report.py) uses the last six updates per arm (147,456 decisions each). Reconstruct the [recorded result](evidence/reg08-local01.json) on the original workstation with `py -3.14 -B scripts/reg08_report.py r8-local01`.
+
+| Metric | Control | Local |
+|---|---:|---:|
+| Median absolute combat value return | 0.20529 | 0.01319 |
+| Even / odd versions | 0.22754 / 0.19157 | 0.01697 / 0.00941 |
+| Initial combat value gap, RMS | 0.21334 | 0.05211 |
+| Final combat value gap to actor, RMS | 0.05688 | 0.07120 |
+| Combat policy movement, TV | 9.82% | 9.29% |
+| Combat policy gap retraced | 90.86% | 88.43% |
+| Median absolute macro value return | 0.17753 | 0.01500 |
+| Macro policy movement, TV | 2.84% | 2.34% |
+| Decisions/s with diagnostics | 3,389 | 3,588 |
+
+Local refresh scored 9,856 of 147,456 decisions (6.68%) and took a median 0.108 seconds per update. All six absolute combat returns were below the smallest control observation. Independent arithmetic from the raw metrics reproduced the three gates below. Absolute return fell 93.6%, movement retained 94.6% and throughput retained 105.9%. One sequential pair with changing trajectories and full diagnostics cannot establish a speedup. Smaller initial gaps and a larger final distance from the actor can coexist. This measure describes movement along the old value gap, not accuracy against future outcomes. Policy retracing remained high.
+
+Next compare fixed-panel displacement and prediction error against held-out outcomes. A separate equal-time test on fresh paired seeds is needed for strength. Full refresh remains CPU-tested only. No live adoption or changes to the overnight handoff.
+
 ## What changes
 
 The [runner](../scripts/reg08.py) checks source hashes and adapts an in-memory copy of the [pair runner](../scripts/learning_pair.py). Each arm gets its own actor, supervisor and learner source tree. The [label code](../scripts/reg08_refresh.py) runs once before the first minibatch with detached FP32 predictions from the current raw learner. Both epochs use the same labels.
@@ -32,7 +52,7 @@ $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
 .venv/cpu/Scripts/python.exe -B -m pytest scripts/test_reg08.py -q -p no:cacheprovider
 ~~~
 
-All 11 [tests](../scripts/test_reg08.py) passed. Synthetic Schema 13 disk shards from two actors and four lanes exercised two epochs with both replay origins, backfill and pre-fight rows. Control reproduced every original metric and all raw, EMA, pre-fight and optimizer tensors exactly. Both treatments changed both detached label arrays before fitting, with unchanged policy inputs and minibatch order. Tests also cover hand calculations at a non-unit discount, archived local parity, malformed cuts, actor publication with a simulated game, command parsing and synthetic report reconstruction. No real engine, GPU, private training run or live state was used. Native shared-memory publication, packed GPU parity, peak memory, speed and strength remain unverified.
+All 11 [tests](../scripts/test_reg08.py) passed. Synthetic Schema 13 disk shards from two actors and four lanes exercised two epochs with both replay origins, backfill and pre-fight rows. Control reproduced every original metric and all raw, EMA, pre-fight and optimizer tensors exactly. Both treatments changed both detached label arrays before fitting, with unchanged policy inputs and minibatch order. Tests also cover hand calculations at a non-unit discount, archived local parity, malformed cuts, actor publication with a simulated game, command parsing and synthetic report reconstruction. Those CPU checks preceded the local GPU pilot. Full refresh still needs native and packed GPU validation.
 
 ## Prepare a later pair
 

@@ -66,18 +66,6 @@ The player rarely trains on late bosses in isolation.
 
 Reviewed 2026-12-12 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py)
 
-### REG-08 · Refresh both critic labels before fitting the rollout
-
-Two frozen updates showed less value reversal with refreshed labels. The cost and effect with replay remain open.
-
-**Observed** — Eleven CPU tests passed. The private control reproduced the original two-epoch learner exactly on synthetic data. Full and local refresh changed both label arrays while keeping policy inputs fixed. No GPU or game trial was run.
-
-**Expected** — Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.
-
-**Next** — In a separately approved window, screen local against ordinary PPO at v21618. Compare full separately. Retain control if absolute reversal, policy movement or throughput is inconclusive.
-
-Reviewed 2026-12-12 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py)
-
 ### REG-09 · Correct both critic targets with clipped V-trace
 
 Delayed actor predictions may contribute to value reversal. A unit-weight refresh control separates new predictions from action weighting.
@@ -287,6 +275,18 @@ Some fights consume the entire step budget.
 **Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
 Reviewed 2026-12-12 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md)
+
+### REG-08 · Refresh both critic labels before fitting the rollout
+
+Two frozen updates suggested that stale value targets drive reversal. Test local refresh with ordinary replay and optimizer cadence.
+
+**Observed** — Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement.
+
+**Expected** — Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.
+
+**Next** — Check fixed-panel movement and held-out value errors before a separate equal-time strength comparison. Keep ordinary main training.
+
+Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py)
 
 ## Adopted changes
 

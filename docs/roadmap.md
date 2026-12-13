@@ -14,7 +14,7 @@
 
 | Rank | Question | Decision |
 |---|---|---|
-| 1 | [REG-07](private-learning.md#what-accumulation-changes) - Are optimizer steps too frequent? | Keep 1x after the [4x screen](private-learning.md#reg-07-result). Screen [REG-08 local refresh](reg08-refresh.md#decision-and-budget) next, with full refresh as the reference. A conditional [learning rate screen](private-learning.md#learning-rate-follow-up) uses fixed menus and absolute value return after PIMC. |
+| 1 | [REG-07](private-learning.md#what-accumulation-changes) - Are optimizer steps too frequent? | Keep 1x after the [4x screen](private-learning.md#reg-07-result). The [REG-08 local GPU screen](reg08-refresh.md#local-gpu-result) passed. Check fixed-panel movement and held-out prediction errors next. A conditional [learning rate screen](private-learning.md#learning-rate-follow-up) uses fixed menus and absolute value return after PIMC. |
 | 2 | [REG-02](schema13-ppo-strength.md) - Does a separate clipping reference help? | If useful, score the saved alternative v22016 against the ordinary midpoint as exploratory evidence. Prioritize a fresh training replication over repeatedly scoring the same players. Test interaction with accumulation only after isolating each change. |
 | 3 | [EMA-01](evaluation.md) - How much apparent instability comes from smoothing? | Compare shadows on one weight stream and estimate sampling noise. Keep collection on raw weights. |
 | 4 | [RL-01](combat_practice.md#read-the-result) - Can we increase difficult fight exposure affordably? | Compare zero and three reserved lanes over eight updates each. Use identical verified execution settings, uniform selection and unchanged rewards. Test uncertainty sampling separately after a pass. |

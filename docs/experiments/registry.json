@@ -674,18 +674,21 @@
     {
       "id": "REG-08",
       "title": "Refresh both critic labels before fitting the rollout",
-      "status": "planned",
-      "updated": "2026-12-12",
-      "why": "Two frozen updates showed less value reversal with refreshed labels. The cost and effect with replay remain open.",
-      "result": "Eleven CPU tests passed. The private control reproduced the original two-epoch learner exactly on synthetic data. Full and local refresh changed both label arrays while keeping policy inputs fixed. No GPU or game trial was run.",
+      "status": "pilot",
+      "updated": "2026-12-13",
+      "why": "Two frozen updates suggested that stale value targets drive reversal. Test local refresh with ordinary replay and optimizer cadence.",
+      "result": "Local refresh passed all three gates over six measured GPU updates per arm. Absolute combat value return fell 93.6%, policy motion retained 94.6% and speed retained 105.9%. Policy retracing remained 88.4%. No strength measurement.",
       "expectation": "Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.",
-      "next": "In a separately approved window, screen local against ordinary PPO at v21618. Compare full separately. Retain control if absolute reversal, policy movement or throughput is inconclusive.",
+      "next": "Check fixed-panel movement and held-out value errors before a separate equal-time strength comparison. Keep ordinary main training.",
       "evidence": [
         "docs/reg08-refresh.md",
         "docs/schema13-critic-update.md",
         "scripts/reg08.py",
         "scripts/reg08_refresh.py",
-        "scripts/test_reg08.py"
+        "scripts/test_reg08.py",
+        "docs/evidence/reg08-local01.json",
+        "scripts/reg08_report.py",
+        "scripts/test_reg08_report.py"
       ]
     },
     {
