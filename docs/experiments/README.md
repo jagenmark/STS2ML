@@ -32,18 +32,6 @@ Reviewed 2026-12-13 · [combat_practice](../../docs/combat_practice.md) · [comb
 
 ## Planned trials
 
-### PERF-05 · Measure paced desktop collection under memory pressure
-
-Can guarded concurrent collection sustain 2,500 actual unique decisions/s with Firefox and LeagueClient open and responsive?
-
-**Observed** — 61 warm intervals reached 1,548.2/s with all overlap deferred. Minimum sampled free RAM was 3.13 GiB. Six CPU tests passed. No private training trial has run.
-
-**Expected** — Eliminating actor queueing without extra contention projects about 2,430/s. Memory fallback and desktop impact remain unknown.
-
-**Next** — Obtain separate approval for an attended private continuation and restart. Keep main unchanged on a miss, failure or inconclusive result.
-
-Reviewed 2026-12-13 · [perf05](../../docs/perf05.md) · [perf05](../../experiments/silent_online/public_ppo/perf05.py) · [test_perf05](../../experiments/silent_online/public_ppo/test_perf05.py)
-
 ### REG-09 · Correct both critic targets with clipped V-trace
 
 Delayed actor predictions may contribute to value reversal. A unit-weight refresh control separates new predictions from action weighting.
@@ -313,6 +301,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PERF-05 · Measure paced desktop collection under memory pressure
+
+Can guarded concurrent collection sustain 2,500 actual unique decisions/s with Firefox and LeagueClient open and responsive?
+
+**Observed** — Private v25660 reached 1,527.1 decisions/s over 12 warm intervals versus 1,522.0/s over 101 preceding intervals. Six slots admitted twice. Minimum free RAM 3.60 GiB. Keep three collectors.
+
+**Expected** — The 2,430/s projection assumed unchanged service times. Desktop responsiveness remains unverified.
+
+**Next** — Reopen only with evidence for cheaper collection under the existing memory guards. Check stored actor timing first.
+
+Reviewed 2026-12-13 · [perf05](../../docs/perf05.md) · [perf05](../../experiments/silent_online/public_ppo/perf05.py) · [test_perf05](../../experiments/silent_online/public_ppo/test_perf05.py) · [perf05-v25660](../../docs/evidence/perf05-v25660.json)
 
 ### DISK-01 · Measure experiment storage and detect transient growth
 

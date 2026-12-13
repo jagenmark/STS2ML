@@ -1,0 +1,297 @@
+{
+  "baseline": {
+    "first": 25558,
+    "last": 25659,
+    "intervals": 101,
+    "elapsed_s": 1630.8904639002867,
+    "actual_dps": 1521.9759112845982,
+    "estimated_without_pacing_dps": 1521.976197598469,
+    "wait_s": 0.00030680280178785324,
+    "collection_s": 12.120783937601649,
+    "slowest_unqueued_s": 6.2537746435667545,
+    "update_s": 3.9130976000192144,
+    "learner_wall_s": 3.9798257227728864,
+    "deferred": 101,
+    "six": 0,
+    "lag_errors": 0,
+    "resource_mismatches": 0,
+    "replay_errors": 0,
+    "resets": 0,
+    "invalid_updates": 0,
+    "segment": "73a25e32dea34bd8bb1386b930594dee",
+    "samples": 839,
+    "sampled_through_s": 1694.5445298999548,
+    "min_available_gib": 3.1293563842773438,
+    "min_commit_gib": 8.784862518310547,
+    "max_private_gib": 6.933315277099609,
+    "prior_restarts": 0,
+    "events": [
+      [
+        "start",
+        null,
+        null,
+        null
+      ],
+      [
+        "boundary_requested",
+        "user",
+        null,
+        null
+      ],
+      [
+        "end",
+        "user",
+        0,
+        false
+      ]
+    ]
+  },
+  "screen": {
+    "first": 25661,
+    "last": 25673,
+    "intervals": 12,
+    "elapsed_s": 193.12104430003092,
+    "actual_dps": 1527.0837058121313,
+    "estimated_without_pacing_dps": 1527.0840023370256,
+    "wait_s": 3.749970346689224e-05,
+    "collection_s": 11.945545799836205,
+    "slowest_unqueued_s": 6.922235691570677,
+    "update_s": 4.0380180499826865,
+    "learner_wall_s": 4.1055668833044665,
+    "deferred": 12,
+    "six": 2,
+    "lag_errors": 0,
+    "resource_mismatches": 0,
+    "replay_errors": 0,
+    "resets": 0,
+    "invalid_updates": 0,
+    "segment": "4f02163b461d41f396f5d09aaefc8112",
+    "samples": 134,
+    "sampled_through_s": 269.10754240024835,
+    "min_available_gib": 3.6012649536132812,
+    "min_commit_gib": 9.01211166381836,
+    "max_private_gib": 6.081939697265625,
+    "prior_restarts": 0,
+    "events": [
+      [
+        "start",
+        null,
+        null,
+        null
+      ],
+      [
+        "end",
+        null,
+        0,
+        false
+      ]
+    ],
+    "wall": 272.0153840999119,
+    "disk_min": 20.067
+  },
+  "by_slots": {
+    "3": {
+      "n": 10,
+      "collection_s": 12.375070259859786,
+      "slowest_service_s": 6.347099129902199,
+      "actor_timing_mean_s": {
+        "inference_thread_cpu": 2.0283854166666666,
+        "forward": 3.8117906825849786,
+        "idle": 1.586954171846931,
+        "features": 0.7544317638947784,
+        "response": 1.897702848239957,
+        "step": 2.7222862362221347
+      }
+    },
+    "6": {
+      "n": 2,
+      "collection_s": 9.797923499718308,
+      "slowest_service_s": 9.797918499913067,
+      "actor_timing_mean_s": {
+        "inference_thread_cpu": 2.3997395833333335,
+        "forward": 5.439219430244218,
+        "idle": 3.1044277150649577,
+        "features": 1.0703525151281308,
+        "response": 3.4548611891805194,
+        "step": 3.8065441446766877
+      }
+    }
+  },
+  "warm": [
+    {
+      "version": 25662,
+      "actors": 6,
+      "admission": {
+        "available": 5574139904,
+        "commit_free": 14488576000
+      },
+      "interval_s": 13.031297100242227,
+      "collection_s": 9.206879099830985,
+      "update_s": 3.717586699873209
+    },
+    {
+      "version": 25663,
+      "actors": 6,
+      "admission": {
+        "available": 5493280768,
+        "commit_free": 14561615872
+      },
+      "interval_s": 16.245842500124127,
+      "collection_s": 10.388967899605632,
+      "update_s": 5.739983499981463
+    },
+    {
+      "version": 25664,
+      "actors": 3,
+      "admission": {
+        "available": 4567035904,
+        "commit_free": 14094352384
+      },
+      "interval_s": 15.740041699726135,
+      "collection_s": 11.76818829961121,
+      "update_s": 3.8244539997540414
+    },
+    {
+      "version": 25665,
+      "actors": 3,
+      "admission": {
+        "available": 5247705088,
+        "commit_free": 14318129152
+      },
+      "interval_s": 16.531400100328028,
+      "collection_s": 12.7581766997464,
+      "update_s": 3.6552726002410054
+    },
+    {
+      "version": 25666,
+      "actors": 3,
+      "admission": {
+        "available": 5332271104,
+        "commit_free": 14238900224
+      },
+      "interval_s": 16.277613999787718,
+      "collection_s": 12.424889999907464,
+      "update_s": 3.7521574003621936
+    },
+    {
+      "version": 25667,
+      "actors": 3,
+      "admission": {
+        "available": 5329870848,
+        "commit_free": 14394646528
+      },
+      "interval_s": 16.126863799989223,
+      "collection_s": 12.203734799753875,
+      "update_s": 3.823597999755293
+    },
+    {
+      "version": 25668,
+      "actors": 3,
+      "admission": {
+        "available": 5337612288,
+        "commit_free": 14277464064
+      },
+      "interval_s": 16.40216280007735,
+      "collection_s": 12.725769400130957,
+      "update_s": 3.5737558999098837
+    },
+    {
+      "version": 25669,
+      "actors": 3,
+      "admission": {
+        "available": 5017309184,
+        "commit_free": 13942054912
+      },
+      "interval_s": 16.356257199775428,
+      "collection_s": 12.461423700209707,
+      "update_s": 3.792746199760586
+    },
+    {
+      "version": 25670,
+      "actors": 3,
+      "admission": {
+        "available": 5042876416,
+        "commit_free": 13814624256
+      },
+      "interval_s": 16.105766199994832,
+      "collection_s": 12.258046699687839,
+      "update_s": 3.7430731002241373
+    },
+    {
+      "version": 25671,
+      "actors": 3,
+      "admission": {
+        "available": 5210017792,
+        "commit_free": 14001565696
+      },
+      "interval_s": 16.786857800092548,
+      "collection_s": 12.979644699953496,
+      "update_s": 3.7068381998687983
+    },
+    {
+      "version": 25672,
+      "actors": 3,
+      "admission": {
+        "available": 4912025600,
+        "commit_free": 13824851968
+      },
+      "interval_s": 15.770962300244719,
+      "collection_s": 12.003386299591511,
+      "update_s": 3.6639871997758746
+    },
+    {
+      "version": 25673,
+      "actors": 3,
+      "admission": {
+        "available": 5022023680,
+        "commit_free": 13977513984
+      },
+      "interval_s": 17.745978799648583,
+      "collection_s": 12.167442000005394,
+      "update_s": 5.462763800285757
+    }
+  ],
+  "private_restart": {
+    "first": 25675,
+    "last": 25676,
+    "intervals": 1,
+    "elapsed_s": 19.620605300180614,
+    "actual_dps": 1252.5607454003352,
+    "estimated_without_pacing_dps": 1252.5609432954875,
+    "wait_s": 3.0999071896076202e-06,
+    "collection_s": 12.977187700103968,
+    "slowest_unqueued_s": 6.866393600124866,
+    "update_s": 6.5352137996815145,
+    "learner_wall_s": 6.603385699912906,
+    "deferred": 1,
+    "six": 0,
+    "lag_errors": 0,
+    "resource_mismatches": 0,
+    "replay_errors": 0,
+    "resets": 0,
+    "invalid_updates": 0,
+    "segment": "ad4d3e40f06648fc85c1914a28df309e",
+    "samples": 49,
+    "sampled_through_s": 97.05157789960504,
+    "min_available_gib": 4.409568786621094,
+    "min_commit_gib": 9.933204650878906,
+    "max_private_gib": 5.546230316162109,
+    "prior_restarts": 0,
+    "events": [
+      [
+        "start",
+        null,
+        null,
+        null
+      ],
+      [
+        "end",
+        null,
+        0,
+        false
+      ]
+    ],
+    "wall": 100.23278059996665,
+    "disk_min": 19.982
+  }
+}

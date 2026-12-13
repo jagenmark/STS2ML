@@ -82,7 +82,7 @@ Beyond Smith, prioritize the [ARCH-08 Elite junctions](schema13-strategy-recover
 
 ## When to close a performance track
 
-[PERF-05](perf05.md) tracks desktop responsiveness and paced throughput separately from full-speed results. A private window requires approval.
+[PERF-05](perf05.md) tracks desktop responsiveness and paced throughput separately from full-speed results. The private v25660 screen missed the rate target. Keep three active collectors. Reopen for evidence of lower collection cost under desktop load.
 
 These are project review criteria. They do not stop or restart any process.
 

@@ -1,6 +1,16 @@
 # PERF-05 · Desktop collection under memory pressure
 
-13 December 2026. Private candidate only. No training pause, trial, live switch or schedule change. Use [Active Main Run](../AGENTS.md#active-main-run) for operations.
+13 December 2026. Private candidate only. One private screen approved for the 13:21 CET window. Astra owns the pause and verified restart. No live switch or schedule change. Use [Active Main Run](../AGENTS.md#active-main-run) for operations.
+
+## Private result at v25660
+
+**Keep three collectors.** The [screen evidence](evidence/perf05-v25660.json) covers all 12 warm intervals in the approved private fork. The 294,912 decisions took 193.12 seconds, or 1,527.1/s. The preceding complete main segment averaged 1,522.0/s over 101 warm intervals. This sequential comparison under changing desktop load cannot resolve a small gain. The candidate missed the absolute 2,500/s requirement.
+
+Six slots were admitted on three of 14 updates, including two of the 12 warm intervals. The other ten warm admissions fell below 5 GiB physical headroom. All 12 deferred overlap. Collection averaged 9.80 s with six slots and 12.38 s with three. With six slots, the slowest actor excluding queue time took 9.80 s versus 6.35 s with three. The original projection assumed unchanged service times. Mean actor forward time rose from 3.81 to 5.44 s and response time from 1.90 to 3.46 s. These overlapping counters cannot be added. Check shared inference and response handling costs on saved workloads before another live trial.
+
+The private screen took 272 s including launch and shutdown. Sampled free RAM reached 3.60 GiB, commit headroom 9.01 GiB and free disk 20.07 GiB. No lag, restore or replay failures occurred. Firefox and LeagueClient were present at inspection. No subjective latency assessment was recorded.
+
+The private continuation from v25674 with the switch unset completed three updates in 100 s including shutdown. The original paced supervisor resumed from its own v25660 at 13:27:45 CET. Private updates stayed isolated.
 
 ## Baseline and decision
 
@@ -23,7 +33,7 @@ At unchanged collection speed even fully hiding the learner gives about 2,067/s.
 
 [Row transport](row-transport-v21161.md) is a possible follow-up if collection dominates. The historical comparison also changed the host, so the isolated benefit on this host is unknown. Row caches cost memory. [Shared panels](shared-panels-v21618.md) require a different DLL. Early reads add memory and depend on overlap. Direct reads and gradient gather were measured together in [paired work](paired-throughput-v21618.md). Keep them separate from the first test to preserve the paced numerical path.
 
-## Private screen requiring separate approval
+## Approved private screen
 
 [Coordinator](../experiments/silent_online/public_ppo/ppo_timed.py) and [CPU tests](../experiments/silent_online/public_ppo/test_perf05.py). Six tests passed including existing pacing checks. The simulated worker used the same lagged weights and trim calls across three, six and three slots. Native parity, peak growth, restart and desktop performance remain unverified. Shared replay requests can arrive in a different order. Do not expect identical end weights.
 
