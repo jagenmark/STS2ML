@@ -1,0 +1,861 @@
+{
+  "all": {
+    "A": {
+      "n": 4096,
+      "smith": 16253,
+      "heal": 13639,
+      "smith_share": 0.5437240733306571,
+      "potions_used": 30851
+    },
+    "B": {
+      "n": 4096,
+      "smith": 15707,
+      "heal": 14684,
+      "smith_share": 0.5168306406501925,
+      "potions_used": 29712
+    }
+  },
+  "both": {
+    "A": {
+      "n": 1219,
+      "smith": 7547,
+      "heal": 5226,
+      "smith_share": 0.5908557112659516,
+      "potions_used": 11607
+    },
+    "B": {
+      "n": 1219,
+      "smith": 7282,
+      "heal": 5565,
+      "smith_share": 0.5668249396746322,
+      "potions_used": 10961
+    }
+  },
+  "first_boss": {
+    "AAA": {
+      "n": 48,
+      "reached_second": 36,
+      "wins": 19,
+      "caps": 0,
+      "by_enemy": {
+        "MONSTER.AEONGLASS": [
+          14,
+          16
+        ],
+        "MONSTER.QUEEN+MONSTER.TORCH_HEAD_AMALGAM": [
+          13,
+          16
+        ],
+        "MONSTER.TEST_SUBJECT": [
+          9,
+          16
+        ]
+      },
+      "hp": 73.125,
+      "potions": 2.0625,
+      "relics": 15.14583,
+      "direct_decks": 48,
+      "deck_count": 48,
+      "deck_size": 29.70833,
+      "upgraded": 10.47917,
+      "upgraded_share": 0.35903,
+      "menus": {
+        "SMITH": [
+          522,
+          0.5828,
+          0.56
+        ],
+        "HEAL": [
+          522,
+          0.40531,
+          0.43348
+        ],
+        "skip_card_reward": [
+          943,
+          0.3394,
+          0.34446
+        ]
+      }
+    },
+    "ABA": {
+      "n": 48,
+      "reached_second": 37,
+      "wins": 18,
+      "caps": 0,
+      "by_enemy": {
+        "MONSTER.AEONGLASS": [
+          13,
+          16
+        ],
+        "MONSTER.QUEEN+MONSTER.TORCH_HEAD_AMALGAM": [
+          13,
+          16
+        ],
+        "MONSTER.TEST_SUBJECT": [
+          11,
+          16
+        ]
+      },
+      "gained_by_switch": 2,
+      "lost_by_switch": 1,
+      "top_changed": 422,
+      "multi": 2175
+    },
+    "BBB": {
+      "n": 48,
+      "reached_second": 31,
+      "wins": 16,
+      "caps": 0,
+      "by_enemy": {
+        "MONSTER.AEONGLASS": [
+          11,
+          16
+        ],
+        "MONSTER.QUEEN+MONSTER.TORCH_HEAD_AMALGAM": [
+          13,
+          16
+        ],
+        "MONSTER.TEST_SUBJECT": [
+          7,
+          16
+        ]
+      },
+      "hp": 72.70833,
+      "potions": 2.0625,
+      "relics": 15.20833,
+      "direct_decks": 48,
+      "deck_count": 48,
+      "deck_size": 29.47917,
+      "upgraded": 10.1875,
+      "upgraded_share": 0.3546,
+      "menus": {
+        "SMITH": [
+          522,
+          0.59287,
+          0.57098
+        ],
+        "HEAL": [
+          522,
+          0.39654,
+          0.42382
+        ],
+        "skip_card_reward": [
+          948,
+          0.34993,
+          0.35687
+        ]
+      }
+    },
+    "BAB": {
+      "n": 48,
+      "reached_second": 27,
+      "wins": 15,
+      "caps": 0,
+      "by_enemy": {
+        "MONSTER.AEONGLASS": [
+          10,
+          16
+        ],
+        "MONSTER.QUEEN+MONSTER.TORCH_HEAD_AMALGAM": [
+          11,
+          16
+        ],
+        "MONSTER.TEST_SUBJECT": [
+          6,
+          16
+        ]
+      },
+      "gained_by_switch": 2,
+      "lost_by_switch": 6,
+      "top_changed": 380,
+      "multi": 2177
+    }
+  },
+  "menu": {
+    "HEAL": {
+      "n": 1044,
+      "a": 0.40092,
+      "b": 0.42865,
+      "top_diff": 100
+    },
+    "SMITH": {
+      "n": 1044,
+      "a": 0.58784,
+      "b": 0.56549,
+      "top_diff": 100
+    },
+    "skip_card_reward": {
+      "n": 1891,
+      "a": 0.34468,
+      "b": 0.35068,
+      "top_diff": 175
+    }
+  },
+  "card_deltas": {
+    "CARD.ACCELERANT": [
+      75,
+      0.97282,
+      0.78195
+    ],
+    "CARD.AFTERIMAGE": [
+      44,
+      0.76798,
+      0.93524
+    ],
+    "CARD.BACKSTAB": [
+      65,
+      0.41491,
+      0.57432
+    ],
+    "CARD.MALAISE": [
+      40,
+      0.86896,
+      0.73327
+    ],
+    "CARD.ABRASIVE": [
+      39,
+      0.16326,
+      0.04882
+    ],
+    "CARD.HAZE": [
+      71,
+      0.60783,
+      0.71872
+    ],
+    "CARD.BUBBLE_BUBBLE": [
+      67,
+      0.73919,
+      0.83558
+    ],
+    "CARD.ESCAPE_PLAN": [
+      51,
+      0.61427,
+      0.51888
+    ],
+    "CARD.DEFLECT": [
+      134,
+      0.71062,
+      0.61796
+    ],
+    "CARD.DASH": [
+      41,
+      0.19752,
+      0.278
+    ],
+    "CARD.BOUNCING_FLASK": [
+      50,
+      0.5797,
+      0.50024
+    ],
+    "CARD.SIDESTEP": [
+      54,
+      0.07162,
+      0.14958
+    ],
+    "CARD.PRECISE_CUT": [
+      64,
+      0.13348,
+      0.21004
+    ],
+    "CARD.DODGE_AND_ROLL": [
+      175,
+      0.58667,
+      0.51476
+    ],
+    "CARD.CALCULATED_GAMBLE": [
+      60,
+      0.47321,
+      0.41325
+    ],
+    "CARD.SNAKEBITE": [
+      142,
+      0.58955,
+      0.53798
+    ],
+    "CARD.POISONED_STAB": [
+      147,
+      0.16391,
+      0.20868
+    ],
+    "CARD.LEG_SWEEP": [
+      53,
+      0.8767,
+      0.91195
+    ],
+    "CARD.ECHOING_SLASH": [
+      50,
+      0.11143,
+      0.14239
+    ],
+    "CARD.FOOTWORK": [
+      62,
+      0.91979,
+      0.94943
+    ],
+    "CARD.POUNCE": [
+      53,
+      0.08365,
+      0.11218
+    ],
+    "CARD.DEADLY_POISON": [
+      172,
+      0.47774,
+      0.50579
+    ],
+    "CARD.BLUR": [
+      57,
+      0.68385,
+      0.6578
+    ],
+    "CARD.HIDDEN_DAGGERS": [
+      51,
+      0.00714,
+      0.03104
+    ],
+    "CARD.NOXIOUS_FUMES": [
+      61,
+      0.90078,
+      0.91845
+    ],
+    "CARD.EXPERTISE": [
+      49,
+      0.05209,
+      0.03691
+    ],
+    "CARD.MIRAGE": [
+      39,
+      0.52529,
+      0.51202
+    ],
+    "CARD.EXPOSE": [
+      62,
+      0.06286,
+      0.05028
+    ],
+    "CARD.SLICE": [
+      146,
+      0.00928,
+      0.02072
+    ],
+    "CARD.CLOAK_AND_DAGGER": [
+      133,
+      0.04642,
+      0.03557
+    ],
+    "CARD.DAGGER_SPRAY": [
+      142,
+      0.00174,
+      0.01247
+    ],
+    "CARD.PREDATOR": [
+      156,
+      0.00359,
+      0.01431
+    ],
+    "CARD.STRANGLE": [
+      47,
+      0.00104,
+      0.01122
+    ],
+    "CARD.BACKFLIP": [
+      140,
+      0.78047,
+      0.77173
+    ],
+    "CARD.SUCKER_PUNCH": [
+      164,
+      0.03109,
+      0.03815
+    ],
+    "CARD.FLECHETTES": [
+      59,
+      0.00018,
+      0.00708
+    ],
+    "CARD.PIERCING_WAIL": [
+      161,
+      0.12645,
+      0.11969
+    ],
+    "CARD.PREPARED": [
+      130,
+      0.02435,
+      0.01799
+    ],
+    "CARD.INFINITE_BLADES": [
+      49,
+      0.00543,
+      0.01125
+    ],
+    "CARD.DAGGER_THROW": [
+      143,
+      0.0031,
+      0.00689
+    ],
+    "CARD.UNTOUCHABLE": [
+      152,
+      0.00069,
+      0.00327
+    ],
+    "CARD.HAND_TRICK": [
+      37,
+      0.05906,
+      0.05662
+    ],
+    "CARD.ACROBATICS": [
+      41,
+      8e-05,
+      0.0025
+    ],
+    "CARD.ACCURACY": [
+      64,
+      0.00016,
+      0.00141
+    ],
+    "CARD.RICOCHET": [
+      127,
+      0.00025,
+      0.0014
+    ],
+    "CARD.SPEEDSTER": [
+      58,
+      0.00015,
+      0.00124
+    ],
+    "CARD.BLADE_DANCE": [
+      129,
+      0.00037,
+      0.00138
+    ],
+    "CARD.FINISHER": [
+      44,
+      0.00019,
+      0.00118
+    ],
+    "CARD.ANTICIPATE": [
+      152,
+      0.00026,
+      0.00106
+    ],
+    "CARD.UP_MY_SLEEVE": [
+      53,
+      4e-05,
+      0.0007
+    ],
+    "CARD.PHANTOM_BLADES": [
+      57,
+      0.00102,
+      0.00043
+    ],
+    "CARD.REFLEX": [
+      47,
+      0.00062,
+      0.0001
+    ],
+    "CARD.LEADING_STRIKE": [
+      122,
+      5e-05,
+      0.00043
+    ],
+    "CARD.SKEWER": [
+      49,
+      0.0001,
+      0.00045
+    ],
+    "CARD.FLICK_FLACK": [
+      156,
+      0.00028,
+      0.00056
+    ],
+    "CARD.MEMENTO_MORI": [
+      57,
+      1e-05,
+      0.00015
+    ],
+    "CARD.PINPOINT": [
+      72,
+      2e-05,
+      0.00011
+    ],
+    "CARD.TACTICIAN": [
+      53,
+      1e-05,
+      7e-05
+    ],
+    "CARD.SHADOW_STEP": [
+      43,
+      0.0,
+      5e-05
+    ],
+    "CARD.FAN_OF_KNIVES": [
+      37,
+      0.0,
+      0.0
+    ]
+  },
+  "primary": {
+    "gained": 334,
+    "lost": 328,
+    "exact_two_sided_p": 0.8459355621076531,
+    "floor_delta": 0.3125,
+    "win_delta": 0.00146484375,
+    "bootstrap95": [
+      -0.0107421875,
+      0.013433837890624467
+    ],
+    "wins": {
+      "control": 518,
+      "candidate": 524
+    },
+    "caps": {
+      "control": 0,
+      "candidate": 3
+    }
+  },
+  "midpoint": {
+    "gained": 76,
+    "lost": 80,
+    "exact_two_sided_p": 0.8102758772916915,
+    "floor_delta": 0.365234375,
+    "win_delta": -0.00390625,
+    "bootstrap95": [
+      -0.0283203125,
+      0.01953125
+    ],
+    "wins": {
+      "control": 127,
+      "candidate": 123
+    },
+    "caps": {
+      "control": 1,
+      "candidate": 0
+    }
+  },
+  "card_counts": {
+    "CARD.ACCELERANT": [
+      55,
+      44
+    ],
+    "CARD.AFTERIMAGE": [
+      17,
+      21
+    ],
+    "CARD.BACKSTAB": [
+      15,
+      20
+    ],
+    "CARD.MALAISE": [
+      22,
+      15
+    ],
+    "CARD.ABRASIVE": [
+      2,
+      1
+    ],
+    "CARD.HAZE": [
+      25,
+      25
+    ],
+    "CARD.BUBBLE_BUBBLE": [
+      31,
+      29
+    ],
+    "CARD.ESCAPE_PLAN": [
+      15,
+      14
+    ],
+    "CARD.DEFLECT": [
+      69,
+      49
+    ],
+    "CARD.DASH": [
+      7,
+      10
+    ],
+    "CARD.BOUNCING_FLASK": [
+      13,
+      17
+    ],
+    "CARD.SIDESTEP": [
+      3,
+      4
+    ],
+    "CARD.PRECISE_CUT": [
+      4,
+      7
+    ],
+    "CARD.DODGE_AND_ROLL": [
+      57,
+      59
+    ],
+    "CARD.CALCULATED_GAMBLE": [
+      12,
+      9
+    ],
+    "CARD.SNAKEBITE": [
+      64,
+      62
+    ],
+    "CARD.POISONED_STAB": [
+      17,
+      18
+    ],
+    "CARD.LEG_SWEEP": [
+      28,
+      37
+    ],
+    "CARD.ECHOING_SLASH": [
+      2,
+      5
+    ],
+    "CARD.FOOTWORK": [
+      57,
+      63
+    ],
+    "CARD.POUNCE": [
+      2,
+      4
+    ],
+    "CARD.DEADLY_POISON": [
+      55,
+      56
+    ],
+    "CARD.BLUR": [
+      21,
+      17
+    ],
+    "CARD.HIDDEN_DAGGERS": [
+      2,
+      3
+    ],
+    "CARD.NOXIOUS_FUMES": [
+      53,
+      54
+    ],
+    "CARD.EXPERTISE": [
+      3,
+      3
+    ],
+    "CARD.MIRAGE": [
+      11,
+      15
+    ],
+    "CARD.EXPOSE": [
+      5,
+      1
+    ],
+    "CARD.SLICE": [
+      2,
+      4
+    ],
+    "CARD.CLOAK_AND_DAGGER": [
+      7,
+      10
+    ],
+    "CARD.DAGGER_SPRAY": [
+      0,
+      1
+    ],
+    "CARD.PREDATOR": [
+      0,
+      1
+    ],
+    "CARD.STRANGLE": [
+      0,
+      0
+    ],
+    "CARD.BACKFLIP": [
+      77,
+      67
+    ],
+    "CARD.SUCKER_PUNCH": [
+      3,
+      5
+    ],
+    "CARD.FLECHETTES": [
+      1,
+      1
+    ],
+    "CARD.PIERCING_WAIL": [
+      12,
+      16
+    ],
+    "CARD.PREPARED": [
+      2,
+      1
+    ],
+    "CARD.INFINITE_BLADES": [
+      0,
+      2
+    ],
+    "CARD.DAGGER_THROW": [
+      1,
+      0
+    ],
+    "CARD.UNTOUCHABLE": [
+      1,
+      2
+    ],
+    "CARD.HAND_TRICK": [
+      4,
+      1
+    ],
+    "CARD.ACROBATICS": [
+      1,
+      2
+    ],
+    "CARD.ACCURACY": [
+      4,
+      4
+    ],
+    "CARD.RICOCHET": [
+      0,
+      0
+    ],
+    "CARD.SPEEDSTER": [
+      2,
+      1
+    ],
+    "CARD.BLADE_DANCE": [
+      1,
+      1
+    ],
+    "CARD.FINISHER": [
+      1,
+      0
+    ],
+    "CARD.ANTICIPATE": [
+      1,
+      2
+    ],
+    "CARD.UP_MY_SLEEVE": [
+      0,
+      1
+    ],
+    "CARD.PHANTOM_BLADES": [
+      1,
+      1
+    ],
+    "CARD.REFLEX": [
+      1,
+      0
+    ],
+    "CARD.LEADING_STRIKE": [
+      0,
+      0
+    ],
+    "CARD.SKEWER": [
+      0,
+      0
+    ],
+    "CARD.FLICK_FLACK": [
+      0,
+      0
+    ],
+    "CARD.MEMENTO_MORI": [
+      1,
+      0
+    ],
+    "CARD.PINPOINT": [
+      2,
+      2
+    ],
+    "CARD.TACTICIAN": [
+      0,
+      0
+    ],
+    "CARD.SHADOW_STEP": [
+      0,
+      0
+    ],
+    "CARD.FAN_OF_KNIVES": [
+      0,
+      0
+    ]
+  },
+  "smith_at_hp": {
+    "low": [
+      97,
+      0.0493,
+      0.04524
+    ],
+    "mid": [
+      386,
+      0.3861,
+      0.38046
+    ],
+    "high": [
+      465,
+      0.80178,
+      0.76236
+    ],
+    "full": [
+      96,
+      0.90682,
+      0.88151
+    ]
+  },
+  "eligible_card_menu_count": 1891,
+  "both_boss": {
+    "A": {
+      "n": 1219,
+      "hp": 68.88023,
+      "reached_second": 881
+    },
+    "B": {
+      "n": 1219,
+      "hp": 70.54143,
+      "reached_second": 849
+    }
+  },
+  "seeds": [
+    "TIME1129_EVAL_9643007",
+    "TIME1129_EVAL_9643070",
+    "TIME1129_EVAL_9643089",
+    "TIME1129_EVAL_9643221",
+    "TIME1129_EVAL_9643254",
+    "TIME1129_EVAL_9643292",
+    "TIME1129_EVAL_9643323",
+    "TIME1129_EVAL_9643371",
+    "TIME1129_EVAL_9643407",
+    "TIME1129_EVAL_9643440",
+    "TIME1129_EVAL_9643477",
+    "TIME1129_EVAL_9643562",
+    "TIME1129_EVAL_9643679",
+    "TIME1129_EVAL_9643720",
+    "TIME1129_EVAL_9643727",
+    "TIME1129_EVAL_9643770",
+    "TIME1129_EVAL_9643803",
+    "TIME1129_EVAL_9643813",
+    "TIME1129_EVAL_9643958",
+    "TIME1129_EVAL_9643991",
+    "TIME1129_EVAL_9644034",
+    "TIME1129_EVAL_9644044",
+    "TIME1129_EVAL_9644159",
+    "TIME1129_EVAL_9644396",
+    "TIME1129_EVAL_9644435",
+    "TIME1129_EVAL_9644479",
+    "TIME1129_EVAL_9644574",
+    "TIME1129_EVAL_9644655",
+    "TIME1129_EVAL_9644677",
+    "TIME1129_EVAL_9644780",
+    "TIME1129_EVAL_9644891",
+    "TIME1129_EVAL_9645206",
+    "TIME1129_EVAL_9645224",
+    "TIME1129_EVAL_9645594",
+    "TIME1129_EVAL_9645838",
+    "TIME1129_EVAL_9646192",
+    "TIME1129_EVAL_9646230",
+    "TIME1129_EVAL_9646245",
+    "TIME1129_EVAL_9646382",
+    "TIME1129_EVAL_9646422",
+    "TIME1129_EVAL_9646431",
+    "TIME1129_EVAL_9646546",
+    "TIME1129_EVAL_9646589",
+    "TIME1129_EVAL_9646597",
+    "TIME1129_EVAL_9646620",
+    "TIME1129_EVAL_9647014",
+    "TIME1129_EVAL_9647051",
+    "TIME1129_EVAL_9647074"
+  ]
+}

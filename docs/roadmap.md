@@ -2,7 +2,7 @@
 
 ## Whole-fight search pilot
 
-Approved 13 December 2026. Astra coordinates three parallel tasks. RL-01 holds compute for paired evaluation of both completed arms. Only offline preparation is released. No change to production search, training, or scheduled jobs.
+Approved 13 December 2026. Astra coordinates three parallel tasks. RL-01 released compute after paired evaluation and a CPU crossover. Only offline preparation is released. No change to production search, training, or scheduled jobs.
 
 - [PIMC-05](pimc-encounter-stats.md) delivered an offline analyzer that measures mortality, HP changes, potion use and frequency by enemy group on available records. Separate natural play, restored practice and frozen trials. Report missing coverage and entry conditions before ranking enemies.
 - [PIMC-06](pimc-scaling.md) compares sampled and greedy policy with 1x, 4x and 16x search from 16 archived decisions to fight exit. Pair 16 new hidden worlds per start across all five arms (1,280 continuations). The sample may omit opening turns. Hold the public information and search opportunities fixed. Measure cost on a small block before expanding. Stop on restore divergence before intervention, hidden information leakage, contention or exhausted budget. Resample starts, not individual worlds. Compare survival first, then HP and potion use among paired survivors. Only recommend scaling if larger budgets improve on standard and the policy baselines without material resource loss. Ambiguous results leave standard search unchanged.
@@ -33,7 +33,7 @@ The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not ch
 | 1 | [REG-07](private-learning.md#what-accumulation-changes) - Are optimizer steps too frequent? | Keep 1x after the [4x screen](private-learning.md#reg-07-result). The [REG-08 local GPU screen](reg08-refresh.md#local-gpu-result) passed. The [fixed-panel audit](reg08-policy.md) is complete. Check held-out prediction errors next. The [rate screen](private-learning.md#learning-rate-follow-up) and [local refresh study](reg07-local.md) advanced no candidate. Reopen only with complete lagged rollouts in both directions. |
 | 2 | [REG-02](schema13-ppo-strength.md) - Does a separate clipping reference help? | If useful, score the saved alternative v22016 against the ordinary midpoint as exploratory evidence. Prioritize a fresh training replication over repeatedly scoring the same players. Test interaction with accumulation only after isolating each change. |
 | 3 | [EMA-01](evaluation.md) - How much apparent instability comes from smoothing? | Compare shadows on one weight stream and estimate sampling noise. Keep collection on raw weights. |
-| 4 | [RL-01](combat_practice.md#strength-pair-at-v25781) - Does practice improve wins? | Both feasibility screens passed. Compare ordinary training and three uncertainty lanes after 669 updates on 4,096 paired seeds. |
+| 4 | [RL-01](combat_practice.md#strength-pair-at-v25781) - Does practice improve wins? | Only six extra wins on 4,096 pairs. Check whether earlier decisions offset combat improvements before increasing volume. |
 | 5 | [Critic correction](ideas.md#update-frequency-and-policy-lag) - Does value reversal persist? | Use the [REG-09 saved-data screen](reg09-vtrace.md#conditional-saved-data-screen) only if substantial absolute reversal remains after REG-07 and simpler refreshes. |
 | 6 | [Expert Iteration](ei-shadow.md) - Is fresh advice worth the CPU time? | Start with selective FIFO, a random control and a teacher-off baseline. Require independent advice checks and unaided wins before adoption. |
 | 7 | [Action priors](action-priors.md) - Does ordering distort choices? | Test position penalties before action-type offsets. Separate immediate removal from gradual retraining. |
@@ -76,7 +76,7 @@ The [DOC-01 navigation pilot](doc01.md) is paused after one pair. It does not ch
 
 **Performance handoff.** The [combined pilot and restart](perf04.md) verified compatibility. Track actual throughput. PERF-02 completed [two isolated checks](pimc-teacher-fast18b.md). Keep codec35 private and retain T.
 
-**RL-01.** [Strength comparison](combat_practice.md#strength-pair-at-v25781) resumed from the original start after two memory stops. Keep easy-fight skipping separate.
+**RL-01.** [Strength comparison](combat_practice.md#strength-pair-at-v25781) completed with ordinary training retained. Keep easy-fight skipping separate.
 
 **Within action offsets, isolate position first.** The [pilot review](action-priors.md) supports frozen diagnostics following the separate PPO strength test. Separate changing a trained policy at inference from learning without the offsets. Test the position penalty first with action-type offsets fixed. Keep the remaining pilots in the register. The staged migration is ready for review now that the stability investigation is complete. Both stages remain off.
 

@@ -2,6 +2,23 @@
 
 ## Strength pair at v25781
 
+### First boss crossover
+
+On 13 December 2026 both v26450 EMA endpoints completed the [paired test and diagnostic](evidence/rl01-v26450-crossover.json). Ordinary training (A) won 518/4,096 and practice (B) 524/4,096. At update 384 the figures were 127/1,024 and 123/1,024. Ordinary training resumed from its separate v27268 checkpoint. No extension or promotion.
+
+Across 1,219 shared first Act 3 boss seeds, A reached boss two 881 times and B 849. Average HP at the first playable combat menu was 68.88 vs 70.54. A combat selection prompt can occur earlier. Among all SMITH and HEAL actions across the complete 4,096 games per model, SMITH represented 54.37% vs 51.68%.
+
+For an exploratory CPU crossover, group the shared seeds by identical first boss. Sort each by SHA-256 of UTF-8 `rl01-boss-v1-{index}` using the decimal evaluation index. Use the first 16 each for Aeonglass, Queen and Test Subject. The private pair-strength1312a/eval-code snapshot used ordinary two-lane sampled EMA. Use the first two [boss_switch](../experiments/silent_online/public_ppo/boss_switch.py) variants per prefix. The three letters specify original player, first boss player and second boss player. Replay each original game and verify outcome, steps, floor and first combat-play HP. Require equal boss entry including action history, actor inputs, sampling RNG, deck, relics, potions and HP before switching. Local scripts perf04-runs/rl01_boss_check.py and rl01_boss_report.py retained the earlier macro deck as a cross-check and logged both policies on pre-boss menus. All 96 direct decks were available.
+
+| Entry source | A plays first boss | B plays first boss |
+|---|---:|---:|
+| A | 36/48 | 37/48 |
+| B | 27/48 | 31/48 |
+
+Both cleared 60, only A cleared 3, only B cleared 8, neither cleared 25. The small selected panel favors B in combat but cannot establish a general advantage. Entry differences include all earlier play, even earlier fights. Deck quality and smithing are not isolated.
+
+Menu data record counts and average probabilities on identical inputs. B assigned 56.55% vs A's 58.78% to SMITH and 42.87% vs 40.09% to HEAL. Skip probabilities differed by 0.60 percentage points. For cards offered at least 35 times, card_deltas contains offer count and mean A and B probabilities. card_counts counts copies across 48 entry decks per model. The same offer can appear on both paths. These are descriptive signals. Next decision candidate is the ordinary macro and practice combat hybrid on fresh games.
+
 ### Current protocol — 669 updates per arm
 
 The control reached v26450 after 669 updates in 3,595.2 seconds. Disk headroom blocked the second launch and a later idle check failed. On 13 December 2026 the user changed the primary comparison to **16,441,344 decisions per arm** before candidate training or paired evaluation. Compare sampled EMA wins at v26450 on the same 4,096 seeds. The secondary v26165 comparison uses 384 updates and 1,024 pairs. Keep the original paired tests, cap handling and replication criteria. This measures learning per decision, with no speed or equal-time claim. The endpoint was chosen from the completed control clock, not from evaluation outcomes.
