@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-13 - Separated physical and commit limits for the [single-worker PIMC diagnostic](pimc-quality-v22016.md#single-worker-beside-training). Added direct memory sampling for both private hosts and the worker.
+
 2026-12-13 - Made [continuous training](../AGENTS.md#active-main-run) the operating rule. Temporary pauses require a verified restart even if the side job fails, subject to all safety checks and user holds.
 
 2026-12-13 - [PIMC-03 follow-up](pimc-quality-v22016.md#separate-follow-up-on-13-december-2026) deferred by the RAM preflight. PIMC-04 has synthetic checks only. Training continued independently.

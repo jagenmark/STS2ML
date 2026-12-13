@@ -161,7 +161,7 @@ def replay(worker, variants, i, check, trace=False):
         return original_compare(seed, step, entry, match)
 
     def inspect(game, step, record, match):
-        if step % 128 == 0:
+        if step % 64 == 0:
             check()
         pred = original_step(game, step, record, match)
         if trace and abs(step - STEP) <= 1:
@@ -264,6 +264,7 @@ def main():
     parser.add_argument(
         "--cap", action="store_true", help="Independently trace the recorded capped game"
     )
+    parser.add_argument("--cap-only", action="store_true", help="Only the separate capped seed")
     parser.add_argument(
         "--live-pid",
         type=int,
@@ -280,7 +281,7 @@ def main():
     inputs.isolate()
     if args.live_pid is not None:
         require(
-            not args.cap and until - time.time() <= 540,
+            not args.cap and not (args.cap_only and args.warm) and until - time.time() <= 540,
             "Live replay is limited to one short prefix job",
         )
         if not shared.enough_history():
@@ -305,26 +306,30 @@ def main():
 
     require(inputs.BOSS == PROTOCOL_SHA, "Original PIMC-03 protocol required")
 
-    def check():
+    def check(*, starting=False, force=False):
         if time.time() >= until or (LAB / "STOP").exists():
             raise q.Paused("Diagnostic window ended")
         if live is not None:
-            shared.check(live, temp)
+            shared.check(live, temp, starting=starting, force=force)
         else:
             disk, ram, commit = base.resources()
             if base.PAUSE.read_bytes() != pause or disk < 23.59 or min(ram, commit) < 7.45:
                 raise q.Paused("Main pause or headroom changed")
 
-    check()
+    check(starting=True)
     original = inputs.binding()
     check()
     LAB.mkdir(exist_ok=True)
     require(LAB.resolve() == LAB, "Unexpected output path")
     out = LAB / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     out.mkdir()
-    modes = ["cold"] + (["warm"] if args.warm else []) + (["cap"] if args.cap else [])
+    modes = (
+        ["cap"]
+        if args.cap_only
+        else ["cold"] + (["warm"] if args.warm else []) + (["cap"] if args.cap else [])
+    )
     for mode in modes:
-        check()
+        check(starting=True)
         before = preceding() if mode == "warm" else []
         with (
             TemporaryDirectory(dir=out) as tmp,
@@ -333,21 +338,26 @@ def main():
             ) as worker,
         ):
             temp = Path(tmp)
-            check()
+            check(starting=True)
             base.open_hosts(worker)
-            check()
+            check(force=True)
             for i in before:
                 replay(worker, variants, i, check)
             target = CAP if mode == "cap" else TARGET
             result = replay(worker, variants, target, check, trace=target == TARGET)
             check()
         temp = None
+        check(force=True)
+        if live is not None:
+            print("Cumulative usage", live.usage.summary(), flush=True)
         result.update(
             protocol=PROTOCOL_SHA,
             seed=target,
             preceding=before,
             mode=mode,
             source=base.t.digest(Path(__file__)),
+            guard=base.t.digest(Path(shared.__file__)),
+            cumulative_usage=live.usage.summary() if live is not None else None,
             inputs=original,
         )
         base.publish(out / f"{mode}.json", result)

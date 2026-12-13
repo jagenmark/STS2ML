@@ -14,6 +14,38 @@ import pimc_boss_repro as repro
 
 
 class InterruptedTests(unittest.TestCase):
+    def test_usage_counts_only_this_worker_and_its_two_hosts(self):
+        import psutil
+
+        guard = repro.shared
+        live = guard.Live(91, 9876, (79, 86))
+
+        def fake(pid, mib):
+            return SimpleNamespace(
+                pid=pid,
+                info={"name": "dotnet.exe"},
+                name=lambda: "dotnet.exe",
+                memory_info=lambda: SimpleNamespace(private=mib * 2**20, rss=(mib + 10) * 2**20),
+            )
+
+        worker = fake(1, 80)
+        hosts = [fake(2, 150), fake(3, 180)]
+        worker.children = lambda: hosts
+        foreign = [fake(79, 1800), fake(86, 1900)]
+        with (
+            patch.object(psutil, "Process", return_value=worker),
+            patch.object(psutil, "process_iter", return_value=hosts + foreign) as scan,
+        ):
+            live.usage.observe(live, [18.1, 5.6, 10], 4096, force=True)
+            live.usage.observe(live, [18.2, 5.1, 9], 8192, force=True)
+            self.assertEqual(live.usage.samples, 2)
+            self.assertEqual(live.usage.summary()["peak_private_mib"], 410)
+            self.assertEqual(live.usage.summary()["peak_working_set_sum_mib"], 440)
+            self.assertEqual(live.usage.min_free, [18.1, 5.1, 9])
+            scan.return_value = hosts + foreign + [fake(55, 20)]
+            with self.assertRaises(guard.q.Paused):
+                live.usage.observe(live, [18.2, 5.1, 9], 8192, force=True)
+
     def test_denial_is_once_before_any_player_or_host_setup(self):
         argv = ["repro", "--live-pid", "99", "--until", "2026-12-13T02:10:00+01:00", "--warm"]
         when = repro.datetime.fromisoformat("2026-12-13T02:00:02+01:00").timestamp()
@@ -48,12 +80,21 @@ class InterruptedTests(unittest.TestCase):
             patch.object(psutil, "pid_exists", return_value=True),
             patch.object(psutil, "pids", return_value=[79, 86]),
             patch.object(psutil, "Process") as process,
+            patch.object(guard.Usage, "observe"),
             patch.object(guard.base, "resources") as free,
         ):
             process.return_value.create_time.return_value = owner.created
             free.return_value = [18, 9, 10]
             guard.check(owner, Path(name))
-            for low in ([17.79, 10, 10], [20, 7.44, 12], [20, 12, 7.44]):
+            free.return_value = [17.8, 5.5, 8.25]
+            guard.check(owner, Path(name), starting=True)
+            for low in ([18, 5.49, 10], [18, 6, 8.24]):
+                free.return_value = low
+                with self.assertRaises(guard.q.Paused):
+                    guard.check(owner, Path(name), starting=True)
+            free.return_value = [17.8, 4.5, 7.45]
+            guard.check(owner, Path(name))
+            for low in ([17.79, 10, 10], [20, 4.49, 12], [20, 12, 7.44]):
                 free.return_value = low
                 with self.assertRaises(guard.q.Paused):
                     guard.check(owner, Path(name))
@@ -74,7 +115,7 @@ class InterruptedTests(unittest.TestCase):
                 segment="x",
                 seconds=2 * i,
                 groups={"dotnet": {"count": 24}},
-                available=limit,
+                available=int(5.5 * repro.base.GIB),
                 commit_free=limit,
             )
             for i in range(6)
