@@ -187,13 +187,24 @@ def test_desktop_save_grid():
 def test_desktop_reclaims_idle_host_and_device_buffers():
     from types import SimpleNamespace
     from unittest.mock import Mock
-    from schema14_main import release_desktop_cache
+    from schema14_main import release_update_cache
     cuda = SimpleNamespace(memory_reserved=Mock(side_effect=[100, 25]), empty_cache=Mock(),
                            memory=SimpleNamespace(host_memory_stats=Mock(side_effect=[
                                {"allocated_bytes.current": 60}, {"allocated_bytes.current": 40}])))
     host = SimpleNamespace(empty_host_cache=Mock())
-    stats = release_desktop_cache(SimpleNamespace(cuda=cuda, accelerator=host))
+    stats = release_update_cache(SimpleNamespace(cuda=cuda, accelerator=host), desktop=True)
     assert stats["desktop_released_bytes"] == 75
     assert stats["desktop_host_released_bytes"] == 20
     cuda.empty_cache.assert_called_once()
     host.empty_host_cache.assert_called_once()
+
+
+def test_full_releases_regrown_cache_before_next_collection_guard():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from schema14_main import release_update_cache
+    cuda = SimpleNamespace(memory_reserved=Mock(side_effect=[9 << 30, 1 << 30]), empty_cache=Mock())
+    stats = release_update_cache(SimpleNamespace(cuda=cuda), desktop=False)
+    assert stats["full_released_bytes"] == 8 << 30
+    assert stats["desktop_low_memory"] is False
+    cuda.empty_cache.assert_called_once()

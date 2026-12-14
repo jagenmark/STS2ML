@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**Full recovery from v5888, 14 December 2026.** Release idle ROCm and supported pinned host caches after each completed update, including full mode. The cache regrew after earlier trims before the next collection guard. Preserve all upload and Adam trims, guard thresholds, 64-update publication grid and supervised rotation. Check full_released_bytes and min_headroom_gib.
+
 **Schema 14 full speed from v5728, 14 December 2026.** The user requested the switch back to native collection. This supersedes all desktop instructions below. Resume with `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume` without desktop or GPU inference switches. After memory trips add `-WaitForMemory` for full recovery at 15/26/15 GiB RAM/commit/disk. Never race a live watcher. Keep operating guards at 4/7.5/15 GiB. Verify eight active groups of three lanes, native overlap, group cache, 512/1024 micro/target rows and 64-generation saves with supervised rotation. Keep phase 2, shared-boss-v1 on six lanes, first-choice-v1, uncertainty-hp-v1 and all rollback copies. See [PERF-07](docs/perf07.md#native-resumption).
 
 ### Historical desktop settings

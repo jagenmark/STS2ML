@@ -61,20 +61,21 @@ def check_publication(train, version):
                            + ", ".join(sorted(conflicts)[:10]))
 
 
-def release_desktop_cache(torch):
+def release_update_cache(torch, *, desktop):
     """As in the paced learner, reclaim unused device and pinned host buffers."""
     reserved = torch.cuda.memory_reserved()
     started = time.perf_counter()
     torch.cuda.empty_cache()
-    metrics = dict(desktop_low_memory=True, desktop_released_bytes=reserved - torch.cuda.memory_reserved())
+    prefix = "desktop" if desktop else "full"
+    metrics = {"desktop_low_memory": desktop, f"{prefix}_released_bytes": reserved - torch.cuda.memory_reserved()}
     release_host = getattr(getattr(torch, "accelerator", None), "empty_host_cache", None)
     if release_host is not None:
         stats = getattr(torch.cuda.memory, "host_memory_stats", None)
         before = stats().get("allocated_bytes.current") if stats else None
         release_host()
         if before is not None:
-            metrics["desktop_host_released_bytes"] = before - stats()["allocated_bytes.current"]
-    metrics["desktop_trim_seconds"] = time.perf_counter() - started
+            metrics[f"{prefix}_host_released_bytes"] = before - stats()["allocated_bytes.current"]
+    metrics[f"{prefix}_trim_seconds"] = time.perf_counter() - started
     return metrics
 
 
@@ -240,8 +241,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                     raise ValueError("Unexpected actor inference mode")
                 # The update has returned, so its transient tensors are no longer live.
                 # Give back inactive ROCm slabs while the next collection finishes.
-                if desktop:
-                    row.update(release_desktop_cache(torch))
+                row.update(release_update_cache(torch, desktop=desktop))
                 end = time.perf_counter()
                 row.update(mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
                            actor_backend="gpu" if gpu_inference else "native",
