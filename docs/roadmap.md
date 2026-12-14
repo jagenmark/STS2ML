@@ -1,5 +1,7 @@
 # Research roadmap
 
+[PERF-06](perf06.md) leaves map saves and actor changes private. A future paired trial must measure actual collection and learner overlap after the opening fixes, including one drain per comparison window. Keep scheduling changes separate.
+
 [Migration scope](schema14-migration-audit.md) is limited to restoring boss history and first-choice openings with save-backed practice, checkpoint protection and site corrections. Other audit items remain deferred.
 
 [Schema 14 phase 2](schema14_interfaces.md#phase-2) retains the current practice allocation. Review progress by fresh decisions and wall time before considering further schedule changes.

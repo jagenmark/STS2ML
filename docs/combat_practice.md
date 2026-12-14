@@ -1,5 +1,7 @@
 # RL-01 · Dedicated combat practice
 
+[PERF-06](perf06.md#first-combat-decisions) documents how older active fights and queues load, when a stream requires the opening rule and why the separate map cache can be disabled. Use actual practice rows for exposure.
+
 See the [Schema 14 migration audit](schema14-migration-audit.md#practice-correctness) for first-choice eligibility, boss history, map save validation and the recovery path for a rejected prefix. The opening rule and save cache are independent. Changing the opening rule does not authorize a new practice share or reward.
 
 ## Schema 14 live practice

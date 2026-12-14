@@ -1,6 +1,6 @@
 # STS2ML field guide
 
-[PERF-06](perf06.md) covers private practice restoration, collection profiling and timing.
+[PERF-06](perf06.md) includes [measured worker, actor and restore costs](evidence/perf06.json), practice coverage and the private comparison protocol.
 
 [Practice opening verification](schema14-migration-audit.md#practice-correctness) covers the eight host cases and the next supervised launch.
 

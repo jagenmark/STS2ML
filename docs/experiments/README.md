@@ -102,6 +102,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### PERF-06 · Schema 14 collection and practice restoration
+
+Can private map saves or CPU packing reduce end-to-end update time without changing practice selection, RNG, legal menus or resume?
+
+**Observed** — 2,723 unique decisions/s across v4516–4547 including a checkpoint. Of 196,608 reserved decisions, 10,884 were fresh. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope.
+
+**Expected** — Unknown integrated return. Prefix replay already overlaps collection, saves can expire and the shortest measured opening cost more. The opening fixes are independent of caching.
+
+**Next** — Keep performance switches private. A coordinated matched phase 2 trial must account for unused saves, practice mix, waiting and complete updates, and preserve output and checkpoint parity.
+
+Reviewed 2026-12-14 · [perf06](../../docs/perf06.md) · [perf06](../../docs/evidence/perf06.json) · [perf06_workers](../../scripts/perf06_workers.py) · [perf06_restore](../../scripts/perf06_restore.py) · [perf06_compare](../../scripts/perf06_compare.py) · [schema14_save](../../experiments/silent_online/public_ppo/schema14_save.py) · [test_schema14_save](../../experiments/silent_online/public_ppo/test_schema14_save.py)
+
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
