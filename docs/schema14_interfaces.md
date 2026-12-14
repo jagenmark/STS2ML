@@ -49,6 +49,12 @@ Adopted in the supervised entry only. Packed transformer projections return FP32
 
 ## Detailed evaluation
 
+The existing STS2ML-S14-PairedEMA Windows task runs every two hours under the signed-in user. Training requires 4 GiB available RAM, 7.5 GiB free commit and 15 GiB disk. Its concurrent idle CPU evaluator yields earlier at 5, 9 and 16 GiB respectively. These are free-space margins. The extra 1 GiB RAM is a scheduling cushion, not a measured model requirement.
+
+The launcher retries only resource exits (75) after two minutes for up to 45 minutes within the one-hour task limit. The evaluator closes its simulator and exits between attempts. STOP, missing training lock, unsafe recovery state and other errors do not trigger immediate retries. The next invocation finishes pending work before selecting a newer version. A single hard link in paired-evals/pending pins the source even after training rotates it. Each finished game is atomically saved there with a compressed trace authenticated by a Windows user-bound DPAPI-protected key. Never import foreign recovery files. Preserve resume.dpapi until pending work completes. A retry replays at most the interrupted game. After publishing both detailed reports and the paired summary, remove only the job's traces and link. Smoke runs bypass this journal.
+
+Read paired-evaluation.log and the pending trace count (384 at completion before cleanup) to check progress. Inspect both policies in STS2 Notes Eval and their seed routes under Eval map. A stale report during a retry still represents the last completed panel.
+
 The paired CPU job uses schema14_eval.py and schema14_report.py. The latter requires the existing Schema 10 EMA reporting modules in artifacts. A complete 192-pair panel publishes sampled and greedy EMA summaries and separate receipt and route directories. Route seeds use S14_EVAL_ followed by seven digits. The menu values use the public fallback, without privileged inputs. No counterfactual card valuation is computed. Short panels stay in the smoke directory. Preserve the slim paired receipt as well as both detailed reports.
 
 ## Parallel rollout

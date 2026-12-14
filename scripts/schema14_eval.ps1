@@ -7,5 +7,19 @@ $run = 'artifacts/public-ppo-schema14-v114-main'
 if ((Test-Path "$run/STOP") -or !(Test-Path 'artifacts/s14-cpu.lock')) {exit 0}
 $log = "$run/paired-evaluation.log"
 [DateTime]::UtcNow.ToString('o') | Add-Content -LiteralPath $log
-& .venv/cpu/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_eval.py --pairs 192 *>> $log
-exit $LASTEXITCODE
+$keyFile = "$run/paired-evals/resume.dpapi"
+[void][IO.Directory]::CreateDirectory("$run/paired-evals")
+if (!(Test-Path -LiteralPath $keyFile)) {
+    $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    ConvertTo-SecureString $secret -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -LiteralPath $keyFile
+}
+$secure = Get-Content -LiteralPath $keyFile | ConvertTo-SecureString
+$env:S14_EVAL_KEY = [Net.NetworkCredential]::new('', $secure).Password
+$deadline = [DateTime]::UtcNow.AddMinutes(45)
+do {
+    & .venv/cpu/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_eval.py --pairs 192 *>> $log
+    $code = $LASTEXITCODE
+    if ($code -ne 75 -or [DateTime]::UtcNow -ge $deadline) { exit $code }
+    Start-Sleep -Seconds 120
+} while (!(Test-Path "$run/STOP") -and (Test-Path 'artifacts/s14-cpu.lock'))
+exit 75

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [Paired EMA](schema14_interfaces.md#detailed-evaluation) now persists completed games and resumes after resource pressure without pausing training.
+
 2026-12-14 - [PERF-06 recovery](perf06.md#live-at-v4592) verifies the original full prefix on a cached opening mismatch. STS2 Notes reads the six Schema 14 change boundaries from the canonical decision timeline.
 
 2026-12-14 - [PERF-06 at v4592](perf06.md#live-at-v4592) enabled the pinned practice adapter, CPU packer, guarded single-action path, first-choice openings and mixed-precision head projections. Phase 2 continues.

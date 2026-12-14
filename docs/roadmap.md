@@ -1,5 +1,7 @@
 # Research roadmap
 
+Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every two hours for greedy strength and sampled diagnostics. Finish an interrupted panel first.
+
 [PERF-06 recovery](perf06.md#live-at-v4592) keeps original prefix verification mandatory after a cached opening mismatch. Investigate recurrence before widening cache coverage.
 
 [PERF-06](perf06.md#live-at-v4592) is live. Compare elapsed intervals across saves and separate learner cost from collection before considering further speed changes.

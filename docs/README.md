@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) covers scheduled paired reports, resource limits and interrupted games.
+
 [PERF-06 recovery](perf06.md#live-at-v4592) documents the v4608 restart and strict same-ticket fallback.
 
 [PERF-06 live rollout](perf06.md#live-at-v4592) documents the combined worker launch and the paired learner head comparison.

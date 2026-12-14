@@ -1,5 +1,8 @@
 """Evaluate the latest published EMA on paired held-out full games, CPU only."""
 import argparse
+import hmac
+import pickle
+import zlib
 import hashlib
 import json
 import os
@@ -11,12 +14,56 @@ from contextlib import closing
 from schema14_main import OUT, DLL, COMBAT_MANIFEST, guard, published_contract
 
 
+class Headroom(RuntimeError):
+    """Only resource contention is retryable."""
+
+
+def pending_checkpoint(train, folder, version):
+    folder.mkdir(exist_ok=True)
+    links = list(folder.glob("v*.pt"))
+    if not links:
+        path = folder / f"v{version}.pt"
+        os.link(train / path.name, path)
+        return path
+    if len(links) != 1 or int(links[0].stem[1:]) > version:
+        raise ValueError("Unexpected pending EMA checkpoint")
+    return links[0]
+
+
+def game_result(folder, key, version, mode, i, play):
+    if folder is None:
+        return play()
+    name = f"v{version}-{mode}-{i}.trace"
+    path = folder / name
+    # Only deserialize traces authenticated by this Windows user's local key.
+    def signature(payload):
+        return hmac.digest(key, (COMBAT_MANIFEST + name).encode() + payload, "sha256")
+    if path.exists():
+        data = path.read_bytes()
+        if not hmac.compare_digest(data[:32], signature(data[32:])):
+            raise ValueError("Invalid EMA trace signature")
+        return pickle.loads(zlib.decompress(data[32:]))
+    result = play()
+    payload = zlib.compress(pickle.dumps(result, protocol=5), 1)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(signature(payload) + payload)
+    tmp.replace(path)
+    return result
+
+
 def budget():
     if not (OUT.parent / "s14-cpu.lock").exists():
         raise RuntimeError("Training inactive")
-    free = guard()
-    if (OUT / "STOP").exists() or free["ram"] < 5 or free["commit"] < 9 or free["disk"] < 16:
-        raise RuntimeError(f"Yield to main training: {free}")
+    try:
+        free = guard()
+    except RuntimeError as exc:
+        if str(exc).startswith("Pilot headroom:"):
+            raise Headroom(str(exc)) from exc
+        raise
+    if (OUT / "STOP").exists():
+        raise RuntimeError("Training paused")
+    if free["ram"] < 5 or free["commit"] < 9 or free["disk"] < 16:
+        raise Headroom(f"Yield to main training: {free}")
 
 
 def choose(logits, mode, rng):
@@ -29,7 +76,7 @@ def choose(logits, mode, rng):
     return int(np.argmax(logits))
 
 
-def evaluate(n):
+def evaluate(n, folder=None, key=None):
     budget()
     status = json.loads((OUT / "watch-state.json").read_text(encoding="utf-8-sig"))
     if status["status"] != "healthy" or time.time() - (OUT / "watch-state.json").stat().st_mtime > 90:
@@ -51,7 +98,11 @@ def evaluate(n):
     version = latest["version"]
     if published_contract(train, latest) != COMBAT_MANIFEST:
         raise ValueError("Require combat v2")
-    saved = torch.load(train / f"v{version}.pt", map_location="cpu", weights_only=True)
+    source = train / f"v{version}.pt"
+    if folder is not None:
+        source = pending_checkpoint(train, folder, version)
+        version = int(source.stem[1:])
+    saved = torch.load(source, map_location="cpu", weights_only=True)
     c, t = saved["contract"], saved["training"]
     if (hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != COMBAT_MANIFEST
             or t["version"] != version or t["manifest"] != COMBAT_MANIFEST or t["vocab"] != c["vocab"]
@@ -72,33 +123,35 @@ def evaluate(n):
     del t, saved
     print(version, report["half_life"], flush=True)
     budget()
-    with tempfile.TemporaryDirectory() as folder, closing(Lane.fast18b(Path(folder), combat_v2=True)) as lane:
+    with tempfile.TemporaryDirectory() as engine_dir, closing(Lane.fast18b(Path(engine_dir), combat_v2=True)) as lane:
         for i in range(n):
             seed = f"S14_EVAL_{i:07d}"
             for mode in ("sampled", "greedy"):
                 budget()
-                rng = np.random.default_rng(14000000+i)
-                frame = lane.reset(seed)
-                trace = Trace(seed)
-                while not frame.done:
-                    if frame.steps % 128 == 0:
-                        budget()
-                    project = encoder.compiled.encode_public if encoder.compiled else encode_public
-                    public = project(frame.state, pile_record=lane.pile_record)
-                    menu = encode_actions(frame.state, frame.actions, public)
-                    value = None
-                    if public["macro"]:
-                        with torch.no_grad():
-                            result = actor.forward(encoder(public, menu))
-                            logits = result["logits"]
-                            value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()
-                    else:
-                        _, logits = actor.encode_and_score(encoder, public, menu)
-                    picked = choose(logits,mode,rng)
-                    before = frame
-                    frame = lane.step(frame.actions[picked])
-                    trace.step(before,picked,frame.state,logits,value)
-                panels[mode].append(trace.finish(lane))
+                def play():
+                    rng = np.random.default_rng(14000000+i)
+                    frame = lane.reset(seed)
+                    trace = Trace(seed)
+                    while not frame.done:
+                        if frame.steps % 128 == 0:
+                            budget()
+                        project = encoder.compiled.encode_public if encoder.compiled else encode_public
+                        public = project(frame.state, pile_record=lane.pile_record)
+                        menu = encode_actions(frame.state, frame.actions, public)
+                        value = None
+                        if public["macro"]:
+                            with torch.no_grad():
+                                result = actor.forward(encoder(public, menu))
+                                logits = result["logits"]
+                                value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()
+                        else:
+                            _, logits = actor.encode_and_score(encoder, public, menu)
+                        picked = choose(logits,mode,rng)
+                        before = frame
+                        frame = lane.step(frame.actions[picked])
+                        trace.step(before,picked,frame.state,logits,value)
+                    return trace.finish(lane)
+                panels[mode].append(game_result(folder, key, version, mode, i, play))
                 report[mode].append(panels[mode][-1][0])
             if i % 16 == 0:
                 print(i+1, flush=True)
@@ -121,11 +174,22 @@ if __name__ == "__main__":
     dest.mkdir(exist_ok=True)
     lock = os.open(dest / "cpu.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
     try:
-        result = evaluate(args.pairs)
+        key = os.environ.pop("S14_EVAL_KEY", None)
+        folder = dest / "pending" if args.pairs == 192 and key else None
+        try:
+            result = evaluate(args.pairs, folder, bytes.fromhex(key) if folder else None)
+        except Headroom as exc:
+            print(exc, flush=True)
+            raise SystemExit(75) from None
         path = dest / f"{result['checkpoint']}-{args.pairs}.json"
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(result, allow_nan=False))
         tmp.replace(path)
         print(result["summary"])
+        if folder is not None:
+            for mode in ("sampled", "greedy"):
+                for i in range(args.pairs):
+                    (folder / f"{result['checkpoint']}-{mode}-{i}.trace").unlink(missing_ok=True)
+            (folder / f"{result['checkpoint']}.pt").unlink()
     finally:
         os.close(lock)

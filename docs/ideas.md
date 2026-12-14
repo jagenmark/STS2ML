@@ -1,5 +1,7 @@
 # Research backlog
 
+[Paired evaluation](schema14_interfaces.md#detailed-evaluation) yielded at 4.976 GiB free RAM on v4608. Track completed panels and retry frequency before revisiting the concurrency margin.
+
 [PERF-06](perf06.md#live-at-v4592) saw a live opening mismatch after v4608. Use the logged group and prefix length to narrow a future private reproduction. Do not equate public signature parity with complete hidden-state equivalence.
 
 [PERF-06](perf06.md#live-at-v4592) changed multiple worker paths together. Compare a frozen learner batch under concurrent collection and in isolation before attributing the live gap to GPU kernels. Test host staging and CPU contention separately. At 49,152 rows, 4,500/s requires both stages below 10.923 seconds including amortized overhead.
