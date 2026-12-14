@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[GPU desktop memory recovery](perf07.md#desktop-memory-recovery-at-v6032)
+
 [Schema 14 EMA weights and research pins](schema14_interfaces.md#ema-archive)
 
 [Evaluation scheduling](schema14_interfaces.md#evaluation-scheduling) describes temporary memory relief and automatic restoration.

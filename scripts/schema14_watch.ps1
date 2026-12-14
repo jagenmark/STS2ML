@@ -71,7 +71,7 @@ function Get-RecoveryAction([bool]$running, [bool]$paused, [int]$seconds, [strin
         return 'healthy'
     }
     if (Test-MemoryTrip $failure) {
-        if ($attempts -ge 2) { return 'fault' }
+        if ($attempts -ge 2) { return 'memory-backoff' }
         return 'memory-wait'
     }
     if ($failure -match 'headroom|ownership changed|Reservation changed|out of memory|disk full|No space left|MemoryError') { return 'safety' }
@@ -104,7 +104,7 @@ if ($SelfTest) {
     $trip = "RuntimeError: Pilot headroom: {'ram': 4.510677337646484, 'commit': 7.482440948486328, 'disk': 23.742881774902344}"
     if ((Get-RecoveryAction 0 0 0 $trip 0) -ne 'memory-wait' -or
         (Get-RecoveryAction 0 0 0 $trip 1) -ne 'memory-wait' -or
-        (Get-RecoveryAction 0 0 0 $trip 2) -ne 'fault' -or
+        (Get-RecoveryAction 0 0 0 $trip 2) -ne 'memory-backoff' -or
         (Get-RecoveryAction 0 1 0 $trip 0) -ne 'pause' -or
         (Get-RecoveryAction 0 0 0 ($trip.Replace('23.74','14.74')) 0) -ne 'safety' -or
         !(Test-MemoryTrip "RuntimeError: Pilot headroom: {'ram': 3.96, 'commit': 10, 'disk': 20}") -or
@@ -233,10 +233,19 @@ try {
         } elseif ($action -eq 'pause') {
             Write-WatchState 'pause'
             break
-        } elseif ($action -in 'retry','memory-wait') {
+        } elseif ($action -in 'retry','memory-wait','memory-backoff') {
             $failedAt = [Math]::Max($failedAt,(Get-Progress $log.FullName))
             $verified = 0
-            if ($action -eq 'memory-wait') { Wait-MemoryMargin }
+            if ($action -eq 'memory-backoff') {
+                # Repeated confirmed memory trips only. Preserve the retry cap
+                # for all other failures, and never retry during a manual stop.
+                Write-WatchState 'memory-wait'
+                for ($tick = 0; $tick -lt 30; $tick++) {
+                    if (Test-Path "$base/STOP") { throw 'Paused' }
+                    Start-Sleep -Seconds 10
+                }
+            }
+            if ($action -in 'memory-wait','memory-backoff') { Wait-MemoryMargin }
             $attempts++
             Write-WatchState 'retry'
             Start-Sleep -Seconds 10

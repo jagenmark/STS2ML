@@ -1,5 +1,13 @@
 # Training decisions by checkpoint
 
+## 2026-12-14 · Full native handoff
+
+The user requested full speed at the next desktop publication, v6048. Preserve serial desktop for future sessions.
+
+## 2026-12-14 · Desktop memory at v6032
+
+[Separate rollout and learning](perf07.md#desktop-memory-recovery-at-v6032) on desktop, reduce microbatches and keep waiting safely after repeated memory trips.
+
 ## 2026-12-14 · GPU desktop and EMA retention
 
 Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpublished updates. Paired evaluations now [retain EMA actor and critic weights](schema14_interfaces.md#ema-archive) independently of checkpoint rotation.

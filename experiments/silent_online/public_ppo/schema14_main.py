@@ -91,7 +91,7 @@ def configure_practice(*, desktop=False):
     check_bundle(cpu)
     verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
-                      STS2_S14_MICRO="256" if desktop else "512",
+                      STS2_S14_MICRO="128" if desktop else "512",
                       STS2_S14_LOW_MEMORY="1" if desktop else "0", STS2_S14_GROUP_CACHE=str(int(GROUP_CACHE)),
                       STS2_S14_OVERLAP_NATIVE=str(int(OVERLAP_NATIVE and not desktop)))
 
@@ -245,7 +245,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 # Give back inactive ROCm slabs while the next collection finishes.
                 row.update(release_update_cache(torch, desktop=desktop))
                 end = time.perf_counter()
-                row.update(memory_mode=schedule.reason, mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
+                row.update(serial_collection=desktop, memory_mode=schedule.reason, mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
                            actor_backend="gpu" if gpu_inference else "native",
                            host_gc_conserve=9 if desktop else None,
                            native_overlap=os.getenv("STS2_S14_OVERLAP_NATIVE") == "1",

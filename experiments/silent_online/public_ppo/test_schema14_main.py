@@ -168,7 +168,7 @@ def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
     assert [x.name for x in checked] == ["perf06-s14-20261214-opt3", "perf06-map1"]
     assert os.environ["STS2_S14_LOW_MEMORY"] == "0"
     configure_practice(desktop=True)
-    assert os.environ["STS2_S14_MICRO"] == "256"
+    assert os.environ["STS2_S14_MICRO"] == "128"
     assert os.environ["STS2_S14_LOW_MEMORY"] == "1"
     assert os.environ["STS2_S14_OVERLAP_NATIVE"] == "0"
 

@@ -61,6 +61,20 @@ def config():
                 plan=Plan(initial_rows=8, effective_rows=4, micro_rows=2))
 
 
+def test_serial_desktop_preserves_lag_and_checkpoint(config, tmp_path):
+    from types import SimpleNamespace
+    from schema14_headroom import Schedule
+    base = Pipeline([Lane(), Lane()], **config)
+    desktop = Pipeline([Lane(), Lane()], **config)
+    desktop.workers = SimpleNamespace(groups=8, active_groups=4)
+    expected = base.run_block(3)
+    actual = desktop.run_block(3, schedule=Schedule(tmp_path, True),
+                               guard=lambda: dict(ram=6, commit=10))
+    assert [r["policy_lag"] for r in actual] == [0, 1, 1]
+    assert actual == expected
+    assert_identical(base.run.checkpoint(), desktop.run.checkpoint())
+
+
 @pytest.mark.parametrize("capture", [False, True])
 def test_pipeline_resume(config, tmp_path, capture):
     config.update(capture_private=capture, private_vocab=("ENCOUNTER.A",))

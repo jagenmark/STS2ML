@@ -132,6 +132,9 @@ class Pipeline:
             device_stats = dict(broker.stats) if broker is not None else None
             return collected, time.perf_counter() - start, device_stats
 
+        # Desktop runs only one side at a time. update stores the pre-step
+        # actor in run.behavior, preserving the same one-generation lag.
+        serial = schedule is not None and schedule.desktop
         with ThreadPoolExecutor(max_workers=1) as pool:
             batch, collection_seconds, device_stats = timed_collection(behavior)
             for i in range(generations):
@@ -152,7 +155,7 @@ class Pipeline:
                 last = i + 1 == generations or (stop_requested is not None and
                        (self.run.version + 1) % 16 == 0 and stop_requested())
                 behavior_snapshot = None
-                if not last:
+                if not last and not serial:
                     # Freeze public t before the learner mutates it. The next batch
                     # will train t+1. No optimizer or value weights go to the DLL.
                     actor = self.run.learner.actor
@@ -190,8 +193,12 @@ class Pipeline:
                 del rows, batch
                 if last:
                     break
-                batch, collection_seconds, device_stats = pending.result()
-                del pending
+                if serial:
+                    behavior = FrozenBehavior.from_training(self.dll, self.run)
+                    batch, collection_seconds, device_stats = timed_collection(behavior)
+                else:
+                    batch, collection_seconds, device_stats = pending.result()
+                    del pending
         self.clean = True
         self._failed = False
         return results

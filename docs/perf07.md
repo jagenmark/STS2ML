@@ -1,5 +1,13 @@
 # PERF-07 · Schema 14 full speed and desktop inference
 
+### Desktop memory recovery at v6032
+
+Two overlapping desktop retries hit 7.46 and 7.36 GiB free commit before their first update. A subsequent recovery reached v6036 but hit 3.93 GiB physical headroom before publication. Retain four active groups, eight resident workers and all 24 lanes. In desktop mode the next collection starts only after the learner and cache release finish. Freeze the same pre-update behavior policy for the next collection. Halve forward and target slices to 128 while retaining the effective batch and optimizer schedule. The CPU fixture compared three serial updates with the overlapping schedule including the complete checkpoint. GPU accumulation can round differently. Measure actual end-to-end speed including collection and learning.
+
+The first live serial block published v6048 with 16 completed updates and 1,300 decisions/s across 15 intervals excluding startup and save. Sampled minima were 5.42 GiB physical and 10.69 GiB commit free. Other applications released memory during the block, so this does not establish a sustained gaming margin.
+
+The watcher backs off for five minutes after repeated recognized memory trips and waits for four good samples again. It still checks STOP, locks, competing processes and the disk floor. Unknown errors and non-memory retries do not enter this loop.
+
 See [active mode](../AGENTS.md#active-main-run) for the GPU desktop recovery from v5952.
 
 ## Native resumption

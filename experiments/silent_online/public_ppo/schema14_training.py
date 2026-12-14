@@ -192,7 +192,8 @@ class ScratchTraining:
             packed = False
         else:
             packed = self.device.type == "cuda" and "lengths" in rows[0].observation.public.get("packed", {})
-        target_rows = (min(256, plan.micro_rows) if low_memory and is_flat else
+        low_limit = 128 if os.getenv("STS2_S14_MICRO") == "128" else 256
+        target_rows = (min(low_limit, plan.micro_rows) if low_memory and is_flat else
                        target_batch_size(plan.micro_rows, is_flat, self.device.type))
         targets = self.learner.targets(
             rows, behavior_version=version, batch_size=target_rows, gamma=plan.gamma,
@@ -214,7 +215,7 @@ class ScratchTraining:
             if self.device.type == "cuda":
                 req = int(os.getenv("STS2_S14_MICRO", "512"))
                 if low_memory:
-                    fwd_micro = min(256, fwd_micro)
+                    fwd_micro = min(low_limit, fwd_micro)
                 elif req > fwd_micro and plan.effective_rows % req == 0:
                     fwd_micro = req
         elif packed:
