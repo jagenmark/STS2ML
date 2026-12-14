@@ -38,3 +38,21 @@ def test_stone_potion_label():
     assert encode("Swift Potion") == encode("SWIFT_POTION.title")
     with pytest.raises(ValueError):
         encode("unknown potion")
+
+
+def test_relic_trader_wax_prefix():
+    from schema14_public import _variables
+    from schema14_vocab import build_public_vocab
+    from schema14_tensor import _encode
+    vocab = build_public_vocab()
+
+    def encode(field, label):
+        return next(_encode([_variables({"vars": {field: label}})], vocab))
+
+    for slot in ("Top", "Middle", "Bottom"):
+        field = slot + "RelicOwned"
+        assert encode(field, "TOY_BOX.waxRelicPrefix") == encode(field, "TOY_BOX.title")
+        with pytest.raises(ValueError, match="Unknown frozen public feature"):
+            encode(field, "TOY_BOX.unknown")
+        with pytest.raises(ValueError, match="Unknown frozen public feature"):
+            encode(slot + "RelicNew", "TOY_BOX.waxRelicPrefix")
