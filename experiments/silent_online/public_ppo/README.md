@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[Continuous Schema 14 training](../../../docs/schema14_interfaces.md#continuous-main) uses `schema14_main.py` for publication and restart. `schema14_workers.py` groups three lane payloads per mapping. `schema14_matrix.pyx` packs reusable encoded features. Terminal receipts originate in `schema14_env.py`, pass through the lane shard and are removed from the stream before checkpointing.
+
 For [lane overlap](../../../docs/schema14_interfaces.md#lane-overlap-and-learner-cost), `schema14_workers.py` drives pending collections in round-robin order. `schema14_env.py` splits host requests from replies and caches canonical pile keys. `schema14_native.py` uses the checked single-menu C entry point for encoder output with a compatible DLL.
 
 For [history compression and actor throughput](../../../docs/schema14_interfaces.md#history-and-actor-throughput), `schema14_tensor.py` remaps references and plans the two history groups. `schema14_model.py` and `schema14_native.c` implement the learned summaries. `schema14_env.py` owns the row cache and direct pipe. `schema14_wire_build.py` builds the private CPython 3.11 canonical writer.

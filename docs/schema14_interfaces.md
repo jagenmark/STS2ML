@@ -1,6 +1,27 @@
 # ARCH-11 · Schema 14 implementation interfaces
 
+## Continuous main
+
+The user approved the scratch run on 14 December 2026. See [active settings](../AGENTS.md#active-main-run) for topology, binary and resource guards. The pinned Schema 13 retirement marker must remain unchanged. The main runner shares the exclusive Windows lock with private benchmarks. Never launch competing GPU jobs.
+
+From the project root, after checking ownership, available resources, the absence of another trainer and the reason for the last exit, resume a clean boundary with the following command. A new run without `--resume` requires a new empty run directory. Do not remove an unknown STOP.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
+.venv/rocm/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_main.py --out artifacts/public-ppo-schema14-v114-main --resume
+```
+
+Create `STOP` in the Schema 14 run root to drain the current block. Check `train/latest.json` and the matching complete vN.pt before resuming. The first save is at v4, then every 16 updates. Each new checkpoint is fsynced and published before rotating out the checkpoint 48 versions behind. Keep v4 and every multiple of 512. Recycle the 24 simulators at 256-update boundaries to bound temporary logs. A resource failure or an invalid observation stops the process. There is no blind failure retry. Never restore an incomplete block.
+
+STS2 Notes uses the appended segment journal, paired metrics and episode receipts. One metric at input version N means version N+1 has completed. Receipt ordering follows the decision offset and lane. A resumed segment supersedes earlier provisional rows at the same or higher input version. The dashboard keeps prior-schema history and labels archived evaluations separately. No scheduled Schema 14 EMA evaluation is enabled.
+
+The first run reached v12 before an event returned the rendered card name Sucker Punch+. The last published state was v4. The encoder now represents a known title followed by a plus suffix with its existing base title and numeric upgrade field. It keeps the frozen vocabulary intact and rejects unknown names. Replayed updates replace the uncommitted suffix.
+
 ## Parallel rollout
+
+### Worker transport follow-up
+
+The [speed15 and speed16 logs](evidence/arch11-worker.json) were summarized with `py -3.14 -B scripts/arch11_rollout_report.py --timings-only speed15 speed16`. Both runs used the same DLL. Its 22 prepacked matrices are shared by workers. Speed16 caches projected pile features and packed row bytes and transfers the three lane payloads together in one CRC-checked mapping per worker. Warm completed PPO throughput was 2,944/s against 3,710/s and whole-block throughput was 1,964/s against 2,314/s. This trial also had a slower learner. Do not treat the reduction from 24 to eight mappings as an established throughput improvement. The user requested the new path for the continuous run. Track performance over longer windows.
 
 ### Lane overlap and learner cost
 

@@ -15,7 +15,9 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
-**Explicit user pause, 14 December 2026. Schema 13 is retired for now.** Clean exit at v29640, segment 9c897fb1f3b0495f8eeecad175d9f812, return code zero. Preserve the user's STOP. Do not resume Schema 13, including after any Schema 14 run, unless the user explicitly requests it. Both the hourly watchdog and the EMA evaluation/cleanup/restart schedule are disabled. Keep them disabled. Schema 14 throughput is the priority. No main training is active. The recovery rules below apply only after the user reauthorizes training.
+**Schema 14 full speed, 14 December 2026.** The user authorized continuous scratch training. Use `schema14_main.py` and `artifacts/public-ppo-schema14-v114-main` only. The [operating guide](docs/schema14_interfaces.md#continuous-main) covers STOP and recovery. The speed16 worker path retains the speed15 model and uses the fast18b host, `artifacts/schema14-native-ig9b1bb4/schema14_native.dll`, 8 workers × 3 lanes, 24,576 decisions, 4×256 with 4 heads and FFN512, macro deck tokens, learned history, learner-only privileged value inputs, learner t targets, one-step overlap, two epochs, micro 256, effective 4096, 12 Adam steps, LR 0.0002, EMA half-life 10M decisions, gamma 1, both lambdas 0.95 and the fresh-lane rewards in schema14_env.py. No automatic stage changes. Guard at 4 GiB physical, 7.5 GiB commit and 15 GiB disk free.
+
+**Schema 13 remains explicitly retired at v29640.** Preserve its STOP and keep both old monitors disabled. The remaining Schema 13 settings below are historical only and never apply to Schema 14.
 
 **Last Schema 13 configuration, for recovery only.** Full-speed B with deterministic GPU algorithms and local critic refresh. Paced training ran from v25525 with its ceiling raised at v25529. No morning cutoff. Preserve the complete v21618 rollback copy in `perf04-runs/preserved-v21618` including v21617. A rollback is a separate decision. See the [paced speed guide](docs/windows-workstation.md#paced-training-speed) and [PERF-04 handoff](docs/perf04.md).
 

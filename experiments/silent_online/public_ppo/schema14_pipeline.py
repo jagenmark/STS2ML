@@ -126,6 +126,8 @@ class Pipeline:
             batch = self._collect(behavior, count, on_lane)
             for i in range(generations):
                 rows, streams, nbytes = batch
+                episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
+                terminal_count = sum(r.terminal for r in rows)
                 if i + 1 < generations:
                     # Freeze public t before the learner mutates it. The next batch
                     # will train t+1. No optimizer or value weights go to the DLL.
@@ -139,7 +141,8 @@ class Pipeline:
                     started = time.monotonic()
                     metrics = self.run.update(rows, guard=guard)
                     if on_update:
-                        on_update(dict(metrics, update_seconds=time.monotonic()-started,
+                        on_update(dict(metrics, episodes=episodes, terminal=terminal_count,
+                                       update_seconds=time.monotonic()-started,
                                        transport_bytes=nbytes))
                 except BaseException:
                     if self.workers:

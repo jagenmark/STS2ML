@@ -4,13 +4,13 @@ Reviewed 2026-12-14. Check [live settings and safety rules](AGENTS.md#active-mai
 
 ## Decisions for the user
 
-Schema 13 is paused indefinitely by explicit user request. Keep its STOP in place. Focus on Schema 14 throughput.
+Schema 13 is paused indefinitely by explicit user request. Keep its STOP in place. Schema 14 continuous training is authorized. Keep earlier automation disabled.
 
 ## Priorities and owners
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_interfaces.md#lane-overlap-and-learner-cost) | Astra and S14 throughput owner | speed15 reached 3,710 decisions/s over three warm PPO updates, 3,534/s during concurrent collection and 2,314/s across six updates including save from ready. Verify sustained throughput and GPU resume. No long run active. |
+| [ARCH-11 Schema 14](docs/schema14_interfaces.md#continuous-main) | Astra | Continuous main with speed16 CPU path. Check live metrics, restart integrity and actual game progress. Schema 13 remains retired. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
 | Schema 13 | User pause | Clean stop at v29640. The hourly recovery and EMA jobs are disabled. No automatic restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |

@@ -71,6 +71,19 @@ def build_vocab(examples):
 
 def _encode(rows, vocab):
     for record in rows:
+        # Event text may render the upgrade on the card's localized name.
+        # Compose existing IDs, preserving the checkpoint's embedding layout.
+        card = record.get("vars.randomcard")
+        if isinstance(card, str) and "+" in card:
+            base, _, suffix = card.rpartition("+")
+            if (not suffix or (suffix.isascii() and suffix.isdecimal())) and (
+                    _term_key("str", "vars.randomcard", card) not in vocab
+                    and _term_key("str", "vars.randomcard", base) in vocab):
+                record = {**record, "vars.randomcard": base}
+                level = int(suffix or "1")
+                if not 1 <= level <= 3000 or "upgrades" in record:
+                    raise ValueError("Invalid rendered card upgrade")
+                record["upgrades"] = level
         terms = []
         for term, weight in _terms(record):
             if term not in vocab:

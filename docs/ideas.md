@@ -1,5 +1,7 @@
 # Research backlog
 
+**ARCH-11 event coverage.** The [first continuous run](schema14_interfaces.md#continuous-main) stopped on a rendered upgraded card title. Replay broader event fixtures against the frozen vocabulary before further runtime changes. Keep unknown values explicit.
+
 **ARCH-11 overlap.** [ARCH-11 lane overlap](schema14_interfaces.md#lane-overlap-and-learner-cost) showed that larger microbatches can slow both collection and updates. Compare simultaneous stage times at fixed effective rows on a longer run before increasing the microbatch size again.
 
 **ARCH-11 macro drift.** In [speed7](evidence/arch11-speed.json), v6 macro behavior KL reached 0.15338 with 34.25% clipped, versus 0.00519 KL against the learner at update start. Check whether this recurs across fresh generations and compare the incoming lagged actor with the pre-update learner before changing learning rate or overlap. Six updates cannot establish a learning regression.
