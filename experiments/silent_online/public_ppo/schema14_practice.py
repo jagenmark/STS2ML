@@ -69,10 +69,14 @@ class Practice:
         if len(self.queue) > 24:
             self.queue.pop(0)
 
-    def start(self, entry):
+    @staticmethod
+    def request(entry):
+        return dict(cmd="training_restore", seed=entry["seed"], history=entry["prefix"],
+                    ascension=10, act_list="seeded")
+
+    def start(self, entry, reply=None):
         c, env = self.c, self.c.env
-        state = env._decision(env._host.request(dict(cmd="training_restore", seed=entry["seed"],
-                              history=entry["prefix"], ascension=10, act_list="seeded")))
+        state = env._decision(env._host.request(self.request(entry)) if reply is None else reply)
         if state["decision"] != "combat_play":
             return False
         env._seed, env._choices, env.commands = entry["seed"], [], []
@@ -92,12 +96,18 @@ class Practice:
         c._frame, self.active = frame, entry
         return True
 
-    def draw(self):
+    def take(self):
         if not self.reserved or not self.queue:
             return False
         # Prefer boss openings, oldest first. A ticket is consumed exactly once.
         index = next((i for i, t in enumerate(self.queue) if t["boss"]), 0)
-        if self.start(self.queue.pop(index)):
+        return self.queue.pop(index)
+
+    def draw(self):
+        entry = self.take()
+        if not entry:
+            return False
+        if self.start(entry):
             return True
         self.rejected += 1
         return False

@@ -8,8 +8,8 @@ def test_checkpoint_grid_on_resume():
     for start in (0, 4, 16, 48, 240, 256, 512):
         counts = list(block_sizes(start))
         assert start + sum(counts) == (start // 256 + 1) * 256
-        assert all(0 < n <= 16 for n in counts)
-    assert list(block_sizes(4))[0] == 12
+        assert all(0 < n <= 64 for n in counts)
+    assert list(block_sizes(4))[0] == 60
 
 
 def test_rendered_upgrade_uses_existing_vocabulary():
@@ -76,3 +76,28 @@ def test_event_model_title():
     assert encode("MR_STRUGGLES.title") == next(_encode([{"initial_option": "MR_STRUGGLES"}], vocab))
     with pytest.raises(ValueError, match="Unknown frozen public feature"):
         encode("UNKNOWN_MODEL.title")
+
+
+def test_replay_hides_work_without_advancing_past_cut():
+    from schema14_workers import _interleaved
+    order = []
+
+    class Lane:
+        def __init__(self, i):
+            self.i = i
+
+        def checkpoint(self):
+            return self.i
+
+        def pending_collection(self, count, *args, **kwargs):
+            for n in range(count):
+                if self.i == 0 and n in (0, 3, 21):
+                    yield "restore"
+                order.append((self.i, n))
+                yield
+            yield list(range(count))
+
+    result = list(_interleaved({i: Lane(i) for i in range(3)}, 22, None, None, None))
+    assert order.index((0, 0)) == 24
+    assert len(order) == len(set(order)) == 66
+    assert result == [(i, list(range(22)), i) for i in range(3)]

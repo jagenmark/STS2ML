@@ -111,7 +111,7 @@ class Pipeline:
     def step(self, **kwargs):
         return self.run_block(1, **kwargs)[0]
 
-    def run_block(self, generations, *, on_lane=None, guard=None, on_update=None):
+    def run_block(self, generations, *, on_lane=None, guard=None, on_update=None, stop_requested=None):
         """Overlap only within a bounded block. Drain before saving or advancing stage."""
         if self._failed:
             raise RuntimeError("Restore a clean boundary before continuing")
@@ -129,7 +129,11 @@ class Pipeline:
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
                 counts = [stream.pop("practice_counts", (0, 0)) for stream in streams.values()]
                 terminal_count = sum(r.terminal for r in rows)
-                if i + 1 < generations:
+                # Decide before prefetch so a graceful stop never discards
+                # advanced streams or publishes mismatched sampler state.
+                last = i + 1 == generations or (stop_requested is not None and
+                       (self.run.version + 1) % 16 == 0 and stop_requested())
+                if not last:
                     # Freeze public t before the learner mutates it. The next batch
                     # will train t+1. No optimizer or value weights go to the DLL.
                     actor = self.run.learner.actor
@@ -154,9 +158,10 @@ class Pipeline:
                 self.run.streams = streams
                 results.append(dict(metrics, transport_bytes=nbytes))
                 del rows, batch
-                if i + 1 < generations:
-                    batch = pending.result()
-                    del pending
+                if last:
+                    break
+                batch = pending.result()
+                del pending
         self.clean = True
         self._failed = False
         return results

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [ARCH-11](schema14_interfaces.md#precision-and-collection) enabled selective BF16 projections, practice replay overlap and fewer checkpoint drains at v4144. [RL-01](combat_practice.md#paired-full-game-evaluation) restored full sampled and greedy reports with maps at v4096.
+
 2026-12-14 - [RL-01](combat_practice.md#schema-14-live-practice) enabled single-fight practice after v4032. Added paired CPU EMA evaluation and separate practice counters. STS2 Notes displays Schema 14 diagnostics.
 
 2026-12-14 - [ARCH-12](schema14-enemies.md#combat-host-v2) migrated 24 lanes at v3920. Combat v2 retains reviving illusions, filters Hidden and appends permitted potion discards.

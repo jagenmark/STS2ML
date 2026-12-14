@@ -112,8 +112,8 @@ class Collector:
         self._last_version = None
         self._partial = False
 
-    def _reset(self):
-        if self.practice and self.practice.draw():
+    def _reset(self, *, fresh=False):
+        if not fresh and self.practice and self.practice.draw():
             return
         frame = self.env.reset(f"S14_TRAIN_{self.seed}_{self.lane}_{self._trajectory}")
         if frame.done or frame.steps != 0:
@@ -176,7 +176,18 @@ class Collector:
             if cancel is not None and cancel.is_set():
                 raise InterruptedError("Collection cancelled")
             if self._frame is None:
-                self._reset()
+                if getattr(self, "overlap_restore", False):
+                    ticket = self.practice.take()
+                    if ticket:
+                        host = self.env._host
+                        host._send(self.practice.request(ticket))
+                        yield "restore"
+                        if not self.practice.start(ticket, host._receive()):
+                            self.practice.rejected += 1
+                    if self._frame is None:
+                        self._reset(fresh=True)
+                else:
+                    self._reset()
             obs, batch, logits = self._observe(encoder, behavior.actor)
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")

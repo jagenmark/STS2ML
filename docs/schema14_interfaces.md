@@ -15,7 +15,7 @@ $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
 .venv/rocm/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_main.py --out artifacts/public-ppo-schema14-v114-main --resume
 ```
 
-Create `STOP` in the Schema 14 run root to drain the current block. Check `train/latest.json` and the matching complete vN.pt before resuming. The first save is at v4, then every 16 updates. Each new checkpoint is fsynced and published before rotating out the checkpoint 48 versions behind. Keep v4 and every multiple of 512. Recycle the 24 simulators at 256-update boundaries to bound temporary logs. A resource failure or an invalid observation stops the process. There is no blind failure retry. Never restore an incomplete block.
+Create `STOP` in the Schema 14 run root to drain the current block. Check `train/latest.json` and the matching complete vN.pt before resuming. After v4144, rejoin the next 64-update boundary. Check STOP before starting the final update on each 16-update grid to avoid launching another collection. An unexpected exit can lose up to 64 updates. Publish and fsync before rotating 16-aligned checkpoints aged 192–240 updates, preserving v4, v3920, v4032 and multiples of 512. Recycle the 24 simulators at 256-update boundaries to bound temporary logs. A resource failure or an invalid observation stops the process. There is no blind failure retry. Never restore an incomplete block.
 
 STS2 Notes uses the appended segment journal, paired metrics and episode receipts. One metric at input version N means version N+1 has completed. Receipt ordering follows the decision offset and lane. A resumed segment supersedes earlier provisional rows at the same or higher input version. The dashboard keeps prior-schema history and labels archived evaluations separately. No scheduled Schema 14 EMA evaluation is enabled.
 
@@ -26,6 +26,18 @@ The first run reached v12 before an event returned the rendered card name Sucker
 Schema 13's feature sketch could hash an unfamiliar option string. Schema 14 uses field-specific embedding IDs. Keep those IDs fixed across resumes. On a missing string, the tensor encoder accepts unambiguous English titles from the matching pinned family only when the target exists. Mighty Wings uses its relic identity. Empty declared slots and Ranwid's generic item labels use field presence only. Bath event descriptions share the corresponding item description key. Unknown names still fail.
 
 Run the CPU tests in test_schema14_vocab.py and test_schema14_main.py when the game or vocabulary changes. The catalog check covers 222 option keys and 11,504 generated variants. The optional local source check reads 48 event StringVar declarations in the v0.114 inspection tree. Trial's two narrative-only substitutions are outside the observation. This checks declarations, defaults and selected rendered forms. New runtime combinations can still fail. The five historical panels cover 1,524 menus.
+
+## Precision and collection
+
+ARCH-11, 14 December 2026. Decide whether selective BF16 saves learner time with small policy drift on one private generation. During an owned maintenance pause, [schema14_precision.py](../experiments/silent_online/public_ppo/schema14_precision.py) requires the exact Schema 14 STOP digest, the exclusive CPU lock and standard guards. Compare against FP32 using identical data, initial weights, optimizer state and shuffle generator. Keep FP32 on invalid numbers or ambiguous speed. The script never publishes a checkpoint.
+
+At v4144 one batch contained 24,576 decisions including 3,072 practice rows. Full update times in FP32, BF16, BF16, FP32 order were 8.138, 5.272, 4.870 and 6.209 seconds. First-pass warmup may inflate the first result. Maximum absolute differences before optimization were 0.09694 logits, 0.00771 action probability, 0.00445 value and 0.00500 continuation. Peak gradient norms were 0.19711 and 0.19738. Numerical equivalence and playing strength are unproven.
+
+Adopted in the supervised entry only. Packed transformer projections return FP32 before attention, residuals or GELU. Policy, critic heads, GAE, optimizer and native CPU inference stay FP32. The precision choice is a runner setting, not a weight conversion. Check learner_bf16 on resume. [Practice overlap](combat_practice.md#schema-14-live-practice) and fewer checkpoint drains changed simultaneously. Use elapsed wall time across several blocks for sustained throughput.
+
+## Detailed evaluation
+
+The paired CPU job uses schema14_eval.py and schema14_report.py. The latter requires the existing Schema 10 EMA reporting modules in artifacts. A complete 192-pair panel publishes sampled and greedy EMA summaries and separate receipt and route directories. Route seeds use S14_EVAL_ followed by seven digits. The menu values use the public fallback, without privileged inputs. No counterfactual card valuation is computed. Short panels stay in the smoke directory. Preserve the slim paired receipt as well as both detailed reports.
 
 ## Parallel rollout
 

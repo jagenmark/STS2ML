@@ -40,11 +40,11 @@ def block_sizes(start):
     if start == 0:
         yield 4
         start = 4
-    if start % 16:
-        yield 16 - start % 16
-        start += 16 - start % 16
-    for _ in range((256 - start % 256) // 16):
-        yield 16
+    end = (start // 256 + 1) * 256
+    while start < end:
+        size = 64 - start % 64
+        yield size
+        start += size
 
 
 def main(out, resume):
@@ -74,6 +74,7 @@ def main(out, resume):
     if identity == COMBAT_MANIFEST:
         from schema14_practice import RULE
         os.environ["STS2_S14_PRACTICE"] = RULE
+        os.environ["STS2_S14_RESTORE"] = "1"
     (out / "supervisor.pid").write_text(str(os.getpid()))
     while not stop.exists():
         guard()
@@ -86,6 +87,8 @@ def main(out, resume):
                 combat_v2=identity == COMBAT_MANIFEST) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
+            for block in p.run.learner.actor.trunk.blocks:
+                block.bf16 = True
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
 
@@ -99,7 +102,8 @@ def main(out, resume):
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
                 episodes = [e for e in episodes if not e.get("practice")]
-                row.update(practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),
+                row.update(learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
+                           practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),
                            practice_rule=os.environ.get("STS2_S14_PRACTICE"))
                 for e in episodes:
                     e["version"] = v
@@ -120,7 +124,7 @@ def main(out, resume):
             for count in block_sizes(start):
                 if stop.exists():
                     break
-                p.run_block(count, guard=guard, on_update=updated)
+                p.run_block(count, guard=guard, on_update=updated, stop_requested=stop.exists)
                 guard()
                 version = p.run.version
                 # Immutable checkpoints, with three recent boundaries and sparse milestones.
@@ -130,9 +134,9 @@ def main(out, resume):
                 tmp.write_text(json.dumps(dict(version=version, manifest=p.manifest)))
                 tmp.replace(pointer)
                 print("saved", version, flush=True)
-                old = version - 48
-                if old > 0 and old % 512 and old % 16 == 0:
-                    (train / f"v{old}.pt").unlink(missing_ok=True)
+                for old in range(version - 240, version - 191, 16):
+                    if old > 0 and old % 512 and old % 16 == 0 and old not in (3920, 4032):
+                        (train / f"v{old}.pt").unlink(missing_ok=True)
             append(out / "segments.jsonl", [dict(event="end", segment=sid, end_generation=version)])
 
 

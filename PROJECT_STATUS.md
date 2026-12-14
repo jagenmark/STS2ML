@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+From v4144 see [learner precision and practice timing](docs/schema14_interfaces.md#precision-and-collection). STS2 Notes has separate sampled and greedy full reports and maps from v4096.
+
 [RL-01](docs/combat_practice.md#schema-14-live-practice) is live from v4032. Evaluate full games separately using paired sampled and greedy EMA. Monitor wall time and choice exposure before scaling.
 
 [ARCH-12](docs/schema14-enemies.md#combat-host-v2) migrated all 24 games at v3920. Verified three full-speed updates and healthy local supervision.

@@ -75,9 +75,28 @@ def _interleaved(lanes, count, behavior, encoder, cancel):
     """Keep up to one command outstanding per host, using one inference thread."""
     pending = {i: lane.pending_collection(count, behavior, encoder=encoder, cancel=cancel)
                for i, lane in lanes.items()}
+    # Only one reserved lane per worker. Hide prefix replay behind a
+    # deterministic amount of other work, never racing replies for tickets.
+    sent = dict.fromkeys(lanes, 0)
+    def advance(i):
+        if next(pending[i]) is not None:
+            raise RuntimeError("Expected one ordinary dispatch")
+        sent[i] += 1
+
     for _ in range(count):
-        for stream in pending.values():
-            if next(stream) is not None:
+        for i, stream in pending.items():
+            if sent[i] == count:
+                continue
+            event = next(stream)
+            if event == "restore":
+                for _ in range(12):
+                    for j in pending:
+                        if i != j and sent[j] < count:
+                            advance(j)
+                advance(i)
+            elif event is None:
+                sent[i] += 1
+            else:
                 raise RuntimeError("Lane finished before the requested boundary")
     for i, lane in lanes.items():
         rows = next(pending.pop(i))
@@ -153,6 +172,7 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                                      capture_private=contract["capture_private"])
                 if enabled:
                     lanes[i].practice = Practice(lanes[i], queue)
+                    lanes[i].overlap_restore = (i in LANES and os.getenv("STS2_S14_RESTORE") == "1")
                 if streams:
                     lanes[i].restore(streams[i])
             while True:

@@ -66,6 +66,9 @@ def evaluate(n):
     report = dict(schema=14, checkpoint=f"v{version}", manifest=COMBAT_MANIFEST,
                   act_list="seeded", half_life=t["plan"]["half_life"], decisions=t["decisions"],
                   weights="ema", games=n, sampled=[], greedy=[])
+    from schema14_report import Trace, publish, value_reader
+    critic = value_reader(c,t)
+    panels = {"sampled":[], "greedy":[]}
     del t, saved
     print(version, report["half_life"], flush=True)
     budget()
@@ -76,15 +79,27 @@ def evaluate(n):
                 budget()
                 rng = np.random.default_rng(14000000+i)
                 frame = lane.reset(seed)
+                trace = Trace(seed)
                 while not frame.done:
                     if frame.steps % 128 == 0:
                         budget()
                     project = encoder.compiled.encode_public if encoder.compiled else encode_public
                     public = project(frame.state, pile_record=lane.pile_record)
                     menu = encode_actions(frame.state, frame.actions, public)
-                    _, logits = actor.encode_and_score(encoder, public, menu)
-                    frame = lane.step(frame.actions[choose(logits, mode, rng)])
-                report[mode].append(dict(seed=seed, **lane.terminal_report()))
+                    value = None
+                    if public["macro"]:
+                        with torch.no_grad():
+                            result = actor.forward(encoder(public, menu))
+                            logits = result["logits"]
+                            value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()
+                    else:
+                        _, logits = actor.encode_and_score(encoder, public, menu)
+                    picked = choose(logits,mode,rng)
+                    before = frame
+                    frame = lane.step(frame.actions[picked])
+                    trace.step(before,picked,frame.state,logits,value)
+                panels[mode].append(trace.finish(lane))
+                report[mode].append(panels[mode][-1][0])
             if i % 16 == 0:
                 print(i+1, flush=True)
     report["timestamp"] = time.time()
@@ -92,6 +107,7 @@ def evaluate(n):
                                   mean_floor=sum(x["floor"] for x in report[m])/n,
                                   caps=sum(x["step_limit"] for x in report[m]))
                          for m in ("sampled", "greedy")}
+    publish(report, panels, OUT if n == 192 else OUT / "paired-evals" / "smoke")
     return report
 
 

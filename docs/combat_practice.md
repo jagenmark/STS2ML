@@ -10,7 +10,11 @@ Each of three worker groups has one reserved lane and a bounded queue of 24 open
 
 A private CPU reload of v4048 reproduced the three active practice checkpoints exactly, including queues of 23, 24 and 24 tickets. For 14 warm intervals per side (generation index modulo 16 from 2 through 15 in the last pre-change block and the first practice block), observed throughput moved from 3,187 to 2,422 decisions/s. Mean learner time was 7.64 and 7.40 seconds. This is a short operational observation with concurrent CPU evaluation during part of the second window. Prefix restoration and uneven worker load are candidates for profiling, not isolated causes.
 
+From v4144 the reserved host dispatches a prefix restore before up to twelve further dispatches per fresh sibling. The worker verifies the returned opening before sampling. The earlier sibling actions can change which new tickets are available at a later draw. The ticket priorities, reward and lane budgets stay fixed.
+
 ### Paired full-game evaluation
+
+At v4096 the [full reports](schema14_interfaces.md#detailed-evaluation) returned with separate sampled and greedy selectors. Both had zero wins in 192 games, mean floors 23.34 and 26.63 respectively. Both route indexes contained 192 seeds. The older v4032 summary has no detailed traces.
 
 Windows task STS2ML-S14-PairedEMA runs [the launcher](../scripts/schema14_eval.ps1) every two hours under the logged-in user. One idle CPU worker reads a published immutable checkpoint, validates the host contract, weights and vocabulary, and uses only the public EMA actor. [Evaluation](../experiments/silent_online/public_ppo/schema14_eval.py) plays sampled and greedy on the same 192 recurring S14_EVAL seeds. Each sampled run has its own fixed RNG. Greedy takes the first maximum. No search, training pause or practice. Skip on resource pressure or missing training lock. Only complete pairs appear in paired-evals/vN-192.json under the run. STS2 Notes reads the latest complete comparison. The first 32-pair smoke test at v3968 gave no wins and mean floors of 22.91 sampled and 28.63 greedy. Reused seeds are a trend panel. Use independent seeds before making a generalization claim.
 

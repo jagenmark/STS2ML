@@ -31,6 +31,7 @@ class _Block(nn.Module):
     def __init__(self, width, heads, ffn):
         super().__init__()
         self.heads = heads
+        self.bf16 = False
         self.norm1 = nn.LayerNorm(width)
         self.qkv = nn.Linear(width, 3 * width)
         self.proj = nn.Linear(width, width)
@@ -48,12 +49,20 @@ class _Block(nn.Module):
         x = x + self.proj(mix)
         return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
 
+    def _project(self, layer, x):
+        # Restrict reduced precision to CUDA/ROCm GEMMs. Attention, norms,
+        # residuals, nonlinearities, output heads and optimizer stay FP32.
+        if not self.bf16 or not x.is_cuda:
+            return layer(x)
+        with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
+            return layer(x).float()
+
     def packed(self, x, valid, slots, offsets=None):
         # Only fallback attention sees a rectangular sequence. No padded
         # records enter layer norm, the linear projections or the FFN.
         b, t = valid.shape
         d = x.size(1)
-        projected = self.qkv(self.norm1(x))
+        projected = self._project(self.qkv, self.norm1(x))
         if (offsets is not None and x.is_cuda and torch.version.hip
                 and x.dtype == torch.float32 and d // self.heads == 64):
             # Reuse the pinned ROCm autograd wrapper for FP32. Cumulative
@@ -66,8 +75,8 @@ class _Block(nn.Module):
             q, k, v = qkv.view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4).unbind(0)
             mix = F.scaled_dot_product_attention(q, k, v, attn_mask=valid[:, None, None, :])
             mix = mix.transpose(1, 2).reshape(b*t, d).index_select(0, slots)
-        x = x + self.proj(mix)
-        return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
+        x = x + self._project(self.proj, mix)
+        return x + self._project(self.fc2, F.gelu(self._project(self.fc1, self.norm2(x))))
 
 
 class PublicTrunk(nn.Module):

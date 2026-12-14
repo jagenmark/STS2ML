@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**From v4144.** Use the supervised Schema 14 entry with deterministic practice restore overlap (12 paired dispatches when available), BF16 only on learner packed transformer QKV, output projection and FFN linear layers with FP32 outputs, FP32 CPU actors and FP32 master weights, and normal checkpoints on the 64-update grid. STOP drains on the next feasible multiple of 16. Verify live metrics every update. Preserve all existing guards and RL-01 streams.
+
 **RL-01 from v4032.** Schema 14 runs single-fight practice on lanes 0, 1 and 2 at episode boundaries. Keep the supervised main entry point and verify practice_rule ad-silent-51b6ccba-single-v1, practice_rows and 12 optimizer steps. [Reward rules and evaluation](docs/combat_practice.md#schema-14-live-practice) are separate from fresh full games. Never strip practice stream state. Low-priority paired CPU evaluation must yield to main.
 
 **ARCH-12 host transition at v3920.** The active Schema 14 run uses `artifacts/schema14-combat-v2` and `COMBAT_MANIFEST` in schema14_main.py. Both train/latest.json and train/protocol.json must match. The [combat host](docs/schema14-enemies.md#combat-host-v2) adds explicit combat discard and retains reviving illusions. Preserve the pre-transition checkpoint and metadata in artifacts/arch12-preserved-v3920. Never convert on an ordinary restart or roll back automatically. The original fast18b files still supply the frozen localization catalog. Use the supervised resume procedure below.
