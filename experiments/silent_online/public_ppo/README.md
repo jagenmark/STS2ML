@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+SavedPractice.start in schema14_save.py retries a mismatched map shortcut once through Practice.request with the original prefix. See [PERF-06 recovery](../../../docs/perf06.md#live-at-v4592).
+
 [PERF-06 at v4592](../../../docs/perf06.md#live-at-v4592) pins both worker bundles in schema14_main.configure_practice. schema14_heads.configure_heads sets mixed precision on learner MLPs only. schema14_precision now compares head projections with trunk BF16 held fixed.
 
 [PERF-06](../../../docs/perf06.md) uses schema14_practice.py for first combat choices and boss proof, schema14_save.py and schema14_save_bundle.py for a private worker cache and pinned clone adapter, schema14_profile.py for opt-in timing and schema14_cpu.py plus schema14_cpu.pyx for the optional packer. The adapter exposes Perf06Audit.cs only in isolated audit mode. See scripts/perf06_workers.py for receipt reconciliation.

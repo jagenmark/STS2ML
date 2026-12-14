@@ -1,5 +1,7 @@
 # Research roadmap
 
+[PERF-06 recovery](perf06.md#live-at-v4592) keeps original prefix verification mandatory after a cached opening mismatch. Investigate recurrence before widening cache coverage.
+
 [PERF-06](perf06.md#live-at-v4592) is live. Compare elapsed intervals across saves and separate learner cost from collection before considering further speed changes.
 
 [PERF-06](perf06.md) leaves map saves and actor changes private. A future paired trial must measure actual collection and learner overlap after the opening fixes, including one drain per comparison window. Keep scheduling changes separate.

@@ -70,16 +70,21 @@ def test_limited_worker_cache_and_changed_tickets():
         cache.put(queue[3], replace(saved, position=5))
 
 
-def test_divergence_is_fatal_and_does_not_consume_another_ticket(monkeypatch):
+@pytest.mark.parametrize("matches", [False, True])
+def test_divergence_requires_verified_same_ticket_prefix(monkeypatch, matches):
     cache = SaveCache()
     entry = dict(seed="TEST", prefix=[{}, MOVE.command()])
     cache.put(entry, validate(reply(), frame(), "TEST", MOVE.command(), 1))
     other = dict(entry)
     practice = SavedPractice(SimpleNamespace(lane=0, env=SimpleNamespace()), [other], cache=cache)
     assert practice.request(entry)["cmd"] == "save_restore"
-    monkeypatch.setattr(Practice, "start", lambda *args: False)
-    with pytest.raises(ValueError, match="diverged"):
-        practice.start(entry, {})
+    requests = []
+    practice.c.env._host = SimpleNamespace(request=lambda r: requests.append(r) or {"full": True})
+    monkeypatch.setattr(Practice, "start", lambda self, item, result: bool(result.get("full") and matches))
+    assert practice.start(entry, {}) is matches
+    assert requests == [Practice.request(entry)]
+    assert practice.loading is None and cache.stats["map_mismatches"] == 1
+    assert cache.stats["prefix_verified" if matches else "prefix_mismatches"] == 1
     assert practice.queue == [other]
     assert practice.request(other) == Practice.request(other)
 

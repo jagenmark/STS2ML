@@ -159,7 +159,18 @@ class SavedPractice(Practice):
         # opening signature, history, private-record and binding checks.
         ok = super().start(entry, reply)
         if self.loading is not None:
-            if self.loading is not entry or not ok:
-                raise ValueError("Practice map restore diverged. Stop the private trial.")
+            if self.loading is not entry:
+                raise ValueError("Practice restore ticket changed")
             self.loading = None
+            if not ok:
+                # The shortcut never authorizes a different opening. Replay this
+                # same ticket from its seed once and verify again before sampling.
+                self.cache.stats["map_mismatches"] += 1
+                print("practice map mismatch, verifying full prefix", self.c.lane,
+                      len(entry["prefix"]), entry.get("group"), flush=True)
+                full = self.c.env._host.request(Practice.request(entry))
+                if full is None:
+                    raise ValueError("Missing practice prefix response")
+                ok = super().start(entry, full)
+                self.cache.stats["prefix_verified" if ok else "prefix_mismatches"] += 1
         return ok
