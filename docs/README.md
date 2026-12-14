@@ -2,7 +2,7 @@
 
 [PERF-07](perf07.md) covers the flat learner, verified Shiv recovery, [published speed measurements](perf07.md#measured-cpu-and-learner-overlap), [memory recovery](perf07.md#memory-recovery-at-v4864) and [desktop collection](perf07.md#desktop-collection).
 
-[EMA inventory contrasts](schema14_interfaces.md#detailed-evaluation) document item scores and archive replay.
+[EMA inventory contrasts](schema14_interfaces.md#detailed-evaluation) document item scores, matched belt capacity and simulator-free journal recovery.
 
 [Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) covers scheduled paired reports, resource limits and interrupted games.
 

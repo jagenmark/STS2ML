@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [EMA valuation](schema14_interfaces.md#detailed-evaluation) separates the critic outputs and keeps the native candidate fixed across belt changes. Complete journals no longer require a new simulator.
+
 2026-12-14 - [PERF-07](perf07.md#memory-recovery-at-v4864) recovered the published v4864 boundary with Torch-free CPU workers and stricter shard and slice validation. Added a supervised desktop mode, collection timers and [published receipts](evidence/perf07-live.json).
 
 2026-12-14 - [PERF-07](perf07.md) resumed v4736 with the compiled CPU packer, flat GPU learner, accurate slice telemetry and verified fresh-game Shiv recovery.

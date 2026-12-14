@@ -29,7 +29,9 @@ do {
         }
         # A bad archive must never disable the recurring paired evaluator.
         $suffix = if ($code -eq 0) { 'done' } else { 'failed' }
-        Move-Item -LiteralPath $request -Destination "$request.$version.$suffix"
+        $receipt = "$request.$version.$suffix"
+        if (Test-Path -LiteralPath $receipt) { $receipt += "." + [Guid]::NewGuid().ToString("N") }
+        Move-Item -LiteralPath $request -Destination $receipt
     }
     & .venv/cpu/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_eval.py --pairs 192 *>> $log
     $code = $LASTEXITCODE

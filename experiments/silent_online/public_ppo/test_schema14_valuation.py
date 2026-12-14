@@ -6,6 +6,13 @@ from schema14_valuation import archive, capture, contrasts, intervene
 from schema14_public import encode_public
 
 
+def test_macro_scores_unpacks_distinct_value_and_continuation():
+    from schema14_valuation import macro_scores
+    values = SimpleNamespace(flatten=lambda: SimpleNamespace(tolist=lambda: [0.2, 0.3]))
+    critic = SimpleNamespace(public_values=lambda ctx, mask: (values, None))
+    assert macro_scores(critic, "context", [True, True]) == [0.2, 0.3]
+
+
 def fixture():
     player = dict(hp=30, max_hp=60, deck=[], deck_size=0, relics=[dict(id="R")],
                   potions=[dict(id="P", index=2)], potion_slots=[2])

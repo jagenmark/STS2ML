@@ -9,7 +9,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from contextlib import closing
+from contextlib import ExitStack, closing
 
 from schema14_main import OUT, DLL, COMBAT_MANIFEST, guard, published_contract
 
@@ -130,7 +130,8 @@ def evaluate(n, folder=None, key=None, backfill=None):
     del t, saved, weights
     print(version, report["half_life"], flush=True)
     budget()
-    with tempfile.TemporaryDirectory() as engine_dir, closing(Lane.fast18b(Path(engine_dir), combat_v2=True)) as lane:
+    with ExitStack() as stack:
+        lane = None
         for i in range(n):
             seed = f"S14_EVAL_{i:07d}"
             for mode in ("sampled", "greedy"):
@@ -138,6 +139,11 @@ def evaluate(n, folder=None, key=None, backfill=None):
                     continue
                 budget()
                 def play():
+                    nonlocal lane
+                    if lane is None:
+                        # Fully journaled panels can be scored without a simulator.
+                        engine_dir = stack.enter_context(tempfile.TemporaryDirectory())
+                        lane = stack.enter_context(closing(Lane.fast18b(Path(engine_dir), combat_v2=True)))
                     rng = np.random.default_rng(14000000+i)
                     frame = lane.reset(seed)
                     trace = Trace(seed)

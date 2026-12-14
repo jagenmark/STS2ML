@@ -87,6 +87,11 @@ def inventory(traces, legacy):
             yield kind, source, item
 
 
+def macro_scores(critic, context, macro):
+    values, _continuation = critic.public_values(context, macro)
+    return values.flatten().tolist()
+
+
 def valuation(traces, actor, encoder, critic, budget):
     import numpy as np
     import torch
@@ -98,6 +103,15 @@ def valuation(traces, actor, encoder, critic, budget):
     if not samples:
         raise ValueError("Missing public EMA macro states")
 
+    # The native ABI needs a candidate. Its output never enters the public
+    # context. Reuse an observed verb without targets for both sides because
+    # changing belt capacity also changes which discard commands are legal.
+    for sample in samples:
+        state = sample["state"]
+        original = encode_actions(state, sample["actions"], encode_public(state))
+        sample["probe_menu"] = dict(records=original["records"][:1], refs=[(-1, -1)],
+                                    bindings=original["bindings"][:1])
+
     @torch.no_grad()
     def infer(rows):
         contexts = []
@@ -105,12 +119,12 @@ def valuation(traces, actor, encoder, critic, budget):
             public = encode_public(state)
             if not public["macro"]:
                 raise ValueError("Expected macro state")
-            menu = encode_actions(state, sample["actions"], public)
+            menu = sample["probe_menu"]
             contexts.append(actor.forward(encoder(public, menu))["context"])
         if not contexts:
             return []
         ctx = torch.from_numpy(np.concatenate(contexts))
-        return critic.public_values(ctx, torch.ones(len(ctx), dtype=torch.bool)).flatten().tolist()
+        return macro_scores(critic, ctx, torch.ones(len(ctx), dtype=torch.bool))
 
     return contrasts(samples, inventory(traces, legacy), legacy.item_name, infer, budget)
 
