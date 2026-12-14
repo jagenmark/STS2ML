@@ -1,0 +1,2444 @@
+{
+  "archive_sha256": "4ce75d76506f3503e1122f0f4b22b5b11a97729f4b389375b7015af017a5a910",
+  "counts": {
+    "archived_species": 20,
+    "combat_menus": 380,
+    "commands": 2564,
+    "multi_enemy": 110,
+    "potential_discard": 279,
+    "subject_reviving": 53,
+    "subject_rows": 2949,
+    "subject_visits": 55,
+    "targeted": 903
+  },
+  "host_sha256": "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774",
+  "missing_intent_types": [
+    "Hidden"
+  ],
+  "monsters": {
+    "MONSTER.AEONGLASS": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Boss:AeonglassBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "StrengthPower",
+        "WitheringPresencePower"
+      ],
+      "review": [],
+      "source": "Aeonglass",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.ARCHITECT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [
+        "Monster:TheArchitectEventEncounter"
+      ],
+      "intent_constructors": [
+        "HiddenIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "hidden_intent_outside_vocabulary"
+      ],
+      "source": "Architect",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.ASSASSIN_RUBY_RAIDER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:RubyRaidersNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "AssassinRubyRaider",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.AXEBOT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:AxebotsNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "StockPower",
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "Axebot",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.AXE_RUBY_RAIDER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:RubyRaidersNormal"
+      ],
+      "intent_constructors": [
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "AxeRubyRaider",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BATTLE_FRIEND_V1": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [
+        "Monster:BattlewornDummyEventV1Encounter"
+      ],
+      "intent_constructors": [],
+      "power_references": [
+        "BattlewornDummyTimeLimitPower"
+      ],
+      "review": [],
+      "source": "BattleFriendV1",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BATTLE_FRIEND_V2": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [
+        "Monster:BattlewornDummyEventV2Encounter"
+      ],
+      "intent_constructors": [],
+      "power_references": [
+        "BattlewornDummyTimeLimitPower"
+      ],
+      "review": [],
+      "source": "BattleFriendV2",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BATTLE_FRIEND_V3": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [
+        "Monster:BattlewornDummyEventV3Encounter"
+      ],
+      "intent_constructors": [],
+      "power_references": [
+        "BattlewornDummyTimeLimitPower"
+      ],
+      "review": [],
+      "source": "BattleFriendV3",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BIG_DUMMY": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [
+        "HiddenIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "hidden_intent_outside_vocabulary",
+        "no_direct_encounter_reference"
+      ],
+      "source": "BigDummy",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BOWLBUG_EGG": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:BowlbugsNormal",
+        "Monster:BowlbugsWeak"
+      ],
+      "intent_constructors": [
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "BowlbugEgg",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BOWLBUG_NECTAR": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:BowlbugsNormal",
+        "Monster:BowlbugsWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "BowlbugNectar",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BOWLBUG_ROCK": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:BowlbugsNormal",
+        "Monster:BowlbugsWeak",
+        "Monster:SlumberingBeetleNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "ImbalancedPower"
+      ],
+      "review": [],
+      "source": "BowlbugRock",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BOWLBUG_SILK": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:BowlbugsNormal",
+        "Monster:SlumberingBeetleNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent"
+      ],
+      "power_references": [
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "BowlbugSilk",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BRUTE_RUBY_RAIDER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:RubyRaidersNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "BruteRubyRaider",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BYGONE_EFFIGY": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Elite:BygoneEffigyElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent",
+        "SleepIntent"
+      ],
+      "power_references": [
+        "SlowPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "BygoneEffigy",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BYRDINE_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "ByrdineMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BYRDONIS": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Elite:ByrdonisElite"
+      ],
+      "intent_constructors": [
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "TerritorialPower"
+      ],
+      "review": [],
+      "source": "Byrdonis",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.BYRDPIP": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Byrdpip",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CALCIFIED_CULTIST": {
+      "archived_observations": 6,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:CultistsNormal",
+        "Monster:SeapunkNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "RitualPower"
+      ],
+      "review": [],
+      "source": "CalcifiedCultist",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CEREMONIAL_BEAST": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:CeremonialBeastBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "SingleAttackIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "PlowPower",
+        "RingingPower",
+        "RitualPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "CeremonialBeast",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CHOMPER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:ChompersNormal",
+        "Monster:TunnelerNormal"
+      ],
+      "intent_constructors": [
+        "MultiAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "ArtifactPower"
+      ],
+      "review": [],
+      "source": "Chomper",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CORPSE_SLUG": {
+      "archived_observations": 25,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:CorpseSlugsNormal",
+        "Monster:CorpseSlugsWeak"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "RavenousPower"
+      ],
+      "review": [],
+      "source": "CorpseSlug",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CROSSBOW_RUBY_RAIDER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:RubyRaidersNormal"
+      ],
+      "intent_constructors": [
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "CrossbowRubyRaider",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CRUSHER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 4,
+      "encounters": [
+        "Boss:KaiserCrabBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "BackAttackLeftPower",
+        "CrabRagePower",
+        "FrailPower",
+        "PlatingPower",
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "Crusher",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.CUBEX_CONSTRUCT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:ConstructMenagerieNormal",
+        "Monster:CubexConstructNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "CubexConstruct",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.DAMP_CULTIST": {
+      "archived_observations": 19,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:CultistsNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "RitualPower"
+      ],
+      "review": [],
+      "source": "DampCultist",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.DECIMILLIPEDE_SEGMENT_BACK": {
+      "death_hooks": [
+        "ReattachPower"
+      ],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:DecimillipedeElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "HealIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ReattachPower",
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [
+        "host_revival_rule"
+      ],
+      "source": "DecimillipedeSegmentBack",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.DECIMILLIPEDE_SEGMENT_FRONT": {
+      "death_hooks": [
+        "ReattachPower"
+      ],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:DecimillipedeElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "HealIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ReattachPower",
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [
+        "host_revival_rule"
+      ],
+      "source": "DecimillipedeSegmentFront",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.DECIMILLIPEDE_SEGMENT_MIDDLE": {
+      "death_hooks": [
+        "ReattachPower"
+      ],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:DecimillipedeElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "HealIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ReattachPower",
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [
+        "host_revival_rule"
+      ],
+      "source": "DecimillipedeSegmentMiddle",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.DEPRECATED_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [
+        "HiddenIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "hidden_intent_outside_vocabulary",
+        "no_direct_encounter_reference"
+      ],
+      "source": "DeprecatedMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.DEVOTED_SCULPTOR": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:DevotedSculptorWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "RitualPower"
+      ],
+      "review": [],
+      "source": "DevotedSculptor",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.ENTOMANCER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Elite:EntomancerElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "PersonalHivePower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Entomancer",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.EXOSKELETON": {
+      "archived_observations": 34,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:ExoskeletonsNormal",
+        "Monster:ExoskeletonsWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "HardToKillPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Exoskeleton",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.EYE_WITH_TEETH": {
+      "death_hooks": [
+        "IllusionPower"
+      ],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [
+        "Monster:FogmogNormal"
+      ],
+      "intent_constructors": [
+        "StatusIntent"
+      ],
+      "power_references": [
+        "IllusionPower"
+      ],
+      "review": [
+        "reviving_body_omitted"
+      ],
+      "source": "EyeWithTeeth",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FABRICATOR": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:FabricatorNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "MinionPower"
+      ],
+      "review": [],
+      "source": "Fabricator",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FAKE_MERCHANT_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:FakeMerchantEventEncounter"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "FakeMerchantMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FAT_GREMLIN": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [
+        "Monster:GremlinMercNormal"
+      ],
+      "intent_constructors": [
+        "EscapeIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "HeistPower"
+      ],
+      "review": [],
+      "source": "FatGremlin",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FLAIL_KNIGHT": {
+      "archived_observations": 24,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Elite:KnightsElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "FlailKnight",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FLYCONID": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:FlyconidNormal",
+        "Monster:SnappingJaxfruitNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "Flyconid",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FOGMOG": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:FogmogNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Fogmog",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FOSSIL_STALKER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:FossilStalkerNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "SuckPower"
+      ],
+      "review": [],
+      "source": "FossilStalker",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FROG_KNIGHT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:FrogKnightNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "PlatingPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "FrogKnight",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.FUZZY_WURM_CRAWLER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:FuzzyWurmCrawlerWeak",
+        "Monster:OvergrowthCrawlers"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "FuzzyWurmCrawler",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.GAS_BOMB": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:LivingFogNormal"
+      ],
+      "intent_constructors": [
+        "DeathBlowIntent"
+      ],
+      "power_references": [
+        "MinionPower"
+      ],
+      "review": [],
+      "source": "GasBomb",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.GLOBE_HEAD": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:GlobeHeadNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "GalvanicPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "GlobeHead",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.GREMLIN_MERC": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:GremlinMercNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower",
+        "SurprisePower",
+        "ThieveryPower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "GremlinMerc",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.GUARDBOT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [
+        "DefendIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Guardbot",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.HAUNTED_SHIP": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:HauntedShipNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "HauntedShip",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.HUNTER_KILLER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:HunterKillerNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "TenderPower"
+      ],
+      "review": [],
+      "source": "HunterKiller",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.INFESTED_PRISM": {
+      "archived_observations": 22,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 4,
+      "encounters": [
+        "Elite:InfestedPrismsElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "VitalSparkPower",
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "InfestedPrism",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.INKLET": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:InkletsNormal"
+      ],
+      "intent_constructors": [
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "SlipperyPower"
+      ],
+      "review": [],
+      "source": "Inklet",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.KIN_FOLLOWER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Boss:TheKinBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "MinionPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "KinFollower",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.KIN_PRIEST": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:TheKinBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower",
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "KinPriest",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.KNOWLEDGE_DEMON": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:KnowledgeDemonBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "HealIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "DisintegrationPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "KnowledgeDemon",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.LAGAVULIN_MATRIARCH": {
+      "archived_observations": 38,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:LagavulinMatriarchBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "SleepIntent"
+      ],
+      "power_references": [
+        "AsleepPower",
+        "DexterityPower",
+        "PlatingPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "LagavulinMatriarch",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.LEAF_SLIME_M": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:FlyconidNormal",
+        "Monster:SlimesNormal",
+        "Monster:SlimesWeak",
+        "Monster:SlitheringStranglerNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "LeafSlimeM",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.LEAF_SLIME_S": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:SlimesNormal",
+        "Monster:SlimesWeak",
+        "Monster:SlitheringStranglerNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "LeafSlimeS",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.LIVING_FOG": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:LivingFogNormal"
+      ],
+      "intent_constructors": [
+        "CardDebuffIntent",
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "SmoggyPower"
+      ],
+      "review": [],
+      "source": "LivingFog",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.LIVING_SHIELD": {
+      "archived_observations": 5,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:TurretOperatorWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "RampartPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "LivingShield",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.LOUSE_PROGENITOR": {
+      "archived_observations": 25,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:LouseProgenitorNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "CurlUpPower",
+        "FrailPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "LouseProgenitor",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.MAGI_KNIGHT": {
+      "archived_observations": 25,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:KnightsElite"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "DampenPower"
+      ],
+      "review": [],
+      "source": "MagiKnight",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.MAWLER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:MawlerNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "Mawler",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.MECHA_KNIGHT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:MechaKnightElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "MechaKnight",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.MULTI_ATTACK_MOVE_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [],
+      "intent_constructors": [
+        "MultiAttackIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "MultiAttackMoveMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.MYSTERIOUS_KNIGHT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:MysteriousKnightEventEncounter"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "PlatingPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "MysteriousKnight",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.MYTE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:MytesNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Myte",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.NIBBIT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:NibbitsNormal",
+        "Monster:NibbitsWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Nibbit",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.NOISEBOT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [
+        "StatusIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Noisebot",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.ONE_HP_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [
+        "HiddenIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "hidden_intent_outside_vocabulary",
+        "no_direct_encounter_reference"
+      ],
+      "source": "OneHpMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.OSTY": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Osty",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.OVICOPTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:OvicopterNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "MinionPower",
+        "StrengthPower",
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "Ovicopter",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.OWL_MAGISTRATE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:OwlMagistrateNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "SoarPower",
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "OwlMagistrate",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.PAELS_LEGION": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "PaelsLegion",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.PARAFRIGHT": {
+      "death_hooks": [
+        "IllusionPower"
+      ],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:TheObscuraNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "IllusionPower"
+      ],
+      "review": [
+        "reviving_body_omitted"
+      ],
+      "source": "Parafright",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.PHANTASMAL_GARDENER": {
+      "archived_observations": 119,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:PhantasmalGardenersElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "SkittishPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "PhantasmalGardener",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.PHROG_PARASITE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Elite:PhrogParasiteElite"
+      ],
+      "intent_constructors": [
+        "MultiAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "InfestedPower"
+      ],
+      "review": [],
+      "source": "PhrogParasite",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.PUNCH_CONSTRUCT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:ConstructMenagerieNormal",
+        "Monster:PunchConstructNormal",
+        "Monster:PunchOffEventEncounter"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "FrailPower"
+      ],
+      "review": [],
+      "source": "PunchConstruct",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.QUEEN": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Boss:QueenBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "CardDebuffIntent",
+        "DebuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ChainsOfBindingPower",
+        "FrailPower",
+        "StrengthPower",
+        "VulnerablePower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "Queen",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.ROCKET": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 4,
+      "encounters": [
+        "Boss:KaiserCrabBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent",
+        "SleepIntent"
+      ],
+      "power_references": [
+        "BackAttackRightPower",
+        "CrabRagePower",
+        "PlatingPower",
+        "StrengthPower",
+        "SurroundedPower"
+      ],
+      "review": [],
+      "source": "Rocket",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SCROLL_OF_BITING": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:ScrollsOfBitingNormal",
+        "Monster:ScrollsOfBitingWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "PaperCutsPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "ScrollOfBiting",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SEAPUNK": {
+      "archived_observations": 20,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:SeapunkNormal",
+        "Monster:SeapunkWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DefendIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Seapunk",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SEWER_CLAM": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:SewerClamNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "PlatingPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "SewerClam",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SHRINKER_BEETLE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:OvergrowthCrawlers",
+        "Monster:ShrinkerBeetleWeak"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ShrinkPower"
+      ],
+      "review": [],
+      "source": "ShrinkerBeetle",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SINGLE_ATTACK_MOVE_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [],
+      "intent_constructors": [
+        "SingleAttackIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "SingleAttackMoveMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SKULKING_COLONY": {
+      "archived_observations": 19,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 4,
+      "encounters": [
+        "Elite:SkulkingColonyElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "HardenedShellPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "SkulkingColony",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SLIMED_BERSERKER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:SlimedBerserkerNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "SlimedBerserker",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SLITHERING_STRANGLER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:SlitheringStranglerNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ConstrictPower"
+      ],
+      "review": [],
+      "source": "SlitheringStrangler",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SLUDGE_SPINNER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:SludgeSpinnerWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "SludgeSpinner",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SLUMBERING_BEETLE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:SlumberingBeetleNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent",
+        "SleepIntent"
+      ],
+      "power_references": [
+        "PlatingPower",
+        "SlumberPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "SlumberingBeetle",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SNAPPING_JAXFRUIT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:SlitheringStranglerNormal",
+        "Monster:SnappingJaxfruitNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "SnappingJaxfruit",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SNEAKY_GREMLIN": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:GremlinMercNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "StunIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "SneakyGremlin",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SOUL_FYSH": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:SoulFyshBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "IntangiblePower",
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "SoulFysh",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SOUL_NEXUS": {
+      "archived_observations": 23,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Elite:SoulNexusElite"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "VulnerablePower",
+        "WeakPower"
+      ],
+      "review": [],
+      "source": "SoulNexus",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SPECTRAL_KNIGHT": {
+      "archived_observations": 25,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Elite:KnightsElite"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "HexPower"
+      ],
+      "review": [],
+      "source": "SpectralKnight",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.SPINY_TOAD": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:SpinyToadNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ThornsPower"
+      ],
+      "review": [],
+      "source": "SpinyToad",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.STABBOT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [],
+      "intent_constructors": [
+        "DebuffIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower"
+      ],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Stabbot",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TEN_HP_MONSTER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [
+        "HiddenIntent"
+      ],
+      "power_references": [],
+      "review": [
+        "hidden_intent_outside_vocabulary",
+        "no_direct_encounter_reference"
+      ],
+      "source": "TenHpMonster",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TERROR_EEL": {
+      "archived_observations": 31,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Elite:TerrorEelElite"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "ShriekPower",
+        "VigorPower",
+        "VulnerablePower"
+      ],
+      "review": [],
+      "source": "TerrorEel",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TEST_SUBJECT": {
+      "death_hooks": [
+        "AdaptablePower"
+      ],
+      "display_overrides": false,
+      "distinct_attack_states": 5,
+      "encounters": [
+        "Boss:TestSubjectBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "HealIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "AdaptablePower",
+        "EnragePower",
+        "IntangiblePower",
+        "NemesisPower",
+        "PainfulStabsPower",
+        "StrengthPower",
+        "VulnerablePower"
+      ],
+      "review": [
+        "host_revival_rule"
+      ],
+      "source": "TestSubject",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_ADVERSARY_MK_ONE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "StrengthPower"
+      ],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "TheAdversaryMkOne",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_ADVERSARY_MK_THREE": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "StrengthPower"
+      ],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "TheAdversaryMkThree",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_ADVERSARY_MK_TWO": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ArtifactPower",
+        "StrengthPower"
+      ],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "TheAdversaryMkTwo",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_FORGOTTEN": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:TheLostAndForgottenNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "DexterityPower",
+        "PossessSpeedPower"
+      ],
+      "review": [],
+      "source": "TheForgotten",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_INSATIABLE": {
+      "archived_observations": 40,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:TheInsatiableBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "SandpitPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "TheInsatiable",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_LOST": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:TheLostAndForgottenNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DebuffIntent",
+        "MultiAttackIntent"
+      ],
+      "power_references": [
+        "PossessStrengthPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "TheLost",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THE_OBSCURA": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:TheObscuraNormal"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "TheObscura",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.THIEVING_HOPPER": {
+      "archived_observations": 16,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:ThievingHopperWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "CardDebuffIntent",
+        "EscapeIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "EscapeArtistPower",
+        "FlutterPower",
+        "SwipePower"
+      ],
+      "review": [],
+      "source": "ThievingHopper",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TOADPOLE": {
+      "archived_observations": 27,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:ToadpolesWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "ThornsPower"
+      ],
+      "review": [],
+      "source": "Toadpole",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TORCH_HEAD_AMALGAM": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 5,
+      "encounters": [
+        "Boss:QueenBoss"
+      ],
+      "intent_constructors": [
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "MinionPower"
+      ],
+      "review": [],
+      "source": "TorchHeadAmalgam",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TOUGH_EGG": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:OvicopterNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "HatchPower",
+        "ImpaledPower",
+        "MinionPower"
+      ],
+      "review": [],
+      "source": "ToughEgg",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TRACKER_RUBY_RAIDER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:RubyRaidersNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "MultiAttackIntent"
+      ],
+      "power_references": [
+        "FrailPower"
+      ],
+      "review": [],
+      "source": "TrackerRubyRaider",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TUNNELER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:TunnelerNormal",
+        "Monster:TunnelerWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DefendIntent",
+        "SingleAttackIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "BurrowedPower"
+      ],
+      "review": [],
+      "source": "Tunneler",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TURRET_OPERATOR": {
+      "archived_observations": 14,
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:TurretOperatorWeak"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "TurretOperator",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TWIG_SLIME_M": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:FlyconidNormal",
+        "Monster:SlimesNormal",
+        "Monster:SlimesWeak",
+        "Monster:SlitheringStranglerNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "TwigSlimeM",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TWIG_SLIME_S": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Monster:SlimesNormal",
+        "Monster:SlimesWeak",
+        "Monster:SlitheringStranglerNormal"
+      ],
+      "intent_constructors": [
+        "SingleAttackIntent"
+      ],
+      "power_references": [],
+      "review": [],
+      "source": "TwigSlimeS",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.TWO_TAILED_RAT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 2,
+      "encounters": [
+        "Monster:TwoTailedRatsNormal"
+      ],
+      "intent_constructors": [
+        "DebuffIntent",
+        "SingleAttackIntent",
+        "SummonIntent"
+      ],
+      "power_references": [
+        "FrailPower"
+      ],
+      "review": [],
+      "source": "TwoTailedRat",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.VANTOM": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Boss:VantomBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent",
+        "StatusIntent"
+      ],
+      "power_references": [
+        "SlipperyPower",
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Vantom",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.VINE_SHAMBLER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 3,
+      "encounters": [
+        "Monster:VineShamblerNormal"
+      ],
+      "intent_constructors": [
+        "CardDebuffIntent",
+        "MultiAttackIntent",
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "SwipePower",
+        "TangledPower"
+      ],
+      "review": [],
+      "source": "VineShambler",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.WATERFALL_GIANT": {
+      "death_hooks": [
+        "SteamEruptionPower"
+      ],
+      "display_overrides": true,
+      "distinct_attack_states": 5,
+      "encounters": [
+        "Boss:WaterfallGiantBoss"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "DeathBlowIntent",
+        "DebuffIntent",
+        "HealIntent",
+        "SingleAttackIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "SteamEruptionPower",
+        "WeakPower"
+      ],
+      "review": [
+        "hp_display_override"
+      ],
+      "source": "WaterfallGiant",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.WRIGGLER": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [
+        "Elite:PhrogParasiteElite",
+        "Monster:DenseVegetationEventEncounter"
+      ],
+      "intent_constructors": [
+        "BuffIntent",
+        "SingleAttackIntent",
+        "StatusIntent",
+        "StunIntent"
+      ],
+      "power_references": [
+        "StrengthPower"
+      ],
+      "review": [],
+      "source": "Wriggler",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.WUPPY": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 0,
+      "encounters": [],
+      "intent_constructors": [],
+      "power_references": [],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Wuppy",
+      "unresolved_power_ids": []
+    },
+    "MONSTER.ZAPBOT": {
+      "death_hooks": [],
+      "display_overrides": false,
+      "distinct_attack_states": 1,
+      "encounters": [],
+      "intent_constructors": [
+        "SingleAttackIntent"
+      ],
+      "power_references": [
+        "HighVoltagePower"
+      ],
+      "review": [
+        "no_direct_encounter_reference"
+      ],
+      "source": "Zapbot",
+      "unresolved_power_ids": []
+    }
+  },
+  "registry_only": [
+    "MONSTER.ATTACK_MOVE_MONSTER",
+    "MONSTER.BYRDONIS_NEST",
+    "MONSTER.COCOON",
+    "MONSTER.DECIMILLIPEDE_SEGMENT",
+    "MONSTER.GAZING_MOTH",
+    "MONSTER.GEM_EATER",
+    "MONSTER.HATCHLING",
+    "MONSTER.MOCK_ARTIFACT_MONSTER",
+    "MONSTER.MOCK_ATTACK_AND_SUMMON_MINION_MONSTER",
+    "MONSTER.MOCK_ATTACK_MONSTER",
+    "MONSTER.MOCK_INTANGIBLE_MONSTER",
+    "MONSTER.MOCK_PLATING_MONSTER",
+    "MONSTER.MOCK_REATTACH_MONSTER",
+    "MONSTER.THE_ARM",
+    "MONSTER.THE_BELL",
+    "MONSTER.THE_DREAMER",
+    "MONSTER.UNKNOWN"
+  ],
+  "vocab_sha256": "ad565b7a220c594e416f6cbe655fadb7dbd5eaad0bcbb9a1d5ebfe52f27422a4"
+}

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [ARCH-12](schema14-enemies.md) checked enemy bindings and isolated a missing Illusion revival row in fast18b. No runtime change.
+
 2026-12-14 - [Schema 14 event coverage](schema14_interfaces.md#event-catalog-coverage) checks event declarations and rendered names offline. Added reviewed aliases for Mighty Wings, bath descriptions, empty slots and localized item names without changing the embedding table.
 
 2026-12-14 - The [recovery watch](schema14_interfaces.md#recovery-watch) now ignores trailing blank traceback lines when classifying a crash.

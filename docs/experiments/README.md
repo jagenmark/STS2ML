@@ -32,7 +32,7 @@ Reviewed 2026-12-13 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
 
-**Observed** — All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93–75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.
+**Observed** — All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93â€“75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.
 
 **Expected** — The last gradient norm may differ from a typical step. Full model impact remains unknown.
 
@@ -58,7 +58,7 @@ Reviewed 2026-12-12 · [reg09-vtrace](../../docs/reg09-vtrace.md) · [reg09](../
 
 A small fixed panel can fluctuate even with stable weights.
 
-**Observed** — All three offline shadow variants passed a one-step arithmetic and loading check at v21247–21248. No strength result yet.
+**Observed** — All three offline shadow variants passed a one-step arithmetic and loading check at v21247â€“21248. No strength result yet.
 
 **Expected** — Longer averaging may reduce policy drift but can lag real improvements.
 
@@ -102,6 +102,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### ARCH-12 · Audit Schema 14 enemy visibility and choices
+
+Identify lost public information and missing actions before changing the simulator.
+
+**Observed** — 122 concrete classes passed synthetic target probes. 2,564 archived commands matched. fast18b omits reviving Illusion bodies. Hidden has no frozen entry.
+
+**Expected** — Gameplay cost and UI reachability remain unmeasured.
+
+**Next** — Check Fogmog and The Obscura against the public screen before a host change.
+
+Reviewed 2026-12-14 · [schema14-enemies](../../docs/schema14-enemies.md) · [schema14-enemies](../../docs/evidence/schema14-enemies.json) · [schema14_enemy_audit](../../experiments/silent_online/public_ppo/schema14_enemy_audit.py) · [test_schema14_enemy_audit](../../experiments/silent_online/public_ppo/test_schema14_enemy_audit.py)
+
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -140,7 +152,7 @@ Reviewed 2026-12-12 · [pimc-teacher-fast18b](../../docs/pimc-teacher-fast18b.md
 
 Training can outpace an asynchronous teacher.
 
-**Observed** — On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 × 2 and 6 × 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.
+**Observed** — On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 Ã— 2 and 6 Ã— 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.
 
 **Expected** — Random admission may recover useful confident decisions. Independent reviews could reverse the ranking.
 
@@ -382,7 +394,7 @@ Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) ·
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block. In the equal-time trial B completed 672 updates and A 675. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]).
+**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block. In the equal-time trial B completed 672 updates and A 675. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [âˆ’0.68, +1.64]).
 
 **Next** — The interval includes zero. Retain the original objective. Reopen only if independent evidence or a more precise design justifies another training comparison.
 
@@ -424,7 +436,7 @@ Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) 
 
 The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
 
-**Observed** — All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (−1.83 points, −2.81 to −0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.
+**Observed** — All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (âˆ’1.83 points, âˆ’2.81 to âˆ’0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.
 
 **Next** — The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.
 
@@ -444,7 +456,7 @@ Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) ·
 
 Value targets oscillate and strategic actions can precede their outcomes by many decisions.
 
-**Observed** — The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were −0.335 [−0.902, +0.251] on 22 seeds and −0.693 [−1.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.
+**Observed** — The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were âˆ’0.335 [âˆ’0.902, +0.251] on 22 seeds and âˆ’0.693 [âˆ’1.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.
 
 **Next** — Keep the control. Skip optimizer and training trials for macro lambda 0.99. Reopen for a variance-controlled candidate on new seeds. Assess direct and delayed blending separately on independent outcomes after fitting.
 

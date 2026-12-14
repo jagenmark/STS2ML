@@ -1,5 +1,7 @@
 # Research roadmap
 
+[ARCH-12](schema14-enemies.md) — Verify Illusion revival visibility on isolated Fogmog and The Obscura traces before any host migration.
+
 **ARCH-11 continuous training.** Track [Schema 14](schema14_interfaces.md#continuous-main) from scratch. Measure sustained speed across checkpoint boundaries and verify that simulator recycling preserves live progress. Keep Schema 13 retired.
 
 ## Primary development priority

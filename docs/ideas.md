@@ -1,5 +1,7 @@
 # Research backlog
 
+[ARCH-12](schema14-enemies.md) — Compare the two illusion revival windows with the player display. Test potion discard with a full belt, check Architect menu reachability and assess an explicit infinite-HP marker for Waterfall Giant.
+
 **ARCH-11 timing variability.** The [v16 restart](schema14_interfaces.md#continuous-main) changed update cost with the same worker code. Record host staging waits and GPU event times separately on the next benchmark before attributing the slowdown to either stage.
 
 **ARCH-11 event coverage.** The [first continuous run](schema14_interfaces.md#continuous-main) stopped on a rendered upgraded card title. Replay broader event fixtures against the frozen vocabulary before further runtime changes. Keep unknown values explicit.
