@@ -1,7 +1,15 @@
 """Regression cases for continuous Schema 14 training."""
 import pytest
 
-from schema14_main import block_sizes
+from schema14_main import block_sizes, recycle_due
+
+
+def test_supervised_recycle_at_publication_only():
+    assert not recycle_due(5504, 5520, 7 * 2**30)
+    assert not recycle_due(5552, 5568, 7 * 2**30)
+    assert not recycle_due(5504, 5568, 5.5 * 2**30 - 1)
+    assert recycle_due(5504, 5568, 5.5 * 2**30)
+    assert recycle_due(5504, 5760, 3 * 2**30)
 
 
 def test_checkpoint_grid_on_resume():

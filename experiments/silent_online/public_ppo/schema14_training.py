@@ -33,6 +33,7 @@ import torch
 def _release_before_upload(free, inactive):
     """Release unused device slabs before a large target pass under host pressure."""
     return (inactive >= 10 * 2**30 or
+            (inactive >= 4 * 2**30 and free.get("commit", 99) < 12) or
             (inactive >= 6 * 2**30 and
              (free.get("ram", 99) < 6 or free.get("commit", 99) < 11)))
 
@@ -218,7 +219,10 @@ class ScratchTraining:
                     if guard is not None:
                         free = guard()
                         if (self.device.type == "cuda" and isinstance(free, dict)
-                                and (free.get("ram", 99) < 4.8 or free.get("commit", 99) < 8.5)):
+                                and (free.get("ram", 99) < 4.8 or free.get("commit", 99) < 8.5
+                                     or (not cache_releases and free.get("commit", 99) < 10.5
+                                         and torch.cuda.memory_reserved(self.device)
+                                         - torch.cuda.memory_allocated(self.device) >= 3 * 2**30))):
                             torch.cuda.empty_cache()
                             cache_releases += 1
                     if lengths is not None:

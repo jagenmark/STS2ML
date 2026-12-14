@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [Supervised learner rotation](schema14_interfaces.md#recovery-watch) from v5568 adds clean process recycling at validated publications, earlier ROCm cache release under Windows commit pressure and per-update minimum headroom diagnostics. No optimizer, precision or safety threshold change.
+
 2026-12-14 - [Schema 14 recovery](schema14_interfaces.md#recovery-watch) now waits for sustained RAM and commit margins before retrying recognized memory trips. Two failed retries trigger diagnosis. The local watch was replaced at v5296 without restarting training. The incident task retains the same webhook.
 
 2026-12-14 - [PERF-07](perf07.md#matched-worker-trial) resumed full speed at v5088 with overlapped native FP32 scoring and a compiled row cache. The [matched trial](evidence/perf07-trial.json) supports an optional [desktop GPU trunk](schema14_interfaces.md#recovery-watch). Full-speed collection slowed on the GPU. The native actor and host remain pinned.

@@ -69,6 +69,10 @@ The next run stopped after v19 on Dingy Dagger. The pinned English cards file ha
 
 ### Recovery watch
 
+The supervised launcher supplies --supervised-recycle. See [active limits](../AGENTS.md#active-main-run). Unlike an in-process segment rotation, the whole process exits after publication validation and host cleanup. A final recycle line must match the recorded PID and latest version, with empty stderr for the planned path. The watch waits for process exit, respects STOP and runs normal launch checks without charging a fault retry. Other exits use normal incident handling. Unsupervised launches do not opt in.
+
+In phase 2 the GPU cache can temporarily coincide with low Windows commit. Before upload release inactive reservations from 4 GiB when free commit is below 12 GiB. At Adam boundaries allow one earlier trim per generation below 10.5 GiB with at least 3 GiB inactive if no release occurred yet. Preserve emergency release rules. Inspect min_headroom_gib in metrics, pressure lines for allocator bytes at guard failures and system_process_private in watch-memory.jsonl. Total process private bytes do not include all system commit. A low-water sample is a sampled minimum, not a continuous measurement.
+
 Check [the active contract](../AGENTS.md#active-main-run) first. Full speed is the default. Use the same switches on supervised resume and attachment. The following options apply to the PowerShell watcher.
 
 | Selected operation | Additional switches | Actor behavior |

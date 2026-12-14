@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 process recycling](schema14_interfaces.md#recovery-watch) covers Windows commit pressure and verified supervisor replacement.
+
 [PERF-07](perf07.md) covers the flat learner, verified Shiv recovery, [published timings](evidence/perf07-live.json), [memory recovery](perf07.md#memory-recovery-at-v4864), [CPU and GPU trial](perf07.md#matched-worker-trial) and [desktop collection](perf07.md#desktop-collection).
 
 [EMA inventory contrasts](schema14_interfaces.md#detailed-evaluation) document item scores, matched belt capacity and simulator-free journal recovery.

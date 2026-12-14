@@ -44,13 +44,19 @@ function Get-Progress([string]$path) {
 function Test-Recovered($version,$origin,$failedAt) {
     return $version -ge ($origin + 3) -and $version -gt $failedAt
 }
+function Test-PlannedRecycle($line,$ownerId,$published,$failure) {
+    return (!$failure -and $published -gt 0 -and $published % 64 -eq 0 -and
+            $line -ceq "recycle $published $ownerId")
+}
 function Write-MemorySample($trainerProcess,$path) {
     # Diagnostics must never prevent recovery when a process exits during sampling.
     try {
-        $workers = @(Get-Process python -ErrorAction SilentlyContinue | Where-Object { $_.Parent.Id -eq $trainerProcess.Id })
+        $all = Get-Process
+        $workers = @($all | Where-Object { $_.Name -eq 'python' -and $_.Parent.Id -eq $trainerProcess.Id })
         $hosts = @(Get-Process dotnet -ErrorAction SilentlyContinue | Where-Object { $workers.Count -and $_.Parent.Id -in $workers.Id })
         $row = @{utc=[DateTime]::UtcNow.ToString('o'); tag=$script:Tag; version=(Get-Progress $path)
             pid=$trainerProcess.Id; learner=$trainerProcess.PrivateMemorySize64
+            system_process_private=($all | Measure-Object PrivateMemorySize64 -Sum).Sum
             workers=$workers.Count; actors=($workers | Measure-Object PrivateMemorySize64 -Sum).Sum
             hosts=$hosts.Count; engines=($hosts | Measure-Object PrivateMemorySize64 -Sum).Sum}
         $row | ConvertTo-Json -Compress | Add-Content -LiteralPath "$base/watch-memory.jsonl" -Encoding utf8
@@ -107,7 +113,11 @@ if ($SelfTest) {
     $sample.commit=25
     if ((Get-StableCount $sample 3 0) -ne 0 -or (Get-StableCount $sample 3 1) -ne 4) { throw 'Pressure reset' }
     if ((Test-Recovered 11 9 10) -or (Test-Recovered 14 9 14) -or !(Test-Recovered 15 9 14)) { throw 'Progress check' }
-    'Recovery decisions, memory gates, progress and training modes passed'
+    if (!(Test-PlannedRecycle 'recycle 5376 100' 100 5376 '') -or
+        (Test-PlannedRecycle 'recycle 5376 100' 101 5376 '') -or
+        (Test-PlannedRecycle 'recycle 5376 100' 100 5312 '') -or
+        (Test-PlannedRecycle 'recycle 5376 100' 100 5376 'MemoryError')) { throw 'Invalid recycle decision' }
+    'Recovery decisions, memory gates, recycle, progress and training modes passed'
     exit
 }
 $python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
@@ -162,7 +172,7 @@ function Start-VerifiedResume {
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
     $script:origin = [int]$latest.version
     $script:Tag = Get-Date -Format yyyyMMdd-HHmmss
-    $launchArgs = "-B -u $trainer --out $base --resume"
+    $launchArgs = "-B -u $trainer --out $base --resume --supervised-recycle"
     $launchArgs += $modeArguments
     Start-Process -FilePath $python -ArgumentList $launchArgs -WorkingDirectory $PWD.Path -WindowStyle Hidden -RedirectStandardOutput "artifacts/s14-main-$script:Tag.log" -RedirectStandardError "artifacts/s14-main-$script:Tag.err"
     $script:started = [DateTime]::UtcNow
@@ -189,6 +199,14 @@ try {
         $failure = ''
         if (!$running) { $failure = Get-LastFailure (Get-Content -LiteralPath "artifacts/s14-main-$Tag.err" -Tail 64) }
         $action = Get-RecoveryAction $running (Test-Path "$base/STOP") $age $failure $attempts
+        if (!$proc -and $action -ne 'pause' -and !$failure) {
+            $published = [int](Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json).version
+            if (Test-PlannedRecycle (Get-Content $log.FullName -Tail 1) $runPid $published $failure) {
+                Write-WatchState 'recycling'
+                Start-VerifiedResume
+                continue
+            }
+        }
         if ($action -eq 'healthy') {
             Write-MemorySample $proc $log.FullName
             if ($attempts) {

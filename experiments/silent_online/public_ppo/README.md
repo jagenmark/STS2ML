@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+schema14_main.recycle_due controls [supervised process rotation](../../../docs/schema14_interfaces.md#recovery-watch) after publication. schema14_training manages inactive device cache release.
+
 SavedPractice.start in schema14_save.py retries a mismatched map shortcut once through Practice.request with the original prefix. See [PERF-06 recovery](../../../docs/perf06.md#live-at-v4592).
 
 [PERF-06 at v4592](../../../docs/perf06.md#live-at-v4592) pins both worker bundles in schema14_main.configure_practice. schema14_heads.configure_heads sets mixed precision on learner MLPs only. schema14_precision now compares head projections with trunk BF16 held fixed.

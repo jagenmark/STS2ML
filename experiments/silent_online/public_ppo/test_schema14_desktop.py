@@ -17,8 +17,9 @@ from schema14_packed import slice_ext
 def test_pre_upload_cache_release_only_uses_inactive_reservations():
     from schema14_training import _release_before_upload
     gib = 2**30
-    assert not _release_before_upload(dict(ram=5, commit=8), 6*gib-1)
-    assert not _release_before_upload(dict(ram=6, commit=11), 9*gib)
+    assert not _release_before_upload(dict(ram=5, commit=8), 4*gib-1)
+    assert not _release_before_upload(dict(ram=6, commit=12), 9*gib)
+    assert _release_before_upload(dict(ram=9, commit=11.99), 4*gib)
     assert _release_before_upload(dict(ram=6, commit=10.9), 6*gib)
     assert _release_before_upload(dict(ram=5.9, commit=11), 6*gib)
     assert _release_before_upload(dict(ram=9, commit=15), 10*gib)

@@ -115,7 +115,14 @@ def inference_bundle(desktop, gpu_inference):
     return check_deployment(BUNDLE)
 
 
-def main(out, resume, *, desktop=False, gpu_inference=False):
+def recycle_due(origin, version, private_bytes):
+    """Only retire at a normal publication, never during the first block."""
+    age = version - origin
+    return (version % 64 == 0 and age >= 64 and
+            (age >= 256 or private_bytes >= 5.5 * 2**30))
+
+
+def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if out.resolve() != OUT.resolve():
         raise ValueError("Unexpected main path")
     if os.name == "nt":
@@ -146,6 +153,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False):
     if gpu_inference and (identity != COMBAT_MANIFEST or not resume or latest["version"] <= PHASE_TWO):
         raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
+    origin = version
+    recycle = False
     check_publication(train, version)
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
@@ -173,6 +182,24 @@ def main(out, resume, *, desktop=False, gpu_inference=False):
             configure_heads(p.run.learner, HEAD_BF16)
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
+            low = {}
+
+            def sample_guard():
+                try:
+                    free = guard()
+                except RuntimeError as exc:
+                    if str(exc).startswith("Pilot headroom:"):
+                        # Capture the ROCm allocator before exception unwinding frees buffers.
+                        try:
+                            print("pressure", p.run.version, str(exc),
+                                  "allocated", torch.cuda.memory_allocated(),
+                                  "reserved", torch.cuda.memory_reserved(), flush=True)
+                        except Exception:
+                            pass
+                    raise
+                for key in ("ram", "commit"):
+                    low[key] = min(low.get(key, free[key]), free[key])
+                return free
 
             def updated(row):
                 end = time.perf_counter()
@@ -208,6 +235,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False):
                            learner_end=end, learner_start=end-row["update_seconds"],
                            gradient_norm_max=row["peak_grad_norm"], timestamp=time.time(),
                            free=guard(), manifest=p.manifest)
+                row["min_headroom_gib"] = dict(low)
+                low.clear()
                 append(out / "ram.jsonl", [dict(segment=sid, seconds=end,
                        available=int(row["free"]["ram"] * 2**30),
                        commit_free=int(row["free"]["commit"] * 2**30))])
@@ -220,7 +249,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False):
                 if stop.exists():
                     break
                 check_publication(train, version)
-                p.run_block(count, guard=guard, on_update=updated, stop_requested=stop.exists)
+                p.run_block(count, guard=sample_guard, on_update=updated, stop_requested=stop.exists)
                 guard()
                 version = p.run.version
                 # Immutable checkpoints, with three recent boundaries and sparse milestones.
@@ -236,7 +265,18 @@ def main(out, resume, *, desktop=False, gpu_inference=False):
                 for old in range(version - 240, version - 191, 16):
                     if old > 0 and old % 512 and old % 16 == 0 and old not in (3920, 4032, PHASE_TWO):
                         (train / f"v{old}.pt").unlink(missing_ok=True)
+                if supervised and not stop.exists():
+                    import psutil
+                    private = psutil.Process().memory_info().private
+                    if recycle_due(origin, version, private):
+                        recycle = True
+                        break
             append(out / "segments.jsonl", [dict(event="end", segment=sid, end_generation=version)])
+        if recycle and not stop.exists():
+            check_publication(train, version)
+            guard()
+            print("recycle", version, os.getpid(), flush=True)
+            return
         # A new segment must not load a second learner over idle references.
         del updated, p
         import gc
@@ -248,6 +288,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--supervised-recycle", action="store_true")
     parser.add_argument("--desktop", "--half-speed", action="store_true",
                         help="Run at most four worker groups concurrently and conserve host memory")
     parser.add_argument("--gpu-inference", action="store_true",
@@ -258,6 +299,7 @@ if __name__ == "__main__":
     lock = os.open(ROOT / "artifacts/s14-cpu.lock",
                    os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
     try:
-        main(args.out, args.resume, desktop=args.desktop, gpu_inference=args.gpu_inference)
+        main(args.out, args.resume, desktop=args.desktop, gpu_inference=args.gpu_inference,
+             supervised=args.supervised_recycle)
     finally:
         os.close(lock)
