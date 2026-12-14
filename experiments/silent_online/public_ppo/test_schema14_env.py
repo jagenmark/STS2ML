@@ -176,6 +176,7 @@ def test_cap_and_unverified_terminal(monkeypatch):
     lane.reset("A")
     final = choose(lane, "end_turn")
     assert final.step_limit and final.done and not final.won and not final.actions and final.reward == -1
+    assert lane.terminal_report()["status"] == "step_limit"
     for invalid in (state("game_over"), state("game_over", victory=True),
                     state("game_over", victory=False, abandoned=True), fight(act=2)):
         lane = env.Lane(Host(fight(), invalid))

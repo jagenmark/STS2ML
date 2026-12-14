@@ -587,7 +587,7 @@ class Lane:
         if not self.frame.done:
             raise ValueError("Unfinished episode")
         p = self._progress
-        return dict(status="terminal", win=self.frame.won, steps=self.frame.steps,
+        return dict(status="step_limit" if self.frame.step_limit else "terminal", win=self.frame.won, steps=self.frame.steps,
                     step_limit=self.frame.step_limit, act=p.act, act1_name=p.act1_name,
                     floor=sum(p.floors), floors=list(p.floors), act_floor=p.floors[p.act-1],
                     reached_a1_boss=any(a == 1 for a, _ in p.bosses),
