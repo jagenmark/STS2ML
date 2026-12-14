@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+## 2026-12-14 · Silent practice mix
+
+Switched at v6528 to [act-specific practice](combat_practice.md#silent-mix-at-v6528), including generated loadouts and linked final bosses. Preserved six lanes and the pre-switch checkpoint.
+
 ## 2026-12-14 · Silent practice reference
 
 Distinguished [synthetic boss fallback and random deck exposure](alphadefect-comparison.md#silent-practice-sampling). No change to training.

@@ -1,5 +1,23 @@
 # RL-01 · Dedicated combat practice
 
+## Silent mix at v6528
+
+Schema 14 uses six practice lanes out of 24. A lane completes any active episode first. The target percentages below are probabilities per new practice draw. The decision share also depends on fight length. A paired fight counts as one start. Compare against the [Silent reference](alphadefect-comparison.md#silent-practice-sampling).
+
+- Boss targets are 6%, 12% and 34% by act. A quarter of early boss draws request generated loadouts. When the requested boss pool runs out, generate a fresh loadout for that act if a suitable map survives. In Act 3 take a direct second boss 30% of the time when available. Otherwise start a pair, skip any card reward and cross the single boss edge. Keep resources, powers as resolved by the game and actual RNG. The first boss pays no intermediate reward. Victory pays 1.5, loss pays -1 plus 0.25 times completed bosses plus the same coefficient times damage fraction on the current boss. A step cap pays -1. Existing starts and direct second bosses keep single-fight scoring.
+- Saved non-boss targets are 8%, 15% and 10% by act, with conditional elite probabilities 50%, 72.9% and 40%. Fall back to the other room in that act, then Act 2, then a generated loadout. Keep the existing uncertainty and HP weights within groups.
+- Another 15% of draws request generated non-boss loadouts with 40/40/20 act weights and 40% elites. Map templates preserve enemy context, max HP, route and RNG. Replace deck, relics, potions and current HP. Use 50–100% HP, remove up to 1/2/3 basics and add 5–9/11–16/17–23 class cards. These are local approximations. Repeated maps can still correlate outcomes. No eligible template means no generated draw for that slot.
+
+The pinned catalogue uses v0.114 Silent card and shared plus Silent potion and relic pools, filtered against the project IDs and rarity groups. Exclude multiplayer-only cards. There are 80 cards, 45 potions and 122 relics. Generated draws leave original ticket use counts unchanged. Keep one valid map per category beyond normal expiry. Preserve the private save recipe in active practice checkpoints. The original v1 bank can migrate forward. A v2 checkpoint requires v2. The independent pre-switch copy is listed in AGENTS.md.
+
+Verification included 108 generated openings with public encoding and up to four actions each. An engineered high-HP deck crossed a real Act 3 pair, replayed across the transition and won with reward 1.5. The first main attempt exposed an illegal edge after replacing Winged Boots. Exclude these templates from generation while retaining ordinary replay. The first attempt produced no update. A previous temporary host overlapped the v6528 recycle, triggering a watcher conflict. Keep private engine tests clear of process turnover.
+
+Read practice_selection for starts and rows by act and room, generated counts and chain_second. Track fresh macro choices and natural EMA performance separately. A quota match alone cannot establish stronger play.
+
+### First publication
+
+Compare the last 16 v1 updates (v6512–6527) with the first 16 v2 updates (v6528–6543) from the respective segment metrics. Act 3 boss draws rose from 1,366/6,288 to 1,980/5,812. The latter include 294 generated Act 3 boss draws. Overall 1,420 draws were generated. There were 742 Act 2 elite and 146 Act 3 elite draws and 123 transitions to the second boss. Five starts were rejected for reasons not distinguished by the counter. Practice accounted for 194,513/786,432 decisions. Macro choices averaged 4,398 versus 4,320 before. Time between update records implies 4,477 versus 4,624 decisions/s excluding startup and publication. This short comparison does not isolate cost. Practice victories changed from 3,562/6,289 to 2,524/5,806 across different tasks. All 24 v6544 stream digests and bank markers matched and the restored 724-entry bank reproduced its draw plan. No forced live restart.
+
 ## Shared boss bank at v5648
 
 The v5568–5631 three-lane baseline used 11.83% of decisions for practice. Practices won 10,711 of 12,678 encounters and bosses accounted for about 19.4% of starts. The local queue consumed an opening once. Prioritizing within such a queue mostly changes order.

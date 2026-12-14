@@ -175,6 +175,15 @@ class Practice:
         if state.get("act3_boss1_cleared"):
             env._progress.bosses.add((3, -1))
         frame = env._publish(state)
+        if entry.get("synthetic") and entry["digest"] is None:
+            ctx = state["context"]
+            if [ctx["act"],ctx["room_type"]] != entry["group"][:2]:
+                raise ValueError("Generated practice changed encounter category")
+            hp, maximum = health(state)
+            opening = enemies(state)
+            ids = sorted(k for k, group in opening.items() for _ in group)
+            entry.update(digest=signature(frame), hp=hp, maximum=maximum, opening=opening,
+                         group=entry["group"][:3]+["|".join(ids), min(3,4*hp//maximum)])
         if signature(frame) != entry["digest"]:
             return False
         if self.openings:
@@ -261,6 +270,8 @@ class Practice:
             if env._digest != digest:
                 raise ValueError("Practice replay diverged")
             self.c._frame = env.step(env.frame.actions[index])
+            if self.active.get("chain"):
+                self.c._frame = self.bridge(self.c._frame)
         if env.snapshot() != snapshot:
             raise ValueError("Practice boundary diverged")
         return True

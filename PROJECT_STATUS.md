@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+[RL-01 at v6528](docs/combat_practice.md#silent-mix-at-v6528) supersedes shared-boss-v1. Measure transfer on fresh games.
+
 [PERF-06 launched at v4592](docs/perf06.md#live-at-v4592) supersedes the earlier private-only status and pending opening rollout. Preserve the verified local bundles and phase 2 schedule.
 
 [PERF-07](docs/perf07.md#native-overlap-in-production) resumed full speed at v5088. Across 96 intervals including two saves and the v5120 worker recycle it sustained 4,856 unique decisions/s. Keep native inference on full speed. [Desktop GPU inference](docs/perf07.md#desktop-collection) saved CPU time in a short matched test and remains opt-in. Preserve the selected mode and backend on supervised recovery.

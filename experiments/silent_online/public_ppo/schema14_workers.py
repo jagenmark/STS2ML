@@ -282,6 +282,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
             bank = os.getenv("STS2_S14_BANK")
             if bank:
                 from schema14_bank import VERSION, LANES, Report, bank_practice
+                if bank == "silent-mix-v2":
+                    from schema14_curriculum import VERSION, LANES, Report, bank_practice
                 if bank != VERSION or not selection or not openings or not os.getenv("STS2_S14_SAVE"):
                     raise ValueError("Invalid shared practice configuration")
                 enabled = True
@@ -389,6 +391,8 @@ class Workers:
         self.bank = None
         if os.getenv("STS2_S14_BANK"):
             from schema14_bank import VERSION, from_run
+            if os.environ["STS2_S14_BANK"] == "silent-mix-v2":
+                from schema14_curriculum import VERSION, from_run
             if os.environ["STS2_S14_BANK"] != VERSION or self.groups != 8 or p.contract["lanes"] != 24:
                 raise ValueError("Unsupported practice bank topology")
             self.bank = from_run(p.run)

@@ -2,7 +2,7 @@
 
 [PERF-07](perf07.md#desktop-memory-recovery) logged commit trips despite adequate physical RAM. If smaller passes do not suffice, measure concurrent upload and actor buffer peaks against commit during a normal desktop update before changing concurrency.
 
-[RL-01](combat_practice.md) could preserve the requested boss act when the snapshot pool runs dry using a [synthetic fallback](alphadefect-comparison.md#silent-practice-sampling). Track missing draws by requested act first. Keep exposure to rarely drafted cards separate and judge both on natural decks. No live change.
+[RL-01](combat_practice.md#silent-mix-at-v6528) now preserves boss exposure using generated loadouts. Track map diversity and survival on natural decks separately. If exposure grows without transfer, check for repeated maps and unrealistic builds before raising volume.
 
 [RL-01](combat_practice.md) may oversample a few late bosses. Compare distinct tickets and quota misses against fresh boss performance before raising replay limits.
 

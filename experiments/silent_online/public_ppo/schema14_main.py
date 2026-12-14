@@ -118,7 +118,7 @@ def block_sizes(start, *, desktop=False):
     if start == 0:
         yield 4
         start = 4
-    if start == 5648:
+    if start in (5648, 6528):
         yield 16  # Confirm the first shared-bank checkpoint early.
         start += 16
     end = (start // 256 + 1) * 256
@@ -184,7 +184,10 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if identity == COMBAT_MANIFEST:
         configure_practice(desktop=desktop)
         if version >= 5648:
-            from schema14_bank import VERSION
+            if version >= 6528:
+                from schema14_curriculum import VERSION
+            else:
+                from schema14_bank import VERSION
             os.environ["STS2_S14_BANK"] = VERSION
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
