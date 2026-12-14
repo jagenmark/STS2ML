@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [PIMC-06 laptop handoff](pimc-laptop-handoff.md) scopes an independent Arch Linux worker and local GUI. No workload moved or launched.
+
 2026-12-14 - [RL-01](combat_practice.md#schema-14-selection) replaced boss priority with calibrated uncertainty, survivor HP cost and a uniform floor at v4224.
 
 2026-12-14 - [ARCH-11](schema14_interfaces.md#precision-and-collection) enabled selective BF16 projections, practice replay overlap and fewer checkpoint drains at v4144. [RL-01](combat_practice.md#paired-full-game-evaluation) restored full sampled and greedy reports with maps at v4096.

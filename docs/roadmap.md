@@ -1,5 +1,7 @@
 # Research roadmap
 
+[PIMC-06 laptop preparation](pimc-laptop-handoff.md) is the proposed next step for independent CPU research. First verify local controls, simulator parity and a small calibration sample.
+
 [RL-01](combat_practice.md#schema-14-selection) monitors practice difficulty after v4224. Check fresh game transfer before increasing the lane count.
 
 [ARCH-11](schema14_interfaces.md#precision-and-collection) now tracks whole-loop speed after v4144. Keep checking [paired EMA](combat_practice.md#paired-full-game-evaluation) separately for strength.

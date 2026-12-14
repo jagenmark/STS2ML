@@ -77,16 +77,17 @@
       "id": "PIMC-06",
       "title": "Whole-fight search scaling",
       "status": "active",
-      "updated": "2026-12-13",
+      "updated": "2026-12-14",
       "why": "Does a larger search budget improve survival at an acceptable cost?",
       "result": "Runner prepared with seven synthetic tests. The 16 archived v22016 positions can start mid-fight. No host build, timing or survival results yet.",
       "expectation": null,
-      "next": "After RL-01, check disk and coordinate a separate calibration window. Verify restore and estimate pilot cost before releasing simulation.",
+      "next": "Check laptop dependencies, build local job controls, validate Schema 14 portability and time four paired worlds before expansion. No Helmer pause.",
       "evidence": [
         "docs/pimc-scaling.md",
         "scripts/pimc_scaling.py",
         "scripts/pimc_scaling_host.py",
-        "scripts/test_pimc_scaling.py"
+        "scripts/test_pimc_scaling.py",
+        "docs/pimc-laptop-handoff.md"
       ]
     },
     {

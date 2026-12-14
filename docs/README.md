@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Omarchy laptop handoff](pimc-laptop-handoff.md) covers the planned CPU queue, desktop controls and independent PIMC calibration.
+
 [Schema 14 practice selection](combat_practice.md#schema-14-selection) explains fresh-only calibration, queue metrics and the uniform fallback.
 
 [Schema 14 precision, checkpoint timing and full EMA reports](schema14_interfaces.md#precision-and-collection) records the v4144 transition and its limits.

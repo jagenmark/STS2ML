@@ -2,12 +2,13 @@
 
 STS2ML trains one policy to play a complete run of **Slay the Spire 2** as the Silent on Ascension 10. The model chooses a route, builds a deck and plays individual turns through the final double boss.
 
-The current research track uses **Schema 13**, an entity transformer trained with online proximal policy optimization (PPO) against a patched headless C# game host for v0.114.0. CPU actors play the game using public information. A PyTorch learner on Windows ROCm updates the model from those decisions.
+The current research track uses **Schema 14**, an entity transformer trained with online proximal policy optimization (PPO) against a patched headless C# game host for v0.114.0. CPU actors play the game using public information. A PyTorch learner on Windows ROCm updates the model from those decisions.
 
 ## Start here
 
 | Goal | Where to go |
 | --- | --- |
+| Run CPU research on the Omarchy laptop | [Laptop handoff](docs/pimc-laptop-handoff.md) |
 | Current priorities, decisions and owners | [Project handoff](PROJECT_STATUS.md) |
 | Understand what the policy sees and how it learns | [Architecture](docs/architecture.md) and [PPO code map](experiments/silent_online/public_ppo/README.md) |
 | Interpret a reported win rate or compare checkpoints | [Evaluation guide](docs/evaluation.md) and [experiment register](docs/experiments/README.md) |

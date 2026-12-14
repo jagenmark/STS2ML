@@ -1,5 +1,7 @@
 # Research backlog
 
+[PIMC-06 laptop handoff](pimc-laptop-handoff.md) proposes measuring matched search costs before transferring latency predictions between machines. Use a held-out panel for Bayesian tuning.
+
 [RL-01](combat_practice.md#schema-14-selection) now includes HP cost. If the supported pool remains small after warmup, compare worker-local coverage with merged fresh counts before changing the minimum sample size.
 
 [ARCH-11](schema14_interfaces.md#precision-and-collection) reduced learner time in isolation. If live collection still dominates, compare per-worker elapsed times on the three replay groups and five fresh groups before changing replay scheduling again.

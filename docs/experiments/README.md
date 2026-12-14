@@ -24,9 +24,9 @@ Does a larger search budget improve survival at an acceptable cost?
 
 **Observed** — Runner prepared with seven synthetic tests. The 16 archived v22016 positions can start mid-fight. No host build, timing or survival results yet.
 
-**Next** — After RL-01, check disk and coordinate a separate calibration window. Verify restore and estimate pilot cost before releasing simulation.
+**Next** — Check laptop dependencies, build local job controls, validate Schema 14 portability and time four paired worlds before expansion. No Helmer pause.
 
-Reviewed 2026-12-13 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py)
+Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py) · [pimc-laptop-handoff](../../docs/pimc-laptop-handoff.md)
 
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
