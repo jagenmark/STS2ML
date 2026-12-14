@@ -64,6 +64,7 @@ def budget():
         raise RuntimeError("Training paused")
     if free["ram"] < 5 or free["commit"] < 9 or free["disk"] < 16:
         raise Headroom(f"Yield to main training: {free}")
+    return free
 
 
 def choose(logits, mode, rng):
@@ -76,8 +77,10 @@ def choose(logits, mode, rng):
     return int(np.argmax(logits))
 
 
-def evaluate(n, folder=None, key=None):
-    budget()
+def evaluate(n, folder=None, key=None, backfill=None):
+    free = budget()
+    if free["ram"] < 5.6:
+        raise Headroom(f"Waiting for evaluator startup memory: {free}")
     status = json.loads((OUT / "watch-state.json").read_text(encoding="utf-8-sig"))
     if status["status"] != "healthy" or time.time() - (OUT / "watch-state.json").stat().st_mtime > 90:
         raise RuntimeError("Training under recovery")
@@ -98,11 +101,13 @@ def evaluate(n, folder=None, key=None):
     version = latest["version"]
     if published_contract(train, latest) != COMBAT_MANIFEST:
         raise ValueError("Require combat v2")
+    if backfill is not None:
+        version = backfill
     source = train / f"v{version}.pt"
-    if folder is not None:
+    if folder is not None and not backfill:
         source = pending_checkpoint(train, folder, version)
         version = int(source.stem[1:])
-    saved = torch.load(source, map_location="cpu", weights_only=True)
+    saved = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
     c, t = saved["contract"], saved["training"]
     if (hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != COMBAT_MANIFEST
             or t["version"] != version or t["manifest"] != COMBAT_MANIFEST or t["vocab"] != c["vocab"]
@@ -120,13 +125,17 @@ def evaluate(n, folder=None, key=None):
     from schema14_report import Trace, publish, value_reader
     critic = value_reader(c,t)
     panels = {"sampled":[], "greedy":[]}
-    del t, saved
+    from schema14_valuation import capture, valuation, archive
+    old = archive(OUT, version, n) if backfill else None
+    del t, saved, weights
     print(version, report["half_life"], flush=True)
     budget()
     with tempfile.TemporaryDirectory() as engine_dir, closing(Lane.fast18b(Path(engine_dir), combat_v2=True)) as lane:
         for i in range(n):
             seed = f"S14_EVAL_{i:07d}"
             for mode in ("sampled", "greedy"):
+                if old and i not in old[mode]["indices"]:
+                    continue
                 budget()
                 def play():
                     rng = np.random.default_rng(14000000+i)
@@ -146,28 +155,47 @@ def evaluate(n, folder=None, key=None):
                                 value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()
                         else:
                             _, logits = actor.encode_and_score(encoder, public, menu)
+                        if value is not None and (backfill or i % 6 == 0):
+                            capture(trace, frame, value)
                         picked = choose(logits,mode,rng)
                         before = frame
                         frame = lane.step(frame.actions[picked])
                         trace.step(before,picked,frame.state,logits,value)
                     return trace.finish(lane)
                 panels[mode].append(game_result(folder, key, version, mode, i, play))
-                report[mode].append(panels[mode][-1][0])
+                receipt = panels[mode][-1][0]
+                if old and receipt != old[mode]["receipts"][i]:
+                    raise ValueError(f"Replay mismatch: {mode} {i} {receipt} vs {old[mode]['receipts'][i]}")
+                report[mode].append(receipt)
             if i % 16 == 0:
                 print(i+1, flush=True)
+    values = {}
+    if n == 192:
+        for mode, results in panels.items():
+            traces = [t for _, t in results]
+            values[mode] = valuation(traces, actor, encoder, critic, budget)
+            print(mode, values[mode]["macro_sample"], flush=True)
+    if old:
+        from schema14_report import legacy
+        for mode, entry in old.items():
+            legacy.write(entry["path"], dict(entry["summary"], **values[mode]))
+        return None
     report["timestamp"] = time.time()
     report["summary"] = {m: dict(wins=sum(x["win"] for x in report[m]),
                                   mean_floor=sum(x["floor"] for x in report[m])/n,
                                   caps=sum(x["step_limit"] for x in report[m]))
                          for m in ("sampled", "greedy")}
-    publish(report, panels, OUT if n == 192 else OUT / "paired-evals" / "smoke")
+    publish(report, panels, OUT if n == 192 else OUT / "paired-evals" / "smoke", values)
     return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--pairs", type=int, default=192)
+    parser.add_argument("--backfill", type=int, help="Revalue a complete archived 192-pair report")
     args = parser.parse_args()
+    if args.backfill is not None and (args.backfill <= 0 or args.pairs != 192):
+        parser.error("Expected positive version and 192 pairs")
     if args.pairs <= 0:
         parser.error("Expected positive pairs")
     dest = OUT / "paired-evals"
@@ -175,12 +203,21 @@ if __name__ == "__main__":
     lock = os.open(dest / "cpu.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
     try:
         key = os.environ.pop("S14_EVAL_KEY", None)
-        folder = dest / "pending" if args.pairs == 192 and key else None
+        journal = f"backfill-v{args.backfill}" if args.backfill else "pending"
+        folder = dest / journal if args.pairs == 192 and key else None
+        if folder:
+            folder.mkdir(exist_ok=True)
         try:
-            result = evaluate(args.pairs, folder, bytes.fromhex(key) if folder else None)
+            result = evaluate(args.pairs, folder, bytes.fromhex(key) if folder else None, args.backfill)
         except Headroom as exc:
             print(exc, flush=True)
             raise SystemExit(75) from None
+        if args.backfill:
+            if folder:
+                for mode in ("sampled", "greedy"):
+                    for i in range(args.pairs):
+                        (folder / f"v{args.backfill}-{mode}-{i}.trace").unlink(missing_ok=True)
+            raise SystemExit(0)
         path = dest / f"{result['checkpoint']}-{args.pairs}.json"
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(result, allow_nan=False))

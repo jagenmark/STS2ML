@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[EMA inventory contrasts](schema14_interfaces.md#detailed-evaluation) document item scores and archive replay.
+
 [Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) covers scheduled paired reports, resource limits and interrupted games.
 
 [PERF-06 recovery](perf06.md#live-at-v4592) documents the v4608 restart and strict same-ticket fallback.

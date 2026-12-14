@@ -17,6 +17,20 @@ $secure = Get-Content -LiteralPath $keyFile | ConvertTo-SecureString
 $env:S14_EVAL_KEY = [Net.NetworkCredential]::new('', $secure).Password
 $deadline = [DateTime]::UtcNow.AddMinutes(45)
 do {
+    $request = "$run/paired-evals/backfill.request"
+    if (Test-Path -LiteralPath $request) {
+        $version = [int](Get-Content -LiteralPath $request)
+        & .venv/cpu/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_eval.py --backfill $version *>> $log
+        $code = $LASTEXITCODE
+        if ($code -eq 75) {
+            if ([DateTime]::UtcNow -ge $deadline) { exit 75 }
+            Start-Sleep -Seconds 120
+            continue
+        }
+        # A bad archive must never disable the recurring paired evaluator.
+        $suffix = if ($code -eq 0) { 'done' } else { 'failed' }
+        Move-Item -LiteralPath $request -Destination "$request.$version.$suffix"
+    }
     & .venv/cpu/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_eval.py --pairs 192 *>> $log
     $code = $LASTEXITCODE
     if ($code -ne 75 -or [DateTime]::UtcNow -ge $deadline) { exit $code }

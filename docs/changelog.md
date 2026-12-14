@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) adds public card, upgrade, relic and potion contrasts and receipt-checked backfill.
+
 2026-12-14 - [Paired EMA](schema14_interfaces.md#detailed-evaluation) now persists completed games and resumes after resource pressure without pausing training.
 
 2026-12-14 - [PERF-06 recovery](perf06.md#live-at-v4592) verifies the original full prefix on a cached opening mismatch. STS2 Notes reads the six Schema 14 change boundaries from the canonical decision timeline.

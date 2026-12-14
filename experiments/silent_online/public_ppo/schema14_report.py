@@ -91,7 +91,7 @@ class Trace:
         return receipt, self.t
 
 
-def publish(report, panels, root):
+def publish(report, panels, root, values=None):
     for mode, results in panels.items():
         legacy.N = len(results)
         traces = [t for r,t in results]
@@ -101,6 +101,8 @@ def publish(report, panels, root):
                        weights="ema",seeds=len(results),panel="S14_EVAL",runtime="schema14-combat-v2",
                        evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                        **legacy.summarize(results),shop=shop,curses=curses,**legacy.summarize_telemetry(results))
+        if values:
+            summary.update(values[mode])
         name = report["checkpoint"] + ("-greedy" if mode == "greedy" else "")
         dest = root/"ema-eval"/name
         dest.mkdir(parents=True,exist_ok=True)
