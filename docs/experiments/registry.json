@@ -7,7 +7,7 @@
       "status": "active",
       "updated": "2026-12-14",
       "why": "Build a public player from scratch, isolate training-only value inputs and measure the cost of individual entities.",
-      "result": "Continuous scratch run with terminal journals and the STS2 Notes dashboard. Speed16 used eight worker mappings and measured 2,944/s warm against speed15 at 3,710/s. The first run exposed an upgraded card title at v12. Fixed encoding using the existing vocabulary and resumed from v4.",
+      "result": "Continuous scratch run with terminal journals and the STS2 Notes dashboard. Speed16 used eight worker mappings and measured 2,944/s warm against speed15 at 3,710/s. The first run exposed an upgraded card title at v12. Fixed encoding using the existing vocabulary and resumed from v4. A separate Dagger variant fix resumed from v16 and passed v19.",
       "expectation": "History compression can lose distinctions. A short timing run does not establish overnight reliability.",
       "next": "Monitor checkpoint continuity, sustained PPO throughput, and held-out game results. Keep Schema 13 retired.",
       "evidence": [

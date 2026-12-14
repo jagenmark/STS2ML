@@ -35,6 +35,7 @@ import torch
 
 
 _PAD = "<pad>"
+_DAGGER_TITLES = {"Dingy Dagger": 0, "Fine Dagger": 1, "Pristine Dagger": 2}
 
 
 @lru_cache(maxsize=32768)
@@ -74,6 +75,18 @@ def _encode(rows, vocab):
         # Event text may render the upgrade on the card's localized name.
         # Compose existing IDs, preserving the checkpoint's embedding layout.
         card = record.get("vars.randomcard")
+        if isinstance(card, str) and card.split("+", 1)[0] in _DAGGER_TITLES:
+            # The only card with .title.<variant> in the pinned English catalog.
+            # Encode its model title and displayed tier, without changing the table.
+            base, plus, suffix = card.partition("+")
+            if "vars.card" in record or "upgrades" in record or (
+                    suffix and not (suffix.isascii() and suffix.isdecimal())):
+                raise ValueError("Invalid rendered dagger")
+            record = dict(record)
+            del record["vars.randomcard"]
+            record["vars.card"] = "DINGY_DAGGER.title"
+            record["upgrades"] = _DAGGER_TITLES[base] + (int(suffix or "1") if plus else 0)
+            card = None
         if isinstance(card, str) and "+" in card:
             base, _, suffix = card.rpartition("+")
             if (not suffix or (suffix.isascii() and suffix.isdecimal())) and (

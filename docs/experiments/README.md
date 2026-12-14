@@ -10,7 +10,7 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 Build a public player from scratch, isolate training-only value inputs and measure the cost of individual entities.
 
-**Observed** — Continuous scratch run with terminal journals and the STS2 Notes dashboard. Speed16 used eight worker mappings and measured 2,944/s warm against speed15 at 3,710/s. The first run exposed an upgraded card title at v12. Fixed encoding using the existing vocabulary and resumed from v4.
+**Observed** — Continuous scratch run with terminal journals and the STS2 Notes dashboard. Speed16 used eight worker mappings and measured 2,944/s warm against speed15 at 3,710/s. The first run exposed an upgraded card title at v12. Fixed encoding using the existing vocabulary and resumed from v4. A separate Dagger variant fix resumed from v16 and passed v19.
 
 **Expected** — History compression can lose distinctions. A short timing run does not establish overnight reliability.
 

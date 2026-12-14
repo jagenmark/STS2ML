@@ -19,6 +19,8 @@ The first run reached v12 before an event returned the rendered card name Sucker
 
 ## Parallel rollout
 
+The next run stopped after v19 on Dingy Dagger. The pinned English cards file has three variant title keys for this card. Map those to its model title and a numeric tier. Restart from v16 passed the prior failure. The first and repeated v18 updates took 8.672 and 6.328 seconds, v19 took 8.797 and 6.797 seconds. Both runs used the worker optimization. Menu counts matched, some floating-point diagnostics differed. These wall times include CPU staging. No isolated GPU timing or clock telemetry was captured.
+
 ### Worker transport follow-up
 
 The [speed15 and speed16 logs](evidence/arch11-worker.json) were summarized with `py -3.14 -B scripts/arch11_rollout_report.py --timings-only speed15 speed16`. Both runs used the same DLL. Its 22 prepacked matrices are shared by workers. Speed16 caches projected pile features and packed row bytes and transfers the three lane payloads together in one CRC-checked mapping per worker. Warm completed PPO throughput was 2,944/s against 3,710/s and whole-block throughput was 1,964/s against 2,314/s. This trial also had a slower learner. Do not treat the reduction from 24 to eight mappings as an established throughput improvement. The user requested the new path for the continuous run. Track performance over longer windows.

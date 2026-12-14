@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [ARCH-11 recovery](schema14_interfaces.md#continuous-main) supports the three displayed Dagger variants and resumed from v16. The STS2 Notes live chart uses the scratch decision origin.
+
 2026-12-14 - [ARCH-11 continuous main](schema14_interfaces.md#continuous-main) adds a dedicated Schema 14 supervisor, paired training and episode journals for STS2 Notes, bounded checkpoint rotation and support for upgraded event card titles. Schema 13 remains retired.
 
 2026-12-14 - [ARCH-11 lane overlap](schema14_interfaces.md#lane-overlap-and-learner-cost) adds round-robin host dispatch, checked native inference and learner packing changes. speed15 reached 3,710 decisions/s over three warm PPO updates, 3,534/s during concurrent collection and 2,314/s across six updates including save from ready.

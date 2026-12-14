@@ -23,3 +23,6 @@ def test_rendered_upgrade_uses_existing_vocabulary():
     assert encode("Sucker Punch+") != encode("Sucker Punch")
     with pytest.raises(ValueError):
         encode("NOT A KNOWN TITLE+")
+    names = ("Dingy Dagger", "Fine Dagger", "Pristine Dagger")
+    assert len({tuple(encode(name)) for name in names}) == 3
+    assert encode("Pristine Dagger+2") != encode("Pristine Dagger")

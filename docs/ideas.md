@@ -1,5 +1,7 @@
 # Research backlog
 
+**ARCH-11 timing variability.** The [v16 restart](schema14_interfaces.md#continuous-main) changed update cost with the same worker code. Record host staging waits and GPU event times separately on the next benchmark before attributing the slowdown to either stage.
+
 **ARCH-11 event coverage.** The [first continuous run](schema14_interfaces.md#continuous-main) stopped on a rendered upgraded card title. Replay broader event fixtures against the frozen vocabulary before further runtime changes. Keep unknown values explicit.
 
 **ARCH-11 overlap.** [ARCH-11 lane overlap](schema14_interfaces.md#lane-overlap-and-learner-cost) showed that larger microbatches can slow both collection and updates. Compare simultaneous stage times at fixed effective rows on a longer run before increasing the microbatch size again.
