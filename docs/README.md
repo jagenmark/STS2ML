@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Native full-speed resumption](perf07.md#native-resumption) covers the return from GPU desktop collection.
+
 [Desktop recovery thresholds](schema14_interfaces.md#recovery-watch) distinguish restart margins from the live safety stops.
 
 [Desktop memory recovery](perf07.md#desktop-memory-recovery) describes the smaller target and gradient passes and the checkpoint grid.

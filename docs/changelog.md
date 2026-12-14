@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [PERF-07](perf07.md#native-resumption) switches back to native full speed at v5728 at user request. The practice bank and phase 2 learning settings carry over.
+
 2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) lowers the desktop restart margins by 1.5 GiB each after the smaller passes were configured. Full speed and operating guards are unchanged.
 
 2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) reduces desktop target and gradient slices, releases idle host and device caches and saves every 16 updates following two commit trips after v5664.

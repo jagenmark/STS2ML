@@ -1,5 +1,11 @@
 # PERF-07 · Schema 14 full speed and desktop inference
 
+## Native resumption
+
+At v5728 the user requested full speed again. Finish the desktop checkpoint before starting the native watcher. Keep the GPU learner and the shared practice bank. Use the [active run settings](../AGENTS.md#active-main-run) for launch and recovery.
+
+The first launch declined a process conflict. After it cleared, six consecutive updates from v5728 used eight native groups without rejected practice starts. The four intervals ending at metric rows v5730 through v5733 averaged 4,393 decisions/s, excluding startup and checkpoint overhead.
+
 ## Desktop memory recovery
 
 At 18:12:11 CET on 14 December the revised watch launched GPU desktop from v5664 after its stability window. Segment 63cc19bb7c684ab1a7af5ca4cd22253c published v5680 with 16 low-memory updates, 256-row target and gradient passes, 24 Adam steps each and zero rejected practice starts. The 15 intervals between learner completions reached 2,098 decisions/s excluding startup and the final save. The minimum across free and min_headroom_gib was 4.66 GiB physical and 8.14 GiB commit free. This confirms one publication, not long-term stability or a matched estimate of memory savings.

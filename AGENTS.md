@@ -15,11 +15,17 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**Schema 14 full speed from v5728, 14 December 2026.** The user requested the switch back to native collection. This supersedes all desktop instructions below. Resume with `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume` without desktop or GPU inference switches. After memory trips add `-WaitForMemory` for full recovery at 15/26/15 GiB RAM/commit/disk. Never race a live watcher. Keep operating guards at 4/7.5/15 GiB. Verify eight active groups of three lanes, native overlap, group cache, 512/1024 micro/target rows and 64-generation saves with supervised rotation. Keep phase 2, shared-boss-v1 on six lanes, first-choice-v1, uncertainty-hp-v1 and all rollback copies. See [PERF-07](docs/perf07.md#native-resumption).
+
+### Historical desktop settings
+
 **Desktop memory recovery at v5664, 14 December 2026.** Supersedes older desktop slice and publication settings. Keep GPU desktop via scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference with -WaitForMemory after memory stops. A live waiting watcher owns the launch. Desktop sets STS2_S14_LOW_MEMORY=1 and STS2_S14_MICRO=256. Verify desktop_low_memory=true, micro_rows=target_rows=256, 49,152 decisions, 4,096 effective rows, 24 Adam steps and the bank below. Save at multiples of 16. Idle ROCm and supported pinned host caches are released after updates. Full speed keeps 512/1024 and its 64 grid. Recovery requires four samples at 10.5/20.5/15 GiB and operating guards stay at 4/7.5/15. Preserve the verified offline copy artifacts/s14-rollback-before-desktop-trim-v5664.pt. See [desktop recovery](docs/perf07.md#desktop-memory-recovery).
 
 **RL-01 and desktop memory recovery at v5648.** The first GPU desktop attempt stopped below 4 GiB available before publishing. Preserve the verified offline copy artifacts/s14-rollback-before-bank-v5648.pt. After memory stops use the watch command below with -WaitForMemory for four good samples at 10.5/20.5/15 GiB RAM/commit/disk. A memory-wait watcher owns recovery. The next launch from v5648 sets STS2_S14_BANK=shared-boss-v1. Verify six reserved lanes 0–5, practice_bank, practice_selection, zero rejected starts and the first publication at v5664. All 24 lanes can supply fresh tickets. Keep uncertainty-hp-v1, first-choice-v1 and all other phase 2 settings. See [RL-01](docs/combat_practice.md).
 
 **Desktop GPU trial from v5648, 14 December 2026.** Supersedes full speed until changed by the user. Resume via scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference. Four concurrent groups, 24 lanes, actor_backend=gpu, native_overlap=false, group_cache=true, host_gc_conserve=9, public_device counters and the pinned artifacts/perf07-gfx1201-20261214 pair. Keep the supervised learner recycle, phase 2, all guards and [PERF-07](docs/perf07.md).
+
+### Full-speed operating details
 
 **Supervised memory rotation, 14 December 2026.** From v5568 the Schema 14 watch launches with --supervised-recycle. Preserve full speed and all PERF-07 settings. After at least 64 updates retire the learner at a published multiple of 64 when its private allocation reaches 5.5 GiB, or after 256 updates at the next such publication. The local watch owns clean relaunch. Never race it. Keep unchanged 4/7.5/15 GiB operating guards and [recovery checks](docs/schema14_interfaces.md#recovery-watch).
 
