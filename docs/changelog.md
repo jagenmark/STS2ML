@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+## 2026-12-14 · Silent practice reference
+
+Distinguished [synthetic boss fallback and random deck exposure](alphadefect-comparison.md#silent-practice-sampling). No change to training.
+
 ## 2026-12-14 · Full native handoff
 
 The user requested full speed at the next desktop publication, v6048. Preserve serial desktop for future sessions.
