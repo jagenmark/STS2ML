@@ -336,7 +336,12 @@ def _menu(state, add):
                 raise ValueError("Missing public option identity")
             # The event ID is already on context. Factor its initial option
             # key to avoid a separate embedding for every Ancient x relic.
-            if (event := state.get("event_id")) and "text_key" in row:
+            # Some event choices expose a bare model title. The frozen
+            # initial_option vocabulary still validates the complete model ID.
+            title = row.get("text_key", "")
+            if phase == "event_choice" and title.endswith(".title") and title.count(".") == 1:
+                row["initial_option"] = row.pop("text_key").removesuffix(".title")
+            elif (event := state.get("event_id")) and "text_key" in row:
                 prefix = event.removeprefix("EVENT.") + ".pages.INITIAL.options."
                 if row["text_key"].startswith(prefix):
                     row["initial_option"] = row.pop("text_key")[len(prefix):]

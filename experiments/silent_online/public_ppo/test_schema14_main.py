@@ -56,3 +56,20 @@ def test_relic_trader_wax_prefix():
             encode(field, "TOY_BOX.unknown")
         with pytest.raises(ValueError, match="Unknown frozen public feature"):
             encode(slot + "RelicNew", "TOY_BOX.waxRelicPrefix")
+
+
+def test_event_model_title():
+    from schema14_public import _menu
+    from schema14_vocab import build_public_vocab
+    from schema14_tensor import _encode
+    vocab = build_public_vocab()
+
+    def encode(title):
+        rows = []
+        _menu({"decision": "event_choice", "options": [{"text_key": title}]},
+              lambda role, row, index: rows.append(row))
+        return next(_encode(rows, vocab))
+
+    assert encode("MR_STRUGGLES.title") == next(_encode([{"initial_option": "MR_STRUGGLES"}], vocab))
+    with pytest.raises(ValueError, match="Unknown frozen public feature"):
+        encode("UNKNOWN_MODEL.title")
