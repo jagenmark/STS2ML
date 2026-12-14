@@ -61,6 +61,23 @@ def check_publication(train, version):
                            + ", ".join(sorted(conflicts)[:10]))
 
 
+def release_desktop_cache(torch):
+    """As in the paced learner, reclaim unused device and pinned host buffers."""
+    reserved = torch.cuda.memory_reserved()
+    started = time.perf_counter()
+    torch.cuda.empty_cache()
+    metrics = dict(desktop_low_memory=True, desktop_released_bytes=reserved - torch.cuda.memory_reserved())
+    release_host = getattr(getattr(torch, "accelerator", None), "empty_host_cache", None)
+    if release_host is not None:
+        stats = getattr(torch.cuda.memory, "host_memory_stats", None)
+        before = stats().get("allocated_bytes.current") if stats else None
+        release_host()
+        if before is not None:
+            metrics["desktop_host_released_bytes"] = before - stats()["allocated_bytes.current"]
+    metrics["desktop_trim_seconds"] = time.perf_counter() - started
+    return metrics
+
+
 def configure_practice(*, desktop=False):
     from schema14_practice import OPENINGS, RULE
     from schema14_selection import SELECTOR
@@ -73,7 +90,8 @@ def configure_practice(*, desktop=False):
     check_bundle(cpu)
     verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
-                      STS2_S14_MICRO="512", STS2_S14_GROUP_CACHE=str(int(GROUP_CACHE)),
+                      STS2_S14_MICRO="256" if desktop else "512",
+                      STS2_S14_LOW_MEMORY="1" if desktop else "0", STS2_S14_GROUP_CACHE=str(int(GROUP_CACHE)),
                       STS2_S14_OVERLAP_NATIVE=str(int(OVERLAP_NATIVE and not desktop)))
 
 
@@ -92,7 +110,7 @@ def configure_stage(run):
     return expected
 
 
-def block_sizes(start):
+def block_sizes(start, *, desktop=False):
     if start == PHASE_TWO:
         yield 4
         start += 4
@@ -103,8 +121,9 @@ def block_sizes(start):
         yield 16  # Confirm the first shared-bank checkpoint early.
         start += 16
     end = (start // 256 + 1) * 256
+    interval = 16 if desktop else 64
     while start < end:
-        size = 64 - start % 64
+        size = interval - start % interval
         yield size
         start += size
 
@@ -208,7 +227,6 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 return free
 
             def updated(row):
-                end = time.perf_counter()
                 v = row["version"] - 1
                 if (row["optimizer_steps"] != steps or row["behavior_version"] != max(0, v-1)
                         or row["rows"] != rows or row["rate"] != lr or row["stage"] != p.run.stage):
@@ -220,6 +238,11 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 episodes = [e for e in episodes if not e.get("practice")]
                 if gpu_inference != (row.get("public_device") is not None):
                     raise ValueError("Unexpected actor inference mode")
+                # The update has returned, so its transient tensors are no longer live.
+                # Give back inactive ROCm slabs while the next collection finishes.
+                if desktop:
+                    row.update(release_desktop_cache(torch))
+                end = time.perf_counter()
                 row.update(mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
                            actor_backend="gpu" if gpu_inference else "native",
                            host_gc_conserve=9 if desktop else None,
@@ -240,7 +263,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 row.update(version=v, unique=row["rows"], epochs=2, horizon=rows // p.contract["lanes"],
                            minibatch=row["effective_rows"], learning_rate=row["rate"],
                            gae_lambda=row["macro_lambda"], step_limits=sum(e["step_limit"] for e in episodes),
-                           learner_end=end, learner_start=end-row["update_seconds"],
+                           learner_end=end, learner_start=end-row["update_seconds"]-row.get("desktop_trim_seconds", 0),
                            gradient_norm_max=row["peak_grad_norm"], timestamp=time.time(),
                            free=guard(), manifest=p.manifest)
                 row["min_headroom_gib"] = dict(low)
@@ -253,7 +276,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 print("update", v+1, end, len(episodes), row["free"], flush=True)
 
             # Rejoin the same rotation grid after the initial short checkpoint.
-            for count in block_sizes(start):
+            for count in block_sizes(start, desktop=desktop):
                 if stop.exists():
                     break
                 check_publication(train, version)

@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+Desktop memory policy lives in schema14_main.py. schema14_training.py sets the target batch size passed to schema14_learner.py. See [PERF-07](../../../docs/perf07.md#desktop-memory-recovery).
+
 schema14_bank.py owns stratified replay planning, private ticket payloads and migration. schema14_workers.py merges worker reports and trims idle Windows desktop groups. See [RL-01](../../../docs/combat_practice.md).
 
 schema14_main.recycle_due controls [supervised process rotation](../../../docs/schema14_interfaces.md#recovery-watch) after publication. schema14_training manages inactive device cache release.

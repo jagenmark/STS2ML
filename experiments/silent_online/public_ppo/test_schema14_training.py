@@ -238,3 +238,12 @@ def test_device_probe_on_cpu():
     result = probe("cpu")
     assert result["device"] == "cpu" and result["optimizer_steps"] == 2
     assert result["peak_allocated_bytes"] is None
+
+
+def test_desktop_target_memory_budget(monkeypatch):
+    from schema14_training import target_batch_size
+    monkeypatch.delenv("STS2_S14_LOW_MEMORY", raising=False)
+    assert target_batch_size(256, True, "cuda") == 1024
+    monkeypatch.setenv("STS2_S14_LOW_MEMORY", "1")
+    assert target_batch_size(256, True, "cuda") == 256
+    assert target_batch_size(256, False, "cpu") == 256

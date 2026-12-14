@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Desktop memory recovery](perf07.md#desktop-memory-recovery) describes the smaller target and gradient passes and the checkpoint grid.
+
 [Shared boss sampling](combat_practice.md#shared-boss-bank-at-v5648) and [GPU desktop recovery](perf07.md) cover the v5648 transition.
 
 [Desktop GPU trial](perf07.md#desktop-collection) and [active mode](../AGENTS.md#active-main-run) distinguish live operation from isolated CPU cost measurements.

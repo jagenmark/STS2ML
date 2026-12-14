@@ -203,7 +203,7 @@ class Learner(nn.Module):
             # Encode all unique episodes in the generation ONCE under no_grad.
             priv_all = self.critic.encode_private(gpu_gen.private_ids, gpu_gen.private_slots)
             priv_idx_g = torch.from_numpy(flat.private_idx).to(device, dtype=torch.long, non_blocking=True)
-            t_batch = max(batch_size, 1024) if device.type == "cuda" else batch_size
+            t_batch = batch_size  # caller selects the target pass memory budget
             scores, values, continuations, checks = [], [], [], []
             for idx_cpu in order.split(t_batch):
                 idx_g = idx_cpu.to(device, non_blocking=True)

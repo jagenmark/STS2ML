@@ -30,6 +30,12 @@ import os
 import torch
 
 
+def target_batch_size(micro, flat, device_type):
+    if flat and device_type == "cuda" and os.getenv("STS2_S14_LOW_MEMORY") != "1":
+        return max(micro, 1024)
+    return micro
+
+
 def _release_before_upload(free, inactive):
     """Release unused device slabs before a large target pass under host pressure."""
     return (inactive >= 10 * 2**30 or
@@ -186,8 +192,9 @@ class ScratchTraining:
             packed = False
         else:
             packed = self.device.type == "cuda" and "lengths" in rows[0].observation.public.get("packed", {})
+        target_rows = target_batch_size(plan.micro_rows, is_flat, self.device.type)
         targets = self.learner.targets(
-            rows, behavior_version=version, batch_size=plan.micro_rows, gamma=plan.gamma,
+            rows, behavior_version=version, batch_size=target_rows, gamma=plan.gamma,
             combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
             packed=packed, gpu_gen=gpu_gen)
         self._partial = True
@@ -289,7 +296,7 @@ class ScratchTraining:
                     stage=self.stage, rate=rate, rows=count, decisions=self.decisions,
                     learner_cache_releases=cache_releases,
                     device=str(self.device), micro_rows=fwd_micro if is_flat else plan.micro_rows,
-                    target_rows=max(plan.micro_rows, 1024) if is_flat and self.device.type == "cuda" else plan.micro_rows,
+                    target_rows=target_rows,
                     effective_rows=plan.effective_rows, optimizer_steps=len(norms),
                     steps_per_million=steps * 1e6 / count, ema_decay=decay,
                     gamma=plan.gamma, combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,

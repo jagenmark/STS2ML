@@ -111,9 +111,9 @@
       "status": "live",
       "updated": "2026-12-14",
       "why": "Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and can batched GPU inference free CPU time in desktop mode?",
-      "result": "First desktop GPU trial reached 2,066/s over nine concurrent intervals before a RAM guard. No new checkpoint. Native overlap sustained 4,856/s on 4,718,592 decisions with two saves and a worker recycle. The two overlapping 64-interval windows reached 4,809/s and 4,992/s after 4,135/s on opt2 and 4,370/s on opt3. All 31,779 terminal reports reconciled. The GPU matched 768 menus but slowed full-speed collection. Desktop GPU saved 20.7% CPU per decision at 11.2% lower collection speed without a concurrent learner.",
+      "result": "Desktop GPU published v5664 with shared practice, then lost two tails to Windows commit pressure. Implemented smaller desktop slices, idle cache release and 16-update saves. First desktop GPU trial reached 2,066/s over nine concurrent intervals before a RAM guard. No new checkpoint. Native overlap sustained 4,856/s on 4,718,592 decisions with two saves and a worker recycle. The two overlapping 64-interval windows reached 4,809/s and 4,992/s after 4,135/s on opt2 and 4,370/s on opt3. All 31,779 terminal reports reconciled. The GPU matched 768 menus but slowed full-speed collection. Desktop GPU saved 20.7% CPU per decision at 11.2% lower collection speed without a concurrent learner.",
       "expectation": "The shorter CPU workload may help desktop responsiveness. Steady desktop training, foreground latency and memory savings are unverified.",
-      "next": "Keep native full speed. Verify desktop RAM and speed over a published interval after idle trimming. Reopen full-speed GPU work if larger batches can plausibly offset dispatch latency and learner contention.",
+      "next": "Keep native full speed. Verify physical and commit minima and speed through a desktop save with smaller slices. Reopen full-speed GPU work if larger batches can plausibly offset dispatch latency and learner contention.",
       "evidence": [
         "docs/perf07.md",
         "docs/evidence/perf07-live.json",

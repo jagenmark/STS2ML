@@ -1,5 +1,13 @@
 # PERF-07 · Schema 14 full speed and desktop inference
 
+## Desktop memory recovery
+
+The first shared-bank desktop run to publish v5664 later tripped at 6.39 GiB physical and 7.45 GiB commit free after update 5679. The next attempt tripped after 5669 at 5.99 and 7.34 GiB. Those uncommitted tails are excluded. Trimming Windows working sets alone cannot return commit allocations.
+
+Desktop now splits gradient computation into 256 rows instead of 512 and target evaluation into 256 instead of 1,024. The actor snapshot, PPO batch, optimizer steps and episode credit rules are preserved. Different floating point grouping can change gradients. Drop idle ROCm and supported pinned host caches after the update returns. Record desktop_released_bytes, optional desktop_host_released_bytes and desktop_trim_seconds. Released allocator bytes do not equal freed system commit. Use min_headroom_gib to assess pressure, and wall time across publication to assess speed. Desktop saves every 16 generations instead of 64 to limit lost progress. More cache allocation and drains may cost throughput.
+
+Verify a clean save and advancing rows under the same desktop workload. Check the [active settings](../AGENTS.md#active-main-run) before recovery. If pressure persists, investigate peak simultaneous generation buffers and simulator residency before further tuning. Do not turn off safeguards.
+
 First concurrent GPU desktop trial at v5648 on 14 December. The 10 completed updates in segment 018d2a30b9ab4756b41c2c12af55411f yielded 2,066 decisions/s over nine intervals excluding startup. The RAM guard stopped the run at 3.9945 GiB free with 10.63 GiB commit free. None of those updates were published. On desktop Windows workers now request working-set trimming for themselves and their three owned hosts after shard acknowledgement below 6 GiB free. This can cause page faults and does not free committed memory. The watch supports -WaitForMemory on supervised resume, using the existing recovery thresholds. See [current settings](../AGENTS.md#active-main-run).
 
 ## Decision and budget

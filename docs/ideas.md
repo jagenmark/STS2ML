@@ -1,5 +1,7 @@
 # Research backlog
 
+[PERF-07](perf07.md#desktop-memory-recovery) logged commit trips despite adequate physical RAM. If smaller passes do not suffice, measure concurrent upload and actor buffer peaks against commit during a normal desktop update before changing concurrency.
+
 [RL-01](combat_practice.md) may oversample a few late bosses. Compare distinct tickets and quota misses against fresh boss performance before raising replay limits.
 
 [Supervised rotation](schema14_interfaces.md#recovery-watch) addresses persistent private growth. From v5296–5310 to v5506–5518 median learner private memory rose from 5.65 to 6.36 GiB across a worker rotation. After full restart the latter range was near 3 GiB. At v5377–5524 reserved GPU bytes and available Windows commit were negatively correlated (r approximately -0.88 using completed per-update metrics). Check new per-update minima and process totals before attributing this to a leak or changing the allocator again.

@@ -153,7 +153,7 @@ def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
     import os
     from schema14_main import configure_practice, GROUP_CACHE, OVERLAP_NATIVE
     for name in ("PRACTICE", "RESTORE", "SELECTOR", "OPENINGS", "SAVE", "MICRO", "SINGLE", "CPU",
-                 "OVERLAP_NATIVE", "GROUP_CACHE"):
+                 "OVERLAP_NATIVE", "GROUP_CACHE", "LOW_MEMORY"):
         monkeypatch.setenv("STS2_S14_" + name, "inherited-test-value")
     configure_practice()
     assert os.environ["STS2_S14_OPENINGS"] == "first-choice-v1"
@@ -166,5 +166,34 @@ def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
     assert os.environ["STS2_S14_GROUP_CACHE"] == str(int(GROUP_CACHE))
     assert checked == [Path(os.environ["STS2_S14_CPU"]), Path(os.environ["STS2_S14_SAVE"])]
     assert [x.name for x in checked] == ["perf06-s14-20261214-opt3", "perf06-map1"]
+    assert os.environ["STS2_S14_LOW_MEMORY"] == "0"
     configure_practice(desktop=True)
+    assert os.environ["STS2_S14_MICRO"] == "256"
+    assert os.environ["STS2_S14_LOW_MEMORY"] == "1"
     assert os.environ["STS2_S14_OVERLAP_NATIVE"] == "0"
+
+
+def test_desktop_save_grid():
+    from schema14_main import block_sizes
+    for start in (5664, 5680, 5684, 5696):
+        sizes = list(block_sizes(start, desktop=True))
+        assert max(sizes) == 16
+        assert (start + sizes[0]) % 16 == 0
+        assert sum(sizes) == sum(block_sizes(start))
+    assert next(block_sizes(5680)) == 16
+    assert next(block_sizes(5696)) == 64
+
+
+def test_desktop_reclaims_idle_host_and_device_buffers():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from schema14_main import release_desktop_cache
+    cuda = SimpleNamespace(memory_reserved=Mock(side_effect=[100, 25]), empty_cache=Mock(),
+                           memory=SimpleNamespace(host_memory_stats=Mock(side_effect=[
+                               {"allocated_bytes.current": 60}, {"allocated_bytes.current": 40}])))
+    host = SimpleNamespace(empty_host_cache=Mock())
+    stats = release_desktop_cache(SimpleNamespace(cuda=cuda, accelerator=host))
+    assert stats["desktop_released_bytes"] == 75
+    assert stats["desktop_host_released_bytes"] == 20
+    cuda.empty_cache.assert_called_once()
+    host.empty_host_cache.assert_called_once()
