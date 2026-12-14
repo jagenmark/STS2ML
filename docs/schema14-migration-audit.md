@@ -4,6 +4,10 @@ Reviewed 2026-12-14. This is a static carryover review with separate live observ
 
 ## Practice correctness
 
+**Rollout decision.** At the next supervised launch enable only first-choice-v1. The previous process published v4544 in phase 2 with 32 completed updates and zero rejected openings. It does not reload the new rule in place. The first marked stream requires that rule on future resumes. The save-backed path remains private pending integrated validation. A synthetic worker retained old selector queues, active fights and calibration history. Mid-selection replay matched with and without the cache. Synthetic wins and losses covered second-boss terminal proof.
+
+**Eight host cases.** Six paired starts from v4416 matched across 85 states per route including three active checkpoints, hidden RNG hashes, private fields and menus. Two archived starts checked the original Gambling Chip selection and a second boss with four melted relic states. These lack full original prefixes and do not enter the timing comparison. The boss was not played through a live victory. Warm alternating order across the six starts took 455.11 ms for full prefixes versus 24.41 ms capture plus 34.82 ms restore. The two-command start lost 9.63 ms. Local evidence is artifacts/perf06-map1/motor-confirm.json. No end-to-end speed claim.
+
 - **P0, second boss.** Combat v2 reports act3_boss1_cleared at the first reward or map, then omits it from combat_play. A restored practice episode can therefore remember only the second encounter and fail the two-boss victory check. This was identified from code, not a counted live crash. Preserve observed progress on the ticket, verify the opening and ordered menu before applying it, and reject contradictory evidence. Older selector tickets carry the original paid_first classification in group [3, Boss, 2]. Never grant the first boss reward twice or relax fresh-game terminal proof.
 - **P1, first choice.** Requiring combat_play discards encounters that open with in-combat card_select. Waiting until the following combat_play also misses them because the previous state was already combat. Admit the initial combat prompt once, including before sequential include/omit, verify its combat board, and exclude mid-prompt, ordinary reward and noncombat choices. Test Gambling Chip, a partial choice across a checkpoint, duplicates, ordinary openings and invalid contexts. This changes which fights enter eligibility. Its effect on win rate is unknown.
 - **Restoration.** The active historical route replays the full prefix. The private schema14_save.py path captures a map save and retains the prefix for fallback. The combat-v2 host alone lacks the clone helper's odds and melted relic restoration. Verify all four odds, question rooms, melted counters, shuffled and private state, RNG, legal commands and continued play. A cache miss or a cold resume must not depend on any worker-local save. Keep the two opening corrections usable without the cache. Preserve choice RNG, fresh histories and reward semantics.
@@ -27,6 +31,10 @@ The live preview compares fresh receipts with terminal minus practice_episodes. 
 ## Deferred checks
 
 These are audit findings, not authorization to change training.
+
+The remaining P1 checks are GPU reproducibility, native actor parity, manifest coverage, physical potion slots and public odds or effect forecasts. In particular, behavior_kl compares different versions and cannot establish equal-weight parity. Use a fixed FP32 policy on both backends first, then measure the intended BF16 difference separately. Test the same potion in two visible belt positions all the way through tensor construction. Do not silently enable historical determinism settings on a different GPU path.
+
+The remaining P2 checks include bounded public diagnostics at the step cap and the separate PIMC adapter. Follow one capped run through reward, zero bootstrap, receipt, evaluation and site before adding more telemetry. Include a combined queue, active practice and pending calibration record in any future restart test.
 
 | Area | Carryover and open questions | First useful check |
 | --- | --- | --- |

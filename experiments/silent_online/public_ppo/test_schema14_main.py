@@ -135,3 +135,16 @@ def test_unpublished_files_block_restart_without_replacing(tmp_path, orphan):
         check_publication(tmp_path, 4516)
     assert (tmp_path / orphan).read_bytes() == b"preserve"
     assert (tmp_path / "latest.json").read_bytes() == b"published"
+
+
+def test_main_openings_are_independent_of_private_save_cache(monkeypatch):
+    import os
+    from schema14_main import configure_practice
+    for name in ("PRACTICE", "RESTORE", "SELECTOR", "OPENINGS", "SAVE"):
+        monkeypatch.setenv("STS2_S14_" + name, "inherited-test-value")
+    configure_practice()
+    assert os.environ["STS2_S14_OPENINGS"] == "first-choice-v1"
+    assert os.environ["STS2_S14_SELECTOR"] == "uncertainty-hp-v1"
+    assert os.environ["STS2_S14_RESTORE"] == "1"
+    assert os.environ["STS2_S14_PRACTICE"] == "ad-silent-51b6ccba-single-v1"
+    assert "STS2_S14_SAVE" not in os.environ

@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+schema14_main.configure_practice pins first-choice-v1 in new main processes and in schema14_precision. It removes the private STS2_S14_SAVE override. See the [opening checks](../../../docs/schema14-migration-audit.md#practice-correctness).
+
 [Migration audit](../../../docs/schema14-migration-audit.md) covers schema14_main.check_publication, the step-limit status in schema14_env.Lane.terminal_report and practice recovery.
 
 [Phase 2](../../../docs/schema14_interfaces.md#phase-2) is selected by schema14_main.configure_stage on the approved boundary. schema14_training owns the schedule and resumes stored Adam and EMA state.

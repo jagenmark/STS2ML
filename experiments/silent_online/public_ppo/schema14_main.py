@@ -58,6 +58,15 @@ def check_publication(train, version):
                            + ", ".join(sorted(conflicts)[:10]))
 
 
+def configure_practice():
+    from schema14_practice import OPENINGS, RULE
+    from schema14_selection import SELECTOR
+    os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1",
+                      STS2_S14_SELECTOR=SELECTOR, STS2_S14_OPENINGS=OPENINGS)
+    # A worker-local cache requires its own approved host bundle and trial.
+    os.environ.pop("STS2_S14_SAVE", None)
+
+
 def configure_stage(run):
     """Advance only at the approved boundary, including retries from that boundary."""
     if run.version == PHASE_TWO and run.stage == 0:
@@ -113,11 +122,7 @@ def main(out, resume):
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity == COMBAT_MANIFEST:
-        from schema14_practice import RULE
-        os.environ["STS2_S14_PRACTICE"] = RULE
-        from schema14_selection import SELECTOR
-        os.environ["STS2_S14_RESTORE"] = "1"
-        os.environ["STS2_S14_SELECTOR"] = SELECTOR
+        configure_practice()
     (out / "supervisor.pid").write_text(str(os.getpid()))
     while not stop.exists():
         guard()
@@ -147,7 +152,8 @@ def main(out, resume):
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
                 episodes = [e for e in episodes if not e.get("practice")]
-                row.update(practice_selector=os.environ.get("STS2_S14_SELECTOR"),
+                row.update(practice_openings=os.environ.get("STS2_S14_OPENINGS"),
+                           practice_selector=os.environ.get("STS2_S14_SELECTOR"),
                            learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
                            practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),
                            practice_rule=os.environ.get("STS2_S14_PRACTICE"))

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [RL-01](schema14-migration-audit.md#practice-correctness) selects first-choice-v1 at the next supervised launch. Private map saves remain disabled in main.
+
 2026-12-14 - [Schema 14 migration audit](schema14-migration-audit.md) documents checkpoint conflict protection, step-limit reporting, practice coverage and STS2 Notes corrections.
 
 2026-12-14 - [ARCH-11 phase 2](schema14_interfaces.md#phase-2) doubled rollout length and halved Adam LR at v4512. The dashboard reads the reported horizon.

@@ -1,5 +1,9 @@
 # STS2ML field guide
 
+[PERF-06](perf06.md) covers private practice restoration, collection profiling and timing.
+
+[Practice opening verification](schema14-migration-audit.md#practice-correctness) covers the eight host cases and the next supervised launch.
+
 [Schema 13 to 14 audit](schema14-migration-audit.md) records the carryover checks, selected repairs, recovery procedure and deferred work.
 
 [Schema 14 phase 2](schema14_interfaces.md#phase-2) covers the schedule transition and recovery checks.

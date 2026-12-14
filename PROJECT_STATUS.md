@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+Phase 2 published v4544. The running process started before the first-choice-v1 change. Confirm practice_openings after the next supervised launch. Map save acceleration remains private.
+
 Use the [migration audit](docs/schema14-migration-audit.md) for phase 2 recovery, practice and site work. Schema 13 operating assignments below are historical. The current run and its guards are in [AGENTS.md](AGENTS.md#active-main-run).
 
 [Phase 2 at v4512](docs/schema14_interfaces.md#phase-2) is the user-approved Schema 14 schedule. Preserve the transition boundary. Check fresh games and elapsed time independently of practice wins.

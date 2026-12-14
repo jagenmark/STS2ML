@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**Schema 14 opening recovery, 14 December 2026.** The phase 2 process launched at 12:17 CET predates this change. On the next supervised process launch schema14_main.configure_practice sets STS2_S14_OPENINGS=first-choice-v1. Verify practice_openings in new metrics. This permits first in-combat card choices and restores verified second-boss history. Older selector queues remain compatible. Never strip the openings marker from new checkpoints. Keep STS2_S14_SAVE unset in main. No additional pause or reward change. Stop for review on conflicting publication files using the [recovery procedure](docs/schema14-migration-audit.md#checkpoint-recovery).
+
 **Phase 2 at v4512, 14 December 2026.** The user approved doubling rollout and halving LR. Resume using the existing supervised entry. Only the original v4512 boundary is stage 0 at the switch. The runner advances it in memory to stage 1 exactly once per load. Later checkpoints must already be stage 1. Preserve v4512 and verify 49,152 rows, horizon 2,048, 24 Adam steps at 0.0001, lag 1, learner_bf16, practice selection and all resource guards. The first new save is v4516, then rejoin the regular grid. No phase 3 authorization.
 
 **RL-01 selection from v4224.** Verify practice_selector uncertainty-hp-v1, practice_selection draw counts and unchanged single-fight rewards. The three reserved lanes prefer uncertain, costly fights with a 25% uniform floor. See [selection](docs/combat_practice.md#schema-14-selection). Resume only with the selector enabled and its per-worker history and fresh fight state preserved.
