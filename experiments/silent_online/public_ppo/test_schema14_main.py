@@ -101,3 +101,37 @@ def test_replay_hides_work_without_advancing_past_cut():
     assert order.index((0, 0)) == 24
     assert len(order) == len(set(order)) == 66
     assert result == [(i, list(range(22)), i) for i in range(3)]
+
+
+def test_phase_two_boundary_and_recovery():
+    from types import SimpleNamespace
+    from schema14_main import configure_stage, PHASE_TWO
+    from schema14_training import Plan, ScratchTraining
+    run = SimpleNamespace(plan=Plan(), stage=0, version=PHASE_TWO,
+                          decisions=PHASE_TWO * 24576,
+                          optimizer=SimpleNamespace(param_groups=[dict(lr=2e-4)]))
+    run.advance_stage = lambda: ScratchTraining.advance_stage(run)
+    assert configure_stage(run) == (49152, 1e-4, 24)
+    assert configure_stage(run) == (49152, 1e-4, 24)
+    assert list(block_sizes(PHASE_TWO))[:2] == [4, 28]
+    run.version += 4
+    run.decisions += 4 * 49152
+    assert configure_stage(run) == (49152, 1e-4, 24)
+    run.stage = 0
+    with pytest.raises(ValueError):
+        configure_stage(run)
+
+
+@pytest.mark.parametrize("orphan", ["v4544.pt", "v4517.pt", "latest.tmp", "tmpabcdef01"])
+def test_unpublished_files_block_restart_without_replacing(tmp_path, orphan):
+    from schema14_main import check_publication
+    with pytest.raises(FileNotFoundError):
+        check_publication(tmp_path, 4516)
+    for name in ("v4512.pt", "v4516.pt", "latest.json", "metrics-4516-example.jsonl"):
+        (tmp_path / name).write_bytes(b"published")
+    check_publication(tmp_path, 4516)
+    (tmp_path / orphan).write_bytes(b"preserve")
+    with pytest.raises(RuntimeError, match=orphan):
+        check_publication(tmp_path, 4516)
+    assert (tmp_path / orphan).read_bytes() == b"preserve"
+    assert (tmp_path / "latest.json").read_bytes() == b"published"

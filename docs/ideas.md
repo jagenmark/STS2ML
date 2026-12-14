@@ -1,5 +1,9 @@
 # Research backlog
 
+[Migration findings](schema14-migration-audit.md#deferred-checks) include numerical parity, potion slots, public mechanics, runtime provenance, eval reliability and PIMC. Reopen individually only on a separate decision.
+
+[Phase 2](schema14_interfaces.md#phase-2) changes both policy refresh frequency and learning rate. Check drift, clipping and fresh act clears before attributing any change to either setting.
+
 [PIMC-06 laptop handoff](pimc-laptop-handoff.md) proposes measuring matched search costs before transferring latency predictions between machines. Use a held-out panel for Bayesian tuning.
 
 [RL-01](combat_practice.md#schema-14-selection) now includes HP cost. If the supported pool remains small after warmup, compare worker-local coverage with merged fresh counts before changing the minimum sample size.

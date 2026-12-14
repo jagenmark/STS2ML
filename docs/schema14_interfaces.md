@@ -17,7 +17,7 @@ $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
 
 Create `STOP` in the Schema 14 run root to drain the current block. Check `train/latest.json` and the matching complete vN.pt before resuming. After v4144, rejoin the next 64-update boundary. Check STOP before starting the final update on each 16-update grid to avoid launching another collection. An unexpected exit can lose up to 64 updates. Publish and fsync before rotating 16-aligned checkpoints aged 192–240 updates, preserving v4, v3920, v4032 and multiples of 512. Recycle the 24 simulators at 256-update boundaries to bound temporary logs. A resource failure or an invalid observation stops the process. There is no blind failure retry. Never restore an incomplete block.
 
-STS2 Notes uses the appended segment journal, paired metrics and episode receipts. One metric at input version N means version N+1 has completed. Receipt ordering follows the decision offset and lane. A resumed segment supersedes earlier provisional rows at the same or higher input version. The dashboard keeps prior-schema history and labels archived evaluations separately. No scheduled Schema 14 EMA evaluation is enabled.
+STS2 Notes uses the appended segment journal, paired metrics and episode receipts. One metric at input version N means version N+1 has completed. Receipt ordering follows the decision offset and lane. A resumed segment supersedes earlier provisional rows at the same or higher input version. The dashboard keeps prior-schema history and labels archived evaluations separately. See [paired evaluation](combat_practice.md#schema-14-selection) for the two-hour Windows task. Follow [checkpoint conflict recovery](schema14-migration-audit.md#checkpoint-recovery) before resuming after an interrupted save.
 
 The first run reached v12 before an event returned the rendered card name Sucker Punch+. The last published state was v4. The encoder now represents a known title followed by a plus suffix with its existing base title and numeric upgrade field. It keeps the frozen vocabulary intact and rejects unknown names. Replayed updates replace the uncommitted suffix.
 
@@ -26,6 +26,16 @@ The first run reached v12 before an event returned the rendered card name Sucker
 Schema 13's feature sketch could hash an unfamiliar option string. Schema 14 uses field-specific embedding IDs. Keep those IDs fixed across resumes. On a missing string, the tensor encoder accepts unambiguous English titles from the matching pinned family only when the target exists. Mighty Wings uses its relic identity. Empty declared slots and Ranwid's generic item labels use field presence only. Bath event descriptions share the corresponding item description key. Unknown names still fail.
 
 Run the CPU tests in test_schema14_vocab.py and test_schema14_main.py when the game or vocabulary changes. The catalog check covers 222 option keys and 11,504 generated variants. The optional local source check reads 48 event StringVar declarations in the v0.114 inspection tree. Trial's two narrative-only substitutions are outside the observation. This checks declarations, defaults and selected rendered forms. New runtime combinations can still fail. The five historical panels cover 1,524 menus.
+
+## Phase 2
+
+The user approved this transition after deteriorating act clears. In v3520–3775, 65.58% of 18,687 fresh runs cleared Act 1 and 4.03% cleared Act 2. In v4352–4479 the corresponding rates were 57.67% and 2.97% over 8,901 games. Practice, host and precision changes overlap that history. No causal inference is implied.
+
+Use [active settings](../AGENTS.md#active-main-run). The last phase 1 checkpoint v4512 is immutable. The main entry advances the in-memory learner there before any collection. Restore its previous actor, all streams, practice histories, Adam moments, EMA and RNG. A retry from the same boundary repeats that transition from its original state. Later saves already carry stage 1. Reject inconsistent stages or decision counts. The first short block publishes at v4516, then rejoin the ordinary grid. No stage 2 transition is scheduled.
+
+The first attempt ended before publication when the host could not resolve a Shiv in the combat ID database while replaying a new practice prefix. Ignore that segment's three unpublished updates when comparing learning curves. On the overlapping path only that exact host error during a new practice draw permits a counted rejection and fresh reset. Restoring an active checkpoint, stepping a live game, transport failures and other host errors still fail closed. This does not resolve the underlying host discrepancy.
+
+Two epochs at the same effective minibatch preserve optimizer steps per decision. EMA retention is time-scaled by decisions. Compare fresh act clears, floor and wins per decision and hour, separately from practice. Check memory, policy lag, clipping and throughput. Use the existing resource stops. Hold further schedule changes if results are inconclusive.
 
 ## Precision and collection
 

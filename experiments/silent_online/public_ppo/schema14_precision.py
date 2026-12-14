@@ -7,7 +7,7 @@ import sys
 import tempfile
 import time
 
-from schema14_main import ROOT, OUT, DLL, COMBAT_MANIFEST, guard
+from schema14_main import ROOT, OUT, DLL, COMBAT_MANIFEST, configure_stage, guard
 
 
 def benchmark(stop_sha):
@@ -33,7 +33,9 @@ def benchmark(stop_sha):
             capture_private=True, resume=train / f"v{start}.pt", combat_v2=True) as p:
         assert p.manifest == COMBAT_MANIFEST and p.run.version == start
         print("ready", start, flush=True)
-        rows, streams, _ = p._collect(FrozenBehavior.from_training(DLL, p.run), 1024)
+        rollout, _, _ = configure_stage(p.run)
+        rows, streams, _ = p._collect(FrozenBehavior.from_training(DLL, p.run),
+                                      rollout // p.contract["lanes"])
         print("collected", len(rows), sum(s.get("practice_counts", (0,))[0] for s in streams.values()), flush=True)
         obs = [r.observation for r in rows]
         acts = torch.tensor([r.action for r in rows])

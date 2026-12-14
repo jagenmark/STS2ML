@@ -1,5 +1,9 @@
 # STS2ML field guide
 
+[Schema 13 to 14 audit](schema14-migration-audit.md) records the carryover checks, selected repairs, recovery procedure and deferred work.
+
+[Schema 14 phase 2](schema14_interfaces.md#phase-2) covers the schedule transition and recovery checks.
+
 [Omarchy laptop handoff](pimc-laptop-handoff.md) covers the planned CPU queue, desktop controls and independent PIMC calibration.
 
 [Schema 14 practice selection](combat_practice.md#schema-14-selection) explains fresh-only calibration, queue metrics and the uniform fallback.

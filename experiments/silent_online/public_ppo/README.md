@@ -1,5 +1,9 @@
 # Silent online PPO code map
 
+[Migration audit](../../../docs/schema14-migration-audit.md) covers schema14_main.check_publication, the step-limit status in schema14_env.Lane.terminal_report and practice recovery.
+
+[Phase 2](../../../docs/schema14_interfaces.md#phase-2) is selected by schema14_main.configure_stage on the approved boundary. schema14_training owns the schedule and resumes stored Adam and EMA state.
+
 [RL-01](../../../docs/combat_practice.md#schema-14-selection) uses schema14_selection.py for fresh-only outcome history and deterministic practice selection.
 
 [ARCH-11](../../../docs/schema14_interfaces.md#precision-and-collection) uses schema14_precision.py for private paired GPU validation and schema14_report.py to adapt public EMA episodes to the STS2 Notes reporting format.
@@ -13,6 +17,8 @@
 [Continuous Schema 14 training](../../../docs/schema14_interfaces.md#continuous-main) uses `schema14_main.py` for publication and restart. `schema14_workers.py` groups three lane payloads per mapping. `schema14_matrix.pyx` packs reusable encoded features. The frozen encoder in `schema14_tensor.py` handles upgraded event names and Dagger tiers. Event names use the pinned title lookups in `schema14_vocab.py`. Use the [recovery watch](../../../docs/schema14_interfaces.md#recovery-watch) for supervised restarts. Terminal receipts originate in `schema14_env.py`, pass through the lane shard and are removed from the stream before checkpointing.
 
 For [lane overlap](../../../docs/schema14_interfaces.md#lane-overlap-and-learner-cost), `schema14_workers.py` drives pending collections in round-robin order. `schema14_env.py` splits host requests from replies and caches canonical pile keys. `schema14_native.py` uses the checked single-menu C entry point for encoder output with a compatible DLL.
+
+Only the new practice draw in schema14_collect.py opts into the missing Shiv rejection in schema14_env.py. Active restores and live decisions remain strict.
 
 For [history compression and actor throughput](../../../docs/schema14_interfaces.md#history-and-actor-throughput), `schema14_tensor.py` remaps references and plans the two history groups. `schema14_model.py` and `schema14_native.c` implement the learned summaries. `schema14_env.py` owns the row cache and direct pipe. `schema14_wire_build.py` builds the private CPython 3.11 canonical writer.
 

@@ -1,5 +1,11 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [Schema 14 migration audit](schema14-migration-audit.md) documents checkpoint conflict protection, step-limit reporting, practice coverage and STS2 Notes corrections.
+
+2026-12-14 - [ARCH-11 phase 2](schema14_interfaces.md#phase-2) doubled rollout length and halved Adam LR at v4512. The dashboard reads the reported horizon.
+
+2026-12-14 - [RL-01 incident](schema14_interfaces.md#phase-2) rejects a new practice prefix on the specific missing Shiv ID reply during overlapped restore. Preserve strict active-game recovery.
+
 2026-12-14 - [PIMC-06 laptop handoff](pimc-laptop-handoff.md) scopes an independent Arch Linux worker and local GUI. No workload moved or launched.
 
 2026-12-14 - [RL-01](combat_practice.md#schema-14-selection) replaced boss priority with calibrated uncertainty, survivor HP cost and a uniform floor at v4224.

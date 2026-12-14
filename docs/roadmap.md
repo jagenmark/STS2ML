@@ -1,5 +1,9 @@
 # Research roadmap
 
+[Migration scope](schema14-migration-audit.md) is limited to restoring boss history and first-choice openings with save-backed practice, checkpoint protection and site corrections. Other audit items remain deferred.
+
+[Schema 14 phase 2](schema14_interfaces.md#phase-2) retains the current practice allocation. Review progress by fresh decisions and wall time before considering further schedule changes.
+
 [PIMC-06 laptop preparation](pimc-laptop-handoff.md) is the proposed next step for independent CPU research. First verify local controls, simulator parity and a small calibration sample.
 
 [RL-01](combat_practice.md#schema-14-selection) monitors practice difficulty after v4224. Check fresh game transfer before increasing the lane count.

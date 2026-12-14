@@ -1,5 +1,7 @@
 # RL-01 · Dedicated combat practice
 
+See the [Schema 14 migration audit](schema14-migration-audit.md#practice-correctness) for first-choice eligibility, boss history, map save validation and the recovery path for a rejected prefix. The opening rule and save cache are independent. Changing the opening rule does not authorize a new practice share or reward.
+
 ## Schema 14 live practice
 
 On 14 December the user approved combat practice with AlphaDefect rewards. [Active settings](../AGENTS.md#active-main-run) govern the run. The first generation after v4032 had 2,369 practice decisions as inherited games finished. The next two had 3,072 each, zero rejected openings and 102 and 111 completed practice fights. These counts establish exposure only. The previous checkpoint is preserved locally in artifacts/s14-prepractice-4032.

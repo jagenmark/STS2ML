@@ -36,7 +36,47 @@ def append(path, rows):
         file.writelines(json.dumps(r, allow_nan=False, separators=(",", ":")) + "\n" for r in rows)
 
 
+PHASE_TWO = 4512
+
+
+def check_publication(train, version):
+    """Refuse orphaned files without changing any checkpoint or pointer."""
+    if type(version) is not int or version < 0:
+        raise ValueError("Invalid published version")
+    if version and not (train / f"v{version}.pt").is_file():
+        raise FileNotFoundError(f"Missing published checkpoint v{version}")
+    conflicts = []
+    for path in train.iterdir():
+        name = path.name.lower()
+        if (name == "latest.tmp" or name.startswith("tmp")
+                or (name.startswith("v") and name.endswith(".pt")
+                    and (not name[1:-3].isascii() or not name[1:-3].isdigit()
+                         or int(name[1:-3]) > version))):
+            conflicts.append(path.name)
+    if conflicts:
+        raise RuntimeError(f"Unpublished checkpoint files after v{version}, review required: "
+                           + ", ".join(sorted(conflicts)[:10]))
+
+
+def configure_stage(run):
+    """Advance only at the approved boundary, including retries from that boundary."""
+    if run.version == PHASE_TWO and run.stage == 0:
+        run.advance_stage()
+    stage = int(run.version >= PHASE_TWO)
+    if run.stage != stage:
+        raise ValueError("Unexpected Schema 14 stage at this checkpoint")
+    expected = (49152, 1e-4, 24) if stage else (24576, 2e-4, 12)
+    if (run.plan.schedule(stage) != expected or run.plan.effective_rows != 4096
+            or run.optimizer.param_groups[0]["lr"] != expected[1]
+            or run.decisions != (run.version + max(0, run.version - PHASE_TWO)) * 24576):
+        raise ValueError("Unexpected rollout, rate or cumulative count")
+    return expected
+
+
 def block_sizes(start):
+    if start == PHASE_TWO:
+        yield 4
+        start += 4
     if start == 0:
         yield 4
         start = 4
@@ -69,6 +109,7 @@ def main(out, resume):
     latest = json.loads(pointer.read_bytes()) if resume else None
     identity = published_contract(train, latest)
     version = latest["version"] if resume else 0
+    check_publication(train, version)
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity == COMBAT_MANIFEST:
@@ -89,6 +130,7 @@ def main(out, resume):
                 combat_v2=identity == COMBAT_MANIFEST) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
+            rows, lr, steps = configure_stage(p.run)
             for block in p.run.learner.actor.trunk.blocks:
                 block.bf16 = True
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
@@ -97,7 +139,8 @@ def main(out, resume):
             def updated(row):
                 end = time.perf_counter()
                 v = row["version"] - 1
-                if row["optimizer_steps"] != 12 or row["behavior_version"] != max(0, v-1):
+                if (row["optimizer_steps"] != steps or row["behavior_version"] != max(0, v-1)
+                        or row["rows"] != rows or row["rate"] != lr or row["stage"] != p.run.stage):
                     raise RuntimeError("Invalid training schedule")
                 episodes = sorted(row.pop("episodes"), key=lambda e: (e["offset"], e["lane"]))
                 if len(episodes) != row["terminal"]:
@@ -110,7 +153,7 @@ def main(out, resume):
                            practice_rule=os.environ.get("STS2_S14_PRACTICE"))
                 for e in episodes:
                     e["version"] = v
-                row.update(version=v, unique=row["rows"], epochs=2, horizon=1024,
+                row.update(version=v, unique=row["rows"], epochs=2, horizon=rows // p.contract["lanes"],
                            minibatch=row["effective_rows"], learning_rate=row["rate"],
                            gae_lambda=row["macro_lambda"], step_limits=sum(e["step_limit"] for e in episodes),
                            learner_end=end, learner_start=end-row["update_seconds"],
@@ -127,6 +170,7 @@ def main(out, resume):
             for count in block_sizes(start):
                 if stop.exists():
                     break
+                check_publication(train, version)
                 p.run_block(count, guard=guard, on_update=updated, stop_requested=stop.exists)
                 guard()
                 version = p.run.version
@@ -134,11 +178,14 @@ def main(out, resume):
                 target = train / f"v{version}.pt"
                 p.save(target)
                 tmp = pointer.with_suffix(".tmp")
-                tmp.write_text(json.dumps(dict(version=version, manifest=p.manifest)))
+                with tmp.open("x", encoding="utf-8") as handle:
+                    json.dump(dict(version=version, manifest=p.manifest), handle)
+                    handle.flush()
+                    os.fsync(handle.fileno())
                 tmp.replace(pointer)
                 print("saved", version, flush=True)
                 for old in range(version - 240, version - 191, 16):
-                    if old > 0 and old % 512 and old % 16 == 0 and old not in (3920, 4032):
+                    if old > 0 and old % 512 and old % 16 == 0 and old not in (3920, 4032, PHASE_TWO):
                         (train / f"v{old}.pt").unlink(missing_ok=True)
             append(out / "segments.jsonl", [dict(event="end", segment=sid, end_generation=version)])
 

@@ -1,5 +1,9 @@
 # STS2ML project handoff
 
+Use the [migration audit](docs/schema14-migration-audit.md) for phase 2 recovery, practice and site work. Schema 13 operating assignments below are historical. The current run and its guards are in [AGENTS.md](AGENTS.md#active-main-run).
+
+[Phase 2 at v4512](docs/schema14_interfaces.md#phase-2) is the user-approved Schema 14 schedule. Preserve the transition boundary. Check fresh games and elapsed time independently of practice wins.
+
 [Laptop handoff](docs/pimc-laptop-handoff.md) is the starting point for Omarchy. Prepare local controls and parity checks before any PIMC panel. Keep Helmer training.
 
 [RL-01](docs/combat_practice.md#schema-14-selection) switched to survival uncertainty and HP cost at v4224. No rollout or learning rate change.
