@@ -223,3 +223,34 @@ def test_checked_single_menu_matches_generic_and_rejects_bad_indices(dll):
         invalid = {k: len(vocab) for k in vocab}
         with pytest.raises(ValueError):
             actor.encode_and_score(Encoder(invalid), public, menu)
+
+
+def test_published_native_weights_are_already_packed(dll):
+    from schema14_collect import FrozenBehavior
+    from schema14_workers import _load, _panel
+
+    pairs = examples()
+    vocab = build_vocab(pairs)
+    trunk, policy = PublicTrunk(len(vocab)), PublicPolicy()
+    actor = NativeActor(dll, trunk, policy)
+    if actor._dll.schema14_abi_version() != PANEL_ABI:
+        pytest.skip("Requires the prepacked vector DLL")
+    for group in (actor._trunk, actor._policy):
+        for weight, panel in zip(group.arrays, group.panels, strict=True):
+            if panel.ndim == 3:
+                assert panel.shape == (weight.shape[0] // 32, weight.shape[1], 32)
+                np.testing.assert_array_equal(panel.transpose(0, 2, 1).reshape(weight.shape), weight)
+            assert not panel.flags.writeable
+    # Four QKV, attention output, FFN up/down groups, then query, KV, read,
+    # history projection and one hidden projection in each policy branch.
+    assert sum(x.ndim == 3 for x in actor._trunk.panels) == 4 * trunk.layers + 4
+    assert sum(x.ndim == 3 for x in actor._policy.panels) == 2
+    batch = collate_public(pairs, vocab)
+    expected = actor.forward(batch)
+    behavior = FrozenBehavior(actor, 7, "test", "vocab")
+    with _panel(behavior) as descriptor:
+        with _load(descriptor, dll, trunk, policy, "test", "vocab") as reader:
+            for group in (reader.actor._trunk, reader.actor._policy):
+                assert all(x is y for x, y in zip(group.arrays, group.panels, strict=True))
+            for key, array in reader.actor.forward(batch).items():
+                np.testing.assert_array_equal(array, expected[key])

@@ -329,3 +329,25 @@ def test_pile_template_stays_detached_and_keeps_canonical_key():
     left["z"][0]["n"] = 2
     assert _canonical(right) == key
     assert _canonical(cache.entries[0]) == key
+
+
+def test_pile_cache_bound_to_current_host_rows():
+    from schema14_env import _RowCache
+    from schema14_public import _pile
+    cache = _RowCache()
+    card = dict(id="CARD.A", cost=1)
+    reply = dict(_public_rows_v1=[1, 0], draw_pile=[[0, card], 0])
+    cache.consume(reply)
+    pile = reply["draw_pile"]
+    assert list(_pile(pile, cache.pile_record)) == list(_pile(pile))
+    original = cache._projected[0]
+    assert original
+    pile[0]["cost"] = 2
+    assert list(_pile(pile, cache.pile_record)) == list(_pile(pile))
+    cache.consume(dict(_public_rows_v1=[2, 1], draw_pile=[0]))
+    assert cache._projected[0] is original
+    cache.consume(dict(_public_rows_v1=[3, 1], draw_pile=[
+        [i, dict(id="CARD.A")] for i in range(1, 1024)]))
+    cache.consume(dict(_public_rows_v1=[4, 0], draw_pile=[[0, dict(id="CARD.B")]]))
+    assert cache._projected == [None]
+    assert list(_pile(pile, cache.pile_record)) == list(_pile(pile))

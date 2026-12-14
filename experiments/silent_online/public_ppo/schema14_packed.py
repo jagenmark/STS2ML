@@ -35,15 +35,21 @@ def projection():
 class Encoder:
     """Share repeated immutable record encodings within one frozen vocabulary."""
     def __init__(self, vocab):
+        # No row, lookup table or trained activation crosses vocabularies.
+        vocab = dict(vocab)
         @lru_cache(maxsize=8192)
         def record(items):
             return next(_encode([dict(items)], vocab))
         self.record = record
         self.compiled = projection()
+        if self.compiled is not None:
+            pack = self.compiled.PackedRow
+            self.packed_record = lru_cache(maxsize=8192)(
+                lambda items: pack(next(_encode([dict(items)], vocab))))
 
     def _matrix(self, records):
         if self.compiled is not None:
-            return self.compiled.matrix(records, self.record)
+            return self.compiled.matrix(records, self.packed_record)
         rows = [self.record(tuple(row.items())) for row in records]
         width = max(map(len, rows))
         ids = np.zeros((len(rows), width), dtype=np.int64)

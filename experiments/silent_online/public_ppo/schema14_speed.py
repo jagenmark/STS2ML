@@ -79,7 +79,7 @@ def benchmark(out, dll, sha, groups, generations, micro):
             entry = dict(metrics, elapsed=now, targets_done=targets_done[-1],
                          wire="msgspec-0.23.0-rows-v1", canonical=canonical,
                          interleaved=True, ready_to_run=False, compiled_public=compiled,
-                         groups=groups, peak=torch.cuda.max_memory_allocated(),
+                         groups=groups, shared_shards=groups, peak=torch.cuda.max_memory_allocated(),
                          lane_times=completed[23::24],
                          lanes_done=len(completed), free=guard(), manifest=p.manifest)
             print(json.dumps(entry, allow_nan=False), flush=True)

@@ -127,7 +127,11 @@ class Collector:
         if frame.done or frame.steps != self._step:
             raise ValueError("Unexpected environment decision position")
         module = encoder.compiled if encoder is not None else None
-        public = (module.encode_public if module else encode_public)(frame.state)
+        project = module.encode_public if module else encode_public
+        if encoder is not None and (lookup := getattr(self.env, "pile_record", None)):
+            public = project(frame.state, pile_record=lookup)
+        else:
+            public = project(frame.state)
         menu = encode_actions(frame.state, frame.actions, public)
         if any(a is not b for a, b in zip(menu["bindings"], frame.actions, strict=True)):
             raise ValueError("Action encoder changed a legal binding")
@@ -161,6 +165,7 @@ class Collector:
                 or (self._last_version is not None and behavior.version < self._last_version)):
             raise ValueError("Incompatible or stale public behavior")
         self._partial = True
+        self.episodes = []
         rows = []
         for i in range(count):
             if cancel is not None and cancel.is_set():
@@ -186,6 +191,9 @@ class Collector:
                 raise ValueError("Invalid environment transition")
             cut = None
             if frame.done:
+                if hasattr(self.env, "terminal_report"):
+                    self.episodes.append(dict(self.env.terminal_report(), lane=self.lane,
+                                              trajectory=self._trajectory, offset=i))
                 self._trajectory += 1
                 self._step = 0
                 self._frame = self._record = None

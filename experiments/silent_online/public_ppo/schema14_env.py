@@ -76,12 +76,26 @@ class _RowCache:
         self._clone = module.clone if module else deepcopy
         self._keys = {}
         self._sort = []
+        self._pile_slots = {}
+        self._projected = []
         self.entries = []
         self.serial = self.hits = 0
 
     def pile_key(self, row):
         cached = self._keys.get(id(row))
         return cached if cached is not None else _canonical(row)
+
+    def pile_record(self, row, project):
+        """Cache immutable visible fields only. Slot IDs never enter model inputs."""
+        item = self._pile_slots.get(id(row))
+        if item is None or item[0] is not row:
+            return project(row)
+        slot = item[1]
+        if row != self.entries[slot]:
+            return project(row)
+        if self._projected[slot] is None:
+            self._projected[slot] = project(row)
+        return self._projected[slot]
 
     def _bind(self, group, pile=False):
         for i, item in enumerate(group):
@@ -98,12 +112,14 @@ class _RowCache:
                 slot = item[0]
                 self.entries.append(self._clone(item[1]))
                 self._sort.append(None)
+                self._projected.append(None)
                 group[i] = item[1]
             elif type(item) is not dict and item is not None:
                 raise ValueError("Invalid public row")
             else:
                 continue
             if pile:
+                self._pile_slots[id(group[i])] = (group[i], slot)
                 if self._sort[slot] is None:
                     self._sort[slot] = _canonical(self.entries[slot])
                 self._keys[id(group[i])] = self._sort[slot]
@@ -126,9 +142,11 @@ class _RowCache:
             raise ValueError("Invalidated public row stream")
         expected, self.serial = self.serial+1, None
         self._keys.clear()
+        self._pile_slots.clear()
         if len(self.entries) == 1024:
             self.entries.clear()
             self._sort.clear()
+            self._projected.clear()
         header = reply.pop("_public_rows_v1", None)
         if (type(header) is not list or any(type(i) is not int for i in header)
                 or header != [expected, len(self.entries)]):
@@ -354,6 +372,7 @@ class _Progress:
     def __init__(self):
         self.act = 1
         self.floors = [0, 0, 0]
+        self.act1_name = None
         self.bosses = set()
         self.paid_first = False
 
@@ -371,6 +390,8 @@ class _Progress:
             units = (2, 10)[act - 2]
             self.act = act
         old = self.floors[act - 1]
+        if act == 1 and ctx.get("act_name"):
+            self.act1_name = ctx["act_name"]
         floor = self.floors[act - 1] = max(old, ctx.get("floor") or 0)
         if state["decision"] == "combat_play" and ctx.get("room_type") == "Boss":
             self.bosses.add((act, floor))
@@ -490,6 +511,11 @@ class Lane:
             raise ValueError("Invalid inline initial save")
         return save
 
+    @property
+    def pile_record(self):
+        rows = self._host._rows if type(self._host) is _Fast18b else None
+        return rows.pile_record if rows else None
+
     def _decision(self, reply):
         owned = type(self._host) is _Fast18b
         rows = self._host._rows if owned else None
@@ -542,6 +568,16 @@ class Lane:
         self._digest = self._fingerprint(frame)
         self.frame = frame
         return frame
+
+    def terminal_report(self):
+        if not self.frame.done:
+            raise ValueError("Unfinished episode")
+        p = self._progress
+        return dict(status="terminal", win=self.frame.won, steps=self.frame.steps,
+                    step_limit=self.frame.step_limit, act=p.act, act1_name=p.act1_name,
+                    floor=sum(p.floors), floors=list(p.floors), act_floor=p.floors[p.act-1],
+                    reached_a1_boss=any(a == 1 for a, _ in p.bosses),
+                    a1=p.act >= 2, a2=p.act >= 3, act3_boss1_clear=p.paid_first)
 
     def _dispatch(self, state, action):
         if action.kind in ("include_card", "omit_card"):

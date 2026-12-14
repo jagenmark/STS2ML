@@ -178,10 +178,14 @@ def _pool(items, modifiers=None):
     return dict(count=len(items), **dict(sorted(counts.items())))
 
 
-def _pile(items):
+def _pile_key(card):
+    return tuple(sorted(_card(card).items()))
+
+
+def _pile(items, lookup=None):
     # Project before grouping. Input indices, internal handles and even hidden
     # differences between otherwise equal copies must have no effect on order.
-    grouped = Counter(tuple(sorted(_card(c).items())) for c in items)
+    grouped = Counter(lookup(c, _pile_key) if lookup else _pile_key(c) for c in items)
     for key in sorted(grouped, key=repr):
         yield dict(key, count=grouped[key])
 
@@ -336,7 +340,7 @@ def _menu(state, add):
             add("bundle", _pool(bundle["cards"]), i)
 
 
-def _combat(state, board, add):
+def _combat(state, board, add, pile_record=None):
     for power in _powers(board.get("player_powers")):
         add("player_power", power)
     for i, card in enumerate(board.get("hand") or ()):
@@ -348,7 +352,7 @@ def _combat(state, board, add):
         else:
             add("enemy", row)
     for name in _PILES:
-        for row in _pile(board.get(name) or ()):
+        for row in _pile(board.get(name) or (), pile_record):
             add(name, row)
     for i, card in enumerate(state.get("known_draw", board.get("known_draw")) or ()):
         add("known_draw", dict(_card(card), draw_rank=i + 1))
@@ -363,7 +367,7 @@ def _combat(state, board, add):
             add("past_enemy", dict(_enemy(enemy), age=len(history) - i, round=turn["round"]))
 
 
-def encode_public(state):
+def encode_public(state, *, pile_record=None):
     """Project one public decision. Return fresh flat records, refs and macro.
 
     Command keys are (role, host_index), except for ("map", row, col).
@@ -418,7 +422,7 @@ def encode_public(state):
         add("deck_pool", _pool(deck, modifiers))
         for (field, name, amount), counts in sorted(modifiers.items()):
             add("deck_modifier", {field: name, "amount": amount, **dict(sorted(counts.items()))})
-        _combat(state, board, add)
+        _combat(state, board, add, pile_record)
     _menu(state, add)
     if macro and (phase == "map_select" or state.get("map_rows")):
         for role, key, row in _routes(state):

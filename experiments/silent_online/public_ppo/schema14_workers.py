@@ -86,6 +86,46 @@ def _interleaved(lanes, count, behavior, encoder, cancel):
         yield i, rows, lane.checkpoint()
 
 
+@contextmanager
+def _bundle(payloads):
+    """One mapping per worker. Preserve each lane's independent bounded stream."""
+    sizes = tuple(map(len, payloads))
+    with _mapping(sum(sizes)) as block:
+        start = 0
+        for data in payloads:
+            block.buf[start:start + len(data)] = data
+            start += len(data)
+        yield block.name, sizes, zlib.crc32(block.buf[:start])
+
+
+def _receive(conn, item, seq, indices, behavior, count):
+    tag, name, sizes, crc = item
+    if (tag != seq or type(sizes) is not tuple or len(sizes) != len(indices)
+            or any(type(n) is not int or not 0 < n <= 256 * 1024**2 for n in sizes)):
+        raise ValueError("Unexpected actor shard")
+    block = SharedMemory(name=name)
+    try:
+        size = sum(sizes)
+        if size > block.size or zlib.crc32(block.buf[:size]) != crc:
+            raise ValueError("Corrupt actor shard")
+        # This reader holds an independent handle until every lane is decoded.
+        conn.send(seq)
+        start = 0
+        result = []
+        for i, n in zip(indices, sizes, strict=True):
+            with block.buf[start:start+n] as view:
+                rows, stream = decode(view, i, behavior.version, behavior.manifest)
+            if (len(rows) != count or stream["last_version"] != behavior.version
+                    or any(r.observation.lane != i or r.behavior_version != behavior.version
+                           for r in rows)):
+                raise ValueError("Mismatched actor shard")
+            result.append((i, rows, stream, n))
+            start += n
+        return result
+    finally:
+        block.close()
+
+
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
     try:
         torch.set_num_threads(1)
@@ -115,15 +155,15 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                     return
                 seq, panel, count = job
                 with _load(panel, dll, trunk, policy, manifest, digest) as behavior:
+                    payloads = []
                     for i, rows, stream in _interleaved(lanes, count, behavior, encoder, cancel):
-                        data = encode(rows, stream)
+                        payloads.append(encode(rows, dict(stream, episodes=lanes[i].episodes)))
                         del rows
-                        with _mapping(len(data)) as block:
-                            block.buf[:len(data)] = data
-                            conn.send((seq, i, block.name, len(data), zlib.crc32(data)))
-                            del data
-                            if conn.recv() != (seq, i):
-                                return
+                    with _bundle(payloads) as descriptor:
+                        payloads.clear()
+                        conn.send((seq, *descriptor))
+                        if conn.recv() != seq:
+                            return
                     del behavior
     except (EOFError, BrokenPipeError):
         pass
@@ -181,7 +221,7 @@ class Workers:
         seq = self.sequence
         batches, streams, total = {}, {}, 0
         with _panel(behavior) as panel:
-            pending = {c: set(indices) for c, (_, indices) in self.processes.items()}
+            pending = {c: indices for c, (_, indices) in self.processes.items()}
             for conn in pending:
                 conn.send((seq, panel, count))
             deadline = time.monotonic() + 180
@@ -194,30 +234,11 @@ class Workers:
                     item = conn.recv()
                     if isinstance(item, str):
                         raise RuntimeError(item)
-                    tag, i, name, size, crc = item
-                    if tag != seq or i not in pending[conn] or not 0 < size <= 256 * 1024**2:
-                        raise ValueError("Unexpected actor shard")
-                    block = SharedMemory(name=name)
-                    try:
-                        if size > block.size or zlib.crc32(block.buf[:size]) != crc:
-                            raise ValueError("Corrupt actor shard")
-                        # The reader now owns an open handle to this exact mapping.
-                        # Acknowledge receipt so the worker can encode its next lane.
-                        # Decode and validate before admitting the shard to training.
-                        conn.send((seq, i))
-                        rows, stream = decode(block.buf[:size], i, behavior.version, behavior.manifest)
-                    finally:
-                        block.close()
-                    if (len(rows) != count or stream["last_version"] != behavior.version
-                            or any(r.observation.lane != i or r.behavior_version != behavior.version
-                                   for r in rows)):
-                        raise ValueError("Mismatched actor shard")
-                    batches[i], streams[i] = rows, stream
-                    total += size
-                    pending[conn].remove(i)
-                    if not pending[conn]:
-                        del pending[conn]
-                    if on_lane:
-                        on_lane(i)
+                    lanes = _receive(conn, item, seq, pending.pop(conn), behavior, count)
+                    for i, rows, stream, size in lanes:
+                        batches[i], streams[i] = rows, stream
+                        total += size
+                        if on_lane:
+                            on_lane(i)
                     deadline = time.monotonic() + 180
         return [r for i in sorted(batches) for r in batches[i]], streams, total

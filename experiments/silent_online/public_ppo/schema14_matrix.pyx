@@ -1,26 +1,44 @@
-# Appended to the unchanged public projection when building a private CPU actor.
-# Keep Python's reference encoder and its exact cached (id, FP32 source) tuples.
+# Appended to the unchanged public projection for the private CPU actor.
 import numpy as np
+from libc.string cimport memcpy
+
+
+cdef class PackedRow:
+    """Immutable ID and FP32 weight bytes, local to one frozen vocabulary."""
+    cdef bytes ids, weights
+    cdef Py_ssize_t n
+
+    def __init__(self, list terms):
+        self.n = len(terms)
+        if not self.n:
+            raise ValueError("Empty feature row")
+        cdef bytearray ids = bytearray(self.n * sizeof(long long))
+        cdef bytearray weights = bytearray(self.n * sizeof(float))
+        cdef long long[::1] index = memoryview(ids).cast("q")
+        cdef float[::1] coefficient = memoryview(weights).cast("f")
+        cdef Py_ssize_t j
+        for j in range(self.n):
+            index[j], coefficient[j] = terms[j]
+        self.ids, self.weights = bytes(ids), bytes(weights)
 
 
 def matrix(list records, record):
     cdef list rows = []
-    cdef list terms
-    cdef Py_ssize_t i, j, width = 0
+    cdef PackedRow packed
+    cdef Py_ssize_t i, width = 0
     for row in records:
-        terms = record(tuple(row.items()))
-        rows.append(terms)
-        if len(terms) > width:
-            width = len(terms)
+        packed = record(tuple(row.items()))
+        if packed is None or packed.n <= 0:
+            raise ValueError("Invalid cached feature row")
+        rows.append(packed)
+        if packed.n > width:
+            width = packed.n
     ids = np.zeros((len(rows), width), dtype=np.int64)
     weights = np.zeros((len(rows), width), dtype=np.float32)
     cdef long long[:, ::1] index = ids
     cdef float[:, ::1] coefficient = weights
-    cdef tuple term
     for i in range(len(rows)):
-        terms = rows[i]
-        for j in range(len(terms)):
-            term = terms[j]
-            index[i, j] = term[0]
-            coefficient[i, j] = term[1]
+        packed = rows[i]
+        memcpy(&index[i, 0], <const char*>packed.ids, packed.n * sizeof(long long))
+        memcpy(&coefficient[i, 0], <const char*>packed.weights, packed.n * sizeof(float))
     return ids, weights

@@ -127,3 +127,43 @@ def test_shard_targets_routes_and_live_gradients(order):
         assert other.actor.trunk.history.weight.grad.norm() > 0
     for x, y in zip(model.parameters(), other.parameters(), strict=True):
         torch.testing.assert_close(x.grad, y.grad, atol=3e-6, rtol=2e-5)
+
+
+def test_cached_feature_bytes_are_not_shared_across_exports_or_vocabularies():
+    pairs = list(examples())
+    vocab = build_vocab(pairs)
+    encoder = Encoder(vocab)
+    first = encoder(*pairs[0])
+    first["public_ids"].fill(-1)
+    first["public_weights"].fill(99)
+    second = encoder(*pairs[0])
+    assert (second["public_ids"] >= 0).all() and (second["public_weights"] < 99).all()
+    if encoder.compiled:
+        assert encoder.packed_record.cache_info().hits > 0
+    remap = {k: len(vocab) - i if i else 0 for k, i in vocab.items()}
+    third = Encoder(remap)(*pairs[0])
+    assert (second["public_ids"] != third["public_ids"]).any()
+
+
+def test_single_worker_bundle_acknowledgement_and_corruption():
+    from schema14_workers import _bundle, _receive
+    from schema14_shard import encode
+    from schema14_learner import Decision
+    replies = []
+    conn = SimpleNamespace(send=replies.append)
+    behavior = SimpleNamespace(version=3, manifest="test")
+    pairs = list(examples())
+    encoder = Encoder(build_vocab(pairs))
+    payloads = []
+    for i, (p, a) in enumerate(pairs):
+        obs = compact(Observation(i, 0, 0, p, a, (), ()), encoder(p, a))
+        payloads.append(encode([Decision(obs, 0, 3, 0., 0., terminal=True)],
+                               dict(lane=i, manifest="test", last_version=3, episodes=[i])))
+    with _bundle(payloads) as (name, sizes, crc):
+        for bad in ((1, name, sizes, crc ^ 1), (1, name, sizes[:-1], crc)):
+            with pytest.raises(ValueError):
+                _receive(conn, bad, 1, (0, 1, 2), behavior, 1)
+        assert not replies
+        result = _receive(conn, (1, name, sizes, crc), 1, (0, 1, 2), behavior, 1)
+        assert replies == [1]
+        assert [stream["episodes"] for _, _, stream, _ in result] == [[0], [1], [2]]
