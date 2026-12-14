@@ -64,11 +64,23 @@ def _models():
 @lru_cache(maxsize=1)
 def potion_titles():
     """Translate displayed English potion names to frozen public title keys."""
+    return displayed_titles("potions")
+
+
+@lru_cache(maxsize=4)
+def displayed_titles(table):
+    """Only unambiguous English labels may stand in for public model keys."""
+    if table not in ("potions", "relics", "cards", "enchantments"):
+        raise ValueError("Unexpected title table")
     runtime = _HERE.parents[2] / "artifacts/public-ppo-schema13-v114-fast18b"
     meta = _pinned(runtime / "runtime.json", _RUNTIME, normalize=True)
-    key = "localization_eng/potions.json"
+    key = f"localization_eng/{table}.json"
     labels = _pinned(runtime / key, meta["files"][key])
-    return {v: k for k, v in labels.items() if k.endswith(".title") and k.count(".") == 1}
+    grouped = {}
+    for k, v in labels.items():
+        if v and k.endswith(".title") and k.count(".") == 1:
+            grouped.setdefault(v, []).append(k)
+    return {v: keys[0] for v, keys in grouped.items() if len(keys) == 1}
 
 
 def extract_content(runtime):

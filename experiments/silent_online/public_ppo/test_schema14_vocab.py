@@ -211,3 +211,80 @@ def test_pinned_rest_site_options():
     assert "RESTORE" in options
     for option in options:
         assert json.dumps(["str", "option_id", option]) in table
+
+def test_event_catalog_coverage():
+    """Exercise all pinned event option keys and generated title families offline."""
+    from schema14_public import _menu, _variables
+    from schema14_tensor import _encode, _term_key, _TITLE_TABLE
+    table = vocab.build_public_vocab()
+    failures = []
+    count = 0
+
+    def check(field, label, expected=None):
+        nonlocal count
+        count += 1
+        try:
+            terms = next(_encode([_variables({"vars": {field: label}})], table))
+            if expected:
+                assert terms == [(table[_term_key(*expected)], 1.0)]
+        except (ValueError, KeyError, AssertionError) as error:
+            failures.append((field, label, str(error)))
+
+    content = json.loads(vocab._CONTENT.read_bytes())
+    for key in content["options"]:
+        rows = []
+        _menu({"decision": "event_choice", "event_id": "EVENT." + key.split(".")[0],
+               "options": [{"text_key": key}]}, lambda role, row, index: rows.append(row))
+        list(_encode(rows, table))
+    for field, family in _TITLE_TABLE.items():
+        name = field.removeprefix("vars.")
+        for label, title in vocab.displayed_titles(family).items():
+            if _term_key("str", field, title) in table:
+                check(name, label, ("str", field, title))
+    for label in content["card_names"] + ["Fine Dagger", "Dingy Dagger", "Pristine Dagger"]:
+        for suffix in ("", "+", "+2"):
+            check("RandomCard", label + suffix)
+    check("WingsTitle", "MIGHTY_WINGS.title", ("str", "vars.relic", "MIGHTY_WINGS.title"))
+    for name in ("BATH_ROBES", "BATH_TOWEL"):
+        check(name.replace("_", "") + "Description", name + ".eventDescription")
+    for field in ("Potion", "Relic"):
+        check(field, field, ("present", "vars." + field.lower()))
+    for field, value in (("WingsTitle", "TOY_BOX.title"), ("RandomRelic", "No such relic"),
+                         ("Card", ""), ("BathRobesDescription", "BATH_TOWEL.eventDescription")):
+        with pytest.raises(ValueError):
+            next(_encode([_variables({"vars": {field: value}})], table))
+    print("options", len(content["options"]), "event variants", count)
+    assert not failures, failures[:12]
+
+
+def test_event_source_declarations():
+    """Check actual event DynamicVars, excluding Trial's local story template."""
+    import re
+    from schema14_public import _variables
+    from schema14_tensor import _encode
+    root = ART / "v114-parity-inspect/MegaCrit.Sts2.Core.Models.Events"
+    if not root.is_dir():
+        pytest.skip("Optional pinned v0.114 event source")
+    table = vocab.build_public_vocab()
+    failures = []
+    count = 0
+    for path in root.glob("*.cs"):
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if not line.strip().startswith("new StringVar("):
+                continue
+            field = line.split('"')[1]
+            model = re.search(r'ModelDb\.\w+<([\w.]+)>', line)
+            if model:
+                name = model[1].split(".")[-1]
+                title = re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper()
+                label = title + (".description" if "DynamicDescription" in line else ".title")
+            else:
+                label = line.split('"')[3] if line.count('"') >= 4 else ""
+            count += 1
+            try:
+                next(_encode([_variables({"vars": {field: label}})], table))
+            except ValueError as error:
+                failures.append((path.name, field, label, str(error)))
+    print("StringVar declarations", count)
+    assert count == 48
+    assert not failures, failures

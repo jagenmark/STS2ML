@@ -1,6 +1,6 @@
 # STS2ML field guide
 
-[Continuous Schema 14 training](schema14_interfaces.md#continuous-main) covers checkpoint rotation, the live dashboard, event card variants and restart.
+[Continuous Schema 14 training](schema14_interfaces.md#continuous-main) covers checkpoint rotation, the live dashboard, [event catalog coverage](schema14_interfaces.md#event-catalog-coverage) and restart.
 
 [Schema 14 lane overlap](schema14_interfaces.md#lane-overlap-and-learner-cost) separates collection, learner and whole-run effects of interleaving and microbatch size.
 

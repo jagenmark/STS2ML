@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [Schema 14 event coverage](schema14_interfaces.md#event-catalog-coverage) checks event declarations and rendered names offline. Added reviewed aliases for Mighty Wings, bath descriptions, empty slots and localized item names without changing the embedding table.
+
 2026-12-14 - The [recovery watch](schema14_interfaces.md#recovery-watch) now ignores trailing blank traceback lines when classifying a crash.
 
 2026-12-14 - [ARCH-11 recovery watch](schema14_interfaces.md#recovery-watch) adds local supervision and fault-only T3 dispatch. Fixed Stone of All Time potion labels and resumed from v32.

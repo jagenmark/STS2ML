@@ -17,6 +17,12 @@ STS2 Notes uses the appended segment journal, paired metrics and episode receipt
 
 The first run reached v12 before an event returned the rendered card name Sucker Punch+. The last published state was v4. The encoder now represents a known title followed by a plus suffix with its existing base title and numeric upgrade field. It keeps the frozen vocabulary intact and rejects unknown names. Replayed updates replace the uncommitted suffix.
 
+### Event catalog coverage
+
+Schema 13's feature sketch could hash an unfamiliar option string. Schema 14 uses field-specific embedding IDs. Keep those IDs fixed across resumes. On a missing string, the tensor encoder accepts unambiguous English titles from the matching pinned family only when the target exists. Mighty Wings uses its relic identity. Empty declared slots and Ranwid's generic item labels use field presence only. Bath event descriptions share the corresponding item description key. Unknown names still fail.
+
+Run the CPU tests in test_schema14_vocab.py and test_schema14_main.py when the game or vocabulary changes. The catalog check covers 222 option keys and 11,504 generated variants. The optional local source check reads 48 event StringVar declarations in the v0.114 inspection tree. Trial's two narrative-only substitutions are outside the observation. This checks declarations, defaults and selected rendered forms. New runtime combinations can still fail. The five historical panels cover 1,524 menus.
+
 ## Parallel rollout
 
 The next run stopped after v19 on Dingy Dagger. The pinned English cards file has three variant title keys for this card. Map those to its model title and a numeric tier. Restart from v16 passed the prior failure. The first and repeated v18 updates took 8.672 and 6.328 seconds, v19 took 8.797 and 6.797 seconds. Both runs used the worker optimization. Menu counts matched, some floating-point diagnostics differed. These wall times include CPU staging. No isolated GPU timing or clock telemetry was captured.

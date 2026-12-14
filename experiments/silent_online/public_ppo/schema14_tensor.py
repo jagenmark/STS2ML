@@ -70,12 +70,46 @@ def build_vocab(examples):
     return {_PAD: 0, **{name: i for i, name in enumerate(sorted(names), 1)}}
 
 
+_EVENT_TABLES = {
+    "potions": "potion",
+    "relics": ("relic randomrelic drinkrelicname relicname wingstitle toprelicnew "
+               "toprelicowned middlerelicnew middlerelicowned bottomrelicnew bottomrelicowned"),
+    "cards": "card card1 card2 curse cursetitle weapontitle shieldtitle resistcurse birdcard toriccard",
+    "enchantments": "enchantment enchantment1 enchantment2 enchantment3 snakeenchantment",
+}
+_TITLE_TABLE = {"vars." + field: table for table, names in _EVENT_TABLES.items()
+                for field in names.split()}
+_EMPTY_EVENT_FIELDS = frozenset("vars." + field for field in (
+    "bathtoweldescription bathrobesdescription drinkrelicname potion randomcard randomrelic "
+    "currentdishtitle lastdishtitle toprelicowned toprelicnew middlerelicowned middlerelicnew "
+    "bottomrelicowned bottomrelicnew").split())
+
+
+def _event_alias(term):
+    """Resolve reviewed StringVar forms only on an exact vocabulary miss."""
+    parts = json.loads(term)
+    if parts[0] != "str":
+        return term
+    _, field, text = parts
+    if (not text and field in _EMPTY_EVENT_FIELDS) or (field, text) in (
+            ("vars.potion", "Potion"), ("vars.relic", "Relic")):
+        # Unset event slot or Ranwid's generic placeholder. No item identity.
+        return _term_key("present", field)
+    if field in _TITLE_TABLE:
+        from schema14_vocab import displayed_titles
+        if not text.endswith(".title"):
+            text = displayed_titles(_TITLE_TABLE[field]).get(text, text)
+        if field == "vars.wingstitle" and text == "MIGHTY_WINGS.title":
+            field = "vars.relic"
+        return _term_key("str", field, text)
+    for model in ("BATH_ROBES", "BATH_TOWEL"):
+        if field == "vars." + model.lower().replace("_", "") + "description" and text == model + ".eventDescription":
+            return _term_key("str", field, model + ".description")
+    return term
+
+
 def _encode(rows, vocab):
     for record in rows:
-        potion = record.get("vars.potion")
-        if isinstance(potion, str) and _term_key("str", "vars.potion", potion) not in vocab:
-            from schema14_vocab import potion_titles
-            record = {**record, "vars.potion": potion_titles().get(potion, potion)}
         # Event text may render the upgrade on the card's localized name.
         # Compose existing IDs, preserving the checkpoint's embedding layout.
         card = record.get("vars.randomcard")
@@ -104,7 +138,10 @@ def _encode(rows, vocab):
         terms = []
         for term, weight in _terms(record):
             if term not in vocab:
-                raise ValueError(f"Unknown frozen public feature {term}")
+                alias = _event_alias(term)
+                if alias not in vocab:
+                    raise ValueError(f"Unknown frozen public feature {term}")
+                term = alias
             terms.append((vocab[term], weight))
         yield terms
 
