@@ -74,8 +74,8 @@ def _variables(item, key="vars", prefix=""):
             # Stone of All Time displays the potion sacrificed by LIFT.
             name = "potion"
         if (key == "vars" and not prefix and v == "TOY_BOX.waxRelicPrefix"
-                and name in ("toprelicowned", "middlerelicowned", "bottomrelicowned")):
-            # Relic Trader exposes only the Wax {Title} wrapper, without the inner title.
+                and name in ("relic", "toprelicowned", "middlerelicowned", "bottomrelicowned")):
+            # These fields expose only the Wax {Title} wrapper, without the inner title.
             v = "TOY_BOX.title"
         if name not in _VARS:
             if isinstance(v, str):
