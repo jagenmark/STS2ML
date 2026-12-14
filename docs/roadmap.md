@@ -1,6 +1,6 @@
 # Research roadmap
 
-**ARCH-11 throughput first.** [The private parallel path](schema14_interfaces.md#parallel-rollout) must demonstrate sustained full PPO throughput and checkpoint recovery before a long scratch run. Keep the production configuration in [AGENTS.md](../AGENTS.md#active-main-run). Use completed update intervals and include startup and save time separately. [Speed9](schema14_interfaces.md#history-and-actor-throughput) reached 2,777 decisions/s over three warm intervals and recovered on CPU. Next verify sustained throughput and GPU resume.
+**ARCH-11 throughput first.** [ARCH-11 lane overlap](schema14_interfaces.md#lane-overlap-and-learner-cost) measured the complete private pipeline. speed15 reached 3,710 decisions/s over three warm PPO updates, 3,534/s during concurrent collection and 2,314/s across six updates including save from ready. [The private parallel path](schema14_interfaces.md#parallel-rollout) must demonstrate sustained full PPO throughput and checkpoint recovery before a long scratch run. Keep the production configuration in [AGENTS.md](../AGENTS.md#active-main-run). Use completed update intervals and include startup and save time separately. [Speed9](schema14_interfaces.md#history-and-actor-throughput) reached 2,777 decisions/s over three warm intervals and recovered on CPU. Next verify sustained throughput and GPU resume.
 
 ## Primary development priority
 

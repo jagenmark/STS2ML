@@ -2,6 +2,32 @@
 
 ## Parallel rollout
 
+### Lane overlap and learner cost
+
+ARCH-11 compares speed9 with private six-update runs under the same 24-lane schedule. Keep the 4,096-row effective batch, two epochs and 12 optimizer steps fixed. Seek at least 3,500 completed decisions/s warm, then check sustained speed before deployment. Stop on resource, protocol or parity failures. Keep the faster verified configuration for the next private trial when a change regresses. The user pause on Schema 13 remains in force.
+
+Each worker can have one request outstanding per host while its single inference thread advances the other lanes. Each lane retains its own RNG and command order. Reused public rows are detached before use. Pile sorting still hides draw order. The new single-menu native path checks indirect indices before reading them.
+
+The warm columns use 73,728 decisions. PPO uses the interval between completed updates three and six. Collection uses its own corresponding timestamps. Learner capacity divides by the sum of update times four through six, including CPU preparation. Stages overlap and these windows need not coincide. The final column includes all six updates through checkpoint save from ready. No process startup before ready is counted.
+
+Speed10 combined interleaving, cache and serialization changes and disabled ReadyToRun with the speed9 DLL. Speed11 and speed12 used the new fused native DLL (SHA-256 `b2c1efece42d93d635d1822354eb941b7bc7e575394fc15f822977c67db94169`). Both used the same effective batch. The larger microbatch was slower in this sample. These short trials do not isolate individual optimizations, demonstrate identical trajectories or measure playing strength.
+
+| Block | Micro rows | PPO/s | Interior/s | Collection/s | Learner capacity/s | Through save/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| speed9 | 256 | 2,777 | 2,691 | 2,675 | 3,580 | 1,928 |
+| speed10 | 256 | 3,060 | 2,932 | 2,958 | 3,076 | 1,980 |
+| speed11 | 512 | 2,489 | 2,458 | 2,490 | 2,499 | 1,738 |
+| speed12 | 256 | 3,366 | 3,220 | 3,190 | 3,410 | 2,103 |
+| speed13 | 256 | 3,407 | 3,256 | 3,268 | 3,424 | 2,161 |
+| speed14 | 256 | 3,664 | 3,484 | 3,480 | 4,135 | 2,313 |
+| speed15 | 256 | 3,710 | 3,503 | 3,534 | 3,995 | 2,314 |
+
+Speed13 added compiled CPU projection, action embedding bags, reuse of identical private arrays in each microbatch and learner guard checks before each optimizer step instead of each microbatch. The thresholds are unchanged. Speed14 reused packed FP32 attention on ROCm for 64-wide heads. The masked baseline already selected efficient attention and Adam and gradient clipping already used foreach. Speed15 streamlined shard decoding and acknowledged the mapping after opening and checking its checksum, before decoding. Both builds had essentially the same total duration. The interior column excludes the last update, when the actors can finish early. It covers only updates four and five (49,152 decisions). Speed15 reached 3,503/s there. All 171 tests passed, including three interleaved lanes against serial collection and 586 archived menus. CPU reload recovered 147,456 decisions, 24 streams and 72 Adam steps. No long run or GPU restart was tested.
+
+Build both private extensions using the wire build command below and build the vector DLL from the same revision. Use the six-generation command with a fresh directory and 256 micro rows for speed15. Redirect output to a sibling log with the directory name plus `.log` for the report. The private ROCm block probe (`schema14_attention_probe.py --sha $sha` in the PPO directory) reported maximum output and input-gradient differences at most 4.77e-7 and accumulated weight-gradient difference 8.39e-5. This is numerical agreement on that fixture, not bitwise equivalence.
+
+Reproduce the [local timing report](evidence/arch11-overlap.json) with `py -3.14 -B scripts/arch11_rollout_report.py --timings-only speed9 speed10 speed11 speed12 speed13 speed14 speed15` using the original logs and checkpoints.
+
 ### History and actor throughput
 
 The next ARCH-11 comparison uses speed7 as the baseline. Keep the 24-lane schedule, 256-row microbatches, 4,096-row optimizer batches and six full generations. Compare the last three update intervals, the corresponding collection intervals and the complete block from ready through save. Each block has a four-minute budget. Stop on invalid actions, mismatched model outputs beyond tolerance, guard trips or invalid checkpoints. A throughput gain supports further work on this candidate. Playing strength requires separate evidence.
@@ -58,7 +84,7 @@ The [complete measurements](evidence/arch11-speed.json) include speed4 and speed
 
 Speed7 saved a private v6 checkpoint. The final three update intervals took 42.953 s for 73,728 decisions (1,716/s). Collections four through six took 43.313 s (1,702/s). The full block from ready through save took 110.078 s for 147,456 decisions (1,340/s), excluding process and pipeline creation. Updates two through six took 9.11-9.52 s each. Numeric shards totaled 11.87-12.08 MB per update. Peak Torch allocation was 2,143,320,576 bytes. Collection is now the slower stage. No strength measurement or production cutover.
 
-For a new isolated measurement with the same explicit retirement marker and no competing GPU job, use single-thread BLAS and OMP. Build a fresh private DLL with the CPU interpreter and verify the native tests. Set $dll to its absolute path. The measured DLL SHA-256 was 69a8584af385abe094260edb3083980a2bce8d5e8f776ac63f99cad7128ec253. From the project root run the following in a fresh shell with an unused output path.
+For a new isolated measurement with the same explicit retirement marker and no competing GPU job, use single-thread BLAS and OMP. Build a fresh private DLL with the CPU interpreter and verify the native tests. Set $dll to its absolute path. The historical speed7 DLL SHA-256 was 69a8584af385abe094260edb3083980a2bce8d5e8f776ac63f99cad7128ec253. From the project root run the following in a fresh shell with an unused output path.
 
 ```powershell
 $env:OMP_NUM_THREADS = $env:OPENBLAS_NUM_THREADS = $env:MKL_NUM_THREADS = '1'

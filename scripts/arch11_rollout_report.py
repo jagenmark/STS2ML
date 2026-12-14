@@ -56,19 +56,28 @@ def benchmark(folder):
     rows = [json.loads(line) for line in (folder / "metrics.jsonl").read_bytes().splitlines()]
     if len(rows) != 6 or len({r["manifest"] for r in rows}) != 1:
         raise ValueError("Expected one six-update benchmark")
+    micro = rows[0]["micro_rows"]
+    if micro not in (256, 512):
+        raise ValueError("Expected 256 or 512 rows per microbatch")
     for i, row in enumerate(rows, 1):
         if (row["version"], row["behavior_version"], row["decisions"], row["rows"],
             row["groups"], row["micro_rows"], row["effective_rows"], row["optimizer_steps"]) != (
-                i, max(0, i-2), i*24576, 24576, 8, 256, 4096, 12):
+                i, max(0, i-2), i*24576, 24576, 8, micro, 4096, 12):
             raise ValueError(f"Unexpected protocol at update {i}")
+        if not (0 < row["update_seconds"] <= row["elapsed"] < math.inf):
+            raise ValueError(f"Invalid learner time at update {i}")
+        if i > 1 and row["elapsed"] <= rows[i-2]["elapsed"]:
+            raise ValueError("Non-increasing update timestamps")
     lanes = rows[-1]["lane_times"]
     if len(lanes) != 6 or not all(a < b for a, b in zip(lanes, lanes[1:])):
         raise ValueError("Bad collection timestamps")
     log = folder.with_suffix(".log").read_text(encoding="utf-8-sig")
     saved = float(re.findall(r"^saved 6 ([0-9.]+)", log, re.M)[-1])
-    if saved < rows[-1]["elapsed"] or not (folder / "v6.pt").is_file():
+    if not rows[-1]["elapsed"] <= saved < math.inf or not (folder / "v6.pt").is_file():
         raise ValueError("Missing or inconsistent final checkpoint")
     return dict(name=folder.name, manifest=rows[0]["manifest"],
+                micro_rows=micro, effective_rows=4096,
+                warm_learner_dps=73728/sum(r["update_seconds"] for r in rows[3:]),
                 wire=rows[0].get("wire", "baseline"),
                 canonical=rows[0].get("canonical", False),
                 warm_training_dps=73728/(rows[-1]["elapsed"]-rows[2]["elapsed"]),
@@ -85,7 +94,22 @@ def benchmark(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("artifacts/s14-check-dec13"))
+    parser.add_argument("--timings-only", action="store_true",
+                        help="Skip the frozen input census and include learner and batching details.")
     parser.add_argument("runs", nargs="*", default=["speed7"])
     args = parser.parse_args()
-    print(json.dumps(dict(frozen=lengths(args.root / "pre5"),
-                          runs=[benchmark(args.root / run) for run in args.runs]), indent=2))
+    runs = [benchmark(args.root / run) for run in args.runs]
+    if args.timings_only:
+        for run in runs:
+            # The last learner update can finish after the actors have drained.
+            run["interior_training_dps"] = 49152 / (run["elapsed"][4] - run["elapsed"][2])
+        report = dict(runs=runs)
+    else:
+        # Preserve the original speed7-9 report format.
+        for run in runs:
+            if run["micro_rows"] != 256:
+                parser.error("Use --timings-only for a changed microbatch size")
+            for key in ("micro_rows", "effective_rows", "warm_learner_dps"):
+                del run[key]
+        report = dict(frozen=lengths(args.root / "pre5"), runs=runs)
+    print(json.dumps(report, indent=2))

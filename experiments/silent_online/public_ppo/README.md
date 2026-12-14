@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+For [lane overlap](../../../docs/schema14_interfaces.md#lane-overlap-and-learner-cost), `schema14_workers.py` drives pending collections in round-robin order. `schema14_env.py` splits host requests from replies and caches canonical pile keys. `schema14_native.py` uses the checked single-menu C entry point for encoder output with a compatible DLL.
+
 For [history compression and actor throughput](../../../docs/schema14_interfaces.md#history-and-actor-throughput), `schema14_tensor.py` remaps references and plans the two history groups. `schema14_model.py` and `schema14_native.c` implement the learned summaries. `schema14_env.py` owns the row cache and direct pipe. `schema14_wire_build.py` builds the private CPython 3.11 canonical writer.
 
 The parallel path uses `schema14_shard.py` for sparse numeric lane transfers, `schema14_packed.py` for pinned prefetch and `schema14_model.py` for packed projections with masked SDPA. See the [benchmark](../../../docs/schema14_interfaces.md#six-generation-benchmark).

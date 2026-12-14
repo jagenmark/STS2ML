@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [ARCH-11 lane overlap](schema14_interfaces.md#lane-overlap-and-learner-cost) adds round-robin host dispatch, checked native inference and learner packing changes. speed15 reached 3,710 decisions/s over three warm PPO updates, 3,534/s during concurrent collection and 2,314/s across six updates including save from ready.
+
 2026-12-14 - [ARCH-11 history and actor throughput](schema14_interfaces.md#history-and-actor-throughput) adds two learned history summaries, reusable AVX-512 workspace and fast18b row references, direct pipe and compiled canonical output. The last three intervals reached 2,777 decisions/s. Schema 13 remains paused.
 
 2026-12-14 - [ARCH-11 packed learner](schema14_interfaces.md#six-generation-benchmark) completed six private updates at 1,716 decisions/s over the last three intervals. Added grouped GPU checks, pinned prefetch, sparse lane shards, packed projections, masked SDPA, shared native weights and vocabulary v7.

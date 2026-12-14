@@ -7,7 +7,7 @@
       "status": "active",
       "updated": "2026-12-14",
       "why": "Build a public player from scratch, isolate training-only value inputs and measure the cost of individual entities.",
-      "result": "Six-update private speed9 reached 2,777 decisions/s over the last three updates, 2,675/s in concurrent collection and 1,928/s through save. Speed7 was 1,716/s over the last three updates. The new history projection trained for 72 Adam steps. CPU reload recovered all 24 streams. No playing strength result.",
+      "result": "speed15 reached 3,710 decisions/s over three warm PPO updates, 3,534/s during concurrent collection and 2,314/s across six updates including save from ready. Speed9 reached 2,777/s warm. No playing strength result.",
       "expectation": "History compression can lose distinctions. A short timing run does not establish overnight reliability.",
       "next": "Check held-out history-dependent decisions and sustained actor throughput. Preserve the explicit Schema 13 pause.",
       "evidence": [
@@ -15,6 +15,7 @@
         "docs/schema14_interfaces.md",
         "docs/evidence/arch11-speed.json",
         "docs/evidence/arch11-history.json",
+        "docs/evidence/arch11-overlap.json",
         "scripts/arch11_rollout_report.py",
         "experiments/silent_online/public_ppo/schema14_speed.py",
         "experiments/silent_online/public_ppo/test_schema14_integration.py",
