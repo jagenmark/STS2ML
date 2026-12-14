@@ -85,6 +85,10 @@ def test_shard_targets_routes_and_live_gradients(order):
                stream)
     decoded, restored = decode(payload, 0, 0, "test")
     assert restored == stream
+    for o in [r.observation for r in decoded] + [decoded[-1].cut_successor]:
+        item = o.public['packed']
+        age = item['history_age']
+        assert item['short_size'] == int((age == 0).sum()) + int((age > 0).any()) + int((age < 0).any())
     with pytest.raises(ValueError):
         decode(payload, 1, 0, "test")
     with pytest.raises(ValueError):
@@ -104,6 +108,13 @@ def test_shard_targets_routes_and_live_gradients(order):
     loss, stats = model.loss(rows, expected, indices)
     batches = list(prefetch([r.observation for r in decoded], torch.tensor([1, 0]),
                             [indices], torch.device("cpu")))
+    inputs, aux = batches[0]
+    assert aux["private"].size(1) == 1
+    assert aux["private_owner"].tolist() == [0] * len(order)
+    assert inputs["action_offsets"][-1] == len(inputs["action_ids"])
+    assert inputs["board_offsets"].dtype == torch.int32
+    valid = inputs.get("short_valid", inputs["valid"])
+    assert torch.equal(inputs["board_offsets"].diff(), valid.sum(1) + 1)
     checks = []
     got, metrics = other.loss(decoded, actual, indices, prepared=batches[0], checks=checks)
     assert torch.stack(checks).all()

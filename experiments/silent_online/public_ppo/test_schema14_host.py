@@ -139,3 +139,28 @@ def test_row_wire_plain_frame_parity_and_restore(tmp_path):
             assert fast._host._rows.hits > 0
             assert fast.restore(plain.snapshot()) == plain.frame
         print("row references", fast._host._rows.hits, fast._host._rows.serial)
+
+
+def test_three_interleaved_lanes_match_serial(tmp_path):
+    from schema14_collect import FrozenBehavior
+    from schema14_packed import Encoder
+    from schema14_pipeline import Plan, Shape, fast18b_pipeline
+    from schema14_shard import encode
+    from schema14_workers import _interleaved
+
+    def trace(interleave):
+        guard()
+        with fast18b_pipeline(tmp_path, lane_count=3, dll=os.environ["S14_TEST_DLL"],
+                              seed=141, plan=Plan(micro_rows=256), shape=Shape(32, 2, 4, 64),
+                              capture_private=True) as p:
+            behavior = FrozenBehavior.from_training(p.dll, p.run)
+            encoder = Encoder(p.run.learner.vocab)
+            lanes = dict(enumerate(p.collectors))
+            if interleave:
+                result = _interleaved(lanes, 64, behavior, encoder, None)
+            else:
+                result = ((i, lane.collect(64, behavior, encoder=encoder), lane.checkpoint())
+                          for i, lane in lanes.items())
+            return {i: encode(rows, stream) for i, rows, stream in result}
+
+    assert trace(True) == trace(False)

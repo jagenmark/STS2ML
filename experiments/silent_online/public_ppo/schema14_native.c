@@ -324,3 +324,37 @@ API int schema14_encode(const int *shape, Weights weights,
             candidates[(size_t)i*4*d+j] += tmp[(size_t)i*d+j];
     return 1;
 }
+
+/* Fused entry point for one freshly encoded public menu. Python checks array
+   shapes, dtypes and contiguity. Check all indirect reads here before use. */
+API int schema14_single(const int *shape, Weights trunk, Weights policy,
+                        const int64_t *ids, const float *coeff, const uint8_t *valid,
+                        const int64_t *age, const int64_t *actions, const float *action_coeff,
+                        const int64_t *refs, float *logits, float *work, size_t capacity)
+{
+    const int d = shape[0], t = shape[4], f = shape[5], n = shape[6], a = shape[7];
+    const int vocab = shape[8], macro = shape[9];
+    if (t <= 0 || t > 65535 || d < 1 || d > 4096 || f <= 0 || n <= 0 || a <= 0 ||
+        vocab < 2 || (macro != 0 && macro != 1) || !work || !trunk || !policy || !logits)
+        return 0;
+    for (size_t j = 0; j < (size_t)t*f; ++j)
+        if ((uint64_t)ids[j] >= (uint64_t)vocab || !isfinite(coeff[j])) return 0;
+    for (size_t j = 0; j < (size_t)n*a; ++j)
+        if ((uint64_t)actions[j] >= (uint64_t)vocab || !isfinite(action_coeff[j])) return 0;
+    for (size_t j = 0; j < (size_t)n*2; ++j) {
+        int64_t r = refs[j];
+        if (r != -1 && (r < 0 || r >= t || !valid[r] || age[r])) return 0;
+    }
+    const size_t reserved = d + (size_t)n*4*d;
+    if (capacity < reserved + (size_t)n*2*d) return 0;
+    float *candidates = work+d, *scratch = work+reserved;
+    if (!schema14_encode(shape, trunk, ids, coeff, valid, age, actions, action_coeff, refs,
+                         work, candidates, scratch, capacity-reserved)) return 0;
+    Weights head = policy + 4*macro;
+    linear(n, 4*d, 2*d, candidates, head, scratch);
+    gelu(scratch, (size_t)n*2*d);
+    linear(n, 2*d, 1, scratch, head+2, logits);
+    for (int j = 0; j < n; ++j)
+        if (!isfinite(logits[j])) return 0;
+    return 1;
+}

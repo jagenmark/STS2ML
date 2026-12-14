@@ -48,16 +48,25 @@ class _Block(nn.Module):
         x = x + self.proj(mix)
         return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
 
-    def packed(self, x, valid, slots):
-        # Only the attention kernel sees a rectangular sequence. No padded
-        # records enter either layer norm, the linear projections or the FFN.
+    def packed(self, x, valid, slots, offsets=None):
+        # Only fallback attention sees a rectangular sequence. No padded
+        # records enter layer norm, the linear projections or the FFN.
         b, t = valid.shape
         d = x.size(1)
         projected = self.qkv(self.norm1(x))
-        qkv = projected.new_zeros((b*t, 3*d)).index_copy_(0, slots, projected)
-        q, k, v = qkv.view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4).unbind(0)
-        mix = F.scaled_dot_product_attention(q, k, v, attn_mask=valid[:, None, None, :])
-        x = x + self.proj(mix.transpose(1, 2).reshape(b*t, d).index_select(0, slots))
+        if (offsets is not None and x.is_cuda and torch.version.hip
+                and x.dtype == torch.float32 and d // self.heads == 64):
+            # Reuse the pinned ROCm autograd wrapper for FP32. Cumulative
+            # sequence lengths are int32, including each CLS.
+            from schema10_torch import PackedAttention
+            qkv = projected.view(1, -1, 3, self.heads, d // self.heads)
+            mix = PackedAttention.apply(qkv, offsets, t).reshape(-1, d)
+        else:
+            qkv = projected.new_zeros((b*t, 3*d)).index_copy_(0, slots, projected)
+            q, k, v = qkv.view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4).unbind(0)
+            mix = F.scaled_dot_product_attention(q, k, v, attn_mask=valid[:, None, None, :])
+            mix = mix.transpose(1, 2).reshape(b*t, d).index_select(0, slots)
+        x = x + self.proj(mix)
         return x + self.fc2(F.gelu(self.fc1(self.norm2(x))))
 
 
@@ -137,7 +146,7 @@ class PublicTrunk(nn.Module):
             slots = plan.get("short_slots", batch["state_slot"])
             x = state.flatten(0, 1).index_select(0, slots)
             for block in self.blocks:
-                x = block.packed(x, with_cls, slots)
+                x = block.packed(x, with_cls, slots, batch.get("board_offsets"))
             state = x.new_zeros((with_cls.numel(), self.width)).index_copy_(
                 0, slots, self.final_norm(x)).view_as(state)
         else:
@@ -149,7 +158,13 @@ class PublicTrunk(nn.Module):
         # The collator validates each reference against the unpadded owner.
         selected = records[owner[:, None], refs.clamp_min(0)]
         selected = selected.masked_fill((refs < 0).unsqueeze(-1), 0).flatten(1)
-        action = self._embed(batch["action_ids"], batch["action_weights"])
+        if "action_offsets" in batch:
+            action = F.embedding_bag(
+                batch["action_ids"], self.feature.weight, batch["action_offsets"],
+                mode="sum", per_sample_weights=batch["action_weights"],
+                include_last_offset=True)
+        else:
+            action = self._embed(batch["action_ids"], batch["action_weights"])
         tail = torch.cat((selected, context[owner]), dim=-1)
         update = self._attend(torch.cat((action, tail), dim=-1), records, owner, valid,
                               batch.get("query_slot"), batch.get("query_grid"))

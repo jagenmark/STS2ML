@@ -122,24 +122,36 @@ class Collector:
             save, lane=self.lane, trajectory=self._trajectory, vocab=self.private_vocab)
         self._frame = frame
 
-    def _observe(self, encoder=None):
+    def _observe(self, encoder=None, actor=None):
         frame = self._frame
         if frame.done or frame.steps != self._step:
             raise ValueError("Unexpected environment decision position")
-        public = encode_public(frame.state)
+        module = encoder.compiled if encoder is not None else None
+        public = (module.encode_public if module else encode_public)(frame.state)
         menu = encode_actions(frame.state, frame.actions, public)
         if any(a is not b for a, b in zip(menu["bindings"], frame.actions, strict=True)):
             raise ValueError("Action encoder changed a legal binding")
         # Validate even the last cut before returning the rollout. Private inputs
         # are attached only to learner observations and never to the tensor batch.
-        batch = (encoder(public, menu) if encoder is not None
-                 else _collate_validated([(public, menu)], self.vocab))
+        if encoder is not None and actor is not None:
+            batch, logits = actor.encode_and_score(encoder, public, menu)
+        else:
+            batch = (encoder(public, menu) if encoder is not None
+                     else _collate_validated([(public, menu)], self.vocab))
+            logits = actor.forward(batch)["logits"] if actor is not None else None
         obs = Observation(self.lane, self._trajectory, self._step, public, menu,
                           **self._record.inputs(lane=self.lane, trajectory=self._trajectory))
-        return obs, batch
+        return obs, batch, logits
 
     def collect(self, count: int, behavior: FrozenBehavior, *, encoder=None, cancel=None) -> list[Decision]:
         """Run exactly count actions. No extra sample or env.step at a cut."""
+        for rows in self.pending_collection(count, behavior, encoder=encoder, cancel=cancel):
+            if rows is not None:
+                return rows
+        raise RuntimeError("Incomplete lane")
+
+    def pending_collection(self, count, behavior, *, encoder=None, cancel=None):
+        """One yield after each dispatch. A final resume delivers the complete rows."""
         if self._partial:
             raise RuntimeError("Discard the partial lane and restore a clean checkpoint")
         if not _counter(count) or count == 0:
@@ -155,12 +167,20 @@ class Collector:
                 raise InterruptedError("Collection cancelled")
             if self._frame is None:
                 self._reset()
-            obs, batch = self._observe(encoder)
-            logits = behavior.actor.forward(batch)["logits"]
+            obs, batch, logits = self._observe(encoder, behavior.actor)
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")
             action, logp = _sample(logits, self._rng)
-            frame = self.env.step(obs.actions["bindings"][action])
+            binding = obs.actions["bindings"][action]
+            if hasattr(self.env, "pending_step"):
+                transition = self.env.pending_step(binding)
+                next(transition)
+                yield
+                frame = next(transition)
+                del transition
+            else:
+                yield
+                frame = self.env.step(binding)
             if (frame.steps != self._step + 1 or type(frame.done) is not bool
                     or not math.isfinite(frame.reward)):
                 raise ValueError("Invalid environment transition")
@@ -173,7 +193,7 @@ class Collector:
                 self._frame = frame
                 self._step += 1
                 if i + 1 == count:
-                    cut, cut_batch = self._observe(encoder)
+                    cut, cut_batch, _ = self._observe(encoder)
             if encoder is not None:
                 from schema14_packed import compact
                 obs = compact(obs, batch)
@@ -183,7 +203,7 @@ class Collector:
                                  terminal=frame.done, cut_successor=cut))
         self._last_version = behavior.version
         self._partial = False
-        return rows
+        yield rows
 
     def checkpoint(self):
         """Private, JSON-compatible state. Completed games need no terminal save."""
@@ -191,7 +211,7 @@ class Collector:
             raise RuntimeError("Cannot checkpoint a partial collection")
         active = None
         if self._frame is not None:
-            obs, _ = self._observe()
+            obs, _, _ = self._observe()
             active = dict(menu=_menu_digest(obs), env=deepcopy(self.env.snapshot()),
                           private=self._record.checkpoint())
         state = dict(**self._identity, trajectory=self._trajectory, step=self._step,
@@ -221,7 +241,7 @@ class Collector:
             self._record = private.restore(active["private"], lane=self.lane,
                                            trajectory=trajectory, vocab=self.private_vocab)
             self._frame = self.env.restore(active["env"])
-            obs, _ = self._observe()
+            obs, _, _ = self._observe()
             if _menu_digest(obs) != active["menu"]:
                 raise ValueError("Restored public menu or bindings differ from checkpoint")
         self._partial = False

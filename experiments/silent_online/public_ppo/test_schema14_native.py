@@ -207,3 +207,19 @@ def test_real_test_subject_forms_survive_native_history_pool(dll):
     trunk, policy = PublicTrunk(len(vocab)), PublicPolicy()
     output = compare(NativeActor(dll, trunk, policy), trunk, policy, collate_public(pairs, vocab))
     assert np.abs(output["context"][0]-output["context"][1]).max() > 1e-6
+
+
+def test_checked_single_menu_matches_generic_and_rejects_bad_indices(dll):
+    from schema14_packed import Encoder
+    pairs = examples()
+    vocab = build_vocab(pairs)
+    actor = NativeActor(dll, PublicTrunk(len(vocab)), PublicPolicy())
+    for public, menu in pairs:
+        batch, logits = actor.encode_and_score(Encoder(vocab), public, menu)
+        np.testing.assert_array_equal(actor.forward(batch)["logits"], logits)
+        with pytest.raises(TypeError):
+            actor.encode_and_score(lambda p, m: batch, public, menu)
+        # Simulate a bad upstream feature index without forging a trusted batch.
+        invalid = {k: len(vocab) for k in vocab}
+        with pytest.raises(ValueError):
+            actor.encode_and_score(Encoder(invalid), public, menu)

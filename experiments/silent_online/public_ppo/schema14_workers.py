@@ -71,6 +71,21 @@ def _load(panel, dll, trunk, policy, manifest, vocab_hash):
         block.close()
 
 
+def _interleaved(lanes, count, behavior, encoder, cancel):
+    """Keep up to one command outstanding per host, using one inference thread."""
+    pending = {i: lane.pending_collection(count, behavior, encoder=encoder, cancel=cancel)
+               for i, lane in lanes.items()}
+    for _ in range(count):
+        for stream in pending.values():
+            if next(stream) is not None:
+                raise RuntimeError("Lane finished before the requested boundary")
+    for i, lane in lanes.items():
+        rows = next(pending.pop(i))
+        if not rows or len(rows) != count:
+            raise RuntimeError("Incomplete interleaved collection")
+        yield i, rows, lane.checkpoint()
+
+
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
     try:
         torch.set_num_threads(1)
@@ -100,9 +115,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                     return
                 seq, panel, count = job
                 with _load(panel, dll, trunk, policy, manifest, digest) as behavior:
-                    for i, lane in lanes.items():
-                        rows = lane.collect(count, behavior, encoder=encoder, cancel=cancel)
-                        data = encode(rows, lane.checkpoint())
+                    for i, rows, stream in _interleaved(lanes, count, behavior, encoder, cancel):
+                        data = encode(rows, stream)
                         del rows
                         with _mapping(len(data)) as block:
                             block.buf[:len(data)] = data
@@ -187,10 +201,13 @@ class Workers:
                     try:
                         if size > block.size or zlib.crc32(block.buf[:size]) != crc:
                             raise ValueError("Corrupt actor shard")
+                        # The reader now owns an open handle to this exact mapping.
+                        # Acknowledge receipt so the worker can encode its next lane.
+                        # Decode and validate before admitting the shard to training.
+                        conn.send((seq, i))
                         rows, stream = decode(block.buf[:size], i, behavior.version, behavior.manifest)
                     finally:
                         block.close()
-                    conn.send((seq, i))
                     if (len(rows) != count or stream["last_version"] != behavior.version
                             or any(r.observation.lane != i or r.behavior_version != behavior.version
                                    for r in rows)):

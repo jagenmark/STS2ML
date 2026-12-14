@@ -44,6 +44,9 @@ def _library(path):
     dll.schema14_encode.restype = C.c_int
     dll.schema14_policy.argtypes = [C.c_int, C.c_int] + [C.c_void_p] * 5 + [C.c_size_t]
     dll.schema14_policy.restype = C.c_int
+    if hasattr(dll, "schema14_single"):
+        dll.schema14_single.argtypes = [C.c_void_p]*12 + [C.c_size_t]
+        dll.schema14_single.restype = C.c_int
     return dll
 
 
@@ -211,6 +214,39 @@ class NativeActor:
         if not np.isfinite(logits).all():
             raise FloatingPointError("Nonfinite native logits")
         return logits
+
+    def encode_and_score(self, encoder, public, menu):
+        """Own fresh arrays until scoring returns. Never trust a caller-supplied batch."""
+        from schema14_packed import Encoder
+        if type(encoder) is not Encoder:
+            raise TypeError("Expected the frozen Schema 14 Encoder")
+        if self._trunk is None:
+            raise RuntimeError("Actor publication expired")
+        data = Encoder.__call__(encoder, public, menu)
+        if not hasattr(self._dll, "schema14_single"):
+            return data, self.forward(data)["logits"]
+        b, t, f = data["public_ids"].shape
+        n, a = data["action_ids"].shape
+        if (b != 1 or min(t, f, n, a) <= 0 or t > 65535 or max(f, n, a, self.vocab) >= 2**31
+                or data.keys() != _FIELDS.keys()):
+            raise ValueError("Invalid single public menu")
+        inputs = ("public_ids", "public_weights", "valid", "history_age",
+                  "action_ids", "action_weights", "refs")
+        arrays = [data[k] for k in inputs]
+        shapes = [(1,t,f), (1,t,f), (1,t), (1,t), (n,a), (n,a), (n,2)]
+        for key, array, shape in zip(inputs, arrays, shapes, strict=True):
+            if (type(array) is not np.ndarray or array.dtype != _FIELDS[key] or array.shape != shape
+                    or not array.flags.c_contiguous or not array.flags.aligned):
+                raise ValueError("Invalid encoded array layout")
+        d = self.config[0]
+        size = (d + n*4*d + (t+1)*(d+max(3*d, self.config[3])+64) + 2*max(n,t+1)*d)
+        dims = (C.c_int * 10)(*self.config, t, f, n, a, self.vocab, int(public["macro"]))
+        logits = np.empty(n, np.float32)
+        if not self._dll.schema14_single(dims, self._trunk.ptr, self._policy.ptr,
+                                         *(x.ctypes.data for x in arrays), logits.ctypes.data,
+                                         *_workspace(size)):
+            raise ValueError("Invalid or nonfinite encoded menu")
+        return data, logits
 
     def forward(self, batch):
         if self._trunk is None:

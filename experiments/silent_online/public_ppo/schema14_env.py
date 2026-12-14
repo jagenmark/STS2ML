@@ -20,7 +20,7 @@ import importlib.util
 from functools import lru_cache
 import sysconfig
 import json
-from math import comb
+from math import comb, isfinite
 import os
 from pathlib import Path
 import queue
@@ -69,34 +69,44 @@ class _RowCache:
     """One bounded public table per host, retained across training_restore.
 
     fast18b's serial and IDs follow actual JSON traversal order, not sorted
-    keys. Materialize each use from immutable bytes to isolate frame edits.
+    keys. Materialize each use from a detached template to isolate frame edits.
     """
-    def __init__(self, codec):
-        self.codec = codec
+    def __init__(self):
+        module = _extension()
+        self._clone = module.clone if module else deepcopy
+        self._keys = {}
+        self._sort = []
         self.entries = []
         self.serial = self.hits = 0
 
-    def _bind(self, group):
+    def pile_key(self, row):
+        cached = self._keys.get(id(row))
+        return cached if cached is not None else _canonical(row)
+
+    def _bind(self, group, pile=False):
         for i, item in enumerate(group):
             if type(item) is int:
                 if not 0 <= item < len(self.entries):
                     raise ValueError("Invalid public row reference")
-                frozen = self.entries[item]
-                group[i] = (self.codec.decode(frozen) if type(frozen) is bytes
-                            else deepcopy(frozen))
+                slot = item
+                group[i] = self._clone(self.entries[slot])
                 self.hits += 1
             elif type(item) is list:
                 if (len(item) != 2 or type(item[0]) is not int or item[0] != len(self.entries)
                         or item[0] >= 1024 or type(item[1]) is not dict):
                     raise ValueError("Invalid public row definition")
-                try:
-                    frozen = self.codec.encode(item[1])
-                except (OverflowError, UnicodeError):
-                    frozen = deepcopy(item[1])
-                self.entries.append(frozen)
+                slot = item[0]
+                self.entries.append(self._clone(item[1]))
+                self._sort.append(None)
                 group[i] = item[1]
             elif type(item) is not dict and item is not None:
                 raise ValueError("Invalid public row")
+            else:
+                continue
+            if pile:
+                if self._sort[slot] is None:
+                    self._sort[slot] = _canonical(self.entries[slot])
+                self._keys[id(group[i])] = self._sort[slot]
 
     def _visit(self, obj, scope=0):
         for key, value in obj.items():
@@ -109,14 +119,16 @@ class _RowCache:
                 if key in (("deck", "relics") if scope == 2 else
                            ("draw_pile", "discard_pile", "play_pile", "exhaust_pile",
                             "public_combat_history")):
-                    self._bind(value)
+                    self._bind(value, scope != 2 and key != "public_combat_history")
 
     def consume(self, reply):
         if self.serial is None:
             raise ValueError("Invalidated public row stream")
         expected, self.serial = self.serial+1, None
+        self._keys.clear()
         if len(self.entries) == 1024:
             self.entries.clear()
+            self._sort.clear()
         header = reply.pop("_public_rows_v1", None)
         if (type(header) is not list or any(type(i) is not int for i in header)
                 or header != [expected, len(self.entries)]):
@@ -131,16 +143,21 @@ def _codec():
 
 
 @lru_cache(maxsize=1)
-def _writer():
+def _extension():
     source = Path(__file__).with_name("_response_canonical_v2.pyx").read_bytes()
-    name = "_schema14_response_" + hashlib.sha256(source).hexdigest()[:16]
+    name = "_schema14_response_v2_" + hashlib.sha256(source).hexdigest()[:16]
     path = _RUNTIME.parent / "schema14-wire-py311" / (name + sysconfig.get_config_var("EXT_SUFFIX"))
     if not path.is_file():
         return None
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.Encoder
+    return module
+
+
+def _writer():
+    module = _extension()
+    return module.Encoder if module else None
 
 
 class _Fast18b:
@@ -150,7 +167,9 @@ class _Fast18b:
         from response_wire import ResponseWire
         codec = _codec() if fast else None
         self._wire = ResponseWire(codec, None) if codec else None
-        self._rows = _RowCache(codec.msgpack) if codec else None
+        self._rows = _RowCache() if codec else None
+        self._encode = codec.json.encode if codec else _canonical
+        self._pending = None
         writer = _writer() if fast else None
         self.writer = writer() if writer is not None else None
         launcher = subprocess
@@ -161,6 +180,8 @@ class _Fast18b:
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
         argv, env = _launch(self.folder)
+        if fast:
+            env["DOTNET_ReadyToRun"] = "0"
         self._lines = queue.Queue()
         with (self.folder / "engine.log").open("wb") as errors:
             self._proc = launcher.Popen(
@@ -195,24 +216,39 @@ class _Fast18b:
             raise RuntimeError("fast18b closed stdout")
         return self._wire.choice(line) if self._wire else json.loads(line)
 
-    def request(self, payload):
+    def _send(self, payload):
+        if self._pending is not None:
+            raise RuntimeError("Only one fast18b command may be pending")
         try:
-            compact = self._rows is not None and payload.get("cmd") == "action"
-            if compact:
+            self._pending = self._rows is not None and payload.get("cmd") == "action"
+            if self._pending:
                 payload = dict(payload, _public_rows_v1=True)
-            self._proc.stdin.write(_canonical(payload) + b"\n")
+            self._proc.stdin.write(self._encode(payload) + b"\n")
             self._proc.stdin.flush()
+        except BaseException:
+            self.close()
+            raise
+
+    def _receive(self):
+        if self._pending is None:
+            raise RuntimeError("No outstanding fast18b request")
+        try:
             result = self._read()
             if result.get("type") in ("error", "save_error"):
                 raise RuntimeError(result.get("message", "fast18b command failed"))
             if result.get("runtime_identity") != _IDENTITY:
                 raise RuntimeError("Unexpected fast18b identity")
-            if compact:
+            if self._pending:
                 self._rows.consume(result)
+            self._pending = None
             return result
         except BaseException:
             self.close()
             raise
+
+    def request(self, payload):
+        self._send(payload)
+        return self._receive()
 
     def reset(self, seed):
         result = self.request(dict(cmd="training_restore", seed=seed, ascension=10,
@@ -264,6 +300,21 @@ class Frame:
     steps: int
 
 
+def _argument_key(value):
+    """Match sorted JSON equality without conflating bool, integer, float or signed zero."""
+    if type(value) is dict:
+        if not all(type(k) is str for k in value):
+            raise ValueError("Command fields must be strings")
+        return dict, tuple(sorted((k, _argument_key(v)) for k, v in value.items()))
+    if type(value) in (tuple, list):
+        return list, tuple(_argument_key(v) for v in value)
+    if type(value) is float and isfinite(value):
+        return float, value.hex()
+    if type(value) in (bool, str, int) or value is None:
+        return type(value), value
+    raise ValueError("Invalid command argument")
+
+
 def legal_actions(state, *, smith=False, paid=()):
     """Match the live menu, including campfire commitment and pending shop purchases."""
     actions = []
@@ -287,7 +338,7 @@ def legal_actions(state, *, smith=False, paid=()):
             and state["min_select"] == state["max_select"] == 1
             and any(a.kind == "select_cards" for a in actions)):
         actions = [a for a in actions if a.kind != "skip_select"]
-    if not actions or len({_canonical(a.command()) for a in actions}) != len(actions):
+    if not actions or len({(a.kind, _argument_key(a.args)) for a in actions}) != len(actions):
         raise ValueError("Empty or ambiguous action set")
     return tuple(actions)
 
@@ -348,15 +399,15 @@ from_event gold_earned reward_alternatives prompt
 """.split())
 
 
-def _public(reply, *, owned=False):
+def _public(reply, *, owned=False, pile_key=_canonical):
     state = {k: v if owned else deepcopy(v) for k, v in reply.items() if k in _FIELDS and k != "combat_state"}
     if reply.get("combat_state"):
-        state["combat_state"] = _public(reply["combat_state"], owned=owned)
+        state["combat_state"] = _public(reply["combat_state"], owned=owned, pile_key=pile_key)
     for pile in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
         if pile in state:
             if state.get("pile_order") != "unordered":
                 raise ValueError("Unreviewed pile visibility")
-            state[pile].sort(key=_canonical)
+            state[pile].sort(key=pile_key)
     if state.get("player_powers"):
         state["player_powers"] = [p for p in state["player_powers"] if p.get("visible", True)]
     for turn in [state, *(state.get("public_combat_history") or ())]:
@@ -440,7 +491,11 @@ class Lane:
         return save
 
     def _decision(self, reply):
-        state = _public(reply, owned=type(self._host) is _Fast18b)
+        owned = type(self._host) is _Fast18b
+        rows = self._host._rows if owned else None
+        state = _public(reply, owned=owned, pile_key=rows.pile_key if rows else _canonical)
+        if rows:
+            rows._keys.clear()
         phase = state["decision"]
         if phase == "map_select":
             layout = self._host.request(dict(cmd="get_map"))
@@ -495,13 +550,20 @@ class Lane:
                 progress["selected"].append(action.args["card_index"])
             progress["cursor"] += 1
             if progress["cursor"] < len(state["cards"]):
+                yield
                 return dict(state, subset_progress=progress)
             chosen = progress["selected"]
             action = (Action("select_cards", {"indices": ",".join(map(str, chosen))})
                       if chosen else Action("skip_select", {}))
 
         entry = _history(state, action)
-        after = self._decision(self._host.step(action.command()))
+        if type(self._host) is _Fast18b:
+            self._host._send(action.command())
+            yield  # Other lanes may now run inference while this host advances.
+            after = self._decision(self._host._receive())
+        else:
+            yield
+            after = self._decision(self._host.step(action.command()))
         if state["decision"] == "map_select":
             self._paid.clear()
         if (action.kind == "buy_relic" and after["decision"] == "card_select"
@@ -515,6 +577,12 @@ class Lane:
         return after
 
     def step(self, action):
+        transition = self.pending_step(action)
+        next(transition)
+        return next(transition)
+
+    def pending_step(self, action):
+        """Yield once after dispatch, then yield exactly one complete frame."""
         frame = self.frame
         if frame is None or frame.done:
             raise ValueError("No current decision")
@@ -524,7 +592,8 @@ class Lane:
         self._fresh = False
         self.frame = None
         self._choices.append([self._digest, index])
-        return self._publish(self._dispatch(frame.state, action))
+        state = yield from self._dispatch(frame.state, action)
+        yield self._publish(state)
 
     def snapshot(self):
         """Return JSON data including private seed and verified policy choice prefix."""

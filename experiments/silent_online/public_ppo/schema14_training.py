@@ -172,6 +172,8 @@ class ScratchTraining:
         for _ in range(2):
             order = torch.randperm(count, generator=self.rng)
             for batch in order.split(plan.effective_rows):
+                if guard is not None:
+                    guard()
                 if lengths is not None:
                     # Preserve every Adam batch and its weight. Only regroup the
                     # microbatches to reduce padded transformer sequence length.
@@ -182,8 +184,6 @@ class ScratchTraining:
                             else [None] * len(splits))
                 checks = []
                 for indices, tensors in zip(splits, prepared, strict=True):
-                    if guard is not None:
-                        guard()
                     loss, metrics = self.learner.loss(
                         rows, targets, indices, prepared=tensors, checks=checks)
                     if loss.shape != indices.shape or loss.device != self.device:

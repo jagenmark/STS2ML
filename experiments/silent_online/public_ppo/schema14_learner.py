@@ -198,7 +198,7 @@ class Learner(nn.Module):
             raise RuntimeError("PPO requires differentiable public context")
         ids, slots = aux["private"].unbind()
         value, continuation = self.critic(
-            context, macro, future_ids=ids, future_slots=slots,
+            context, macro, future_ids=ids, future_slots=slots, private_owner=aux["private_owner"],
             routes=(aux["row_combat"], aux["row_macro"]))
         if (logits.shape != batch["owner"].shape or value.shape != macro.shape
                 or continuation.shape != macro.shape):

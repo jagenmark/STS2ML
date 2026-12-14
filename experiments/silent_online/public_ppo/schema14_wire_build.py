@@ -1,4 +1,4 @@
-"""Build the optional fast18b canonical writer privately for Windows CPython 3.11.
+"""Build the optional fast18b writer, row copier and public projection for Windows CPython 3.11.
 
 Use .venv/cpu/Scripts/python.exe on this file. Requires the same Rtools and
 py -3.14 -m cython as build-schema12-wire.ps1. No Schema 13 binaries are touched.
@@ -14,14 +14,19 @@ import tempfile
 from schema14_native_build import ART, HERE, TOOLS, _guard
 
 
-def build():
+def build(projection=False):
     suffix = sysconfig.get_config_var("EXT_SUFFIX")
     if suffix != ".cp311-win_amd64.pyd":
         raise RuntimeError("Requires Windows CPython 3.11 x64")
     directory = ART / "schema14-wire-py311"
     directory.mkdir(exist_ok=True)
-    source = (HERE / "_response_canonical_v2.pyx").read_bytes()
-    name = "_schema14_response_" + hashlib.sha256(source).hexdigest()[:16]
+    if projection:
+        from schema14_packed import projection_source
+        name, source = projection_source()
+    else:
+        source = (HERE / "_response_canonical_v2.pyx").read_bytes()
+        name = "_schema14_response_v2_" + hashlib.sha256(source).hexdigest()[:16]
+        source += b"\n\ndef clone(dict row):\n    return _copy_child(row)\n"
     target = directory / (name + suffix)
     if target.exists():
         return target
@@ -44,5 +49,6 @@ if __name__ == "__main__":
     try:
         _guard()
         print(build())
+        print(build(projection=True))
     finally:
         os.close(lock)

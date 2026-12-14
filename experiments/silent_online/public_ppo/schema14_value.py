@@ -46,9 +46,11 @@ class ValueBranch(TrainingValue):
         """Public fallback for diagnostics without embedding any private records."""
         return self._values(context, macro, torch.zeros_like(context))
 
-    def forward(self, context, macro, *, future_ids, future_slots, routes=None):
+    def forward(self, context, macro, *, future_ids, future_slots, routes=None, private_owner=None):
         if (future_ids.ndim != 2 or future_ids.shape != future_slots.shape
-                or len(future_ids) != len(context)
+                or (private_owner is None and len(future_ids) != len(context))
+                or (private_owner is not None and
+                    (private_owner.shape != macro.shape or private_owner.dtype != torch.long))
                 or future_ids.dtype != torch.long or future_slots.dtype != torch.long):
             raise ValueError("Expected aligned long [observations, items] future records")
         if future_ids.size(1) == 0:
@@ -59,4 +61,7 @@ class ValueBranch(TrainingValue):
         items = torch.cat((self.fut_emb(future_ids), self.fut_slot(future_slots)), -1)
         keep = (future_ids != 0).unsqueeze(-1)
         pooled = (F.gelu(self.fut_in(items)) * keep).sum(1) / keep.sum(1).clamp_min(1)
-        return self._values(context, macro, self.fut_out(pooled), routes)
+        private = self.fut_out(pooled)
+        if private_owner is not None:
+            private = private.index_select(0, private_owner)
+        return self._values(context, macro, private, routes)

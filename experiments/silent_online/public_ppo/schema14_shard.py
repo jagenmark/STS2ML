@@ -62,14 +62,23 @@ def decode(data, lane, version, manifest):
     offsets = np.empty(len(lengths) + 1, np.int64)
     offsets[0] = 0
     np.cumsum(lengths, out=offsets[1:])
+    # Precompute the compressed board lengths in bulk. Count each nonempty
+    # history group once, regardless of the number of records in its pool.
+    sizes = np.fromiter((item[3] for item in meta), dtype=np.int64)
+    if np.any(sizes < 1) or sizes.sum() != len(ages) or len(ages) != len(lengths):
+        raise ValueError("Invalid lane lengths")
+    starts = sizes.cumsum() - sizes
+    short = np.add.reduceat(ages == 0, starts)
+    short += np.logical_or.reduceat(ages > 0, starts)
+    short += np.logical_or.reduceat(ages < 0, starts)
     obs = []
     t = n = a = 0
-    for trajectory, step, macro, size, count, width in meta:
+    for (trajectory, step, macro, size, count, width), width_short in zip(meta, short.tolist(), strict=True):
         span = slice(offsets[t], offsets[t + size])
         act = slice(a, a + count * width)
         age = ages[t:t+size]
-        x = dict(history_age=age, short_size=size - np.count_nonzero(age) + int((age > 0).any())
-                 + int((age < 0).any()), lengths=lengths[t:t+size], ids=ids[span], weights=weights[span],
+        x = dict(history_age=age, short_size=width_short, lengths=lengths[t:t+size],
+                 ids=ids[span], weights=weights[span],
                  action_ids=actions[act].reshape(count, width),
                  action_weights=coefficients[act].reshape(count, width), refs=refs[n:n+count])
         obs.append(Observation(lane, trajectory, step, dict(macro=macro, packed=x),

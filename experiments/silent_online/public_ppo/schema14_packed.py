@@ -1,11 +1,35 @@
 """Private numeric rollout format. Only validated public inputs enter the actor."""
 from dataclasses import replace
 from functools import lru_cache
+import hashlib
+import importlib.util
+from pathlib import Path
+import sysconfig
 
 import numpy as np
 import torch
 
 from schema14_tensor import _encode, history_layout, history_plan
+
+
+def projection_source():
+    here = Path(__file__).parent
+    source = ((here / "schema14_public.py").read_bytes() + b"\n" +
+              (here / "schema14_matrix.pyx").read_bytes())
+    return "_schema14_public_" + hashlib.sha256(source).hexdigest()[:16], source
+
+
+@lru_cache(maxsize=1)
+def projection():
+    name, _ = projection_source()
+    suffix = sysconfig.get_config_var("EXT_SUFFIX")
+    binary = Path(__file__).resolve().parents[3] / "artifacts/schema14-wire-py311" / (name + suffix)
+    if not binary.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location(name, binary)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class Encoder:
@@ -15,8 +39,11 @@ class Encoder:
         def record(items):
             return next(_encode([dict(items)], vocab))
         self.record = record
+        self.compiled = projection()
 
     def _matrix(self, records):
+        if self.compiled is not None:
+            return self.compiled.matrix(records, self.record)
         rows = [self.record(tuple(row.items())) for row in records]
         width = max(map(len, rows))
         ids = np.zeros((len(rows), width), dtype=np.int64)
@@ -149,6 +176,13 @@ def _prepare(observations, actions, indices, pin):
     obs = [observations[i] for i in indices.tolist()]
     batch = gather(obs, sparse=True)
     batch.update(history_plan(batch["valid"].numpy(), batch.pop("history_age").numpy()))
+    lengths = batch.get("short_valid", batch["valid"]).numpy().sum(1) + 1
+    batch["board_offsets"] = torch.from_numpy(np.r_[0, lengths.cumsum()].astype(np.int32))
+    action_ids = batch["action_ids"].numpy()
+    used = action_ids != 0
+    batch["action_offsets"] = torch.from_numpy(np.r_[0, used.sum(1).cumsum()])
+    batch["action_ids"] = torch.from_numpy(action_ids[used])
+    batch["action_weights"] = torch.from_numpy(batch["action_weights"].numpy()[used])
     counts = np.asarray([len(o.actions["bindings"]) for o in obs])
     owner = np.repeat(np.arange(len(obs)), counts)
     macro = batch["macro"].numpy()
@@ -158,11 +192,23 @@ def _prepare(observations, actions, indices, pin):
     columns = np.arange(counts.max())[None, :]
     positions = (counts.cumsum() - counts)[:, None] + columns
     positions[columns >= counts[:, None]] = len(owner)
-    private = np.zeros((2, len(obs), max(len(o.future_ids) for o in obs)), np.int64)
+    # One immutable tuple pair per episode in a decoded shard. All objects
+    # remain live in obs. Repeated private embeddings share one autograd graph
+    # inside this microbatch only, including when observations are shuffled.
+    owners, unique = {}, []
+    inverse = np.empty(len(obs), np.int64)
     for i, o in enumerate(obs):
+        key = id(o.future_ids), id(o.future_slots)
+        if key not in owners:
+            owners[key] = len(unique)
+            unique.append(o)
+        inverse[i] = owners[key]
+    private = np.zeros((2, len(unique), max(len(o.future_ids) for o in unique)), np.int64)
+    for i, o in enumerate(unique):
         private[:, i, :len(o.future_ids)] = o.future_ids, o.future_slots
     aux = dict(indices=indices, actions=actions[indices], choice=torch.from_numpy(counts > 1),
-               positions=torch.from_numpy(positions), private=torch.from_numpy(private))
+               private_owner=torch.from_numpy(inverse), positions=torch.from_numpy(positions),
+               private=torch.from_numpy(private))
     for prefix, mask in (("row", macro), ("candidate", macro[owner])):
         aux[prefix + "_combat"] = torch.from_numpy(np.flatnonzero(~mask))
         aux[prefix + "_macro"] = torch.from_numpy(np.flatnonzero(mask))

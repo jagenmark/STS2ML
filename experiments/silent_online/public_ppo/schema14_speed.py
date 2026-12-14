@@ -31,6 +31,8 @@ def benchmark(out, dll, sha, groups, generations, micro):
     from schema14_pipeline import Plan, fast18b_pipeline
 
     from schema14_env import _codec, _writer
+    from schema14_packed import projection
+    compiled = projection() is not None
     codec = _codec()
     if codec is None or codec.__version__ != "0.23.0":
         raise RuntimeError("Install msgspec 0.23.0 in artifacts/schema14-wire-py311")
@@ -59,8 +61,8 @@ def benchmark(out, dll, sha, groups, generations, micro):
         def learner_guard():
             nonlocal calls
             guard()
-            # One prepass guard and then one guard per PPO microbatch.
-            if calls % (1 + 2 * plan.initial_rows // micro) == 1:
+            # One prepass guard and then one guard per optimizer step.
+            if calls % (1 + 2 * plan.initial_rows // plan.effective_rows) == 1:
                 targets_done.append(time.monotonic() - start)
             calls += 1
 
@@ -76,6 +78,7 @@ def benchmark(out, dll, sha, groups, generations, micro):
                 raise RuntimeError("Incorrect training schedule")
             entry = dict(metrics, elapsed=now, targets_done=targets_done[-1],
                          wire="msgspec-0.23.0-rows-v1", canonical=canonical,
+                         interleaved=True, ready_to_run=False, compiled_public=compiled,
                          groups=groups, peak=torch.cuda.max_memory_allocated(),
                          lane_times=completed[23::24],
                          lanes_done=len(completed), free=guard(), manifest=p.manifest)
@@ -96,7 +99,7 @@ if __name__ == "__main__":
     parser.add_argument("--sha", required=True)
     parser.add_argument("--groups", type=int, choices=(1, 2, 3, 4, 6, 8), default=8)
     parser.add_argument("--generations", type=int, choices=range(1, 7), default=3)
-    parser.add_argument("--micro", type=int, choices=(128, 256), default=128)
+    parser.add_argument("--micro", type=int, choices=(128, 256, 512), default=128)
     args = parser.parse_args()
     # Share the exclusive private benchmark/build lock. Windows releases the
     # marker on process exit even if a worker fails or this trial is cancelled.

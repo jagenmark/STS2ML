@@ -137,3 +137,24 @@ def test_archived_update_resume(monkeypatch, tmp_path):
     assert expected["policy_lag"] == actual["policy_lag"] == 1
     for key in ("raw", "ema", "behavior"):
         torch.testing.assert_close(run.checkpoint()[key], resumed.checkpoint()[key], atol=0, rtol=0)
+
+
+def test_compiled_public_projection(monkeypatch):
+    import numpy as np
+    from schema14_actions import encode_actions
+    from schema14_packed import Encoder
+    from schema14_public import encode_public
+    from schema14_vocab import build_public_vocab
+
+    fast = Encoder(build_public_vocab())
+    if fast.compiled is None:
+        pytest.skip("Requires the optional Schema 14 public projection")
+    plain = Encoder(build_public_vocab())
+    plain.compiled = None
+    for state, actions in archived_menus(monkeypatch):
+        public = encode_public(state)
+        assert public == fast.compiled.encode_public(state)
+        menu = encode_actions(state, actions, public)
+        ref, result = plain(public, menu), fast(public, menu)
+        for key in ref:
+            np.testing.assert_array_equal(result[key], ref[key])

@@ -275,7 +275,7 @@ def test_row_wire_lifetime_and_validation():
     package = env._codec()
     if package is None:
         pytest.skip("Optional msgspec unavailable")
-    cache = env._RowCache(package.msgpack)
+    cache = env._RowCache()
     first = {"id": 9, "items": [{"x": -0.0}]}
     data = dict(_public_rows_v1=[1, 0], player=dict(deck=[[0, first]], relics=[0]),
                 combat_state=dict(public_combat_history=[0]), hand=[0])
@@ -303,3 +303,29 @@ def test_private_writer_matches_original_canonical_bytes():
                  [{"b": -9001, "x": ["abc", "x"*6000], "a": dict(action="play")}]):
         assert writer.encode(data) == env._canonical(data)
     assert writer.encode([float("inf")]) is None
+
+
+def test_structural_argument_key_agrees_with_sorted_json():
+    values = [{"nested": [1, {"b": True, "a": None}]}, {"nested": (1, {"a": None, "b": True})},
+              {"x": False}, {"x": 0}, {"x": 0.0}, {"x": -0.0}, {"x": "0"}, {"x": []}, {"x": {}}]
+    for x in values:
+        for y in values:
+            assert (env._argument_key(x) == env._argument_key(y)) == (env._canonical(x) == env._canonical(y))
+    with pytest.raises(ValueError):
+        env._argument_key({"x": float("nan")})
+
+
+def test_pile_template_stays_detached_and_keeps_canonical_key():
+    from schema14_env import _RowCache, _canonical
+    cache = _RowCache()
+    card = {"z": [{"n": 1}], "a": "x"}
+    key = _canonical(card)
+    cache.consume({"_public_rows_v1": [1, 0], "draw_pile": [[0, card]]})
+    card["z"][0]["n"] = 0
+    reply = {"_public_rows_v1": [2, 1], "draw_pile": [0, 0]}
+    cache.consume(reply)
+    left, right = reply["draw_pile"]
+    assert cache.pile_key(left) == _canonical(left) == key
+    left["z"][0]["n"] = 2
+    assert _canonical(right) == key
+    assert _canonical(cache.entries[0]) == key
