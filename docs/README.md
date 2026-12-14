@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Desktop recovery thresholds](schema14_interfaces.md#recovery-watch) distinguish restart margins from the live safety stops.
+
 [Desktop memory recovery](perf07.md#desktop-memory-recovery) describes the smaller target and gradient passes and the checkpoint grid.
 
 [Shared boss sampling](combat_practice.md#shared-boss-bank-at-v5648) and [GPU desktop recovery](perf07.md) cover the v5648 transition.

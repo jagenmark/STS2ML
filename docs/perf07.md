@@ -2,6 +2,10 @@
 
 ## Desktop memory recovery
 
+At 18:12:11 CET on 14 December the revised watch launched GPU desktop from v5664 after its stability window. Segment 63cc19bb7c684ab1a7af5ca4cd22253c published v5680 with 16 low-memory updates, 256-row target and gradient passes, 24 Adam steps each and zero rejected practice starts. The 15 intervals between learner completions reached 2,098 decisions/s excluding startup and the final save. The minimum across free and min_headroom_gib was 4.66 GiB physical and 8.14 GiB commit free. This confirms one publication, not long-term stability or a matched estimate of memory savings.
+
+At the user's request, the desktop restart gate now allows 1.5 GiB less free physical and commit memory than the former 12/22 GiB gate. The original gate prevented an attempt even after all trainer processes exited. Keep the four-sample stability window, operating guards and retry limits. This is a startup policy change, not measured memory savings. See [recovery watch](schema14_interfaces.md#recovery-watch).
+
 The first shared-bank desktop run to publish v5664 later tripped at 6.39 GiB physical and 7.45 GiB commit free after update 5679. The next attempt tripped after 5669 at 5.99 and 7.34 GiB. Those uncommitted tails are excluded. Trimming Windows working sets alone cannot return commit allocations.
 
 Desktop now splits gradient computation into 256 rows instead of 512 and target evaluation into 256 instead of 1,024. The actor snapshot, PPO batch, optimizer steps and episode credit rules are preserved. Different floating point grouping can change gradients. Drop idle ROCm and supported pinned host caches after the update returns. Record desktop_released_bytes, optional desktop_host_released_bytes and desktop_trim_seconds. Released allocator bytes do not equal freed system commit. Use min_headroom_gib to assess pressure, and wall time across publication to assess speed. Desktop saves every 16 generations instead of 64 to limit lost progress. More cache allocation and drains may cost throughput.

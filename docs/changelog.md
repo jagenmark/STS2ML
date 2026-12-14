@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) lowers the desktop restart margins by 1.5 GiB each after the smaller passes were configured. Full speed and operating guards are unchanged.
+
 2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) reduces desktop target and gradient slices, releases idle host and device caches and saves every 16 updates following two commit trips after v5664.
 
 2026-12-14 - [RL-01](combat_practice.md) adds six reserved streams with shared bounded replay, checkpoint migration and boss targets. [PERF-07](perf07.md) adds idle desktop working-set reclamation and guarded recovery after the v5648 RAM trip.

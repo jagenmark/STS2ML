@@ -31,8 +31,8 @@ function Test-MemoryTrip([string]$line) {
 }
 function Get-StableCount($free, [int]$count, [bool]$desktopMode) {
     if ($free.disk -lt 15) { throw 'Disk safety hold' }
-    $ram = if ($desktopMode) { 12 } else { 15 }
-    $commit = if ($desktopMode) { 22 } else { 26 }
+    $ram = if ($desktopMode) { 10.5 } else { 15 }
+    $commit = if ($desktopMode) { 20.5 } else { 26 }
     if ($free.ram -ge $ram -and $free.commit -ge $commit) { return $count + 1 }
     return 0
 }
@@ -111,6 +111,13 @@ if ($SelfTest) {
         (Test-MemoryTrip 'RuntimeError: Pilot headroom: bad')) { throw 'Incorrect memory classification' }
     $sample = @{ram=15;commit=26;disk=16}
     if ((Get-StableCount $sample 3 0) -ne 4) { throw 'Stable window' }
+    $desk = @{ram=10.5;commit=20.5;disk=15}
+    if ((Get-StableCount $desk 3 1) -ne 4 -or (Get-StableCount $desk 3 0) -ne 0) { throw 'Desktop threshold' }
+    $desk.ram=10.49
+    if ((Get-StableCount $desk 3 1) -ne 0) { throw 'Desktop RAM reset' }
+    $desk.ram=11
+    $desk.commit=20.49
+    if ((Get-StableCount $desk 3 1) -ne 0) { throw 'Desktop commit reset' }
     $sample.commit=25
     if ((Get-StableCount $sample 3 0) -ne 0 -or (Get-StableCount $sample 3 1) -ne 4) { throw 'Pressure reset' }
     if ((Test-Recovered 11 9 10) -or (Test-Recovered 14 9 14) -or !(Test-Recovered 15 9 14)) { throw 'Progress check' }
