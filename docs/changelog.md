@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+## 2026-12-14 · GPU desktop and EMA retention
+
+Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpublished updates. Paired evaluations now [retain EMA actor and critic weights](schema14_interfaces.md#ema-archive) independently of checkpoint rotation.
+
 2026-12-14 - [Schema 14](schema14_interfaces.md#evaluation-scheduling) at v5904 introduces generation-boundary pressure relief, a paired evaluator handshake and earlier publication during reduced operation.
 
 2026-12-14 - [PERF-07](perf07.md#native-resumption) switches back to native full speed at v5728 at user request. The practice bank and phase 2 learning settings carry over.

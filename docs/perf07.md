@@ -1,5 +1,7 @@
 # PERF-07 · Schema 14 full speed and desktop inference
 
+See [active mode](../AGENTS.md#active-main-run) for the GPU desktop recovery from v5952.
+
 ## Native resumption
 
 At v5728 the user requested full speed again. Finish the desktop checkpoint before starting the native watcher. Keep the GPU learner and the shared practice bank. Use the [active run settings](../AGENTS.md#active-main-run) for launch and recovery.

@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from contextlib import ExitStack, closing
 
+from schema14_ema_archive import load_ema, prune, save_ema
 from schema14_headroom import WindowTimeout, evaluation_window
 from schema14_main import OUT, DLL, COMBAT_MANIFEST, guard, published_contract
 
@@ -108,7 +109,10 @@ def evaluate(n, folder=None, key=None, backfill=None):
     if folder is not None and not backfill:
         source = pending_checkpoint(train, folder, version)
         version = int(source.stem[1:])
-    saved = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
+    if backfill and not source.exists():
+        saved = load_ema(OUT / "ema-archive" / source.name)
+    else:
+        saved = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
     c, t = saved["contract"], saved["training"]
     if (hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != COMBAT_MANIFEST
             or t["version"] != version or t["manifest"] != COMBAT_MANIFEST or t["vocab"] != c["vocab"]
@@ -128,6 +132,8 @@ def evaluate(n, folder=None, key=None, backfill=None):
     panels = {"sampled":[], "greedy":[]}
     from schema14_valuation import capture, valuation, archive
     old = archive(OUT, version, n) if backfill else None
+    if n == 192 and not backfill:
+        snapshot = {k: t[k] for k in ("version", "decisions", "manifest", "vocab", "plan", "ema")}
     del t, saved, weights
     print(version, report["half_life"], flush=True)
     budget()
@@ -192,6 +198,9 @@ def evaluate(n, folder=None, key=None, backfill=None):
                                   mean_floor=sum(x["floor"] for x in report[m])/n,
                                   caps=sum(x["step_limit"] for x in report[m]))
                          for m in ("sampled", "greedy")}
+    if n == 192:
+        budget()
+        save_ema(OUT / "ema-archive", c, snapshot, report)
     publish(report, panels, OUT if n == 192 else OUT / "paired-evals" / "smoke", values)
     return report
 
@@ -239,5 +248,10 @@ if __name__ == "__main__":
                 for i in range(args.pairs):
                     (folder / f"{result['checkpoint']}-{mode}-{i}.trace").unlink(missing_ok=True)
             (folder / f"{result['checkpoint']}.pt").unlink()
+        if args.pairs == 192:
+            try:
+                print("EMA archive removed", prune(OUT / "ema-archive", execute=True))
+            except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+                print("EMA retention deferred", exc, flush=True)
     finally:
         os.close(lock)

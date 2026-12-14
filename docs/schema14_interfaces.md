@@ -57,6 +57,12 @@ The launcher retries only resource exits (75) after two minutes for up to 45 min
 
 Read paired-evaluation.log and the pending trace count (384 at completion before cleanup) to check progress. Inspect both policies in STS2 Notes Eval and their seed routes under Eval map. A stale report during a retry still represents the last completed panel.
 
+### EMA archive
+
+Before publishing a new 192-pair report, the evaluator writes and checks the exact EMA actor and critic plus inference contract under `artifacts/public-ppo-schema14-v114-main/ema-archive/vN.pt`. The adjacent JSON records SHA-256 and the report timestamp. Use `schema14_ema_archive.load_ema(path)` on CPU. Backfill can read this copy after training rotation. It omits optimizer, lane and simulator state and cannot resume training. Keep the critic and private vocabulary local. Export only the public actor, public vocabulary and architecture for laptop inference.
+
+After publication preserve every snapshot for 48 hours, then the last per UTC day indefinitely. To preserve another version, create an empty sibling file such as `v4096.pin` before expiry and leave it in place. The archive never removes pins. Call `prune(folder)` for a dry run. Training checkpoints rotate independently. The v4096 milestone yielded a verified 44.15 MiB archive. No source survived locally for v5760.
+
 ### Evaluation scheduling
 
 The Windows paired evaluator opens a unique delete-on-close request under paired-evals before importing Torch. During the next update the learner limits upcoming dispatch to four groups, uses 256-row forward and target slices and releases idle caches. A completed reduced update acknowledges that request. Only then may the evaluator load its model, subject to all startup and running guards. A missing acknowledgement after 150 seconds yields to the existing retry loop. The evaluator closing, failing or exiting releases the request. Stale acknowledgements never enable another request. A resumed panel keeps its pinned checkpoint.

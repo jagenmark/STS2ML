@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 EMA weights and research pins](schema14_interfaces.md#ema-archive)
+
 [Evaluation scheduling](schema14_interfaces.md#evaluation-scheduling) describes temporary memory relief and automatic restoration.
 
 [Native full-speed resumption](perf07.md#native-resumption) covers the return from GPU desktop collection.
