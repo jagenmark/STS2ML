@@ -23,7 +23,12 @@ function Get-RecoveryAction([bool]$running, [bool]$paused, [int]$seconds, [strin
     if ($attempts -gt 0 -or ($failure -and $failure -notmatch '^(BrokenPipeError|ConnectionResetError|EOFError|TimeoutError):')) { return 'fault' }
     return 'retry'
 }
+function Get-LastFailure([string[]]$lines) {
+    foreach ($line in $lines) { if ($line.Trim()) { $last = $line.Trim() } }
+    return [string]$last
+}
 if ($SelfTest) {
+    if ((Get-LastFailure @('Traceback','ValueError: unknown','', '  ')) -ne 'ValueError: unknown') { throw 'Lost failure before blank line' }
     foreach ($case in @(
         @($true,$false,299,'',0,'healthy'), @($true,$false,300,'',0,'stalled'),
         @($false,$true,0,'',0,'pause'), @($false,$false,0,'MemoryError: x',0,'safety'),
@@ -91,7 +96,7 @@ try {
             continue
         }
         $failure = ''
-        if (!$running) { $failure = [string](Get-Content -LiteralPath "artifacts/s14-main-$Tag.err" -Tail 1) }
+        if (!$running) { $failure = Get-LastFailure (Get-Content -LiteralPath "artifacts/s14-main-$Tag.err" -Tail 64) }
         $action = Get-RecoveryAction $running (Test-Path "$base/STOP") $age $failure $attempts
         if ($action -eq 'healthy') {
             Write-WatchState 'healthy'

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - The [recovery watch](schema14_interfaces.md#recovery-watch) now ignores trailing blank traceback lines when classifying a crash.
+
 2026-12-14 - [ARCH-11 recovery watch](schema14_interfaces.md#recovery-watch) adds local supervision and fault-only T3 dispatch. Fixed Stone of All Time potion labels and resumed from v32.
 
 2026-12-14 - [ARCH-11 recovery](schema14_interfaces.md#continuous-main) supports the three displayed Dagger variants and resumed from v16. The STS2 Notes live chart uses the scratch decision origin.
