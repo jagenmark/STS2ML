@@ -107,7 +107,7 @@ Silent A10 is the test case. Our long-term goal is to exceed expert human play u
 | Understand an earlier decision | [Change history](changelog.md) → [Evidence files](evidence/) |
 | Follow the performance work | [Training and search measurements](schema13-throughput-v19142.md) → [Public row transport](row-transport-v21161.md) → [Shared weights and search costs](shared-panels-v21618.md) → [Full PPO and reader comparisons](paired-throughput-v21618.md) → [Collection and learning together](learner-overlap-v21618.md) → [Bounded search reuse](search-reuse-v21618.md) → [Training and memory](ppo-closeout-v21618.md) → [Search and teaching costs](pimc-closeout-v21618.md) → [Final performance report](performance-v21618.md) → [Verified offline teacher and restore decision](pimc-teacher-fast18b.md) → [Paired search costs, wins and ticket restore](pimc-budget-v22016.md) → [Independent combat outcomes](pimc-quality-v22016.md) → [Interrupted search allocation and replay](pimc-quality-v22016.md#interrupted-before-intervention) → [Prefix and cap diagnosis](pimc-quality-v22016.md#what-the-independent-replay-established) → [Conditional card results](pimc-quality-v22016.md#conditional-plan-results) → [Single-worker PIMC](pimc-quality-v22016.md#single-worker-beside-training) → [Independent exit criteria](roadmap.md#when-to-close-a-performance-track) |
 
-See also the [Schema 14 recovery watch](schema14_interfaces.md#recovery-watch).
+See the [Schema 14 recovery watch](schema14_interfaces.md#recovery-watch) for transient memory recovery, retry limits and process accounting.
 
 ## Research by question
 

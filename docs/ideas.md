@@ -1,5 +1,7 @@
 # Research backlog
 
+[Schema 14 memory](schema14_interfaces.md#recovery-watch) showed lower free RAM after warmup from v5088 through v5248, then roughly stable margins through v5296. System totals cannot identify leaks. Compare private bytes for each role at matched offsets over several worker rotations before changing recycling. Check external processes and system commit if those totals remain flat.
+
 [PERF-07 GPU batching](perf07.md#device-parity-and-throughput) reached 12,318 menus/s with fixed groups of 24. With the learner and simulators running, it averaged 6.74 menus per launch and 2,288 decisions/s. A larger fixed batch can also stall a ready simulator. Before spending another pause, use recorded request spacing and batch service times to bound the gain from batching across ready workers. Require a plausible end-to-end improvement with identical lane, ticket and sampling order. Do not increase the rollout or lane count as a timing shortcut.
 
 [Desktop inference](perf07.md#desktop-collection) reduced CPU time per decision on a single short cut. During the next user-requested desktop session, record foreground latency, host private memory and free commit alongside full update intervals and public_device service times. Compare matched scheduling and learner load before considering a different desktop default.

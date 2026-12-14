@@ -24,14 +24,51 @@ function Get-TrainingModeArguments([bool]$useDesktop, [bool]$useGpu) {
 }
 $modeArguments = Get-TrainingModeArguments $Desktop $GpuInference
 
+function Test-MemoryTrip([string]$line) {
+    if ($line -notmatch "^RuntimeError: Pilot headroom: \{'ram': (\d+(?:\.\d+)?), 'commit': (\d+(?:\.\d+)?), 'disk': (\d+(?:\.\d+)?)\}$") { return $false }
+    return [double]$Matches[3] -ge 15 -and ([double]$Matches[1] -lt 4 -or [double]$Matches[2] -lt 7.5)
+}
+function Get-StableCount($free, [int]$count, [bool]$desktopMode) {
+    if ($free.disk -lt 15) { throw 'Disk safety hold' }
+    $ram = if ($desktopMode) { 12 } else { 15 }
+    $commit = if ($desktopMode) { 22 } else { 26 }
+    if ($free.ram -ge $ram -and $free.commit -ge $commit) { return $count + 1 }
+    return 0
+}
+function Get-Progress([string]$path) {
+    $tail = Get-Content -LiteralPath $path -Tail 32
+    $versions = @($tail | ForEach-Object { if ($_ -match '^update (\d+) ') { [int]$Matches[1] } })
+    if (!$versions.Count) { return 0 }
+    return $versions[-1]
+}
+function Test-Recovered($version,$origin,$failedAt) {
+    return $version -ge ($origin + 3) -and $version -gt $failedAt
+}
+function Write-MemorySample($trainerProcess,$path) {
+    # Diagnostics must never prevent recovery when a process exits during sampling.
+    try {
+        $workers = @(Get-Process python -ErrorAction SilentlyContinue | Where-Object { $_.Parent.Id -eq $trainerProcess.Id })
+        $hosts = @(Get-Process dotnet -ErrorAction SilentlyContinue | Where-Object { $workers.Count -and $_.Parent.Id -in $workers.Id })
+        $row = @{utc=[DateTime]::UtcNow.ToString('o'); tag=$script:Tag; version=(Get-Progress $path)
+            pid=$trainerProcess.Id; learner=$trainerProcess.PrivateMemorySize64
+            workers=$workers.Count; actors=($workers | Measure-Object PrivateMemorySize64 -Sum).Sum
+            hosts=$hosts.Count; engines=($hosts | Measure-Object PrivateMemorySize64 -Sum).Sum}
+        $row | ConvertTo-Json -Compress | Add-Content -LiteralPath "$base/watch-memory.jsonl" -Encoding utf8
+    } catch { Write-Warning 'Skipped memory sample' }
+}
+
 function Get-RecoveryAction([bool]$running, [bool]$paused, [int]$seconds, [string]$failure, [int]$attempts) {
     if ($paused) { return 'pause' }
     if ($running) {
         if ($seconds -ge 300) { return 'stalled' }
         return 'healthy'
     }
+    if (Test-MemoryTrip $failure) {
+        if ($attempts -ge 2) { return 'fault' }
+        return 'memory-wait'
+    }
     if ($failure -match 'headroom|ownership changed|Reservation changed|out of memory|disk full|No space left|MemoryError') { return 'safety' }
-    if ($attempts -gt 0 -or ($failure -and $failure -notmatch '^(BrokenPipeError|ConnectionResetError|EOFError|TimeoutError):')) { return 'fault' }
+    if ($attempts -ge 2 -or ($failure -and $failure -notmatch '^(BrokenPipeError|ConnectionResetError|EOFError|TimeoutError):')) { return 'fault' }
     return 'retry'
 }
 function Get-LastFailure([string[]]$lines) {
@@ -45,7 +82,7 @@ if ($SelfTest) {
         @($false,$true,0,'',0,'pause'), @($false,$false,0,'MemoryError: x',0,'safety'),
         @($false,$false,0,'ValueError: Unknown frozen public feature',0,'fault'),
         @($false,$false,0,'BrokenPipeError: network',0,'retry'),
-        @($false,$false,0,'',1,'fault'), @($false,$false,0,'',0,'retry'))) {
+        @($false,$false,0,'',1,'retry'), @($false,$false,0,'',2,'fault'), @($false,$false,0,'',0,'retry'))) {
         $inputs = $case[0..4]
         if ((Get-RecoveryAction @inputs) -ne $case[5]) { throw 'Incorrect recovery decision' }
     }
@@ -57,7 +94,20 @@ if ($SelfTest) {
     $rejected = $false
     try { Get-TrainingModeArguments $false $true } catch { $rejected = $true }
     if (!$rejected) { throw 'Unexpected full-speed GPU actor' }
-    '8 recovery decisions and 4 training modes passed'
+    $trip = "RuntimeError: Pilot headroom: {'ram': 4.510677337646484, 'commit': 7.482440948486328, 'disk': 23.742881774902344}"
+    if ((Get-RecoveryAction 0 0 0 $trip 0) -ne 'memory-wait' -or
+        (Get-RecoveryAction 0 0 0 $trip 1) -ne 'memory-wait' -or
+        (Get-RecoveryAction 0 0 0 $trip 2) -ne 'fault' -or
+        (Get-RecoveryAction 0 1 0 $trip 0) -ne 'pause' -or
+        (Get-RecoveryAction 0 0 0 ($trip.Replace('23.74','14.74')) 0) -ne 'safety' -or
+        !(Test-MemoryTrip "RuntimeError: Pilot headroom: {'ram': 3.96, 'commit': 10, 'disk': 20}") -or
+        (Test-MemoryTrip 'RuntimeError: Pilot headroom: bad')) { throw 'Incorrect memory classification' }
+    $sample = @{ram=15;commit=26;disk=16}
+    if ((Get-StableCount $sample 3 0) -ne 4) { throw 'Stable window' }
+    $sample.commit=25
+    if ((Get-StableCount $sample 3 0) -ne 0 -or (Get-StableCount $sample 3 1) -ne 4) { throw 'Pressure reset' }
+    if ((Test-Recovered 11 9 10) -or (Test-Recovered 14 9 14) -or !(Test-Recovered 15 9 14)) { throw 'Progress check' }
+    'Recovery decisions, memory gates, progress and training modes passed'
     exit
 }
 $python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
@@ -65,6 +115,8 @@ function Write-WatchState([string]$status) {
     $mode = if ($Desktop) { 'desktop' } else { 'full' }
     $backend = if ($GpuInference) { 'gpu' } else { 'native' }
     $record = @{mode=$mode; actor_backend=$backend; status=$status; watcher=$PID; tag=$script:Tag; time=[DateTime]::UtcNow.ToString('o'); retries=$script:attempts}
+    $record.failed_at = $script:failedAt
+    $record.verified = $script:verified
     $record | ConvertTo-Json -Compress | Set-Content -LiteralPath "$state.tmp" -Encoding utf8
     [IO.File]::Move((Join-Path $PWD "$state.tmp"),(Join-Path $PWD $state),$true)
 }
@@ -85,6 +137,17 @@ function Send-Incident([string]$reason) {
         Start-Sleep -Seconds 60
     }
 }
+function Wait-MemoryMargin {
+    $stable = 0
+    while ($stable -lt 4) {
+        if (Test-Path "$base/STOP") { throw 'Paused' }
+        Write-WatchState 'memory-wait'
+        $sample = & $python -B -S -c "import ctypes,json,shutil; m=(ctypes.c_ulonglong*8)(); m[0]=64; assert ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); print(json.dumps(dict(ram=m[2]/2**30,commit=m[4]/2**30,disk=shutil.disk_usage('.').free/2**30)))"
+        if ($LASTEXITCODE -ne 0 -or !$sample) { throw 'Memory measurement failed' }
+        $stable = Get-StableCount ($sample | ConvertFrom-Json) $stable $Desktop
+        if ($stable -lt 4) { Start-Sleep -Seconds 20 }
+    }
+}
 function Start-VerifiedResume {
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
     $conflicts = Get-CimInstance Win32_Process | Where-Object {
@@ -96,6 +159,8 @@ function Start-VerifiedResume {
     if ($LASTEXITCODE -ne 0) { throw 'Guard failure' }
     $latest = Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json
     if ($latest.version -lt 1 -or !(Test-Path "$base/train/v$($latest.version).pt")) { throw 'Missing checkpoint' }
+    if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
+    $script:origin = [int]$latest.version
     $script:Tag = Get-Date -Format yyyyMMdd-HHmmss
     $launchArgs = "-B -u $trainer --out $base --resume"
     $launchArgs += $modeArguments
@@ -105,6 +170,8 @@ function Start-VerifiedResume {
 $lock = [IO.File]::Open((Join-Path $PWD "$base/watch.lock"),'OpenOrCreate','ReadWrite','None')
 try {
     $attempts = 0
+    $failedAt = 0
+    $verified = 0
     $started = [DateTime]::UtcNow
     if ($Resume) { Start-VerifiedResume }
     while ($true) {
@@ -123,12 +190,26 @@ try {
         if (!$running) { $failure = Get-LastFailure (Get-Content -LiteralPath "artifacts/s14-main-$Tag.err" -Tail 64) }
         $action = Get-RecoveryAction $running (Test-Path "$base/STOP") $age $failure $attempts
         if ($action -eq 'healthy') {
+            Write-MemorySample $proc $log.FullName
+            if ($attempts) {
+                $progress = Get-Progress $log.FullName
+                if (Test-Recovered $progress $origin $failedAt) {
+                    $verified = $progress
+                    if ([int](Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json).version -gt $failedAt) {
+                        $attempts = 0
+                        $failedAt = 0
+                    }
+                }
+            }
             Write-WatchState 'healthy'
             Start-Sleep -Seconds 20
         } elseif ($action -eq 'pause') {
             Write-WatchState 'pause'
             break
-        } elseif ($action -eq 'retry') {
+        } elseif ($action -in 'retry','memory-wait') {
+            $failedAt = [Math]::Max($failedAt,(Get-Progress $log.FullName))
+            $verified = 0
+            if ($action -eq 'memory-wait') { Wait-MemoryMargin }
             $attempts++
             Write-WatchState 'retry'
             Start-Sleep -Seconds 10
