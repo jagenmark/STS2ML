@@ -274,6 +274,7 @@ def test_worker_and_replay(monkeypatch, tmp_path):
     assert "save_json" not in repr(expected) and "map_relics" not in repr(expected)
 
     with monkeypatch.context() as nested:
+        nested.setenv("STS2_S14_GROUP_CACHE", "1")
         nested.setenv("STS2_S14_OVERLAP_NATIVE", "1")
         assert _job(dll, contract, behavior, {}, 5, 43) == initial
         assert _job(dll, contract, behavior, initial[1], 6, 61) == expected
@@ -311,3 +312,10 @@ def test_worker_and_replay(monkeypatch, tmp_path):
     assert _job(dll, contract, behavior, cut[1], 11, 41, tmp_path, factory=factory) == restored
     stats = json.loads((tmp_path/"0-11.json").read_text())["saves"]
     assert stats["restores"] and stats["prefixes"]
+    # Repeat the prompt cut and restoration with the complete production schedule.
+    monkeypatch.setenv("STS2_S14_CPU", os.environ["S14_TEST_CPU_BUNDLE"])
+    monkeypatch.setenv("STS2_S14_SINGLE", "1")
+    monkeypatch.setenv("STS2_S14_GROUP_CACHE", "1")
+    monkeypatch.setenv("STS2_S14_OVERLAP_NATIVE", "1")
+    assert _job(dll, contract, behavior, {}, 12, 11, factory=factory) == cut
+    assert _job(dll, contract, behavior, cut[1], 13, 41, factory=factory) == restored

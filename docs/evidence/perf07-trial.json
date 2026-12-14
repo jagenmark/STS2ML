@@ -1,0 +1,746 @@
+{
+  "behavior_version": 4863,
+  "checkpoint_version": 4864,
+  "source_sha256": [
+    "d4d9df95f4a0c590be21a49d561e901ee2e0ed71de2e20fb744b3d15eba36780",
+    "e532c98b66a680907928df0c15d24332caab6faf470b71f53600278aa4c2f1a7"
+  ],
+  "method": "Same 24 restored streams. Cut 0 includes startup. Cut 1 measures collection. Cut 2 adds an independent frozen 49,152-row update except in full. Desktop GPU has only cuts 0 and 1 in a separate process.",
+  "desktop_cpu_seconds_saved_fraction": 0.2066752246469833,
+  "desktop_speed_lost_fraction": 0.11247595365919771,
+  "diagnostics": [
+    {
+      "event": "private_learner",
+      "version": 4863,
+      "seconds": 14.421770200133324,
+      "loss": 0.04256054389406927,
+      "peak_grad_norm": 0.2840659022331238,
+      "optimizer_steps": 24,
+      "rows": 49152,
+      "learner_cache_releases": 0,
+      "free": {
+        "ram": 13.915111541748047,
+        "commit": 20.323040008544922,
+        "disk": 23.734519958496094
+      }
+    },
+    {
+      "event": "device",
+      "name": "AMD Radeon RX 9070 XT",
+      "behavior": 4863,
+      "free": {
+        "ram": 13.986740112304688,
+        "commit": 20.091663360595703,
+        "disk": 23.736129760742188
+      }
+    },
+    {
+      "event": "parity",
+      "menus": 768,
+      "actions": 3580,
+      "history": 753,
+      "macro": 77,
+      "worst": {
+        "candidate": 0.0,
+        "logit": 0.0,
+        "probability": 0.0,
+        "logp": 0.0
+      },
+      "exact_menus": {
+        "candidate": 768,
+        "logit": 768,
+        "logp": 768
+      },
+      "same_rng": true,
+      "changed_argmax": 0,
+      "changed_actions": 0,
+      "passed": true
+    },
+    {
+      "event": "screen",
+      "nonforced_per_batch": 1,
+      "calls": 96,
+      "unique_batches": 48,
+      "mean_ms": 1.3503114508542542,
+      "p95_ms": 1.5147002413868904,
+      "native_heads_ms": 0.04849376273341477,
+      "service_menus_per_second": 740.5698880560963
+    },
+    {
+      "event": "screen",
+      "nonforced_per_batch": 3,
+      "calls": 96,
+      "unique_batches": 48,
+      "mean_ms": 1.4386437251232564,
+      "p95_ms": 1.550949877128005,
+      "native_heads_ms": 0.1060718980928262,
+      "service_menus_per_second": 2085.2973864276046
+    },
+    {
+      "event": "screen",
+      "nonforced_per_batch": 6,
+      "calls": 96,
+      "unique_batches": 48,
+      "mean_ms": 1.4702635574697827,
+      "p95_ms": 1.6105750110000372,
+      "native_heads_ms": 0.2047749876510352,
+      "service_menus_per_second": 4080.9009850761495
+    },
+    {
+      "event": "screen",
+      "nonforced_per_batch": 12,
+      "calls": 96,
+      "unique_batches": 48,
+      "mean_ms": 1.5748072910355404,
+      "p95_ms": 1.874724985100329,
+      "native_heads_ms": 0.4075458321797972,
+      "service_menus_per_second": 7619.9799609190295
+    },
+    {
+      "event": "screen",
+      "nonforced_per_batch": 24,
+      "calls": 96,
+      "unique_batches": 27,
+      "mean_ms": 1.948404184076935,
+      "p95_ms": 2.158449962735176,
+      "native_heads_ms": 0.8476843601480747,
+      "service_menus_per_second": 12317.77276816417
+    }
+  ],
+  "matched_cuts": {
+    "full": [
+      {
+        "arm": "full",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 10.40354169998318,
+        "decisions_per_second": 295.2840569673467,
+        "cpu_seconds": 23.4375,
+        "actor_cpu_seconds": 23.375,
+        "same_process_set": false,
+        "free": {
+          "ram": 12.711139678955078,
+          "commit": 25.576053619384766,
+          "disk": 23.724769592285156
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 3290.4
+      },
+      {
+        "arm": "full",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 4.128699599765241,
+        "decisions_per_second": 2976.239782787466,
+        "cpu_seconds": 35.96875,
+        "actor_cpu_seconds": 35.828125,
+        "same_process_set": true,
+        "free": {
+          "ram": 12.393001556396484,
+          "commit": 25.178085327148438,
+          "disk": 23.72286605834961
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 3581.7
+      },
+      {
+        "arm": "full",
+        "index": 2,
+        "cold": false,
+        "rows": 24576,
+        "bytes": 157045448,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 6.465702200308442,
+        "decisions_per_second": 3800.9792654582234,
+        "cpu_seconds": 61.671875,
+        "actor_cpu_seconds": 61.40625,
+        "same_process_set": true,
+        "free": {
+          "ram": 12.080669403076172,
+          "commit": 24.878799438476562,
+          "disk": 23.71982192993164
+        },
+        "receipt": {
+          "arrays": "02fb48214ff6f5e41379cde4876a581a97c9f67df43ff2742a1746883813d7ed",
+          "streams": "746ac9795c99a0c56103ae2ab425bee375b65c71608b7fec3069d2addd5b1077"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 3883.1
+      }
+    ],
+    "full-reference": [
+      {
+        "arm": "full-reference",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 10.379926999565214,
+        "decisions_per_second": 295.95583862282245,
+        "cpu_seconds": 22.546875,
+        "actor_cpu_seconds": 22.484375,
+        "same_process_set": false,
+        "free": {
+          "ram": 10.613231658935547,
+          "commit": 16.910675048828125,
+          "disk": 23.73310089111328
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 5689.5
+      },
+      {
+        "arm": "full-reference",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 4.080747500061989,
+        "decisions_per_second": 3011.2130191376305,
+        "cpu_seconds": 36.796875,
+        "actor_cpu_seconds": 36.640625,
+        "same_process_set": true,
+        "free": {
+          "ram": 10.313480377197266,
+          "commit": 16.578163146972656,
+          "disk": 23.731006622314453
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 5977.6
+      },
+      {
+        "arm": "full-reference",
+        "index": 2,
+        "cold": false,
+        "rows": 24576,
+        "bytes": 157045448,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 6.3300497001037,
+        "decisions_per_second": 3882.4339719793024,
+        "cpu_seconds": 72.796875,
+        "actor_cpu_seconds": 61.609375,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.989860534667969,
+          "commit": 16.221492767333984,
+          "disk": 23.727935791015625
+        },
+        "receipt": {
+          "arrays": "02fb48214ff6f5e41379cde4876a581a97c9f67df43ff2742a1746883813d7ed",
+          "streams": "746ac9795c99a0c56103ae2ab425bee375b65c71608b7fec3069d2addd5b1077"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6318.8,
+        "concurrent_update": {
+          "seconds": 9.139214800205082,
+          "loss": 0.0425620120416473,
+          "peak_grad_norm": 0.28492388129234314,
+          "optimizer_steps": 24,
+          "rows": 49152,
+          "learner_cache_releases": 0,
+          "free": {
+            "ram": 9.945240020751953,
+            "commit": 16.161022186279297,
+            "disk": 23.727935791015625
+          }
+        }
+      }
+    ],
+    "full-grouped": [
+      {
+        "arm": "full-grouped",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 10.3104536999017,
+        "decisions_per_second": 297.9500310475463,
+        "cpu_seconds": 23.1875,
+        "actor_cpu_seconds": 23.15625,
+        "same_process_set": false,
+        "free": {
+          "ram": 10.53643798828125,
+          "commit": 16.818004608154297,
+          "disk": 23.732341766357422
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 5778.3
+      },
+      {
+        "arm": "full-grouped",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 4.094483199995011,
+        "decisions_per_second": 3001.1113490501007,
+        "cpu_seconds": 36.28125,
+        "actor_cpu_seconds": 36.171875,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.988265991210938,
+          "commit": 16.272075653076172,
+          "disk": 23.73009490966797
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6289.5
+      },
+      {
+        "arm": "full-grouped",
+        "index": 2,
+        "cold": false,
+        "rows": 24576,
+        "bytes": 157045448,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 6.409775199834257,
+        "decisions_per_second": 3834.143824675081,
+        "cpu_seconds": 72.453125,
+        "actor_cpu_seconds": 61.21875,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.339862823486328,
+          "commit": 15.633068084716797,
+          "disk": 23.72698211669922
+        },
+        "receipt": {
+          "arrays": "02fb48214ff6f5e41379cde4876a581a97c9f67df43ff2742a1746883813d7ed",
+          "streams": "746ac9795c99a0c56103ae2ab425bee375b65c71608b7fec3069d2addd5b1077"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6849.1,
+        "concurrent_update": {
+          "seconds": 9.279005500022322,
+          "loss": 0.042549539978305496,
+          "peak_grad_norm": 0.281653493642807,
+          "optimizer_steps": 24,
+          "rows": 49152,
+          "learner_cache_releases": 0,
+          "free": {
+            "ram": 9.30752182006836,
+            "commit": 15.58798599243164,
+            "disk": 23.72698211669922
+          }
+        }
+      }
+    ],
+    "full-overlap": [
+      {
+        "arm": "full-overlap",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 10.53846179973334,
+        "decisions_per_second": 291.5036424080156,
+        "cpu_seconds": 23.140625,
+        "actor_cpu_seconds": 23.03125,
+        "same_process_set": false,
+        "free": {
+          "ram": 10.40802001953125,
+          "commit": 16.75930404663086,
+          "disk": 23.735626220703125
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 5733.4
+      },
+      {
+        "arm": "full-overlap",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 3.978239899966866,
+        "decisions_per_second": 3088.803166471269,
+        "cpu_seconds": 38.15625,
+        "actor_cpu_seconds": 38.0,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.920097351074219,
+          "commit": 16.238624572753906,
+          "disk": 23.733783721923828
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6229.6
+      },
+      {
+        "arm": "full-overlap",
+        "index": 2,
+        "cold": false,
+        "rows": 24576,
+        "bytes": 157045448,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 6.030922200065106,
+        "decisions_per_second": 4074.9986792624672,
+        "cpu_seconds": 76.0625,
+        "actor_cpu_seconds": 65.03125,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.319042205810547,
+          "commit": 15.614891052246094,
+          "disk": 23.730575561523438
+        },
+        "receipt": {
+          "arrays": "02fb48214ff6f5e41379cde4876a581a97c9f67df43ff2742a1746883813d7ed",
+          "streams": "746ac9795c99a0c56103ae2ab425bee375b65c71608b7fec3069d2addd5b1077"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6854.2,
+        "concurrent_update": {
+          "seconds": 9.202744300011545,
+          "loss": 0.04254904669263245,
+          "peak_grad_norm": 0.2859145402908325,
+          "optimizer_steps": 24,
+          "rows": 49152,
+          "learner_cache_releases": 0,
+          "free": {
+            "ram": 9.291786193847656,
+            "commit": 15.564861297607422,
+            "disk": 23.730575561523438
+          }
+        }
+      }
+    ],
+    "desktop": [
+      {
+        "arm": "desktop",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 4,
+        "version": 4863,
+        "seconds": 20.011053500231355,
+        "decisions_per_second": 153.51515600937668,
+        "cpu_seconds": 6.234375,
+        "actor_cpu_seconds": 6.15625,
+        "same_process_set": false,
+        "free": {
+          "ram": 10.66109848022461,
+          "commit": 16.720821380615234,
+          "disk": 23.734851837158203
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 5749.0
+      },
+      {
+        "arm": "desktop",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 4,
+        "version": 4863,
+        "seconds": 7.341823099646717,
+        "decisions_per_second": 1673.6987303046417,
+        "cpu_seconds": 36.515625,
+        "actor_cpu_seconds": 36.375,
+        "same_process_set": true,
+        "free": {
+          "ram": 10.289909362792969,
+          "commit": 16.317066192626953,
+          "disk": 23.732879638671875
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6167.4
+      },
+      {
+        "arm": "desktop",
+        "index": 2,
+        "cold": false,
+        "rows": 24576,
+        "bytes": 157045448,
+        "active_groups": 4,
+        "version": 4863,
+        "seconds": 11.21727139968425,
+        "decisions_per_second": 2190.907139921013,
+        "cpu_seconds": 68.40625,
+        "actor_cpu_seconds": 57.15625,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.725902557373047,
+          "commit": 15.717704772949219,
+          "disk": 23.7293701171875
+        },
+        "receipt": {
+          "arrays": "02fb48214ff6f5e41379cde4876a581a97c9f67df43ff2742a1746883813d7ed",
+          "streams": "746ac9795c99a0c56103ae2ab425bee375b65c71608b7fec3069d2addd5b1077"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6672.6,
+        "concurrent_update": {
+          "seconds": 9.008114299736917,
+          "loss": 0.04255572882054063,
+          "peak_grad_norm": 0.28265729546546936,
+          "optimizer_steps": 24,
+          "rows": 49152,
+          "learner_cache_releases": 0,
+          "free": {
+            "ram": 9.888374328613281,
+            "commit": 15.908145904541016,
+            "disk": 23.73035430908203
+          }
+        }
+      }
+    ],
+    "full-gpu": [
+      {
+        "arm": "full-gpu",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 10.500885100103915,
+        "decisions_per_second": 292.54676826904813,
+        "cpu_seconds": 22.53125,
+        "actor_cpu_seconds": 21.125,
+        "same_process_set": false,
+        "free": {
+          "ram": 10.836334228515625,
+          "commit": 16.464012145996094,
+          "disk": 23.732284545898438
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 5857.2,
+        "device": {
+          "batches": 902,
+          "requests": 1095,
+          "menus": 2635,
+          "actions": 16083,
+          "service_seconds": 1.5679724956862628
+        }
+      },
+      {
+        "arm": "full-gpu",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 4.646071600262076,
+        "decisions_per_second": 2644.8150302519784,
+        "cpu_seconds": 26.875,
+        "actor_cpu_seconds": 23.90625,
+        "same_process_set": true,
+        "free": {
+          "ram": 10.271358489990234,
+          "commit": 15.870628356933594,
+          "disk": 23.72998809814453
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6362.8,
+        "device": {
+          "batches": 2080,
+          "requests": 4420,
+          "menus": 10443,
+          "actions": 62955,
+          "service_seconds": 3.7202842966653407
+        }
+      },
+      {
+        "arm": "full-gpu",
+        "index": 2,
+        "cold": false,
+        "rows": 24576,
+        "bytes": 157045448,
+        "active_groups": 8,
+        "version": 4863,
+        "seconds": 10.74096559965983,
+        "decisions_per_second": 2288.0624439182943,
+        "cpu_seconds": 52.28125,
+        "actor_cpu_seconds": 36.28125,
+        "same_process_set": true,
+        "free": {
+          "ram": 9.884071350097656,
+          "commit": 15.268795013427734,
+          "disk": 23.726181030273438
+        },
+        "receipt": {
+          "arrays": "02fb48214ff6f5e41379cde4876a581a97c9f67df43ff2742a1746883813d7ed",
+          "streams": "746ac9795c99a0c56103ae2ab425bee375b65c71608b7fec3069d2addd5b1077"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 6923.3,
+        "device": {
+          "batches": 3126,
+          "requests": 8861,
+          "menus": 21082,
+          "actions": 129820,
+          "service_seconds": 9.34237350244075
+        },
+        "concurrent_update": {
+          "seconds": 10.30342849995941,
+          "loss": 0.04254428011578663,
+          "peak_grad_norm": 0.2819133400917053,
+          "optimizer_steps": 24,
+          "rows": 49152,
+          "learner_cache_releases": 0,
+          "free": {
+            "ram": 9.831539154052734,
+            "commit": 15.197181701660156,
+            "disk": 23.726181030273438
+          }
+        }
+      }
+    ],
+    "desktop-gpu": [
+      {
+        "arm": "desktop-gpu",
+        "index": 0,
+        "cold": true,
+        "rows": 3072,
+        "bytes": 20034504,
+        "active_groups": 4,
+        "version": 4863,
+        "seconds": 19.827788500115275,
+        "decisions_per_second": 154.93407144130774,
+        "cpu_seconds": 5.359375,
+        "actor_cpu_seconds": 3.90625,
+        "same_process_set": false,
+        "free": {
+          "ram": 12.475032806396484,
+          "commit": 24.802845001220703,
+          "disk": 23.728294372558594
+        },
+        "receipt": {
+          "arrays": "2048eb491559907884b00adf9622e98faaad7ec2614c9efdb476425132a8dbcc",
+          "streams": "3bc7aea639b7be289476397a94385bf7124bcda4b892420ff96eb703f1d69a3a"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 3469.1,
+        "device": {
+          "batches": 1050,
+          "requests": 1095,
+          "menus": 2635,
+          "actions": 16083,
+          "service_seconds": 1.7555157984606922
+        }
+      },
+      {
+        "arm": "desktop-gpu",
+        "index": 1,
+        "cold": false,
+        "rows": 12288,
+        "bytes": 80991884,
+        "active_groups": 4,
+        "version": 4863,
+        "seconds": 8.272252599708736,
+        "decisions_per_second": 1485.4478694754387,
+        "cpu_seconds": 28.96875,
+        "actor_cpu_seconds": 24.421875,
+        "same_process_set": true,
+        "free": {
+          "ram": 12.070430755615234,
+          "commit": 24.362831115722656,
+          "disk": 23.726306915283203
+        },
+        "receipt": {
+          "arrays": "096b8f5ba19b26dcbba6406a8fc47546228b9396e3e7b2962285f68f041bc6da",
+          "streams": "5147ff29ba524afd8a36c180306e380d9d9528e6af246f0a77968de4baa15fd5"
+        },
+        "hosts": 24,
+        "python_children": 8,
+        "private_mib": 3877.9,
+        "device": {
+          "batches": 3566,
+          "requests": 4420,
+          "menus": 10443,
+          "actions": 62955,
+          "service_seconds": 5.903486686293036
+        }
+      }
+    ]
+  }
+}

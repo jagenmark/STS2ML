@@ -127,10 +127,13 @@ class Pipeline:
         def timed_collection(public):
             start = time.perf_counter()
             collected = self._collect(public, count, on_lane)
-            return collected, time.perf_counter() - start
+            # Snapshot before the next collection can reset its own counters.
+            broker = getattr(self.workers, "broker", None)
+            device_stats = dict(broker.stats) if broker is not None else None
+            return collected, time.perf_counter() - start, device_stats
 
         with ThreadPoolExecutor(max_workers=1) as pool:
-            batch, collection_seconds = timed_collection(behavior)
+            batch, collection_seconds, device_stats = timed_collection(behavior)
             for i in range(generations):
                 rows, streams, nbytes = batch
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
@@ -167,6 +170,7 @@ class Pipeline:
                     metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot)
                     if on_update:
                         on_update(dict(metrics, collection_seconds=collection_seconds,
+                                       public_device=device_stats,
                                        episodes=episodes, terminal=terminal_count,
                                        practice_selection=dict(selection), practice_rows=sum(x[0] for x in counts),
                                        practice_rejected=sum(x[1] for x in counts),
@@ -181,7 +185,7 @@ class Pipeline:
                 del rows, batch
                 if last:
                     break
-                batch, collection_seconds = pending.result()
+                batch, collection_seconds, device_stats = pending.result()
                 del pending
         self.clean = True
         self._failed = False
@@ -207,7 +211,7 @@ class Pipeline:
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
-                     combat_v2=False, desktop=False):
+                     combat_v2=False, desktop=False, device_folder=None):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -215,6 +219,9 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
 
     if type(lane_count) is not int or lane_count <= 0 or plan.initial_rows % lane_count:
         raise ValueError("Invalid lane count")
+    if device_folder is not None and (not desktop or not combat_v2 or lane_count != 24 or groups != 8
+                                      or resume is None or torch.device(device).type != "cuda"):
+        raise ValueError("A device actor requires the supervised desktop topology")
     vocab = build_public_vocab()
     runtime, host = (_COMBAT_RUNTIME, _COMBAT_SHA) if combat_v2 else (_RUNTIME, _HOST_SHA)
     private_vocab = build_private_vocab(runtime, combat_v2=combat_v2) if capture_private else ()
@@ -229,8 +236,30 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
                      plan=plan, shape=shape, device=device, resume=resume)
-        with Workers(p, lane_factory, groups, guard, desktop=desktop) as p.workers:
-            yield p
+        try:
+            with ExitStack() as stack:
+                broker = None
+                if device_folder is not None:
+                    from schema14_gfx import DeviceActor
+                    from schema14_gfx_build import check_deployment
+                    from schema14_gfx_queue import Broker
+                    device_folder = check_deployment(device_folder)
+                    if guard is None or p.run.stage != 1 or os.getenv("STS2_S14_OVERLAP_NATIVE") != "0":
+                        raise RuntimeError("Unexpected desktop actor schedule")
+                    guard()
+                    snapshot = FrozenBehavior.from_training(p.dll, p.run)
+                    stream = torch.cuda.Stream(device=p.run.device)
+                    actor = DeviceActor(device_folder, snapshot.actor, stream)
+                    stack.callback(actor.close)
+                    broker = Broker(device_folder, actor)
+                    del snapshot
+                    guard()
+                p.workers = stack.enter_context(Workers(p, lane_factory, groups, guard, desktop=desktop,
+                                                        broker=broker))
+                yield p
+        finally:
+            # Drop the worker -> pipeline cycle before the next segment loads.
+            p.workers = None
         return
     with ExitStack() as stack:
         lanes = []

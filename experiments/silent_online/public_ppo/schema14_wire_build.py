@@ -1,4 +1,4 @@
-"""Build the optional fast18b writer, row copier and public projection for Windows CPython 3.11.
+"""Build the writer, projection, slicer and native overlap modules for Windows CPython 3.11.
 
 Use .venv/cpu/Scripts/python.exe on this file. Requires the same Rtools and
 py -3.14 -m cython as build-schema12-wire.ps1. No Schema 13 binaries are touched.
@@ -14,13 +14,16 @@ import tempfile
 from schema14_native_build import ART, HERE, TOOLS, _guard
 
 
-def build(projection=False, *, slicer=False):
+def build(projection=False, *, slicer=False, overlap=False):
     suffix = sysconfig.get_config_var("EXT_SUFFIX")
     if suffix != ".cp311-win_amd64.pyd":
         raise RuntimeError("Requires Windows CPython 3.11 x64")
     directory = ART / "schema14-wire-py311"
     directory.mkdir(exist_ok=True)
-    if slicer:
+    if overlap:
+        from schema14_workers import overlap_source
+        name, source = overlap_source()
+    elif slicer:
         source = (HERE / "_schema14_slice.pyx").read_bytes()
         name = "_schema14_slice_" + hashlib.sha256(source).hexdigest()[:16]
     elif projection:
@@ -54,5 +57,6 @@ if __name__ == "__main__":
         print(build())
         print(build(projection=True))
         print(build(slicer=True))
+        print(build(overlap=True))
     finally:
         os.close(lock)

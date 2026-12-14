@@ -30,6 +30,13 @@ import os
 import torch
 
 
+def _release_before_upload(free, inactive):
+    """Release unused device slabs before a large target pass under host pressure."""
+    return (inactive >= 10 * 2**30 or
+            (inactive >= 6 * 2**30 and
+             (free.get("ram", 99) < 6 or free.get("commit", 99) < 11)))
+
+
 def _device(device):
     if device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -158,8 +165,14 @@ class ScratchTraining:
         if len(rows) != count or self.optimizer.param_groups[0]["lr"] != rate:
             raise ValueError("Collection size or Adam rate differs from scratch stage")
         version = self.behavior_version
+        cache_releases = 0
         if guard is not None:
-            guard()
+            free = guard()
+            if self.device.type == "cuda" and isinstance(free, dict):
+                inactive = torch.cuda.memory_reserved(self.device) - torch.cuda.memory_allocated(self.device)
+                if _release_before_upload(free, inactive):
+                    torch.cuda.empty_cache()
+                    cache_releases += 1
         from schema14_shard import FlatBatch
         is_flat = isinstance(rows, FlatBatch)
         gpu_gen = None
@@ -179,7 +192,6 @@ class ScratchTraining:
         self._partial = True
         self.behavior = (behavior_snapshot if behavior_snapshot is not None
                          else _snapshot(self.learner.actor.state_dict()))
-        cache_releases = 0
         stats, norms = [], []
         losses = []
         lengths = None

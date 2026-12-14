@@ -69,7 +69,17 @@ The next run stopped after v19 on Dingy Dagger. The pinned English cards file ha
 
 ### Recovery watch
 
-Full speed is the default. For an explicitly requested desktop start, append `-Desktop` (alias `-HalfSpeed`) to the supervised resume command below. The wrapper passes `--desktop` to the trainer, which also accepts `--half-speed`. Check [the active contract](../AGENTS.md#active-main-run) first. On recovery or attachment preserve the recorded mode from watch-state.json, including the switch for desktop. A change of mode requires a graceful drain and an authorized supervised restart. Do not start a second trainer. Check mode, active_groups, host_gc_conserve, actor_backend, collection_seconds, update_seconds and learner_cache_releases in new metrics. See [desktop collection](perf07.md#desktop-collection).
+Check [the active contract](../AGENTS.md#active-main-run) first. Full speed is the default. Use the same switches on supervised resume and attachment. The following options apply to the PowerShell watcher.
+
+| Selected operation | Additional switches | Actor behavior |
+| --- | --- | --- |
+| Full speed | None | Native FP32 with overlapped scoring |
+| Desktop | `-Desktop` or `-HalfSpeed` | Native FP32 with limited concurrency |
+| Desktop with GPU inference | `-Desktop -GpuInference` | Public trunk on the learner GPU, native FP32 policy head |
+
+The trainer accepts `--desktop` or `--half-speed` with optional `--gpu-inference` on resume. The device option requires the verified phase 2 deployment. The watcher records mode and actor_backend in watch-state.json. Older records without actor_backend used native inference. On recovery, preserve both recorded choices. Check the command line and recent metrics if a record conflicts. Never retry by silently changing backend. A change of mode requires a graceful drain and an authorized supervised restart. Do not start a second trainer.
+
+Check mode, active_groups, host_gc_conserve, actor_backend, group_cache, native_overlap, collection_seconds, update_seconds and learner_cache_releases in new metrics. Only the GPU actor reports public_device batch, request, menu, action and service counters. Verify those counters on three new updates and measure memory and CPU with the intended desktop workload before drawing conclusions about responsiveness. See [desktop collection](perf07.md#desktop-collection) and [device parity](perf07.md#device-parity-and-throughput).
 
 The user authorized a local Windows watcher and an incident-only T3 handler for Schema 14. The local process checks the trainer PID, exclusive lock and log freshness every 20 seconds. Five minutes without a new log entry sends an incident without killing a live process. STOP ends monitoring. The watcher checks the last nonblank line of the final 64 stderr lines. An unexpected exit with an empty error tail or a recognized broken connection gets at most one automatic retry per watch session. Resource failures, other errors and failed retries require review. The watcher checks reservations and process conflicts before launch. The trainer enforces the pinned contract and checks its own resources again.
 

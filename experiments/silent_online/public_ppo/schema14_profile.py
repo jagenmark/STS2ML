@@ -178,7 +178,13 @@ def worker(path, seq, lanes, count, encoder, behavior):
         watch(encoder.compiled, "encode_public", "public")
         watch(encoder if hasattr(encoder, "encode_actions") else collect, "encode_actions", "actions")
         watch(type(encoder), "__call__", "matrix")
-        watch(behavior.actor._dll, "schema14_single", "native")
+        # A compiled queue binds the DLL pointer directly. Never replace
+        # that pointer with a Python timer in an overlapped measurement.
+        import os
+        if os.getenv("STS2_S14_OVERLAP_NATIVE") != "1":
+            watch(behavior.actor._dll, "schema14_single", "native")
+        else:
+            times.data["overlap_native"] = True
         if times.data["single"]:
             watch(encoder, "training_single", "single")
         watch(collect, "_sample", "sampling")

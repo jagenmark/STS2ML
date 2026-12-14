@@ -5,15 +5,24 @@ param(
     [Parameter(Mandatory, ParameterSetName='Resume')][switch]$Resume,
     [Parameter(ParameterSetName='Resume')][Parameter(ParameterSetName='Attach')]
     [Alias("HalfSpeed")][switch]$Desktop,
+    [Parameter(ParameterSetName='Resume')][Parameter(ParameterSetName='Attach')]
+    [switch]$GpuInference,
     [Parameter(Mandatory, ParameterSetName='Test')][switch]$SelfTest
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
 $base = 'artifacts/public-ppo-schema14-v114-main'
 $trainer = 'experiments/silent_online/public_ppo/schema14_main.py'
-$python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
 $state = "$base/watch-state.json"
 $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
+
+function Get-TrainingModeArguments([bool]$useDesktop, [bool]$useGpu) {
+    if ($useGpu -and !$useDesktop) { throw 'GPU actor inference requires -Desktop' }
+    if ($useGpu) { return ' --desktop --gpu-inference' }
+    if ($useDesktop) { return ' --desktop' }
+    return ''
+}
+$modeArguments = Get-TrainingModeArguments $Desktop $GpuInference
 
 function Get-RecoveryAction([bool]$running, [bool]$paused, [int]$seconds, [string]$failure, [int]$attempts) {
     if ($paused) { return 'pause' }
@@ -40,12 +49,22 @@ if ($SelfTest) {
         $inputs = $case[0..4]
         if ((Get-RecoveryAction @inputs) -ne $case[5]) { throw 'Incorrect recovery decision' }
     }
-    '8 decisions passed'
+    if ((Get-TrainingModeArguments $false $false) -ne '' -or
+        (Get-TrainingModeArguments $true $false) -ne ' --desktop' -or
+        (Get-TrainingModeArguments $true $true) -ne ' --desktop --gpu-inference') {
+        throw 'Incorrect training mode'
+    }
+    $rejected = $false
+    try { Get-TrainingModeArguments $false $true } catch { $rejected = $true }
+    if (!$rejected) { throw 'Unexpected full-speed GPU actor' }
+    '8 recovery decisions and 4 training modes passed'
     exit
 }
+$python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
 function Write-WatchState([string]$status) {
     $mode = if ($Desktop) { 'desktop' } else { 'full' }
-    $record = @{mode=$mode; status=$status; watcher=$PID; tag=$script:Tag; time=[DateTime]::UtcNow.ToString('o'); retries=$script:attempts}
+    $backend = if ($GpuInference) { 'gpu' } else { 'native' }
+    $record = @{mode=$mode; actor_backend=$backend; status=$status; watcher=$PID; tag=$script:Tag; time=[DateTime]::UtcNow.ToString('o'); retries=$script:attempts}
     $record | ConvertTo-Json -Compress | Set-Content -LiteralPath "$state.tmp" -Encoding utf8
     [IO.File]::Move((Join-Path $PWD "$state.tmp"),(Join-Path $PWD $state),$true)
 }
@@ -79,7 +98,7 @@ function Start-VerifiedResume {
     if ($latest.version -lt 1 -or !(Test-Path "$base/train/v$($latest.version).pt")) { throw 'Missing checkpoint' }
     $script:Tag = Get-Date -Format yyyyMMdd-HHmmss
     $launchArgs = "-B -u $trainer --out $base --resume"
-    if ($Desktop) { $launchArgs += " --desktop" }
+    $launchArgs += $modeArguments
     Start-Process -FilePath $python -ArgumentList $launchArgs -WorkingDirectory $PWD.Path -WindowStyle Hidden -RedirectStandardOutput "artifacts/s14-main-$script:Tag.log" -RedirectStandardError "artifacts/s14-main-$script:Tag.err"
     $script:started = [DateTime]::UtcNow
 }

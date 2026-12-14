@@ -28,18 +28,6 @@ Does a larger search budget improve survival at an acceptable cost?
 
 Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py) · [pimc-laptop-handoff](../../docs/pimc-laptop-handoff.md)
 
-### PERF-07 · Schema 14 full speed and desktop inference
-
-Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and can batched GPU inference free CPU time in desktop mode?
-
-**Observed** — Opt2 reached 4,182/s warm and 4,135/s across 64 intervals with one checkpoint. A later commit guard stopped the run after v4873. Verified v4864 and resumed with Torch-free actors, improved encoding and validated numeric shards. The injected fresh Shiv fault matched 600 control decisions.
-
-**Expected** — Lower CPU and memory overhead may help both modes. The GPU actor has to compete with the learner and pass public policy parity.
-
-**Next** — Measure a complete checkpoint period on the new packer. Compare native and batched inference for desktop and full speed. Keep native on inconclusive results.
-
-Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [perf07-live](../../docs/evidence/perf07-live.json) · [perf07_receipts](../../scripts/perf07_receipts.py) · [test_schema14_desktop](../../experiments/silent_online/public_ppo/test_schema14_desktop.py) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
-
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
@@ -265,6 +253,18 @@ Some fights consume the entire step budget.
 Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
 
 ## Adopted changes
+
+### PERF-07 · Schema 14 full speed and desktop inference
+
+Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and can batched GPU inference free CPU time in desktop mode?
+
+**Observed** — Native overlap sustained 4,856/s on 4,718,592 decisions with two saves and a worker recycle. The two overlapping 64-interval windows reached 4,809/s and 4,992/s after 4,135/s on opt2 and 4,370/s on opt3. All 31,779 terminal reports reconciled. The GPU matched 768 menus but slowed full-speed collection. Desktop GPU saved 20.7% CPU per decision at 11.2% lower collection speed without a concurrent learner.
+
+**Expected** — The shorter CPU workload may help desktop responsiveness. Steady desktop training, foreground latency and memory savings are unverified.
+
+**Next** — Keep native full speed. Measure the optional GPU mode under ordinary user-requested desktop load. Reopen full-speed GPU work if larger batches can plausibly offset dispatch latency and learner contention.
+
+Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [perf07-live](../../docs/evidence/perf07-live.json) · [perf07-trial](../../docs/evidence/perf07-trial.json) · [perf07_receipts](../../scripts/perf07_receipts.py) · [perf07_compare](../../scripts/perf07_compare.py) · [perf07_workers](../../scripts/perf07_workers.py) · [perf07_gpu](../../scripts/perf07_gpu.py) · [perf07_joint](../../scripts/perf07_joint.py) · [perf07_window](../../scripts/perf07_window.py) · [schema14_overlap](../../experiments/silent_online/public_ppo/schema14_overlap.pyx) · [schema14_gfx](../../experiments/silent_online/public_ppo/schema14_gfx.py) · [test_schema14_gfx](../../experiments/silent_online/public_ppo/test_schema14_gfx.py) · [test_schema14_desktop](../../experiments/silent_online/public_ppo/test_schema14_desktop.py) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
 
 ### PERF-06 · Schema 14 collection and practice restoration
 

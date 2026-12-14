@@ -38,6 +38,8 @@ def append(path, rows):
 
 PHASE_TWO = 4512
 HEAD_BF16 = True
+GROUP_CACHE = True
+OVERLAP_NATIVE = True
 
 
 def check_publication(train, version):
@@ -59,7 +61,7 @@ def check_publication(train, version):
                            + ", ".join(sorted(conflicts)[:10]))
 
 
-def configure_practice():
+def configure_practice(*, desktop=False):
     from schema14_practice import OPENINGS, RULE
     from schema14_selection import SELECTOR
     os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1",
@@ -71,7 +73,8 @@ def configure_practice():
     check_bundle(cpu)
     verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
-                      STS2_S14_MICRO="512", STS2_S14_OVERLAP_NATIVE="0")
+                      STS2_S14_MICRO="512", STS2_S14_GROUP_CACHE=str(int(GROUP_CACHE)),
+                      STS2_S14_OVERLAP_NATIVE=str(int(OVERLAP_NATIVE and not desktop)))
 
 
 def configure_stage(run):
@@ -103,7 +106,16 @@ def block_sizes(start):
         start += size
 
 
-def main(out, resume, *, desktop=False):
+def inference_bundle(desktop, gpu_inference):
+    if not gpu_inference:
+        return None
+    if not desktop:
+        raise ValueError("GPU actor inference requires desktop mode")
+    from schema14_gfx_build import BUNDLE, check_deployment
+    return check_deployment(BUNDLE)
+
+
+def main(out, resume, *, desktop=False, gpu_inference=False):
     if out.resolve() != OUT.resolve():
         raise ValueError("Unexpected main path")
     if os.name == "nt":
@@ -114,6 +126,7 @@ def main(out, resume, *, desktop=False):
             pass
     stopped()
     guard()
+    device_folder = inference_bundle(desktop, gpu_inference)
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline
     from schema14_env import _codec, _writer
@@ -130,12 +143,17 @@ def main(out, resume, *, desktop=False):
     pointer = train / "latest.json"
     latest = json.loads(pointer.read_bytes()) if resume else None
     identity = published_contract(train, latest)
+    if gpu_inference and (identity != COMBAT_MANIFEST or not resume or latest["version"] <= PHASE_TWO):
+        raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
     check_publication(train, version)
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity == COMBAT_MANIFEST:
-        configure_practice()
+        configure_practice(desktop=desktop)
+        if GROUP_CACHE or OVERLAP_NATIVE:
+            from schema14_workers import overlap_extension
+            overlap_extension()
     (out / "supervisor.pid").write_text(str(os.getpid()))
     while not stop.exists():
         guard()
@@ -145,7 +163,7 @@ def main(out, resume, *, desktop=False):
                 folder, lane_count=24, groups=8, guard=guard, dll=DLL, seed=141,
                 plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
-                combat_v2=identity == COMBAT_MANIFEST, desktop=desktop) as p:
+                combat_v2=identity == COMBAT_MANIFEST, desktop=desktop, device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
             rows, lr, steps = configure_stage(p.run)
@@ -167,9 +185,13 @@ def main(out, resume, *, desktop=False):
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
                 episodes = [e for e in episodes if not e.get("practice")]
+                if gpu_inference != (row.get("public_device") is not None):
+                    raise ValueError("Unexpected actor inference mode")
                 row.update(mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
-                           actor_backend="native", host_gc_conserve=9 if desktop else None,
+                           actor_backend="gpu" if gpu_inference else "native",
+                           host_gc_conserve=9 if desktop else None,
                            native_overlap=os.getenv("STS2_S14_OVERLAP_NATIVE") == "1",
+                           group_cache=os.getenv("STS2_S14_GROUP_CACHE") == "1",
                            gpu_allocated_bytes=torch.cuda.memory_allocated(),
                            gpu_reserved_bytes=torch.cuda.memory_reserved(),
                            cpu_packer=True, singleton_bypass=True, save_backed=True,
@@ -215,6 +237,11 @@ def main(out, resume, *, desktop=False):
                     if old > 0 and old % 512 and old % 16 == 0 and old not in (3920, 4032, PHASE_TWO):
                         (train / f"v{old}.pt").unlink(missing_ok=True)
             append(out / "segments.jsonl", [dict(event="end", segment=sid, end_generation=version)])
+        # A new segment must not load a second learner over idle references.
+        del updated, p
+        import gc
+        gc.collect()
+        torch.cuda.empty_cache()
 
 
 if __name__ == "__main__":
@@ -223,10 +250,14 @@ if __name__ == "__main__":
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--desktop", "--half-speed", action="store_true",
                         help="Run at most four worker groups concurrently and conserve host memory")
+    parser.add_argument("--gpu-inference", action="store_true",
+                        help="Use the verified gfx1201 public trunk in desktop mode")
     args = parser.parse_args()
+    if args.gpu_inference and not (args.desktop and args.resume):
+        parser.error("--gpu-inference requires --desktop --resume")
     lock = os.open(ROOT / "artifacts/s14-cpu.lock",
                    os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
     try:
-        main(args.out, args.resume, desktop=args.desktop)
+        main(args.out, args.resume, desktop=args.desktop, gpu_inference=args.gpu_inference)
     finally:
         os.close(lock)

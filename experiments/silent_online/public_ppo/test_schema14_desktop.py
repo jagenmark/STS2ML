@@ -14,6 +14,16 @@ from schema14_env import _launch
 from schema14_packed import slice_ext
 
 
+def test_pre_upload_cache_release_only_uses_inactive_reservations():
+    from schema14_training import _release_before_upload
+    gib = 2**30
+    assert not _release_before_upload(dict(ram=5, commit=8), 6*gib-1)
+    assert not _release_before_upload(dict(ram=6, commit=11), 9*gib)
+    assert _release_before_upload(dict(ram=6, commit=10.9), 6*gib)
+    assert _release_before_upload(dict(ram=5.9, commit=11), 6*gib)
+    assert _release_before_upload(dict(ram=9, commit=15), 10*gib)
+
+
 def test_cpu_imports_do_not_load_learner():
     cmd = "import sys, schema14_main, schema14_workers, schema14_save; assert 'torch' not in sys.modules"
     subprocess.run([sys.executable, "-B", "-c", cmd], cwd=Path(__file__).parent, check=True, timeout=30)
@@ -92,6 +102,40 @@ def test_native_overlap_preserves_dispatches_at_restores_and_cuts():
         return log, result
 
     assert run(workers._NativeQueue()) == run(None)
+
+
+def test_abort_marks_publication_cancelled_before_unmapping(monkeypatch):
+    from contextlib import contextmanager
+    pool = workers.Workers(object(), None, 8, desktop=True)
+    closed = []
+
+    @contextmanager
+    def panel(_):
+        try:
+            yield "handle"
+        finally:
+            closed.append(pool.cancel.is_set())
+
+    monkeypatch.setattr(workers, "_panel", panel)
+    with pytest.raises(TimeoutError):
+        with pool._publishing(None):
+            raise TimeoutError("bounded screen")
+    assert closed == [True]
+
+
+def test_cancelled_learner_does_not_wait_on_worker_response(monkeypatch):
+    p = SimpleNamespace(run=SimpleNamespace(device=SimpleNamespace(type="cpu")))
+    pool = workers.Workers(p, None, 1)
+    monkeypatch.setattr(workers, "_panel", lambda _: nullcontext("publication"))
+    monkeypatch.setattr(workers, "wait", lambda *args, **kwargs: pytest.fail("waited after cancellation"))
+
+    class Pipe:
+        def send(self, job):
+            pool.cancel.set()
+
+    pool.processes = {Pipe(): (None, (0,))}
+    with pytest.raises(RuntimeError, match="cancelled"):
+        pool.collect(object(), 2, None)
 
 
 def test_slice_bounds_and_counts():
