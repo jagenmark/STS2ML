@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[PERF-06 live rollout](perf06.md#live-at-v4592) documents the combined worker launch and the paired learner head comparison.
+
 [PERF-06](perf06.md) includes [measured worker, actor and restore costs](evidence/perf06.json), practice coverage and the private comparison protocol.
 
 [Practice opening verification](schema14-migration-audit.md#practice-correctness) covers the eight host cases and the next supervised launch.

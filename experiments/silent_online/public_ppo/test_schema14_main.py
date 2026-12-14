@@ -137,7 +137,11 @@ def test_unpublished_files_block_restart_without_replacing(tmp_path, orphan):
     assert (tmp_path / "latest.json").read_bytes() == b"published"
 
 
-def test_main_openings_are_independent_of_private_save_cache(monkeypatch):
+def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
+    from pathlib import Path
+    checked = []
+    monkeypatch.setattr("schema14_cpu.check_bundle", checked.append)
+    monkeypatch.setattr("schema14_save_bundle.verify", checked.append)
     import os
     from schema14_main import configure_practice
     for name in ("PRACTICE", "RESTORE", "SELECTOR", "OPENINGS", "SAVE"):
@@ -147,4 +151,6 @@ def test_main_openings_are_independent_of_private_save_cache(monkeypatch):
     assert os.environ["STS2_S14_SELECTOR"] == "uncertainty-hp-v1"
     assert os.environ["STS2_S14_RESTORE"] == "1"
     assert os.environ["STS2_S14_PRACTICE"] == "ad-silent-51b6ccba-single-v1"
-    assert "STS2_S14_SAVE" not in os.environ
+    assert os.environ["STS2_S14_SINGLE"] == "1"
+    assert checked == [Path(os.environ["STS2_S14_CPU"]), Path(os.environ["STS2_S14_SAVE"])]
+    assert [x.name for x in checked] == ["perf06-s14-20261214102324", "perf06-map1"]

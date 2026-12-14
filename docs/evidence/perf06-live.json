@@ -1,0 +1,109 @@
+{
+  "baseline": {
+    "segment": "78d9dbad76874acabe7e7960ce078594",
+    "start": 4529,
+    "end_exclusive": 4543,
+    "horizon": 2048,
+    "updates": 14,
+    "journal_sha256": "3b2a881716e751a1aecb6b47335aedd808e6bd26b9f9ebe93b228b73d813726b",
+    "decisions": 688128,
+    "seconds": 244.66923600016162,
+    "dps": 2812.482726678173,
+    "mean_s": 17.476374000011543,
+    "median_s": 17.388296300079674,
+    "learner_s": 12.379357142806318,
+    "max_interval_s": 19.764103999827057,
+    "max_interval_from_version": 4532,
+    "practice_rows": 81439,
+    "reserved": 86016,
+    "practice_fraction": 0.11834862118675596,
+    "practice_episodes": 2760,
+    "rejected": 0,
+    "underfilled": 13,
+    "fresh_rows": 4577,
+    "unmatched": 0,
+    "fresh_by_lane": [
+      3,
+      6,
+      4
+    ],
+    "fresh_last_quarter_starts": 13,
+    "start_before": 1,
+    "end_after": 0,
+    "drains": 0,
+    "excluding_drains_dps": 2812.482726678173,
+    "min_free_gib": {
+      "ram": 7.3260955810546875,
+      "commit": 11.994842529296875,
+      "disk": 24.22173309326172
+    }
+  },
+  "combined": {
+    "segment": "cdc0479fd3ca4322899bc288d3c226e6",
+    "start": 4593,
+    "end_exclusive": 4607,
+    "horizon": 2048,
+    "updates": 14,
+    "journal_sha256": "7199e498227692bde56fbd049afacfb858ad00811cabd7c92987afb15b74dceb",
+    "decisions": 688128,
+    "seconds": 188.4726280993782,
+    "dps": 3651.0765883582976,
+    "mean_s": 13.462330578527014,
+    "median_s": 13.450645549455658,
+    "learner_s": 12.378214285642441,
+    "max_interval_s": 14.334862899966538,
+    "max_interval_from_version": 4593,
+    "practice_rows": 83011,
+    "reserved": 86016,
+    "practice_fraction": 0.1206330798921131,
+    "practice_episodes": 2827,
+    "rejected": 0,
+    "underfilled": 11,
+    "fresh_rows": 3005,
+    "unmatched": 0,
+    "fresh_by_lane": [
+      4,
+      3,
+      5
+    ],
+    "fresh_last_quarter_starts": 12,
+    "start_before": 0,
+    "end_after": 2,
+    "drains": 0,
+    "excluding_drains_dps": 3651.0765883582976,
+    "min_free_gib": {
+      "ram": 5.608806610107422,
+      "commit": 12.489971160888672,
+      "disk": 24.234729766845703
+    }
+  },
+  "change_percent": 29.816853761466078,
+  "private_probe": {
+    "checkpoint": 4592,
+    "head_bf16": [
+      false,
+      true,
+      true,
+      false
+    ],
+    "seconds": [
+      12.7314043,
+      10.1590664,
+      10.0967949,
+      10.2825168
+    ],
+    "max_abs_delta": {
+      "logit": 0.029979705810546875,
+      "probability": 0.005992293357849121,
+      "value": 0.0015332698822021484,
+      "continuation": 0.0018396377563476562
+    }
+  },
+  "with_recycle": {
+    "second_segment": "6af55d72a02f4ca79f51e5441ac04b41",
+    "start": 4593,
+    "end_exclusive": 4609,
+    "dps": 3152.1289715623398,
+    "interval_4607_seconds": 47.03687850013375
+  }
+}

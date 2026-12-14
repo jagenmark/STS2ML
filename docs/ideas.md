@@ -1,5 +1,7 @@
 # Research backlog
 
+[PERF-06](perf06.md#live-at-v4592) changed multiple worker paths together. Compare a frozen learner batch under concurrent collection and in isolation before attributing the live gap to GPU kernels. Test host staging and CPU contention separately. At 49,152 rows, 4,500/s requires both stages below 10.923 seconds including amortized overhead.
+
 [Migration findings](schema14-migration-audit.md#deferred-checks) include numerical parity, potion slots, public mechanics, runtime provenance, eval reliability and PIMC. Reopen individually only on a separate decision.
 
 [Phase 2](schema14_interfaces.md#phase-2) changes both policy refresh frequency and learning rate. Check drift, clipping and fresh act clears before attributing any change to either setting.

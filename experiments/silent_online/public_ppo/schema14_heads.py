@@ -4,8 +4,28 @@ import torch
 from torch import nn
 
 
+class _Head(nn.Sequential):
+    bf16 = False
+
+    def forward(self, x):
+        if not self.bf16 or not x.is_cuda:
+            return super().forward(x)
+        with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
+            hidden = self[0](x)
+        return self[2](self[1](hidden.float()))
+
+
+def configure_heads(learner, enabled):
+    heads = [m for root in (learner.actor, learner.critic)
+             for m in root.modules() if isinstance(m, _Head)]
+    if len(heads) != 5:
+        raise ValueError("Expected two policy heads and three value heads")
+    for head in heads:
+        head.bf16 = enabled
+
+
 def _mlp(inputs, width):
-    return nn.Sequential(nn.Linear(inputs, 2 * width), nn.GELU(), nn.Linear(2 * width, 1))
+    return _Head(nn.Linear(inputs, 2 * width), nn.GELU(), nn.Linear(2 * width, 1))
 
 
 def _route(x, macro, combat_head, macro_head, routes=None):

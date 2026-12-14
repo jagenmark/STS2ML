@@ -37,6 +37,7 @@ def append(path, rows):
 
 
 PHASE_TWO = 4512
+HEAD_BF16 = True
 
 
 def check_publication(train, version):
@@ -63,8 +64,13 @@ def configure_practice():
     from schema14_selection import SELECTOR
     os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1",
                       STS2_S14_SELECTOR=SELECTOR, STS2_S14_OPENINGS=OPENINGS)
-    # A worker-local cache requires its own approved host bundle and trial.
-    os.environ.pop("STS2_S14_SAVE", None)
+    from schema14_cpu import check_bundle
+    from schema14_save_bundle import verify
+    cpu = ROOT / "artifacts/perf06-s14-20261214102324"
+    save = ROOT / "artifacts/perf06-map1"
+    check_bundle(cpu)
+    verify(save)
+    os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save))
 
 
 def configure_stage(run):
@@ -138,6 +144,8 @@ def main(out, resume):
             rows, lr, steps = configure_stage(p.run)
             for block in p.run.learner.actor.trunk.blocks:
                 block.bf16 = True
+            from schema14_heads import configure_heads
+            configure_heads(p.run.learner, HEAD_BF16)
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
 
@@ -152,7 +160,8 @@ def main(out, resume):
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
                 episodes = [e for e in episodes if not e.get("practice")]
-                row.update(practice_openings=os.environ.get("STS2_S14_OPENINGS"),
+                row.update(cpu_packer=True, singleton_bypass=True, save_backed=True,
+                           head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            practice_selector=os.environ.get("STS2_S14_SELECTOR"),
                            learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
                            practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),

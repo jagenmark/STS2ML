@@ -1,8 +1,10 @@
 # Silent online PPO code map
 
+[PERF-06 at v4592](../../../docs/perf06.md#live-at-v4592) pins both worker bundles in schema14_main.configure_practice. schema14_heads.configure_heads sets mixed precision on learner MLPs only. schema14_precision now compares head projections with trunk BF16 held fixed.
+
 [PERF-06](../../../docs/perf06.md) uses schema14_practice.py for first combat choices and boss proof, schema14_save.py and schema14_save_bundle.py for a private worker cache and pinned clone adapter, schema14_profile.py for opt-in timing and schema14_cpu.py plus schema14_cpu.pyx for the optional packer. The adapter exposes Perf06Audit.cs only in isolated audit mode. See scripts/perf06_workers.py for receipt reconciliation.
 
-schema14_main.configure_practice pins first-choice-v1 in new main processes and in schema14_precision. It removes the private STS2_S14_SAVE override. See the [opening checks](../../../docs/schema14-migration-audit.md#practice-correctness).
+schema14_main.configure_practice pins first-choice-v1 in new main processes and in schema14_precision. From v4592 it also sets the approved STS2_S14_SAVE directory. See the [opening checks](../../../docs/schema14-migration-audit.md#practice-correctness).
 
 [Migration audit](../../../docs/schema14-migration-audit.md) covers schema14_main.check_publication, the step-limit status in schema14_env.Lane.terminal_report and practice recovery.
 

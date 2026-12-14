@@ -1,6 +1,34 @@
 # PERF-06 · Schema 14 collection with practice
 
-**Decision, 14 December 2026.** Ship the [opening corrections](schema14-migration-audit.md#practice-correctness) independently. The six warm replay comparisons saved 396 ms in total after capture costs. The CPU packer saved 10.4% on a separate frozen actor workload. Neither has a measured training gain. Keep both private. [Receipts](evidence/perf06.json) · [Active settings](../AGENTS.md#active-main-run)
+## Live at v4592
+
+Phase 2, 14 warm intervals without drains, 2,812.5 to 3,651.1 unique decisions/s (+29.8%). Including the v4608 process recycle across 16 intervals, 3,152.1/s. Learner 12.378 s, total 13.462 s per generation. 0 rejected starts.
+
+[Live evidence](evidence/perf06-live.json) uses the same phase, no saves and 688,128 decisions per window. Start-to-start intervals exclude process warmup for both warm windows. The separate 16-interval calculation uses 786,432 decisions divided by the elapsed learner_start difference from input v4593 to input v4609 in the next segment. The v4607 interval took 47.037 seconds across the v4608 checkpoint and 256-generation worker recycle. The next-generation policy lag and 24 updates per generation did not change. Different states, sequence lengths, load and selector coverage prevent a causal attribution to individual switches. The first short block has more frequent checkpoint overhead than a regular 64-generation block. No claim about full-game performance.
+
+Run py -3.14 -B scripts/perf06_workers.py --window SEGMENT START END with the following inputs. The end row supplies the last timestamp.
+
+| Segment | Start | End |
+| --- | ---: | ---: |
+| 78d9dbad76874acabe7e7960ce078594 | 4529 | 4543 |
+| cdc0479fd3ca4322899bc288d3c226e6 | 4593 | 4607 |
+
+The user approved combined activation at the next 16-update drain. The previous supervisor saved v4592 and stopped. The new supervised launch resumed the same checkpoint with [active settings](../AGENTS.md#active-main-run). Keep both local bundles. Startup validates their hashes before dispatch. The packer and singleton optimization apply to collection only. Single choices retain their sampling draw and a full inference fallback outside validated bounds. Save-backed practice uses an ephemeral per-worker cache and retains prefixes on tickets. A cold queue can require prefix replay. Cached opening divergence is fatal. Enabled flags alone do not measure hit rates.
+
+The two policy, two value and combat continuation MLPs run only the first 512-wide linear projection in BF16 on GPU. GELU and the final scalar linear layer remain FP32. This avoids changing stored keys, native weights, optimizer state and downstream loss precision. Run schema14_precision.py only with exclusive maintenance ownership and the SHA of the owned STOP. The v4592 probe used one unpublished 49,152-decision collection (6,144 practice rows). The trunk used the existing BF16 mode in both arms. Maximum absolute differences were 0.029980 logits, 0.0059923 probability, 0.0015333 value and 0.0018397 continuation. No nonfinite valid output was observed.
+
+| Hidden projection | Update seconds | Loss | Peak gradient norm |
+| --- | ---: | ---: | ---: |
+| FP32 first | 12.7314 | 0.04935384 | 0.3284525 |
+| BF16 | 10.1591 | 0.04935333 | 0.3283852 |
+| BF16 | 10.0968 | 0.04935333 | 0.3283852 |
+| FP32 last | 10.2825 | 0.04936066 | 0.3280317 |
+
+Each update started from a separate copy. Warmup can inflate the first timing. The last control and the first control also differed slightly in loss. No claim of exact reproducibility, end-to-end gain from any individual switch or playing strength follows.
+
+## Earlier private tests
+
+**Initial decision, 14 December 2026.** Ship the [opening corrections](schema14-migration-audit.md#practice-correctness) independently. The six warm replay comparisons saved 396 ms in total after capture costs. The CPU packer saved 10.4% on a separate frozen actor workload. Neither has a measured training gain. Keep both private. [Receipts](evidence/perf06.json) · [Active settings](../AGENTS.md#active-main-run)
 
 ## First combat decisions
 
@@ -98,6 +126,6 @@ $private = (New-Item -ItemType Directory -Path "artifacts/perf06-local-$([guid]:
 - [Journal tools](../scripts/perf06_workers.py) can also summarize `counters.jsonl` and `select.jsonl` with `--summarize` in the local `artifacts/perf06-s14-20261214102324` folder. Replay [actor blocks](../scripts/perf06_compare.py) for 8 and 16 as for 0. Repeat all with `--single` for the separate bypass. [perf06_bench.py](../scripts/perf06_bench.py) reads hashed archive inputs and produces only aggregate diagnostics.
 - The [case extractor](../scripts/perf06_save_cases.py) requires a retained completed checkpoint. The [adapter builder](../scripts/perf06_helper.py) verifies the combat-v2 identity. [Map costs](../scripts/perf06_save_cost.py) use the local Schema 13 archives. For [host verification](../scripts/perf06_restore.py), only after fresh authorization replace `--list-confirmation` with `--run-approved-confirmation`. This opens one private CPU host in a fresh directory, checks the six latest training receipts and current resources, and uses the [two special fixtures](../scripts/perf06_special.py). The confirmation required over 6.5/9.5/17 GiB free RAM/commit/disk at entry. Yield below 5.5/8.5/17, on interference, before 1 GiB memory or 100 MiB disk, or at the first discrepancy. Allow at most 60 seconds including shutdown. Do not repeat an approved test without new coordination.
 - [CPU tests](../experiments/silent_online/public_ppo/test_schema14_cpu.py) need `S14_TEST_CPU_BUNDLE` pointing to the private build and `S14_TEST_DLL` to the absolute pinned actor DLL. [Opening tests](../experiments/silent_online/public_ppo/test_schema14_save.py) use injected replies. The targeted CPU suite passed 76 tests with the opt-in additional engine fixture skipped. Two [receipt tests](../tests/test_perf06_readout.py) cover cross-window games and paired restore accounting.
-- The [profiler](../experiments/silent_online/public_ppo/schema14_profile.py) reserves `profile` in a fresh `artifacts/perf06-*` directory set by `STS2_S14_PROFILE`. It captures sequences 2–15 once per directory. [Summarize](../scripts/perf06_profile.py) that subfolder only after 126 files are complete. Parent wait overlaps worker times. Pipe time is inside receive. Host CPU is sampled from Windows process counters and can be coarse on short calls. A private worker harness can independently set `STS2_S14_CPU` to its [packer build](../scripts/perf06_build.py), `STS2_S14_SINGLE=1` with that packer, and `STS2_S14_SAVE` to its helper directory. Leave the performance switches unset in main. Clearing the private cache switch restores full-prefix transport without altering the opening rule or persisted queues.
+- The [profiler](../experiments/silent_online/public_ppo/schema14_profile.py) reserves `profile` in a fresh `artifacts/perf06-*` directory set by `STS2_S14_PROFILE`. It captures sequences 2–15 once per directory. [Summarize](../scripts/perf06_profile.py) that subfolder only after 126 files are complete. Parent wait overlaps worker times. Pipe time is inside receive. Host CPU is sampled from Windows process counters and can be coarse on short calls. A private worker harness can independently set `STS2_S14_CPU` to its [packer build](../scripts/perf06_build.py), `STS2_S14_SINGLE=1` with that packer, and `STS2_S14_SAVE` to its helper directory. The live launch at v4592 supersedes the earlier private-only restriction. Clearing the private cache switch restores full-prefix transport without altering the opening rule or persisted queues.
 
 </details>

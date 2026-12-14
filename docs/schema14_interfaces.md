@@ -45,7 +45,7 @@ ARCH-11, 14 December 2026. Decide whether selective BF16 saves learner time with
 
 At v4144 one batch contained 24,576 decisions including 3,072 practice rows. Full update times in FP32, BF16, BF16, FP32 order were 8.138, 5.272, 4.870 and 6.209 seconds. First-pass warmup may inflate the first result. Maximum absolute differences before optimization were 0.09694 logits, 0.00771 action probability, 0.00445 value and 0.00500 continuation. Peak gradient norms were 0.19711 and 0.19738. Numerical equivalence and playing strength are unproven.
 
-Adopted in the supervised entry only. Packed transformer projections return FP32 before attention, residuals or GELU. Policy, critic heads, GAE, optimizer and native CPU inference stay FP32. The precision choice is a runner setting, not a weight conversion. Check learner_bf16 on resume. [Practice overlap](combat_practice.md#schema-14-live-practice) and fewer checkpoint drains changed simultaneously. Use elapsed wall time across several blocks for sustained throughput.
+Adopted in the supervised entry only. Packed transformer projections return FP32 before attention, residuals or GELU. At v4144 policy and critic heads remained FP32. See [v4592](perf06.md#live-at-v4592) for selective head BF16. GAE, optimizer and native CPU inference stay FP32. The precision choice is a runner setting, not a weight conversion. Check learner_bf16 on resume. [Practice overlap](combat_practice.md#schema-14-live-practice) and fewer checkpoint drains changed simultaneously. Use elapsed wall time across several blocks for sustained throughput.
 
 ## Detailed evaluation
 

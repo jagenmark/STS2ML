@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [PERF-06 at v4592](perf06.md#live-at-v4592) enabled the pinned practice adapter, CPU packer, guarded single-action path, first-choice openings and mixed-precision head projections. Phase 2 continues.
+
 2026-12-14 - [PERF-06](perf06.md) measured 2,765 unique decisions/s including one checkpoint over 64 phase 2 updates. Paired simulator and CPU tests support a private integrated trial. Keep the map cache, packer and forced-choice shortcut out of main.
 
 2026-12-14 - [RL-01](schema14-migration-audit.md#practice-correctness) selects first-choice-v1 at the next supervised launch. Private map saves remain disabled in main.

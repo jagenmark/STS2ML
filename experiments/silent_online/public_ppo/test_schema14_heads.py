@@ -97,3 +97,26 @@ def test_fresh_targets_and_live_critic_gradients(heads, macro_flag):
     assert not torch.allclose(learner(public, macro, **private)[1], targets)
     with torch.no_grad(), pytest.raises(RuntimeError, match="differentiable"):
         learner(public, macro, **private)
+
+
+def test_selective_precision_preserves_cpu_and_checkpoint_keys(heads):
+    from types import SimpleNamespace
+    from schema14_heads import configure_heads
+    from schema14_value import ValueBranch
+    policy, _, ctx = heads
+    learner = SimpleNamespace(actor=policy, critic=ValueBranch(32, 8, 16))
+    flags = torch.tensor([False, True])
+    x = ctx.repeat(1, 4)
+    reference = policy(x, flags)
+    keys = list(policy.state_dict())
+    configure_heads(learner, True)
+    assert list(policy.state_dict()) == keys
+    assert policy.cand_mlp.bf16 and policy.cand_mlp_m.bf16
+    assert learner.critic.value_mlp.bf16 and learner.critic.value_mlp_m.bf16
+    assert learner.critic.continuation_mlp.bf16
+    actual = policy(x, flags)
+    assert torch.equal(actual, reference) and actual.dtype == torch.float32
+    actual.sum().backward()
+    assert all(t.grad is not None and t.grad.dtype == torch.float32 for t in policy.parameters())
+    configure_heads(learner, False)
+    assert not learner.critic.continuation_mlp.bf16

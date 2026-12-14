@@ -102,18 +102,6 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
-### PERF-06 · Schema 14 collection and practice restoration
-
-Can private map saves or CPU packing reduce end-to-end update time without changing practice selection, RNG, legal menus or resume?
-
-**Observed** — 2,765 unique decisions/s across v4516–4579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope.
-
-**Expected** — Unknown integrated return. Prefix replay already overlaps collection, saves can expire and the shortest measured opening cost more. The opening fixes are independent of caching.
-
-**Next** — Keep performance switches private. A coordinated matched phase 2 trial must account for unused saves, practice mix, waiting and complete updates, and preserve output and checkpoint parity.
-
-Reviewed 2026-12-14 · [perf06](../../docs/perf06.md) · [perf06](../../docs/evidence/perf06.json) · [perf06_workers](../../scripts/perf06_workers.py) · [perf06_restore](../../scripts/perf06_restore.py) · [perf06_compare](../../scripts/perf06_compare.py) · [schema14_save](../../experiments/silent_online/public_ppo/schema14_save.py) · [test_schema14_save](../../experiments/silent_online/public_ppo/test_schema14_save.py)
-
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -265,6 +253,18 @@ Some fights consume the entire step budget.
 Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
 
 ## Adopted changes
+
+### PERF-06 · Schema 14 collection and practice restoration
+
+Can private map saves or CPU packing reduce end-to-end update time without changing practice selection, RNG, legal menus or resume?
+
+**Observed** — From v4592 combined save restore, first-choice fixes, CPU packer, guarded singleton and BF16 hidden head projections. Phase 2, 14 warm intervals without drains, 2,812.5 to 3,651.1 unique decisions/s (+29.8%). Including the v4608 process recycle across 16 intervals, 3,152.1/s. Learner 12.378 s, total 13.462 s per generation. 0 rejected starts. Earlier probes: 2,765 unique decisions/s across v4516–4579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope.
+
+**Expected** — 4,500/s requires both collection and learner below 10.923 seconds including amortized overhead. No isolated live attribution.
+
+**Next** — Track full 64-update windows, fallback frequency and learner contention. Preserve both pinned bundles and opening rules.
+
+Reviewed 2026-12-14 · [perf06](../../docs/perf06.md) · [perf06](../../docs/evidence/perf06.json) · [perf06_workers](../../scripts/perf06_workers.py) · [perf06_restore](../../scripts/perf06_restore.py) · [perf06_compare](../../scripts/perf06_compare.py) · [schema14_save](../../experiments/silent_online/public_ppo/schema14_save.py) · [test_schema14_save](../../experiments/silent_online/public_ppo/test_schema14_save.py) · [perf06-live](../../docs/evidence/perf06-live.json)
 
 ### CKPT-01 · Preserve complete lagged checkpoints
 

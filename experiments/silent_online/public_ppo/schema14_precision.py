@@ -1,4 +1,4 @@
-"""Private paired projection benchmark on a single unpublished sample."""
+"""Compare FP32 and BF16 hidden head projections with fixed BF16 trunk on one private rollout."""
 from copy import deepcopy
 import hashlib
 import json
@@ -41,7 +41,9 @@ def benchmark(stop_sha):
         maxima = [0.] * 4
         def mode(run, enabled):
             for block in run.learner.actor.trunk.blocks:
-                block.bf16 = enabled
+                block.bf16 = True
+            from schema14_heads import configure_heads
+            configure_heads(run.learner, enabled)
 
         with torch.no_grad():
             for tensors in prefetch(obs, acts, splits, p.run.device):
@@ -54,6 +56,9 @@ def benchmark(stop_sha):
                     outputs.append((logits, logits.softmax(-1), v, c))
                 for i, (a, b) in enumerate(zip(*outputs)):
                     assert torch.equal(a.isfinite(), b.isfinite())
+                    assert not (a.isnan().any() or b.isnan().any())
+                    if i:
+                        assert a.isfinite().all() and b.isfinite().all()
                     maxima[i] = max(maxima[i], (a-b).masked_fill(~a.isfinite(), 0).abs().max().item())
         print("max absolute difference (logits, probability, value, continuation)", maxima, flush=True)
         for enabled in (False, True, True, False):
