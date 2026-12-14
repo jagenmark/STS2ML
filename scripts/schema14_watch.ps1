@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory, ParameterSetName='Resume')][switch]$Resume,
     [Parameter(ParameterSetName='Resume')][Parameter(ParameterSetName='Attach')]
     [Alias("HalfSpeed")][switch]$Desktop,
+    [Parameter(ParameterSetName='Resume')][switch]$WaitForMemory,
     [Parameter(ParameterSetName='Resume')][Parameter(ParameterSetName='Attach')]
     [switch]$GpuInference,
     [Parameter(Mandatory, ParameterSetName='Test')][switch]$SelfTest
@@ -183,6 +184,7 @@ try {
     $failedAt = 0
     $verified = 0
     $started = [DateTime]::UtcNow
+    if ($WaitForMemory) { Wait-MemoryMargin }
     if ($Resume) { Start-VerifiedResume }
     while ($true) {
         if (Test-Path "$base/STOP") { Write-WatchState 'pause'; break }
@@ -238,6 +240,7 @@ try {
         }
     }
 } catch {
+    Write-Warning "Watcher failure at line $($_.InvocationInfo.ScriptLineNumber) $($_.Exception.GetType().Name)"
     if (Test-Path "$base/STOP") { Write-WatchState 'pause' }
     else { Send-Incident 'watch-failure' }
 } finally { $lock.Dispose() }

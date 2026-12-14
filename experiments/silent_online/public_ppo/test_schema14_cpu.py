@@ -176,13 +176,14 @@ def test_numeric_aliases_and_guards(encoders):
                 assert b.layout(p, m) == layout
 
 
-def _job(dll, contract, behavior, streams, number, size, profile=None, *, factory=fake_lane):
+def _job(dll, contract, behavior, streams, number, size, profile=None, *, factory=fake_lane, tickets=None, reports=None):
     """Run the actual worker loop on the calling thread. No process or learner."""
     from schema14_workers import _worker, _panel, _receive
     indices = (0, 8, 16)
     answers = []
     with _panel(behavior) as panel:
-        jobs = deque([(number, panel, size), number, None])
+        job = (number, panel, size)
+        jobs = deque([job if tickets is None else job + (tickets,), number, None])
 
         def send(item):
             if isinstance(item, str):
@@ -202,6 +203,8 @@ def _job(dll, contract, behavior, streams, number, size, profile=None, *, factor
                 stream.pop("episodes")
                 assert not stream.pop("practice_counts")[1]
                 stream.pop("selection_metrics", None)
+                if "bank_report" in stream:
+                    reports.append(stream.pop("bank_report"))
                 saved[lane] = stream
             answers.append((digest, saved))
 
@@ -319,3 +322,20 @@ def test_worker_and_replay(monkeypatch, tmp_path):
     monkeypatch.setenv("STS2_S14_OVERLAP_NATIVE", "1")
     assert _job(dll, contract, behavior, {}, 12, 11, factory=factory) == cut
     assert _job(dll, contract, behavior, cut[1], 13, 41, factory=factory) == restored
+
+    from schema14_bank import Bank, VERSION, from_run
+    monkeypatch.setenv("STS2_S14_BANK", VERSION)
+    bank = from_run(SimpleNamespace(version=12, streams=cut[1], queues={}))
+    reports = []
+    plans = bank.plan()
+    _, saved = _job(dll, contract, behavior, cut[1], 14, 41, factory=factory,
+                    tickets=plans[0], reports=reports)
+    assert reports[0]["new"] and reports[0]["used"]
+    bank.finish({0: reports[0]}, plans)
+    next_plan = Bank(json.loads(json.dumps(bank.checkpoint())), 13).plan()
+    reports = []
+    run = _job(dll, contract, behavior, saved, 15, 41, factory=factory,
+               tickets=next_plan[1], reports=reports)
+    assert reports[0]["used"]
+    assert run == _job(dll, contract, behavior, saved, 15, 41, factory=factory,
+                       tickets=next_plan[1], reports=[])

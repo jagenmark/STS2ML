@@ -1,5 +1,15 @@
 # RL-01 · Dedicated combat practice
 
+## Shared boss bank at v5648
+
+The v5568–5631 three-lane baseline used 11.83% of decisions for practice. Practices won 10,711 of 12,678 encounters and bosses accounted for about 19.4% of starts. The local queue consumed an opening once. Prioritizing within such a queue mostly changes order.
+
+In shared-boss-v1, all eight groups contribute fresh fights. Lanes 0–5 finish active games and then draw from the previous collection. The other lanes play fresh games. A missing ticket starts a normal game. The six-lane ceiling is 25% of decisions. Draw targets by count are 48% ordinary or elite, 6% Act 1 boss, 12% Act 2 boss and 34% Act 3 boss. Missing categories redistribute proportionally. Within a category use the existing uncertainty times survivor HP cost weight with a 25% uniform floor and uniform fallback. The last 4,096 completed fresh fights inform estimates, excluding the same seed. No synthetic decks or reward changes.
+
+The parent rotates reservation order and counts consumed draws only. The four categories allow 3/4/12/32 uses, at most one per worker per generation. Keep up to 384/128/192/256 openings for fewer than 128 generations and at most 48 MiB of compressed base64 payloads. Direct map saves accompany their exact prefixes and private records. Act 3 bosses and old queues may use prefix replay. Private saves are checkpointed in training.queues, never delivered as policy features. All 24 stream markers and the generation must match on recovery. Preserve the pre-switch checkpoint separately.
+
+Inspect practice_selection draws, boss, act1/2/3, bank_distinct, bank_empty, quota_miss and bank_bytes alongside practice_rows and practice_rejected. Compare fresh macro volume and held-out EMA results before increasing exposure again. A lower practice win rate alone is not evidence of improvement.
+
 [PERF-06](perf06.md#first-combat-decisions) documents how older active fights and queues load, when a stream requires the opening rule and why the separate map cache can be disabled. Use actual practice rows for exposure.
 
 See the [Schema 14 migration audit](schema14-migration-audit.md#practice-correctness) for first-choice eligibility, boss history, map save validation and the recovery path for a rejected prefix. The opening rule and save cache are independent. Changing the opening rule does not authorize a new practice share or reward.

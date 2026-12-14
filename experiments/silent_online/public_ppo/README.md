@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+schema14_bank.py owns stratified replay planning, private ticket payloads and migration. schema14_workers.py merges worker reports and trims idle Windows desktop groups. See [RL-01](../../../docs/combat_practice.md).
+
 schema14_main.recycle_due controls [supervised process rotation](../../../docs/schema14_interfaces.md#recovery-watch) after publication. schema14_training manages inactive device cache release.
 
 SavedPractice.start in schema14_save.py retries a mismatched map shortcut once through Practice.request with the original prefix. See [PERF-06 recovery](../../../docs/perf06.md#live-at-v4592).

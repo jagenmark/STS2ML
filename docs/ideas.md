@@ -1,5 +1,7 @@
 # Research backlog
 
+[RL-01](combat_practice.md) may oversample a few late bosses. Compare distinct tickets and quota misses against fresh boss performance before raising replay limits.
+
 [Supervised rotation](schema14_interfaces.md#recovery-watch) addresses persistent private growth. From v5296–5310 to v5506–5518 median learner private memory rose from 5.65 to 6.36 GiB across a worker rotation. After full restart the latter range was near 3 GiB. At v5377–5524 reserved GPU bytes and available Windows commit were negatively correlated (r approximately -0.88 using completed per-update metrics). Check new per-update minima and process totals before attributing this to a leak or changing the allocator again.
 
 [Schema 14 memory](schema14_interfaces.md#recovery-watch) showed lower free RAM after warmup from v5088 through v5248, then roughly stable margins through v5296. System totals cannot identify leaks. Compare private bytes for each role at matched offsets over several worker rotations before changing recycling. Check external processes and system commit if those totals remain flat.

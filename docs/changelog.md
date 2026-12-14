@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [RL-01](combat_practice.md) adds six reserved streams with shared bounded replay, checkpoint migration and boss targets. [PERF-07](perf07.md) adds idle desktop working-set reclamation and guarded recovery after the v5648 RAM trip.
+
+2026-12-14 - [PERF-07](perf07.md) desktop GPU mode requested for concurrent workstation use after the v5632 recovery. Check live learner overlap separately from the isolated collection result.
+
 2026-12-14 - [Supervised learner rotation](schema14_interfaces.md#recovery-watch) from v5568 adds clean process recycling at validated publications, earlier ROCm cache release under Windows commit pressure and per-update minimum headroom diagnostics. No optimizer, precision or safety threshold change.
 
 2026-12-14 - [Schema 14 recovery](schema14_interfaces.md#recovery-watch) now waits for sustained RAM and commit margins before retrying recognized memory trips. Two failed retries trigger diagnosis. The local watch was replaced at v5296 without restarting training. The incident task retains the same webhook.

@@ -99,6 +99,9 @@ def block_sizes(start):
     if start == 0:
         yield 4
         start = 4
+    if start == 5648:
+        yield 16  # Confirm the first shared-bank checkpoint early.
+        start += 16
     end = (start // 256 + 1) * 256
     while start < end:
         size = 64 - start % 64
@@ -160,6 +163,9 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity == COMBAT_MANIFEST:
         configure_practice(desktop=desktop)
+        if version >= 5648:
+            from schema14_bank import VERSION
+            os.environ["STS2_S14_BANK"] = VERSION
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
             overlap_extension()
@@ -223,6 +229,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            gpu_reserved_bytes=torch.cuda.memory_reserved(),
                            cpu_packer=True, singleton_bypass=True, save_backed=True,
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
+                           practice_bank=os.getenv("STS2_S14_BANK"),
+                           practice_lanes=6 if os.getenv("STS2_S14_BANK") else 3,
                            practice_selector=os.environ.get("STS2_S14_SELECTOR"),
                            learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
                            practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),

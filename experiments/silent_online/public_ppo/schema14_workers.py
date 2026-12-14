@@ -220,6 +220,23 @@ def _receive(conn, item, seq, indices, behavior, count, *, flat=False):
         block.close()
 
 
+def _release_idle_pages(lanes):
+    """Only trim our own idle Windows group, after its mappings are released."""
+    if os.name != "nt":
+        return
+    import ctypes
+    mem = (ctypes.c_ulonglong * 8)()
+    mem[0] = ctypes.sizeof(mem)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)) or mem[2] >= 6 * 2**30:
+        return
+    # Retained Popen handles avoid PID lookup/reuse. No other desktop apps.
+    for lane in lanes.values():
+        proc = getattr(lane.env._host, "_proc", None)
+        if proc is not None and hasattr(proc, "_handle"):
+            ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(int(proc._handle)))
+    ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(-1))
+
+
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None, desktop=False,
             channel=None):
     original_thresholds = gc.get_threshold()
@@ -262,6 +279,13 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
             queue = []
             enabled = os.environ.get("STS2_S14_PRACTICE") == RULE and any(i in LANES for i in indices)
             openings = os.getenv("STS2_S14_OPENINGS")
+            bank = os.getenv("STS2_S14_BANK")
+            if bank:
+                from schema14_bank import VERSION, LANES, Report, bank_practice
+                if bank != VERSION or not selection or not openings or not os.getenv("STS2_S14_SAVE"):
+                    raise ValueError("Invalid shared practice configuration")
+                enabled = True
+                selection = Report()
             if openings and (openings != OPENINGS or selection is None or os.getenv("STS2_S14_PRACTICE") != RULE):
                 raise ValueError("Unknown or incompatible practice opening rule")
             if enabled and (bundle := os.getenv("STS2_S14_SAVE")):
@@ -270,7 +294,7 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                 from functools import partial
                 from schema14_save import SavedPractice, SaveCache
                 factory = partial(factory, save_bundle=bundle)
-                Practice = partial(SavedPractice, cache=SaveCache())
+                Practice = partial(bank_practice() if bank else SavedPractice, cache=SaveCache())
             for i in indices:
                 if cancel.is_set():
                     return
@@ -289,7 +313,11 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                 job, first = (conn.recv() if first is None else first), None
                 if job is None or cancel.is_set():
                     return
-                seq, panel, count = job
+                if bank:
+                    seq, panel, count, tickets = job
+                    selection.reset_batch(tickets)
+                else:
+                    seq, panel, count = job
                 received = time.perf_counter_ns() if profile else None
                 with (_load(panel, dll, len(vocab), config, manifest, digest) as behavior,
                       (timing.worker(profile, seq, lanes, count, encoder, behavior)
@@ -311,6 +339,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                             stream["practice_counts"] = [lanes[i].practice.rows, lanes[i].practice.rejected]
                             if selection and lanes[i].practice.reserved:
                                 stream["selection_metrics"] = dict(selection.metrics)
+                        if bank and i == indices[0]:
+                            stream["bank_report"] = selection.export()
                         payloads.append(encode(rows, dict(stream, episodes=lanes[i].episodes)))
                         del rows
                     with _bundle(payloads) as descriptor:
@@ -325,6 +355,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                     # Reference counting still releases ordinary replies immediately.
                     # Scan cycles after the reader has acknowledged all three lanes.
                     gc.collect()
+                if desktop:
+                    _release_idle_pages(lanes)
     except (EOFError, BrokenPipeError):
         pass
     except BaseException:
@@ -350,9 +382,18 @@ class Workers:
         self.processes = {}
         self.sequence = 0
         self.profile = None
+        self.bank = None
 
     def __enter__(self):
         p = self.pipeline
+        self.bank = None
+        if os.getenv("STS2_S14_BANK"):
+            from schema14_bank import VERSION, from_run
+            if os.environ["STS2_S14_BANK"] != VERSION or self.groups != 8 or p.contract["lanes"] != 24:
+                raise ValueError("Unsupported practice bank topology")
+            self.bank = from_run(p.run)
+        elif getattr(p.run, "queues", {}).get("combat_bank") is not None:
+            raise ValueError("Bank checkpoint requires shared practice")
         if directory := os.getenv("STS2_S14_PROFILE"):
             from schema14_profile import reserve
             self.profile = reserve(directory)
@@ -410,6 +451,7 @@ class Workers:
             self.broker.begin(seq, behavior.actor)
         use_flat = self.pipeline.run.device.type == "cuda"
         batches, streams, total = {}, {}, 0
+        plans = self.bank.plan() if self.bank is not None else None
         receive, ready, probe = _receive, wait, None
         if self.profile:
             import schema14_profile as timing
@@ -426,7 +468,10 @@ class Workers:
                     if conn is None:
                         return
                     pending[conn] = self.processes[conn][1]
-                    conn.send((seq, panel, count))
+                    job = (seq, panel, count)
+                    if plans is not None:
+                        job += (plans.get(pending[conn][0], []),)
+                    conn.send(job)
 
             dispatch()
             deadline = time.monotonic() + 180
@@ -462,6 +507,13 @@ class Workers:
                     self.broker.serve(requests)
         if probe:
             probe.finish()
+        if plans is not None:
+            reports = {i: streams[i].pop("bank_report") for i in range(self.groups)}
+            used = [key for report in reports.values() for key in report["used"]]
+            self.bank.finish(reports, plans)
+            self.pipeline.run.queues["combat_bank"] = self.bank.checkpoint()
+            streams[0]["selection_metrics"].update(bank_distinct=len(set(used)), bank_entries=len(self.bank.items),
+                                                  bank_bytes=self.bank.size())
         ordered = [batches[i] for i in sorted(batches)]
         if use_flat:
             return FlatBatch(ordered), streams, total

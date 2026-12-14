@@ -1,5 +1,7 @@
 # Research roadmap
 
+[RL-01](combat_practice.md) now measures realized boss coverage and fresh game outcomes with a shared bank. Check [desktop memory](perf07.md) across a save before further concurrency changes.
+
 [PERF-07](perf07.md#native-overlap-in-production) exceeded the full-speed target with the pinned native DLL. Keep that path for continuous training. [Desktop GPU inference](perf07.md#desktop-collection) is optional. Validate responsiveness and memory during the next requested desktop session. Further GPU speed work needs evidence that larger batches will offset the wait for ready menus and interference with the learner. This decision covers Schema 14 training only. PIMC remains separate.
 
 Check [inventory scores](schema14_interfaces.md#detailed-evaluation) alongside full-game outcomes. Keep search and training independent of these diagnostics.

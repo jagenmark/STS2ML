@@ -1,5 +1,9 @@
 # STS2ML field guide
 
+[Shared boss sampling](combat_practice.md#shared-boss-bank-at-v5648) and [GPU desktop recovery](perf07.md) cover the v5648 transition.
+
+[Desktop GPU trial](perf07.md#desktop-collection) and [active mode](../AGENTS.md#active-main-run) distinguish live operation from isolated CPU cost measurements.
+
 [Schema 14 process recycling](schema14_interfaces.md#recovery-watch) covers Windows commit pressure and verified supervisor replacement.
 
 [PERF-07](perf07.md) covers the flat learner, verified Shiv recovery, [published timings](evidence/perf07-live.json), [memory recovery](perf07.md#memory-recovery-at-v4864), [CPU and GPU trial](perf07.md#matched-worker-trial) and [desktop collection](perf07.md#desktop-collection).

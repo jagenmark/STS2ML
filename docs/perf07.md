@@ -1,5 +1,7 @@
 # PERF-07 · Schema 14 full speed and desktop inference
 
+First concurrent GPU desktop trial at v5648 on 14 December. The 10 completed updates in segment 018d2a30b9ab4756b41c2c12af55411f yielded 2,066 decisions/s over nine intervals excluding startup. The RAM guard stopped the run at 3.9945 GiB free with 10.63 GiB commit free. None of those updates were published. On desktop Windows workers now request working-set trimming for themselves and their three owned hosts after shard acknowledgement below 6 GiB free. This can cause page faults and does not free committed memory. The watch supports -WaitForMemory on supervised resume, using the existing recovery thresholds. See [current settings](../AGENTS.md#active-main-run).
+
 ## Decision and budget
 
 Continue the [PERF-06 phase 2 run](perf06.md#live-at-v4592). The reference measured 3,651 unique training decisions per second warm. Aim for over 4,500/s over a complete checkpoint interval, with a separate figure for warm training. Use differences of learner start timestamps across consecutive published inputs and measure elapsed time across saves and process recycling. Count each decision once. Discard superseded rows. Do not mix evaluations, maintenance, simultaneous tests or profiling with clean warm measurements. This is a systems test. Playing strength is outside its scope.
