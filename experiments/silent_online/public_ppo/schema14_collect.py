@@ -182,7 +182,8 @@ class Collector:
                         host = self.env._host
                         host._send(self.practice.request(ticket))
                         yield "restore"
-                        if not self.practice.start(ticket, host._receive()):
+                        reply = host._receive(optional_opening=True)
+                        if reply is None or not self.practice.start(ticket, reply):
                             self.practice.rejected += 1
                     if self._frame is None:
                         self._reset(fresh=True)

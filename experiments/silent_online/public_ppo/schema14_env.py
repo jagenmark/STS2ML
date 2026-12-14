@@ -251,11 +251,20 @@ class _Fast18b:
             self.close()
             raise
 
-    def _receive(self):
+    def _receive(self, *, optional_opening=False):
         if self._pending is None:
             raise RuntimeError("No outstanding fast18b request")
         try:
             result = self._read()
+            # Only a newly drawn practice prefix may fail like a mismatched menu.
+            # A complete error reply leaves the pipe ready for a fresh seeded reset.
+            if optional_opening and self._pending is False and result.get("type") == "error":
+                import re
+                if re.fullmatch(r"Action 'play_card' failed: InvalidOperationException: "
+                                r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!",
+                                result.get("message", "")):
+                    self._pending = None
+                    return None
             if result.get("type") in ("error", "save_error"):
                 raise RuntimeError(result.get("message", "fast18b command failed"))
             if result.get("runtime_identity") != _IDENTITY:
