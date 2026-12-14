@@ -1,6 +1,6 @@
 # Silent online PPO code map
 
-[Continuous Schema 14 training](../../../docs/schema14_interfaces.md#continuous-main) uses `schema14_main.py` for publication and restart. `schema14_workers.py` groups three lane payloads per mapping. `schema14_matrix.pyx` packs reusable encoded features. The frozen encoder in `schema14_tensor.py` handles upgraded event names and Dagger tiers. Terminal receipts originate in `schema14_env.py`, pass through the lane shard and are removed from the stream before checkpointing.
+[Continuous Schema 14 training](../../../docs/schema14_interfaces.md#continuous-main) uses `schema14_main.py` for publication and restart. `schema14_workers.py` groups three lane payloads per mapping. `schema14_matrix.pyx` packs reusable encoded features. The frozen encoder in `schema14_tensor.py` handles upgraded event names and Dagger tiers. Stone of All Time uses the pinned potion title lookup in `schema14_vocab.py`. Use the [recovery watch](../../../docs/schema14_interfaces.md#recovery-watch) for supervised restarts. Terminal receipts originate in `schema14_env.py`, pass through the lane shard and are removed from the stream before checkpointing.
 
 For [lane overlap](../../../docs/schema14_interfaces.md#lane-overlap-and-learner-cost), `schema14_workers.py` drives pending collections in round-robin order. `schema14_env.py` splits host requests from replies and caches canonical pile keys. `schema14_native.py` uses the checked single-menu C entry point for encoder output with a compatible DLL.
 

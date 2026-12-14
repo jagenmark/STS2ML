@@ -26,3 +26,15 @@ def test_rendered_upgrade_uses_existing_vocabulary():
     names = ("Dingy Dagger", "Fine Dagger", "Pristine Dagger")
     assert len({tuple(encode(name)) for name in names}) == 3
     assert encode("Pristine Dagger+2") != encode("Pristine Dagger")
+
+
+def test_stone_potion_label():
+    from schema14_public import _variables
+    from schema14_vocab import build_public_vocab
+    from schema14_tensor import _encode
+    vocab = build_public_vocab()
+    def encode(label):
+        return next(_encode([_variables({"vars": {"DrinkRandomPotion": label}})], vocab))
+    assert encode("Swift Potion") == encode("SWIFT_POTION.title")
+    with pytest.raises(ValueError):
+        encode("unknown potion")

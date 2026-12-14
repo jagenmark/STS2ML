@@ -21,6 +21,23 @@ The first run reached v12 before an event returned the rendered card name Sucker
 
 The next run stopped after v19 on Dingy Dagger. The pinned English cards file has three variant title keys for this card. Map those to its model title and a numeric tier. Restart from v16 passed the prior failure. The first and repeated v18 updates took 8.672 and 6.328 seconds, v19 took 8.797 and 6.797 seconds. Both runs used the worker optimization. Menu counts matched, some floating-point diagnostics differed. These wall times include CPU staging. No isolated GPU timing or clock telemetry was captured.
 
+### Recovery watch
+
+The user authorized a local Windows watcher and an incident-only T3 handler for Schema 14. The local process checks the trainer PID, exclusive lock and log freshness every 20 seconds. Five minutes without a new log entry sends an incident without killing a live process. STOP ends monitoring. An unexpected exit with an empty error tail or a recognized broken connection gets at most one automatic retry per watch session. Resource failures, other errors and failed retries require review. The watcher checks reservations and process conflicts before launch. The trainer enforces the pinned contract and checks its own resources again.
+
+Inspect `watch-state.json` in the Schema 14 run directory, the matching `artifacts/s14-main-<tag>.log` and `.err`, and `train/latest.json`. Treat a stale heartbeat as unverified. Check any active user instructions, locks and the actual process list before taking action. Do not retry unknown or repeated faults without a verified fix. In particular, rebuild the compiled projection from the CPU environment after changing schema14_public.py. Run the focused CPU regression before restarting. Never remove a manual STOP or bypass the safety guards.
+
+After an incident, with no remaining trainer or watcher, run from the project root in PowerShell 7. The watcher launches the trainer with --resume. Verify a fresh heartbeat, exactly one supervisor and three new updates with correct counters, including progress beyond the previous fault when possible.
+
+```powershell
+$tag = Get-Date -Format yyyyMMdd-HHmmss
+Start-Process -FilePath (Get-Command pwsh).Source -WindowStyle Hidden -WorkingDirectory $PWD.Path -ArgumentList "-NoProfile -File scripts/schema14_watch.ps1 -Resume" -RedirectStandardOutput "artifacts/watch-$tag.log" -RedirectStandardError "artifacts/watch-$tag.err"
+```
+
+For an already running trainer use `-Tag yyyyMMdd-HHmmss` with its exact log timestamp instead of `-Resume`. Test the decision rules with `pwsh -NoProfile -File scripts/schema14_watch.ps1 -SelfTest`. The T3 webhook task is `scheduled-task:349af084-ccc9-4049-a197-7e539b636e11`. Its URL is a secret stored only in local Windows user-protected watch-hook.dpapi. Never print it. Delivery sends a reason and tag only. Network failures retry after 60 seconds. The local watcher exits after successful dispatch. Recovery depends on the T3 agent and the machine remaining available. There is no boot service. A healthy test delivery returned HTTP 202 and the handler completed. This was not an injected live crash.
+
+The v34 failure came from the Stone of All Time option DrinkRandomPotion. Its visible potion maps to the existing potion field using the pinned English labels. The v32 restart passed v35.
+
 ### Worker transport follow-up
 
 The [speed15 and speed16 logs](evidence/arch11-worker.json) were summarized with `py -3.14 -B scripts/arch11_rollout_report.py --timings-only speed15 speed16`. Both runs used the same DLL. Its 22 prepacked matrices are shared by workers. Speed16 caches projected pile features and packed row bytes and transfers the three lane payloads together in one CRC-checked mapping per worker. Warm completed PPO throughput was 2,944/s against 3,710/s and whole-block throughput was 1,964/s against 2,314/s. This trial also had a slower learner. Do not treat the reduction from 24 to eight mappings as an established throughput improvement. The user requested the new path for the continuous run. Track performance over longer windows.

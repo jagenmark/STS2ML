@@ -72,6 +72,10 @@ def build_vocab(examples):
 
 def _encode(rows, vocab):
     for record in rows:
+        potion = record.get("vars.potion")
+        if isinstance(potion, str) and _term_key("str", "vars.potion", potion) not in vocab:
+            from schema14_vocab import potion_titles
+            record = {**record, "vars.potion": potion_titles().get(potion, potion)}
         # Event text may render the upgrade on the card's localized name.
         # Compose existing IDs, preserving the checkpoint's embedding layout.
         card = record.get("vars.randomcard")

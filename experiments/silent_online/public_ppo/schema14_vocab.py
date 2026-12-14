@@ -61,6 +61,16 @@ def _models():
     return set(base["models"] + patch["append_models"]), set(base["actions"])
 
 
+@lru_cache(maxsize=1)
+def potion_titles():
+    """Translate displayed English potion names to frozen public title keys."""
+    runtime = _HERE.parents[2] / "artifacts/public-ppo-schema13-v114-fast18b"
+    meta = _pinned(runtime / "runtime.json", _RUNTIME, normalize=True)
+    key = "localization_eng/potions.json"
+    labels = _pinned(runtime / key, meta["files"][key])
+    return {v: k for k, v in labels.items() if k.endswith(".title") and k.count(".") == 1}
+
+
 def extract_content(runtime):
     """Regenerate the small portable supplement from a verified staged host."""
     runtime = Path(runtime)

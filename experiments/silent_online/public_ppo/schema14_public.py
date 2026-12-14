@@ -70,6 +70,9 @@ def _variables(item, key="vars", prefix=""):
     values = {}
     for k, v in data.items():
         name = k.lower()
+        if key == "vars" and not prefix and name == "drinkrandompotion":
+            # Stone of All Time displays the potion sacrificed by LIFT.
+            name = "potion"
         if name not in _VARS:
             if isinstance(v, str):
                 raise ValueError(f"Unreviewed public string variable {k!r}")

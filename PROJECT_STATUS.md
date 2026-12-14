@@ -10,7 +10,7 @@ Schema 13 is paused indefinitely by explicit user request. Keep its STOP in plac
 
 | Work | Owner | State and next action |
 | --- | --- | --- |
-| [ARCH-11 Schema 14](docs/schema14_interfaces.md#continuous-main) | Astra | Continuous main with speed16 CPU path. Check live metrics, restart integrity and actual game progress. Schema 13 remains retired. |
+| [ARCH-11 Schema 14](docs/schema14_interfaces.md#continuous-main) | Astra | Continuous main with speed16 CPU path and [incident recovery](docs/schema14_interfaces.md#recovery-watch). Check live metrics, restart integrity and actual game progress. Schema 13 remains retired. |
 | [Whole-fight pilot](docs/roadmap.md#whole-fight-search-pilot) | Astra | [PIMC-05 diagnostics](docs/pimc-encounter-stats.md) complete. [PIMC-06 runner](docs/pimc-scaling.md) ready for separate calibration, pending storage and compute. [PIMC-07 design](docs/pimc-reference-design.md) complete. Defer further engines during ARCH-11 design. |
 | Schema 13 | User pause | Clean stop at v29640. The hourly recovery and EMA jobs are disabled. No automatic restart. |
 | Desktop throughput | Performance team | Deferred during RL-01. Assess per-actor memory, shared inference and engine transport offline. Coordinate any test window with Astra. [Screen closed](docs/perf05.md). Guarded collection reached 1,527/s and missed the target. Main resumed from v25660 with three active collectors. |
