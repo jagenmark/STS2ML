@@ -9,6 +9,7 @@ from schema14_selection import SELECTOR
 
 LANES = (0, 1, 2)  # one per disjoint worker group
 RULE = "ad-silent-51b6ccba-single-v1"
+OPENINGS = "first-choice-v1"
 
 
 def combat(state):
@@ -45,8 +46,84 @@ def signature(frame):
     return hashlib.sha256(_canonical([frame.state, [a.command() for a in frame.actions]])).hexdigest()
 
 
+def _first_decision(state, openings):
+    if state["decision"] == "combat_play":
+        return True
+    if not openings or state["decision"] != "card_select" or state.get("in_combat") is not True:
+        return False
+    # combat-v2 labels the top-level prompt. The nested combat board verifies
+    # the room and provides HP and enemies. Never advance past the prompt.
+    board = state.get("combat_state")
+    return (isinstance(board, dict) and board.get("decision") == "combat_play"
+            and board.get("context") == state.get("context")
+            and state.get("subset_progress", {"cursor": 0, "selected": []}) ==
+            {"cursor": 0, "selected": []})
+
+
+def _boss_progress(env, state):
+    # Only observations from this fresh game can contribute proof. A prompt
+    # has a real combat board even before the first top-level combat_play.
+    seen = env._progress.bosses.copy()
+    ctx = state["context"]
+    if state["decision"] == "card_select":
+        seen.add((ctx["act"], ctx["floor"]))
+    return dict(bosses=[list(pair) for pair in sorted(seen)], paid_first=env._progress.paid_first)
+
+
+def _restore_boss_progress(env, entry):
+    """Run only after matching the opening and ordered menu, never on a fresh game."""
+    group = entry.get("group")
+    progress = entry.get("boss_progress")
+    state = env.frame.state
+    ctx = state["context"]
+    act, room = ctx["act"], ctx["room_type"]
+    if room != "Boss":
+        if progress is not None or entry["boss"] or (group and group[1] == "Boss"):
+            raise ValueError("Unexpected boss progress outside a boss fight")
+        return
+    floor = ctx["floor"]
+    current = (act, floor)
+    if entry["boss"] is not True or type(floor) is not int or floor <= 0:
+        raise ValueError("Invalid boss opening")
+    if group:
+        hp, maximum = health(state)
+        opening = enemies(state)
+        ids = sorted(k for k, members in opening.items() for _ in members)
+        if (group[:2] != [act, "Boss"] or type(group[2]) is not int
+                or group[2] not in ((1, 2) if act == 3 else (0,))
+                or opening != entry["opening"] or (hp, maximum) != (entry["hp"], entry["maximum"])
+                or group[3:] != ["|".join(ids), min(3, 4*hp//maximum)]):
+            raise ValueError("Boss ticket contradicts the verified opening")
+    if progress is None:
+        # Legacy selector tickets saved the original fresh paid_first bit
+        # as group[2]. An older ticket without it cannot prove the first win.
+        if group and group[:3] == [3, "Boss", 2]:
+            env._progress.bosses.add((3, -1))
+            env._progress.paid_first = True
+        return
+    if (not group or set(progress) != {"bosses", "paid_first"}
+            or progress["paid_first"] is not (group[2] == 2)):
+        raise ValueError("Contradictory boss progress")
+    pairs = progress["bosses"]
+    if (not isinstance(pairs, list) or not pairs
+            or any(not isinstance(p, list) or len(p) != 2 or type(p[0]) is not int
+                   or type(p[1]) is not int or not 1 <= p[0] <= act or p[1] <= 0 for p in pairs)):
+        raise ValueError("Malformed boss progress")
+    proof = {tuple(p) for p in pairs}
+    if (pairs != [list(p) for p in sorted(proof)] or max(proof) != current
+            or sum(a == act for a, _ in proof) != 1 + int(progress["paid_first"])
+            or any(sum(a == prior for a, _ in proof) != 1 for prior in range(1, act))
+            or env._progress.paid_first and not progress["paid_first"]):
+        raise ValueError("Incomplete or inconsistent boss history")
+    env._progress.bosses = proof
+    env._progress.paid_first = progress["paid_first"]
+
+
 class Practice:
-    def __init__(self, collector, queue, selection=None):
+    def __init__(self, collector, queue, selection=None, *, openings=False):
+        if openings and selection is None:
+            raise ValueError("Verified openings require the practice selector")
+        self.openings = openings
         self.selection = selection
         self.fresh = None
         self.c = collector
@@ -58,7 +135,7 @@ class Practice:
 
     def offer(self, frame):
         env = self.c.env
-        if not env.commands or frame.state["decision"] != "combat_play":
+        if not env.commands or not _first_decision(frame.state, self.openings):
             return
         ctx = frame.state["context"]
         if ctx.get("room_type") not in ("Monster", "Elite", "Boss"):
@@ -74,6 +151,8 @@ class Practice:
             ids = sorted(k for k, group in entry["opening"].items() for _ in group)
             entry["group"] = [act, room, boss, "|".join(ids), min(3, 4*hp//maximum)]
             self.fresh = [entry["seed"], entry["group"], hp, maximum]
+        if self.openings and entry["boss"]:
+            entry["boss_progress"] = _boss_progress(env, frame.state)
         self.queue.append(entry)
         if len(self.queue) > 24:
             self.queue.pop(0)
@@ -86,7 +165,7 @@ class Practice:
     def start(self, entry, reply=None):
         c, env = self.c, self.c.env
         state = env._decision(env._host.request(self.request(entry)) if reply is None else reply)
-        if state["decision"] != "combat_play":
+        if not _first_decision(state, self.openings):
             return False
         env._seed, env._choices, env.commands = entry["seed"], [], []
         env._fresh, env._paid, env._smith = False, set(), False
@@ -98,6 +177,8 @@ class Practice:
         frame = env._publish(state)
         if signature(frame) != entry["digest"]:
             return False
+        if self.openings:
+            _restore_boss_progress(env, entry)
         record = entry["private"]
         source = private.restore(record, lane=record["lane"], trajectory=record["trajectory"],
                                  vocab=c.private_vocab)
@@ -149,6 +230,8 @@ class Practice:
 
     def checkpoint(self):
         data = dict(rule=RULE, active=self.active, queue=list(self.queue) if self.reserved else [])
+        if self.openings:
+            data["openings"] = OPENINGS
         if self.selection is not None:
             data.update(selector=SELECTOR, fresh=self.fresh)
             if self.reserved:
@@ -158,6 +241,8 @@ class Practice:
     def restore(self, data, snapshot):
         if data["rule"] != RULE or (not self.reserved and (data["active"] or data["queue"])):
             raise ValueError("Invalid combat practice stream")
+        if "openings" in data and (not self.openings or data["openings"] != OPENINGS):
+            raise ValueError("Practice checkpoint requires matching opening rules")
         if "selector" in data:
             if data["selector"] != SELECTOR or self.selection is None:
                 raise ValueError("Incompatible practice selector")

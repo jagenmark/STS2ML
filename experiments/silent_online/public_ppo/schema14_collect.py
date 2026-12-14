@@ -135,13 +135,18 @@ class Collector:
             public = project(frame.state, pile_record=lookup)
         else:
             public = project(frame.state)
-        menu = encode_actions(frame.state, frame.actions, public)
+        actions = getattr(encoder, "encode_actions", encode_actions)
+        menu = actions(frame.state, frame.actions, public)
         if any(a is not b for a, b in zip(menu["bindings"], frame.actions, strict=True)):
             raise ValueError("Action encoder changed a legal binding")
         # Validate even the last cut before returning the rollout. Private inputs
         # are attached only to learner observations and never to the tensor batch.
         if encoder is not None and actor is not None:
-            batch, logits = actor.encode_and_score(encoder, public, menu)
+            single = getattr(encoder, "training_single", None)
+            if single and len(menu["bindings"]) == 1:
+                batch, logits = single(actor, encoder, public, menu)
+            else:
+                batch, logits = actor.encode_and_score(encoder, public, menu)
         else:
             batch = (encoder(public, menu) if encoder is not None
                      else _collate_validated([(public, menu)], self.vocab))
@@ -172,6 +177,7 @@ class Collector:
         rows = []
         if self.practice:
             self.practice.rows = self.practice.rejected = 0
+        capture_map = getattr(self.practice, "capture_map", None)
         for i in range(count):
             if cancel is not None and cancel.is_set():
                 raise InterruptedError("Collection cancelled")
@@ -180,9 +186,12 @@ class Collector:
                     ticket = self.practice.take()
                     if ticket:
                         host = self.env._host
-                        host._send(self.practice.request(ticket))
+                        request = self.practice.request(ticket)
+                        host._send(request)
                         yield "restore"
-                        reply = host._receive(optional_opening=True)
+                        # Only historical prefix replay can reject the known Shiv error.
+                        reply = host._receive(optional_opening=request["cmd"] == "training_restore")
+                        del request
                         if reply is None or not self.practice.start(ticket, reply):
                             self.practice.rejected += 1
                     if self._frame is None:
@@ -194,6 +203,8 @@ class Collector:
                 raise ValueError("Native output changed the menu size")
             action, logp = _sample(logits, self._rng)
             binding = obs.actions["bindings"][action]
+            if capture_map is not None and binding.kind == "select_map_node":
+                capture_map(self._frame, binding)
             if hasattr(self.env, "pending_step"):
                 transition = self.env.pending_step(binding)
                 next(transition)

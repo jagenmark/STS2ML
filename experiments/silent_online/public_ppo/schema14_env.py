@@ -185,7 +185,15 @@ def _writer():
 class _Fast18b:
     """One private process, pipe and optional public-row dictionary per simulator."""
 
-    def __init__(self, folder, *, fast=True, combat_v2=False):
+    def __init__(self, folder, *, fast=True, combat_v2=False, save_bundle=None, audit=False):
+        helper = None
+        if save_bundle is not None:
+            if not combat_v2 or not fast:
+                raise ValueError("The private practice adapter requires combat v2")
+            from schema14_save_bundle import verify
+            helper = verify(save_bundle)
+        elif audit:
+            raise ValueError("Private audit requires the isolated practice adapter")
         from response_wire import ResponseWire
         codec = _codec() if fast else None
         self._wire = ResponseWire(codec, None) if codec else None
@@ -202,6 +210,8 @@ class _Fast18b:
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
         argv, env = _launch(self.folder, combat_v2=combat_v2)
+        if helper is not None:
+            argv = [argv[0], str(helper)] + (["--audit"] if audit else [])
         if fast:
             env["DOTNET_ReadyToRun"] = "0"
         self._lines = queue.Queue()
@@ -482,9 +492,9 @@ class Lane:
         self._fresh = False
 
     @classmethod
-    def fast18b(cls, folder, *, combat_v2=False):
+    def fast18b(cls, folder, *, combat_v2=False, save_bundle=None, audit=False):
         """Start a new isolated child explicitly. folder is its private workspace parent."""
-        return cls(_Fast18b(folder, combat_v2=combat_v2))
+        return cls(_Fast18b(folder, combat_v2=combat_v2, save_bundle=save_bundle, audit=audit))
 
     def close(self):
         self.frame = None

@@ -1,5 +1,6 @@
 """Private persistent actor groups. Only local child processes receive the pipe handles."""
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
+import os
 import hashlib
 import multiprocessing as mp
 from multiprocessing.connection import wait
@@ -147,7 +148,7 @@ def _receive(conn, item, seq, indices, behavior, count):
         block.close()
 
 
-def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
+def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None):
     try:
         torch.set_num_threads(1)
         torch.set_num_interop_threads(1)
@@ -158,15 +159,29 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
             trunk = PublicTrunk(len(vocab), **contract["shape"])
             policy = PublicPolicy(trunk.width)
         encoder = Encoder(vocab)
+        if directory := os.getenv("STS2_S14_CPU"):
+            from schema14_cpu import configure
+            configure(encoder, vocab, directory, single=os.getenv("STS2_S14_SINGLE") == "1")
+        if profile:
+            import schema14_profile as timing
         digest = _digest(vocab)
         with ExitStack() as stack:
             lanes = {}
-            import os
-            from schema14_practice import LANES, Practice, RULE
+            from schema14_practice import LANES, OPENINGS, Practice, RULE
             from schema14_selection import Selection, SELECTOR
             selection = Selection() if os.environ.get("STS2_S14_SELECTOR") == SELECTOR else None
             queue = []
             enabled = os.environ.get("STS2_S14_PRACTICE") == RULE and any(i in LANES for i in indices)
+            openings = os.getenv("STS2_S14_OPENINGS")
+            if openings and (openings != OPENINGS or selection is None or os.getenv("STS2_S14_PRACTICE") != RULE):
+                raise ValueError("Unknown or incompatible practice opening rule")
+            if enabled and (bundle := os.getenv("STS2_S14_SAVE")):
+                if selection is None or os.getenv("STS2_S14_RESTORE") != "1":
+                    raise ValueError("Private map saves require the active selector and restore schedule")
+                from functools import partial
+                from schema14_save import SavedPractice, SaveCache
+                factory = partial(factory, save_bundle=bundle)
+                Practice = partial(SavedPractice, cache=SaveCache())
             for i in indices:
                 env = factory()
                 if hasattr(env, "close"):
@@ -175,7 +190,7 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                                      private_vocab=contract["private_vocab"], manifest=manifest,
                                      capture_private=contract["capture_private"])
                 if enabled:
-                    lanes[i].practice = Practice(lanes[i], queue, selection)
+                    lanes[i].practice = Practice(lanes[i], queue, selection, openings=bool(openings))
                     lanes[i].overlap_restore = (i in LANES and os.getenv("STS2_S14_RESTORE") == "1")
                 if streams:
                     lanes[i].restore(streams[i])
@@ -184,7 +199,10 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                 if job is None:
                     return
                 seq, panel, count = job
-                with _load(panel, dll, trunk, policy, manifest, digest) as behavior:
+                received = time.perf_counter_ns() if profile else None
+                with (_load(panel, dll, trunk, policy, manifest, digest) as behavior,
+                      (timing.worker(profile, seq, lanes, count, encoder, behavior)
+                       if profile and timing.active(seq) else nullcontext()) as probe):
                     if selection:
                         selection.metrics.clear()
                     payloads = []
@@ -197,6 +215,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                         del rows
                     with _bundle(payloads) as descriptor:
                         payloads.clear()
+                        if probe:
+                            probe.data.update(received=received, sending=time.perf_counter_ns())
                         conn.send((seq, *descriptor))
                         if conn.recv() != seq:
                             return
@@ -217,9 +237,13 @@ class Workers:
         self.cancel = self.ctx.Event()
         self.processes = {}
         self.sequence = 0
+        self.profile = None
 
     def __enter__(self):
         p = self.pipeline
+        if directory := os.getenv("STS2_S14_PROFILE"):
+            from schema14_profile import reserve
+            self.profile = reserve(directory)
         lanes = p.contract["lanes"]
         if self.groups < 1 or lanes % self.groups:
             raise ValueError("Require equal nonempty actor groups")
@@ -231,7 +255,7 @@ class Workers:
                 indices = tuple(range(j, lanes, self.groups))
                 streams = {i: p.run.streams[i] for i in indices} if p.run.streams else {}
                 proc = self.ctx.Process(target=_worker, args=(child, self.cancel, self.factory,
-                                       indices, p.contract, p.manifest, p.dll, streams))
+                                       indices, p.contract, p.manifest, p.dll, streams, self.profile))
                 proc.start()
                 child.close()
                 self.processes[parent] = (proc, indices)
@@ -256,6 +280,12 @@ class Workers:
         self.sequence += 1
         seq = self.sequence
         batches, streams, total = {}, {}, 0
+        receive, ready, probe = _receive, wait, None
+        if self.profile:
+            import schema14_profile as timing
+            if timing.active(seq):
+                probe = timing.Times(self.profile, seq, "parent", behavior.version, count)
+                receive, ready = probe.receiver(_receive), probe.timed("wait", wait)
         with _panel(behavior) as panel:
             pending = {c: indices for c, (_, indices) in self.processes.items()}
             for conn in pending:
@@ -266,15 +296,17 @@ class Workers:
                     self.guard()
                 if time.monotonic() > deadline:
                     raise TimeoutError("Actor group stopped progressing")
-                for conn in wait(list(pending), timeout=.5):
+                for conn in ready(list(pending), timeout=.5):
                     item = conn.recv()
                     if isinstance(item, str):
                         raise RuntimeError(item)
-                    lanes = _receive(conn, item, seq, pending.pop(conn), behavior, count)
+                    lanes = receive(conn, item, seq, pending.pop(conn), behavior, count)
                     for i, rows, stream, size in lanes:
                         batches[i], streams[i] = rows, stream
                         total += size
                         if on_lane:
                             on_lane(i)
                     deadline = time.monotonic() + 180
+        if probe:
+            probe.finish()
         return [r for i in sorted(batches) for r in batches[i]], streams, total

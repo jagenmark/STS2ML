@@ -34,6 +34,8 @@ def projection():
 
 class Encoder:
     """Share repeated immutable record encodings within one frozen vocabulary."""
+    layout = staticmethod(history_layout)
+
     def __init__(self, vocab):
         # No row, lookup table or trained activation crosses vocabularies.
         vocab = dict(vocab)
@@ -63,7 +65,7 @@ class Encoder:
         if (not t or not n or type(public["macro"]) is not bool
                 or len(menu["bindings"]) != n or len(menu["refs"]) != n):
             raise ValueError("Invalid public menu")
-        ordered, age, mapped = history_layout(public, menu)
+        ordered, age, mapped = self.layout(public, menu)
         refs = np.asarray(mapped, dtype=np.int64)
         if refs.shape != (n, 2):
             raise ValueError("Expected two action references")
