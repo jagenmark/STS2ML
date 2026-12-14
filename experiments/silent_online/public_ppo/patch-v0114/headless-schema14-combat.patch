@@ -1,0 +1,37 @@
+--- a/src/Sts2Headless/RunSimulator.cs
++++ b/src/Sts2Headless/RunSimulator.cs
+@@ -2221,4 +2221,5 @@
+         bool IsReviving(Creature enemy) => IncludeSchema12Details && enemy.IsDead &&
+             (enemy.GetPower<AdaptablePower>() != null ||
++             enemy.GetPower<IllusionPower>()?.IsReviving == true ||
+              (hasLiveSegment && enemy.GetPower<ReattachPower>() != null));
+ 
+@@ -2237,4 +2238,7 @@
+                         foreach (var intent in e.Monster.NextMove.Intents)
+                         {
++                            // HiddenIntent has neither an icon nor a tooltip. Never reveal its move.
++                            if (intent.IntentType == MegaCrit.Sts2.Core.MonsterMoves.Intents.IntentType.Hidden)
++                                continue;
+                             var intentInfo = new Dictionary<string, object?>
+                             {
+@@ -2328,5 +2332,5 @@
+             ["hand"] = hand,
+             ["enemies"] = enemies,
+-            ["player"] = PlayerSummary(player),
++            ["player"] = PlayerSummary(player, combatMenu: true),
+             ["player_powers"] = playerPowers?.Count > 0 ? playerPowers : null,
+             ["draw_pile_count"] = pcs?.DrawPile?.Cards?.Count ?? 0,
+@@ -3156,5 +3160,5 @@
+     }
+ 
+-    private Dictionary<string, object?> PlayerSummary(Player player)
++    private Dictionary<string, object?> PlayerSummary(Player player, bool combatMenu = false)
+     {
+         var potionIndex = 0;
+@@ -3185,4 +3189,6 @@
+                 if (!CanDiscardPotion(player, p))
+                     potion["can_discard"] = false;
++                else if (combatMenu && player.Creature is { IsDead: false } && !HasPendingSelection && IsPlayPhase())
++                    potion["can_discard"] = true;
+                 return potion;
+             }).Where(x => x != null).ToList(),

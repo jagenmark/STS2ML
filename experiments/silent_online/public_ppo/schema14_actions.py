@@ -66,6 +66,11 @@ def _combat(state, add):
             else:
                 raise ValueError(f"Unsupported target type {target!r}")
     add("end_turn", {})
+    # Only the revised host explicitly grants combat discard. Missing means
+    # legacy menu, even if a potion is usable. Preserve all old action indices.
+    for i, potion in _indexed(state["player"].get("potions", ())).items():
+        if potion.get("can_discard") is True:
+            add("discard_potion", {"potion_index": i}, ("potion", i))
 
 
 def _selection(state, add):

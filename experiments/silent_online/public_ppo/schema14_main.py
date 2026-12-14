@@ -14,6 +14,17 @@ OUT = ROOT / "artifacts/public-ppo-schema14-v114-main"
 DLL = ROOT / "artifacts/schema14-native-ig9b1bb4/schema14_native.dll"
 SHA = "d2cedd93565b92a58e4238bd5a6c3e3dc2adad0befae5d5fa21bce3b1da543e9"
 MANIFEST = "af2e04f660842ee3d3d2f5ea8c1f80a93bf16691dad07e1f0fa4e8c6b056a609"
+COMBAT_MANIFEST = "23da3bf868fd348a5e4280da7050c2359ec174dfe40daf75cc0253ff029c105a"
+
+
+def published_contract(train, latest):
+    if latest is None:
+        return COMBAT_MANIFEST
+    identity = latest.get("manifest")
+    if (identity not in (MANIFEST, COMBAT_MANIFEST) or
+            json.loads((train / "protocol.json").read_bytes()) != dict(schema=14, manifest=identity)):
+        raise ValueError("Unexpected checkpoint identity or incomplete host migration")
+    return identity
 
 
 def guard():
@@ -56,11 +67,10 @@ def main(out, resume):
     train.mkdir(parents=True, exist_ok=resume)
     pointer = train / "latest.json"
     latest = json.loads(pointer.read_bytes()) if resume else None
-    if resume and latest["manifest"] != MANIFEST:
-        raise ValueError("Unexpected checkpoint identity")
+    identity = published_contract(train, latest)
     version = latest["version"] if resume else 0
     if not resume:
-        (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=MANIFEST)))
+        (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     (out / "supervisor.pid").write_text(str(os.getpid()))
     while not stop.exists():
         guard()
@@ -69,8 +79,9 @@ def main(out, resume):
         with tempfile.TemporaryDirectory(dir=out) as folder, fast18b_pipeline(
                 folder, lane_count=24, groups=8, guard=guard, dll=DLL, seed=141,
                 plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",
-                capture_private=True, resume=train / f"v{start}.pt" if start else None) as p:
-            if p.manifest != MANIFEST or p.run.version != start:
+                capture_private=True, resume=train / f"v{start}.pt" if start else None,
+                combat_v2=identity == COMBAT_MANIFEST) as p:
+            if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)

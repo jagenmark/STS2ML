@@ -58,7 +58,7 @@ def _vocabulary(vocab):
     return {name: i for i, name in enumerate(names, 1)}, sha256("\n".join(names).encode()).hexdigest()
 
 
-def build_private_vocab(runtime):
+def build_private_vocab(runtime, *, combat_v2=False):
     """Freeze model names from fast18b's English title keys, independent of runs.
 
     Check manifest identity, game library and table bytes here. The launcher
@@ -66,12 +66,17 @@ def build_private_vocab(runtime):
     text. Unknown save IDs fail at extraction without growing the vocabulary.
     """
     root = Path(runtime)
+    expected = _HOST
+    if combat_v2:
+        from schema14_env import _COMBAT_SHA
+        expected = _COMBAT_SHA
     manifest = json.loads((root / "runtime.json").read_bytes())
     files = manifest.get("files") if isinstance(manifest, dict) else None
     if (not isinstance(files, dict) or manifest.get("patch") != "v0.114.0"
             or manifest.get("inline_save") != 1
             or files.get("lib/sts2.dll") != _GAME
-            or files.get("src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll") != _HOST):
+            or manifest.get("schema14_combat", 0) != int(combat_v2)
+            or files.get("src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll") != expected):
         raise ValueError("Expected the pinned fast18b runtime manifest")
     with (root / "lib/sts2.dll").open("rb") as stream:
         if file_digest(stream, "sha256").hexdigest() != _GAME:

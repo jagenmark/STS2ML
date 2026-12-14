@@ -102,18 +102,6 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
-### ARCH-12 · Audit Schema 14 enemy visibility and choices
-
-Identify lost public information and missing actions before changing the simulator.
-
-**Observed** — 122 concrete classes passed synthetic target probes. 2,564 archived commands matched. fast18b omits reviving Illusion bodies. Hidden has no frozen entry.
-
-**Expected** — Gameplay cost and UI reachability remain unmeasured.
-
-**Next** — Check Fogmog and The Obscura against the public screen before a host change.
-
-Reviewed 2026-12-14 · [schema14-enemies](../../docs/schema14-enemies.md) · [schema14-enemies](../../docs/evidence/schema14-enemies.json) · [schema14_enemy_audit](../../experiments/silent_online/public_ppo/schema14_enemy_audit.py) · [test_schema14_enemy_audit](../../experiments/silent_online/public_ppo/test_schema14_enemy_audit.py)
-
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -335,6 +323,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### ARCH-12 · Audit Schema 14 enemy visibility and choices
+
+Identify lost public information and missing actions before changing the simulator.
+
+**Observed** — 122 classes probed and 2,564 archived commands matched. Paired host checks verified two revivals, Hidden omission and legal discard. Migrated 24 lanes across 4,381 steps at v3920 and verified three updates.
+
+**Expected** — UI timing and win-rate impact remain unmeasured.
+
+**Next** — Reopen on a reproduced player-interface discrepancy.
+
+Reviewed 2026-12-14 · [schema14-enemies](../../docs/schema14-enemies.md) · [schema14-enemies](../../docs/evidence/schema14-enemies.json) · [schema14_enemy_audit](../../experiments/silent_online/public_ppo/schema14_enemy_audit.py) · [test_schema14_enemy_audit](../../experiments/silent_online/public_ppo/test_schema14_enemy_audit.py) · [schema14_combat_migrate](../../experiments/silent_online/public_ppo/schema14_combat_migrate.py) · [test_schema14_combat_host](../../experiments/silent_online/public_ppo/test_schema14_combat_host.py)
 
 ### PIMC-05 · Encounter outcomes by enemy
 

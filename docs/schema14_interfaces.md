@@ -2,6 +2,8 @@
 
 ## Continuous main
 
+[Combat host v2](schema14-enemies.md#combat-host-v2) applies from v3920. Preserve both host builds. Resume only with matching protocol and latest manifest.
+
 The user approved the scratch run on 14 December 2026. See [active settings](../AGENTS.md#active-main-run) for topology, binary and resource guards. The pinned Schema 13 retirement marker must remain unchanged. The main runner shares the exclusive Windows lock with private benchmarks. Never launch competing GPU jobs.
 
 From the project root, after checking ownership, available resources, the absence of another trainer and the reason for the last exit, resume a clean boundary with the following command. A new run without `--resume` requires a new empty run directory. Do not remove an unknown STOP.

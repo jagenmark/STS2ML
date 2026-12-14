@@ -4,17 +4,19 @@
     {
       "id": "ARCH-12",
       "title": "Audit Schema 14 enemy visibility and choices",
-      "status": "pilot",
+      "status": "closed",
       "updated": "2026-12-14",
       "why": "Identify lost public information and missing actions before changing the simulator.",
-      "result": "122 concrete classes passed synthetic target probes. 2,564 archived commands matched. fast18b omits reviving Illusion bodies. Hidden has no frozen entry.",
-      "expectation": "Gameplay cost and UI reachability remain unmeasured.",
-      "next": "Check Fogmog and The Obscura against the public screen before a host change.",
+      "result": "122 classes probed and 2,564 archived commands matched. Paired host checks verified two revivals, Hidden omission and legal discard. Migrated 24 lanes across 4,381 steps at v3920 and verified three updates.",
+      "expectation": "UI timing and win-rate impact remain unmeasured.",
+      "next": "Reopen on a reproduced player-interface discrepancy.",
       "evidence": [
         "docs/schema14-enemies.md",
         "docs/evidence/schema14-enemies.json",
         "experiments/silent_online/public_ppo/schema14_enemy_audit.py",
-        "experiments/silent_online/public_ppo/test_schema14_enemy_audit.py"
+        "experiments/silent_online/public_ppo/test_schema14_enemy_audit.py",
+        "experiments/silent_online/public_ppo/schema14_combat_migrate.py",
+        "experiments/silent_online/public_ppo/test_schema14_combat_host.py"
       ]
     },
     {

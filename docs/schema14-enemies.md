@@ -2,9 +2,25 @@
 
 14 December 2026. [Per-class evidence](evidence/schema14-enemies.json) lists source class, encounter references, directly constructed intents, power references, risk flags and archived observation counts. Missing counts mean no mixed-archive coverage. No simulator, GPU, learner changes or live rollout reads are needed.
 
-## Decision
+## Combat host v2
 
-Prioritize a paired host replay of Fogmog and The Obscura. Compare the public screen during an illusion revival with a private host build that retains the disabled body and visible intent. Require identical action order, target indices, RNG outcomes and post-revival state. Preserve the running host until that check passes. Separately test whether the Architect event can ever emit a combat menu with Hidden. No demonstrated boss-specific targeting bug or estimated win-rate effect follows from this audit.
+On 14 December 2026 Schema 14 switched at v3920 after 96,337,920 decisions. See [active run](../AGENTS.md#active-main-run). The original audit below describes fast18b.
+
+- In paired forced Fogmog and The Obscura fights, EyeWithTeeth and Parafright remained visible with Heal while reviving, could not be targeted and returned at full HP. Existing action indices were stable.
+- The Architect fixture confirmed omission of the nonvisual Hidden intent. Natural event reachability and exact UI animation timing remain unverified.
+- Explicit host permission enables discard after end turn in menu order. A full belt test discarded one potion and used another in the same turn. This does not measure frequency or win rate.
+
+The [host tests](../experiments/silent_online/public_ppo/test_schema14_combat_host.py) need both staged hosts. Build only in a clean workspace during an approved private window. Never replace a loaded host.
+
+~~~powershell
+& experiments/silent_online/public_ppo/patch-v0114/stage-throughput.ps1 -Mode Training -Name schema14-combat-v2 -ThroughputV5 -FirstTurnSetup -SettleMapEntry -ReusePublicCards -SegmentPaths -SeedTrial -DirectPileLookup -SkipMockProgress -ReusePublicRows -DirectHooks -CombatQueries -InlineSave -PublicRowWire -Schema14Combat
+$env:S14_TEST_COMBAT_HOST = '1'
+.venv/cpu/Scripts/python.exe -B -m pytest experiments/silent_online/public_ppo/test_schema14_combat_host.py -q
+~~~
+
+The [offline converter](../experiments/silent_online/public_ppo/schema14_combat_migrate.py) takes an original checkpoint and a new private destination. It replays both hosts and verifies the converted streams after CPU reload. Publication is separate. At v3920 all 24 lanes passed across 4,381 historical decisions. The original checkpoint, protocol and pointer remain in the rollback directory recorded in AGENTS.md. Model, EMA, optimizer, pending behavior and random state were preserved. Updates v3921 through v3923 each reported 24,576 decisions and 12 steps with one-generation lag under the new manifest. Routine restart uses the published checkpoint directly.
+
+## Historical fast18b audit
 
 ## Scope and evidence
 

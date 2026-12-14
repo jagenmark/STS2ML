@@ -34,6 +34,8 @@ from schema14_actions import visit_actions
 _RUNTIME = Path(__file__).resolve().parents[3] / "artifacts/public-ppo-schema13-v114-fast18b"
 _DLL = "src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll"
 _HOST_SHA = "ef0c04f65c3b5217bf8f48d54ea1cef7a4e33ff5bcd7dd9ba0f43f66b6e7f774"
+_COMBAT_RUNTIME = _RUNTIME.parent / "schema14-combat-v2"
+_COMBAT_SHA = "2dd4efaaea1324d2a92e3e672703eab704f11373c5f37fa2b54f1a2d4ae1a0c8"
 _IDENTITY = dict(character="SILENT", ascension=10,
                  assembly_version="0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4")
 _MAX_STEPS = 3000
@@ -44,15 +46,17 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _launch(folder):
+def _launch(folder, *, combat_v2=False):
     """Check the pinned host and construct a child-only environment."""
-    dll = _RUNTIME / _DLL
-    manifest = json.loads((_RUNTIME / "runtime.json").read_text(encoding="utf-8-sig"))
+    runtime, expected = (_COMBAT_RUNTIME, _COMBAT_SHA) if combat_v2 else (_RUNTIME, _HOST_SHA)
+    dll = runtime / _DLL
+    manifest = json.loads((runtime / "runtime.json").read_text(encoding="utf-8-sig"))
     if (manifest["patch"] != "v0.114.0" or manifest["inline_save"] != 1
-            or manifest["files"][_DLL] != _HOST_SHA
-            or hashlib.sha256(dll.read_bytes()).hexdigest() != _HOST_SHA):
+            or manifest.get("schema14_combat", 0) != int(combat_v2)
+            or manifest["files"][_DLL] != expected
+            or hashlib.sha256(dll.read_bytes()).hexdigest() != expected):
         raise ValueError("Expected the pinned fast18b training host")
-    client = _RUNTIME / "client/artifacts"
+    client = runtime / "client/artifacts"
     dotnet = client / "tools/dotnet"
     game = client / "upstreams/sts2-cli"
     executable = dotnet / "dotnet.exe"
@@ -181,7 +185,7 @@ def _writer():
 class _Fast18b:
     """One private process, pipe and optional public-row dictionary per simulator."""
 
-    def __init__(self, folder, *, fast=True):
+    def __init__(self, folder, *, fast=True, combat_v2=False):
         from response_wire import ResponseWire
         codec = _codec() if fast else None
         self._wire = ResponseWire(codec, None) if codec else None
@@ -197,7 +201,7 @@ class _Fast18b:
         parent = Path(folder).resolve()
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
-        argv, env = _launch(self.folder)
+        argv, env = _launch(self.folder, combat_v2=combat_v2)
         if fast:
             env["DOTNET_ReadyToRun"] = "0"
         self._lines = queue.Queue()
@@ -469,9 +473,9 @@ class Lane:
         self._fresh = False
 
     @classmethod
-    def fast18b(cls, folder):
+    def fast18b(cls, folder, *, combat_v2=False):
         """Start a new isolated child explicitly. folder is its private workspace parent."""
-        return cls(_Fast18b(folder))
+        return cls(_Fast18b(folder, combat_v2=combat_v2))
 
     def close(self):
         self.frame = None

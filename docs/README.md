@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Combat host transition](schema14-enemies.md#combat-host-v2) covers the v3920 conversion, private host checks and remaining UI questions.
+
 [Schema 14 enemy audit](schema14-enemies.md) maps enemy classes to public observations and command coverage.
 
 [Continuous Schema 14 training](schema14_interfaces.md#continuous-main) covers checkpoint rotation, the live dashboard, [event catalog coverage](schema14_interfaces.md#event-catalog-coverage) and restart.

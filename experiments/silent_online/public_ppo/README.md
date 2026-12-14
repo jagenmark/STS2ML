@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[Combat host v2](../../../docs/schema14-enemies.md#combat-host-v2) uses schema14_combat_migrate.py for offline conversion only. schema14_main.py validates the published host contract on restart.
+
 [Enemy audit](../../../docs/schema14-enemies.md) uses `schema14_enemy_audit.py` to check frozen combat menus, target binding and source coverage offline.
 
 [Continuous Schema 14 training](../../../docs/schema14_interfaces.md#continuous-main) uses `schema14_main.py` for publication and restart. `schema14_workers.py` groups three lane payloads per mapping. `schema14_matrix.pyx` packs reusable encoded features. The frozen encoder in `schema14_tensor.py` handles upgraded event names and Dagger tiers. Event names use the pinned title lookups in `schema14_vocab.py`. Use the [recovery watch](../../../docs/schema14_interfaces.md#recovery-watch) for supervised restarts. Terminal receipts originate in `schema14_env.py`, pass through the lane shard and are removed from the stream before checkpointing.

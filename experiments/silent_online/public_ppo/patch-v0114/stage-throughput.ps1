@@ -25,11 +25,13 @@ param(
     [switch]$InlineSave,
     [switch]$TurnSnapshot,
     [switch]$PublicRowWire,
+    [switch]$Schema14Combat,
     [string]$Schema13Actor
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $pimc = $Mode -eq 'Pimc'
+if ($Schema14Combat -and ($pimc -or !$PublicRowWire)) { throw 'Schema14Combat requires the training host with PublicRowWire' }
 if ($TurnSnapshot) {
     if (!$pimc) { throw 'TurnSnapshot is restricted to the isolated PIMC host' }
     $SettleMapEntry = $true
@@ -205,6 +207,10 @@ if ($PublicRowWire) {
     $patches += 'headless-public-row-wire.patch'
     $manifest['public_row_wire'] = 1
 }
+if ($Schema14Combat) {
+    $patches += 'headless-schema14-combat.patch'
+    $manifest['schema14_combat'] = 1
+}
 foreach ($patch in $patches) {
     git -C $repo apply "--directory=$relative" "$PSScriptRoot/$patch"
     if ($LASTEXITCODE) { throw "Could not apply $patch" }
@@ -214,7 +220,11 @@ $assets = "$runtime/client/artifacts"
 New-Item -ItemType Directory -Force "$assets/upstreams/sts2-cli", "$assets/tools" | Out-Null
 New-Item -ItemType Junction -Path "$assets/upstreams/sts2-cli/lib" -Target "$runtime/lib" | Out-Null
 New-Item -ItemType Junction -Path "$assets/tools/dotnet" -Target $tools | Out-Null
-& "$tools/dotnet.exe" build "$runtime/src/Sts2Headless/Sts2Headless.csproj" -c Release -m:1 -p:UseSharedCompilation=false --disable-build-servers -p:NuGetAudit=false
+$buildOptions = @()
+if ($Schema14Combat) {
+    $buildOptions = @('-p:IncludeSourceRevisionInInformationalVersion=false', "-p:PathMap=$runtime=/_/schema14-combat")
+}
+& "$tools/dotnet.exe" build "$runtime/src/Sts2Headless/Sts2Headless.csproj" -c Release -m:1 -p:UseSharedCompilation=false --disable-build-servers -p:NuGetAudit=false @buildOptions
 if ($LASTEXITCODE) { throw 'Could not build the Release host' }
 foreach ($key in @($manifest.files.Keys)) {
     $manifest.files[$key] = (Get-FileHash -LiteralPath "$runtime/$key").Hash.ToLowerInvariant()

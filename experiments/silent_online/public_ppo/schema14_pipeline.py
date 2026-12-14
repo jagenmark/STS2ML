@@ -177,29 +177,32 @@ class Pipeline:
 
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
-                     device="cpu", capture_private=False, resume=None, groups=0, guard=None):
+                     device="cpu", capture_private=False, resume=None, groups=0, guard=None,
+                     combat_v2=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
-    from schema14_env import Lane, _RUNTIME, _HOST_SHA
+    from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
     from schema14_vocab import build_public_vocab, public_vocab_manifest
 
     if type(lane_count) is not int or lane_count <= 0 or plan.initial_rows % lane_count:
         raise ValueError("Invalid lane count")
     vocab = build_public_vocab()
-    private_vocab = build_private_vocab(_RUNTIME) if capture_private else ()
-    identity = dict(host=_HOST_SHA, public=public_vocab_manifest())
+    runtime, host = (_COMBAT_RUNTIME, _COMBAT_SHA) if combat_v2 else (_RUNTIME, _HOST_SHA)
+    private_vocab = build_private_vocab(runtime, combat_v2=combat_v2) if capture_private else ()
+    identity = dict(host=host, public=public_vocab_manifest())
+    lane_factory = partial(Lane.fast18b, folder, **({"combat_v2": True} if combat_v2 else {}))
     if groups:
         from schema14_workers import Workers
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
                      plan=plan, shape=shape, device=device, resume=resume)
-        with Workers(p, partial(Lane.fast18b, folder), groups, guard) as p.workers:
+        with Workers(p, lane_factory, groups, guard) as p.workers:
             yield p
         return
     with ExitStack() as stack:
         lanes = []
         for _ in range(lane_count):
-            env = Lane.fast18b(folder)
+            env = lane_factory()
             stack.callback(env.close)
             lanes.append(env)
         yield Pipeline(lanes, dll=dll, vocab=vocab, runtime_id=identity, seed=seed,
