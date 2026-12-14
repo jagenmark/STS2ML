@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Evaluation scheduling](schema14_interfaces.md#evaluation-scheduling) describes temporary memory relief and automatic restoration.
+
 [Native full-speed resumption](perf07.md#native-resumption) covers the return from GPU desktop collection.
 
 [Desktop recovery thresholds](schema14_interfaces.md#recovery-watch) distinguish restart margins from the live safety stops.

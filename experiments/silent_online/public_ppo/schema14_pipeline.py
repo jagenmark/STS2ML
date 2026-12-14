@@ -112,7 +112,7 @@ class Pipeline:
     def step(self, **kwargs):
         return self.run_block(1, **kwargs)[0]
 
-    def run_block(self, generations, *, on_lane=None, guard=None, on_update=None, stop_requested=None):
+    def run_block(self, generations, *, on_lane=None, guard=None, on_update=None, stop_requested=None, schedule=None):
         """Overlap only within a bounded block. Drain before saving or advancing stage."""
         if self._failed:
             raise RuntimeError("Restore a clean boundary before continuing")
@@ -143,6 +143,10 @@ class Pipeline:
                     selection.update(stream.pop("selection_metrics", {}))
                 terminal_count = (rows.terminal_count if hasattr(rows, "terminal_count")
                                   else sum(r.terminal for r in rows))
+                reduced = False
+                if schedule is not None:
+                    reduced = schedule.choose(guard())
+                    self.workers.active_groups = min(4, self.workers.groups) if reduced else self.workers.groups
                 # Decide before prefetch so a graceful stop never discards
                 # advanced streams or publishes mismatched sampler state.
                 last = i + 1 == generations or (stop_requested is not None and
@@ -167,7 +171,8 @@ class Pipeline:
                         pending = pool.submit(timed_collection, upcoming)
                 try:
                     started = time.monotonic()
-                    metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot)
+                    metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot,
+                                              low_memory=reduced)
                     if on_update:
                         on_update(dict(metrics, collection_seconds=collection_seconds,
                                        public_device=device_stats,

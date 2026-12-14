@@ -163,6 +163,28 @@ def test_pinned_host_adapter_with_injected_replies(config, tmp_path, monkeypatch
     assert len(closed) == 2
 
 
+def test_eval_drain_rejoins_full_grid(config, tmp_path):
+    from schema14_headroom import Schedule
+    from schema14_main import block_sizes
+    schedule = Schedule(tmp_path, False)
+    run = Pipeline([Lane(), Lane()], **config)
+    run.workers = SimpleNamespace(groups=8, active_groups=8)
+    request = tmp_path / "eval-test.request"
+    request.touch()
+    options = dict(guard=lambda: dict(ram=7, commit=14), schedule=schedule,
+                   stop_requested=lambda: schedule.reason != "full")
+    assert len(run.run_block(64, **options)) == 16
+    assert run.workers.active_groups == 4 and run.clean
+    assert next(block_sizes(run.run.version)) == 48
+    run.save(tmp_path / "v16.pt")
+    request.unlink()
+    run.step(**options)
+    assert run.workers.active_groups == 8
+    restored = Pipeline([Lane(), Lane()], resume=tmp_path / "v16.pt", **config)
+    restored.step()
+    assert_identical(run.run.checkpoint(), restored.run.checkpoint())
+
+
 def test_staged_initial_rollout(config, tmp_path):
     import json
     from hashlib import sha256

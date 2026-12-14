@@ -161,7 +161,7 @@ class ScratchTraining:
             torch._foreach_lerp_(fp_ema, fp_cur, 1 - decay)
         return decay
 
-    def update(self, rows, *, guard=None, behavior_snapshot=None):
+    def update(self, rows, *, guard=None, behavior_snapshot=None, low_memory=False):
         """Consume exactly one fresh collection. Discard a failed partial update."""
         if self._partial:
             raise RuntimeError("Reload a clean checkpoint after a partial update")
@@ -192,7 +192,8 @@ class ScratchTraining:
             packed = False
         else:
             packed = self.device.type == "cuda" and "lengths" in rows[0].observation.public.get("packed", {})
-        target_rows = target_batch_size(plan.micro_rows, is_flat, self.device.type)
+        target_rows = (min(256, plan.micro_rows) if low_memory and is_flat else
+                       target_batch_size(plan.micro_rows, is_flat, self.device.type))
         targets = self.learner.targets(
             rows, behavior_version=version, batch_size=target_rows, gamma=plan.gamma,
             combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
@@ -212,7 +213,9 @@ class ScratchTraining:
             fwd_micro = plan.micro_rows
             if self.device.type == "cuda":
                 req = int(os.getenv("STS2_S14_MICRO", "512"))
-                if req > fwd_micro and plan.effective_rows % req == 0:
+                if low_memory:
+                    fwd_micro = min(256, fwd_micro)
+                elif req > fwd_micro and plan.effective_rows % req == 0:
                     fwd_micro = req
         elif packed:
             from schema14_packed import prefetch

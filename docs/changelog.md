@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [Schema 14](schema14_interfaces.md#evaluation-scheduling) at v5904 introduces generation-boundary pressure relief, a paired evaluator handshake and earlier publication during reduced operation.
+
 2026-12-14 - [PERF-07](perf07.md#native-resumption) switches back to native full speed at v5728 at user request. The practice bank and phase 2 learning settings carry over.
 
 2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) lowers the desktop restart margins by 1.5 GiB each after the smaller passes were configured. Full speed and operating guards are unchanged.

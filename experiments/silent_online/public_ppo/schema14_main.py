@@ -208,6 +208,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             configure_heads(p.run.learner, HEAD_BF16)
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
+            from schema14_headroom import Schedule
+            schedule = Schedule(out / "paired-evals", desktop)
             low = {}
 
             def sample_guard():
@@ -243,7 +245,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 # Give back inactive ROCm slabs while the next collection finishes.
                 row.update(release_update_cache(torch, desktop=desktop))
                 end = time.perf_counter()
-                row.update(mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
+                row.update(memory_mode=schedule.reason, mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
                            actor_backend="gpu" if gpu_inference else "native",
                            host_gc_conserve=9 if desktop else None,
                            native_overlap=os.getenv("STS2_S14_OVERLAP_NATIVE") == "1",
@@ -273,14 +275,20 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                        commit_free=int(row["free"]["commit"] * 2**30))])
                 append(train / f"episodes-{start}-{sid}.jsonl", episodes)
                 append(train / f"metrics-{start}-{sid}.jsonl", [row])
+                schedule.acknowledge(row)
                 print("update", v+1, end, len(episodes), row["free"], flush=True)
 
             # Rejoin the same rotation grid after the initial short checkpoint.
-            for count in block_sizes(start, desktop=desktop):
+            # Recalculate after each drain. A reduced pass may finish on the
+            # 16-grid before the next regular full-speed publication.
+            limit = (start // 256 + 1) * 256
+            while version < limit:
+                count = next(block_sizes(version, desktop=desktop))
                 if stop.exists():
                     break
                 check_publication(train, version)
-                p.run_block(count, guard=sample_guard, on_update=updated, stop_requested=stop.exists)
+                p.run_block(count, guard=sample_guard, on_update=updated, schedule=schedule,
+                            stop_requested=lambda: stop.exists() or schedule.reason != "full")
                 guard()
                 version = p.run.version
                 # Immutable checkpoints, with three recent boundaries and sparse milestones.

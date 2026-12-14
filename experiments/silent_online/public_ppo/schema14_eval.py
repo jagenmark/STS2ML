@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from contextlib import ExitStack, closing
 
+from schema14_headroom import WindowTimeout, evaluation_window
 from schema14_main import OUT, DLL, COMBAT_MANIFEST, guard, published_contract
 
 
@@ -53,7 +54,7 @@ def game_result(folder, key, version, mode, i, play):
 
 def budget():
     if not (OUT.parent / "s14-cpu.lock").exists():
-        raise RuntimeError("Training inactive")
+        raise Headroom("Training inactive")
     try:
         free = guard()
     except RuntimeError as exc:
@@ -83,7 +84,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
         raise Headroom(f"Waiting for evaluator startup memory: {free}")
     status = json.loads((OUT / "watch-state.json").read_text(encoding="utf-8-sig"))
     if status["status"] != "healthy" or time.time() - (OUT / "watch-state.json").stat().st_mtime > 90:
-        raise RuntimeError("Training under recovery")
+        raise Headroom("Training under recovery")
     import numpy as np
     import torch
     from schema14_model import PublicTrunk
@@ -214,8 +215,12 @@ if __name__ == "__main__":
         if folder:
             folder.mkdir(exist_ok=True)
         try:
-            result = evaluate(args.pairs, folder, bytes.fromhex(key) if folder else None, args.backfill)
-        except Headroom as exc:
+            def check_training():
+                if (OUT / "STOP").exists() or not (OUT.parent / "s14-cpu.lock").exists():
+                    raise Headroom("Waiting for active training")
+            with evaluation_window(dest, check_training):
+                result = evaluate(args.pairs, folder, bytes.fromhex(key) if folder else None, args.backfill)
+        except (Headroom, WindowTimeout) as exc:
             print(exc, flush=True)
             raise SystemExit(75) from None
         if args.backfill:
