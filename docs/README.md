@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 combat practice and paired EMA](combat_practice.md#schema-14-live-practice) covers the active reward, queue, checkpoint and evaluation rules.
+
 [Combat host transition](schema14-enemies.md#combat-host-v2) covers the v3920 conversion, private host checks and remaining UI questions.
 
 [Schema 14 enemy audit](schema14-enemies.md) maps enemy classes to public observations and command coverage.

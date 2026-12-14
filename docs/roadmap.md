@@ -1,5 +1,7 @@
 # Research roadmap
 
+[RL-01](combat_practice.md#schema-14-live-practice) is live in Schema 14. Assess progress per hour and fresh macro exposure before changing volume.
+
 [ARCH-12](schema14-enemies.md#combat-host-v2) — Combat v2 active from v3920. Reopen for a reproduced UI discrepancy or new missing combat action.
 
 **ARCH-11 continuous training.** Track [Schema 14](schema14_interfaces.md#continuous-main) from scratch. Measure sustained speed across checkpoint boundaries and verify that simulator recycling preserves live progress. Keep Schema 13 retired.

@@ -1,5 +1,21 @@
 # RL-01 · Dedicated combat practice
 
+## Schema 14 live practice
+
+On 14 December the user approved combat practice with AlphaDefect rewards. [Active settings](../AGENTS.md#active-main-run) govern the run. The first generation after v4032 had 2,369 practice decisions as inherited games finished. The next two had 3,072 each, zero rejected openings and 102 and 111 completed practice fights. These counts establish exposure only. The previous checkpoint is preserved locally in artifacts/s14-prepractice-4032.
+
+[Practice](../experiments/silent_online/public_ppo/schema14_practice.py) uses the single-fight branch of the pinned [Silent configuration](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/tools/remote/silent/train_config.json) and [actor](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/python/sts2rl/actor.py#L1322-L1331). Pay +1 for survival or −1 for death plus the HP change divided by opening maximum HP. A dedicated boss slot adds +0.5 on victory or 0.5 times the fraction of opening enemy HP removed on defeat. Use the last observable decision, cap counts by initial species multiplicity and include the remaining Test Subject forms at A10. No potion cost. Intermediate rewards are zero. A practice ending terminates both traces with zero bootstrap. The local step cap retains its penalty. Fresh rewards are unchanged.
+
+Each of three worker groups has one reserved lane and a bounded queue of 24 opening tickets from fresh runs. Consume each at most once, prioritizing bosses then FIFO. Regenerate the exact seed and host command prefix, match public state and legal menu, and carry the source private sidecar under the new trajectory identity. Empty or mismatched tickets fall back to fresh play. Checkpoints include pending tickets, ongoing fights and sampled decisions. The policy samples new actions on every visit. This uses individual fights, including individual Act 3 bosses. It does not implement paired-boss practice, random decks, the external 50% share or its uncertainty selector. The [real host test](../experiments/silent_online/public_ppo/test_schema14_practice.py) uses S14_CHECK_PRACTICE=1 in a private CPU window.
+
+A private CPU reload of v4048 reproduced the three active practice checkpoints exactly, including queues of 23, 24 and 24 tickets. For 14 warm intervals per side (generation index modulo 16 from 2 through 15 in the last pre-change block and the first practice block), observed throughput moved from 3,187 to 2,422 decisions/s. Mean learner time was 7.64 and 7.40 seconds. This is a short operational observation with concurrent CPU evaluation during part of the second window. Prefix restoration and uneven worker load are candidates for profiling, not isolated causes.
+
+### Paired full-game evaluation
+
+Windows task STS2ML-S14-PairedEMA runs [the launcher](../scripts/schema14_eval.ps1) every two hours under the logged-in user. One idle CPU worker reads a published immutable checkpoint, validates the host contract, weights and vocabulary, and uses only the public EMA actor. [Evaluation](../experiments/silent_online/public_ppo/schema14_eval.py) plays sampled and greedy on the same 192 recurring S14_EVAL seeds. Each sampled run has its own fixed RNG. Greedy takes the first maximum. No search, training pause or practice. Skip on resource pressure or missing training lock. Only complete pairs appear in paired-evals/vN-192.json under the run. STS2 Notes reads the latest complete comparison. The first 32-pair smoke test at v3968 gave no wins and mean floors of 22.91 sampled and 28.63 greedy. Reused seeds are a trend panel. Use independent seeds before making a generalization claim.
+
+Monitor practice_rows, practice_rejected, practice_episodes, practice_wins, macro_choices and decision rate. Compare full-game outcomes and macro choices per hour against the pre-change baseline before increasing practice. Keep practice terminals out of episodes files and full-game win counts. Earlier Schema 13 protocols below remain historical.
+
 ## Strength pair at v25781
 
 ### First boss crossover

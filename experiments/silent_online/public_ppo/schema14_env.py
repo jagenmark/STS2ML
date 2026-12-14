@@ -490,6 +490,7 @@ class Lane:
         self.frame = None
         self._fresh = False
         self._seed = seed
+        self.commands = []
         self._choices = []
         self._progress = _Progress()
         self._history = []
@@ -597,6 +598,8 @@ class Lane:
                       if chosen else Action("skip_select", {}))
 
         entry = _history(state, action)
+        if getattr(self, "track_prefix", False):
+            self.commands.append(action.command())
         if type(self._host) is _Fast18b:
             self._host._send(action.command())
             yield  # Other lanes may now run inference while this host advances.

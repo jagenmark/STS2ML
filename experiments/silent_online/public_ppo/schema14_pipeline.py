@@ -127,6 +127,7 @@ class Pipeline:
             for i in range(generations):
                 rows, streams, nbytes = batch
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
+                counts = [stream.pop("practice_counts", (0, 0)) for stream in streams.values()]
                 terminal_count = sum(r.terminal for r in rows)
                 if i + 1 < generations:
                     # Freeze public t before the learner mutates it. The next batch
@@ -142,6 +143,8 @@ class Pipeline:
                     metrics = self.run.update(rows, guard=guard)
                     if on_update:
                         on_update(dict(metrics, episodes=episodes, terminal=terminal_count,
+                                       practice_rows=sum(x[0] for x in counts),
+                                       practice_rejected=sum(x[1] for x in counts),
                                        update_seconds=time.monotonic()-started,
                                        transport_bytes=nbytes))
                 except BaseException:

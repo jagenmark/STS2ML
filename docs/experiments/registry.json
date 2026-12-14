@@ -492,12 +492,12 @@
     {
       "id": "RL-01",
       "title": "Targeted combat practice",
-      "status": "pilot",
-      "updated": "2026-12-13",
+      "status": "live",
+      "updated": "2026-12-14",
       "why": "The player rarely trains on late bosses in isolation.",
-      "result": "At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic.",
+      "result": "Schema 14 v4032 enabled single fights. First three generations had 2369, 3072 and 3072 practice decisions. No strength result yet. Schema 13 history follows. At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
-      "next": "Keep ordinary training. Before increasing practice, test whether restoring ordinary macro decisions helps the practice combat policy in fresh games.",
+      "next": "Monitor fresh macro choices per hour, replay cost and paired full-game EMA before scaling practice.",
       "evidence": [
         "docs/combat_practice.md",
         "docs/evidence/combat-practice-selection-v25519.json",
@@ -510,7 +510,11 @@
         "docs/ideas.md",
         "docs/private-learning.md",
         "scripts/learning_pair.py",
-        "scripts/test_learning_pair.py"
+        "scripts/test_learning_pair.py",
+        "experiments/silent_online/public_ppo/schema14_practice.py",
+        "experiments/silent_online/public_ppo/test_schema14_practice.py",
+        "experiments/silent_online/public_ppo/schema14_eval.py",
+        "scripts/schema14_eval.ps1"
       ]
     },
     {

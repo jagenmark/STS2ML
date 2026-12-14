@@ -71,6 +71,9 @@ def main(out, resume):
     version = latest["version"] if resume else 0
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
+    if identity == COMBAT_MANIFEST:
+        from schema14_practice import RULE
+        os.environ["STS2_S14_PRACTICE"] = RULE
     (out / "supervisor.pid").write_text(str(os.getpid()))
     while not stop.exists():
         guard()
@@ -94,6 +97,10 @@ def main(out, resume):
                 episodes = sorted(row.pop("episodes"), key=lambda e: (e["offset"], e["lane"]))
                 if len(episodes) != row["terminal"]:
                     raise ValueError("Incomplete terminal reports")
+                practices = [e for e in episodes if e.get("practice")]
+                episodes = [e for e in episodes if not e.get("practice")]
+                row.update(practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),
+                           practice_rule=os.environ.get("STS2_S14_PRACTICE"))
                 for e in episodes:
                     e["version"] = v
                 row.update(version=v, unique=row["rows"], epochs=2, horizon=1024,

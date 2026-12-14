@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [RL-01](combat_practice.md#schema-14-live-practice) enabled single-fight practice after v4032. Added paired CPU EMA evaluation and separate practice counters. STS2 Notes displays Schema 14 diagnostics.
+
 2026-12-14 - [ARCH-12](schema14-enemies.md#combat-host-v2) migrated 24 lanes at v3920. Combat v2 retains reviving illusions, filters Hidden and appends permitted potion discards.
 
 2026-12-14 - [ARCH-12](schema14-enemies.md) checked enemy bindings and isolated a missing Illusion revival row in fast18b. No runtime change.

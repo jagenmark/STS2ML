@@ -97,6 +97,7 @@ class Collector:
         if (not _counter(lane) or not _counter(seed) or type(capture_private) is not bool
                 or not isinstance(manifest, str) or not manifest):
             raise ValueError("Invalid lane, seed, capture mode or manifest")
+        self.practice = None
         self.env = env
         self.lane, self.seed = lane, seed
         self.vocab, self.private_vocab = MappingProxyType(dict(vocab)), tuple(private_vocab)
@@ -112,6 +113,8 @@ class Collector:
         self._partial = False
 
     def _reset(self):
+        if self.practice and self.practice.draw():
+            return
         frame = self.env.reset(f"S14_TRAIN_{self.seed}_{self.lane}_{self._trajectory}")
         if frame.done or frame.steps != 0:
             raise ValueError("Expected a fresh decision after reset")
@@ -167,6 +170,8 @@ class Collector:
         self._partial = True
         self.episodes = []
         rows = []
+        if self.practice:
+            self.practice.rows = self.practice.rejected = 0
         for i in range(count):
             if cancel is not None and cancel.is_set():
                 raise InterruptedError("Collection cancelled")
@@ -190,8 +195,15 @@ class Collector:
                     or not math.isfinite(frame.reward)):
                 raise ValueError("Invalid environment transition")
             cut = None
+            practicing = self.practice and self.practice.active is not None
+            if self.practice:
+                frame = self.practice.transition(self._frame, frame)
             if frame.done:
-                if hasattr(self.env, "terminal_report"):
+                if practicing:
+                    self.episodes.append(dict(practice=True, win=frame.won, steps=frame.steps,
+                                              step_limit=frame.step_limit, lane=self.lane,
+                                              trajectory=self._trajectory, offset=i, reward=frame.reward))
+                elif hasattr(self.env, "terminal_report"):
                     self.episodes.append(dict(self.env.terminal_report(), lane=self.lane,
                                               trajectory=self._trajectory, offset=i))
                 self._trajectory += 1
@@ -224,6 +236,8 @@ class Collector:
                           private=self._record.checkpoint())
         state = dict(**self._identity, trajectory=self._trajectory, step=self._step,
                      last_version=self._last_version, rng=self._rng.bit_generator.state, active=active)
+        if self.practice:
+            state["practice"] = self.practice.checkpoint()
         return dict(state, sha256=_digest(state))
 
     def restore(self, data):
@@ -245,10 +259,16 @@ class Collector:
         self._partial = True
         self._trajectory, self._step, self._last_version = trajectory, step, version
         self._rng.bit_generator.state = state["rng"]
+        restored = False
+        if "practice" in state:
+            if not self.practice:
+                raise ValueError("Practice checkpoint requires combat practice")
+            restored = self.practice.restore(state["practice"], active and active["env"])
         if active is not None:
             self._record = private.restore(active["private"], lane=self.lane,
                                            trajectory=trajectory, vocab=self.private_vocab)
-            self._frame = self.env.restore(active["env"])
+            if not restored:
+                self._frame = self.env.restore(active["env"])
             obs, _, _ = self._observe()
             if _menu_digest(obs) != active["menu"]:
                 raise ValueError("Restored public menu or bindings differ from checkpoint")

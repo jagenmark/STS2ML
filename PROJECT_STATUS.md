@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+[RL-01](docs/combat_practice.md#schema-14-live-practice) is live from v4032. Evaluate full games separately using paired sampled and greedy EMA. Monitor wall time and choice exposure before scaling.
+
 [ARCH-12](docs/schema14-enemies.md#combat-host-v2) migrated all 24 games at v3920. Verified three full-speed updates and healthy local supervision.
 
 Reviewed 2026-12-14. Check [live settings and safety rules](AGENTS.md#active-main-run) before acting.

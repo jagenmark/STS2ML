@@ -1,5 +1,7 @@
 # ARCH-11 · Schema 14 implementation interfaces
 
+[RL-01](combat_practice.md#schema-14-live-practice) adds optional signed practice stream data at v4032. Resume with schema14_main.py. Keep practice terminations separate from full-game telemetry.
+
 ## Continuous main
 
 [Combat host v2](schema14-enemies.md#combat-host-v2) applies from v3920. Preserve both host builds. Resume only with matching protocol and latest manifest.

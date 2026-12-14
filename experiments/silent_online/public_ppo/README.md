@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[RL-01](../../../docs/combat_practice.md#schema-14-live-practice) uses schema14_practice.py for worker-local verified openings and single-fight rewards. schema14_eval.py evaluates the public EMA actor on held-out paired full games.
+
 [Combat host v2](../../../docs/schema14-enemies.md#combat-host-v2) uses schema14_combat_migrate.py for offline conversion only. schema14_main.py validates the published host contract on restart.
 
 [Enemy audit](../../../docs/schema14-enemies.md) uses `schema14_enemy_audit.py` to check frozen combat menus, target binding and source coverage offline.

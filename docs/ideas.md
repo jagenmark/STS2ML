@@ -1,5 +1,7 @@
 # Research backlog
 
+[RL-01](combat_practice.md#schema-14-live-practice) replays prefixes to verify openings. Profile restore cost and worker imbalance before considering faster map saves. Require identical menus and checkpoint replay.
+
 [ARCH-12](schema14-enemies.md#combat-host-v2) — Check actual player UI timing and potion popup availability against combat v2. Measure discard use and review the Waterfall Giant infinite-HP marker.
 
 **ARCH-11 timing variability.** The [v16 restart](schema14_interfaces.md#continuous-main) changed update cost with the same worker code. Record host staging waits and GPU event times separately on the next benchmark before attributing the slowdown to either stage.

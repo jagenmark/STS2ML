@@ -140,6 +140,10 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
         digest = _digest(vocab)
         with ExitStack() as stack:
             lanes = {}
+            import os
+            from schema14_practice import LANES, Practice, RULE
+            queue = []
+            enabled = os.environ.get("STS2_S14_PRACTICE") == RULE and any(i in LANES for i in indices)
             for i in indices:
                 env = factory()
                 if hasattr(env, "close"):
@@ -147,6 +151,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                 lanes[i] = Collector(env, lane=i, seed=contract["seed"] + i, vocab=vocab,
                                      private_vocab=contract["private_vocab"], manifest=manifest,
                                      capture_private=contract["capture_private"])
+                if enabled:
+                    lanes[i].practice = Practice(lanes[i], queue)
                 if streams:
                     lanes[i].restore(streams[i])
             while True:
@@ -157,6 +163,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                 with _load(panel, dll, trunk, policy, manifest, digest) as behavior:
                     payloads = []
                     for i, rows, stream in _interleaved(lanes, count, behavior, encoder, cancel):
+                        if lanes[i].practice:
+                            stream["practice_counts"] = [lanes[i].practice.rows, lanes[i].practice.rejected]
                         payloads.append(encode(rows, dict(stream, episodes=lanes[i].episodes)))
                         del rows
                     with _bundle(payloads) as descriptor:
