@@ -1,6 +1,6 @@
 # Training decisions by checkpoint
 
-2026-12-14 - [PERF-06](perf06.md) measured 2,723 unique decisions/s including a phase 2 checkpoint. Paired simulator and CPU tests support a private integrated trial. Keep the map cache, packer and forced-choice shortcut out of main.
+2026-12-14 - [PERF-06](perf06.md) measured 2,765 unique decisions/s including one checkpoint over 64 phase 2 updates. Paired simulator and CPU tests support a private integrated trial. Keep the map cache, packer and forced-choice shortcut out of main.
 
 2026-12-14 - [RL-01](schema14-migration-audit.md#practice-correctness) selects first-choice-v1 at the next supervised launch. Private map saves remain disabled in main.
 

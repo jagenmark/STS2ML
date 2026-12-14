@@ -27,7 +27,9 @@ Each window spans 1,572,864 decisions from learner start to learner start, inclu
 
 At 49,152 rows, 3,500/s requires 14.04 s, a saving of 4.01 s/update. Perfect overlap at the observed mean learner cost caps throughput around 3,967/s. A target of 4,500/s requires 10.92 s for the entire update. No change in precision.
 
-**Practice exposure.** Phase 2 used 11.81% of rows for practice. In 30 of 32 updates some reserved decisions were fresh. Joining zero-based episode offsets and lengths, including games crossing the window edges, explains all 10,884 rows with 37 fresh games on lanes 0–2. Zero openings were rejected. Of the 37 games, 34 began in the final quarter of their originating horizon. Siblings can finish before the reserved lane after repeated 12-round advances. An empty queue then admits a full fresh game. The time pattern supports checking that mechanism. The journal lacks queue occupancy at each draw.
+**Full checkpoint period.** Extending the same phase 2 window through v4579 covers one drain in 64 updates. This includes the first 32 observations. The rate was 2,765/s on 3,145,728 decisions over 1,137.66 s. Mean update time was 17.78 s, including 12.43 s of learner time. Reaching 3,500/s would require saving 3.73 s per update. Of 393,216 reserved decisions, 372,376 were practice (11.84% of all rows). All 20,840 remaining rows reconcile to 71 fresh episodes. Of those, 62 began in the final quarter of their horizon. No openings were rejected.
+
+**Practice exposure.** The first 32 phase 2 intervals in the table used 11.81% of rows for practice. In 30 of 32 updates some reserved decisions were fresh. Joining zero-based episode offsets and lengths, including games crossing the window edges, explains all 10,884 rows with 37 fresh games on lanes 0–2. Zero openings were rejected. Of the 37 games, 34 began in the final quarter of their originating horizon. Siblings can finish before the reserved lane after repeated 12-round advances. An empty queue then admits a full fresh game. The time pattern supports checking that mechanism. The journal lacks queue occupancy at each draw.
 
 **Worker balance.** Two 132-second OS captures sampled Python and its three child hosts per group every 200 ms. The latest host read belonged to a practice group in all 14 complete overlap intervals at v4201–4214 and all 14 at v4229–4242. Mean margins to the last fresh-only group were 1.50 and 1.49 s. Read times approximate worker completion. In the later capture, group 0 used 6.01 Python CPU seconds and 2.24/0.52/0.48 host CPU seconds per interval. Group 4 used 6.23 and 0.57/0.55/0.54. The first host includes ordinary steps and restores. Do not sum overlapping durations. Nonblocking stack sampling was unavailable. The opt-in profiler below measures the phases directly.
 
@@ -81,6 +83,7 @@ Use the project root and a coordinated single-CPU window. Journal summaries requ
 ```powershell
 py -3.14 -B scripts/perf06_workers.py --window 173127e41dd44f5483bdd1cd52c62b0c 4232 4296
 py -3.14 -B scripts/perf06_workers.py --window 78d9dbad76874acabe7e7960ce078594 4516 4548
+py -3.14 -B scripts/perf06_workers.py --window 78d9dbad76874acabe7e7960ce078594 4516 4580
 $python = ".venv/cpu/Scripts/python.exe"
 
 $private = (New-Item -ItemType Directory -Path "artifacts/perf06-local-$([guid]::NewGuid().ToString('N'))").FullName

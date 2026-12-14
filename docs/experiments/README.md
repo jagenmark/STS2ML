@@ -106,7 +106,7 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 Can private map saves or CPU packing reduce end-to-end update time without changing practice selection, RNG, legal menus or resume?
 
-**Observed** — 2,723 unique decisions/s across v4516–4547 including a checkpoint. Of 196,608 reserved decisions, 10,884 were fresh. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope.
+**Observed** — 2,765 unique decisions/s across v4516–4579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope.
 
 **Expected** — Unknown integrated return. Prefix replay already overlaps collection, saves can expire and the shortest measured opening cost more. The opening fixes are independent of caching.
 

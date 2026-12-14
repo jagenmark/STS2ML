@@ -1299,5 +1299,37 @@
         "fraction_saved": 0.8203313
       }
     }
+  },
+  "phase_two_follow_up": {
+    "segment": "78d9dbad76874acabe7e7960ce078594",
+    "start": 4516,
+    "end_exclusive": 4580,
+    "horizon": 2048,
+    "updates": 64,
+    "journal_sha256": "098414655c952e13e483e99050e08b8904df3be66b0d4bbb7ce008f2e5b88a03",
+    "decisions": 3145728,
+    "seconds": 1137.6588567,
+    "dps": 2765.0890084,
+    "mean_s": 17.7759196,
+    "median_s": 17.4145143,
+    "learner_s": 12.4277031,
+    "max_interval_s": 29.0576522,
+    "max_interval_from_version": 4543,
+    "practice_rows": 372376,
+    "reserved": 393216,
+    "practice_fraction": 0.1183751,
+    "practice_episodes": 12812,
+    "rejected": 0,
+    "underfilled": 59,
+    "fresh_rows": 20840,
+    "unmatched": 0,
+    "fresh_by_lane": [
+      23,
+      28,
+      20
+    ],
+    "fresh_last_quarter_starts": 62,
+    "start_before": 1,
+    "end_after": 3
   }
 }
