@@ -27,6 +27,13 @@ from torch import nn
 from torch.nn import functional as F
 
 
+def _bf16_linear(layer, x):
+    bias = layer.bias
+    return F.linear(
+        x.to(torch.bfloat16), layer.weight.to(torch.bfloat16),
+        bias.to(torch.bfloat16) if bias is not None else None).float()
+
+
 class _Block(nn.Module):
     def __init__(self, width, heads, ffn):
         super().__init__()
@@ -54,13 +61,11 @@ class _Block(nn.Module):
         # residuals, nonlinearities, output heads and optimizer stay FP32.
         if not self.bf16 or not x.is_cuda:
             return layer(x)
-        with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
-            return layer(x).float()
+        return _bf16_linear(layer, x)
 
-    def packed(self, x, valid, slots, offsets=None):
+    def packed(self, x, valid, slots, offsets=None, *, max_len=None):
         # Only fallback attention sees a rectangular sequence. No padded
         # records enter layer norm, the linear projections or the FFN.
-        b, t = valid.shape
         d = x.size(1)
         projected = self._project(self.qkv, self.norm1(x))
         if (offsets is not None and x.is_cuda and torch.version.hip
@@ -68,9 +73,11 @@ class _Block(nn.Module):
             # Reuse the pinned ROCm autograd wrapper for FP32. Cumulative
             # sequence lengths are int32, including each CLS.
             from schema10_torch import PackedAttention
+            t = max_len if max_len is not None else valid.size(1)
             qkv = projected.view(1, -1, 3, self.heads, d // self.heads)
             mix = PackedAttention.apply(qkv, offsets, t).reshape(-1, d)
         else:
+            b, t = valid.shape
             qkv = projected.new_zeros((b*t, 3*d)).index_copy_(0, slots, projected)
             q, k, v = qkv.view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4).unbind(0)
             mix = F.scaled_dot_product_attention(q, k, v, attn_mask=valid[:, None, None, :])
@@ -88,6 +95,7 @@ class PublicTrunk(nn.Module):
                 or vocab_size < 2 or width % heads):
             raise ValueError("Expected positive dimensions, a nonempty vocabulary and heads dividing width")
         self.width, self.layers, self.heads, self.ffn = width, layers, heads, ffn
+        self.proj_bf16 = False
         self.feature = nn.Embedding(vocab_size, width, padding_idx=0)
         self.cls = nn.Parameter(torch.randn(width))
         self.blocks = nn.ModuleList(_Block(width, heads, ffn) for _ in range(layers))
@@ -97,9 +105,14 @@ class PublicTrunk(nn.Module):
         self.read = nn.Linear(width, width)
         self.history = nn.Linear(width, width)
 
+    def _proj(self, layer, x):
+        if not self.proj_bf16 or not x.is_cuda:
+            return layer(x)
+        return _bf16_linear(layer, x)
+
     def _summarize(self, records, plan):
         flat = records.flatten(0, 1)
-        projected = F.gelu(self.history(flat.index_select(0, plan["history_src"])))
+        projected = F.gelu(self._proj(self.history, flat.index_select(0, plan["history_src"])))
         weighted = projected * plan["history_scale"][:, None]
         padded = torch.cat((weighted, weighted.new_zeros((1, self.width))))
         pooled = padded[plan["history_pool"]].sum(1)
@@ -114,8 +127,8 @@ class PublicTrunk(nn.Module):
     def _attend(self, x, records, owner, valid, slots=None, grid=None):
         # The reference materializes one public memory per action. Native code
         # can tile by owner without changing either softmax denominator.
-        q = self.query(x)
-        k, v = self.kv(records).chunk(2, dim=-1)
+        q = self._proj(self.query, x)
+        k, v = self._proj(self.kv, records).chunk(2, dim=-1)
         if slots is not None:
             # Use batched matrix products without copying each owner's memory
             # for every legal action. Discard unused queries before the read.
@@ -123,12 +136,69 @@ class PublicTrunk(nn.Module):
             scores = torch.bmm(tiled.view(*grid.shape, self.width), k.transpose(1, 2))
             scores = scores * (self.width ** -0.5)
             weights = scores.masked_fill(~valid[:, None, :], -torch.inf).softmax(-1)
-            return self.read(torch.bmm(weights, v).flatten(0, 1)[slots])
+            return self._proj(self.read, torch.bmm(weights, v).flatten(0, 1)[slots])
         scores = torch.bmm(k[owner], q.unsqueeze(-1)).squeeze(-1) * (self.width ** -0.5)
         weights = scores.masked_fill(~valid[owner], -torch.inf).softmax(-1)
-        return self.read(torch.bmm(weights.unsqueeze(1), v[owner]).squeeze(1))
+        return self._proj(self.read, torch.bmm(weights.unsqueeze(1), v[owner]).squeeze(1))
+
+    def _forward_packed_v2(self, batch):
+        """Zero-churn packed forward: stay packed from embedding_bag through final_norm and kv."""
+        d = self.width
+        records = F.embedding_bag(
+            batch["public_ids"], self.feature.weight, batch["public_offsets"],
+            mode="sum", per_sample_weights=batch["public_weights"],
+            include_last_offset=True)
+        total_short = batch["total_short"]
+        cls_dst = batch["cls_dst"]
+        b = len(cls_dst)
+        x = records.new_empty((total_short, d))
+        x.index_copy_(0, cls_dst, self.cls.expand(b, -1))
+        x.index_copy_(0, batch["live_dst"], records.index_select(0, batch["live_src"]))
+        if "history_src" in batch:
+            projected = F.gelu(self._proj(self.history, records.index_select(0, batch["history_src"])))
+            weighted = projected * batch["history_scale"][:, None]
+            pooled = weighted.new_zeros((len(batch["history_dst"]), d)).index_add_(
+                0, batch["history_group"], weighted)
+            x.index_copy_(0, batch["history_dst"], pooled)
+        board_offsets = batch["board_offsets"]
+        max_len = batch["max_short_len"]
+        with_cls = batch.get("with_cls")
+        short_slots = batch.get("short_slots")
+        for block in self.blocks:
+            x = block.packed(x, with_cls, short_slots, board_offsets, max_len=max_len)
+        x = self.final_norm(x)
+        context = x.index_select(0, cls_dst)
+        owner = batch["owner"]
+        selected = x[batch["ref_pos"]].masked_fill(batch["ref_missing"].unsqueeze(-1), 0).flatten(1)
+        action = F.embedding_bag(
+            batch["action_ids"], self.feature.weight, batch["action_offsets"],
+            mode="sum", per_sample_weights=batch["action_weights"],
+            include_last_offset=True)
+        tail = torch.cat((selected, context.index_select(0, owner)), dim=-1)
+        # Project KV only on valid non-CLS records, never on padding.
+        kv_packed = self._proj(self.kv, x.index_select(0, batch["non_cls_slots"]))
+        q = self._proj(self.query, torch.cat((action, tail), dim=-1))
+        short_valid = batch["short_valid"]
+        kv_rect = kv_packed.new_zeros((short_valid.numel(), 2 * d)).index_copy_(
+            0, batch["kv_slot"], kv_packed).view(*short_valid.shape, 2 * d)
+        k, v = kv_rect.chunk(2, dim=-1)
+        q_slots = batch.get("query_slot")
+        if q_slots is not None:
+            grid_shape = batch["query_grid_shape"]
+            tiled = q.new_zeros((grid_shape[0] * grid_shape[1], d)).index_copy_(0, q_slots, q)
+            scores = torch.bmm(tiled.view(*grid_shape, d), k.transpose(1, 2))
+            scores = scores * (d ** -0.5)
+            weights = scores.masked_fill(~short_valid[:, None, :], -torch.inf).softmax(-1)
+            update = self._proj(self.read, torch.bmm(weights, v).flatten(0, 1)[q_slots])
+        else:
+            scores = torch.bmm(k[owner], q.unsqueeze(-1)).squeeze(-1) * (d ** -0.5)
+            weights = scores.masked_fill(~short_valid[owner], -torch.inf).softmax(-1)
+            update = self._proj(self.read, torch.bmm(weights.unsqueeze(1), v[owner]).squeeze(1))
+        return dict(context=context, candidates=torch.cat((action + update, tail), dim=-1))
 
     def forward(self, batch):
+        if "packed_v2" in batch:
+            return self._forward_packed_v2(batch)
         valid, owner, refs = batch["valid"], batch["owner"], batch["refs"]
         if "public_offsets" in batch:
             records = F.embedding_bag(

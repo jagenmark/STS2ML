@@ -24,10 +24,10 @@ _PILES = ("draw_pile", "discard_pile", "exhaust_pile", "play_pile")
 MAX_INTENTS = 8
 MAX_CHILDREN = 7
 MAX_SAME_POWER = 2
-_CARD = """id type cost card_cost rarity can_play target_type upgrades max_upgrades
+_CARD = tuple("""id type cost card_cost rarity can_play target_type upgrades max_upgrades
            costs_x star_cost stars_x exhaust_on_next_play retain_this_turn sly_this_turn
            enchantment enchantment_amount affliction affliction_amount stats_mode
-           is_stocked on_sale""".split()
+           is_stocked on_sale""".split())
 # DynamicVars in the reviewed card, equipment and event exports. Keep an
 # explicit vocabulary at this nested boundary as well as at the document root.
 _VARS = frozenset("""
@@ -51,10 +51,87 @@ prize1 prize2 prize3 negotiatecostkey paymentplancount thermalbathscost taketime
 birdcard toriccard snakeenchantment boneteacost emberteacost boneteadescription emberteadescription teaofdiscourtesydescription
 curse enchantment envenompower foulpotions potion pricklyspongegold relic times visits wishes randomcard
 """.split())
+_MOD_FIELDS = ("id", "amount", "show_counter", "counter", "status")
+_MOD_PAIRS = {name: tuple((k, name + "." + k) for k in _MOD_FIELDS)
+              for name in ("enchantment_state", "affliction_state")}
+_UPGRADE_COST_PAIR = (("cost", "upgrade.cost"),)
+_EQUIP_FIELDS = ("id", "cost", "is_stocked", "can_use", "can_discard", "can_procure",
+                 "target_type", "show_counter", "counter", "status", "is_used_up", "stack_count")
+_RULE_PAIRS = tuple((k, "rule." + k) for k in ("unit", "threshold", "remaining", "effect", "effect_amount"))
+_HEALTH_FIELDS = ("hp", "max_hp", "block")
+_POWER_FIELDS = ("amount", "display_amount")
+_ENEMY_FIELDS = ("is_reviving", "intends_attack", "form")
+_INTENT_KEYS = ("type", "damage", "hits", "total_damage", "status_count")
+_INTENT_PAIRS = tuple(tuple((k, f"intent.{i}.{k}") for k in _INTENT_KEYS) for i in range(MAX_INTENTS))
+_CTX_KEYS = ("act", "act_name", "floor", "room_type", "second_boss_id")
+_BOARD_CTX_KEYS = ("round", "energy", "max_energy", "stars", "max_stars", "orb_slots",
+                   "draw_pile_count", "discard_pile_count", "exhaust_pile_count")
+_STATE_CTX_KEYS = ("decision", "act", "act_name", "floor", "event_id",
+                   "min_select", "max_select", "can_skip", "can_leave", "gold_earned",
+                   "card_removal_cost", "card_removal_available", "from_event")
+_SEL_PAIRS = tuple((k, "selection." + k) for k in ("kind", "enchantment_id", "amount"))
+_SRC_PAIRS = tuple((k, "source." + k) for k in ("id", "kind"))
+_HIST_KEYS = ("id", "round", "phase", "option_id", "row", "col", "target_id")
+_VAR_KEY_CACHE = {}
+
+
+def _var_out_key(prefix, name):
+    k = (prefix, name)
+    res = _VAR_KEY_CACHE.get(k)
+    if res is None:
+        res = _VAR_KEY_CACHE[k] = prefix + name
+    return res
+
+
+def _put_fields(result, item, keys):
+    for key in keys:
+        value = item.get(key)
+        if value is None:
+            continue
+        t = type(value)
+        if t is int or t is str:
+            result[key] = value
+        elif t is bool:
+            result[key] = int(value)
+        elif t is float:
+            if not math.isfinite(value):
+                raise ValueError(f"Invalid public scalar {key}")
+            result[key] = value
+        elif isinstance(value, (str, int, float)):
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError(f"Invalid public scalar {key}")
+            result[key] = int(value) if isinstance(value, bool) else value
+        else:
+            raise ValueError(f"Invalid public scalar {key}")
+
+
+def _put_prefixed(result, item, pairs):
+    for key, out_key in pairs:
+        value = item.get(key)
+        if value is None:
+            continue
+        t = type(value)
+        if t is int or t is str:
+            result[out_key] = value
+        elif t is bool:
+            result[out_key] = int(value)
+        elif t is float:
+            if not math.isfinite(value):
+                raise ValueError(f"Invalid public scalar {out_key}")
+            result[out_key] = value
+        elif isinstance(value, (str, int, float)):
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError(f"Invalid public scalar {out_key}")
+            result[out_key] = int(value) if isinstance(value, bool) else value
+        else:
+            raise ValueError(f"Invalid public scalar {out_key}")
 
 
 def _fields(item, keys, prefix=""):
     result = {}
+    if not prefix:
+        _put_fields(result, item, keys)
+        return result
     for key in keys:
         value = item.get(key)
         if value is None:
@@ -65,97 +142,173 @@ def _fields(item, keys, prefix=""):
     return result
 
 
-def _variables(item, key="vars", prefix=""):
-    data = item.get(key) or {}
-    values = {}
+def _put_variables(result, item, key="vars", prefix=""):
+    data = item.get(key)
+    if not data:
+        return
+    full_prefix = prefix + key + "."
+    seen = None
+    is_top_vars = (key == "vars" and not prefix)
     for k, v in data.items():
         name = k.lower()
-        if key == "vars" and not prefix and name == "drinkrandompotion":
-            # Stone of All Time displays the potion sacrificed by LIFT.
-            name = "potion"
-        if (key == "vars" and not prefix and v == "TOY_BOX.waxRelicPrefix"
-                and name in ("relic", "toprelicowned", "middlerelicowned", "bottomrelicowned")):
-            # These fields expose only the Wax {Title} wrapper, without the inner title.
-            v = "TOY_BOX.title"
+        if is_top_vars:
+            if name == "drinkrandompotion":
+                # Stone of All Time displays the potion sacrificed by LIFT.
+                name = "potion"
+            if (v == "TOY_BOX.waxRelicPrefix"
+                    and name in ("relic", "toprelicowned", "middlerelicowned", "bottomrelicowned")):
+                # These fields expose only the Wax {Title} wrapper, without the inner title.
+                v = "TOY_BOX.title"
         if name not in _VARS:
             if isinstance(v, str):
                 raise ValueError(f"Unreviewed public string variable {k!r}")
             continue
-        if name in values:
+        if seen is None:
+            seen = {name}
+        elif name in seen:
             raise ValueError(f"Duplicate public variable {name!r}")
-        values[name] = v
-    return _fields(values, values, prefix + key + ".")
+        else:
+            seen.add(name)
+        if v is None:
+            continue
+        out_key = _var_out_key(full_prefix, name)
+        t = type(v)
+        if t is int or t is str:
+            result[out_key] = v
+        elif t is bool:
+            result[out_key] = int(v)
+        elif t is float:
+            if not math.isfinite(v):
+                raise ValueError(f"Invalid public scalar {out_key}")
+            result[out_key] = v
+        elif isinstance(v, (str, int, float)):
+            if isinstance(v, float) and not math.isfinite(v):
+                raise ValueError(f"Invalid public scalar {out_key}")
+            result[out_key] = int(v) if isinstance(v, bool) else v
+        else:
+            raise ValueError(f"Invalid public scalar {out_key}")
+
+
+def _variables(item, key="vars", prefix=""):
+    result = {}
+    _put_variables(result, item, key, prefix)
+    return result
 
 
 def _identity(item):
-    if not isinstance(item.get("id"), str) or not item["id"]:
+    val = item.get("id")
+    if type(val) is str and val:
+        return val
+    if not isinstance(val, str) or not val:
         raise ValueError("Missing public model id")
-    return item["id"]
+    return val
 
 
 def _card(item):
     if item.get("is_stocked") is not False:
         _identity(item)
-    row = _fields(item, _CARD)
+    row = {}
+    _put_fields(row, item, _CARD)
     if "upgrades" not in row:
         row["upgrades"] = int(bool(item.get("upgraded")))
-    row.update(_variables(item, "stats"))
+    _put_variables(row, item, "stats")
     for name in ("enchantment_state", "affliction_state"):
-        if mod := item.get(name):
-            row.update(_fields(mod, ("id", "amount", "show_counter", "counter", "status"), name + "."))
-            row.update(_variables(mod, prefix=name + "."))
-    preview = item.get("after_upgrade") or {}
-    row.update(_fields(preview, ("cost",), "upgrade."))
-    row.update(_variables(preview, "stats", "upgrade."))
-    for source, field in ((item, "keywords"), (preview, "added_keywords"), (preview, "removed_keywords")):
-        for word in sorted(source.get(field) or ()):
-            row[field + "." + word] = 1
+        mod = item.get(name)
+        if mod:
+            _put_prefixed(row, mod, _MOD_PAIRS[name])
+            _put_variables(row, mod, "vars", name + ".")
+    preview = item.get("after_upgrade")
+    if preview:
+        _put_prefixed(row, preview, _UPGRADE_COST_PAIR)
+        _put_variables(row, preview, "stats", "upgrade.")
+    kw = item.get("keywords")
+    if kw:
+        for word in sorted(kw):
+            row["keywords." + word] = 1
+    if preview:
+        for field in ("added_keywords", "removed_keywords"):
+            words = preview.get(field)
+            if words:
+                for word in sorted(words):
+                    row[field + "." + word] = 1
     return row
 
 
 def _equipment(item):
     if item.get("is_stocked") is not False:
         _identity(item)
-    row = _fields(item, ("id", "cost", "is_stocked", "can_use", "can_discard", "can_procure",
-                         "target_type", "show_counter", "counter", "status", "is_used_up", "stack_count"))
-    row.update(_variables(item))
-    row.update(_fields(item.get("counter_rule") or {},
-                       ("unit", "threshold", "remaining", "effect", "effect_amount"), "rule."))
+    row = {}
+    _put_fields(row, item, _EQUIP_FIELDS)
+    _put_variables(row, item)
+    rule = item.get("counter_rule")
+    if rule:
+        _put_prefixed(row, rule, _RULE_PAIRS)
     return row
 
 
+def _put_health(row, item):
+    _put_fields(row, item, _HEALTH_FIELDS)
+    max_hp = row.get("max_hp")
+    if max_hp and "hp" in row:
+        row["hp_fraction"] = row["hp"] / max_hp
+
+
 def _health(item):
-    row = _fields(item, ("hp", "max_hp", "block"))
-    if row.get("max_hp") and "hp" in row:
-        row["hp_fraction"] = row["hp"] / row["max_hp"]
+    row = {}
+    _put_health(row, item)
     return row
 
 
 def _powers(items):
     for power in items or ():
         if power.get("visible", True):
-            yield dict(id=_identity(power), **_fields(power, ("amount", "display_amount")))
+            row = {"id": _identity(power)}
+            _put_fields(row, power, _POWER_FIELDS)
+            yield row
 
 
 def _enemy(item):
-    row = dict(id=_identity(item), **_health(item))
-    row.update(_fields(item, ("is_reviving", "intends_attack", "form")))
+    row = {"id": _identity(item)}
+    _put_health(row, item)
+    _put_fields(row, item, _ENEMY_FIELDS)
     row["targetable"] = int(bool(item.get("targetable", True)) and not item.get("is_reviving")
                             and item.get("hp", 1) > 0)
-    for i, intent in enumerate(item.get("intents") or ()):
-        if i >= MAX_INTENTS:
-            raise ValueError("Public intent count exceeds vocabulary contract")
-        if not intent.get("type"):
-            raise ValueError("Missing public intent type")
-        row.update(_fields(intent, ("type", "damage", "hits", "total_damage", "status_count"),
-                           f"intent.{i}."))
-    seen = Counter()
-    for power in _powers(item.get("powers")):
-        name = power["id"]
-        if seen[name] >= MAX_SAME_POWER:
-            raise ValueError("Repeated power exceeds vocabulary contract")
-        row.update(_fields(power, power, f"power.{name}.{seen[name]}."))
-        seen[name] += 1
+    intents = item.get("intents")
+    if intents:
+        for i, intent in enumerate(intents):
+            if i >= MAX_INTENTS:
+                raise ValueError("Public intent count exceeds vocabulary contract")
+            if not intent.get("type"):
+                raise ValueError("Missing public intent type")
+            _put_prefixed(row, intent, _INTENT_PAIRS[i])
+    powers = item.get("powers")
+    if powers:
+        seen = {}
+        for power in powers:
+            if not power.get("visible", True):
+                continue
+            name = _identity(power)
+            cnt = seen.get(name, 0)
+            if cnt >= MAX_SAME_POWER:
+                raise ValueError("Repeated power exceeds vocabulary contract")
+            seen[name] = cnt + 1
+            pfx = f"power.{name}.{cnt}."
+            row[pfx + "id"] = name
+            for pk in _POWER_FIELDS:
+                val = power.get(pk)
+                if val is None:
+                    continue
+                t = type(val)
+                if t is int or t is str:
+                    row[pfx + pk] = val
+                elif t is bool:
+                    row[pfx + pk] = int(val)
+                elif isinstance(val, (int, float, str)):
+                    if isinstance(val, float) and not math.isfinite(val):
+                        raise ValueError(f"Invalid public scalar {pfx}{pk}")
+                    row[pfx + pk] = int(val) if isinstance(val, bool) else val
+                else:
+                    raise ValueError(f"Invalid public scalar {pfx}{pk}")
     return row
 
 
@@ -186,15 +339,16 @@ def _pool(items, modifiers=None):
 
 
 def _pile_key(card):
-    return tuple(sorted(_card(card).items()))
+    t = tuple(sorted(_card(card).items()))
+    return repr(t), t
 
 
 def _pile(items, lookup=None):
     # Project before grouping. Input indices, internal handles and even hidden
     # differences between otherwise equal copies must have no effect on order.
     grouped = Counter(lookup(c, _pile_key) if lookup else _pile_key(c) for c in items)
-    for key in sorted(grouped, key=repr):
-        yield dict(key, count=grouped[key])
+    for _, key in sorted(grouped):
+        yield dict(key, count=grouped[(_, key)])
 
 
 def _point(node):
@@ -283,17 +437,22 @@ def _routes(state):
 
 def _context(state, board):
     ctx = state.get("context") or board.get("context") or {}
-    row = _fields(ctx, ("act", "act_name", "floor", "room_type", "second_boss_id"))
-    row.update(_fields(board, ("round", "energy", "max_energy", "stars", "max_stars", "orb_slots",
-                               "draw_pile_count", "discard_pile_count", "exhaust_pile_count")))
-    row.update(_fields(state, ("decision", "act", "act_name", "floor", "event_id",
-                               "min_select", "max_select", "can_skip", "can_leave", "gold_earned",
-                               "card_removal_cost", "card_removal_available", "from_event")))
-    for name, boss in (("boss", ctx.get("boss")), ("map_boss", state.get("map_boss"))):
-        if boss:
-            row.update(_fields(boss, ("id",), name + "."))
-    row.update(_fields(state.get("card_selection") or {}, ("kind", "enchantment_id", "amount"), "selection."))
-    row.update(_fields(state.get("selection_source") or {}, ("id", "kind"), "source."))
+    row = {}
+    _put_fields(row, ctx, _CTX_KEYS)
+    _put_fields(row, board, _BOARD_CTX_KEYS)
+    _put_fields(row, state, _STATE_CTX_KEYS)
+    boss = ctx.get("boss")
+    if boss:
+        _put_prefixed(row, boss, (("id", "boss.id"),))
+    map_boss = state.get("map_boss")
+    if map_boss:
+        _put_prefixed(row, map_boss, (("id", "map_boss.id"),))
+    sel = state.get("card_selection")
+    if sel:
+        _put_prefixed(row, sel, _SEL_PAIRS)
+    src = state.get("selection_source")
+    if src:
+        _put_prefixed(row, src, _SRC_PAIRS)
     return row
 
 
@@ -352,7 +511,7 @@ def _menu(state, add):
             add("bundle", _pool(bundle["cards"]), i)
 
 
-def _combat(state, board, add, pile_record=None):
+def _combat(state, board, add, pile_record=None, row_cache=None):
     for power in _powers(board.get("player_powers")):
         add("player_power", power)
     for i, card in enumerate(board.get("hand") or ()):
@@ -367,19 +526,42 @@ def _combat(state, board, add, pile_record=None):
         for row in _pile(board.get(name) or (), pile_record):
             add(name, row)
     for i, card in enumerate(state.get("known_draw", board.get("known_draw")) or ()):
-        add("known_draw", dict(_card(card), draw_rank=i + 1))
+        row = _card(card)
+        row["draw_rank"] = i + 1
+        add("known_draw", row)
     for i, orb in enumerate(board.get("orbs") or ()):
-        add("orb", dict(_fields(orb, ("type", "passive", "evoke")), evoke_rank=i + 1))
+        row = _fields(orb, ("type", "passive", "evoke"))
+        row["evoke_rank"] = i + 1
+        add("orb", row)
     if osty := board.get("osty"):
-        add("osty", {**_health(osty), **_fields(osty, ("alive",))})
+        row = _health(osty)
+        _put_fields(row, osty, ("alive",))
+        add("osty", row)
     # Combat selectors receive the history on the outer decision.
     history = state.get("public_combat_history", board.get("public_combat_history")) or ()
-    for i, turn in enumerate(history):
-        for enemy in turn["enemies"]:
-            add("past_enemy", dict(_enemy(enemy), age=len(history) - i, round=turn["round"]))
+    n_hist = len(history)
+    if row_cache is not None:
+        hist_enemies = row_cache.history_enemies
+        for i, turn in enumerate(history):
+            age = n_hist - i
+            rnd = turn["round"]
+            for erow in hist_enemies(turn, _enemy):
+                row = erow.copy()
+                row["age"] = age
+                row["round"] = rnd
+                add("past_enemy", row)
+    else:
+        for i, turn in enumerate(history):
+            age = n_hist - i
+            rnd = turn["round"]
+            for enemy in turn["enemies"]:
+                row = _enemy(enemy)
+                row["age"] = age
+                row["round"] = rnd
+                add("past_enemy", row)
 
 
-def encode_public(state, *, pile_record=None):
+def encode_public(state, *, pile_record=None, row_cache=None):
     """Project one public decision. Return fresh flat records, refs and macro.
 
     Command keys are (role, host_index), except for ("map", row, col).
@@ -403,6 +585,19 @@ def encode_public(state, *, pile_record=None):
             if key in refs:
                 raise ValueError(f"Duplicate public binding {key}")
             refs[key] = len(records)
+        if "role" in row:
+            raise TypeError("Duplicate role key in public record")
+        row["role"] = role
+        records.append(row)
+
+    def add_copy(role, row, *address):
+        if not row:
+            raise ValueError(f"Empty public {role} record")
+        if address:
+            key = (role, *address)
+            if key in refs:
+                raise ValueError(f"Duplicate public binding {key}")
+            refs[key] = len(records)
         records.append(dict(role=role, **row))
 
     add("context", _context(state, board))
@@ -411,7 +606,9 @@ def encode_public(state, *, pile_record=None):
         raise ValueError("Incomplete public deck")
     slots = player.get("potion_slots")
     potions = player.get("potions") or ()
-    info = dict(_health(player), deck_size=len(deck), **_fields(player, ("name", "gold")))
+    info = _health(player)
+    info["deck_size"] = len(deck)
+    _put_fields(info, player, ("name", "gold"))
     if slots is not None:
         occupied = [s for s in slots if s != -1]
         if any(type(s) is not int for s in slots) or (
@@ -424,23 +621,41 @@ def encode_public(state, *, pile_record=None):
         if slots is not None:
             refs["potion_slot", slots.index(key)] = len(records)
         add("potion", _equipment(potion), key)
-    for i, relic in enumerate(player.get("relics") or ()):
-        add("relic", _equipment(relic), i)
-    if macro:
-        for i, card in enumerate(deck):
-            add("deck", _card(card), i)
+    if row_cache is not None:
+        relic_lookup = row_cache.relic_record
+        for i, relic in enumerate(player.get("relics") or ()):
+            add_copy("relic", relic_lookup(relic, _equipment), i)
     else:
-        modifiers = {}
-        add("deck_pool", _pool(deck, modifiers))
-        for (field, name, amount), counts in sorted(modifiers.items()):
-            add("deck_modifier", {field: name, "amount": amount, **dict(sorted(counts.items()))})
-        _combat(state, board, add, pile_record)
+        for i, relic in enumerate(player.get("relics") or ()):
+            add("relic", _equipment(relic), i)
+    if macro:
+        if row_cache is not None:
+            card_lookup = row_cache.card_record
+            for i, card in enumerate(deck):
+                add_copy("deck", card_lookup(card, _card), i)
+        else:
+            for i, card in enumerate(deck):
+                add("deck", _card(card), i)
+    else:
+        if row_cache is not None:
+            pooled, mod_rows = row_cache.deck_pool(deck, _pool)
+            add_copy("deck_pool", pooled)
+            for mod_row in mod_rows:
+                add_copy("deck_modifier", mod_row)
+        else:
+            modifiers = {}
+            add("deck_pool", _pool(deck, modifiers))
+            for (field, name, amount), counts in sorted(modifiers.items()):
+                add("deck_modifier", {field: name, "amount": amount, **dict(sorted(counts.items()))})
+        _combat(state, board, add, pile_record, row_cache)
     _menu(state, add)
     if macro and (phase == "map_select" or state.get("map_rows")):
         for role, key, row in _routes(state):
             add(role, row, *key)
     history = state.get("observed_history", board.get("observed_history")) or ()
+    n_h = len(history)
     for i, (kind, item) in enumerate(history):
-        row = _fields(item, ("id", "round", "phase", "option_id", "row", "col", "target_id"))
-        add("history", dict(row, kind=kind, age=len(history) - i))
+        row = {"kind": kind, "age": n_h - i}
+        _put_fields(row, item, _HIST_KEYS)
+        add("history", row)
     return dict(records=records, refs=refs, macro=macro)

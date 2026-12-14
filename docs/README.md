@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[PERF-07](perf07.md) covers the flat learner, verified Shiv recovery, full-speed measurement and desktop inference.
+
 [EMA inventory contrasts](schema14_interfaces.md#detailed-evaluation) document item scores and archive replay.
 
 [Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) covers scheduled paired reports, resource limits and interrupted games.

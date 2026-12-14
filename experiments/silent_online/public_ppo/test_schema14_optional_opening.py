@@ -23,3 +23,72 @@ def test_optional_shiv_prefix_only():
         with pytest.raises(RuntimeError):
             host._receive(optional_opening=optional)
         assert closed.pop()
+
+
+@pytest.mark.parametrize("failure", ["once", "twice", "divergent", "identity", "wrong_card"])
+def test_fresh_shiv_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_path, failure):
+    from types import SimpleNamespace
+    import schema14_env as env
+    from test_schema14_env import fight, reward
+
+    calls = []
+    message = ("Action 'play_card' failed: InvalidOperationException: "
+               "Card CARD.SHIV (63919007) could not be found in combat ID database!")
+
+    def init(self, parent, **options):
+        assert options["combat_v2"]
+        self._options = options
+        self._proc = SimpleNamespace(stdin=SimpleNamespace(closed=False))
+        self.folder = parent / "lane"
+        self._rows = env._RowCache()
+        self.writer = None
+        self._pending = None
+        self.retry = bool(calls)
+
+    def reset(self, seed):
+        calls.append(seed)
+        return reward(floor=2 if self.retry and failure == "divergent" else 1)
+
+    def send(self, command):
+        calls.append(command)
+        self._pending = True
+        self.command = command
+
+    def read(self):
+        identity = env._IDENTITY
+        if self.command["action"] != "play_card":
+            state = fight(runtime_identity=identity, _public_rows_v1=[1, 0])
+            if failure != "wrong_card":
+                state["hand"][0]["id"] = "CARD.SHIV"
+            return state
+        if self.retry and failure != "twice":
+            return reward(runtime_identity=identity, _public_rows_v1=[2, 0])
+        return dict(type="error", message=message, runtime_identity=None if failure == "identity" else identity)
+
+    def close(self):
+        self._proc.stdin.closed = True
+
+    for name, fn in (("__init__", init), ("reset", reset), ("_send", send), ("_read", read), ("close", close)):
+        monkeypatch.setattr(env._Fast18b, name, fn)
+    lane = env.Lane.fast18b(tmp_path, combat_v2=True)
+    lane.track_prefix = True
+    first = lane.reset("seed-A")
+    before = lane.step(first.actions[0])
+    action = next(a for a in before.actions if a.kind == "play_card")
+    if failure == "identity":
+        with pytest.raises(RuntimeError) as err:
+            lane.step(action)
+        assert not isinstance(err.value, env.MissingShiv)
+        return
+    with pytest.raises(env.MissingShiv):
+        lane.step(action)
+    assert lane.frame is None
+    if failure == "once":
+        after = lane.replay_shiv(before, action)
+        assert after.steps == 2 and after.state["decision"] == "card_reward"
+        assert lane.commands == calls[1:3] == calls[4:6]
+    else:
+        with pytest.raises((ValueError, RuntimeError)):
+            lane.replay_shiv(before, action)
+        assert lane.frame is None
+    assert calls.count("seed-A") == (1 if failure == "wrong_card" else 2)

@@ -46,8 +46,33 @@ class ValueBranch(TrainingValue):
         """Public fallback for diagnostics without embedding any private records."""
         return self._values(context, macro, torch.zeros_like(context))
 
-    def forward(self, context, macro, *, future_ids, future_slots, routes=None, private_owner=None):
-        if (future_ids.ndim != 2 or future_ids.shape != future_slots.shape
+    def encode_private(self, future_ids, future_slots):
+        """Encode deduplicated private room records once per Adam batch or generation."""
+        if future_ids.ndim != 2 or future_ids.shape != future_slots.shape:
+            raise ValueError("Expected aligned long [observations, items] future records")
+        if future_ids.dtype != torch.long or future_slots.dtype != torch.long:
+            raise ValueError("Expected aligned long [observations, items] future records")
+        if future_ids.size(1) == 0:
+            return self.fut_out.weight.new_zeros((len(future_ids), self.fut_out.out_features))
+        items = torch.cat((self.fut_emb(future_ids), self.fut_slot(future_slots)), -1)
+        keep = (future_ids != 0).unsqueeze(-1)
+        pooled = (F.gelu(self.fut_in(items)) * keep).sum(1) / keep.sum(1).clamp_min(1)
+        return self.fut_out(pooled)
+
+    def forward(self, context, macro, *, future_ids=None, future_slots=None, routes=None,
+                private_owner=None, private_encoded=None):
+        if private_encoded is not None:
+            if private_owner is not None:
+                if private_owner.shape != macro.shape or private_owner.dtype != torch.long:
+                    raise ValueError("Expected aligned long private_owner indices")
+                private = private_encoded.index_select(0, private_owner)
+            else:
+                if len(private_encoded) != len(context):
+                    raise ValueError("Expected aligned private_encoded rows")
+                private = private_encoded
+            return self._values(context, macro, private, routes)
+        if (future_ids is None or future_slots is None
+                or future_ids.ndim != 2 or future_ids.shape != future_slots.shape
                 or (private_owner is None and len(future_ids) != len(context))
                 or (private_owner is not None and
                     (private_owner.shape != macro.shape or private_owner.dtype != torch.long))
@@ -58,10 +83,7 @@ class ValueBranch(TrainingValue):
 
         # TrainingValue.forward returns only the routed scalar. Share its pooled
         # features between both predictions without a second embedding pass.
-        items = torch.cat((self.fut_emb(future_ids), self.fut_slot(future_slots)), -1)
-        keep = (future_ids != 0).unsqueeze(-1)
-        pooled = (F.gelu(self.fut_in(items)) * keep).sum(1) / keep.sum(1).clamp_min(1)
-        private = self.fut_out(pooled)
+        private = self.encode_private(future_ids, future_slots)
         if private_owner is not None:
             private = private.index_select(0, private_owner)
         return self._values(context, macro, private, routes)

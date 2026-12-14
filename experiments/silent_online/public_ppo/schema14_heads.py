@@ -2,6 +2,7 @@
 
 import torch
 from torch import nn
+from torch.nn import functional as F
 
 
 class _Head(nn.Sequential):
@@ -10,9 +11,12 @@ class _Head(nn.Sequential):
     def forward(self, x):
         if not self.bf16 or not x.is_cuda:
             return super().forward(x)
-        with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
-            hidden = self[0](x)
-        return self[2](self[1](hidden.float()))
+        layer = self[0]
+        bias = layer.bias
+        hidden = F.linear(
+            x.to(torch.bfloat16), layer.weight.to(torch.bfloat16),
+            bias.to(torch.bfloat16) if bias is not None else None).float()
+        return self[2](self[1](hidden))
 
 
 def configure_heads(learner, enabled):

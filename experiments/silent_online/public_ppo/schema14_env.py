@@ -24,6 +24,7 @@ from math import comb, isfinite
 import os
 from pathlib import Path
 import queue
+import re
 import subprocess
 import tempfile
 import threading
@@ -75,19 +76,41 @@ class _RowCache:
     fast18b's serial and IDs follow actual JSON traversal order, not sorted
     keys. Materialize each use from a detached template to isolate frame edits.
     """
-    def __init__(self):
+    def __init__(self, writer=None):
         module = _extension()
         self._clone = module.clone if module else deepcopy
+        self._writer = writer
         self._keys = {}
         self._sort = []
+        self._canon = []
+        self._canon_by_id = {}
         self._pile_slots = {}
+        self._slot_of = {}
         self._projected = []
+        self._relic_proj = []
+        self._card_proj = []
+        self._hist_proj = []
+        self._deck_pool_cache = {}
         self.entries = []
         self.serial = self.hits = 0
 
+    def _encode_canonical(self, row):
+        if self._writer is not None:
+            encoded = self._writer.encode(row)
+            if encoded is not None:
+                return encoded
+        return _canonical(row)
+
     def pile_key(self, row):
         cached = self._keys.get(id(row))
-        return cached if cached is not None else _canonical(row)
+        return cached if cached is not None else self._encode_canonical(row)
+
+    def _slot(self, row):
+        item = self._slot_of.get(id(row))
+        if item is None or item[0] is not row:
+            return -1
+        slot = item[1]
+        return slot if row == self.entries[slot] else -1
 
     def pile_record(self, row, project):
         """Cache immutable visible fields only. Slot IDs never enter model inputs."""
@@ -100,6 +123,57 @@ class _RowCache:
         if self._projected[slot] is None:
             self._projected[slot] = project(row)
         return self._projected[slot]
+
+    def relic_record(self, row, project):
+        slot = self._slot(row)
+        if slot < 0:
+            return project(row)
+        cached = self._relic_proj[slot]
+        if cached is None:
+            cached = self._relic_proj[slot] = project(row)
+        return cached
+
+    def card_record(self, row, project):
+        slot = self._slot(row)
+        if slot < 0:
+            return project(row)
+        cached = self._card_proj[slot]
+        if cached is None:
+            cached = self._card_proj[slot] = project(row)
+        return cached
+
+    def history_enemies(self, turn, project):
+        slot = self._slot(turn)
+        if slot < 0:
+            return [project(e) for e in turn["enemies"]]
+        cached = self._hist_proj[slot]
+        if cached is None:
+            cached = self._hist_proj[slot] = [project(e) for e in turn["enemies"]]
+        return cached
+
+    def deck_pool(self, deck, pool_fn):
+        slots = []
+        for card in deck:
+            slot = self._slot(card)
+            if slot < 0:
+                modifiers = {}
+                pooled = pool_fn(deck, modifiers)
+                mods = [({field: name, "amount": amount, **dict(sorted(counts.items()))})
+                        for (field, name, amount), counts in sorted(modifiers.items())]
+                return pooled, mods
+            slots.append(slot)
+        key = tuple(slots)
+        cached = self._deck_pool_cache.get(key)
+        if cached is None:
+            modifiers = {}
+            pooled = pool_fn(deck, modifiers)
+            mods = [({field: name, "amount": amount, **dict(sorted(counts.items()))})
+                    for (field, name, amount), counts in sorted(modifiers.items())]
+            cached = (pooled, mods)
+            if len(self._deck_pool_cache) >= 256:
+                self._deck_pool_cache.clear()
+            self._deck_pool_cache[key] = cached
+        return cached
 
     def _bind(self, group, pile=False):
         for i, item in enumerate(group):
@@ -116,17 +190,28 @@ class _RowCache:
                 slot = item[0]
                 self.entries.append(self._clone(item[1]))
                 self._sort.append(None)
+                self._canon.append(None)
                 self._projected.append(None)
+                self._relic_proj.append(None)
+                self._card_proj.append(None)
+                self._hist_proj.append(None)
                 group[i] = item[1]
             elif type(item) is not dict and item is not None:
                 raise ValueError("Invalid public row")
             else:
                 continue
+            obj = group[i]
+            obj_id = id(obj)
+            self._slot_of[obj_id] = (obj, slot)
+            canon = self._canon[slot]
+            if canon is None:
+                canon = self._canon[slot] = self._encode_canonical(self.entries[slot])
+            self._canon_by_id[obj_id] = canon
             if pile:
-                self._pile_slots[id(group[i])] = (group[i], slot)
+                self._pile_slots[obj_id] = (obj, slot)
                 if self._sort[slot] is None:
-                    self._sort[slot] = _canonical(self.entries[slot])
-                self._keys[id(group[i])] = self._sort[slot]
+                    self._sort[slot] = canon
+                self._keys[obj_id] = canon
 
     def _visit(self, obj, scope=0):
         for key, value in obj.items():
@@ -147,10 +232,17 @@ class _RowCache:
         expected, self.serial = self.serial+1, None
         self._keys.clear()
         self._pile_slots.clear()
+        self._slot_of.clear()
+        self._canon_by_id.clear()
         if len(self.entries) == 1024:
             self.entries.clear()
             self._sort.clear()
+            self._canon.clear()
             self._projected.clear()
+            self._relic_proj.clear()
+            self._card_proj.clear()
+            self._hist_proj.clear()
+            self._deck_pool_cache.clear()
         header = reply.pop("_public_rows_v1", None)
         if (type(header) is not list or any(type(i) is not int for i in header)
                 or header != [expected, len(self.entries)]):
@@ -182,6 +274,15 @@ def _writer():
     return module.Encoder if module else None
 
 
+class MissingShiv(RuntimeError):
+    """The host could not bind a generated Shiv to a combat database entry."""
+
+
+_MISSING_SHIV = re.compile(
+    r"Action 'play_card' failed: InvalidOperationException: "
+    r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!")
+
+
 class _Fast18b:
     """One private process, pipe and optional public-row dictionary per simulator."""
 
@@ -196,17 +297,18 @@ class _Fast18b:
             raise ValueError("Private audit requires the isolated practice adapter")
         from response_wire import ResponseWire
         codec = _codec() if fast else None
-        self._wire = ResponseWire(codec, None) if codec else None
-        self._rows = _RowCache() if codec else None
-        self._encode = codec.json.encode if codec else _canonical
-        self._pending = None
         writer = _writer() if fast else None
         self.writer = writer() if writer is not None else None
+        self._wire = ResponseWire(codec, None) if codec else None
+        self._rows = _RowCache(self.writer) if codec else None
+        self._encode = codec.json.encode if codec else _canonical
+        self._pending = None
         launcher = subprocess
         if fast and os.name == "nt":
             from response_pipe import BinaryReplies, ResponsePipe
             launcher = BinaryReplies
         parent = Path(folder).resolve()
+        self._options = dict(fast=fast, combat_v2=combat_v2, save_bundle=save_bundle, audit=audit)
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
         argv, env = _launch(self.folder, combat_v2=combat_v2)
@@ -268,13 +370,12 @@ class _Fast18b:
             result = self._read()
             # Only a newly drawn practice prefix may fail like a mismatched menu.
             # A complete error reply leaves the pipe ready for a fresh seeded reset.
-            if optional_opening and self._pending is False and result.get("type") == "error":
-                import re
-                if re.fullmatch(r"Action 'play_card' failed: InvalidOperationException: "
-                                r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!",
-                                result.get("message", "")):
+            if result.get("type") == "error" and _MISSING_SHIV.fullmatch(result.get("message", "")):
+                if optional_opening and self._pending is False:
                     self._pending = None
                     return None
+                if self._pending is True and result.get("runtime_identity") == _IDENTITY:
+                    raise MissingShiv(result["message"])
             if result.get("type") in ("error", "save_error"):
                 raise RuntimeError(result.get("message", "fast18b command failed"))
             if result.get("runtime_identity") != _IDENTITY:
@@ -379,8 +480,24 @@ def legal_actions(state, *, smith=False, paid=()):
             and state["min_select"] == state["max_select"] == 1
             and any(a.kind == "select_cards" for a in actions)):
         actions = [a for a in actions if a.kind != "skip_select"]
-    if not actions or len({(a.kind, _argument_key(a.args)) for a in actions}) != len(actions):
+    if not actions:
         raise ValueError("Empty or ambiguous action set")
+    seen = set()
+    for a in actions:
+        args = a.args
+        if not args:
+            key = (a.kind, ())
+        elif len(args) == 1:
+            k0, v0 = next(iter(args.items()))
+            tv0 = type(v0)
+            key = (a.kind, k0, tv0, v0) if tv0 in (int, str) else (a.kind, _argument_key(args))
+        else:
+            key = (a.kind, tuple(sorted((k, (type(v), v)) for k, v in args.items()))
+                   if all(type(v) in (int, str) for v in args.values())
+                   else _argument_key(args))
+        if key in seen:
+            raise ValueError("Empty or ambiguous action set")
+        seen.add(key)
     return tuple(actions)
 
 
@@ -443,21 +560,29 @@ from_event gold_earned reward_alternatives prompt
 """.split())
 
 
-def _public(reply, *, owned=False, pile_key=_canonical):
+def _public(reply, *, owned=False, pile_key=_canonical, canon_by_id=None):
     state = {k: v if owned else deepcopy(v) for k, v in reply.items() if k in _FIELDS and k != "combat_state"}
     if reply.get("combat_state"):
-        state["combat_state"] = _public(reply["combat_state"], owned=owned, pile_key=pile_key)
+        state["combat_state"] = _public(reply["combat_state"], owned=owned, pile_key=pile_key,
+                                        canon_by_id=canon_by_id)
     for pile in ("draw_pile", "discard_pile", "exhaust_pile", "play_pile"):
         if pile in state:
             if state.get("pile_order") != "unordered":
                 raise ValueError("Unreviewed pile visibility")
             state[pile].sort(key=pile_key)
     if state.get("player_powers"):
-        state["player_powers"] = [p for p in state["player_powers"] if p.get("visible", True)]
+        pp = state["player_powers"]
+        if any(not p.get("visible", True) for p in pp):
+            state["player_powers"] = [p for p in pp if p.get("visible", True)]
     for turn in [state, *(state.get("public_combat_history") or ())]:
+        mutated = False
         for enemy in turn.get("enemies", ()):
-            if enemy.get("powers"):
-                enemy["powers"] = [p for p in enemy["powers"] if p.get("visible", True)]
+            ep = enemy.get("powers")
+            if ep and any(not p.get("visible", True) for p in ep):
+                enemy["powers"] = [p for p in ep if p.get("visible", True)]
+                mutated = True
+        if mutated and canon_by_id is not None:
+            canon_by_id.pop(id(turn), None)
     return state
 
 
@@ -506,6 +631,7 @@ class Lane:
     def reset(self, seed):
         if self._host is None or not isinstance(seed, str) or not seed.strip():
             raise ValueError("Expected an open lane and nonempty string seed")
+        self._replayed_shiv = False
         self.frame = None
         self._fresh = False
         self._seed = seed
@@ -540,10 +666,15 @@ class Lane:
         rows = self._host._rows if type(self._host) is _Fast18b else None
         return rows.pile_record if rows else None
 
+    @property
+    def row_cache(self):
+        return self._host._rows if type(self._host) is _Fast18b else None
+
     def _decision(self, reply):
         owned = type(self._host) is _Fast18b
         rows = self._host._rows if owned else None
-        state = _public(reply, owned=owned, pile_key=rows.pile_key if rows else _canonical)
+        state = _public(reply, owned=owned, pile_key=rows.pile_key if rows else _canonical,
+                        canon_by_id=rows._canon_by_id if rows else None)
         if rows:
             rows._keys.clear()
         phase = state["decision"]
@@ -567,14 +698,19 @@ class Lane:
                 player.setdefault("schema12_end_combat_hp", 0)
         return state
 
-    def _fingerprint(self, frame):
+    def _fingerprint(self, frame, *, use_cache=False):
         # Chain the seed and every preceding choice, even if two actions
         # happen to lead to visually identical next decisions.
         prefix = self._choices[-1] if self._choices else self._seed
-        fields = [prefix, frame.state, [a.command() for a in frame.actions],
+        fields = [prefix, frame.state, [dict(cmd="action", action=a.kind, args=a.args) for a in frame.actions],
                   frame.reward, frame.done, frame.won, frame.step_limit, frame.steps]
-        writer = self._host.writer if type(self._host) is _Fast18b else None
-        encoded = writer.encode(fields) if writer is not None else None
+        is_fast = type(self._host) is _Fast18b
+        writer = self._host.writer if is_fast else None
+        if writer is not None:
+            cached = self._host._rows._canon_by_id if (use_cache and self._host._rows) else None
+            encoded = writer.encode(fields, cached) if cached else writer.encode(fields)
+        else:
+            encoded = None
         return hashlib.sha256(_canonical(fields) if encoded is None else encoded).hexdigest()
 
     def _publish(self, state):
@@ -589,7 +725,9 @@ class Lane:
         if limit:
             reward -= 1.0
         frame = Frame(state, actions, reward if steps else 0.0, done, won, limit, steps)
-        self._digest = self._fingerprint(frame)
+        self._digest = self._fingerprint(frame, use_cache=True)
+        if type(self._host) is _Fast18b and self._host._rows is not None:
+            self._host._rows._canon_by_id.clear()
         self.frame = frame
         return frame
 
@@ -643,13 +781,38 @@ class Lane:
         next(transition)
         return next(transition)
 
-    def pending_step(self, action):
+    def replay_shiv(self, before, action):
+        """Recover one fresh training dispatch on a clean host, with no second policy draw."""
+        host = self._host
+        if (type(host) is not _Fast18b or not host._options["combat_v2"]
+                or not host._proc.stdin.closed or self.frame is not None
+                or self._replayed_shiv or len(self._choices) != before.steps + 1
+                or before.state["decision"] != "combat_play" or action.kind != "play_card"
+                or _item(before.state["hand"], action.args["card_index"])["id"] != "CARD.SHIV"):
+            raise RuntimeError("Not a recoverable fresh Shiv dispatch")
+        digest, index = self._choices[-1]
+        if digest != self._digest or before.actions[index] is not action:
+            raise ValueError("Shiv choice no longer matches the original menu")
+        snapshot = dict(version=_SNAPSHOT, seed=self._seed, choices=self._choices[:-1], digest=digest)
+        expected = self.commands if getattr(self, "track_prefix", False) else None
+        self._host = _Fast18b(host.folder.parent, **host._options)
+        # restore verifies every regenerated decision digest before dispatch. Direct step
+        # calls here and during checkpoint recovery never enter this fallback.
+        restored = self.restore(snapshot)
+        self._replayed_shiv = True
+        if (before != restored or restored.actions[index] != action
+                or expected is not None and self.commands + [action.command()] != expected):
+            self.frame = None
+            raise ValueError("Divergent Shiv replay or command binding")
+        return self.step(restored.actions[index])
+
+    def pending_step(self, action, *, _verified_unmodified=False):
         """Yield once after dispatch, then yield exactly one complete frame."""
         frame = self.frame
         if frame is None or frame.done:
             raise ValueError("No current decision")
         index = next((i for i, a in enumerate(frame.actions) if action is a), None)
-        if index is None or self._fingerprint(frame) != self._digest:
+        if index is None or (not _verified_unmodified and self._fingerprint(frame) != self._digest):
             raise ValueError("Expired or modified decision")
         self._fresh = False
         self.frame = None

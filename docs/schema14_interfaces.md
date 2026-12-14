@@ -6,6 +6,8 @@
 
 ## Continuous main
 
+[PERF-07](perf07.md) describes the post-v4736 transport, actual slice sizes and the one verified fresh-game Shiv recovery. An unverified active transition is still fatal.
+
 [Combat host v2](schema14-enemies.md#combat-host-v2) applies from v3920. Preserve both host builds. Resume only with matching protocol and latest manifest.
 
 The user approved the scratch run on 14 December 2026. See [active settings](../AGENTS.md#active-main-run) for topology, binary and resource guards. The pinned Schema 13 retirement marker must remain unchanged. The main runner shares the exclusive Windows lock with private benchmarks. Never launch competing GPU jobs.
@@ -35,7 +37,7 @@ The user approved this transition after deteriorating act clears. In v3520–377
 
 Use [active settings](../AGENTS.md#active-main-run). The last phase 1 checkpoint v4512 is immutable. The main entry advances the in-memory learner there before any collection. Restore its previous actor, all streams, practice histories, Adam moments, EMA and RNG. A retry from the same boundary repeats that transition from its original state. Later saves already carry stage 1. Reject inconsistent stages or decision counts. The first short block publishes at v4516, then rejoin the ordinary grid. No stage 2 transition is scheduled.
 
-The first attempt ended before publication when the host could not resolve a Shiv in the combat ID database while replaying a new practice prefix. Ignore that segment's three unpublished updates when comparing learning curves. On the overlapping path only that exact host error during a new practice draw permits a counted rejection and fresh reset. Restoring an active checkpoint, stepping a live game, transport failures and other host errors still fail closed. This does not resolve the underlying host discrepancy.
+The first attempt ended before publication when the host could not resolve a Shiv in the combat ID database while replaying a new practice prefix. Ignore that segment's three unpublished updates when comparing learning curves. On the overlapping path only that exact host error during a new practice draw permits a counted rejection and fresh reset. Required restores, transport failures and other host errors still fail closed. A live game cannot be rejected. See the [verified replay](perf07.md#recovery-at-v4736).
 
 Two epochs at the same effective minibatch preserve optimizer steps per decision. EMA retention is time-scaled by decisions. Compare fresh act clears, floor and wins per decision and hour, separately from practice. Check memory, policy lag, clipping and throughput. Use the existing resource stops. Hold further schedule changes if results are inconclusive.
 

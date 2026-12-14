@@ -223,28 +223,40 @@ class NativeActor:
         if self._trunk is None:
             raise RuntimeError("Actor publication expired")
         data = Encoder.__call__(encoder, public, menu)
-        if not hasattr(self._dll, "schema14_single"):
+        single_fn = getattr(self._dll, "schema14_single", None)
+        if single_fn is None:
             return data, self.forward(data)["logits"]
-        b, t, f = data["public_ids"].shape
-        n, a = data["action_ids"].shape
-        if (b != 1 or min(t, f, n, a) <= 0 or t > 65535 or max(f, n, a, self.vocab) >= 2**31
-                or data.keys() != _FIELDS.keys()):
+        pub_ids = data["public_ids"]
+        pub_w = data["public_weights"]
+        valid = data["valid"]
+        hist_age = data["history_age"]
+        act_ids = data["action_ids"]
+        act_w = data["action_weights"]
+        refs = data["refs"]
+        b, t, f = pub_ids.shape
+        n, a = act_ids.shape
+        if b != 1 or min(t, f, n, a) <= 0 or t > 65535 or max(f, n, a, self.vocab) >= 2**31:
             raise ValueError("Invalid single public menu")
-        inputs = ("public_ids", "public_weights", "valid", "history_age",
-                  "action_ids", "action_weights", "refs")
-        arrays = [data[k] for k in inputs]
-        shapes = [(1,t,f), (1,t,f), (1,t), (1,t), (n,a), (n,a), (n,2)]
-        for key, array, shape in zip(inputs, arrays, shapes, strict=True):
-            if (type(array) is not np.ndarray or array.dtype != _FIELDS[key] or array.shape != shape
-                    or not array.flags.c_contiguous or not array.flags.aligned):
-                raise ValueError("Invalid encoded array layout")
+        if (pub_ids.dtype != np.int64 or pub_w.dtype != np.float32 or valid.dtype != np.bool_
+                or hist_age.dtype != np.int64 or act_ids.dtype != np.int64
+                or act_w.dtype != np.float32 or refs.dtype != np.int64
+                or not (pub_ids.flags.c_contiguous and pub_w.flags.c_contiguous
+                        and valid.flags.c_contiguous and hist_age.flags.c_contiguous
+                        and act_ids.flags.c_contiguous and act_w.flags.c_contiguous
+                        and refs.flags.c_contiguous)):
+            raise ValueError("Invalid encoded array layout")
         d = self.config[0]
         size = (d + n*4*d + (t+1)*(d+max(3*d, self.config[3])+64) + 2*max(n,t+1)*d)
-        dims = (C.c_int * 10)(*self.config, t, f, n, a, self.vocab, int(public["macro"]))
+        dims = getattr(_scratch, "dims", None)
+        if dims is None:
+            _scratch.dims = dims = (C.c_int * 10)()
+        dims[0], dims[1], dims[2], dims[3] = self.config
+        dims[4], dims[5], dims[6], dims[7], dims[8], dims[9] = t, f, n, a, self.vocab, int(public["macro"])
         logits = np.empty(n, np.float32)
-        if not self._dll.schema14_single(dims, self._trunk.ptr, self._policy.ptr,
-                                         *(x.ctypes.data for x in arrays), logits.ctypes.data,
-                                         *_workspace(size)):
+        if not single_fn(dims, self._trunk.ptr, self._policy.ptr,
+                         pub_ids.ctypes.data, pub_w.ctypes.data, valid.ctypes.data,
+                         hist_age.ctypes.data, act_ids.ctypes.data, act_w.ctypes.data,
+                         refs.ctypes.data, logits.ctypes.data, *_workspace(size)):
             raise ValueError("Invalid or nonfinite encoded menu")
         return data, logits
 

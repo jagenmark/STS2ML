@@ -196,10 +196,17 @@ class Learner(nn.Module):
         context, logits = self.actor(batch, routes=(aux["candidate_combat"], aux["candidate_macro"]))
         if torch.is_grad_enabled() and not context.requires_grad:
             raise RuntimeError("PPO requires differentiable public context")
-        ids, slots = aux["private"].unbind()
-        value, continuation = self.critic(
-            context, macro, future_ids=ids, future_slots=slots, private_owner=aux["private_owner"],
-            routes=(aux["row_combat"], aux["row_macro"]))
+        if "private_encoded" in aux:
+            value, continuation = self.critic(
+                context, macro, private_encoded=aux["private_encoded"],
+                private_owner=aux["private_owner"],
+                routes=(aux["row_combat"], aux["row_macro"]))
+        else:
+            priv = aux["private"]
+            ids, slots = priv if isinstance(priv, tuple) else priv.unbind()
+            value, continuation = self.critic(
+                context, macro, future_ids=ids, future_slots=slots, private_owner=aux["private_owner"],
+                routes=(aux["row_combat"], aux["row_macro"]))
         if (logits.shape != batch["owner"].shape or value.shape != macro.shape
                 or continuation.shape != macro.shape):
             raise ValueError("Invalid actor or value branch outputs")
@@ -210,8 +217,52 @@ class Learner(nn.Module):
 
     @torch.no_grad()
     def targets(self, rows, *, behavior_version, batch_size, gamma, combat_lambda, macro_lambda,
-                packed=False):
+                packed=False, gpu_gen=None):
         """Use raw learner t once, including private records at nonterminal cuts."""
+        if gpu_gen is not None:
+            flat = gpu_gen.flat
+            successor = flat.validate(behavior_version)
+            n = flat.n_decisions
+            device = gpu_gen.device
+            order = torch.from_numpy(flat.short_size).argsort(stable=True)
+            # Encode all unique episodes in the generation ONCE under no_grad.
+            priv_all = self.critic.encode_private(gpu_gen.private_ids, gpu_gen.private_slots)
+            priv_idx_g = torch.from_numpy(flat.private_idx).to(device, dtype=torch.long, non_blocking=True)
+            t_batch = max(batch_size, 1024) if device.type == "cuda" else batch_size
+            scores, values, continuations, checks = [], [], [], []
+            for idx_cpu in order.split(t_batch):
+                idx_g = idx_cpu.to(device, non_blocking=True)
+                prepared = gpu_gen.slice(idx_cpu, private_owner_gpu=priv_idx_g[idx_g],
+                                         private_encoded=priv_all)
+                menus, v, c = self._prepared(prepared, checks)
+                scores.append(_policy(menus, prepared[1]["actions"])[0])
+                values.append(v)
+                continuations.append(c)
+            if not torch.stack(checks).all():
+                raise ValueError("Invalid learner targets")
+            inverse = order.argsort().to(device)
+            scores_all = torch.cat(scores)[inverse][:n]
+            v_gpu = torch.cat(values)[inverse]
+            c_gpu = torch.cat(continuations)[inverse]
+            v, c = torch.stack((v_gpu, c_gpu)).cpu()
+            combat = ~flat.macro
+            terminal = flat.terminal
+            v_np = v.numpy()
+            c_np = c.numpy()
+            v_next = v_np[successor].copy()
+            v_next[terminal] = 0.0
+            c_next = c_np[successor].copy()
+            c_next[terminal] = 0.0
+            advantage, continuation = split_advantages(
+                flat.reward, v_np[:n], v_next, terminal, flat.cut,
+                combat[:n], combat[successor], c_np[:n], c_next,
+                gamma=gamma, combat_lambda=combat_lambda, macro_lambda=macro_lambda)
+            return Targets(
+                torch.from_numpy(flat.behavior_logp).to(device=device, dtype=torch.float32),
+                scores_all, v_gpu[:n],
+                torch.from_numpy(standardize(advantage, combat[:n])).to(device),
+                (v[:n] + torch.from_numpy(advantage)).to(device),
+                torch.from_numpy(continuation).to(device))
         successor, extra = _validate(rows, behavior_version)
         obs = [row.observation for row in rows] + extra
         scores, values, continuations = [], [], []

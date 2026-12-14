@@ -1,11 +1,32 @@
 """One local numeric lane shard. No host objects, learned values or Python pickle."""
-from io import BytesIO
+from dataclasses import dataclass
 import json
+import math
+import struct
 import zlib
 
 import numpy as np
 
 from schema14_learner import Observation, Decision
+
+_MAGIC = b"S14C"
+_HEADER = struct.Struct("<4sIIIIIIIIIIII")
+_FLAG_U16 = 1
+
+try:
+    from schema14_env import _codec as _load_codec
+except Exception:
+    _load_codec = None
+
+_JSON_DECODE = None
+
+
+def _decode_json(buf):
+    global _JSON_DECODE
+    if _JSON_DECODE is None:
+        codec = _load_codec() if _load_codec is not None else None
+        _JSON_DECODE = codec.json.decode if codec is not None else json.loads
+    return _JSON_DECODE(buf)
 
 
 def encode(rows, stream):
@@ -16,82 +37,628 @@ def encode(rows, stream):
         raise ValueError("Only final cuts can be published")
     if rows[-1].cut_successor is not None:
         obs.append(rows[-1].cut_successor)
+
+    n_obs = len(obs)
+    n_dec = len(rows)
     private = {}
-    meta = []
-    terms, weights, lengths, refs, actions, coefficients = [], [], [], [], [], []
-    for o in obs:
+    traj_arr = np.empty(n_obs, dtype=np.int64)
+    step_arr = np.empty(n_obs, dtype=np.int32)
+    macro_arr = np.empty(n_obs, dtype=np.uint8)
+    rec_cnt_arr = np.empty(n_obs, dtype=np.int32)
+    act_cnt_arr = np.empty(n_obs, dtype=np.int32)
+    act_w_arr = np.empty(n_obs, dtype=np.int32)
+
+    terms, weights, lengths = [], [], []
+    ages_list, refs_list = [], []
+    act_terms, act_weights, act_lengths = [], [], []
+    max_id = 0
+    lane_id = stream["lane"]
+
+    for idx, o in enumerate(obs):
         p = o.public["packed"]
-        ids = p["public_ids"][0]
-        used = ids != 0
-        terms.append(ids[used])
-        weights.append(p["public_weights"][0][used])
-        lengths.append(used.sum(1))
-        refs.append(p["refs"])
-        actions.append(p["action_ids"].ravel())
-        coefficients.append(p["action_weights"].ravel())
+        flat_pub = p.get("_flat_pub")
+        if flat_pub is not None:
+            t_ids, t_w, t_len = flat_pub
+            n_rec = len(t_len)
+        else:
+            ids = p["public_ids"][0]
+            used = ids != 0
+            t_ids = ids[used]
+            t_w = p["public_weights"][0][used]
+            t_len = used.sum(1, dtype=np.int32)
+            n_rec = len(ids)
+        if t_ids.size:
+            m = int(t_ids.max())
+            if m > max_id:
+                max_id = m
+        terms.append(t_ids)
+        weights.append(t_w)
+        lengths.append(t_len)
+        ages_list.append(p["history_age"][0])
+        refs_list.append(p["refs"])
+
+        flat_act = p.get("_flat_act")
+        if flat_act is not None:
+            a_ids, a_w, a_len, a_shape = flat_act
+        else:
+            a_mat = p["action_ids"]
+            a_shape = a_mat.shape
+            a_used = a_mat != 0
+            a_ids = a_mat[a_used]
+            a_w = p["action_weights"][a_used]
+            a_len = a_used.sum(1, dtype=np.int32)
+        if a_ids.size:
+            m = int(a_ids.max())
+            if m > max_id:
+                max_id = m
+        act_terms.append(a_ids)
+        act_weights.append(a_w)
+        act_lengths.append(a_len)
+
         record = o.future_ids, o.future_slots
-        if o.lane != stream["lane"] or private.setdefault(o.trajectory, record) != record:
+        if o.lane != lane_id or private.setdefault(o.trajectory, record) != record:
             raise ValueError("Changed lane or private episode record")
-        meta.append((o.trajectory, o.step, o.public["macro"], len(ids), *p["action_ids"].shape))
-    choices = [(r.action, r.behavior_logp, r.reward, r.terminal) for r in rows]
-    header = json.dumps([stream, meta, private, choices], allow_nan=False, separators=(",", ":"))
-    buf = BytesIO()
-    np.savez(buf, header=np.frombuffer(header.encode(), np.uint8),
-             ages=np.concatenate([o.public["packed"]["history_age"][0] for o in obs]).astype(np.int32),
-             ids=np.concatenate(terms).astype(np.int32), weights=np.concatenate(weights),
-             lengths=np.concatenate(lengths).astype(np.int32), refs=np.concatenate(refs).astype(np.int32),
-             actions=np.concatenate(actions).astype(np.int32), coefficients=np.concatenate(coefficients))
-    return zlib.compress(buf.getbuffer(), 1)
+        traj_arr[idx] = o.trajectory
+        step_arr[idx] = o.step
+        macro_arr[idx] = 1 if o.public["macro"] else 0
+        rec_cnt_arr[idx] = n_rec
+        act_cnt_arr[idx] = a_shape[0]
+        act_w_arr[idx] = a_shape[1]
+
+    action_arr = np.empty(n_dec, dtype=np.int32)
+    logp_arr = np.empty(n_dec, dtype=np.float32)
+    reward_arr = np.empty(n_dec, dtype=np.float32)
+    term_arr = np.empty(n_dec, dtype=np.uint8)
+    for idx, r in enumerate(rows):
+        if (type(r.action) is not int or type(r.terminal) is not bool
+                or not math.isfinite(r.behavior_logp) or not math.isfinite(r.reward)):
+            raise ValueError("Invalid decision choice values")
+        action_arr[idx] = r.action
+        logp_arr[idx] = r.behavior_logp
+        reward_arr[idx] = r.reward
+        term_arr[idx] = 1 if r.terminal else 0
+
+    header_bytes = json.dumps(
+        [stream, private], allow_nan=False, separators=(",", ":")
+    ).encode("utf-8")
+
+    use_u16 = max_id <= 65535
+    id_dtype = np.uint16 if use_u16 else np.int32
+    id_size = 2 if use_u16 else 4
+
+    ages = np.concatenate(ages_list).astype(np.int32, copy=False)
+    lengths_arr = np.concatenate(lengths).astype(np.int32, copy=False)
+    ids_arr = np.concatenate(terms).astype(id_dtype, copy=False)
+    weights_arr = np.concatenate(weights).astype(np.float32, copy=False)
+    refs_arr = np.concatenate(refs_list).astype(np.int32, copy=False)
+    act_lengths_arr = np.concatenate(act_lengths).astype(np.int32, copy=False)
+    act_ids_arr = np.concatenate(act_terms).astype(id_dtype, copy=False)
+    act_weights_arr = np.concatenate(act_weights).astype(np.float32, copy=False)
+
+    h_len = len(header_bytes)
+    h_pad = (-h_len) & 7  # 8-byte align for int64 traj_arr
+    # Pad uint8 arrays to 4-byte boundary.
+    mac_pad = (-n_obs) & 3
+    term_pad = (-n_dec) & 3
+    ids_bytes = ids_arr.size * id_size
+    ids_pad = (-ids_bytes) & 3
+    a_ids_bytes = act_ids_arr.size * id_size
+    a_ids_pad = (-a_ids_bytes) & 3
+
+    # Fixed header size = 52 bytes -> pad to 56 (8-byte aligned) via 4 bytes before header_bytes?
+    # Better: put 4-byte-aligned arrays first, or align header_bytes end to 8 bytes!
+    # _HEADER.size = 52 (52 % 8 == 4), so (52 + h_len + h_pad) % 8 == 0 when h_pad = (-(52 + h_len)) & 7.
+    h_pad = (-(_HEADER.size + h_len)) & 7
+
+    total = (
+        _HEADER.size + h_len + h_pad
+        + traj_arr.nbytes
+        + step_arr.nbytes + rec_cnt_arr.nbytes + act_cnt_arr.nbytes + act_w_arr.nbytes
+        + action_arr.nbytes + logp_arr.nbytes + reward_arr.nbytes
+        + ages.nbytes + lengths_arr.nbytes + weights_arr.nbytes
+        + refs_arr.nbytes + act_lengths_arr.nbytes + act_weights_arr.nbytes
+        + ids_bytes + ids_pad + a_ids_bytes + a_ids_pad
+        + macro_arr.nbytes + mac_pad + term_arr.nbytes + term_pad
+    )
+    out = bytearray(total)
+    pos = _HEADER.size
+    out[pos:pos + h_len] = header_bytes
+    pos += h_len + h_pad
+
+    for arr in (traj_arr, step_arr, rec_cnt_arr, act_cnt_arr, act_w_arr,
+                action_arr, logp_arr, reward_arr,
+                ages, lengths_arr, weights_arr, refs_arr, act_lengths_arr, act_weights_arr):
+        n = arr.nbytes
+        if n:
+            out[pos:pos + n] = memoryview(np.ascontiguousarray(arr)).cast("B")
+            pos += n
+    if ids_bytes:
+        out[pos:pos + ids_bytes] = memoryview(np.ascontiguousarray(ids_arr)).cast("B")
+    pos += ids_bytes + ids_pad
+    if a_ids_bytes:
+        out[pos:pos + a_ids_bytes] = memoryview(np.ascontiguousarray(act_ids_arr)).cast("B")
+    pos += a_ids_bytes + a_ids_pad
+    out[pos:pos + n_obs] = memoryview(macro_arr).cast("B")
+    pos += n_obs + mac_pad
+    out[pos:pos + n_dec] = memoryview(term_arr).cast("B")
+    pos += n_dec + term_pad
+    if pos != total:
+        raise RuntimeError("Internal shard framing error")
+
+    crc = zlib.crc32(memoryview(out)[_HEADER.size:]) & 0xFFFFFFFF
+    _HEADER.pack_into(
+        out, 0, _MAGIC, _FLAG_U16 if use_u16 else 0, h_len, n_obs, n_dec,
+        ages.size, ids_arr.size, refs_arr.size, act_lengths_arr.size, act_ids_arr.size,
+        total, crc, 0,
+    )
+    return out
+
+
+def _parse_frame(data, lane, version, manifest, *, verify_crc=True):
+    mv = memoryview(data).cast("B")
+    if len(mv) < _HEADER.size:
+        raise ValueError("Truncated lane shard")
+    (magic, flags, h_len, n_obs, n_dec, n_ages, n_ids, n_refs,
+     n_act_lengths, n_act_ids, total, crc, _) = _HEADER.unpack_from(mv, 0)
+    if magic != _MAGIC or len(mv) != total or total > 256 * 1024**2 or n_dec < 1 or n_obs < n_dec:
+        raise ValueError("Invalid or truncated lane shard")
+    if flags & ~_FLAG_U16:
+        raise ValueError("Unsupported shard flags")
+    if verify_crc and (zlib.crc32(mv[_HEADER.size:]) & 0xFFFFFFFF) != crc:
+        raise ValueError("Corrupt lane shard")
+    use_u16 = bool(flags & _FLAG_U16)
+    id_dtype = np.uint16 if use_u16 else np.int32
+    id_size = 2 if use_u16 else 4
+
+    h_pad = (-(_HEADER.size + h_len)) & 7
+    mac_pad = (-n_obs) & 3
+    term_pad = (-n_dec) & 3
+    ids_bytes = n_ids * id_size
+    ids_pad = (-ids_bytes) & 3
+    a_ids_bytes = n_act_ids * id_size
+    a_ids_pad = (-a_ids_bytes) & 3
+    expected = (
+        _HEADER.size + h_len + h_pad
+        + n_obs * 8 + n_obs * 16 + n_dec * 12
+        + n_ages * 8 + n_ids * 4 + n_refs * 4
+        + n_act_lengths * 4 + n_act_ids * 4
+        + ids_bytes + ids_pad + a_ids_bytes + a_ids_pad
+        + n_obs + mac_pad + n_dec + term_pad
+    )
+    if expected != total or n_refs != 2 * n_act_lengths:
+        raise ValueError("Inconsistent lane shard layout")
+
+    # Copy buffer out of shared memory so caller can immediately unmap SharedMemory.
+    # Pad front by 4 bytes so offsets match 8-byte alignment of the original frame.
+    buf = bytearray(total - _HEADER.size + 4)
+    buf[4:] = mv[_HEADER.size:]
+    bmv = memoryview(buf)
+    pos = 4
+    stream, private = _decode_json(bmv[pos:pos + h_len])
+    pos += h_len + h_pad
+
+    def take(count, dtype):
+        nonlocal pos
+        n = count * np.dtype(dtype).itemsize
+        arr = np.frombuffer(bmv, dtype=dtype, count=count, offset=pos)
+        pos += n
+        return arr
+
+    traj = take(n_obs, np.int64)
+    step = take(n_obs, np.int32)
+    sizes = take(n_obs, np.int32)
+    act_counts = take(n_obs, np.int32)
+    act_widths = take(n_obs, np.int32)
+    action = take(n_dec, np.int32)
+    logp = take(n_dec, np.float32)
+    reward = take(n_dec, np.float32)
+    ages = take(n_ages, np.int32)
+    lengths = take(n_ages, np.int32)
+    weights = take(n_ids, np.float32)
+    refs = take(n_refs, np.int32).reshape(n_act_lengths, 2)
+    act_lengths = take(n_act_lengths, np.int32)
+    act_weights = take(n_act_ids, np.float32)
+    ids = take(n_ids, id_dtype)
+    pos += ids_pad
+    act_ids = take(n_act_ids, id_dtype)
+    pos += a_ids_pad
+    macro = take(n_obs, np.uint8).astype(np.bool_, copy=False)
+    pos += mac_pad
+    terminal = take(n_dec, np.uint8).astype(np.bool_, copy=False)
+    pos += term_pad
+
+    if (stream["lane"] != lane or stream["last_version"] != version
+            or stream["manifest"] != manifest
+            or n_obs != n_dec + int(not bool(terminal[-1]))):
+        raise ValueError("Lane identity or cut mismatch")
+    return (stream, private, traj, step, macro, sizes, act_counts, act_widths,
+            action, logp, reward, terminal, ages, lengths, ids, weights,
+            refs, act_lengths, act_ids, act_weights)
+
+
+@dataclass
+class LaneShard:
+    """Zero-object-allocation decoded shard for one lane."""
+    lane: int
+    version: int
+    private: dict
+    traj: np.ndarray
+    step: np.ndarray
+    macro: np.ndarray
+    sizes: np.ndarray
+    act_counts: np.ndarray
+    act_widths: np.ndarray
+    action: np.ndarray
+    logp: np.ndarray
+    reward: np.ndarray
+    terminal: np.ndarray
+    ages: np.ndarray
+    lengths: np.ndarray
+    ids: np.ndarray
+    weights: np.ndarray
+    refs: np.ndarray
+    act_lengths: np.ndarray
+    act_ids: np.ndarray
+    act_weights: np.ndarray
+    base_cnt: np.ndarray
+    cmd_cnt: np.ndarray
+    enm_cnt: np.ndarray
+    short_sizes: np.ndarray
+    hist_scale: np.ndarray
+
+    def __len__(self):
+        return len(self.action)
+
+
+def decode_flat(data, lane, version, manifest, *, verify_crc=True):
+    """Decode one lane directly into flat NumPy arrays without 2048 Python Observation objects."""
+    (stream, private_raw, traj, step, macro, sizes, act_counts, act_widths,
+     action, logp, reward, terminal, ages, lengths, ids, weights,
+     refs, act_lengths, act_ids, act_weights) = _parse_frame(
+        data, lane, version, manifest, verify_crc=verify_crc)
+
+    if (np.any(sizes < 1) or int(sizes.sum()) != len(ages) or len(ages) != len(lengths)
+            or np.any(act_counts < 1) or int(act_counts.sum()) != len(act_lengths)):
+        raise ValueError("Invalid lane lengths")
+    if int(lengths.sum(dtype=np.int64)) != len(ids) or int(act_lengths.sum(dtype=np.int64)) != len(act_ids):
+        raise ValueError("Inconsistent lane offsets")
+
+    starts = np.empty(len(sizes), dtype=np.int64)
+    starts[0] = 0
+    if len(sizes) > 1:
+        np.cumsum(sizes[:-1], out=starts[1:])
+
+    base_cnt = np.add.reduceat(ages == 0, starts).astype(np.int32)
+    cmd_cnt = np.add.reduceat(ages > 0, starts).astype(np.int32)
+    enm_cnt = np.add.reduceat(ages < 0, starts).astype(np.int32)
+    if np.any(base_cnt < 1) or not np.array_equal(base_cnt + cmd_cnt + enm_cnt, sizes):
+        raise ValueError("Invalid history counts")
+    short_sizes = base_cnt + (cmd_cnt > 0).astype(np.int32) + (enm_cnt > 0).astype(np.int32)
+
+    # Precompute static 1 / sqrt(|age| * group_count) for every historical record once per lane.
+    hist_scale = np.zeros(len(ages), dtype=np.float32)
+    hist_mask = ages != 0
+    if np.any(hist_mask):
+        obs_of_rec = np.repeat(np.arange(len(sizes), dtype=np.int32), sizes)
+        pos_in_obs = np.arange(len(ages), dtype=np.int64) - starts[obs_of_rec]
+        b_rec = base_cnt[obs_of_rec]
+        c_rec = cmd_cnt[obs_of_rec]
+        if (not np.array_equal(ages == 0, pos_in_obs < b_rec)
+                or not np.array_equal(ages > 0, (pos_in_obs >= b_rec) & (pos_in_obs < b_rec + c_rec))):
+            raise ValueError("Non-canonical history ordering in lane shard")
+        h_ages = ages[hist_mask]
+        h_obs = obs_of_rec[hist_mask]
+        group_cnt = np.where(h_ages > 0, cmd_cnt[h_obs], enm_cnt[h_obs])
+        scale = 1.0 / np.sqrt(group_cnt.astype(np.float64) * np.abs(h_ages).astype(np.float64))
+        hist_scale[hist_mask] = scale.astype(np.float32)
+
+    private = {int(k): (tuple(v[0]), tuple(v[1])) for k, v in private_raw.items()}
+    shard = LaneShard(
+        lane=lane, version=version, private=private,
+        traj=traj, step=step, macro=macro, sizes=sizes,
+        act_counts=act_counts, act_widths=act_widths,
+        action=action, logp=logp, reward=reward, terminal=terminal,
+        ages=ages, lengths=lengths, ids=ids, weights=weights, refs=refs,
+        act_lengths=act_lengths, act_ids=act_ids, act_weights=act_weights,
+        base_cnt=base_cnt, cmd_cnt=cmd_cnt, enm_cnt=enm_cnt,
+        short_sizes=short_sizes, hist_scale=hist_scale,
+    )
+    return shard, stream
 
 
 def decode(data, lane, version, manifest):
-    raw = zlib.decompressobj()
-    content = raw.decompress(data, 256 * 1024**2)
-    if not raw.eof or raw.unused_data:
-        raise ValueError("Invalid lane compression")
-    with np.load(BytesIO(content), allow_pickle=False) as archive:
-        stream, meta, private, choices = json.loads(archive["header"].tobytes())
-        ages = archive["ages"]
-        ids, weights = archive["ids"], archive["weights"]
-        lengths, refs = archive["lengths"], archive["refs"]
-        actions, coefficients = archive["actions"], archive["coefficients"]
-    if (stream["lane"] != lane or stream["last_version"] != version
-            or stream["manifest"] != manifest or len(meta) != len(choices) + int(not choices[-1][3])):
-        raise ValueError("Lane identity or cut mismatch")
-    private = {int(k): (tuple(v[0]), tuple(v[1])) for k, v in private.items()}
+    """Legacy object-list decode for unit tests and non-flat callers."""
+    shard, stream = decode_flat(data, lane, version, manifest, verify_crc=True)
+    lengths = shard.lengths
     offsets = np.empty(len(lengths) + 1, np.int64)
     offsets[0] = 0
     np.cumsum(lengths, out=offsets[1:])
-    # Precompute the compressed board lengths in bulk. Count each nonempty
-    # history group once, regardless of the number of records in its pool.
-    sizes = np.fromiter((item[3] for item in meta), dtype=np.int64)
-    if np.any(sizes < 1) or sizes.sum() != len(ages) or len(ages) != len(lengths):
-        raise ValueError("Invalid lane lengths")
-    starts = sizes.cumsum() - sizes
-    short = np.add.reduceat(ages == 0, starts)
-    short += np.logical_or.reduceat(ages > 0, starts)
-    short += np.logical_or.reduceat(ages < 0, starts)
+
+    act_offsets = np.empty(len(shard.act_lengths) + 1, np.int64)
+    act_offsets[0] = 0
+    np.cumsum(shard.act_lengths, out=act_offsets[1:])
+
+    ids_i32 = shard.ids.astype(np.int32, copy=False)
+    act_ids_i32 = shard.act_ids.astype(np.int32, copy=False)
     obs = []
-    t = n = a = 0
-    for (trajectory, step, macro, size, count, width), width_short in zip(meta, short.tolist(), strict=True):
+    t = n = 0
+    for j in range(len(shard.traj)):
+        trajectory = int(shard.traj[j])
+        stp = int(shard.step[j])
+        mac = bool(shard.macro[j])
+        size = int(shard.sizes[j])
+        count = int(shard.act_counts[j])
+        width = int(shard.act_widths[j])
+        width_short = int(shard.short_sizes[j])
         span = slice(offsets[t], offsets[t + size])
-        act = slice(a, a + count * width)
-        age = ages[t:t+size]
-        x = dict(history_age=age, short_size=width_short, lengths=lengths[t:t+size],
-                 ids=ids[span], weights=weights[span],
-                 action_ids=actions[act].reshape(count, width),
-                 action_weights=coefficients[act].reshape(count, width), refs=refs[n:n+count])
-        obs.append(Observation(lane, trajectory, step, dict(macro=macro, packed=x),
-                               dict(bindings=range(count)), *private[trajectory]))
+        a_ids = np.zeros((count, width), dtype=np.int32)
+        a_w = np.zeros((count, width), dtype=np.float32)
+        for c in range(count):
+            a0, a1 = int(act_offsets[n + c]), int(act_offsets[n + c + 1])
+            k = a1 - a0
+            if k:
+                a_ids[c, :k] = act_ids_i32[a0:a1]
+                a_w[c, :k] = shard.act_weights[a0:a1]
+        x = dict(
+            history_age=shard.ages[t:t + size], short_size=width_short,
+            lengths=lengths[t:t + size], ids=ids_i32[span], weights=shard.weights[span],
+            action_ids=a_ids, action_weights=a_w, refs=shard.refs[n:n + count],
+        )
+        obs.append(Observation(lane, trajectory, stp, dict(macro=mac, packed=x),
+                               dict(bindings=range(count)), *shard.private[trajectory]))
         t += size
         n += count
-        a += count * width
-    if (t != len(ages) or t != len(lengths) or n != len(refs) or a != len(actions) or a != len(coefficients)
-            or offsets[-1] != len(ids) or len(weights) != len(ids)):
-        raise ValueError("Inconsistent lane offsets")
-    rows = [Decision(obs[i], action, version, logp, reward, terminal)
-            for i, (action, logp, reward, terminal) in enumerate(choices)]
+    rows = [Decision(obs[i], int(shard.action[i]), version, float(shard.logp[i]),
+                     float(shard.reward[i]), bool(shard.terminal[i]))
+            for i in range(len(shard.action))]
     if len(obs) > len(rows):
         from dataclasses import replace
         rows[-1] = replace(rows[-1], cut_successor=obs[-1])
     return rows, stream
+
+
+class FlatBatch:
+    """Complete multi-lane collection stored as flat contiguous NumPy arrays (zero Python per-row loops)."""
+
+    def __init__(self, shards):
+        if not shards:
+            raise ValueError("Empty collection")
+        n_dec = sum(len(s.action) for s in shards)
+        n_cuts = sum(len(s.traj) - len(s.action) for s in shards)
+        n_obs = n_dec + n_cuts
+        self.n_decisions = n_dec
+        self.n_obs = n_obs
+        self.behavior_version = shards[0].version
+
+        self.action = np.empty(n_dec, dtype=np.int64)
+        self.behavior_logp = np.empty(n_dec, dtype=np.float32)
+        self.reward = np.empty(n_dec, dtype=np.float32)
+        self.terminal = np.empty(n_dec, dtype=np.bool_)
+        self.cut = np.empty(n_dec, dtype=np.bool_)
+        self.successor = np.empty(n_dec, dtype=np.int64)
+        self.lane = np.empty(n_obs, dtype=np.int32)
+        self.trajectory = np.empty(n_obs, dtype=np.int64)
+        self.step = np.empty(n_obs, dtype=np.int32)
+        self.macro = np.empty(n_obs, dtype=np.bool_)
+        self.rec_counts = np.empty(n_obs, dtype=np.int32)
+        self.act_counts = np.empty(n_obs, dtype=np.int32)
+        self.base_cnt = np.empty(n_obs, dtype=np.int32)
+        self.cmd_cnt = np.empty(n_obs, dtype=np.int32)
+        self.enm_cnt = np.empty(n_obs, dtype=np.int32)
+        self.short_size = np.empty(n_obs, dtype=np.int32)
+        self.private_idx = np.empty(n_obs, dtype=np.int32)
+
+        priv_map = {}
+        priv_list = []
+        max_priv_len = 0
+
+        def intern_private(rec):
+            nonlocal max_priv_len
+            idx = priv_map.get(rec)
+            if idx is None:
+                if len(rec[0]) != len(rec[1]):
+                    raise ValueError("Misaligned private records")
+                idx = len(priv_list)
+                priv_map[rec] = idx
+                priv_list.append(rec)
+                if len(rec[0]) > max_priv_len:
+                    max_priv_len = len(rec[0])
+            return idx
+
+        dec_pos = 0
+        cut_pos = n_dec
+
+        rec_starts = np.empty(n_obs, dtype=np.int64)
+        term_counts = np.empty(n_obs, dtype=np.int32)
+        term_starts = np.empty(n_obs, dtype=np.int64)
+        act_starts = np.empty(n_obs, dtype=np.int64)
+        act_term_counts = np.empty(n_obs, dtype=np.int32)
+        act_term_starts = np.empty(n_obs, dtype=np.int64)
+
+        global_rec = global_term = global_act = global_act_term = 0
+        use_u16 = all(s.ids.dtype == np.uint16 and s.act_ids.dtype == np.uint16 for s in shards)
+        id_dtype = np.uint16 if use_u16 else np.int32
+
+        for s in shards:
+            if s.version != self.behavior_version:
+                raise ValueError("Mixed behavior versions across lanes")
+            k = len(s.action)
+            m = len(s.traj)
+            has_cut = m == k + 1
+            lane_id = s.lane
+
+            s_rec_starts = np.empty(m, dtype=np.int64)
+            s_rec_starts[0] = 0
+            if m > 1:
+                np.cumsum(s.sizes[:-1], out=s_rec_starts[1:])
+            s_term_counts = np.add.reduceat(s.lengths, s_rec_starts).astype(np.int32)
+            s_term_starts = np.empty(m, dtype=np.int64)
+            s_term_starts[0] = 0
+            if m > 1:
+                np.cumsum(s_term_counts[:-1], out=s_term_starts[1:])
+
+            s_act_starts = np.empty(m, dtype=np.int64)
+            s_act_starts[0] = 0
+            if m > 1:
+                np.cumsum(s.act_counts[:-1], out=s_act_starts[1:])
+            s_act_term_counts = np.add.reduceat(s.act_lengths, s_act_starts).astype(np.int32)
+            s_act_term_starts = np.empty(m, dtype=np.int64)
+            s_act_term_starts[0] = 0
+            if m > 1:
+                np.cumsum(s_act_term_counts[:-1], out=s_act_term_starts[1:])
+
+            # Vectorized trajectory -> private_idx lookup (typically ~10 unique trajectories per lane).
+            t_keys = np.array(sorted(s.private), dtype=np.int64)
+            t_vals = np.array([intern_private(s.private[int(t)]) for t in t_keys], dtype=np.int32)
+            pos_in_keys = np.searchsorted(t_keys, s.traj)
+            if np.any(pos_in_keys >= len(t_keys)) or not np.array_equal(t_keys[pos_in_keys], s.traj):
+                raise ValueError("Missing private episode record")
+            s_pidx = t_vals[pos_in_keys]
+
+            sl = slice(dec_pos, dec_pos + k)
+            self.lane[sl] = lane_id
+            self.trajectory[sl] = s.traj[:k]
+            self.step[sl] = s.step[:k]
+            self.macro[sl] = s.macro[:k]
+            self.private_idx[sl] = s_pidx[:k]
+            self.rec_counts[sl] = s.sizes[:k]
+            self.act_counts[sl] = s.act_counts[:k]
+            self.base_cnt[sl] = s.base_cnt[:k]
+            self.cmd_cnt[sl] = s.cmd_cnt[:k]
+            self.enm_cnt[sl] = s.enm_cnt[:k]
+            self.short_size[sl] = s.short_sizes[:k]
+            rec_starts[sl] = global_rec + s_rec_starts[:k]
+            term_counts[sl] = s_term_counts[:k]
+            term_starts[sl] = global_term + s_term_starts[:k]
+            act_starts[sl] = global_act + s_act_starts[:k]
+            act_term_counts[sl] = s_act_term_counts[:k]
+            act_term_starts[sl] = global_act_term + s_act_term_starts[:k]
+
+            self.action[sl] = s.action
+            self.behavior_logp[sl] = s.logp
+            self.reward[sl] = s.reward
+            self.terminal[sl] = s.terminal
+
+            # Vectorized cut & successor computation.
+            idx_range = np.arange(dec_pos, dec_pos + k, dtype=np.int64)
+            succ = idx_range + 1
+            succ[s.terminal] = idx_range[s.terminal]
+            cut_flags = s.terminal.copy()
+            if not bool(s.terminal[-1]):
+                if not has_cut:
+                    raise ValueError("Missing cut successor")
+                cut_flags[-1] = True
+                succ[-1] = cut_pos
+            self.cut[sl] = cut_flags
+            self.successor[sl] = succ
+
+            if has_cut:
+                self.lane[cut_pos] = lane_id
+                self.trajectory[cut_pos] = s.traj[k]
+                self.step[cut_pos] = s.step[k]
+                self.macro[cut_pos] = s.macro[k]
+                self.private_idx[cut_pos] = s_pidx[k]
+                self.rec_counts[cut_pos] = s.sizes[k]
+                self.act_counts[cut_pos] = s.act_counts[k]
+                self.base_cnt[cut_pos] = s.base_cnt[k]
+                self.cmd_cnt[cut_pos] = s.cmd_cnt[k]
+                self.enm_cnt[cut_pos] = s.enm_cnt[k]
+                self.short_size[cut_pos] = s.short_sizes[k]
+                rec_starts[cut_pos] = global_rec + s_rec_starts[k]
+                term_counts[cut_pos] = s_term_counts[k]
+                term_starts[cut_pos] = global_term + s_term_starts[k]
+                act_starts[cut_pos] = global_act + s_act_starts[k]
+                act_term_counts[cut_pos] = s_act_term_counts[k]
+                act_term_starts[cut_pos] = global_act_term + s_act_term_starts[k]
+                cut_pos += 1
+
+            dec_pos += k
+            global_rec += len(s.ages)
+            global_term += len(s.ids)
+            global_act += len(s.act_lengths)
+            global_act_term += len(s.act_ids)
+
+        self.rec_starts = rec_starts
+        self.term_counts = term_counts
+        self.term_starts = term_starts
+        self.act_starts = act_starts
+        self.act_term_counts = act_term_counts
+        self.act_term_starts = act_term_starts
+        self.terminal_count = int(self.terminal.sum())
+
+        self.ages = np.empty(global_rec, dtype=np.int32)
+        self.lengths = np.empty(global_rec, dtype=np.int32)
+        self.hist_scale = np.empty(global_rec, dtype=np.float32)
+        self.ids = np.empty(global_term, dtype=id_dtype)
+        self.weights = np.empty(global_term, dtype=np.float32)
+        self.refs = np.empty((global_act, 2), dtype=np.int32)
+        self.act_lengths = np.empty(global_act, dtype=np.int32)
+        self.act_ids = np.empty(global_act_term, dtype=id_dtype)
+        self.act_weights = np.empty(global_act_term, dtype=np.float32)
+        p_rec = p_term = p_act = p_act_term = 0
+        for s in shards:
+            nr, nt, na, nat = len(s.ages), len(s.ids), len(s.act_lengths), len(s.act_ids)
+            self.ages[p_rec:p_rec + nr] = s.ages
+            self.lengths[p_rec:p_rec + nr] = s.lengths
+            self.hist_scale[p_rec:p_rec + nr] = s.hist_scale
+            self.ids[p_term:p_term + nt] = s.ids
+            self.weights[p_term:p_term + nt] = s.weights
+            self.refs[p_act:p_act + na] = s.refs
+            self.act_lengths[p_act:p_act + na] = s.act_lengths
+            self.act_ids[p_act_term:p_act_term + nat] = s.act_ids
+            self.act_weights[p_act_term:p_act_term + nat] = s.act_weights
+            p_rec += nr
+            p_term += nt
+            p_act += na
+            p_act_term += nat
+            s.ages = s.lengths = s.hist_scale = s.ids = s.weights = None
+            s.refs = s.act_lengths = s.act_ids = s.act_weights = None
+
+        self.private_ids = np.zeros((len(priv_list), max_priv_len), dtype=np.int64)
+        self.private_slots = np.zeros((len(priv_list), max_priv_len), dtype=np.int64)
+        for i, (f_ids, f_slots) in enumerate(priv_list):
+            if f_ids:
+                self.private_ids[i, :len(f_ids)] = f_ids
+                self.private_slots[i, :len(f_slots)] = f_slots
+
+    def release_arrays(self):
+        """Free large CPU flat arrays once uploaded to the accelerator."""
+        self.ages = self.lengths = self.hist_scale = None
+        self.ids = self.weights = self.refs = None
+        self.act_lengths = self.act_ids = self.act_weights = None
+        self.private_ids = self.private_slots = None
+
+    def __len__(self):
+        return self.n_decisions
+
+    def validate(self, behavior_version):
+        """Vectorized equivalent of schema14_learner._validate."""
+        if self.behavior_version != behavior_version:
+            raise ValueError("Unexpected behavior version")
+        n = self.n_decisions
+        if not (np.isfinite(self.behavior_logp).all() and np.all(self.behavior_logp <= 0)
+                and np.isfinite(self.reward).all()):
+            raise ValueError("Invalid behavior logp or reward")
+        if np.any(self.action < 0) or np.any(self.action >= self.act_counts[:n]):
+            raise ValueError("Invalid local action index")
+        if np.any(self.lane < 0) or np.any(self.trajectory < 0) or np.any(self.step < 0):
+            raise ValueError("Invalid or duplicate lane/trajectory/step")
+        non_term = ~self.terminal
+        if np.any(non_term):
+            idx = np.flatnonzero(non_term)
+            nxt = self.successor[idx]
+            if (not np.array_equal(self.lane[nxt], self.lane[idx])
+                    or not np.array_equal(self.trajectory[nxt], self.trajectory[idx])
+                    or not np.array_equal(self.step[nxt], self.step[idx] + 1)):
+                raise ValueError("Missing or mismatched trajectory successor")
+        keys = np.empty(n, dtype=[("l", np.int32), ("t", np.int64), ("s", np.int32)])
+        keys["l"], keys["t"], keys["s"] = self.lane[:n], self.trajectory[:n], self.step[:n]
+        order = np.argsort(keys)
+        sk = keys[order]
+        if n > 1 and np.any((sk[:-1]["l"] == sk[1:]["l"]) & (sk[:-1]["t"] == sk[1:]["t"])
+                            & (sk[:-1]["s"] == sk[1:]["s"])):
+            raise ValueError("Invalid or duplicate lane/trajectory/step")
+        term_sorted = self.terminal[order]
+        if n > 1 and np.any(term_sorted[:-1] & (sk[:-1]["l"] == sk[1:]["l"]) & (sk[:-1]["t"] == sk[1:]["t"])):
+            raise ValueError("Invalid or duplicate lane/trajectory/step")
+        return self.successor

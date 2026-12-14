@@ -2,7 +2,7 @@
 
 [PERF-06 launched at v4592](docs/perf06.md#live-at-v4592) supersedes the earlier private-only status and pending opening rollout. Preserve the verified local bundles and phase 2 schedule.
 
-Phase 2 published v4544. The running process started before the first-choice-v1 change. Confirm practice_openings after the next supervised launch. Map save acceleration remains private.
+[PERF-07](docs/perf07.md) resumed phase 2 at v4736 after a fresh Shiv error. Verify actual throughput and memory over published intervals. Preserve the full-speed default and supervised recovery.
 
 Use the [migration audit](docs/schema14-migration-audit.md) for phase 2 recovery, practice and site work. Schema 13 operating assignments below are historical. The current run and its guards are in [AGENTS.md](AGENTS.md#active-main-run).
 

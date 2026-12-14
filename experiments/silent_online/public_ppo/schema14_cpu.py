@@ -46,8 +46,9 @@ def configure(encoder, vocab, directory, *, single=False):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     rows = module.RowEncoder(vocab, encoder.compiled.PackedRow)
-    encoder.packed_record = lru_cache(maxsize=8192)(rows)
+    encoder.packed_record = rows
     encoder.layout = module.layout
+    encoder.layout_arrays = getattr(module, "layout_arrays", None)
     encoder.encode_actions = module.encode_actions
     if single:
         encoder.training_single = score_one

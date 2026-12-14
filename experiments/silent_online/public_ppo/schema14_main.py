@@ -66,11 +66,12 @@ def configure_practice():
                       STS2_S14_SELECTOR=SELECTOR, STS2_S14_OPENINGS=OPENINGS)
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
-    cpu = ROOT / "artifacts/perf06-s14-20261214102324"
+    cpu = ROOT / "artifacts/perf06-s14-20261214-opt2"
     save = ROOT / "artifacts/perf06-map1"
     check_bundle(cpu)
     verify(save)
-    os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save))
+    os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
+                      STS2_S14_MICRO="512")
 
 
 def configure_stage(run):
@@ -105,13 +106,19 @@ def block_sizes(start):
 def main(out, resume):
     if out.resolve() != OUT.resolve():
         raise ValueError("Unexpected main path")
+    if os.name == "nt":
+        try:
+            import psutil
+            psutil.Process().nice(psutil.NORMAL_PRIORITY_CLASS)
+        except Exception:
+            pass
     stopped()
     guard()
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline
     from schema14_env import _codec, _writer
-    from schema14_packed import projection
-    if not (_codec() and _writer() and projection()):
+    from schema14_packed import projection, slice_ext
+    if not (_codec() and _writer() and projection() and slice_ext()):
         raise RuntimeError("Missing compiled wire dependencies")
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)

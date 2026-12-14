@@ -26,11 +26,11 @@ schema14_main.configure_practice pins first-choice-v1 in new main processes and 
 
 For [lane overlap](../../../docs/schema14_interfaces.md#lane-overlap-and-learner-cost), `schema14_workers.py` drives pending collections in round-robin order. `schema14_env.py` splits host requests from replies and caches canonical pile keys. `schema14_native.py` uses the checked single-menu C entry point for encoder output with a compatible DLL.
 
-Only the new practice draw in schema14_collect.py opts into the missing Shiv rejection in schema14_env.py. Active restores and live decisions remain strict.
+Only a new practice draw in schema14_collect.py permits a missing Shiv rejection. A fresh training dispatch may call schema14_env.Lane.replay_shiv once with full verification. See [PERF-07](../../../docs/perf07.md#recovery-at-v4736).
 
 For [history compression and actor throughput](../../../docs/schema14_interfaces.md#history-and-actor-throughput), `schema14_tensor.py` remaps references and plans the two history groups. `schema14_model.py` and `schema14_native.c` implement the learned summaries. `schema14_env.py` owns the row cache and direct pipe. `schema14_wire_build.py` builds the private CPython 3.11 canonical writer.
 
-The parallel path uses `schema14_shard.py` for sparse numeric lane transfers, `schema14_packed.py` for pinned prefetch and `schema14_model.py` for packed projections with masked SDPA. See the [benchmark](../../../docs/schema14_interfaces.md#six-generation-benchmark).
+The parallel path uses schema14_shard.py for framed numeric lane transfers, schema14_packed.GpuGeneration for device buffer reuse, _schema14_slice.pyx for batch indices and schema14_model.py for packed projections. schema14_wire_build.py builds the three wire modules. schema14_training.py accumulates each private encoder gradient across microbatches. See [PERF-07](../../../docs/perf07.md#learner-and-transport).
 
 The private [parallel Schema 14 benchmark](../../../docs/schema14_interfaces.md#parallel-rollout) uses `schema14_speed.py` for bounded timing, `schema14_workers.py` for persistent groups, `schema14_packed.py` for numerical batches and `schema14_vector.h` for the optional AVX-512 build. The serial pipeline remains the CPU comparison path.
 

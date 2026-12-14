@@ -167,3 +167,80 @@ def test_single_worker_bundle_acknowledgement_and_corruption():
         result = _receive(conn, (1, name, sizes, crc), 1, (0, 1, 2), behavior, 1)
         assert replies == [1]
         assert [stream["episodes"] for _, _, stream, _ in result] == [[0], [1], [2]]
+
+
+def test_flat_batch_gpu_generation_and_chain_rule_private_parity():
+    from copy import deepcopy
+    from dataclasses import replace
+    from functools import partial
+    from schema14_learner import Decision, Learner
+    from schema14_heads import PublicPolicy
+    from schema14_value import ValueBranch
+    from schema14_shard import encode, decode, decode_flat, FlatBatch
+    from schema14_training import Plan, ScratchTraining
+
+    def make_pair(i):
+        recs = [{"hp": 40 - i, "card": "A" if i % 2 == 0 else "B", "delta": i % 3}]
+        recs += [{"hp": -5 + (i % 4), "card": "B"}] * (1 + (i % 3))
+        if i % 5 != 0:
+            recs.append(dict(role="history", age=1, id="A"))
+            if i % 2 == 0:
+                recs.append(dict(role="history", age=2, id="B"))
+            if i % 3 != 0:
+                recs.append(dict(role="past_enemy", age=1, hp=10 + i))
+        n_act = 1 + (i % 4)
+        refs = [(0, 1 if n_act > 1 else -1) if j % 2 == 0 else (-1, -1) for j in range(n_act)]
+        return (dict(macro=(i % 4 == 0), refs={"x": 0}, records=recs),
+                dict(records=[{"verb": "play" if j % 2 == 0 else "end"} for j in range(n_act)],
+                     refs=refs, bindings=list(range(n_act))))
+
+    pairs = [make_pair(i) for i in range(18)]
+    vocab = build_vocab(pairs)
+    enc = Encoder(vocab)
+    payloads = []
+    for lane in range(2):
+        rows = []
+        for j in range(8):
+            p_i, a_i = pairs[(lane * 9 + j) % len(pairs)]
+            traj, step = j // 4, j % 4
+            f_ids = (1, 2) if traj == 0 else (2, 1, 2)
+            f_slots = (0, 1) if traj == 0 else (1, 0, 2)
+            b = enc(p_i, a_i)
+            obs = compact(Observation(lane, traj, step, p_i, a_i, f_ids, f_slots), b,
+                          flat=enc._last_flat)
+            term = (step == 3) and not (lane == 0 and j == 7)
+            cut = None
+            if lane == 0 and j == 7:
+                p_c, a_c = pairs[17]
+                cb = enc(p_c, a_c)
+                cut = compact(Observation(lane, traj, step + 1, p_c, a_c, f_ids, f_slots), cb,
+                              flat=enc._last_flat)
+            rows.append(Decision(obs, 0, 0, -0.4, 0.1 * (j % 3), terminal=term, cut_successor=cut))
+        payloads.append(encode(rows, dict(lane=lane, last_version=0, manifest="m")))
+
+    legacy_rows, flat_shards = [], []
+    for lane, payload in enumerate(payloads):
+        dec_rows, _ = decode(payload, lane, 0, "m")
+        legacy_rows.extend(dec_rows)
+        sh, _ = decode_flat(payload, lane, 0, "m")
+        flat_shards.append(sh)
+    flat_batch = FlatBatch(flat_shards)
+
+    def factory():
+        m = Learner(partial(collate_public, vocab=vocab),
+                    PublicTrunk(len(vocab), width=32, layers=2, heads=4, ffn=64),
+                    PublicPolicy(32), ValueBranch(4, 4, 32))
+        torch.nn.init.normal_(m.critic.fut_out.weight, std=0.1)
+        return m
+
+    plan = Plan(initial_rows=16, effective_rows=8, micro_rows=4, half_life=1000)
+    run_ref = ScratchTraining(factory, seed=99, manifest="m", plan=plan, device="cpu")
+    run_new = deepcopy(run_ref)
+    m_ref = run_ref.update(legacy_rows)
+    m_new = run_new.update(flat_batch)
+    assert abs(m_ref["loss"] - m_new["loss"]) < 5e-6
+    assert abs(m_ref["peak_grad_norm"] - m_new["peak_grad_norm"]) < 5e-6
+    for k, v_ref in run_ref.learner.state_dict().items():
+        torch.testing.assert_close(v_ref, run_new.learner.state_dict()[k], atol=5e-6, rtol=5e-5)
+    for k, v_ref in run_ref.ema.items():
+        torch.testing.assert_close(v_ref, run_new.ema[k], atol=5e-6, rtol=5e-5)

@@ -70,7 +70,7 @@ cdef class Plan:
 
 @cython.final
 cdef class Encoder:
-    cdef dict fields, strings
+    cdef dict fields, strings, cached
     cdef list recent
     cdef char buf[LIMIT]
     cdef int used
@@ -81,6 +81,7 @@ cdef class Encoder:
         self.fields = {}
         self.recent = [None] * SLOTS
         self.strings = {}
+        self.cached = None
 
     cdef bint flush(self) except -1:
         if not self.large:
@@ -185,6 +186,11 @@ cdef class Encoder:
         return plan
 
     cdef bint mapping(self, dict data, int level) except -1:
+        cdef object hit
+        if self.cached is not None:
+            hit = self.cached.get(<Py_ssize_t><void*>data)
+            if hit is not None:
+                return self.put(PyBytes_AS_STRING(<bytes>hit), len(<bytes>hit))
         cdef PyObject *values[WIDTH]
         cdef PyObject *names[WIDTH]
         cdef PyObject *key
@@ -292,11 +298,12 @@ cdef class Encoder:
             return self.put(PyBytes_AS_STRING((<_PublicRow>value).data), len((<_PublicRow>value).data))
         return False
 
-    def encode(self, value):
+    def encode(self, value, dict cached=None):
         if self.busy:
             return None
         self.busy = True
         self.used = 0
+        self.cached = cached
         try:
             if not self.item(value, 0):
                 return None
@@ -307,6 +314,7 @@ cdef class Encoder:
                 return b"".join(self.chunks)
             return tail
         finally:
+            self.cached = None
             self.chunks = None
             self.busy = False
 

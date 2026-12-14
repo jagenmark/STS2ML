@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-14 - [PERF-07](perf07.md) resumed v4736 with the compiled CPU packer, flat GPU learner, accurate slice telemetry and verified fresh-game Shiv recovery.
+
 2026-12-14 - [Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) adds public card, upgrade, relic and potion contrasts and receipt-checked backfill.
 
 2026-12-14 - [Paired EMA](schema14_interfaces.md#detailed-evaluation) now persists completed games and resumes after resource pressure without pausing training.

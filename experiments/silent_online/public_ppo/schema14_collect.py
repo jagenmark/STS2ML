@@ -24,6 +24,7 @@ from types import MappingProxyType
 import numpy as np
 
 from schema14_actions import encode_actions
+from schema14_env import MissingShiv
 from schema14_learner import Decision, Observation
 from schema14_native import NativeActor
 import schema14_private as private
@@ -79,6 +80,12 @@ class FrozenBehavior:
 
 def _sample(logits, rng):
     """One PCG64 draw per legal menu, including forced choices."""
+    if getattr(logits, "ndim", 1) == 1 and len(logits) == 1:
+        v = float(logits[0])
+        if not math.isfinite(v):
+            raise ValueError("Expected finite packed logits")
+        rng.random()
+        return 0, 0.0
     z = np.asarray(logits, dtype=np.float64)
     if z.ndim != 1 or not z.size or not np.isfinite(z).all():
         raise ValueError("Expected finite packed logits")
@@ -131,7 +138,9 @@ class Collector:
             raise ValueError("Unexpected environment decision position")
         module = encoder.compiled if encoder is not None else None
         project = module.encode_public if module else encode_public
-        if encoder is not None and (lookup := getattr(self.env, "pile_record", None)):
+        if encoder is not None and (rc := getattr(self.env, "row_cache", None)):
+            public = project(frame.state, pile_record=rc.pile_record, row_cache=rc)
+        elif encoder is not None and (lookup := getattr(self.env, "pile_record", None)):
             public = project(frame.state, pile_record=lookup)
         else:
             public = project(frame.state)
@@ -199,6 +208,7 @@ class Collector:
                 else:
                     self._reset()
             obs, batch, logits = self._observe(encoder, behavior.actor)
+            flat = getattr(encoder, "_last_flat", None) if encoder is not None else None
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")
             action, logp = _sample(logits, self._rng)
@@ -206,10 +216,19 @@ class Collector:
             if capture_map is not None and binding.kind == "select_map_node":
                 capture_map(self._frame, binding)
             if hasattr(self.env, "pending_step"):
-                transition = self.env.pending_step(binding)
+                if getattr(self.env, "_host", None) is not None and hasattr(self.env, "_digest"):
+                    transition = self.env.pending_step(binding, _verified_unmodified=True)
+                else:
+                    transition = self.env.pending_step(binding)
                 next(transition)
                 yield
-                frame = next(transition)
+                try:
+                    frame = next(transition)
+                except MissingShiv:
+                    if self.practice and self.practice.active is not None:
+                        raise
+                    frame = self.env.replay_shiv(self._frame, binding)
+                    print("Verified fresh Shiv replay", self.lane, self._trajectory, self._step, flush=True)
                 del transition
             else:
                 yield
@@ -218,6 +237,7 @@ class Collector:
                     or not math.isfinite(frame.reward)):
                 raise ValueError("Invalid environment transition")
             cut = None
+            cut_flat = None
             practicing = self.practice and self.practice.active is not None
             if self.practice:
                 frame = self.practice.transition(self._frame, frame)
@@ -237,11 +257,12 @@ class Collector:
                 self._step += 1
                 if i + 1 == count:
                     cut, cut_batch, _ = self._observe(encoder)
+                    cut_flat = getattr(encoder, "_last_flat", None) if encoder is not None else None
             if encoder is not None:
                 from schema14_packed import compact
-                obs = compact(obs, batch)
+                obs = compact(obs, batch, flat=flat)
                 if cut is not None:
-                    cut = compact(cut, cut_batch)
+                    cut = compact(cut, cut_batch, flat=cut_flat)
             rows.append(Decision(obs, action, behavior.version, logp, float(frame.reward),
                                  terminal=frame.done, cut_successor=cut))
         self._last_version = behavior.version

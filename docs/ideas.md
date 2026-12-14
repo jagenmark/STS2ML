@@ -1,5 +1,7 @@
 # Research backlog
 
+[PERF-07](perf07.md#recovery-at-v4736) found a missing combat ID on a fresh Shiv play as well as the earlier prefix case. A replay can verify the public prefix without identifying the missing callback. At the next reproduction, compare the generated card owner and hand subscription state before enqueue in an isolated host. A deterministic failure would require a separately verified host fix.
+
 [EMA inventory scores](schema14_interfaces.md#detailed-evaluation) estimate changes in public macro value. Check sample counts and calibration before interpreting an item ranking as evidence of stronger play.
 
 [Paired evaluation](schema14_interfaces.md#detailed-evaluation) yielded at 4.976 GiB free RAM on v4608. Track completed panels and retry frequency before revisiting the concurrency margin.

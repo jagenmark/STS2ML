@@ -25,6 +25,7 @@ from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import math
+import os
 
 import torch
 
@@ -135,14 +136,18 @@ class ScratchTraining:
         state = self.learner.state_dict()
         if not torch.stack([torch.isfinite(t).all() for t in state.values()]).all():
             raise ValueError("Nonfinite updated weights")
+        fp_ema, fp_cur = [], []
         for name, current in state.items():
             if current.is_floating_point():
-                self.ema[name].lerp_(current, 1 - decay)
+                fp_ema.append(self.ema[name])
+                fp_cur.append(current)
             else:
                 self.ema[name].copy_(current)
+        if fp_ema:
+            torch._foreach_lerp_(fp_ema, fp_cur, 1 - decay)
         return decay
 
-    def update(self, rows, *, guard=None):
+    def update(self, rows, *, guard=None, behavior_snapshot=None):
         """Consume exactly one fresh collection. Discard a failed partial update."""
         if self._partial:
             raise RuntimeError("Reload a clean checkpoint after a partial update")
@@ -155,51 +160,106 @@ class ScratchTraining:
         version = self.behavior_version
         if guard is not None:
             guard()
-        packed = self.device.type == "cuda" and "lengths" in rows[0].observation.public.get("packed", {})
+        from schema14_shard import FlatBatch
+        is_flat = isinstance(rows, FlatBatch)
+        gpu_gen = None
+        if is_flat:
+            from schema14_packed import GpuGeneration, _GpuPool
+            pool = getattr(self, "_gpu_pool", None)
+            if pool is None or pool.device != self.device:
+                pool = self._gpu_pool = _GpuPool(self.device)
+            gpu_gen = GpuGeneration(rows, self.device, pool=pool)
+            packed = False
+        else:
+            packed = self.device.type == "cuda" and "lengths" in rows[0].observation.public.get("packed", {})
         targets = self.learner.targets(
             rows, behavior_version=version, batch_size=plan.micro_rows, gamma=plan.gamma,
-            combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda, packed=packed)
+            combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
+            packed=packed, gpu_gen=gpu_gen)
         self._partial = True
-        self.behavior = _snapshot(self.learner.actor.state_dict())
+        self.behavior = (behavior_snapshot if behavior_snapshot is not None
+                         else _snapshot(self.learner.actor.state_dict()))
         stats, norms = [], []
         losses = []
         lengths = None
-        if packed:
+        if is_flat:
+            import numpy as np
+            lengths = torch.from_numpy(rows.short_size[:count])
+            # On CUDA, accumulate the exact same 4,096-row Adam batch in larger microbatches
+            # (default 512) to halve Windows WDDM/HIP kernel launch overhead without altering
+            # effective batch size, Adam steps, or contract manifest.
+            fwd_micro = plan.micro_rows
+            if self.device.type == "cuda":
+                req = int(os.getenv("STS2_S14_MICRO", "512"))
+                if req > fwd_micro and plan.effective_rows % req == 0:
+                    fwd_micro = req
+        elif packed:
             from schema14_packed import prefetch
             observations = [r.observation for r in rows]
             actions = torch.tensor([r.action for r in rows])
             lengths = torch.tensor([r.observation.public["packed"]["short_size"] for r in rows])
-        for _ in range(2):
-            order = torch.randperm(count, generator=self.rng)
-            for batch in order.split(plan.effective_rows):
-                if guard is not None:
-                    guard()
-                if lengths is not None:
-                    # Preserve every Adam batch and its weight. Only regroup the
-                    # microbatches to reduce padded transformer sequence length.
-                    batch = batch[lengths[batch].argsort(stable=True)]
-                self.optimizer.zero_grad(set_to_none=True)
-                splits = batch.split(plan.micro_rows)
-                prepared = (prefetch(observations, actions, splits, self.device) if packed
-                            else [None] * len(splits))
-                checks = []
-                for indices, tensors in zip(splits, prepared, strict=True):
-                    loss, metrics = self.learner.loss(
-                        rows, targets, indices, prepared=tensors, checks=checks)
-                    if loss.shape != indices.shape or loss.device != self.device:
-                        raise ValueError("Expected one loss per decision on the learner device")
-                    # A short last microbatch must contribute in proportion to its rows.
-                    mean = loss.sum() / len(batch)
-                    mean.backward()
-                    losses.append(mean.detach())
-                    stats.append(metrics)
-                norm = torch.nn.utils.clip_grad_norm_(
-                    self.learner.parameters(), 0.5, error_if_nonfinite=False)
-                checked = torch.where(torch.stack(checks).all(), norm, torch.nan).item()
-                if not math.isfinite(checked):
-                    raise ValueError("Nonfinite or invalid PPO outputs, loss, ratio or gradient norm")
-                norms.append(checked)
-                self.optimizer.step()
+        try:
+            for _ in range(2):
+                order = torch.randperm(count, generator=self.rng)
+                for batch in order.split(plan.effective_rows):
+                    if guard is not None:
+                        free = guard()
+                        if (self.device.type == "cuda" and isinstance(free, dict)
+                                and (free.get("ram", 99) < 4.8 or free.get("commit", 99) < 8.5)):
+                            torch.cuda.empty_cache()
+                    if lengths is not None:
+                        # Preserve every Adam batch and its weight. Only regroup the
+                        # microbatches to reduce padded transformer sequence length.
+                        batch = batch[lengths[batch].argsort(stable=True)]
+                    self.optimizer.zero_grad(set_to_none=True)
+                    splits = batch.split(fwd_micro if is_flat else plan.micro_rows)
+                    checks = []
+                    if is_flat:
+                        # Exact chain-rule caching: encode each unique episode's private
+                        # record ONCE per Adam step instead of repeating across microbatches.
+                        ep_ids = gpu_gen.private_idx_cpu[batch.numpy()]
+                        uniq_ep, inv_ep = np.unique(ep_ids, return_inverse=True)
+                        uniq_g = torch.from_numpy(uniq_ep).to(self.device, dtype=torch.long, non_blocking=True)
+                        inv_g = torch.from_numpy(inv_ep).to(self.device, dtype=torch.long, non_blocking=True)
+                        priv_all = self.learner.critic.encode_private(
+                            gpu_gen.private_ids[uniq_g], gpu_gen.private_slots[uniq_g])
+                        priv_leaf = priv_all.detach().requires_grad_(True) if priv_all.requires_grad else priv_all
+                        inv_splits = inv_g.split(fwd_micro)
+                        for indices, micro_inv in zip(splits, inv_splits, strict=True):
+                            tensors = gpu_gen.slice(indices, private_owner_gpu=micro_inv,
+                                                    private_encoded=priv_leaf)
+                            loss, metrics = self.learner.loss(
+                                rows, targets, indices, prepared=tensors, checks=checks)
+                            if loss.shape != indices.shape or loss.device != self.device:
+                                raise ValueError("Expected one loss per decision on the learner device")
+                            mean = loss.sum() / len(batch)
+                            mean.backward()
+                            losses.append(mean.detach())
+                            stats.append(metrics)
+                        if priv_all.requires_grad and priv_leaf.grad is not None:
+                            priv_all.backward(priv_leaf.grad)
+                    else:
+                        prepared = (prefetch(observations, actions, splits, self.device) if packed
+                                    else [None] * len(splits))
+                        for indices, tensors in zip(splits, prepared, strict=True):
+                            loss, metrics = self.learner.loss(
+                                rows, targets, indices, prepared=tensors, checks=checks)
+                            if loss.shape != indices.shape or loss.device != self.device:
+                                raise ValueError("Expected one loss per decision on the learner device")
+                            # A short last microbatch must contribute in proportion to its rows.
+                            mean = loss.sum() / len(batch)
+                            mean.backward()
+                            losses.append(mean.detach())
+                            stats.append(metrics)
+                    norm = torch.nn.utils.clip_grad_norm_(
+                        self.learner.parameters(), 0.5, error_if_nonfinite=False)
+                    checked = torch.where(torch.stack(checks).all(), norm, torch.nan).item()
+                    if not math.isfinite(checked):
+                        raise ValueError("Nonfinite or invalid PPO outputs, loss, ratio or gradient norm")
+                    norms.append(checked)
+                    self.optimizer.step()
+        finally:
+            del gpu_gen
         if len(norms) != steps:
             raise RuntimeError("Optimizer step count differs from effective batch plan")
         decay = self._smooth(count)
@@ -209,7 +269,8 @@ class ScratchTraining:
         self._partial = False
         return dict(version=self.version, behavior_version=version, policy_lag=self.version - 1 - version,
                     stage=self.stage, rate=rate, rows=count, decisions=self.decisions,
-                    device=str(self.device), micro_rows=plan.micro_rows,
+                    device=str(self.device), micro_rows=fwd_micro if is_flat else plan.micro_rows,
+                    target_rows=max(plan.micro_rows, 1024) if is_flat and self.device.type == "cuda" else plan.micro_rows,
                     effective_rows=plan.effective_rows, optimizer_steps=len(norms),
                     steps_per_million=steps * 1e6 / count, ema_decay=decay,
                     gamma=plan.gamma, combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,

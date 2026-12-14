@@ -17,7 +17,7 @@ from schema14_heads import PublicPolicy
 from schema14_model import PublicTrunk
 from schema14_native import NativeActor, _trunk_shapes
 from schema14_packed import Encoder
-from schema14_shard import encode, decode
+from schema14_shard import FlatBatch, decode, decode_flat, encode
 
 
 @contextmanager
@@ -102,7 +102,7 @@ def _interleaved(lanes, count, behavior, encoder, cancel):
     # Finish sibling outcomes before snapshotting the shared ticket pool.
     finished = {i: next(stream) for i, stream in pending.items()}
     for i, lane in lanes.items():
-        rows = finished[i]
+        rows = finished.pop(i)
         if not rows or len(rows) != count:
             raise RuntimeError("Incomplete interleaved collection")
         yield i, rows, lane.checkpoint()
@@ -120,7 +120,7 @@ def _bundle(payloads):
         yield block.name, sizes, zlib.crc32(block.buf[:start])
 
 
-def _receive(conn, item, seq, indices, behavior, count):
+def _receive(conn, item, seq, indices, behavior, count, *, flat=False):
     tag, name, sizes, crc = item
     if (tag != seq or type(sizes) is not tuple or len(sizes) != len(indices)
             or any(type(n) is not int or not 0 < n <= 256 * 1024**2 for n in sizes)):
@@ -136,12 +136,19 @@ def _receive(conn, item, seq, indices, behavior, count):
         result = []
         for i, n in zip(indices, sizes, strict=True):
             with block.buf[start:start+n] as view:
-                rows, stream = decode(view, i, behavior.version, behavior.manifest)
-            if (len(rows) != count or stream["last_version"] != behavior.version
-                    or any(r.observation.lane != i or r.behavior_version != behavior.version
-                           for r in rows)):
-                raise ValueError("Mismatched actor shard")
-            result.append((i, rows, stream, n))
+                if flat:
+                    shard, stream = decode_flat(view, i, behavior.version, behavior.manifest,
+                                                verify_crc=False)
+                    if len(shard) != count or stream["last_version"] != behavior.version:
+                        raise ValueError("Mismatched actor shard")
+                    result.append((i, shard, stream, n))
+                else:
+                    rows, stream = decode(view, i, behavior.version, behavior.manifest)
+                    if (len(rows) != count or stream["last_version"] != behavior.version
+                            or any(r.observation.lane != i or r.behavior_version != behavior.version
+                                   for r in rows)):
+                        raise ValueError("Mismatched actor shard")
+                    result.append((i, rows, stream, n))
             start += n
         return result
     finally:
@@ -150,6 +157,12 @@ def _receive(conn, item, seq, indices, behavior, count):
 
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None):
     try:
+        if os.name == "nt":
+            try:
+                import psutil
+                psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+            except Exception:
+                pass
         torch.set_num_threads(1)
         torch.set_num_interop_threads(1)
         vocab = contract["vocab"]
@@ -277,8 +290,11 @@ class Workers:
             proc.close()
 
     def collect(self, behavior, count, on_lane):
+        if callable(behavior):
+            behavior = behavior()
         self.sequence += 1
         seq = self.sequence
+        use_flat = self.pipeline.run.device.type == "cuda"
         batches, streams, total = {}, {}, 0
         receive, ready, probe = _receive, wait, None
         if self.profile:
@@ -300,7 +316,7 @@ class Workers:
                     item = conn.recv()
                     if isinstance(item, str):
                         raise RuntimeError(item)
-                    lanes = receive(conn, item, seq, pending.pop(conn), behavior, count)
+                    lanes = receive(conn, item, seq, pending.pop(conn), behavior, count, flat=use_flat)
                     for i, rows, stream, size in lanes:
                         batches[i], streams[i] = rows, stream
                         total += size
@@ -309,4 +325,7 @@ class Workers:
                     deadline = time.monotonic() + 180
         if probe:
             probe.finish()
-        return [r for i in sorted(batches) for r in batches[i]], streams, total
+        ordered = [batches[i] for i in sorted(batches)]
+        if use_flat:
+            return FlatBatch(ordered), streams, total
+        return [r for lane_rows in ordered for r in lane_rows], streams, total

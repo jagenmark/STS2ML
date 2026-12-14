@@ -28,6 +28,18 @@ Does a larger search budget improve survival at an acceptable cost?
 
 Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py) · [pimc-laptop-handoff](../../docs/pimc-laptop-handoff.md)
 
+### PERF-07 · Schema 14 full speed and desktop inference
+
+Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and can batched GPU inference free CPU time in desktop mode?
+
+**Observed** — Inherited flat learner published v4736. A fresh-game Shiv failed after v4751. Clean-host recovery with an injected fault on lane 9 of v4736 matched all 600 decisions, episode receipts and the complete collector checkpoint. Supervised training resumed from v4736.
+
+**Expected** — Lower CPU and memory overhead may help both modes. The GPU actor has to compete with the learner and pass public policy parity.
+
+**Next** — Measure a complete checkpoint period, compare native and batched inference and keep native full speed on inconclusive results.
+
+Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
+
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.

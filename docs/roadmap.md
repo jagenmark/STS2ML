@@ -1,5 +1,7 @@
 # Research roadmap
 
+[PERF-07](perf07.md) separates sustained phase 2 throughput, desktop resource use and public GPU actor parity. Keep the existing learner schedule and training stream order.
+
 Check [inventory scores](schema14_interfaces.md#detailed-evaluation) alongside full-game outcomes. Keep search and training independent of these diagnostics.
 
 Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every two hours for greedy strength and sampled diagnostics. Finish an interrupted panel first.
@@ -7,8 +9,6 @@ Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every
 [PERF-06 recovery](perf06.md#live-at-v4592) keeps original prefix verification mandatory after a cached opening mismatch. Investigate recurrence before widening cache coverage.
 
 [PERF-06](perf06.md#live-at-v4592) is live. Compare elapsed intervals across saves and separate learner cost from collection before considering further speed changes.
-
-[PERF-06](perf06.md) leaves map saves and actor changes private. A future paired trial must measure actual collection and learner overlap after the opening fixes, including one drain per comparison window. Keep scheduling changes separate.
 
 [Migration scope](schema14-migration-audit.md) is limited to restoring boss history and first-choice openings with save-backed practice, checkpoint protection and site corrections. Other audit items remain deferred.
 

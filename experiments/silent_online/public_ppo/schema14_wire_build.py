@@ -14,13 +14,16 @@ import tempfile
 from schema14_native_build import ART, HERE, TOOLS, _guard
 
 
-def build(projection=False):
+def build(projection=False, *, slicer=False):
     suffix = sysconfig.get_config_var("EXT_SUFFIX")
     if suffix != ".cp311-win_amd64.pyd":
         raise RuntimeError("Requires Windows CPython 3.11 x64")
     directory = ART / "schema14-wire-py311"
     directory.mkdir(exist_ok=True)
-    if projection:
+    if slicer:
+        source = (HERE / "_schema14_slice.pyx").read_bytes()
+        name = "_schema14_slice_" + hashlib.sha256(source).hexdigest()[:16]
+    elif projection:
         from schema14_packed import projection_source
         name, source = projection_source()
     else:
@@ -50,5 +53,6 @@ if __name__ == "__main__":
         _guard()
         print(build())
         print(build(projection=True))
+        print(build(slicer=True))
     finally:
         os.close(lock)

@@ -132,23 +132,33 @@ class Pipeline:
                 selection = Counter()
                 for stream in streams.values():
                     selection.update(stream.pop("selection_metrics", {}))
-                terminal_count = sum(r.terminal for r in rows)
+                terminal_count = (rows.terminal_count if hasattr(rows, "terminal_count")
+                                  else sum(r.terminal for r in rows))
                 # Decide before prefetch so a graceful stop never discards
                 # advanced streams or publishes mismatched sampler state.
                 last = i + 1 == generations or (stop_requested is not None and
                        (self.run.version + 1) % 16 == 0 and stop_requested())
+                behavior_snapshot = None
                 if not last:
                     # Freeze public t before the learner mutates it. The next batch
                     # will train t+1. No optimizer or value weights go to the DLL.
                     actor = self.run.learner.actor
-                    state = {k: v.detach().to("cpu", copy=True)
-                             for k, v in actor.state_dict().items()}
-                    native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
-                    upcoming = replace(behavior, actor=native, version=self.run.version)
-                    pending = pool.submit(self._collect, upcoming, count, on_lane)
+                    behavior_snapshot = {k: v.detach().to("cpu", copy=True)
+                                         for k, v in actor.state_dict().items()}
+                    next_version = self.run.version
+                    if self.remote:
+                        # Build NativeActor panels on the background thread off the learner critical path.
+                        def _make_behavior(state=behavior_snapshot, ver=next_version):
+                            native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
+                            return replace(behavior, actor=native, version=ver)
+                        pending = pool.submit(self._collect, _make_behavior, count, on_lane)
+                    else:
+                        native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=behavior_snapshot)
+                        upcoming = replace(behavior, actor=native, version=next_version)
+                        pending = pool.submit(self._collect, upcoming, count, on_lane)
                 try:
                     started = time.monotonic()
-                    metrics = self.run.update(rows, guard=guard)
+                    metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot)
                     if on_update:
                         on_update(dict(metrics, episodes=episodes, terminal=terminal_count,
                                        practice_selection=dict(selection), practice_rows=sum(x[0] for x in counts),

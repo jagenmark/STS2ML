@@ -352,3 +352,70 @@ def test_pile_cache_bound_to_current_host_rows():
     cache.consume(dict(_public_rows_v1=[4, 0], draw_pile=[[0, dict(id="CARD.B")]]))
     assert cache._projected == [None]
     assert list(_pile(pile, cache.pile_record)) == list(_pile(pile))
+
+
+def test_row_cache_relic_deck_history_parity_and_mutation_safety():
+    from schema14_env import _RowCache
+    from schema14_public import encode_public
+
+    cache = _RowCache()
+    relic = dict(id="RELIC.RING_OF_THE_SNAKE", status="Normal")
+    deck_card = dict(id="CARD.STRIKE_SILENT", cost=1, upgraded=False)
+    turn = dict(round=1, enemies=[dict(id="MONSTER.JAW_WORM", hp=40, max_hp=44,
+                                       intents=[dict(type="Attack", damage=11, hits=1, total_damage=11)])])
+    reply = dict(
+        _public_rows_v1=[1, 0],
+        decision="combat_play", observation_version=2, in_combat=True,
+        context=dict(act=1, floor=1, room_type="Monster"),
+        player=dict(hp=60, max_hp=70, deck=[[0, deck_card], 0], relics=[[1, relic]], potions=[]),
+        hand=[dict(id="CARD.STRIKE_SILENT", index=0, can_play=True, target_type="AnyEnemy")],
+        enemies=[dict(id="MONSTER.JAW_WORM", index=0, hp=40, max_hp=44)],
+        public_combat_history=[[2, turn]],
+    )
+    cache.consume(reply)
+    expected = encode_public(reply)
+    actual = encode_public(reply, pile_record=cache.pile_record, row_cache=cache)
+    assert actual == expected
+    # Second call hits cached relic, deck_pool, and history_enemies.
+    assert encode_public(reply, pile_record=cache.pile_record, row_cache=cache) == expected
+    assert cache._relic_proj[1] is not None
+    assert cache._hist_proj[2] is not None
+    assert len(cache._deck_pool_cache) == 1
+    # Mutating a cached row must fall back to uncached projection.
+    reply["player"]["relics"][0]["status"] = "Active"
+    reply["player"]["deck"][0]["upgraded"] = True
+    reply["public_combat_history"][0]["enemies"][0]["hp"] = 12
+    assert encode_public(reply, pile_record=cache.pile_record, row_cache=cache) == encode_public(reply)
+
+
+def test_fingerprint_cached_parity_with_invisible_powers():
+    from schema14_env import _RowCache, _writer, _public, _canonical
+    import hashlib
+
+    writer_cls = _writer()
+    writer = writer_cls() if writer_cls is not None else None
+    cache = _RowCache(writer=writer)
+    relic = dict(id="RELIC.RING_OF_THE_SNAKE", status="Normal")
+    deck_card = dict(id="CARD.STRIKE_SILENT", cost=1, upgraded=False)
+    turn_clean = dict(round=1, enemies=[dict(id="MONSTER.JAW_WORM", hp=40, max_hp=44,
+                                             powers=[dict(id="POWER.STRENGTH", amount=2, visible=True)])])
+    turn_hidden = dict(round=2, enemies=[dict(id="MONSTER.JAW_WORM", hp=30, max_hp=44,
+                                              powers=[dict(id="POWER.HIDDEN", amount=1, visible=False)])])
+    reply = dict(
+        _public_rows_v1=[1, 0],
+        decision="combat_play", observation_version=2, in_combat=True,
+        context=dict(act=1, floor=1, room_type="Monster"),
+        player=dict(hp=60, max_hp=70, deck=[[0, deck_card], 0], relics=[[1, relic]], potions=[]),
+        hand=[dict(id="CARD.STRIKE_SILENT", index=0, can_play=True, target_type="AnyEnemy")],
+        enemies=[dict(id="MONSTER.JAW_WORM", index=0, hp=30, max_hp=44)],
+        public_combat_history=[[2, turn_clean], [3, turn_hidden]],
+    )
+    cache.consume(reply)
+    pub = _public(reply, owned=True, canon_by_id=cache._canon_by_id)
+    # Invisible power turn must have been popped from _canon_by_id, clean turn & deck/relic retained.
+    assert id(reply["public_combat_history"][1]) not in cache._canon_by_id
+    assert len(cache._canon_by_id) > 0
+    raw_cached = writer.encode(pub, cache._canon_by_id) if writer is not None else _canonical(pub)
+    raw_plain = _canonical(pub)
+    assert raw_cached == raw_plain
+    assert hashlib.sha256(raw_cached).hexdigest() == hashlib.sha256(raw_plain).hexdigest()

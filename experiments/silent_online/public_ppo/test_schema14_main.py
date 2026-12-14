@@ -144,7 +144,7 @@ def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
     monkeypatch.setattr("schema14_save_bundle.verify", checked.append)
     import os
     from schema14_main import configure_practice
-    for name in ("PRACTICE", "RESTORE", "SELECTOR", "OPENINGS", "SAVE"):
+    for name in ("PRACTICE", "RESTORE", "SELECTOR", "OPENINGS", "SAVE", "MICRO", "SINGLE", "CPU"):
         monkeypatch.setenv("STS2_S14_" + name, "inherited-test-value")
     configure_practice()
     assert os.environ["STS2_S14_OPENINGS"] == "first-choice-v1"
@@ -152,5 +152,6 @@ def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
     assert os.environ["STS2_S14_RESTORE"] == "1"
     assert os.environ["STS2_S14_PRACTICE"] == "ad-silent-51b6ccba-single-v1"
     assert os.environ["STS2_S14_SINGLE"] == "1"
+    assert os.environ["STS2_S14_MICRO"] == "512"
     assert checked == [Path(os.environ["STS2_S14_CPU"]), Path(os.environ["STS2_S14_SAVE"])]
-    assert [x.name for x in checked] == ["perf06-s14-20261214102324", "perf06-map1"]
+    assert [x.name for x in checked] == ["perf06-s14-20261214-opt2", "perf06-map1"]

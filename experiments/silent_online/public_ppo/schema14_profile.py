@@ -58,9 +58,9 @@ class Times:
     def receiver(self, receive):
         arrivals = self.data["arrivals"] = []
 
-        def measured(conn, item, seq, indices, behavior, count):
+        def measured(conn, item, seq, indices, behavior, count, **kwargs):
             start = now()
-            result = receive(conn, item, seq, indices, behavior, count)
+            result = receive(conn, item, seq, indices, behavior, count, **kwargs)
             end = now()
             arrivals.append(dict(group=indices[0], start=start, end=end, size=sum(item[2])))
             self.observe("receive_decode", end-start)
