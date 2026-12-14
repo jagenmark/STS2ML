@@ -123,8 +123,14 @@ class Pipeline:
         behavior = FrozenBehavior.from_training(self.dll, self.run)
         count = self.run.plan.schedule(self.run.stage)[0] // self.contract["lanes"]
         results = []
+
+        def timed_collection(public):
+            start = time.perf_counter()
+            collected = self._collect(public, count, on_lane)
+            return collected, time.perf_counter() - start
+
         with ThreadPoolExecutor(max_workers=1) as pool:
-            batch = self._collect(behavior, count, on_lane)
+            batch, collection_seconds = timed_collection(behavior)
             for i in range(generations):
                 rows, streams, nbytes = batch
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
@@ -151,16 +157,17 @@ class Pipeline:
                         def _make_behavior(state=behavior_snapshot, ver=next_version):
                             native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
                             return replace(behavior, actor=native, version=ver)
-                        pending = pool.submit(self._collect, _make_behavior, count, on_lane)
+                        pending = pool.submit(timed_collection, _make_behavior)
                     else:
                         native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=behavior_snapshot)
                         upcoming = replace(behavior, actor=native, version=next_version)
-                        pending = pool.submit(self._collect, upcoming, count, on_lane)
+                        pending = pool.submit(timed_collection, upcoming)
                 try:
                     started = time.monotonic()
                     metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot)
                     if on_update:
-                        on_update(dict(metrics, episodes=episodes, terminal=terminal_count,
+                        on_update(dict(metrics, collection_seconds=collection_seconds,
+                                       episodes=episodes, terminal=terminal_count,
                                        practice_selection=dict(selection), practice_rows=sum(x[0] for x in counts),
                                        practice_rejected=sum(x[1] for x in counts),
                                        update_seconds=time.monotonic()-started,
@@ -174,7 +181,7 @@ class Pipeline:
                 del rows, batch
                 if last:
                     break
-                batch = pending.result()
+                batch, collection_seconds = pending.result()
                 del pending
         self.clean = True
         self._failed = False
@@ -200,7 +207,7 @@ class Pipeline:
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
-                     combat_v2=False):
+                     combat_v2=False, desktop=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -213,12 +220,16 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
     private_vocab = build_private_vocab(runtime, combat_v2=combat_v2) if capture_private else ()
     identity = dict(host=host, public=public_vocab_manifest())
     lane_factory = partial(Lane.fast18b, folder, **({"combat_v2": True} if combat_v2 else {}))
+    if desktop:
+        if not groups:
+            raise ValueError("Desktop collection needs actor groups")
+        lane_factory = partial(lane_factory, desktop=True)
     if groups:
         from schema14_workers import Workers
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
                      plan=plan, shape=shape, device=device, resume=resume)
-        with Workers(p, lane_factory, groups, guard) as p.workers:
+        with Workers(p, lane_factory, groups, guard, desktop=desktop) as p.workers:
             yield p
         return
     with ExitStack() as stack:

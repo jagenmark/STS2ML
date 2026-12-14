@@ -428,6 +428,9 @@ def _routes(state):
                 label = ("neither", "shop", "rest", "shop_rest")[mask]
                 row["before_elite." + label] = cost
         yield "map", key, row
+    # Release the recursive path memo before emitting individual map nodes.
+    visit.cache_clear()
+    visit = None
     for key, children in sorted(edges.items()):
         row = _fields(nodes[key], ("row", "col", "type"))
         for i, (r, c) in enumerate(children):

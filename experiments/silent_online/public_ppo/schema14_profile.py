@@ -78,16 +78,22 @@ def _swap(stack, obj, key, value):
 
 
 def _host(stack, times, host, lane):
-    from psutil import Process
+    from psutil import NoSuchProcess, Process
 
     proc = Process(host._proc.pid)
 
     def engine_cpu():
-        usage = proc.cpu_times()
+        try:
+            usage = proc.cpu_times()
+        except NoSuchProcess:
+            # A verified host replacement can retire this PID mid-sample.
+            info["retired"] = True
+            return info["cpu_start"]
         return round((usage.user + usage.system) * 1e9)
 
-    info = dict(lane=lane, pid=host._proc.pid, cpu_start=engine_cpu(),
+    info = dict(lane=lane, pid=host._proc.pid, cpu_start=0,
                 prefix_commands=0, prefix_cpu=0, prefix_calls=0, save_cpu=0, capture_cpu=0)
+    info["cpu_start"] = engine_cpu()
     times.data["hosts"].append(info)
     send, receive = host._send, host._receive
     pending = None

@@ -47,7 +47,7 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _launch(folder, *, combat_v2=False):
+def _launch(folder, *, combat_v2=False, desktop=False):
     """Check the pinned host and construct a child-only environment."""
     runtime, expected = (_COMBAT_RUNTIME, _COMBAT_SHA) if combat_v2 else (_RUNTIME, _HOST_SHA)
     dll = runtime / _DLL
@@ -67,6 +67,8 @@ def _launch(folder, *, combat_v2=False):
     env.update(DOTNET_ROOT=str(dotnet), DOTNET_TieredCompilation="0", DOTNET_CLI_TELEMETRY_OPTOUT="1",
                STS2_LIB=str(game / "lib"), STS2_GAME_DIR=str(game), STS2_TRAINING="1",
                STS2_OBSERVATION_SCHEMA="12", APPDATA=str(folder), LOCALAPPDATA=str(folder))
+    if desktop:
+        env["DOTNET_GCConserveMemory"] = "9"
     return [str(executable), str(dll)], env
 
 
@@ -80,11 +82,8 @@ class _RowCache:
         module = _extension()
         self._clone = module.clone if module else deepcopy
         self._writer = writer
-        self._keys = {}
-        self._sort = []
         self._canon = []
         self._canon_by_id = {}
-        self._pile_slots = {}
         self._slot_of = {}
         self._projected = []
         self._relic_proj = []
@@ -102,7 +101,7 @@ class _RowCache:
         return _canonical(row)
 
     def pile_key(self, row):
-        cached = self._keys.get(id(row))
+        cached = self._canon_by_id.get(id(row))
         return cached if cached is not None else self._encode_canonical(row)
 
     def _slot(self, row):
@@ -114,12 +113,10 @@ class _RowCache:
 
     def pile_record(self, row, project):
         """Cache immutable visible fields only. Slot IDs never enter model inputs."""
-        item = self._pile_slots.get(id(row))
-        if item is None or item[0] is not row:
+        item = self._slot_of.get(id(row))
+        if item is None or item[0] is not row or not item[2] or row != self.entries[item[1]]:
             return project(row)
         slot = item[1]
-        if row != self.entries[slot]:
-            return project(row)
         if self._projected[slot] is None:
             self._projected[slot] = project(row)
         return self._projected[slot]
@@ -189,7 +186,6 @@ class _RowCache:
                     raise ValueError("Invalid public row definition")
                 slot = item[0]
                 self.entries.append(self._clone(item[1]))
-                self._sort.append(None)
                 self._canon.append(None)
                 self._projected.append(None)
                 self._relic_proj.append(None)
@@ -202,16 +198,11 @@ class _RowCache:
                 continue
             obj = group[i]
             obj_id = id(obj)
-            self._slot_of[obj_id] = (obj, slot)
+            self._slot_of[obj_id] = (obj, slot, pile)
             canon = self._canon[slot]
             if canon is None:
                 canon = self._canon[slot] = self._encode_canonical(self.entries[slot])
             self._canon_by_id[obj_id] = canon
-            if pile:
-                self._pile_slots[obj_id] = (obj, slot)
-                if self._sort[slot] is None:
-                    self._sort[slot] = canon
-                self._keys[obj_id] = canon
 
     def _visit(self, obj, scope=0):
         for key, value in obj.items():
@@ -230,13 +221,10 @@ class _RowCache:
         if self.serial is None:
             raise ValueError("Invalidated public row stream")
         expected, self.serial = self.serial+1, None
-        self._keys.clear()
-        self._pile_slots.clear()
         self._slot_of.clear()
         self._canon_by_id.clear()
         if len(self.entries) == 1024:
             self.entries.clear()
-            self._sort.clear()
             self._canon.clear()
             self._projected.clear()
             self._relic_proj.clear()
@@ -286,7 +274,7 @@ _MISSING_SHIV = re.compile(
 class _Fast18b:
     """One private process, pipe and optional public-row dictionary per simulator."""
 
-    def __init__(self, folder, *, fast=True, combat_v2=False, save_bundle=None, audit=False):
+    def __init__(self, folder, *, fast=True, combat_v2=False, save_bundle=None, audit=False, desktop=False):
         helper = None
         if save_bundle is not None:
             if not combat_v2 or not fast:
@@ -308,10 +296,10 @@ class _Fast18b:
             from response_pipe import BinaryReplies, ResponsePipe
             launcher = BinaryReplies
         parent = Path(folder).resolve()
-        self._options = dict(fast=fast, combat_v2=combat_v2, save_bundle=save_bundle, audit=audit)
+        self._options = dict(fast=fast, combat_v2=combat_v2, save_bundle=save_bundle, audit=audit, desktop=desktop)
         parent.mkdir(parents=True, exist_ok=True)
         self.folder = Path(tempfile.mkdtemp(prefix="s14-lane-", dir=parent))
-        argv, env = _launch(self.folder, combat_v2=combat_v2)
+        argv, env = _launch(self.folder, combat_v2=combat_v2, desktop=desktop)
         if helper is not None:
             argv = [argv[0], str(helper)] + (["--audit"] if audit else [])
         if fast:
@@ -617,9 +605,9 @@ class Lane:
         self._fresh = False
 
     @classmethod
-    def fast18b(cls, folder, *, combat_v2=False, save_bundle=None, audit=False):
+    def fast18b(cls, folder, *, combat_v2=False, save_bundle=None, audit=False, desktop=False):
         """Start a new isolated child explicitly. folder is its private workspace parent."""
-        return cls(_Fast18b(folder, combat_v2=combat_v2, save_bundle=save_bundle, audit=audit))
+        return cls(_Fast18b(folder, combat_v2=combat_v2, save_bundle=save_bundle, audit=audit, desktop=desktop))
 
     def close(self):
         self.frame = None
@@ -656,7 +644,8 @@ class Lane:
         result = self._host.request(dict(cmd="write_continue_save", inline_save=True))
         if result.get("success") is not True or not isinstance(result.get("save_json"), str):
             raise ValueError("Missing inline initial save")
-        save = json.loads(result["save_json"])
+        wire = getattr(self._host, "_wire", None)
+        save = (wire.choice if wire is not None else json.loads)(result["save_json"])
         if not isinstance(save, dict):
             raise ValueError("Invalid inline initial save")
         return save
@@ -675,8 +664,6 @@ class Lane:
         rows = self._host._rows if owned else None
         state = _public(reply, owned=owned, pile_key=rows.pile_key if rows else _canonical,
                         canon_by_id=rows._canon_by_id if rows else None)
-        if rows:
-            rows._keys.clear()
         phase = state["decision"]
         if phase == "map_select":
             layout = self._host.request(dict(cmd="get_map"))

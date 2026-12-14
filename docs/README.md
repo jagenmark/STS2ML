@@ -1,6 +1,6 @@
 # STS2ML field guide
 
-[PERF-07](perf07.md) covers the flat learner, verified Shiv recovery, full-speed measurement and desktop inference.
+[PERF-07](perf07.md) covers the flat learner, verified Shiv recovery, [published speed measurements](perf07.md#measured-cpu-and-learner-overlap), [memory recovery](perf07.md#memory-recovery-at-v4864) and [desktop collection](perf07.md#desktop-collection).
 
 [EMA inventory contrasts](schema14_interfaces.md#detailed-evaluation) document item scores and archive replay.
 

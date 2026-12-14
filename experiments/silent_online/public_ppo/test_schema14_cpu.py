@@ -273,6 +273,11 @@ def test_worker_and_replay(monkeypatch, tmp_path):
     assert profile["saves"]["prefixes"] > 0  # legacy queued tickets remain usable
     assert "save_json" not in repr(expected) and "map_relics" not in repr(expected)
 
+    with monkeypatch.context() as nested:
+        nested.setenv("STS2_S14_OVERLAP_NATIVE", "1")
+        assert _job(dll, contract, behavior, {}, 5, 43) == initial
+        assert _job(dll, contract, behavior, initial[1], 6, 61) == expected
+
     # Migrate an old in-flight combat and its queue with only the opening rule.
     from schema14_practice import OPENINGS
     for name in ("STS2_S14_SAVE", "STS2_S14_CPU", "STS2_S14_SINGLE"):

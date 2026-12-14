@@ -131,7 +131,9 @@ class SavedPractice(Practice):
         reply = env._host.request(dict(cmd="write_continue_save", inline_save=True,
                                        capture_melted_counters=True))
         received = time.perf_counter_ns()
-        self.pending = validate(reply, frame, env._seed, action.command(), len(env.commands))
+        wire = getattr(env._host, "_wire", None)
+        self.pending = validate(reply, frame, env._seed, action.command(), len(env.commands),
+                                loads=wire.choice if wire is not None else json.loads)
         self.cache.stats.update(captures=1, capture_rpc_ns=received-started,
                                 validation_ns=time.perf_counter_ns()-received,
                                 unsupported=int(self.pending is None))

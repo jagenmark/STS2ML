@@ -3,6 +3,8 @@
 param(
     [Parameter(Mandatory, ParameterSetName='Attach')][ValidatePattern('^\d{8}-\d{6}$')][string]$Tag,
     [Parameter(Mandatory, ParameterSetName='Resume')][switch]$Resume,
+    [Parameter(ParameterSetName='Resume')][Parameter(ParameterSetName='Attach')]
+    [Alias("HalfSpeed")][switch]$Desktop,
     [Parameter(Mandatory, ParameterSetName='Test')][switch]$SelfTest
 )
 $ErrorActionPreference = 'Stop'
@@ -42,7 +44,8 @@ if ($SelfTest) {
     exit
 }
 function Write-WatchState([string]$status) {
-    $record = @{status=$status; watcher=$PID; tag=$script:Tag; time=[DateTime]::UtcNow.ToString('o'); retries=$script:attempts}
+    $mode = if ($Desktop) { 'desktop' } else { 'full' }
+    $record = @{mode=$mode; status=$status; watcher=$PID; tag=$script:Tag; time=[DateTime]::UtcNow.ToString('o'); retries=$script:attempts}
     $record | ConvertTo-Json -Compress | Set-Content -LiteralPath "$state.tmp" -Encoding utf8
     [IO.File]::Move((Join-Path $PWD "$state.tmp"),(Join-Path $PWD $state),$true)
 }
@@ -75,7 +78,9 @@ function Start-VerifiedResume {
     $latest = Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json
     if ($latest.version -lt 1 -or !(Test-Path "$base/train/v$($latest.version).pt")) { throw 'Missing checkpoint' }
     $script:Tag = Get-Date -Format yyyyMMdd-HHmmss
-    Start-Process -FilePath $python -ArgumentList "-B -u $trainer --out $base --resume" -WorkingDirectory $PWD.Path -WindowStyle Hidden -RedirectStandardOutput "artifacts/s14-main-$script:Tag.log" -RedirectStandardError "artifacts/s14-main-$script:Tag.err"
+    $launchArgs = "-B -u $trainer --out $base --resume"
+    if ($Desktop) { $launchArgs += " --desktop" }
+    Start-Process -FilePath $python -ArgumentList $launchArgs -WorkingDirectory $PWD.Path -WindowStyle Hidden -RedirectStandardOutput "artifacts/s14-main-$script:Tag.log" -RedirectStandardError "artifacts/s14-main-$script:Tag.err"
     $script:started = [DateTime]::UtcNow
 }
 $lock = [IO.File]::Open((Join-Path $PWD "$base/watch.lock"),'OpenOrCreate','ReadWrite','None')

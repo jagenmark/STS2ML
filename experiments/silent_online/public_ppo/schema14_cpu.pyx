@@ -1,6 +1,6 @@
 # PERF-06. Appended to the exact action projector at private build time.
 # Use CPython math for the same double round trip as schema14_tensor._terms.
-from collections import namedtuple
+from collections import deque, namedtuple
 from schema14_tensor import _encode, _term_key, history_layout as _reference_layout
 from libc.math cimport isfinite
 import json
@@ -16,7 +16,7 @@ cdef class RowEncoder:
     cdef public dict cache
     cdef public Py_ssize_t _hits, _misses
     cdef Py_ssize_t _maxsize
-    cdef object pack, log1p, copysign
+    cdef object pack, log1p, copysign, order
     cdef list small
 
     def __init__(self, vocab, pack, Py_ssize_t maxsize=8192):
@@ -25,6 +25,7 @@ cdef class RowEncoder:
         self.small = [self.log1p(float(i)) for i in range(256)]
         self.strings, self.numbers = {}, {}
         self.cache = {}
+        self.order = deque()
         self._hits = 0
         self._misses = 0
         self._maxsize = maxsize
@@ -50,6 +51,7 @@ cdef class RowEncoder:
 
     def cache_clear(self):
         self.cache.clear()
+        self.order.clear()
         self._hits = 0
         self._misses = 0
 
@@ -58,8 +60,11 @@ cdef class RowEncoder:
         if packed is not None:
             self._hits += 1
             return packed
+        return self.pack_miss(items, dict(items))
+
+    def pack_miss(self, items, dict record):
         self._misses += 1
-        cdef dict record = dict(items)
+        packed = None
         cdef list features = []
         cdef double number
         if not record or "vars.randomcard" in record:
@@ -96,7 +101,8 @@ cdef class RowEncoder:
                 packed = self.pack(next(_encode([record], self.vocab)))
         if self._maxsize > 0:
             if len(self.cache) >= self._maxsize:
-                del self.cache[next(iter(self.cache))]
+                del self.cache[self.order.popleft()]
+            self.order.append(items)
             self.cache[items] = packed
         return packed
 

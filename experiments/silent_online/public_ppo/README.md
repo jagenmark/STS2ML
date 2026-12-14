@@ -24,6 +24,8 @@ schema14_main.configure_practice pins first-choice-v1 in new main processes and 
 
 [Continuous Schema 14 training](../../../docs/schema14_interfaces.md#continuous-main) uses `schema14_main.py` for publication and restart. `schema14_workers.py` groups three lane payloads per mapping. `schema14_matrix.pyx` packs reusable encoded features. The frozen encoder in `schema14_tensor.py` handles upgraded event names and Dagger tiers. Event names use the pinned title lookups in `schema14_vocab.py`. Use the [recovery watch](../../../docs/schema14_interfaces.md#recovery-watch) for supervised restarts. Terminal receipts originate in `schema14_env.py`, pass through the lane shard and are removed from the stream before checkpointing.
 
+`schema14_rows.py` defines the Torch-free observation and decision types. `schema14_native.py` checks the public panel layout. `schema14_workers.py` limits concurrent groups for [desktop mode](../../../docs/perf07.md#desktop-collection). `schema14_pipeline.py` reports wall times only to the monitoring callback so replay results remain deterministic.
+
 For [lane overlap](../../../docs/schema14_interfaces.md#lane-overlap-and-learner-cost), `schema14_workers.py` drives pending collections in round-robin order. `schema14_env.py` splits host requests from replies and caches canonical pile keys. `schema14_native.py` uses the checked single-menu C entry point for encoder output with a compatible DLL.
 
 Only a new practice draw in schema14_collect.py permits a missing Shiv rejection. A fresh training dispatch may call schema14_env.Lane.replay_shiv once with full verification. See [PERF-07](../../../docs/perf07.md#recovery-at-v4736).

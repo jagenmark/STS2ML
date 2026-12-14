@@ -32,13 +32,13 @@ Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and can batched GPU inference free CPU time in desktop mode?
 
-**Observed** — Inherited flat learner published v4736. A fresh-game Shiv failed after v4751. Clean-host recovery with an injected fault on lane 9 of v4736 matched all 600 decisions, episode receipts and the complete collector checkpoint. Supervised training resumed from v4736.
+**Observed** — Opt2 reached 4,182/s warm and 4,135/s across 64 intervals with one checkpoint. A later commit guard stopped the run after v4873. Verified v4864 and resumed with Torch-free actors, improved encoding and validated numeric shards. The injected fresh Shiv fault matched 600 control decisions.
 
 **Expected** — Lower CPU and memory overhead may help both modes. The GPU actor has to compete with the learner and pass public policy parity.
 
-**Next** — Measure a complete checkpoint period, compare native and batched inference and keep native full speed on inconclusive results.
+**Next** — Measure a complete checkpoint period on the new packer. Compare native and batched inference for desktop and full speed. Keep native on inconclusive results.
 
-Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
+Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [perf07-live](../../docs/evidence/perf07-live.json) · [perf07_receipts](../../scripts/perf07_receipts.py) · [test_schema14_desktop](../../experiments/silent_online/public_ppo/test_schema14_desktop.py) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
 
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 

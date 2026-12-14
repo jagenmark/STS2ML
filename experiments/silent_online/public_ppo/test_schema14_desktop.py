@@ -1,0 +1,114 @@
+"""Scheduler and public actor checks with no game or GPU."""
+from contextlib import nullcontext
+from pathlib import Path
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+import schema14_workers as workers
+from schema14_collect import Prepared
+from schema14_env import _launch
+from schema14_packed import slice_ext
+
+
+def test_cpu_imports_do_not_load_learner():
+    cmd = "import sys, schema14_main, schema14_workers, schema14_save; assert 'torch' not in sys.modules"
+    subprocess.run([sys.executable, "-B", "-c", cmd], cwd=Path(__file__).parent, check=True, timeout=30)
+
+
+def test_host_environment_is_local(tmp_path, monkeypatch):
+    monkeypatch.delenv("DOTNET_GCConserveMemory", raising=False)
+    _, default = _launch(tmp_path, combat_v2=True)
+    _, desktop = _launch(tmp_path, combat_v2=True, desktop=True)
+    assert "DOTNET_GCConserveMemory" not in default
+    assert desktop == dict(default, DOTNET_GCConserveMemory="9")
+
+
+@pytest.mark.parametrize("desktop, limit", [(False, 8), (True, 4)])
+def test_desktop_limits_only_active_groups(monkeypatch, desktop, limit):
+    active, order, peaks = set(), [], []
+
+    class Pipe:
+        def send(self, job):
+            seq, panel, size = job
+            assert (seq, panel, size) == (1, "same-publication", 2)
+            assert self not in active
+            active.add(self)
+            peaks.append(len(active))
+
+        def recv(self):
+            active.remove(self)
+            return self
+
+    def receive(conn, item, seq, indices, behavior, count, *, flat):
+        assert conn is item and not flat
+        order.append(indices[0])
+        return [(i, [i, i], dict(lane=i), 1) for i in indices]
+
+    p = SimpleNamespace(run=SimpleNamespace(device=SimpleNamespace(type="cpu")))
+    pool = workers.Workers(p, None, 8, desktop=desktop)
+    pool.processes = {Pipe(): (None, tuple(range(i, 24, 8))) for i in range(8)}
+    monkeypatch.setattr(workers, "_panel", lambda _: nullcontext("same-publication"))
+    monkeypatch.setattr(workers, "_receive", receive)
+    monkeypatch.setattr(workers, "wait", lambda pipes, timeout: [pipes[-1]])
+    rows, streams, total = pool.collect(object(), 2, None)
+    assert max(peaks) == limit and not active
+    assert sorted(order) == list(range(8))
+    assert rows == [i for i in range(24) for _ in range(2)]
+    assert streams == {i: {"lane": i} for i in range(24)}
+    assert total == 24
+
+
+def test_native_overlap_preserves_dispatches_at_restores_and_cuts():
+    def run(queue):
+        log = []
+
+        class FakeLane:
+            def __init__(self, number):
+                self.number = number
+
+            def pending_collection(self, count, *args, deferred, **kwargs):
+                for step in range(count):
+                    if self.number == 0 and step in (0, 3, 21):
+                        log.append(("restore", step))
+                        yield "restore"
+                    score = self.number * count + step
+                    if deferred:
+                        got = yield Prepared(score, score if step % 5 == 0 else None)
+                        assert got == score
+                    log.append((self.number, step))
+                    yield
+                yield list(range(count))
+
+            def checkpoint(self):
+                return self.number
+
+        behavior = SimpleNamespace(actor=SimpleNamespace(_score_encoded=lambda v: v))
+        lanes = {i: FakeLane(i) for i in range(3)}
+        result = list(workers._interleaved(lanes, 22, behavior, None, None, queue))
+        return log, result
+
+    assert run(workers._NativeQueue()) == run(None)
+
+
+def test_slice_bounds_and_counts():
+    ext = slice_ext()
+    if ext is None:
+        pytest.skip("Optional compiled slicer")
+    start = np.zeros(2, np.int64)
+    count = np.ones(2, np.int32)
+    zero = np.zeros(2, np.int32)
+    flags = np.zeros(2, np.uint8)
+    args = [start, count, count, zero, zero, count, start, count, flags, count, count]
+    ext.slice_indices(np.array([1, 0, 1], np.int64), *args)
+    for bad in ([], [-1], [2]):
+        with pytest.raises(ValueError):
+            ext.slice_indices(np.array(bad, np.int64), *args)
+    with pytest.raises(ValueError):
+        ext.slice_indices(start, *args[:-1], count[:1])
+    args[3] = count
+    with pytest.raises(ValueError):
+        ext.slice_indices(start, *args)

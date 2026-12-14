@@ -167,7 +167,7 @@ def test_shared_native_panel_and_oversized_menu(dll):
     batch = collate_public(pairs, vocab)
     expected = compare(actor, trunk, policy, batch)
     with _panel(FrozenBehavior(actor, 7, "manifest", "vocab")) as descriptor:
-        with _load(descriptor, dll, trunk, policy, "manifest", "vocab") as worker:
+        with _load(descriptor, dll, len(vocab), actor.config, "manifest", "vocab") as worker:
             assert worker.version == 7
             actual = worker.actor.forward(batch)
             for key, value in expected.items():
@@ -176,7 +176,7 @@ def test_shared_native_panel_and_oversized_menu(dll):
             worker.actor.forward(batch)
         wrong = descriptor[:-1] + (0,)
         with pytest.raises(ValueError, match="publication ABI"):
-            with _load(wrong, dll, trunk, policy, "manifest", "vocab"):
+            with _load(wrong, dll, len(vocab), actor.config, "manifest", "vocab"):
                 pytest.fail("Wrong layout accepted")
 
 
@@ -249,7 +249,7 @@ def test_published_native_weights_are_already_packed(dll):
     expected = actor.forward(batch)
     behavior = FrozenBehavior(actor, 7, "test", "vocab")
     with _panel(behavior) as descriptor:
-        with _load(descriptor, dll, trunk, policy, "test", "vocab") as reader:
+        with _load(descriptor, dll, len(vocab), actor.config, "test", "vocab") as reader:
             for group in (reader.actor._trunk, reader.actor._policy):
                 assert all(x is y for x, y in zip(group.arrays, group.panels, strict=True))
             for key, array in reader.actor.forward(batch).items():

@@ -179,6 +179,7 @@ class ScratchTraining:
         self._partial = True
         self.behavior = (behavior_snapshot if behavior_snapshot is not None
                          else _snapshot(self.learner.actor.state_dict()))
+        cache_releases = 0
         stats, norms = [], []
         losses = []
         lengths = None
@@ -207,6 +208,7 @@ class ScratchTraining:
                         if (self.device.type == "cuda" and isinstance(free, dict)
                                 and (free.get("ram", 99) < 4.8 or free.get("commit", 99) < 8.5)):
                             torch.cuda.empty_cache()
+                            cache_releases += 1
                     if lengths is not None:
                         # Preserve every Adam batch and its weight. Only regroup the
                         # microbatches to reduce padded transformer sequence length.
@@ -269,6 +271,7 @@ class ScratchTraining:
         self._partial = False
         return dict(version=self.version, behavior_version=version, policy_lag=self.version - 1 - version,
                     stage=self.stage, rate=rate, rows=count, decisions=self.decisions,
+                    learner_cache_releases=cache_releases,
                     device=str(self.device), micro_rows=fwd_micro if is_flat else plan.micro_rows,
                     target_rows=max(plan.micro_rows, 1024) if is_flat and self.device.type == "cuda" else plan.micro_rows,
                     effective_rows=plan.effective_rows, optimizer_steps=len(norms),

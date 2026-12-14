@@ -2,7 +2,7 @@
 
 [PERF-06 launched at v4592](docs/perf06.md#live-at-v4592) supersedes the earlier private-only status and pending opening rollout. Preserve the verified local bundles and phase 2 schedule.
 
-[PERF-07](docs/perf07.md) resumed phase 2 at v4736 after a fresh Shiv error. Verify actual throughput and memory over published intervals. Preserve the full-speed default and supervised recovery.
+[PERF-07](docs/perf07.md) resumed phase 2 from v4864 after a commit guard with an overlapping CPU test. The previous packer measured 4,135/s over 64 published intervals. The new workers run without Torch. Verify the next complete interval and the desktop and GPU tests separately. Preserve the full-speed default and supervised recovery.
 
 Use the [migration audit](docs/schema14-migration-audit.md) for phase 2 recovery, practice and site work. Schema 13 operating assignments below are historical. The current run and its guards are in [AGENTS.md](AGENTS.md#active-main-run).
 

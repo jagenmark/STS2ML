@@ -26,15 +26,29 @@ def slice_indices(
     cdef int32_t max_short = 0, max_ac = 0
     cdef int32_t rc, bc, cc, ec, ss, ac
 
+    cdef Py_ssize_t rows = rec_counts.shape[0]
+    if (b < 1 or rec_starts.shape[0] != rows or base_cnt.shape[0] != rows
+            or cmd_cnt.shape[0] != rows or enm_cnt.shape[0] != rows
+            or short_size.shape[0] != rows or act_starts.shape[0] != rows
+            or act_counts.shape[0] != rows or macro.shape[0] != rows
+            or term_counts.shape[0] != rows or act_term_counts.shape[0] != rows):
+        raise ValueError("Inconsistent generation metadata")
     with nogil:
         for i in range(b):
             row = idx[i]
+            if row < 0 or row >= rows:
+                raise ValueError("Invalid generation index")
             rc = rec_counts[row]
             bc = base_cnt[row]
             cc = cmd_cnt[row]
             ec = enm_cnt[row]
             ss = short_size[row]
             ac = act_counts[row]
+            if (bc < 1 or cc < 0 or ec < 0 or rc > 65535 or ac < 1
+                    or rc != <int64_t>bc + cc + ec or ss != bc + (cc > 0) + (ec > 0)
+                    or term_counts[row] < rc or act_term_counts[row] < ac
+                    or rec_starts[row] < 0 or act_starts[row] < 0):
+                raise ValueError("Invalid generation counts")
             m_raw += rc
             m_terms += term_counts[row]
             n_act += ac

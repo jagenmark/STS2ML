@@ -66,12 +66,12 @@ def configure_practice():
                       STS2_S14_SELECTOR=SELECTOR, STS2_S14_OPENINGS=OPENINGS)
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
-    cpu = ROOT / "artifacts/perf06-s14-20261214-opt2"
+    cpu = ROOT / "artifacts/perf06-s14-20261214-opt3"
     save = ROOT / "artifacts/perf06-map1"
     check_bundle(cpu)
     verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
-                      STS2_S14_MICRO="512")
+                      STS2_S14_MICRO="512", STS2_S14_OVERLAP_NATIVE="0")
 
 
 def configure_stage(run):
@@ -103,7 +103,7 @@ def block_sizes(start):
         start += size
 
 
-def main(out, resume):
+def main(out, resume, *, desktop=False):
     if out.resolve() != OUT.resolve():
         raise ValueError("Unexpected main path")
     if os.name == "nt":
@@ -145,7 +145,7 @@ def main(out, resume):
                 folder, lane_count=24, groups=8, guard=guard, dll=DLL, seed=141,
                 plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
-                combat_v2=identity == COMBAT_MANIFEST) as p:
+                combat_v2=identity == COMBAT_MANIFEST, desktop=desktop) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
             rows, lr, steps = configure_stage(p.run)
@@ -167,7 +167,12 @@ def main(out, resume):
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
                 episodes = [e for e in episodes if not e.get("practice")]
-                row.update(cpu_packer=True, singleton_bypass=True, save_backed=True,
+                row.update(mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
+                           actor_backend="native", host_gc_conserve=9 if desktop else None,
+                           native_overlap=os.getenv("STS2_S14_OVERLAP_NATIVE") == "1",
+                           gpu_allocated_bytes=torch.cuda.memory_allocated(),
+                           gpu_reserved_bytes=torch.cuda.memory_reserved(),
+                           cpu_packer=True, singleton_bypass=True, save_backed=True,
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            practice_selector=os.environ.get("STS2_S14_SELECTOR"),
                            learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
@@ -216,10 +221,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--desktop", "--half-speed", action="store_true",
+                        help="Run at most four worker groups concurrently and conserve host memory")
     args = parser.parse_args()
     lock = os.open(ROOT / "artifacts/s14-cpu.lock",
                    os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
     try:
-        main(args.out, args.resume)
+        main(args.out, args.resume, desktop=args.desktop)
     finally:
         os.close(lock)

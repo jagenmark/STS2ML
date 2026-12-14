@@ -1,5 +1,7 @@
 # Research backlog
 
+[PERF-07](perf07.md#memory-recovery-at-v4864) hit a commit guard despite passing a physical-memory check. Early evidence suggests worker imports and GPU buffer reservations both matter. Before considering a different worker lifetime, track per-process private memory, available commit, GPU reserved bytes and cache releases across a complete worker rotation. Separate competing jobs from any persistent growth. Preserve all thresholds.
+
 [PERF-07](perf07.md#recovery-at-v4736) found a missing combat ID on a fresh Shiv play as well as the earlier prefix case. A replay can verify the public prefix without identifying the missing callback. At the next reproduction, compare the generated card owner and hand subscription state before enqueue in an isolated host. A deterministic failure would require a separately verified host fix.
 
 [EMA inventory scores](schema14_interfaces.md#detailed-evaluation) estimate changes in public macro value. Check sample counts and calibration before interpreting an item ranking as evidence of stronger play.

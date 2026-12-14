@@ -1,6 +1,6 @@
 # Research roadmap
 
-[PERF-07](perf07.md) separates sustained phase 2 throughput, desktop resource use and public GPU actor parity. Keep the existing learner schedule and training stream order.
+[PERF-07](perf07.md) measured 4,135/s including a checkpoint on opt2. Check sustained throughput and memory after the v4864 recovery, desktop resource use and public GPU actor parity separately. Keep the existing learner schedule and training stream order.
 
 Check [inventory scores](schema14_interfaces.md#detailed-evaluation) alongside full-game outcomes. Keep search and training independent of these diagnostics.
 

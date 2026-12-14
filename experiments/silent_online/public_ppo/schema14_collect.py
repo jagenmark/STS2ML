@@ -25,7 +25,7 @@ import numpy as np
 
 from schema14_actions import encode_actions
 from schema14_env import MissingShiv
-from schema14_learner import Decision, Observation
+from schema14_rows import Decision, Observation
 from schema14_native import NativeActor
 import schema14_private as private
 from schema14_public import encode_public
@@ -97,6 +97,12 @@ def _sample(logits, rng):
     return index, float(shifted[index] - math.log(total))
 
 
+@dataclass(frozen=True)
+class Prepared:
+    batch: dict
+    forced: np.ndarray | None
+
+
 class Collector:
     """One independent training stream with lazy episode resets and exact rollout cuts."""
 
@@ -132,7 +138,7 @@ class Collector:
             save, lane=self.lane, trajectory=self._trajectory, vocab=self.private_vocab)
         self._frame = frame
 
-    def _observe(self, encoder=None, actor=None):
+    def _observe(self, encoder=None, actor=None, *, validate_only=False, deferred=False):
         frame = self._frame
         if frame.done or frame.steps != self._step:
             raise ValueError("Unexpected environment decision position")
@@ -154,11 +160,16 @@ class Collector:
             single = getattr(encoder, "training_single", None)
             if single and len(menu["bindings"]) == 1:
                 batch, logits = single(actor, encoder, public, menu)
+            elif deferred:
+                from schema14_packed import Encoder
+                if type(encoder) is not Encoder or type(actor) is not NativeActor:
+                    raise TypeError("Only validated worker batches may be deferred")
+                batch, logits = Encoder.__call__(encoder, public, menu), None
             else:
                 batch, logits = actor.encode_and_score(encoder, public, menu)
         else:
             batch = (encoder(public, menu) if encoder is not None
-                     else _collate_validated([(public, menu)], self.vocab))
+                     else _collate_validated([(public, menu)], self.vocab, validate_only=validate_only))
             logits = actor.forward(batch)["logits"] if actor is not None else None
         obs = Observation(self.lane, self._trajectory, self._step, public, menu,
                           **self._record.inputs(lane=self.lane, trajectory=self._trajectory))
@@ -171,8 +182,8 @@ class Collector:
                 return rows
         raise RuntimeError("Incomplete lane")
 
-    def pending_collection(self, count, behavior, *, encoder=None, cancel=None):
-        """One yield after each dispatch. A final resume delivers the complete rows."""
+    def pending_collection(self, count, behavior, *, encoder=None, cancel=None, deferred=False):
+        """Yield once after each dispatch, optionally requesting scores just before sampling."""
         if self._partial:
             raise RuntimeError("Discard the partial lane and restore a clean checkpoint")
         if not _counter(count) or count == 0:
@@ -207,8 +218,12 @@ class Collector:
                         self._reset(fresh=True)
                 else:
                     self._reset()
-            obs, batch, logits = self._observe(encoder, behavior.actor)
+            obs, batch, logits = self._observe(encoder, behavior.actor, deferred=deferred)
             flat = getattr(encoder, "_last_flat", None) if encoder is not None else None
+            if deferred:
+                # The worker may prepare sibling menus. This generator alone owns
+                # its draw, private labels, save capture and simulator dispatch.
+                logits = yield Prepared(batch, logits)
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")
             action, logp = _sample(logits, self._rng)
@@ -275,7 +290,7 @@ class Collector:
             raise RuntimeError("Cannot checkpoint a partial collection")
         active = None
         if self._frame is not None:
-            obs, _, _ = self._observe()
+            obs, _, _ = self._observe(validate_only=True)
             active = dict(menu=_menu_digest(obs), env=deepcopy(self.env.snapshot()),
                           private=self._record.checkpoint())
         state = dict(**self._identity, trajectory=self._trajectory, step=self._step,
@@ -313,7 +328,7 @@ class Collector:
                                            trajectory=trajectory, vocab=self.private_vocab)
             if not restored:
                 self._frame = self.env.restore(active["env"])
-            obs, _, _ = self._observe()
+            obs, _, _ = self._observe(validate_only=True)
             if _menu_digest(obs) != active["menu"]:
                 raise ValueError("Restored public menu or bindings differ from checkpoint")
         self._partial = False

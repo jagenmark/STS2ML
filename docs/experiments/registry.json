@@ -111,11 +111,14 @@
       "status": "active",
       "updated": "2026-12-14",
       "why": "Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and can batched GPU inference free CPU time in desktop mode?",
-      "result": "Inherited flat learner published v4736. A fresh-game Shiv failed after v4751. Clean-host recovery with an injected fault on lane 9 of v4736 matched all 600 decisions, episode receipts and the complete collector checkpoint. Supervised training resumed from v4736.",
+      "result": "Opt2 reached 4,182/s warm and 4,135/s across 64 intervals with one checkpoint. A later commit guard stopped the run after v4873. Verified v4864 and resumed with Torch-free actors, improved encoding and validated numeric shards. The injected fresh Shiv fault matched 600 control decisions.",
       "expectation": "Lower CPU and memory overhead may help both modes. The GPU actor has to compete with the learner and pass public policy parity.",
-      "next": "Measure a complete checkpoint period, compare native and batched inference and keep native full speed on inconclusive results.",
+      "next": "Measure a complete checkpoint period on the new packer. Compare native and batched inference for desktop and full speed. Keep native on inconclusive results.",
       "evidence": [
         "docs/perf07.md",
+        "docs/evidence/perf07-live.json",
+        "scripts/perf07_receipts.py",
+        "experiments/silent_online/public_ppo/test_schema14_desktop.py",
         "experiments/silent_online/public_ppo/schema14_shard.py",
         "experiments/silent_online/public_ppo/schema14_packed.py",
         "experiments/silent_online/public_ppo/test_schema14_optional_opening.py"

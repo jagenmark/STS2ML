@@ -1,5 +1,6 @@
 # Appended to the unchanged public projection for the private CPU actor.
 import numpy as np
+from cpython.bytes cimport PyBytes_FromStringAndSize, PyBytes_AS_STRING
 from cpython.dict cimport PyDict_Next
 from cpython.ref cimport PyObject, Py_INCREF
 from cpython.tuple cimport PyTuple_New, PyTuple_SET_ITEM
@@ -7,21 +8,18 @@ from libc.stdint cimport int32_t, uint16_t
 from libc.string cimport memcpy
 
 
-cdef inline tuple _dict_items_tuple(dict d):
+cdef inline tuple _flat_key(dict d):
+    """Field order and values are unchanged. Keep one tuple per record."""
     cdef Py_ssize_t n = len(d), pos = 0, i = 0
     cdef PyObject *k
     cdef PyObject *v
-    cdef tuple out = PyTuple_New(n)
-    cdef tuple pair
+    cdef tuple out = PyTuple_New(2 * n)
     while PyDict_Next(d, &pos, &k, &v):
-        pair = PyTuple_New(2)
         Py_INCREF(<object>k)
         Py_INCREF(<object>v)
-        PyTuple_SET_ITEM(pair, 0, <object>k)
-        PyTuple_SET_ITEM(pair, 1, <object>v)
-        Py_INCREF(pair)
-        PyTuple_SET_ITEM(out, i, pair)
-        i += 1
+        PyTuple_SET_ITEM(out, i, <object>k)
+        PyTuple_SET_ITEM(out, i+1, <object>v)
+        i += 2
     return out
 
 
@@ -35,29 +33,34 @@ cdef class PackedRow:
         self.n = len(terms)
         if not self.n:
             raise ValueError("Empty feature row")
-        cdef bytearray ids = bytearray(self.n * sizeof(long long))
-        cdef bytearray weights = bytearray(self.n * sizeof(float))
-        cdef bytearray ids32 = bytearray(self.n * sizeof(int32_t))
-        cdef long long[::1] index = memoryview(ids).cast("q")
-        cdef float[::1] coefficient = memoryview(weights).cast("f")
-        cdef int32_t[::1] idx32 = memoryview(ids32).cast("i")
+        # Fill fresh, unpublished buffers directly. Never mutate cached bytes.
+        cdef bytes ids = PyBytes_FromStringAndSize(NULL, self.n * sizeof(long long))
+        cdef bytes weights = PyBytes_FromStringAndSize(NULL, self.n * sizeof(float))
+        cdef bytes ids32 = PyBytes_FromStringAndSize(NULL, self.n * sizeof(int32_t))
+        cdef long long* index = <long long*>PyBytes_AS_STRING(ids)
+        cdef float* coefficient = <float*>PyBytes_AS_STRING(weights)
+        cdef int32_t* idx32 = <int32_t*>PyBytes_AS_STRING(ids32)
+        cdef uint16_t* idx16
+        cdef bytes ids16
         cdef Py_ssize_t j
         cdef long long v
         cdef bint u16 = True
         for j in range(self.n):
             v, coefficient[j] = terms[j]
+            if v < 0 or v > 2147483647:
+                raise ValueError('Invalid feature ID')
             index[j] = v
             idx32[j] = <int32_t>v
-            if v < 0 or v > 65535:
+            if v > 65535:
                 u16 = False
-        self.ids, self.weights, self.ids32 = bytes(ids), bytes(weights), bytes(ids32)
+        self.ids, self.weights, self.ids32 = ids, weights, ids32
         self.fit_u16 = u16
         if u16:
-            ids16 = bytearray(self.n * sizeof(uint16_t))
-            idx16 = memoryview(ids16).cast("H")
+            ids16 = PyBytes_FromStringAndSize(NULL, self.n * sizeof(uint16_t))
+            idx16 = <uint16_t*>PyBytes_AS_STRING(ids16)
             for j in range(self.n):
                 idx16[j] = <uint16_t>index[j]
-            self.ids16 = bytes(ids16)
+            self.ids16 = ids16
         else:
             self.ids16 = None
 
@@ -69,16 +72,17 @@ def matrix(list records, record):
     cdef object cache_obj = getattr(record, "cache", None)
     cdef dict cache = <dict>cache_obj if type(cache_obj) is dict else None
     cdef tuple key
+    cdef object miss = getattr(record, "pack_miss", None)
     for row in records:
-        key = _dict_items_tuple(<dict>row) if type(row) is dict else tuple(row.items())
-        if cache is not None:
+        if cache is not None and miss is not None and type(row) is dict:
+            key = _flat_key(<dict>row)
             packed = cache.get(key)
             if packed is not None:
                 hits += 1
             else:
-                packed = record(key)
+                packed = miss(key, row)
         else:
-            packed = record(key)
+            packed = record(tuple(row.items()))
         if packed is None or packed.n <= 0:
             raise ValueError("Invalid cached feature row")
         rows.append(packed)
@@ -105,16 +109,17 @@ def matrix_with_flat(list records, record):
     cdef object cache_obj = getattr(record, "cache", None)
     cdef dict cache = <dict>cache_obj if type(cache_obj) is dict else None
     cdef tuple key
+    cdef object miss = getattr(record, "pack_miss", None)
     for row in records:
-        key = _dict_items_tuple(<dict>row) if type(row) is dict else tuple(row.items())
-        if cache is not None:
+        if cache is not None and miss is not None and type(row) is dict:
+            key = _flat_key(<dict>row)
             packed = cache.get(key)
             if packed is not None:
                 hits += 1
             else:
-                packed = record(key)
+                packed = miss(key, row)
         else:
-            packed = record(key)
+            packed = record(tuple(row.items()))
         if packed is None or packed.n <= 0:
             raise ValueError("Invalid cached feature row")
         rows.append(packed)

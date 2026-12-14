@@ -7,7 +7,7 @@ import zlib
 
 import numpy as np
 
-from schema14_learner import Observation, Decision
+from schema14_rows import Observation, Decision
 
 _MAGIC = b"S14C"
 _HEADER = struct.Struct("<4sIIIIIIIIIIII")
@@ -51,7 +51,6 @@ def encode(rows, stream):
     terms, weights, lengths = [], [], []
     ages_list, refs_list = [], []
     act_terms, act_weights, act_lengths = [], [], []
-    max_id = 0
     lane_id = stream["lane"]
 
     for idx, o in enumerate(obs):
@@ -67,10 +66,6 @@ def encode(rows, stream):
             t_w = p["public_weights"][0][used]
             t_len = used.sum(1, dtype=np.int32)
             n_rec = len(ids)
-        if t_ids.size:
-            m = int(t_ids.max())
-            if m > max_id:
-                max_id = m
         terms.append(t_ids)
         weights.append(t_w)
         lengths.append(t_len)
@@ -87,10 +82,6 @@ def encode(rows, stream):
             a_ids = a_mat[a_used]
             a_w = p["action_weights"][a_used]
             a_len = a_used.sum(1, dtype=np.int32)
-        if a_ids.size:
-            m = int(a_ids.max())
-            if m > max_id:
-                max_id = m
         act_terms.append(a_ids)
         act_weights.append(a_w)
         act_lengths.append(a_len)
@@ -122,21 +113,25 @@ def encode(rows, stream):
         [stream, private], allow_nan=False, separators=(",", ":")
     ).encode("utf-8")
 
-    use_u16 = max_id <= 65535
+    ids_arr, act_ids_arr = np.concatenate(terms), np.concatenate(act_terms)
+    for ids in (ids_arr, act_ids_arr):
+        if (ids.dtype.kind not in "iu" or not ids.size or ids.min() <= 0 or ids.max() > 2**31 - 1):
+            raise ValueError("Invalid packed feature ID")
+    use_u16 = max(ids_arr.max(), act_ids_arr.max()) <= 65535
     id_dtype = np.uint16 if use_u16 else np.int32
     id_size = 2 if use_u16 else 4
 
     ages = np.concatenate(ages_list).astype(np.int32, copy=False)
     lengths_arr = np.concatenate(lengths).astype(np.int32, copy=False)
-    ids_arr = np.concatenate(terms).astype(id_dtype, copy=False)
+    ids_arr = ids_arr.astype(id_dtype, copy=False)
     weights_arr = np.concatenate(weights).astype(np.float32, copy=False)
     refs_arr = np.concatenate(refs_list).astype(np.int32, copy=False)
     act_lengths_arr = np.concatenate(act_lengths).astype(np.int32, copy=False)
-    act_ids_arr = np.concatenate(act_terms).astype(id_dtype, copy=False)
+    act_ids_arr = act_ids_arr.astype(id_dtype, copy=False)
     act_weights_arr = np.concatenate(act_weights).astype(np.float32, copy=False)
 
     h_len = len(header_bytes)
-    h_pad = (-h_len) & 7  # 8-byte align for int64 traj_arr
+    h_pad = (-(_HEADER.size + h_len)) & 7
     # Pad uint8 arrays to 4-byte boundary.
     mac_pad = (-n_obs) & 3
     term_pad = (-n_dec) & 3
@@ -144,11 +139,6 @@ def encode(rows, stream):
     ids_pad = (-ids_bytes) & 3
     a_ids_bytes = act_ids_arr.size * id_size
     a_ids_pad = (-a_ids_bytes) & 3
-
-    # Fixed header size = 52 bytes -> pad to 56 (8-byte aligned) via 4 bytes before header_bytes?
-    # Better: put 4-byte-aligned arrays first, or align header_bytes end to 8 bytes!
-    # _HEADER.size = 52 (52 % 8 == 4), so (52 + h_len + h_pad) % 8 == 0 when h_pad = (-(52 + h_len)) & 7.
-    h_pad = (-(_HEADER.size + h_len)) & 7
 
     total = (
         _HEADER.size + h_len + h_pad
@@ -262,11 +252,14 @@ def _parse_frame(data, lane, version, manifest, *, verify_crc=True):
     pos += ids_pad
     act_ids = take(n_act_ids, id_dtype)
     pos += a_ids_pad
-    macro = take(n_obs, np.uint8).astype(np.bool_, copy=False)
+    macro = take(n_obs, np.uint8)
     pos += mac_pad
-    terminal = take(n_dec, np.uint8).astype(np.bool_, copy=False)
+    terminal = take(n_dec, np.uint8)
     pos += term_pad
 
+    if pos != len(bmv) or macro.max() > 1 or terminal.max() > 1:
+        raise ValueError("Invalid lane flags or length")
+    macro, terminal = macro.view(np.bool_), terminal.view(np.bool_)
     if (stream["lane"] != lane or stream["last_version"] != version
             or stream["manifest"] != manifest
             or n_obs != n_dec + int(not bool(terminal[-1]))):
@@ -320,9 +313,15 @@ def decode_flat(data, lane, version, manifest, *, verify_crc=True):
     if (np.any(sizes < 1) or int(sizes.sum()) != len(ages) or len(ages) != len(lengths)
             or np.any(act_counts < 1) or int(act_counts.sum()) != len(act_lengths)):
         raise ValueError("Invalid lane lengths")
-    if int(lengths.sum(dtype=np.int64)) != len(ids) or int(act_lengths.sum(dtype=np.int64)) != len(act_ids):
+    if (lengths.min() < 1 or act_lengths.min() < 1 or sizes.max() > 65535
+            or int(lengths.sum(dtype=np.int64)) != len(ids) or int(act_lengths.sum(dtype=np.int64)) != len(act_ids)):
         raise ValueError("Inconsistent lane offsets")
 
+    if (ages.min() < -65535 or ages.max() > 65535 or ids.min() < 1 or act_ids.min() < 1
+            or not np.isfinite(weights).all() or not np.isfinite(act_weights).all()
+            or np.any(act_lengths > np.repeat(act_widths, act_counts))
+            or act_widths.max() > len(act_ids)):
+        raise ValueError("Invalid lane features or action shape")
     starts = np.empty(len(sizes), dtype=np.int64)
     starts[0] = 0
     if len(sizes) > 1:
@@ -333,6 +332,8 @@ def decode_flat(data, lane, version, manifest, *, verify_crc=True):
     enm_cnt = np.add.reduceat(ages < 0, starts).astype(np.int32)
     if np.any(base_cnt < 1) or not np.array_equal(base_cnt + cmd_cnt + enm_cnt, sizes):
         raise ValueError("Invalid history counts")
+    if refs.min() < -1 or np.any(refs >= np.repeat(base_cnt, act_counts)[:, None]):
+        raise ValueError("Action references must address live public tokens")
     short_sizes = base_cnt + (cmd_cnt > 0).astype(np.int32) + (enm_cnt > 0).astype(np.int32)
 
     # Precompute static 1 / sqrt(|age| * group_count) for every historical record once per lane.
@@ -651,14 +652,10 @@ class FlatBatch:
                     or not np.array_equal(self.trajectory[nxt], self.trajectory[idx])
                     or not np.array_equal(self.step[nxt], self.step[idx] + 1)):
                 raise ValueError("Missing or mismatched trajectory successor")
-        keys = np.empty(n, dtype=[("l", np.int32), ("t", np.int64), ("s", np.int32)])
-        keys["l"], keys["t"], keys["s"] = self.lane[:n], self.trajectory[:n], self.step[:n]
-        order = np.argsort(keys)
-        sk = keys[order]
-        if n > 1 and np.any((sk[:-1]["l"] == sk[1:]["l"]) & (sk[:-1]["t"] == sk[1:]["t"])
-                            & (sk[:-1]["s"] == sk[1:]["s"])):
-            raise ValueError("Invalid or duplicate lane/trajectory/step")
-        term_sorted = self.terminal[order]
-        if n > 1 and np.any(term_sorted[:-1] & (sk[:-1]["l"] == sk[1:]["l"]) & (sk[:-1]["t"] == sk[1:]["t"])):
+        lane, episode, step = self.lane[:n], self.trajectory[:n], self.step[:n]
+        order = np.lexsort((step, episode, lane))
+        prev, cur = order[:-1], order[1:]
+        same = (lane[prev] == lane[cur]) & (episode[prev] == episode[cur])
+        if np.any(same & ((step[prev] == step[cur]) | self.terminal[prev])):
             raise ValueError("Invalid or duplicate lane/trajectory/step")
         return self.successor

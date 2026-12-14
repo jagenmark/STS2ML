@@ -7,7 +7,6 @@ from pathlib import Path
 import sysconfig
 
 import numpy as np
-import torch
 
 from schema14_tensor import _encode, history_layout, history_plan
 
@@ -106,6 +105,7 @@ def compact(obs, batch, *, flat=None):
 
 def gather(observations, *, sparse=False):
     """Match the reference's local padding and reduction order for every microbatch."""
+    import torch
     batches = [o.public["packed"] for o in observations]
     if "lengths" in batches[0]:
         return _flat(observations, batches, sparse)
@@ -155,6 +155,7 @@ def gather(observations, *, sparse=False):
 
 
 def _flat(observations, batches, sparse):
+    import torch
     sizes = np.array([len(x["lengths"]) for x in batches])
     counts = np.array([len(x["refs"]) for x in batches])
     b, t = len(sizes), int(sizes.max())
@@ -201,6 +202,7 @@ def _flat(observations, batches, sparse):
 
 def _prepare(observations, actions, indices, pin):
     """Prepare a microbatch on CPU, keeping private fields outside the public dict."""
+    import torch
     obs = [observations[i] for i in indices.tolist()]
     batch = gather(obs, sparse=True)
     batch.update(history_plan(batch["valid"].numpy(), batch.pop("history_age").numpy()))
@@ -286,6 +288,7 @@ def slice_ext():
 
 def _segment_gather_idx(starts, counts, total_len, arange_buf):
     """Build flat gather indices for variable-length segments without any GPU-CPU sync."""
+    import torch
     seg_id = torch.repeat_interleave(arange_buf[:len(counts)], counts, output_size=total_len)
     seg_offsets = counts.cumsum(0) - counts
     local = arange_buf[:total_len] - seg_offsets[seg_id]
@@ -296,10 +299,12 @@ class _GpuPool:
     """Reusable high-water-mark GPU buffers to prevent ROCm allocator fragmentation across generations."""
 
     def __init__(self, device):
+        import torch
         self.device = torch.device(device)
         self.bufs = {}
 
     def upload(self, name, arr, dtype):
+        import torch
         t_cpu = torch.from_numpy(arr)
         n = t_cpu.shape[0]
         tail = t_cpu.shape[1:]
@@ -334,6 +339,7 @@ class GpuGeneration:
     """
 
     def __init__(self, flat, device, *, pool=None):
+        import torch
         self.device = torch.device(device)
         self.flat = flat
         self.need_rect_slots = not (self.device.type == "cuda" and bool(torch.version.hip))
@@ -399,6 +405,7 @@ class GpuGeneration:
             flat.release_arrays()
 
     def _arange(self, n):
+        import torch
         if n > len(self._arange_buf):
             self._arange_buf = torch.arange(1 << (n - 1).bit_length(),
                                             device=self.device, dtype=torch.int64)
@@ -407,9 +414,12 @@ class GpuGeneration:
 
     def slice(self, indices_cpu, *, private_owner_gpu=None, private_encoded=None):
         """Build a zero-churn packed_v2 microbatch on self.device without GPU-CPU sync."""
-        idx_np = np.ascontiguousarray(
-            indices_cpu.numpy() if isinstance(indices_cpu, torch.Tensor) else indices_cpu,
-            dtype=np.int64)
+        import torch
+        raw = np.asarray(indices_cpu)
+        if (raw.ndim != 1 or not raw.size or raw.dtype.kind not in "iu"
+                or raw.min() < 0 or raw.max() >= len(self.rec_counts_cpu)):
+            raise ValueError("Invalid generation indices")
+        idx_np = np.ascontiguousarray(raw, dtype=np.int64)
         b = len(idx_np)
         dev = self.device
 

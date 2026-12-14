@@ -19,32 +19,7 @@ from torch.nn.utils.rnn import pad_sequence
 
 from schema10_credit import standardize
 from schema14_credit import split_advantages
-
-
-@dataclass(frozen=True)
-class Observation:
-    lane: int
-    trajectory: int
-    step: int
-    public: dict
-    actions: dict
-    future_ids: tuple[int, ...]
-    future_slots: tuple[int, ...]
-
-    def follows(self, other):
-        return (self.lane, self.trajectory, self.step) == (
-            other.lane, other.trajectory, other.step + 1)
-
-
-@dataclass(frozen=True)
-class Decision:
-    observation: Observation
-    action: int
-    behavior_version: int
-    behavior_logp: float
-    reward: float
-    terminal: bool = False
-    cut_successor: Observation | None = None
+from schema14_rows import Decision, Observation
 
 
 @dataclass(frozen=True)

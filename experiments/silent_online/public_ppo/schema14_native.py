@@ -70,6 +70,23 @@ def _trunk_shapes(vocab, d, layers, ffn):
     return shapes
 
 
+def _policy_shapes(d):
+    shapes = {}
+    for name in ("cand_mlp", "cand_mlp_m"):
+        shapes.update(_pair(name + ".0", 2*d, 4*d))
+        shapes.update(_pair(name + ".2", 1, 2*d))
+    return shapes
+
+
+def actor_layout(vocab, config):
+    d, heads, layers, ffn = config
+    if (any(type(n) is not int for n in (vocab, *config)) or vocab < 1
+            or not (1 <= d <= 4096 and 1 <= heads <= d and d % heads == 0
+                    and 1 <= layers <= 256 and 1 <= ffn <= 16384)):
+        raise ValueError("Unsupported native trunk configuration")
+    return _trunk_shapes(vocab, d, layers, ffn), _policy_shapes(d)
+
+
 def _array(name, value, dtype):
     if hasattr(value, "detach"):
         if value.device.type != "cpu":
@@ -148,14 +165,16 @@ def _workspace(size):
     # Reuse across actors on one thread. Never expose a scratch view as output.
     buffer = getattr(_scratch, "buffer", None)
     if buffer is None or buffer.size < size:
-        _scratch.buffer = buffer = np.empty(1 << (size-1).bit_length(), np.float32)
+        raw = np.empty((1 << (size-1).bit_length()) + 15, np.float32)
+        offset = (-raw.ctypes.data % 64) // raw.itemsize
+        _scratch.buffer = buffer = raw[offset:]
     return buffer.ctypes.data, buffer.size
 
 
 class NativeActor:
     """A public CPU snapshot. Each forward allocates independent output arrays."""
 
-    def __init__(self, path, trunk, policy, *, behavior=None, _published_abi=None):
+    def __init__(self, path, trunk, policy, *, behavior=None):
         from schema14_heads import PublicPolicy
         from schema14_model import PublicTrunk
         from torch import nn
@@ -163,22 +182,16 @@ class NativeActor:
         if type(trunk) is not PublicTrunk or type(policy) is not PublicPolicy:
             raise TypeError("Only PublicTrunk and PublicPolicy can be exported")
         d, heads, layers, ffn = trunk.width, trunk.heads, trunk.layers, trunk.ffn
-        self.vocab = trunk.feature.num_embeddings
-        if not (1 <= d <= 4096 and 1 <= heads <= d and d % heads == 0
-                and 1 <= layers <= 256 and 1 <= ffn <= 16384):
-            raise ValueError("Unsupported native trunk configuration")
         if (any(block.heads != heads for block in trunk.blocks)
                 or any(m.eps != 1e-5 for m in trunk.modules() if isinstance(m, nn.LayerNorm))):
             raise ValueError("Incompatible attention or normalization")
-        self.config = (d, heads, layers, ffn)
-        trunk_shapes = _trunk_shapes(self.vocab, d, layers, ffn)
-        shapes = {}
         for name in ("cand_mlp", "cand_mlp_m"):
             head = getattr(policy, name)
             if len(head) != 3 or type(head[1]) is not nn.GELU or head[1].approximate != "none":
                 raise ValueError("Expected exact GELU in both policy heads")
-            shapes.update(_pair(name + ".0", 2*d, 4*d))
-            shapes.update(_pair(name + ".2", 1, 2*d))
+        config = (d, heads, layers, ffn)
+        vocab = trunk.feature.num_embeddings
+        layout = actor_layout(vocab, config)
         if behavior is None:
             trunk_state, policy_state = trunk.state_dict(), policy.state_dict()
         else:
@@ -188,13 +201,26 @@ class NativeActor:
                 raise ValueError("Unexpected keys outside public behavior actor")
             trunk_state = {k.removeprefix("trunk."): v for k, v in behavior.items() if k.startswith("trunk.")}
             policy_state = {k.removeprefix("policy."): v for k, v in behavior.items() if k.startswith("policy.")}
+        self._bind(path, vocab, config, layout, trunk_state, policy_state)
+
+    @classmethod
+    def from_publication(cls, path, vocab, config, trunk_state, policy_state, abi):
+        """Borrow an immutable panel exported by the checked parent actor."""
+        if type(abi) is not int:
+            raise ValueError("Mismatched publication ABI")
+        obj = cls.__new__(cls)
+        obj._bind(path, vocab, config, actor_layout(vocab, config), trunk_state, policy_state, abi)
+        return obj
+
+    def _bind(self, path, vocab, config, layout, trunk_state, policy_state, published_abi=None):
+        self.vocab, self.config = vocab, config
         self._dll = _library(path)
         abi = self._dll.schema14_abi_version()
-        published = _published_abi is not None
-        if published and (_published_abi != abi or behavior is None):
+        published = published_abi is not None
+        if published and published_abi != abi:
             raise ValueError("Mismatched publication ABI")
-        self._trunk = _Weights(trunk_state, trunk_shapes, abi == PANEL_ABI, published)
-        self._policy = _Weights(policy_state, shapes, abi == PANEL_ABI, published)
+        self._trunk = _Weights(trunk_state, layout[0], abi == PANEL_ABI, published)
+        self._policy = _Weights(policy_state, layout[1], abi == PANEL_ABI, published)
 
     def score(self, candidates, candidate_macro):
         """PublicPolicy parity entry point with one bool per packed candidate."""
@@ -223,9 +249,15 @@ class NativeActor:
         if self._trunk is None:
             raise RuntimeError("Actor publication expired")
         data = Encoder.__call__(encoder, public, menu)
+        return data, self._score_encoded(data)
+
+    def _score_encoded(self, data):
+        """For the worker's own fresh Encoder output only. Keep the arrays alive until return."""
+        if self._trunk is None:
+            raise RuntimeError("Actor publication expired")
         single_fn = getattr(self._dll, "schema14_single", None)
         if single_fn is None:
-            return data, self.forward(data)["logits"]
+            return self.forward(data)["logits"]
         pub_ids = data["public_ids"]
         pub_w = data["public_weights"]
         valid = data["valid"]
@@ -251,14 +283,14 @@ class NativeActor:
         if dims is None:
             _scratch.dims = dims = (C.c_int * 10)()
         dims[0], dims[1], dims[2], dims[3] = self.config
-        dims[4], dims[5], dims[6], dims[7], dims[8], dims[9] = t, f, n, a, self.vocab, int(public["macro"])
+        dims[4], dims[5], dims[6], dims[7], dims[8], dims[9] = t, f, n, a, self.vocab, int(data["macro"][0])
         logits = np.empty(n, np.float32)
         if not single_fn(dims, self._trunk.ptr, self._policy.ptr,
                          pub_ids.ctypes.data, pub_w.ctypes.data, valid.ctypes.data,
                          hist_age.ctypes.data, act_ids.ctypes.data, act_w.ctypes.data,
                          refs.ctypes.data, logits.ctypes.data, *_workspace(size)):
             raise ValueError("Invalid or nonfinite encoded menu")
-        return data, logits
+        return logits
 
     def forward(self, batch):
         if self._trunk is None:

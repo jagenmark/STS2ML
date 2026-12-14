@@ -31,7 +31,6 @@ from functools import lru_cache
 from numbers import Integral, Real
 
 import numpy as np
-import torch
 
 
 _PAD = "<pad>"
@@ -147,6 +146,7 @@ def _encode(rows, vocab):
 
 
 def _pad(rows):
+    import torch
     size = max(map(len, rows))
     padded = [row + [(0, 0.0)] * (size - len(row)) for row in rows]
     ids = torch.tensor([[i for i, _ in row] for row in padded], dtype=torch.long)
@@ -195,6 +195,7 @@ def history_layout(public, menu):
 
 def history_plan(valid, ages):
     """CPU indices for a single learned projection, then two disjoint weighted pools."""
+    import torch
     if not ages.any():
         return {}
     live = valid & (ages == 0)
@@ -230,7 +231,7 @@ def validate_vocab(vocab):
         raise ValueError("Expected a dense vocabulary with padding ID zero")
 
 
-def _collate_validated(examples, vocab):
+def _collate_validated(examples, vocab, *, validate_only=False):
     """Internal path for a previously checked immutable actor vocabulary."""
     boards, actions, macro, owner, refs, ages = [], [], [], [], [], []
     for b, (public, menu) in enumerate(examples):
@@ -254,6 +255,9 @@ def _collate_validated(examples, vocab):
 
     if not boards:
         raise ValueError("Cannot collate an empty batch")
+    if validate_only:
+        return
+    import torch
     lengths = torch.tensor(list(map(len, boards)))
     t = max(map(len, boards))
     rows = [row for board in boards for row in board + [[]] * (t - len(board))]
