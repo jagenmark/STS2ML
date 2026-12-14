@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+[RL-01](docs/combat_practice.md#schema-14-selection) switched to survival uncertainty and HP cost at v4224. No rollout or learning rate change.
+
 From v4144 see [learner precision and practice timing](docs/schema14_interfaces.md#precision-and-collection). STS2 Notes has separate sampled and greedy full reports and maps from v4096.
 
 [RL-01](docs/combat_practice.md#schema-14-live-practice) is live from v4032. Evaluate full games separately using paired sampled and greedy EMA. Monitor wall time and choice exposure before scaling.

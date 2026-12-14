@@ -4,6 +4,7 @@ Collect serially or prefetch one generation using immutable public weights.
 Callers own the lanes and close them even on failure. Only resume trusted local
 boundaries. Never reuse an interrupted pipeline or its live simulator instances.
 """
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass, replace
@@ -128,6 +129,9 @@ class Pipeline:
                 rows, streams, nbytes = batch
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
                 counts = [stream.pop("practice_counts", (0, 0)) for stream in streams.values()]
+                selection = Counter()
+                for stream in streams.values():
+                    selection.update(stream.pop("selection_metrics", {}))
                 terminal_count = sum(r.terminal for r in rows)
                 # Decide before prefetch so a graceful stop never discards
                 # advanced streams or publishes mismatched sampler state.
@@ -147,7 +151,7 @@ class Pipeline:
                     metrics = self.run.update(rows, guard=guard)
                     if on_update:
                         on_update(dict(metrics, episodes=episodes, terminal=terminal_count,
-                                       practice_rows=sum(x[0] for x in counts),
+                                       practice_selection=dict(selection), practice_rows=sum(x[0] for x in counts),
                                        practice_rejected=sum(x[1] for x in counts),
                                        update_seconds=time.monotonic()-started,
                                        transport_bytes=nbytes))

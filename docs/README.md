@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[Schema 14 practice selection](combat_practice.md#schema-14-selection) explains fresh-only calibration, queue metrics and the uniform fallback.
+
 [Schema 14 precision, checkpoint timing and full EMA reports](schema14_interfaces.md#precision-and-collection) records the v4144 transition and its limits.
 
 [Schema 14 combat practice and paired EMA](combat_practice.md#schema-14-live-practice) covers the active reward, queue, checkpoint and evaluation rules.

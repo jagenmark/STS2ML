@@ -98,8 +98,10 @@ def _interleaved(lanes, count, behavior, encoder, cancel):
                 sent[i] += 1
             else:
                 raise RuntimeError("Lane finished before the requested boundary")
+    # Finish sibling outcomes before snapshotting the shared ticket pool.
+    finished = {i: next(stream) for i, stream in pending.items()}
     for i, lane in lanes.items():
-        rows = next(pending.pop(i))
+        rows = finished[i]
         if not rows or len(rows) != count:
             raise RuntimeError("Incomplete interleaved collection")
         yield i, rows, lane.checkpoint()
@@ -161,6 +163,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
             lanes = {}
             import os
             from schema14_practice import LANES, Practice, RULE
+            from schema14_selection import Selection, SELECTOR
+            selection = Selection() if os.environ.get("STS2_S14_SELECTOR") == SELECTOR else None
             queue = []
             enabled = os.environ.get("STS2_S14_PRACTICE") == RULE and any(i in LANES for i in indices)
             for i in indices:
@@ -171,7 +175,7 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                                      private_vocab=contract["private_vocab"], manifest=manifest,
                                      capture_private=contract["capture_private"])
                 if enabled:
-                    lanes[i].practice = Practice(lanes[i], queue)
+                    lanes[i].practice = Practice(lanes[i], queue, selection)
                     lanes[i].overlap_restore = (i in LANES and os.getenv("STS2_S14_RESTORE") == "1")
                 if streams:
                     lanes[i].restore(streams[i])
@@ -181,10 +185,14 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams):
                     return
                 seq, panel, count = job
                 with _load(panel, dll, trunk, policy, manifest, digest) as behavior:
+                    if selection:
+                        selection.metrics.clear()
                     payloads = []
                     for i, rows, stream in _interleaved(lanes, count, behavior, encoder, cancel):
                         if lanes[i].practice:
                             stream["practice_counts"] = [lanes[i].practice.rows, lanes[i].practice.rejected]
+                            if selection and lanes[i].practice.reserved:
+                                stream["selection_metrics"] = dict(selection.metrics)
                         payloads.append(encode(rows, dict(stream, episodes=lanes[i].episodes)))
                         del rows
                     with _bundle(payloads) as descriptor:

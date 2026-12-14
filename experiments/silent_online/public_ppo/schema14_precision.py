@@ -20,12 +20,13 @@ def benchmark(stop_sha):
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline, FrozenBehavior
     from schema14_practice import RULE
+    from schema14_selection import SELECTOR
     from schema14_packed import prefetch
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     train = OUT / "train"
     start = json.loads((train / "latest.json").read_bytes())["version"]
-    os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1")
+    os.environ.update(STS2_S14_SELECTOR=SELECTOR, STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1")
     with tempfile.TemporaryDirectory(dir=OUT) as folder, fast18b_pipeline(
             folder, lane_count=24, groups=8, guard=check, dll=DLL, seed=141,
             plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",

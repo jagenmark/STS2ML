@@ -74,7 +74,9 @@ def main(out, resume):
     if identity == COMBAT_MANIFEST:
         from schema14_practice import RULE
         os.environ["STS2_S14_PRACTICE"] = RULE
+        from schema14_selection import SELECTOR
         os.environ["STS2_S14_RESTORE"] = "1"
+        os.environ["STS2_S14_SELECTOR"] = SELECTOR
     (out / "supervisor.pid").write_text(str(os.getpid()))
     while not stop.exists():
         guard()
@@ -102,7 +104,8 @@ def main(out, resume):
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
                 episodes = [e for e in episodes if not e.get("practice")]
-                row.update(learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
+                row.update(practice_selector=os.environ.get("STS2_S14_SELECTOR"),
+                           learner_bf16=p.run.learner.actor.trunk.blocks[0].bf16,
                            practice_episodes=len(practices), practice_wins=sum(e["win"] for e in practices),
                            practice_rule=os.environ.get("STS2_S14_PRACTICE"))
                 for e in episodes:

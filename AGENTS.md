@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**RL-01 selection from v4224.** Verify practice_selector uncertainty-hp-v1, practice_selection draw counts and unchanged single-fight rewards. The three reserved lanes prefer uncertain, costly fights with a 25% uniform floor. See [selection](docs/combat_practice.md#schema-14-selection). Resume only with the selector enabled and its per-worker history and fresh fight state preserved.
+
 **From v4144.** Use the supervised Schema 14 entry with deterministic practice restore overlap (12 paired dispatches when available), BF16 only on learner packed transformer QKV, output projection and FFN linear layers with FP32 outputs, FP32 CPU actors and FP32 master weights, and normal checkpoints on the 64-update grid. STOP drains on the next feasible multiple of 16. Verify live metrics every update. Preserve all existing guards and RL-01 streams.
 
 **RL-01 from v4032.** Schema 14 runs single-fight practice on lanes 0, 1 and 2 at episode boundaries. Keep the supervised main entry point and verify practice_rule ad-silent-51b6ccba-single-v1, practice_rows and 12 optimizer steps. [Reward rules and evaluation](docs/combat_practice.md#schema-14-live-practice) are separate from fresh full games. Never strip practice stream state. Low-priority paired CPU evaluation must yield to main.

@@ -1,5 +1,7 @@
 # Research backlog
 
+[RL-01](combat_practice.md#schema-14-selection) now includes HP cost. If the supported pool remains small after warmup, compare worker-local coverage with merged fresh counts before changing the minimum sample size.
+
 [ARCH-11](schema14_interfaces.md#precision-and-collection) reduced learner time in isolation. If live collection still dominates, compare per-worker elapsed times on the three replay groups and five fresh groups before changing replay scheduling again.
 
 [RL-01](combat_practice.md#schema-14-live-practice) replays prefixes to verify openings. Profile restore cost and worker imbalance before considering faster map saves. Require identical menus and checkpoint replay.

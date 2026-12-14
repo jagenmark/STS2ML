@@ -1,5 +1,7 @@
 # Research roadmap
 
+[RL-01](combat_practice.md#schema-14-selection) monitors practice difficulty after v4224. Check fresh game transfer before increasing the lane count.
+
 [ARCH-11](schema14_interfaces.md#precision-and-collection) now tracks whole-loop speed after v4144. Keep checking [paired EMA](combat_practice.md#paired-full-game-evaluation) separately for strength.
 
 [RL-01](combat_practice.md#schema-14-live-practice) is live in Schema 14. Assess progress per hour and fresh macro exposure before changing volume.

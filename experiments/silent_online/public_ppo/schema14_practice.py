@@ -5,6 +5,7 @@ import hashlib
 
 from schema14_env import _Progress, _canonical
 import schema14_private as private
+from schema14_selection import SELECTOR
 
 LANES = (0, 1, 2)  # one per disjoint worker group
 RULE = "ad-silent-51b6ccba-single-v1"
@@ -45,7 +46,9 @@ def signature(frame):
 
 
 class Practice:
-    def __init__(self, collector, queue):
+    def __init__(self, collector, queue, selection=None):
+        self.selection = selection
+        self.fresh = None
         self.c = collector
         self.queue = queue
         self.reserved = collector.lane in LANES
@@ -65,6 +68,12 @@ class Practice:
                      digest=signature(frame), hp=hp, maximum=maximum,
                      boss=ctx["room_type"] == "Boss", opening=enemies(frame.state),
                      private=self.c._record.checkpoint())
+        if self.selection is not None:
+            act, room = ctx["act"], ctx["room_type"]
+            boss = 1 + int(env._progress.paid_first) if act == 3 and room == "Boss" else 0
+            ids = sorted(k for k, group in entry["opening"].items() for _ in group)
+            entry["group"] = [act, room, boss, "|".join(ids), min(3, 4*hp//maximum)]
+            self.fresh = [entry["seed"], entry["group"], hp, maximum]
         self.queue.append(entry)
         if len(self.queue) > 24:
             self.queue.pop(0)
@@ -99,7 +108,10 @@ class Practice:
     def take(self):
         if not self.reserved or not self.queue:
             return False
-        # Prefer boss openings, oldest first. A ticket is consumed exactly once.
+        if self.selection is not None:
+            i = self.selection.choose(self.queue, self.c.seed, self.c.lane, self.c._trajectory)
+            return self.queue.pop(i)
+        # Legacy control only.
         index = next((i for i, t in enumerate(self.queue) if t["boss"]), 0)
         return self.queue.pop(index)
 
@@ -114,6 +126,13 @@ class Practice:
 
     def transition(self, before, frame):
         if not self.active:
+            if self.fresh and (frame.done or not combat(frame.state)):
+                seed, group, hp, maximum = self.fresh
+                self.fresh = None
+                if not frame.step_limit:
+                    survived = not frame.done or frame.won
+                    loss = max(0, hp - health(frame.state)[0]) if survived else 0
+                    self.selection.observe(seed, group, survived, round(10000 * loss / maximum))
             if not frame.done and not combat(before.state) and combat(frame.state):
                 self.offer(frame)
             return frame
@@ -129,11 +148,23 @@ class Practice:
         return replace(frame, done=True, won=won, reward=-1. if frame.step_limit else score)
 
     def checkpoint(self):
-        return dict(rule=RULE, active=self.active, queue=list(self.queue) if self.reserved else [])
+        data = dict(rule=RULE, active=self.active, queue=list(self.queue) if self.reserved else [])
+        if self.selection is not None:
+            data.update(selector=SELECTOR, fresh=self.fresh)
+            if self.reserved:
+                data["history"] = list(self.selection.history)
+        return data
 
     def restore(self, data, snapshot):
         if data["rule"] != RULE or (not self.reserved and (data["active"] or data["queue"])):
             raise ValueError("Invalid combat practice stream")
+        if "selector" in data:
+            if data["selector"] != SELECTOR or self.selection is None:
+                raise ValueError("Incompatible practice selector")
+            self.fresh = data["fresh"]
+            if self.reserved:
+                for record in data["history"]:
+                    self.selection.observe(*record)
         if self.reserved:
             self.queue[:] = data["queue"]
         if data["active"] is None:

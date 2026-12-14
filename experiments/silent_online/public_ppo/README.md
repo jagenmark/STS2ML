@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[RL-01](../../../docs/combat_practice.md#schema-14-selection) uses schema14_selection.py for fresh-only outcome history and deterministic practice selection.
+
 [ARCH-11](../../../docs/schema14_interfaces.md#precision-and-collection) uses schema14_precision.py for private paired GPU validation and schema14_report.py to adapt public EMA episodes to the STS2 Notes reporting format.
 
 [RL-01](../../../docs/combat_practice.md#schema-14-live-practice) uses schema14_practice.py for worker-local verified openings and single-fight rewards. schema14_eval.py evaluates the public EMA actor on held-out paired full games.
