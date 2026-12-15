@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [Ordinary full collection](perf08.md#ordinary-full-collection) reached v12416. The first 64 updates include 63 warm intervals. Report launch time separately from the warm rate, evaluation and desktop.
+
 2026-12-16 · The [desktop pressure report](perf08.md#desktop-collection-failures) separates eight physical collection trips from the single published desktop rate window.
 
 2026-12-16 · The next supervisor after v12352 records [collection guard minima](perf08.md#counters) separately from learner metrics, including during overlap.

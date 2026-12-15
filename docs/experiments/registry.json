@@ -202,17 +202,19 @@
       "id": "PERF-08",
       "title": "Reduce Schema 14 physical memory and verify supervised recovery",
       "status": "active",
-      "updated": "2026-12-15",
+      "updated": "2026-12-16",
       "why": "Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?",
-      "result": "The v12224 recovery validates active practice versions and removes a compiled menu cycle. With 16 evaluation-lease updates per launch, training private resident peak fell from 8.69 to 7.09 GiB at 1,877 to 1,882 decisions/s including startup and publication. Three frozen shards matched exactly.",
+      "result": "The v12224 recovery restored active practice and published 128 updates through automatic restart. Removing a compiled cycle cut private resident peak from 8.69 to 7.09 GiB on 16 evaluation-lease updates per launch. Three frozen shards matched. The v12352 full launch published v12416 at 3,613/s overall and 4,076/s warm. The previous eight desktop failures all hit a physical guard during collection. A costly diagnostic heap walk was removed for the next cold launch.",
       "expectation": "Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.",
-      "next": "Measure matched phase peaks and throughput through supervised restart. Defer live desktop validation until requested.",
+      "next": "Verify the entire ordinary rotation and a cold launch without the heap scan. Defer live desktop validation until requested.",
       "evidence": [
         "docs/perf08.md",
         "docs/evidence/perf08-live.json",
         "scripts/perf08_report.py",
         "scripts/perf08_packer.py",
         "scripts/schema14_memory.py",
+        "experiments/silent_online/public_ppo/schema14_residency.py",
+        "tests/test_perf08_report.py",
         "experiments/silent_online/public_ppo/test_schema14_cpu.py",
         "experiments/silent_online/public_ppo/test_schema14_packed.py"
       ]

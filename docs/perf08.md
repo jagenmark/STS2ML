@@ -60,11 +60,36 @@ On frozen inputs, run `.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py 
 
 ## Rate references and desktop budget
 
+### Ordinary full collection
+
+The [matched receipts](evidence/perf08-live.json) below start at the cold v12112 and v12352 supervisors. Both use human-mix-v2, eight groups, no evaluation lease and 512/1,024 slices. The old launcher precedes staged group startup, mandatory removal in new shop games and the menu fix. The new launcher still includes the costly heap scan. The table counts only published decisions. Compare cumulative windows separately. They overlap.
+
+| From launch | v12112 first 16 | v12352 first 16 | v12112 first 48 | v12352 first 48 |
+|---|---:|---:|---:|---:|
+| Mean payload, MiB | 338.93 | 342.98 | 338.38 | 342.31 |
+| Whole-system drop to recorded RAM guard, GiB | 9.092 | 7.235 | 9.092 | 9.187 |
+| Whole-system drop to recorded commit guard, GiB | 17.811 | 16.660 | 18.711 | 17.512 |
+| Training private commit peak on 20 s watch, GiB | 8.782 | 7.174 | 9.704 | 8.230 |
+| Training private working set peak on 0.5 s observer, GiB | unavailable | 5.941 | unavailable | 7.102 |
+| Adjusted system RAM draw estimate, GiB | unavailable | 7.145 | unavailable | 8.402 |
+| Unique/s first completion to last | 4,119 | 4,026 | 4,209 | 4,066 |
+| Unique/s launch to last completion | 3,452 | 2,679 | 3,948 | 3,477 |
+
+The first 16-update raw system drop improved by 1.86 GiB. By 48 updates that comparison no longer showed an improvement. The outside load differs. In particular, a separate approved CPU verification between 00:14 and 00:20:37 CET included a 1,025 MiB process peak at 00:15:21–28 during the 45th update. Single-threaded tests here ran in short blocks before 00:14 and again around 00:21:10–27. Keep all of these samples in the unadjusted total. No training was paused. The adjusted observer subtracts outside private pages. There is no equivalent historical series for v12112.
+
+The v12352–12416 publication took 870.66 s including launch, 64 updates and save. This gives 3,613.05/s overall and 4,075.98/s over 63 warm intervals. Collection averaged 12.15 s and learner work 10.09 s, with overlap. Five older first-64 windows averaged 4,052.18/s from launch to completion and 4,247.84/s warm. The new equivalent rates of 3,615.32 and 4,075.98 are 89.2% and 96.0%. The first completion took 110.40 s versus 46.49–48.43 s. Preserve the staged restore checks. A partial cycle is no substitute for the full rotation test.
+
+Training peaked at 7.427 GiB private resident and 8.814 GiB private commit. The same resident sample had 3.545 GiB learner, 1.178 GiB workers and 2.703 GiB hosts. The save bracket peaked at 4.293 GiB resident. The adjusted system draw was 8.688 GiB. Five trims succeeded through update 64. Maintenance including the heap scans took 35.98 s and can overlap collection. The pinned allocator reported a peak of 5 bytes on all 64 updates. This covers neither WDDM nor every source of page locking.
+
+### Historical references
+
 The earlier five uninterrupted full cycles used 8.66–9.05 GiB of whole-system RAM and 20.21–20.89 GiB of commit between the preflight and the lowest update guards. In the closer 48-update v12112 reference these figures were 9.09 and 18.71 GiB. Separate minima may occur at different times. None of these totals isolate the trainer. The non-training processes had about 13–14 GiB private commit. The matched evaluation trials instead had about 11–12 GiB outside. Compare like schedules and use the resident observer where present.
 
 The five pre-change full cycles in the receipts completed 896 published updates at 4,104.88 decisions/s in aggregate. Individual launch-to-launch rates were 4,063–4,121/s including checkpoint drains, exit and watch delay. These cycles predate sequential verified native startup and human-mix-v2. The closer v12112 to v12160 full reference has 48 committed updates with the current human mix and no clean recycle. Its warm rate was 4,209.41/s. Use both comparisons, separate pressure or evaluation windows and include supervisor startup in the rotation result.
 
 The desktop launch at 21:43:02 CET was the only one of the eight recent trips to publish. The 16 accepted updates ran at 1,297.32/s over 15 warm intervals and 1,224.30/s from launch through the sixteenth update, excluding its final save. No historical desktop cycle completed here. The watch measured 8.690 GiB of simultaneous private **commit** at its highest complete-group sample before that publication. No process-private physical series exists for that run. Do not claim a desktop reduction from this baseline alone.
+
+At that desktop commit peak the learner had 3.825 GiB, workers 2.666 GiB and engines 2.199 GiB. An active desktop [device actor](../experiments/silent_online/public_ppo/schema14_gfx.py) holds two pinned CPU tensors of 8 and 16 MiB. The [broker](../experiments/silent_online/public_ppo/schema14_gfx_queue.py) uses eight shared 2 MiB slots. Count each slot once. Releasing inactive pinned caches leaves the active tensors intact. The journal's repeated 5-byte cache release in desktop does not measure total pinned residency. Preserve the four concurrent groups and the existing post-acknowledgement worker and simulator trims.
 
 The 31.11 GiB Windows machine had 10.54–13.12 GiB available RAM and 22.16–24.81 GiB free commit immediately before the eight desktop attempts. With unchanged operating guards, the smallest observed allowances were 6.54 GiB RAM and 14.66 GiB commit, before any subsequent growth in foreground apps. The configured desktop restart floor guarantees only 6.5 GiB RAM and 13 GiB commit above the running guards. On several short runs the rest of the system committed around 21 GiB in private process allocations. At 21:43, this outside total ranged from 15.56 to 21.04 GiB through the failed tail. The older logs do not establish which apps were running together. A future requested desktop window must include a real match plus Firefox, Discord and Spotify to establish responsiveness and margins under that load. Do not start or stop them for measurement.
 
@@ -95,6 +120,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261215-233313 --updates 16 --samples a
 py -3.14 -B -S scripts/perf08_report.py 20261215-214302 --preflight artifacts/desktop-watch-20261215-202433.log
 py -3.14 -B -S scripts/perf08_report.py 20261215-171211 --preflight artifacts/watch-20261215-142423.log
 py -3.14 -B -S scripts/perf08_report.py 20261215-200853 --preflight artifacts/hum02-watch-20261215-200853.log
+py -3.14 -B -S scripts/perf08_report.py 20261216-000447 --updates 64 --samples artifacts/s14-memory-opt4-12224.jsonl --preflight artifacts/perf08-resume-20261215-233213.log
 py -3.14 -B -S scripts/perf08_report.py --desktop-trips artifacts/desktop-watch-20261215-202433.log
 ```
 
