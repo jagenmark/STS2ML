@@ -2,7 +2,7 @@
 
 ## Solver review, 15 December 2026
 
-**Decision.** Prefer an offline compatibility check of CombatSolver before building a privileged reference. No solver has been installed or run on our starts. Keep live search, training and the laptop campaign unchanged.
+**Decision.** Prefer an offline compatibility check of CombatSolver before building a privileged reference. The [subsequent Omarchy run](human-combat.md) verified 16 private lines with CombatSolver 1.0.4. Keep live search, training and the laptop campaign unchanged.
 
 ### How strong is the published evidence?
 

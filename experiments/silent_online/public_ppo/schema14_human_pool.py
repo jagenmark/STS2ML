@@ -63,3 +63,26 @@ class HumanPool:
                        map_relics=tuple((r, "Normal") for r in row["relics"]))
         # Keep provenance outside the simulator command and public actor input.
         return request, sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+
+
+def replacement_report(pool):
+    """Private worker fixture. Preserve the existing plan and fallback tickets."""
+    from schema14_curriculum import Report
+
+    class HumanReport(Report):
+        def take(self, cache):
+            mode = self.plan[0][3] if self.plan else None
+            ticket = super().take(cache)
+            if not ticket or mode != "mix" or "synthetic" not in ticket:
+                return ticket
+            data = json.loads(ticket["synthetic_save"]["load"]["json"])
+            floor = sum(len(act) for act in data["map_point_history"])
+            candidate = pool.scenario(ticket, floor)
+            if candidate is None:
+                self.metrics["human_fallback"] += 1
+                return ticket
+            request, pin = candidate
+            self.metrics["human_draws"] += 1
+            return dict(ticket, synthetic_save=request, human_source=pin)
+
+    return HumanReport()

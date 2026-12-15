@@ -22,11 +22,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-deck
 
 Combat skills may transfer to card selection.
 
-**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. Simulator parity for substitutions remains untested.
+**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. 48 attempts from 47 inventories completed with matching three-action restores and 1,861 encoded decisions using legal option zero.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Verify loadout effects and replay, then bound repeated sources before transfer testing.
+**Next** — Test a bounded roster with real actor sampling and measure reuse, worker memory and throughput.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-practice](../../docs/human-practice.md)
 
@@ -34,7 +34,7 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-prac
 
 Search can share the policy's blind spots.
 
-**Observed** — The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Four of five completed attempts with 1x references diverged without search at the differing step. Private line display tested with fixtures.
+**Observed** — The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Four of five completed attempts with 1x references diverged without search at the differing step. All 16 private solver receipts imported and all six human prefixes checked.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
@@ -458,9 +458,9 @@ Reviewed 2026-12-13 · [pimc-encounter-stats](../../docs/pimc-encounter-stats.md
 
 A flat sampling curve can hide depth or rollout limitations.
 
-**Observed** — Reviewed two privileged solvers and their shared benchmark. Both import private RNG. The archived Decimillipede 1x and 4x traces skipped the first four decisions at EMA v10176. No local solver strength estimate.
+**Observed** — Reviewed two privileged solvers and their shared benchmark. Both import private RNG. The archived Decimillipede 1x and 4x traces skipped the first four decisions at EMA v10176. Privileged CombatSolver survived 13 of 16 lab starts with 562 replayed actions.
 
-**Next** — Check offline replay parity with CombatSolver 1.0.4 and audit public candidate coverage first. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.
+**Next** — Audit public candidate coverage at the verified divergences. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.
 
 Reviewed 2026-12-15 · [pimc-reference-design](../../docs/pimc-reference-design.md) · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
 

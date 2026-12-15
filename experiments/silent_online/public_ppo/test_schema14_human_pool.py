@@ -41,3 +41,21 @@ class PoolTest(unittest.TestCase):
         self.assertIsNone(pool.scenario(self.ticket, 24))
         for group in ([2, "Boss", 0], [1, "Elite", 0], [2, "Elite", 2]):
             self.assertIsNone(pool.scenario(dict(self.ticket, group=group), 27))
+
+    def test_planned_only(self):
+        from schema14_bank import pack
+        from schema14_save import MapSave
+        from schema14_human_pool import replacement_report
+
+        player = dict(max_hp=80)
+        save = MapSave(json.dumps(dict(ascension=10, current_act_index=1,
+                                       map_point_history=[list(range(27))], players=[player])),
+                       (), "s", {}, 0)
+        payload = pack(dict(group=[2, "Elite", 0]), save)
+        report = replacement_report(HumanPool([self.row], []))
+        for mode in ("mix", "generated_fallback"):
+            report.reset_batch([("mix/7/2/0", 0, payload, mode, None, 0, 0, 0)])
+            ticket = report.take(None)
+            self.assertEqual("human_source" in ticket, mode == "mix")
+            self.assertEqual(report.used, ["mix/7/2/0"])
+            self.assertEqual(report.metrics["draws"], 1)
