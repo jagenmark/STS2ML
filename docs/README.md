@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Saved continuation heads and combat orientation](human-combat.md). The 2,000-start checkpoint passed reload on Omarchy and paired search started.
+
 2026-12-15 · [Versioned combat references](human-combat.md#versioned-references-2026-12-15) compare the same attempt against separate EMA releases.
 
 2026-12-15 · [Practice recovery](combat_practice.md), [supervised Notes host wait](schema14_interfaces.md) and [first Away validation](human-combat.md).

@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+2026-12-15 · [Saved continuation heads and combat orientation](docs/human-combat.md). The 2,000-start checkpoint passed reload on Omarchy and paired search started.
+
 2026-12-15 · After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589. Omarchy resumed Away collection toward 2,000 starts after AC power returned.
 
 2026-12-15 · HUM-01 to HUM-04 advanced to first-opening validation, private lab folder import and live Away collection. Main training unchanged.

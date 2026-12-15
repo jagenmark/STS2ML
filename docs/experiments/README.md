@@ -46,11 +46,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
 
 Separate tactical opportunities from preparation failures.
 
-**Observed** — At 1,000 starts from 733 games, grouped development validation gave Brier 0.0769 for linear and 0.0720 for MLP, with 35 and 37 correct rankings respectively among 65 informative pairs. These are validation metrics, not search outcomes or deployed weights.
+**Observed** — At 1,000 starts from 733 games, grouped development validation gave Brier 0.0769 for linear and 0.0720 for MLP, with 35 and 37 correct rankings respectively among 65 informative pairs. Omarchy saved both public v9728 heads at 2,000 starts from 1,733 games. Recovered validation scores matched exactly. Linear ranked 66/129 pairs correctly (Brier 0.07940) and MLP 69/129 (0.07965).
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Review grouped calibration at the first milestone and test linear search.
+**Next** — Review paired rescues, losses, joint survivor HP and potion changes at 160 and 400 steps. Check critical selection against uniform before changing collection.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
 

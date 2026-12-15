@@ -1,5 +1,13 @@
 # Human combat studies
 
+## Continuation heads, 15 December 2026
+
+Omarchy saved both public v9728 heads at 2,000 starts from 1,733 games. Recovered validation scores matched exactly. Linear ranked 66/129 pairs correctly (Brier 0.07940) and MLP 69/129 (0.07965). The 309 validation games contributed 6,982 of 39,754 examples. The composition changed between milestones. The small MLP ranked more pairs correctly but had slightly higher Brier error. Neither result establishes a search benefit.
+
+The Omarchy laptop branch (22f8bb0, 39256f1) contains the private release workflow and paired queue. It preserves the actor, normalization and best epoch of each head. Only public continuation inputs enter the predictors. Development metrics must reproduce after reload. The six-game pilot feeds a 100-game, 200-world comparison against greedy and terminal search at 160 and 400 steps. A separate training-only sample compares uncertainty with a random eligible decision. Continue ordinary collection after the report. The main learner is unchanged.
+
+The lab shows direction during Surrounded, mirrors the character, and identifies rear attacks. Intent numbers already include the modifier. The two crab fights are covered in offline control tests. In a verified replay at 70 starting HP, a human reached turn seven while both v10176 baseline runs ended on turn five. Before the final action the human faced 133 and 21 remaining HP on the two enemies. Greedy faced 135 and 66, sampled 154 and 75. These observations describe one attempt, not a population or a forced win.
+
 ## Versioned references, 2026-12-15
 
 The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Decimillipede also has paired 1x and 4x search receipts.
