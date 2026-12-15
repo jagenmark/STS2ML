@@ -226,10 +226,10 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 block.bf16 = True
             from schema14_heads import configure_heads
             configure_heads(p.run.learner, HEAD_BF16)
-            if desktop:
-                # The learner will wait for two waves of serial actor groups.
-                guard()
-                print("desktop residency", reclaim(desktop=True, age=0), flush=True)
+            # No learner work can start until the first collection completes.
+            # Check both sides, including on an in-process pipeline reload.
+            restored_free = guard()
+            restored_memory = reclaim(desktop=desktop, age=0)
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
             from schema14_headroom import Schedule
@@ -274,6 +274,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 sample_guard()
                 row["residency"] = reclaim(desktop=desktop, age=row["version"] - origin,
                                            reduced=schedule.reason != "full")
+                if v == start:
+                    row["segment_residency"] = dict(restored_memory, free_before=restored_free)
                 end = time.perf_counter()
                 row.update(serial_collection=desktop, memory_mode=schedule.reason, mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
                            actor_backend="gpu" if gpu_inference else "native",

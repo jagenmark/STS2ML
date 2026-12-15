@@ -9,7 +9,7 @@ def test_full_idle_cadence():
     def full(age, reduced=False, ws=2 * GIB):
         return should_trim(ws, desktop=False, age=age, reduced=reduced)
 
-    assert not full(0)
+    assert full(0, ws=GIB // 2) and not full(0, ws=GIB // 2 - 1)
     assert full(1) and not full(2)
     assert not full(4) and full(4, reduced=True)
     assert not full(15) and full(16)

@@ -11,10 +11,12 @@ GIB = 2 ** 30
 
 def should_trim(resident, *, desktop, age, reduced):
     """Keep the learner hot between full updates. Desktop has a long serial idle phase."""
+    if age == 0:
+        # A fresh load has finished. The learner now waits for the entire
+        # first collection. This also covers a same-process pipeline reload.
+        return resident >= GIB // 2
     if desktop:
-        return resident >= (GIB // 2 if not age else GIB)
-    if age < 1:
-        return False
+        return resident >= GIB
     return resident >= 3 * GIB // 2 and (age == 1 or age % (4 if reduced else 16) == 0)
 
 

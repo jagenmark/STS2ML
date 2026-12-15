@@ -93,7 +93,7 @@ The next run stopped after v19 on Dingy Dagger. The pinned English cards file ha
 
 ### Recovery watch
 
-See [learner maintenance](perf08.md#learner-maintenance) for the residency and pinned_host counters after the next cold restart. Keep monitoring free RAM and free commit regardless of any reported cache or working set release.
+See [learner maintenance](perf08.md#learner-maintenance) for the segment_residency, residency and pinned_host counters after the next cold restart. Keep monitoring free RAM and free commit regardless of any reported cache or working set release.
 
 The next watchdog started after the v12224 recovery also reports `memory_wait` in watch-state.json. During sampling, inspect `free_gib`, `required_gib`, `blocked`, `stable` and `needed`. During the five-minute backoff after repeated confirmed memory trips, `resume_checks_utc` gives the expected start of the next checks. This is diagnostic information. A live waiting watcher owns the restart, including during backoff. Older watchers record only the waiting status. Do not start a replacement for new telemetry. Other faults still require incident review after two unsuccessful retries.
 
