@@ -678,7 +678,9 @@ class Lane:
             for digest, index in snapshot["choices"]:
                 if (self._digest != digest or type(index) is not int
                         or not 0 <= index < len(self.frame.actions)):
-                    raise ValueError("Divergent replay prefix")
+                    reason = "digest" if self._digest != digest else "index"
+                    raise ValueError(f"Divergent replay prefix at step {len(self._choices)} "
+                                     f"of {len(snapshot['choices'])} ({reason})")
                 self.step(self.frame.actions[index])
             if self._digest != snapshot["digest"]:
                 raise ValueError("Divergent replay boundary")

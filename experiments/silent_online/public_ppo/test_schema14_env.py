@@ -146,8 +146,11 @@ def test_stale_commands_mutation_and_divergent_replay():
                 dict(snap, choices=[[snap["choices"][0][0], True]])):
         with pytest.raises(ValueError):
             lane.restore(bad)
+    with pytest.raises(ValueError, match=r"prefix at step 0 of 1 \(index\)"):
+        lane.restore(dict(snap, choices=[[snap["choices"][0][0], True]]))
+    assert lane.frame is None and not host.commands
     host.states[0]["cards"][0]["id"] = "CARD.CHANGED"
-    with pytest.raises(ValueError, match="prefix"):
+    with pytest.raises(ValueError, match=r"prefix at step 0 of 1 \(digest\)"):
         lane.restore(snap)
     assert lane.frame is None and not host.commands
     with pytest.raises(ValueError):

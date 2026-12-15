@@ -316,7 +316,11 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                     lanes[i].practice = Practice(lanes[i], queue, selection, openings=bool(openings))
                     lanes[i].overlap_restore = (i in LANES and os.getenv("STS2_S14_RESTORE") == "1")
                 if streams:
-                    lanes[i].restore(streams[i])
+                    try:
+                        lanes[i].restore(streams[i])
+                    except ValueError as exc:
+                        exc.add_note(f"Restoring Schema 14 lane {i}")
+                        raise
             while True:
                 job, first = (conn.recv() if first is None else first), None
                 if job is None or cancel.is_set():
