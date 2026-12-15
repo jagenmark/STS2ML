@@ -80,11 +80,11 @@ Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?
 
-**Observed** — The v12224 recovery restored active practice. Removing a compiled cycle cut private resident peak from 8.69 to 7.09 GiB on 16 evaluation-lease updates per launch. The ordinary v12352 to v12544 rotation completed 192 updates and three saves with no trip at 3,853/s including launch and watch delay. This retained 93.7% of the earlier rate. The diagnostic heap scan was still present. All eight prior desktop failures hit a physical guard during collection.
+**Observed** — The v12224 recovery restored active practice. Removing a compiled cycle cut private resident peak from 8.69 to 7.09 GiB on 16 evaluation-lease updates per launch. The v12352 to v12544 full rotation completed 192 updates and three saves with no trip at 3,853/s including launch and watch delay, 93.7% of the earlier rate. Without the heap scan, the next 16 full updates drew 6.94 GiB of whole-system RAM versus 9.09 at v12112. The earlier series lacks private RAM measurements. All eight prior desktop failures hit a physical guard during collection.
 
 **Expected** — Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.
 
-**Next** — Measure the cold supervisor without a heap walk. Investigate shorter verified restores. Defer live desktop validation until requested.
+**Next** — Measure a complete cycle without the heap walk, separating ARCH-14 and evaluation leases. Check one frozen three-lane restore after evaluation on one low-priority core. No production activation. Defer live desktop validation until requested.
 
 Reviewed 2026-12-16 · [perf08](../../docs/perf08.md) · [perf08-live](../../docs/evidence/perf08-live.json) · [perf08_report](../../scripts/perf08_report.py) · [perf08_packer](../../scripts/perf08_packer.py) · [schema14_memory](../../scripts/schema14_memory.py) · [schema14_residency](../../experiments/silent_online/public_ppo/schema14_residency.py) · [test_perf08_report](../../tests/test_perf08_report.py) · [test_schema14_cpu](../../experiments/silent_online/public_ppo/test_schema14_cpu.py) · [test_schema14_packed](../../experiments/silent_online/public_ppo/test_schema14_packed.py)
 

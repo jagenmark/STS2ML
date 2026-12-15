@@ -103,6 +103,33 @@ Over 2,449.44 seconds the cycle retained 93.70% of the earlier aggregate rate. T
 
 Private resident memory peaked at 8.853 GiB. The learner, workers and hosts accounted for 4.920, 1.107 and 2.826 GiB at that sample. The final save bracket peaked at 3.947 GiB. Peak private commit in the same journal was 10.270 GiB. The observer saw minima of 6.164 GiB available RAM and 12.621 GiB free commit. The guard minima were 6.180 and 12.679 GiB. The adjusted system draw estimate reached 10.151 GiB. This launch retained the diagnostic heap walk. Maintenance consumed 167.11 seconds, some overlapping collection. Neither adding that duration to available time nor comparing old private commit to new resident pages would establish a speed or RAM improvement.
 
+### First restart without the heap walk
+
+The same watch started the next native supervisor at 00:45:36 CET. One supervisor, eight workers and 24 hosts restored v12544. The first three full updates had at least 9.816 GiB free RAM and 17.864 GiB free commit in the learner checks. The new collection checks had at least 9.891 and 19.025 GiB. All 1,033 practice draws passed, with 6,410 human rows. The model owner then requested a separate approved stop. The v12560 publication still has the old contract in the preserved set. The [ARCH-14](schema14-mode.md) measurements start with the following launch.
+
+| First 16 full updates from launch | v12112 before | v12352 with scan | v12544 without scan |
+|---|---:|---:|---:|
+| Whole-system drop to common RAM guard, GiB | 9.092 | 7.235 | 6.936 |
+| Whole-system drop to common commit guard, GiB | 17.811 | 16.660 | 15.606 |
+| Recorded maintenance, seconds | unavailable | 6.223 | 0.146 |
+| Unique/s first completion to last | 4,119 | 4,026 | 4,097 |
+| Unique/s launch to last completion | 3,452 | 2,679 | 2,705 |
+
+The raw RAM drop improved by 2.156 GiB versus v12112. The additional collection guard on the v12544 launch saw 9.737 GiB free, a 7.011 GiB drop from launch. The historical comparison lacks that counter and cannot isolate training from other memory demand. The 16-update warm rate retained 99.5% and the rate including startup retained 78.4%. Launch through observed publication took 291.109 s or 2,701.51/s. Only the v12544 launch drained on its sixteenth update. No change to either recovery gate is warranted by this short comparison.
+
+The half-second observer ended when the watcher accepted the owned pause. A separate bounded read of the same supervisor continued through publication. The 14.412 s gap overlaps completions 8 and 9. Report the first seven completions and the intervals ending at 10 through 16 separately. The [receipts](evidence/perf08-live.json) use the original idle samples for both windows. No interpolation or continuous 16-update resident peak.
+
+| Matched private measurements | v12352 with scan | v12544 without scan |
+|---|---:|---:|
+| First seven, peak private working set, GiB | 5.672 | 5.566 |
+| First seven, peak private commit, GiB | 6.816 | 6.800 |
+| Intervals 10–16, peak private working set, GiB | 5.941 | 5.116 |
+| Learner, workers and hosts at that peak, GiB | 2.195, 1.133, 2.612 | 1.240, 1.211, 2.665 |
+| Intervals 10–16, peak private commit, GiB | 7.306 | 7.477 |
+| Intervals 10–16, adjusted system draw, GiB | 7.145 | 6.576 |
+
+The final seven intervals saved 0.824 GiB private resident and 0.570 GiB adjusted system RAM. Their private commit peak increased by 0.171 GiB. At age 16 the learner used 1.038 GiB private resident before maintenance, below the trim threshold. The visible decline in resident use therefore did not come from trimming at that last boundary.
+
 ### Recovery headroom
 
 The [scenario](evidence/perf08-live.json) uses the last 60 passive samples over 29.838 s of the v12208 launch ending at the physical trip after v12238. Private working sets outside training grew from 5.705 to 7.739 GiB. Outside private commit grew from 11.942 to 14.019 GiB. Treat that one observed increase as an example. There is no evidence that the same applications were active in every run.
@@ -165,6 +192,10 @@ py -3.14 -B -S scripts/perf08_report.py --desktop-trips artifacts/desktop-watch-
 ```
 
 After a contract migration, add `--archive` and the path to the preserved directory containing the old latest.json and protocol.json for a historical receipt. Both the current and preserved pairs must agree internally. The archive version must match a closed segment boundary in the current publication history. Every measured row must use that archived manifest and precede the boundary. The reader never changes either pair, the checkpoint or any restore checks.
+
+For all ordinary examples above before the mode migration, use `--archive artifacts/s14-rollback-before-mode-v12560`. The desktop pressure analysis reads its own launch records. Rechecking the original 192-update receipt after migration reproduced every field. Omitting the archived pair correctly rejected the old manifest. The v12544 launch tag is 20261216-004536. Use the same preflight as the v12352 launch, with the original observer for the first seven completions. For intervals 10–16 call `wall` with skip 9 and count 7, then `observed` on the original samples followed by artifacts/s14-memory-perf08-drain-12544.jsonl. The pause ended the 20 s watch before those seven intervals.
+
+The v12560 ARCH-14 supervisor uses the separate watch output artifacts/mode-stage/watch.log. Look up launches under the main artifacts directory even when the redirected watch log is in a subdirectory. Verify the mode manifest, practice row count and total row count independently. Require collection margin coverage from input v12544. Keep the two contracts in separate measurements.
 
 The optional preflight path is the original redirected watcher output. Pair each guard line in order with the launches between file creation and the final write, allowing two seconds to start the last process. The count must agree, including failed launches. Use a single live watch and retain every launch log in the original directory. For the unadjusted system change, subtract the lowest recorded update margin from that start guard. Include both the in-update minimum and the post-update reading. Historical receipts may miss start or save transients. The outside private commit range in the slower watch excludes learner, actors and engines. It cannot adjust historical physical memory.
 

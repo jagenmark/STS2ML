@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-16 · The [restart from v12544](perf08.md#first-restart-without-the-heap-walk) covers sixteen full updates before the mode migration. Separate the physical sample windows around the authorized pause.
+
 2026-12-16 · The [full rotation report](perf08.md#full-rotation-at-v12544) includes all saves, learner retirement and the wait for the next launch.
 
 2026-12-16 · [Recovery headroom](perf08.md#recovery-headroom) compares quiet launches with a measured rise in other processes' memory. [Historical reports](perf08.md#reproduction) can use a closed migration's preserved manifest.

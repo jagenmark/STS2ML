@@ -18,6 +18,7 @@ else:
 
 
 GIB = 2 ** 30
+MODE_MANIFEST = "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd69770"
 ROLES = ("learner", "workers", "hosts")
 TAG = re.compile(r"\d{8}-\d{6}")
 READY = re.compile(r"^ready ([0-9a-f]{32}) (\d+) ", re.M)
@@ -89,6 +90,15 @@ def validate(row, version, manifest, mode):
         expected["human_mix"] = "human-mix-v2"
     elif version >= 11904:
         expected["human_mix"] = "human-mix-v1"
+    if version >= 12560:
+        practice = row.get("practice_rows")
+        if (manifest != MODE_MANIFEST or row.get("mode_emb") is not True
+                or type(practice) is not int or not 0 <= practice <= ROWS
+                or row.get("mode_practice_rows") != practice
+                or row.get("mode_full_rows") != ROWS - practice):
+            raise ValueError(f"Unverified episode mode at input v{version}")
+    elif manifest == MODE_MANIFEST or row.get("mode_emb"):
+        raise ValueError("Unexpected episode mode before v12560")
     if (mode not in ("desktop", "full") or row["memory_mode"] not in (mode, "eval", "pressure")
             or any(row.get(k) != v for k, v in expected.items())
             or not all(math.isfinite(x) for x in row.values() if isinstance(x, float))
@@ -106,6 +116,8 @@ def validate(row, version, manifest, mode):
                 or stats["menus"] > stats["actions"]):
             raise ValueError("Bad desktop device counters")
     collected = row.get("collection_min_headroom_gib")
+    if version >= 12544 and collected is None:
+        raise ValueError("Missing collection margins")
     if collected is not None and (not isinstance(collected, dict) or not all(
             limit <= collected.get(k, 0) < math.inf
             for k, limit in (("ram", 4), ("commit", 7.5), ("disk", 15)))):
@@ -174,26 +186,30 @@ def match_guards(launches, lines):
     return dict(zip(launches, guards, strict=True))
 
 
-def preflights(watch):
+def preflights(watch, launches_dir=None):
     """Require the original Windows watch output and all its launch logs."""
     meta = watch.stat()
     birth = getattr(meta, "st_birthtime", None)
     if birth is None:
         raise ValueError("Watch creation time required")
+    directory = watch.parent if launches_dir is None else launches_dir
     launches = sorted((p.stat().st_birthtime, p.stem[9:])
-                      for p in watch.parent.glob("s14-main-????????-??????.log"))
+                      for p in directory.glob("s14-main-????????-??????.log"))
     tags = [tag for t, tag in launches if birth <= t <= meta.st_mtime+2]
     return match_guards(tags, watch.read_text(encoding="utf-8-sig").splitlines())
 
 
-def preflight_delta(watch, tag, rows):
-    starts = preflights(watch)
+def preflight_delta(watch, tag, rows, launches_dir=None):
+    starts = preflights(watch, launches_dir)
     if tag not in starts:
         raise ValueError("Launch not covered by this watch")
     initial = starts[tag]
     minimum = guard_minima(rows)
     # This includes the rest of the system, with no attribution from private commit.
-    return dict(source=watch.name, launch_index=list(starts).index(tag)+1,
+    source = watch.name
+    if launches_dir and watch.resolve().is_relative_to(launches_dir.resolve()):
+        source = watch.resolve().relative_to(launches_dir.resolve()).as_posix()
+    return dict(source=source, launch_index=list(starts).index(tag)+1,
                 free_gib={k:round(v, 4) for k, v in initial.items()},
                 system_drop_to_guard_gib={k:round(initial[k]-v, 4) for k, v in minimum.items()})
 
@@ -222,7 +238,7 @@ def desktop_trips(main, watch):
     """Read the specific guard failures separately from canonical training receipts."""
     out = dict(source=watch.name, excluded_without_error=[], failures=[])
     samples = list(objects(main/"watch-memory.jsonl"))
-    for tag, initial in preflights(watch).items():
+    for tag, initial in preflights(watch, main.parent).items():
         path = main.parent/f"s14-main-{tag}.log"
         error = path.with_suffix(".err").read_text(encoding="utf-8")
         if not error.strip():
@@ -463,7 +479,7 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
     if preflight:
         if skip:
             raise ValueError("A preflight comparison must start at launch")
-        out["preflight"] = preflight_delta(preflight, tag, rows[:count])
+        out["preflight"] = preflight_delta(preflight, tag, rows[:count], main.parent)
     if samples:
         data = observed(objects(samples), pid, left, right, path.stat().st_birthtime,
                         out["last"] if out["last"] in saved else None, out["mode"])

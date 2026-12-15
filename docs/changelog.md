@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [PERF-08](perf08.md#first-restart-without-the-heap-walk) verified the v12544 restart without a heap walk. The reader now distinguishes the two contracts at v12560 and checks episode-mode accounting. No additional training switch.
+
 2026-12-16 · [ARCH-14](schema14-mode.md) starts at v12560. Full games and active practice condition the shared public context for both actor and critic. The pre-switch checkpoint, protocol and pointer are preserved together.
 
 2026-12-16 · The [v12544 rotation](perf08.md#full-rotation-at-v12544) finished 192 ordinary full updates and three saves without a memory stop. Its launch-to-launch rate reached 93.70% of the previous same-length aggregate.

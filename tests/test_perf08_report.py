@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts import perf08_report as report
 
@@ -68,6 +69,22 @@ class TestReport(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report.desktop_trip(pre, error, [x])
 
+    def test_mode_contract_and_collection_coverage_at_handoff(self):
+        x = mock_row(12560)
+        x.update(manifest=report.MODE_MANIFEST, mode_emb=True, practice_rows=4096,
+                 mode_practice_rows=4096, mode_full_rows=report.ROWS-4096,
+                 collection_min_headroom_gib=dict(ram=5.1, commit=11, disk=18))
+        report.validate(x, 12560, report.MODE_MANIFEST, "full")
+        for bad in [dict(x, mode_emb=False), dict(x, mode_practice_rows=4095),
+                    dict(x, mode_full_rows=report.ROWS), dict(x, manifest="old"),
+                    dict(x, practice_rows=None), dict(x, collection_min_headroom_gib=None)]:
+            with self.assertRaises(ValueError):
+                report.validate(bad, 12560, bad["manifest"], "full")
+        with self.assertRaisesRegex(ValueError, "episode mode"):
+            report.validate(dict(mock_row(12559), mode_emb=True), 12559, "approved", "full")
+        with self.assertRaisesRegex(ValueError, "Missing collection"):
+            report.validate(mock_row(12544), 12544, "approved", "full")
+
     def test_check_new_collection_bounds_without_relabeling_previous_minima(self):
         x = mock_row(12160)
         x["collection_min_headroom_gib"] = dict(ram=4.2, commit=7.6, disk=15.1)
@@ -76,6 +93,16 @@ class TestReport(unittest.TestCase):
         for margins in [dict(ram=4.3), dict(ram=3.8, commit=8, disk=18)]:
             with self.assertRaisesRegex(ValueError, "collection margins"):
                 report.validate(dict(x, collection_min_headroom_gib=margins), 12160, "approved", "full")
+
+    def test_nested_watch_uses_main_launch_folder(self):
+        root = Path("artifacts")
+        watch = root/"mode-stage"/"watch.log"
+        initial = dict(ram=16.1, commit=26.2, disk=18)
+        with patch.object(report, "preflights", return_value={"tag": initial}) as match:
+            x = report.preflight_delta(watch, "tag", [mock_row(12160)], root.resolve())
+            match.assert_called_once_with(watch, root.resolve())
+        self.assertEqual(x["source"], "mode-stage/watch.log")
+        self.assertEqual(x["system_drop_to_guard_gib"], dict(ram=10.3, commit=11.3))
 
     def test_preflight_order_and_independent_guard(self):
         a = dict(ram=16.1, commit=26.2, disk=18)
