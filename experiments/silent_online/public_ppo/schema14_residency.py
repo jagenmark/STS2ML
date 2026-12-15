@@ -38,18 +38,9 @@ class ResidentMemory:
         return resident, commit
 
     def diagnostics(self):
-        # The default Windows heap is only one part of private commit. Page
-        # faults include soft faults. Neither counter describes disk traffic.
-        info = dict(page_faults=struct.unpack_from("<I", self.counters, 4)[0])
-        summary = getattr(self.api, "HeapSummary", None)
-        if summary is not None:
-            self.api.GetProcessHeap.restype = ctypes.c_void_p
-            heap = ctypes.c_void_p(self.api.GetProcessHeap())
-            fields = (ctypes.c_size_t * 5)()
-            fields[0] = ctypes.sizeof(fields)
-            if heap and summary(heap, 0, ctypes.byref(fields)):
-                info.update(heap_allocated=fields[1], heap_committed=fields[2])
-        return info
+        # Reuse the sample. Walking the heap faults the pages we just released
+        # back in. The counter includes soft faults and does not measure disk IO.
+        return dict(page_faults=struct.unpack_from("<I", self.counters, 4)[0])
 
     def decommit(self):
         # HeapOptimizeResources asks Windows to decommit idle LFH cache pages.

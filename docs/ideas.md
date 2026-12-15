@@ -1,6 +1,6 @@
 # Research backlog
 
-[PERF-08](perf08.md) measured a 1.60 GiB private resident reduction after removing a compiled menu cycle. The learner separately accumulates many private regions of 68, 132 and 260 KiB. Check the default heap, pinned counters and rebound after a guarded trim before attributing these allocations to a runtime or changing restart policy.
+[PERF-08](perf08.md) measured a 1.60 GiB private resident reduction after removing a compiled menu cycle. The learner separately accumulates many private regions of 68, 132 and 260 KiB. Its first pinned allocator peak was only 5 bytes. A [heap scan](perf08.md#learner-maintenance) itself reloaded pages, so use process counters without a heap walk to test rebound. Separate the effect of driver allocations from process-private commit before changing restart policy.
 
 2026-12-15 · Test legal reconstruction of later encounters against recorded loadouts. Early openings alone do not measure deck synergy.
 

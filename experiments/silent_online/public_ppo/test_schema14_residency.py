@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from schema14_residency import GIB, reclaim, should_trim
+from schema14_residency import GIB, ResidentMemory, reclaim, should_trim
 
 
 def test_full_idle_cadence():
@@ -58,13 +58,20 @@ def test_unsuccessful_trim_cannot_report_reclaimed_bytes():
     assert stats["private_after"] == stats["private_before"] == 3 * GIB
 
 
+def test_diagnostics_never_walk_the_heap_or_refresh_the_sample():
+    import struct
+    memory = ResidentMemory.__new__(ResidentMemory)
+    memory.counters = struct.pack("<II", 96, 12345) + bytes(88)
+    # No Windows API handle is available here, even on a Windows test host.
+    assert memory.diagnostics() == dict(page_faults=12345)
+
+
 def test_windows_self_counters_without_trimming():
     import os
     import ctypes
     import pytest
     if os.name != "nt" or ctypes.sizeof(ctypes.c_void_p) != 8:
         pytest.skip("Windows x64 only")
-    from schema14_residency import ResidentMemory
     memory = ResidentMemory()
     resident, private = memory.usage()
     assert min(resident, private) > 0

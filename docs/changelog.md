@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [PERF-08](perf08.md#learner-maintenance) drops a heap scan that brought discarded learner pages back into memory. Resource checks, process counters and the trim schedule are unchanged.
+
 2026-12-16 · [PERF-08](perf08.md#reproduction) matches the original watcher measurements to launches. Keep historical whole-system changes separate from resident measurements and outside private commit.
 
 2026-12-15 · [PERF-08 receipts](perf08.md#matched-preflight-and-first-publication) compare the first 16 published evaluation-lease updates per cold launch. The worker fix reduced private peak by 1.60 GiB. Ordinary full and desktop comparisons remain separate.
