@@ -2,6 +2,19 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "RL-06",
+      "title": "Probe macro choices at fixed HP and removal cost",
+      "status": "closed",
+      "updated": "2026-12-15",
+      "why": "Separate sensitivity to HP and gold from weak macro decisions.",
+      "result": "32 greedy v9152 games. SMITH beat HEAL on 169 of 224 full-HP edits. Mean Strike removal value changed from +0.00801 free to -0.00655 paid.",
+      "expectation": "Transfer to actual runs remains unmeasured.",
+      "next": "Check rest side effects and paired continuations before changing training.",
+      "evidence": [
+        "docs/alphadefect-comparison.md"
+      ]
+    },
+    {
       "id": "ARCH-12",
       "title": "Audit Schema 14 enemy visibility and choices",
       "status": "closed",

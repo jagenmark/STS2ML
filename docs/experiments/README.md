@@ -348,6 +348,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13
 
 ## Closed trials
 
+### RL-06 · Probe macro choices at fixed HP and removal cost
+
+Separate sensitivity to HP and gold from weak macro decisions.
+
+**Observed** — 32 greedy v9152 games. SMITH beat HEAL on 169 of 224 full-HP edits. Mean Strike removal value changed from +0.00801 free to -0.00655 paid.
+
+**Expected** — Transfer to actual runs remains unmeasured.
+
+**Next** — Check rest side effects and paired continuations before changing training.
+
+Reviewed 2026-12-15 · [alphadefect-comparison](../../docs/alphadefect-comparison.md)
+
 ### ARCH-12 · Audit Schema 14 enemy visibility and choices
 
 Identify lost public information and missing actions before changing the simulator.

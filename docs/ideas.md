@@ -1,5 +1,7 @@
 # Research backlog
 
+[RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.
+
 [PERF-07](perf07.md#desktop-memory-recovery) logged commit trips despite adequate physical RAM. If smaller passes do not suffice, measure concurrent upload and actor buffer peaks against commit during a normal desktop update before changing concurrency.
 
 [RL-01](combat_practice.md#silent-mix-at-v6528) now preserves boss exposure using generated loadouts. Track map diversity and survival on natural decks separately. If exposure grows without transfer, check for repeated maps and unrealistic builds before raising volume.

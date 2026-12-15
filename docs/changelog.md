@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+[RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.
+
 ## 2026-12-15 · Evaluation recovery
 
 Keep the [paired evaluator](schema14_interfaces.md#evaluation-scheduling) waiting through temporary training lock gaps. Report competing process identities and allow brief cleanup after a verified supervised recycle.
