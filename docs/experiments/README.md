@@ -22,11 +22,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-deck
 
 Combat skills may transfer to card selection.
 
-**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. 48 attempts from 47 inventories completed with matching three-action restores and 1,861 encoded decisions using legal option zero. Bounded offline mix matched 1831/2155 draws from 725 games. Stricter roster matched 1304/2155 offline. Real worker continuation matched twice. Live v11904 first three updates used 107 human starts and 3493 human decisions with no practice rejections.
+**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. 48 attempts from 47 inventories completed with matching three-action restores and 1,861 encoded decisions using legal option zero. Bounded offline mix matched 1831/2155 draws from 725 games. Stricter roster matched 1304/2155 offline. Real worker continuation matched twice. Live v11904 first three updates used 107 human starts and 3493 human decisions with no practice rejections. First 64 updates drew six human Act 3 elite starts. Offline shared reservation with modifiers matched 47/125 elite requests. Four modified decks passed replay.
 
 **Expected** — Combat experience with intact decks may improve later card choices.
 
-**Next** — Track sustained human exposure and evaluate picks per offer and full games on held-out seeds.
+**Next** — Validate actual consumed plan prefixes and restart before sharing late games. Track picks per offer on held-out seeds.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-practice](../../docs/human-practice.md)
 

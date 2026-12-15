@@ -99,3 +99,17 @@ class PoolTest(unittest.TestCase):
         pool = HumanPool([dict(self.row, act=3, room="boss")], [])
         for n in (1, 2):
             self.assertIsNone(pool.scenario(dict(self.ticket, group=[3, "Boss", n]), 27))
+
+    def test_static_modifier_opt_in(self):
+        mod = dict(id="ENCHANTMENT.NIMBLE", amount=2)
+        row = dict(self.row, deck=[dict(self.row["deck"][0], enchantment=mod)])
+        self.assertIsNone(HumanPool([row], []).scenario(self.ticket, 27))
+        pool = HumanPool([row], [], static_ids={mod["id"]})
+        request, _ = pool.scenario(self.ticket, 27)
+        card = json.loads(request["load"]["json"])["players"][0]["deck"][0]
+        self.assertEqual(card["enchantment"], mod)
+        for bad in (dict(mod, amount=True), dict(mod, amount=0), dict(mod, id="ENCHANTMENT.GOOPY"),
+                    dict(mod, extra=1)):
+            other = dict(row, deck=[dict(row["deck"][0], enchantment=bad)])
+            pool = HumanPool([other], [], static_ids={bad["id"]})
+            self.assertIsNone(pool.scenario(self.ticket, 27))

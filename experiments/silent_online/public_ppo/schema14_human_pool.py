@@ -51,7 +51,7 @@ def source_slot(run):
 class HumanPool:
     """Choose one intact inventory per generated slot, sampling games uniformly."""
 
-    def __init__(self, rows, quarantine, held_out=(), *, bounded=False, lane=None):
+    def __init__(self, rows, quarantine, held_out=(), *, bounded=False, lane=None, static_ids=()):
         if lane is not None and (not bounded or lane not in range(6)):
             raise ValueError("Invalid lane")
         self.bounded = bounded
@@ -64,9 +64,20 @@ class HumanPool:
         for row in rows:
             if row["patch"] != PATCH:
                 raise ValueError("Mixed patch")
-            if row["run_id"] in excluded or any("enchantment" in c for c in row["deck"]):
+            if row["run_id"] in excluded:
                 continue
-            run, act, floor = _validate(row)
+            checked = row
+            if any("enchantment" in c for c in row["deck"]):
+                if not static_ids:
+                    continue
+                mods = [c["enchantment"] for c in row["deck"] if "enchantment" in c]
+                if not all(isinstance(m, dict) and set(m) == {"id", "amount"}
+                           and m["id"] in static_ids and m["id"] != "ENCHANTMENT.GOOPY"
+                           and type(m["amount"]) is int and m["amount"] > 0 for m in mods):
+                    continue
+                checked = dict(row, deck=[{k:v for k,v in c.items() if k != "enchantment"}
+                                          for c in row["deck"]])
+            run, act, floor = _validate(checked)
             if (not row["room"] in ("monster", "elite", "boss") or
                     len(row["potions"]) > 2 or not row["relics"] or
                     any(not c["id"].startswith("CARD.") for c in row["deck"]) or
@@ -86,7 +97,7 @@ class HumanPool:
         self.index = {k: tuple(v.items()) for k, v in self.index.items()}
 
     @classmethod
-    def load(cls, folder, held_out=(), *, bounded=False, lane=None):
+    def load(cls, folder, held_out=(), *, bounded=False, lane=None, static_ids=()):
         for name, pin in PINS.items():
             with (folder / name).open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != pin:
@@ -95,7 +106,7 @@ class HumanPool:
         if report["patch"] != PATCH or not isinstance(report["quarantine"], list):
             raise ValueError("Wrong inventory report")
         with (folder / "v0.114.0.joint.jsonl").open(encoding="utf8") as stream:
-            return cls(map(json.loads, stream), report["quarantine"], held_out, bounded=bounded, lane=lane)
+            return cls(map(json.loads, stream), report["quarantine"], held_out, bounded=bounded, lane=lane, static_ids=static_ids)
 
     def scenario(self, ticket, floor):
         """Return a separate save request or None to retain the original ticket."""
@@ -139,7 +150,9 @@ class HumanPool:
             raise ValueError("Wrong practice map")
         player, = data["players"]
         player.update(deck=[dict(id=c["id"], floor_added_to_deck=1,
-                                 current_upgrade_level=c["upgrades"]) for c in row["deck"]],
+                                 current_upgrade_level=c["upgrades"],
+                                 **({"enchantment":c["enchantment"]} if "enchantment" in c else {}))
+                            for c in row["deck"]],
                       relics=[dict(id=r, floor_added_to_deck=1) for r in row["relics"]],
                       potions=[dict(id=p, slot_index=i) for i, p in enumerate(row["potions"])],
                       max_potion_slot_count=2 + sum(EXTRA_SLOTS.get(r, 0) for r in row["relics"]),

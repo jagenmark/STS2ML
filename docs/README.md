@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Act 3 human coverage](human-practice.md) tests modifier replay and shared reservation offline.
+
 2026-12-15 · [HUM-02 live from v11904](human-practice.md) replaces matched random practice decks. First three updates verified.
 
 2026-12-15 · [Bounded human practice audit](human-practice.md) covers source reuse, potion capacity, replay and isolated CPU cost. No live change.

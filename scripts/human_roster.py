@@ -19,7 +19,7 @@ def eligible(row, vocab, safe_relics):
     return all(i in vocab for i in [*relics, *row["potions"], *(c["id"] for c in row["deck"])])
 
 
-def build():
+def accepted(*, enchanted=False):
     folder = Path("artifacts/v114-parity-inspect/MegaCrit.Sts2.Core.Models.Relics")
     safe = {p.stem.upper() for p in folder.glob("*.cs") if "[Saved" not in p.read_text(encoding="utf8")}
     if not safe:
@@ -28,20 +28,26 @@ def build():
     safe.update({"PAELSLEGION", "BYRDINE", "LASTINGCANDY", "PAELSWING", "SILKENTRESS",
                  "LAVAROCK", "SILVERCRUCIBLE", "FISHINGROD"})
     vocab = {json.loads(k)[2] for k in vocabulary()[0] if k.startswith('["str", "id", ')}
-    base = HumanPool.load(ROOT)
-    data = [bytearray() for _ in range(6)]
-    counts = Counter()
-    sources = set()
+    ids = {json.loads(k)[2] for k in vocabulary()[0] if k.startswith('["str", "enchantment_state.id", ')} if enchanted else set()
+    base = HumanPool.load(ROOT, static_ids=ids)
     for group, games in sorted(base.groups.items()):
         for run, rows in games.items():
             slot = source_slot(run)
-            if slot is None:
-                continue
-            for row in rows:
-                if eligible(row, vocab, safe):
-                    data[slot % 6].extend(json.dumps(row, sort_keys=True, separators=(",",":")).encode()+b"\n")
-                    counts[group] += 1
-                    sources.add(run)
+            if slot is not None:
+                for row in rows:
+                    if eligible(row, vocab, safe):
+                        yield row
+
+
+def build():
+    data = [bytearray() for _ in range(6)]
+    counts = Counter()
+    sources = set()
+    for row in accepted():
+        slot = source_slot(row["run_id"])
+        data[slot % 6].extend(json.dumps(row, sort_keys=True, separators=(",",":")).encode()+b"\n")
+        counts[row["act"], row["room"]] += 1
+        sources.add(row["run_id"])
     print(counts, len(sources), sum(counts.values()))
     for i, buf in enumerate(data):
         if not buf:

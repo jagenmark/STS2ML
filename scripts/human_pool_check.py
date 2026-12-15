@@ -78,10 +78,18 @@ def main():
 
     guard()
     check_other_jobs()
+    late = "late" in sys.argv
     control = "control" in sys.argv
     bounded = "bounded" in sys.argv or "roster" in sys.argv or control
     pool = live_pool(ROOT) if "roster" in sys.argv else HumanPool.load(ROOT, bounded=bounded)
     shells = json.loads((ROOT/"shells-v11712.json").read_bytes())
+    if late:
+        from human_roster import accepted
+        late_rows = [r for r in accepted(enchanted=True) if r["act"] == 3 and
+                     r["room"] == "elite" and abs(r["floor"] - 42) <= 2 and
+                     any("enchantment" in c for c in r["deck"])]
+        shells = [x for x in shells if x[0][:2] == [3,"Elite"]]
+        assert len(shells) == 1 and len(late_rows) == 4
     vocab = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
     public_vocab, _ = vocabulary()
     pick = sampled_picker(public_vocab) if "sampled" in sys.argv else None
@@ -99,7 +107,15 @@ def main():
         elapsed = 0.
         for i, (group, payload) in enumerate(shells * 6):
             guard()
-            if len(sys.argv) > 1 and i // len(shells) != int(sys.argv[1]):
+            if late:
+                if i >= len(late_rows):
+                    break
+                row = late_rows[i]
+                pool = HumanPool([row], [], static_ids={c["enchantment"]["id"] for c in row["deck"]
+                                                        if "enchantment" in c})
+                report = replacement_report(pool)
+                practice = bank_practice()(c, [], report, openings=True, cache=SaveCache())
+            elif len(sys.argv) > 1 and i // len(shells) != int(sys.argv[1]):
                 continue
             kind = group[0] if group[1] == "Boss" else 0
             if kind == 3:
@@ -125,6 +141,16 @@ def main():
                 heal += 25*relics.count("RELIC.PANTOGRAPH")
             hp = min(expected["max_hp"], expected["current_hp"] + heal)
             counts["healed"] += int(hp > expected["current_hp"])
+            if late:
+                def card_key(card, mod):
+                    return (card["id"], bool(card.get("current_upgrade_level", card.get("upgraded"))),
+                            mod.get("id"), mod.get("amount"))
+                want = Counter(card_key(x, x.get("enchantment") or {}) for x in expected["deck"])
+                got = Counter(card_key(x, x.get("enchantment_state") or {}) for x in player["deck"])
+                if want != got:
+                    print("Mismatch", want-got, got-want, next((x for x in player["deck"] if x.get("enchantment")), None))
+                    raise ValueError("Enchanted loadout mismatch")
+                counts["enchanted_cards"] += sum(x[2] is not None for x in want.elements())
             checks = {
                 "deck": Counter((x["id"], bool(x.get("current_upgrade_level"))) for x in expected["deck"])
                         == Counter((x["id"], x["upgraded"]) for x in player["deck"]),

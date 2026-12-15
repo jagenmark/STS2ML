@@ -1,5 +1,13 @@
 # HUM-02 Silent practice
 
+## Late coverage audit, 15 December 2026
+
+The first 64 published updates from v11904 recorded 6 human draws against 284 generated Act 3 elite draws and 48 against 453 generated Act 3 monster draws. Generated counts include any generated fallback. Boss chains are separate. Among 825 Act 3 rows, 809 pass quarantine, 303 remain after excluding enchantments, 272 after the game split and slot check, and 48 after the roster filters. Of those only 5 are elite, 39 monster and 4 ineligible boss entries.
+
+Offline only. Run scripts/human_late.py with the environment below. Retain the active early roster and reserve each game at most once in its original generation phase. The alternative allocates matching late games across lanes before early draws, with elites first. Same act, room and two-floor tolerance. Static modifier support increases the eligible elite pool to 17 from 14 games and monster pool to 90 from 36 games. The fixed 32-generation fixture yielded 0/125 elite and 16/195 monster matches under current rules, 12 and 58 with modifiers, then 47 and 91 with shared reservation. Early matches fell from 1,288 to 1,250. Only 18 late games were selected, at most eight times each. These are fixed-demand estimates. Production plans are longer than consumed prefixes, so do not allocate to unused tails without testing.
+
+CPU test scripts/human_pool_check.py late sampled verified four separate elite inventories matching the frozen floor 42 shell, all 18 card modifiers including amounts, four private restores and 145 decisions with EMA v11264. Other effect combinations remain untested. The next step is replaying actual worker plan prefixes and checking resume and exposure before changing live scheduling.
+
 ## Live generated-slot replacement, 15 December 2026
 
 See [active settings](../AGENTS.md#active-main-run). The v11904 resume at 474,218,496 decisions enabled human-mix-v1 on the normal memory recovery path. The preceding v11921 pressure trip occurred before activation. In the first three complete updates of segment fec8a9e4b1b94a34be1c71e0a3fdea59, 107/187 planned mix starts used human inventories. The remaining 80 kept generated inventories. Human decisions accounted for 3,493/36,864 practice rows and 3,493/147,456 total rows. Zero practice rejections. This verifies exposure only.
