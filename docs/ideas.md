@@ -1,6 +1,6 @@
 # Research backlog
 
-[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Test whether competence on intact human decks transfers to picks per offer. Weak search alone cannot diagnose drafting.
+[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Check whether supporting card state, mutation order and enchantments recovers late fights before expanding downloads. Test whether competence on intact human decks transfers to picks per offer. Weak search alone cannot diagnose drafting.
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Check whether future timing studies can retain verified receipts at closeout without long-lived scratch models.
 

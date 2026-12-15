@@ -10,13 +10,13 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 Sparse policy exposure may hide useful combinations.
 
-**Observed** — The v0.111.0 archive contains 1,825 games. Of 487 winning final decks, 144 contained Well-Laid Plans and 30 also contained Tools of the Trade.
+**Observed** — HUM-01 produced 2,043 v0.114 and 2,397 v0.115 loadouts. Only eight cover Act 3 elites or bosses, all on v0.115. Neither export identifies strong players.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Verify v0.114 and v0.115 sources separately and audit pre-fight reconstruction.
+**Next** — Audit card state, ordering and enchantments before extending coverage. Require simulator verification separately.
 
-Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
+Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-decks](../../docs/human-decks.md)
 
 ### HUM-02 · Test transfer from intact human decks
 
