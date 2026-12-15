@@ -1,6 +1,6 @@
 # Training decisions by checkpoint
 
-[ARCH-13 · 2026-12-15](schema14-macro.md) Added an opt-in projection for public routes, rest benefits and question-mark odds, with versioned EMA and valuation support.
+[ARCH-13 · 2026-12-15](schema14-macro.md) Enabled public routes, rest benefits and question-mark estimates at v9824 after verified backup and migration.
 
 [RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.
 

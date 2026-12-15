@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+[ARCH-13 at v9824](docs/schema14-macro.md) adds public route, rest and question-mark features at 371,982,336 decisions. The last pre-change paired panel at v9728 had one greedy win and zero sampled wins in 192 games each. Compare the next panels before attributing a strength change.
+
 [RL-01 at v6528](docs/combat_practice.md#silent-mix-at-v6528) supersedes shared-boss-v1. Measure transfer on fresh games.
 
 [PERF-06 launched at v4592](docs/perf06.md#live-at-v4592) supersedes the earlier private-only status and pending opening rollout. Preserve the verified local bundles and phase 2 schedule.

@@ -69,8 +69,19 @@ exactly. These games check integration only. The targeted CPU suite passed
 evaluation predates this projection.
 
 Keep the learning rate, entropy, practice ratio, reward and critic unchanged.
-Before promotion verify the migrated CPU load, fresh and resumed public
-decisions and the supervised recovery path. Stop on any digest, host, memory
-or shape failure. Compare actual HEAL opportunities, mixed elite forks and
+The approved migration at v9824 preserved 371,982,336 decisions. The original
+checkpoint and both pointers were copied and SHA-256 verified before staging.
+The supervisor, engine pool and watcher had exited under the owned STOP.
+The new checkpoint was validated on CPU and installed with matching protocol
+and latest pointers before the supervised full-speed restart. On recovery use
+the [active contract](../AGENTS.md#active-main-run). The first 32 updates ended at v9856 with 373,555,200 decisions, all 24
+streams and zero remaining legacy menu markers. Each of the 37 new presence
+embeddings had nonzero weights. Across the 31 intervals between update
+completions the rate was 4,238 decisions/s, excluding startup and publication.
+Minimum free RAM and commit were 7.32 and 11.48 GiB. There were 15 rejected
+practice starts. The preceding 96 updates had 34. No causal inference is
+possible from these short windows.
+
+Compare actual HEAL opportunities, mixed elite forks and
 act clears in later paired EMA panels. A shift in the chosen routes alone
 does not establish stronger play.
