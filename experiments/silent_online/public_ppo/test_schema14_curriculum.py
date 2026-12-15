@@ -88,3 +88,48 @@ def test_pair_reward():
     assert c.chain_reward(True, True, 0) == 1.5
     assert c.chain_reward(False, False, 1) == c.chain_reward(False, True, 0) == -.75
     assert c.chain_reward(False, True, .5) == -.625
+
+
+@pytest.mark.parametrize("outcome", ["victory", "map_select", "defeat", "no_skip", "missing_proof"])
+def test_second_boss_pending_rewards(outcome):
+    from types import SimpleNamespace
+    from schema14_env import Action, Frame, _Progress
+
+    ctx = dict(act=3, room_type="Boss", floor=17)
+    skip = Action("skip_card_reward", {})
+    reward = Frame(dict(decision="card_reward", context=ctx), (skip,), 0., False, False, False, 8)
+    before = c.replace(reward, state=dict(decision="combat_play", context=ctx))
+    progress = _Progress()
+    progress.act = 3
+    progress.paid_first = True
+    progress.bosses = {(3, 16)} if outcome == "missing_proof" else {(3, 16), (3, 17)}
+    calls = []
+
+    def step(command):
+        calls.append(command)
+        if len(calls) == 1:
+            return reward.state
+        if outcome == "map_select":
+            return dict(decision="map_select", context=ctx)
+        return dict(decision="game_over", context=ctx, victory=outcome != "defeat")
+
+    def publish(state):
+        _, won = progress.observe(state)
+        return c.replace(reward, state=state, done=state["decision"] == "game_over", won=won)
+
+    cls = c.bank_practice()
+    practice = cls.__new__(cls)
+    practice.active = dict(chain=True, group=[3, "Boss", 1])
+    practice.second = {"boss": [[100, 100]]}
+    practice.selection = SimpleNamespace(metrics=Counter())
+    practice.rows = 0
+    practice.c = SimpleNamespace(env=SimpleNamespace(_progress=progress, _host=SimpleNamespace(step=step),
+                                                     _decision=lambda state: state, _publish=publish))
+    if outcome != "victory":
+        with pytest.raises(ValueError):
+            practice.transition(before, c.replace(reward, actions=()) if outcome == "no_skip" else reward)
+        assert practice.active and len(calls) == (0 if outcome == "no_skip" else 2)
+        return
+    final = practice.transition(before, reward)
+    assert final.done and final.won and final.reward == 1.5 and final.steps == 8
+    assert practice.rows == 1 and practice.active is None and calls == [skip.command()] * 2

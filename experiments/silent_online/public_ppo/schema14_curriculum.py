@@ -229,13 +229,20 @@ def bank_practice():
         def bridge(self, frame):
             # Skip reward and take the sole boss edge without fabricating PPO
             # decisions. Re-run these host operations on checkpoint replay too.
-            if not self.active.get("chain") or frame.done or combat(frame.state) or self.second is not None:
+            if not self.active.get("chain") or frame.done or combat(frame.state):
                 return frame
             env = self.c.env
             if not env._progress.paid_first:
                 raise ValueError("Missing first boss clear")
             for _ in range(5):
                 phase = frame.state["decision"]
+                # The host drains pending combat rewards before FinalBossResult.
+                # After boss two only a verified terminal may close the chain.
+                if self.second is not None:
+                    ctx = frame.state["context"]
+                    if (phase != "card_reward" or ctx["act"] != 3 or ctx["room_type"] != "Boss"
+                            or frame.state.get("act3_boss1_cleared")):
+                        raise ValueError(f"Unexpected final boss bridge {phase}")
                 if phase == "card_reward":
                     kind = "skip_card_reward"
                 elif phase == "map_select":
@@ -245,6 +252,10 @@ def bank_practice():
                 action, = [a for a in frame.actions if a.kind == kind]
                 state = env._decision(env._host.step(action.command()))
                 frame = env._publish(state)
+                if self.second is not None and frame.done:
+                    if state["decision"] != "game_over" or not frame.won:
+                        raise ValueError("Unverified final boss reward outcome")
+                    return frame
                 if phase == "map_select":
                     if not frame.done and (not combat(state) or state["context"]["room_type"] != "Boss"
                                            or state["context"]["act"] != 3):
