@@ -1,4 +1,16 @@
-# HUM-02 isolated Silent practice
+# HUM-02 Silent practice
+
+## Live generated-slot replacement, 15 December 2026
+
+See [active settings](../AGENTS.md#active-main-run). The v11904 resume at 474,218,496 decisions enabled human-mix-v1 on the normal memory recovery path. The preceding v11921 pressure trip occurred before activation. In the first three complete updates of segment fec8a9e4b1b94a34be1c71e0a3fdea59, 107/187 planned mix starts used human inventories. The remaining 80 kept generated inventories. Human decisions accounted for 3,493/36,864 practice rows and 3,493/147,456 total rows. Zero practice rejections. This verifies exposure only.
+
+The main process checks six SHA-256 digests before worker startup. Each reserved group loads its own private roster. The worker applies the bounded rule below to planned mix tickets only. Real saves, generated fallback, Act 3 boss chains, fresh games, total allocation and rewards remain unchanged. The source digest and restart recipe stay in private practice state. Resuming an already active encounter uses its exact recipe. Count practice_selection.human_draws, human_fallback, human_aN_room and human_rows. Human rows can cross updates. Synthetic counts include replacements.
+
+From the repo root with PYTHONPATH set as below, run scripts/human_roster.py with Python 3.14 to regenerate the private files. Keep the two pinned source exports and the v114-parity-inspect relic sources. The filter requires known IDs, distinct relics, supported upgrades and no unverified persistent relic fields. Eight exceptions have cosmetic, reward or post-combat state. Reject whole loadouts including spent-state risks such as Lizard Tail. The roster contains 9,693 snapshots from 2,510 games, including four ineligible Act 3 boss rows. Among other rows, 162 contain Well-Laid Plans, 229 Tools of the Trade, 1,057 Blade Dance and 682 Accuracy. These counts describe the pool, not draws or distinct games. This is a new scenario on a matched map, not a reconstruction of historical RNG, acquisition order, costs or exact potion positions.
+
+Use scripts/human_pool_measure.py roster for the offline plan below. Of 2,155 slots, 1,304 matched from 494 source games and 831 snapshots. Act 3 elites matched 0/125. This stricter sample supersedes the earlier candidate. With the CPU Torch environment and isolated host checks below, scripts/human_pool_check.py 0 sampled roster completed six matched encounters (184 decisions, six exact restores, two misses). scripts/human_worker_check.py used one actual worker lane and three sequential host instances. Two fresh restores from the same two-action boundary produced identical 36-decision shard hashes and continuation states. No live learner was used in those tests.
+
+Check sustained exposure and failures after publication. Evaluate picks per offer and full games on unseen seeds. Do not infer transfer from the short replay test. The sections below document earlier offline proposals and a separate historical replay adapter.
 
 ## Bounded candidate, 15 December 2026
 

@@ -2,12 +2,13 @@
 from collections import Counter
 import json
 import random
+import sys
 from time import perf_counter
 import psutil
 
 from human_pool_check import ROOT, MAIN, check_other_jobs
 from schema14_curriculum import Report, slot
-from schema14_human_pool import HumanPool, replacement_report
+from schema14_human_pool import HumanPool, live_pool, replacement_report
 
 
 def measure():
@@ -17,7 +18,7 @@ def measure():
     check_other_jobs()
     maps = {tuple(g): v for g, v in json.loads((ROOT/"shells-v11712.json").read_bytes())}
     base = proc.memory_info().private
-    pool = HumanPool.load(ROOT, bounded=True)
+    pool = live_pool(ROOT) if "roster" in sys.argv else HumanPool.load(ROOT, bounded=True)
     allocated = proc.memory_info().private - base
     reports = (Report(), replacement_report(pool))
     costs = [0., 0.]

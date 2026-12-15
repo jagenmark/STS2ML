@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**HUM-02 from v11904 restart, 15 December 2026.** Full native ARCH-13 phase 2 with silent-mix-v2. The launcher selects STS2_S14_HUMAN=human-mix-v1 on resume and checks six private roster digests under artifacts/human-decks. Preserve the roster and pinned sources. Replace only planned mix when a safe match exists. Verify human_mix and practice_selection human_draws, human_fallback and human_rows over several updates. See [human practice](docs/human-practice.md). Keep all safety thresholds and ordinary recovery.
+
 **Schema 14 storage from v9920.** [CKPT-02](docs/schema14_interfaces.md#resume-checkpoint-retention) rotates full resume checkpoints after publication. Pin research inputs in train with vN.pin. Keep separate rollback sets and the existing EMA archive policy. The 15 GiB guard remains active.
 
 **Schema 14 full native with ARCH-13 from v9824, 15 December 2026.** Continue from the published routes-rest-odds-v1 contract (manifest 9b5d3755db33aece7558658f5f140f7c77d7fc037f489f1946e0f75d2759a801, 25,794 terms). The launcher and EMA evaluator select the projection from checkpoint identity. Keep all full native phase 2 settings and silent-mix-v2 below. Preserve artifacts/s14-rollback-before-routes-v9824 including v9824.pt, protocol.json and latest.json. The pre-switch files form a set. No automatic rollback or repeated conversion. See [ARCH-13](docs/schema14-macro.md).

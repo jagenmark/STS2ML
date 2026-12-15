@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [HUM-02 live from v11904](human-practice.md) replaces matched random practice decks. First three updates verified.
+
 2026-12-15 · [Bounded human practice audit](human-practice.md) covers source reuse, potion capacity, replay and isolated CPU cost. No live change.
 
 2026-12-15 · [48 offline practice attempts and eight EMA replays](human-practice.md#audited-worker-fixture) and [16 privileged references](human-combat.md) passed their respective replay checks.

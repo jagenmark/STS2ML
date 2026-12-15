@@ -176,10 +176,9 @@ def test_numeric_aliases_and_guards(encoders):
                 assert b.layout(p, m) == layout
 
 
-def _job(dll, contract, behavior, streams, number, size, profile=None, *, factory=fake_lane, tickets=None, reports=None):
+def _job(dll, contract, behavior, streams, number, size, profile=None, *, factory=fake_lane, tickets=None, reports=None, indices=(0, 8, 16)):
     """Run the actual worker loop on the calling thread. No process or learner."""
     from schema14_workers import _worker, _panel, _receive
-    indices = (0, 8, 16)
     answers = []
     with _panel(behavior) as panel:
         job = (number, panel, size)

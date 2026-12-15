@@ -192,6 +192,11 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             else:
                 from schema14_bank import VERSION
             os.environ["STS2_S14_BANK"] = VERSION
+            if identity == MACRO_MANIFEST and version >= 11904:
+                from schema14_human_pool import VERSION as human_version, roster
+                for lane in range(6):
+                    roster(ROOT / "artifacts/human-decks", lane)
+                os.environ["STS2_S14_HUMAN"] = human_version
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
             overlap_extension()
@@ -261,6 +266,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            gpu_reserved_bytes=torch.cuda.memory_reserved(),
                            cpu_packer=True, singleton_bypass=True, save_backed=True,
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
+                           human_mix=os.getenv("STS2_S14_HUMAN"),
                            practice_bank=os.getenv("STS2_S14_BANK"),
                            practice_lanes=6 if os.getenv("STS2_S14_BANK") else 3,
                            practice_selector=os.environ.get("STS2_S14_SELECTOR"),

@@ -270,6 +270,8 @@ def bank_practice():
                 act,room,n = entry["group"][:3]
                 if self.second is not None:
                     n = 2
+                if "human_source" in entry:
+                    self.selection.metrics["human_rows"] += 1
                 self.selection.metrics[f"rows_a{act}_{room.lower()}{n or ''}"] += 1
                 if entry.get("chain"):
                     was_second = self.second is not None

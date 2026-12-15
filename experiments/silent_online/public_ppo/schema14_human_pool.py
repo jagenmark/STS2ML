@@ -1,4 +1,4 @@
-"""HUM-02 private scenario builder. Never used by the live curriculum."""
+"""HUM-02. Replace planned generated mix only, preserving exact private save recipes."""
 from collections import defaultdict
 from hashlib import sha256
 import json
@@ -13,6 +13,31 @@ PINS = {
     "v0.114.0.joint.jsonl": "bc6967f16a7cf72784a2933e61ac6255ce4659ddd600e45f517cad6a4d95f141",
     "v0.114.0.joint.report.json": "dc41b0bb293d9cf6254ee0398b3462d5f1a36c0c426b3d30b231a9c4fcfb0276",
 }
+
+
+VERSION = "human-mix-v1"
+ROSTERS = (
+    "a6610bfec60582eaae7a8dec2328bd8e2515de1acf920af31ba5a6e34af8ce2e",
+    "41999b742afe15b0cd1508a8073ec8bf93a6e83747084ec4856119b8c04c0b1a",
+    "bcd44b7cf84a432a0f713f6c41fa29cbb2bdcf56449c12f7d6b960ae3a793515",
+    "ade6cd770cc5d3dc2faf826ab5d2b35a8160d2d1fe8e981af036711ce7f8192f",
+    "47291f905db5e4e0b8a2d5b5f1234c68b7188da026362f615f83cfea7197db35",
+    "500a10cf92f7cc0f01bc76b53781eb50dc0c61c3cf1d5b4d72beb09b7df351fa",
+)
+
+
+def roster(folder, lane):
+    digest = ROSTERS[lane]
+    raw = (folder / f"roster-{digest}.jsonl").read_bytes()
+    if sha256(raw).hexdigest() != digest:
+        raise ValueError("Invalid human roster")
+    return raw
+
+
+def live_pool(folder, lane=None):
+    lanes = range(6) if lane is None else (lane,)
+    rows = (json.loads(line) for i in lanes for line in roster(folder, i).splitlines())
+    return HumanPool(rows, [], bounded=True, lane=lane)
 
 
 def source_slot(run):
@@ -77,7 +102,7 @@ class HumanPool:
         if "synthetic" not in ticket or not ticket["synthetic"].startswith("mix/"):
             return None
         act, room, number = ticket["group"][:3]
-        if number == 2 or type(floor) is not int or floor < 1:
+        if (act == 3 and room == 'Boss') or number == 2 or type(floor) is not int or floor < 1:
             return None
         rng = random.Random("hum02-v1/" + ticket["synthetic"])
         if self.bounded:
@@ -126,7 +151,7 @@ class HumanPool:
 
 
 def replacement_report(pool):
-    """Private worker fixture. Preserve the existing plan and fallback tickets."""
+    """Preserve the existing plan and fallback tickets."""
     from schema14_curriculum import Report
 
     class HumanReport(Report):
@@ -143,6 +168,8 @@ def replacement_report(pool):
                 return ticket
             request, pin = candidate
             self.metrics["human_draws"] += 1
+            act, room = ticket["group"][:2]
+            self.metrics[f"human_a{act}_{room.lower()}"] += 1
             return dict(ticket, synthetic_save=request, human_source=pin)
 
     return HumanReport()

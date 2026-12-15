@@ -22,11 +22,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-deck
 
 Combat skills may transfer to card selection.
 
-**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. 48 attempts from 47 inventories completed with matching three-action restores and 1,861 encoded decisions using legal option zero. Bounded offline mix matched 1831/2155 draws from 725 games. Sampled v11264 completed 15 bounded fights with matching restores.
+**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. 48 attempts from 47 inventories completed with matching three-action restores and 1,861 encoded decisions using legal option zero. Bounded offline mix matched 1831/2155 draws from 725 games. Stricter roster matched 1304/2155 offline. Real worker continuation matched twice. Live v11904 first three updates used 107 human starts and 3493 human decisions with no practice rejections.
 
-**Expected** — Offline evidence should inform a separate adoption decision.
+**Expected** — Combat experience with intact decks may improve later card choices.
 
-**Next** — Validate stateful relics and worker resume before any live adoption. Measure transfer on held-out games.
+**Next** — Track sustained human exposure and evaluate picks per offer and full games on held-out seeds.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-practice](../../docs/human-practice.md)
 

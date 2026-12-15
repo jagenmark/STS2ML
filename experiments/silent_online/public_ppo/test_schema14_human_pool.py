@@ -84,3 +84,18 @@ class PoolTest(unittest.TestCase):
         for key in ("mix/8/0/1", "mix/9/1/1", "mix/9/0/128"):
             with self.assertRaises(ValueError):
                 pool.scenario(dict(self.ticket, synthetic=key), 27)
+
+    def test_pinned_or_rejected(self):
+        from schema14_human_pool import roster, ROSTERS
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / f"roster-{ROSTERS[0]}.jsonl").write_bytes(b"edited")
+            with self.assertRaises(ValueError):
+                roster(root, 0)
+
+    def test_no_human_boss_chain(self):
+        pool = HumanPool([dict(self.row, act=3, room="boss")], [])
+        for n in (1, 2):
+            self.assertIsNone(pool.scenario(dict(self.ticket, group=[3, "Boss", n]), 27))

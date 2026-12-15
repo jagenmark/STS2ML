@@ -288,6 +288,13 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                     raise ValueError("Invalid shared practice configuration")
                 enabled = True
                 selection = Report()
+                if os.getenv("STS2_S14_HUMAN") and indices[0] in LANES:
+                    from schema14_human_pool import VERSION as human_version, live_pool, replacement_report
+                    if bank != "silent-mix-v2" or os.environ["STS2_S14_HUMAN"] != human_version:
+                        raise ValueError("Invalid human mix")
+                    import pathlib
+                    root = pathlib.Path(__file__).resolve().parents[3] / "artifacts/human-decks"
+                    selection = replacement_report(live_pool(root, indices[0]))
             if openings and (openings != OPENINGS or selection is None or os.getenv("STS2_S14_PRACTICE") != RULE):
                 raise ValueError("Unknown or incompatible practice opening rule")
             if enabled and (bundle := os.getenv("STS2_S14_SAVE")):

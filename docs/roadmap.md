@@ -2,7 +2,7 @@
 
 2026-12-15 · Prioritize verified later human openings and game-grouped linear calibration before transfer tests.
 
-[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Check persistent relic effects and restart parity for [bounded generated slots](human-practice.md) before testing transfer.
+[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Track exposure and card picks per offer for [live human practice](human-practice.md) from v11904 and check transfer on new seeds.
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Keep scratch checkpoints separate from study evidence when budgeting private runs.
 

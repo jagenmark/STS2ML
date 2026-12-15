@@ -15,7 +15,7 @@ import psutil
 from perf06_helper import check_other_jobs
 from schema14_curriculum import bank_practice, Report
 from schema14_env import Lane, _COMBAT_RUNTIME
-from schema14_human_pool import HumanPool, replacement_report
+from schema14_human_pool import HumanPool, live_pool, replacement_report
 from schema14_private import build_private_vocab
 from schema14_save import SaveCache
 from schema14_macro import vocabulary
@@ -27,7 +27,7 @@ ROOT = Path("artifacts/human-decks")
 MAIN = Path("artifacts/public-ppo-schema14-v114-main")
 
 
-def sampled_picker(vocab):
+def sampled_picker(vocab, *, worker=False):
     import hashlib
     import numpy as np
     import torch
@@ -51,6 +51,8 @@ def sampled_picker(vocab):
         policy = PublicPolicy(trunk.width)
     weights = {k.removeprefix("actor."): v for k, v in t["ema"].items() if k.startswith("actor.")}
     actor = NativeActor(DLL, trunk, policy, behavior=weights)
+    if worker:
+        return actor, c, DLL
     encoder = Encoder(vocab)
     rng = np.random.default_rng(11712)
 
@@ -77,8 +79,8 @@ def main():
     guard()
     check_other_jobs()
     control = "control" in sys.argv
-    bounded = "bounded" in sys.argv or control
-    pool = HumanPool.load(ROOT, bounded=bounded)
+    bounded = "bounded" in sys.argv or "roster" in sys.argv or control
+    pool = live_pool(ROOT) if "roster" in sys.argv else HumanPool.load(ROOT, bounded=bounded)
     shells = json.loads((ROOT/"shells-v11712.json").read_bytes())
     vocab = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
     public_vocab, _ = vocabulary()
