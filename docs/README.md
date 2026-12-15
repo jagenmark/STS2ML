@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-16 · The [full rotation report](perf08.md#full-rotation-at-v12544) includes all saves, learner retirement and the wait for the next launch.
+
 2026-12-16 · [Recovery headroom](perf08.md#recovery-headroom) compares quiet launches with a measured rise in other processes' memory. [Historical reports](perf08.md#reproduction) can use a closed migration's preserved manifest.
 
 2026-12-16 · [PERF-08](perf08.md) separates private physical memory, private commit and system margins. The [receipt reader](perf08.md#reproduction) matches historical watch preflights to launch logs. Review [collection minima](perf08.md#counters) alongside learner guards. From v12224 the CPU packer releases each public menu frame and active practice retains its saved snapshot version.

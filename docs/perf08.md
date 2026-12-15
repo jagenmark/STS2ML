@@ -85,6 +85,24 @@ At v12480, 128 full updates included two saves and no evaluation or pressure int
 
 In the half-second journal the 24th host first appeared 71.53 seconds after the v12224 launch and 71.14 seconds after the v12352 launch. Subtract the supervisor log creation time from the first sample with 24 hosts and its PID. On v12352 the median observed gap between host arrivals was 3.02 seconds within groups and 3.03 seconds between groups. This observation covers process creation, startup and the prior replay, with no attempt to attribute the delay to a single call. The first collection itself dropped from 23.08–23.95 seconds on older launches to 14.86 seconds on v12352 as work moved earlier. Compare through the first completed update.
 
+### Full rotation at v12544
+
+The v12352 supervisor published v12416, v12480 and v12544. It retired after 192 ordinary full updates, or 9,437,184 unique decisions, with 5.77 GiB learner private commit after the last trim. The 24 hosts and eight active groups used the full schedule throughout. All 13 update trims succeeded. The pinned allocator reported at most 5 bytes. There were 43 rejected optional starts over 65,394 draws, 443,993 human rows and 5,192 human enchanted samples. No required replay failed.
+
+| Same length, 192 updates | Four older full rotations | v12352 to v12544 |
+|---|---:|---:|
+| Unique decisions/s from launch to next launch | 4,111.89 | 3,852.79 |
+| Time to first completion, seconds | 46.49–47.58 | 110.40 |
+| Mean collection, seconds | 11.67 | 12.07 |
+| Mean learner update, seconds | 9.78 | 10.03 |
+| Whole-system drop to recorded RAM guard, GiB | 8.66–9.05 | 10.20 |
+| Whole-system drop to recorded commit guard, GiB | 20.49–20.89 | 19.45 |
+| Private commit peak on 20 s watch, GiB | 11.38–11.68 | 10.23 |
+
+Over 2,449.44 seconds the cycle retained 93.70% of the earlier aggregate rate. The 95% target would require 3,906.30/s or 33.55 seconds less at the same decision count. The launches differ in restore scheduling, human practice and trajectories. The warm rate was 4,045.49/s. Through publication it was 3,881.16/s. Include the 17.91 seconds from the first observation of v12544 to the next launch in the cycle. The passive observer saw each new pointer 0.53–0.86 seconds after its corresponding update. This bounds the observed delay, including sampling resolution.
+
+Private resident memory peaked at 8.853 GiB. The learner, workers and hosts accounted for 4.920, 1.107 and 2.826 GiB at that sample. The final save bracket peaked at 3.947 GiB. Peak private commit in the same journal was 10.270 GiB. The observer saw minima of 6.164 GiB available RAM and 12.621 GiB free commit. The guard minima were 6.180 and 12.679 GiB. The adjusted system draw estimate reached 10.151 GiB. This launch retained the diagnostic heap walk. Maintenance consumed 167.11 seconds, some overlapping collection. Neither adding that duration to available time nor comparing old private commit to new resident pages would establish a speed or RAM improvement.
+
 ### Recovery headroom
 
 The [scenario](evidence/perf08-live.json) uses the last 60 passive samples over 29.838 s of the v12208 launch ending at the physical trip after v12238. Private working sets outside training grew from 5.705 to 7.739 GiB. Outside private commit grew from 11.942 to 14.019 GiB. Treat that one observed increase as an example. There is no evidence that the same applications were active in every run.
@@ -98,6 +116,7 @@ Each column gives GiB needed free before launch. The quiet column adds the opera
 | v12352 full, first 16 | 11.15 | 13.18 | 24.51 | 26.58 |
 | v12352 full, first 64 | 12.69 | 14.72 | 25.19 | 27.27 |
 | v12352 full, first 128 | 13.43 | 15.47 | 27.24 | 29.32 |
+| v12352 full, all 192 | 14.15 | 16.18 | 27.24 | 29.32 |
 
 Quick starts alone underestimate the margin needed through the rest of the run. Keep both recovery gates unchanged. These scenarios omit uncertainty, including missed short peaks. They cannot establish a safe lower limit. The current gate also cannot guarantee the entire run under later foreground growth. The independent operating guards remain necessary.
 

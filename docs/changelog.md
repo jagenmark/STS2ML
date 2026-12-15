@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [v12544 rotation](perf08.md#full-rotation-at-v12544) finished 192 ordinary full updates and three saves without a memory stop. Its launch-to-launch rate reached 93.70% of the previous same-length aggregate.
+
 2026-12-16 · [PERF-08](perf08.md#recovery-headroom) measured 128 full updates through v12480. The read-only audit can use a closed migration's original manifest and replay the extra memory needed during an observed foreground increase. No guard changes.
 
 2026-12-16 · [Ordinary full collection](perf08.md#ordinary-full-collection) reached v12416. The first 64 updates include 63 warm intervals. Report launch time separately from the warm rate, evaluation and desktop.

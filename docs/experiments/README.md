@@ -80,11 +80,11 @@ Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?
 
-**Observed** — The v12224 recovery restored active practice and published 128 updates through automatic restart. Removing a compiled cycle cut private resident peak from 8.69 to 7.09 GiB on 16 evaluation-lease updates per launch. Three frozen shards matched. The v12352 full launch published v12416 at 3,613/s overall and 4,076/s warm. The previous eight desktop failures all hit a physical guard during collection. A costly diagnostic heap walk was removed for the next cold launch.
+**Observed** — The v12224 recovery restored active practice. Removing a compiled cycle cut private resident peak from 8.69 to 7.09 GiB on 16 evaluation-lease updates per launch. The ordinary v12352 to v12544 rotation completed 192 updates and three saves with no trip at 3,853/s including launch and watch delay. This retained 93.7% of the earlier rate. The diagnostic heap scan was still present. All eight prior desktop failures hit a physical guard during collection.
 
 **Expected** — Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.
 
-**Next** — Verify the entire ordinary rotation and a cold launch without the heap scan. Defer live desktop validation until requested.
+**Next** — Measure the cold supervisor without a heap walk. Investigate shorter verified restores. Defer live desktop validation until requested.
 
 Reviewed 2026-12-16 · [perf08](../../docs/perf08.md) · [perf08-live](../../docs/evidence/perf08-live.json) · [perf08_report](../../scripts/perf08_report.py) · [perf08_packer](../../scripts/perf08_packer.py) · [schema14_memory](../../scripts/schema14_memory.py) · [schema14_residency](../../experiments/silent_online/public_ppo/schema14_residency.py) · [test_perf08_report](../../tests/test_perf08_report.py) · [test_schema14_cpu](../../experiments/silent_online/public_ppo/test_schema14_cpu.py) · [test_schema14_packed](../../experiments/silent_online/public_ppo/test_schema14_packed.py)
 
