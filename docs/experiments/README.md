@@ -6,6 +6,54 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### HUM-01 · Recover human Silent A10 decks
+
+Sparse policy exposure may hide useful combinations.
+
+**Observed** — The v0.111.0 archive contains 1,825 games. Of 487 winning final decks, 144 contained Well-Laid Plans and 30 also contained Tools of the Trade.
+
+**Expected** — Offline evidence should inform a separate adoption decision.
+
+**Next** — Verify v0.114 and v0.115 sources separately and audit pre-fight reconstruction.
+
+Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
+
+### HUM-02 · Test transfer from intact human decks
+
+Combat skills may transfer to card selection.
+
+**Observed** — No human-deck training has been activated.
+
+**Expected** — Offline evidence should inform a separate adoption decision.
+
+**Next** — Require restore parity before a private pilot. Compare unseen fights and natural picks per offer.
+
+Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
+
+### HUM-03 · Compare human and simulated decisions
+
+Search can share the policy's blind spots.
+
+**Observed** — The Omarchy lab is in development.
+
+**Expected** — Offline evidence should inform a separate adoption decision.
+
+**Next** — Verify public information, matched starts and first divergence before recording demonstrations.
+
+Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
+
+### HUM-04 · Measure search headroom on human and policy decks
+
+Separate tactical opportunities from preparation failures.
+
+**Observed** — Omarchy v9728 reported 171/200 survivals with the value head, 170 terminal and 168 greedy on the original panel. No human cohort measured.
+
+**Expected** — Offline evidence should inform a separate adoption decision.
+
+**Next** — Check learning curves by source game and a cheaper linear scorer before scaling search.
+
+Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
+
 ### ARCH-11 · Schema 14 from scratch
 
 Build a public player from scratch, isolate training-only value inputs and measure the cost of individual entities.

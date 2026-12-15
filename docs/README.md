@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Human deck reconstruction, tactical search and transfer checks.
+
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Use the retention checklist before and after private runs.
 
 [ARCH-13 · 2026-12-15](schema14-macro.md) Public map summaries, conditional room odds, campfire options and compatible checkpoint conversion.

@@ -1,5 +1,7 @@
 # Research roadmap
 
+[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Verify intact states and search quality before choosing any training mix.
+
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Keep scratch checkpoints separate from study evidence when budgeting private runs.
 
 [CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) Monitor disk headroom after the first week of bounded full checkpoints.

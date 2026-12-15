@@ -2,6 +2,58 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "HUM-01",
+      "title": "Recover human Silent A10 decks",
+      "status": "active",
+      "updated": "2026-12-15",
+      "why": "Sparse policy exposure may hide useful combinations.",
+      "result": "The v0.111.0 archive contains 1,825 games. Of 487 winning final decks, 144 contained Well-Laid Plans and 30 also contained Tools of the Trade.",
+      "expectation": "Offline evidence should inform a separate adoption decision.",
+      "next": "Verify v0.114 and v0.115 sources separately and audit pre-fight reconstruction.",
+      "evidence": [
+        "docs/human-combat.md"
+      ]
+    },
+    {
+      "id": "HUM-02",
+      "title": "Test transfer from intact human decks",
+      "status": "active",
+      "updated": "2026-12-15",
+      "why": "Combat skills may transfer to card selection.",
+      "result": "No human-deck training has been activated.",
+      "expectation": "Offline evidence should inform a separate adoption decision.",
+      "next": "Require restore parity before a private pilot. Compare unseen fights and natural picks per offer.",
+      "evidence": [
+        "docs/human-combat.md"
+      ]
+    },
+    {
+      "id": "HUM-03",
+      "title": "Compare human and simulated decisions",
+      "status": "active",
+      "updated": "2026-12-15",
+      "why": "Search can share the policy's blind spots.",
+      "result": "The Omarchy lab is in development.",
+      "expectation": "Offline evidence should inform a separate adoption decision.",
+      "next": "Verify public information, matched starts and first divergence before recording demonstrations.",
+      "evidence": [
+        "docs/human-combat.md"
+      ]
+    },
+    {
+      "id": "HUM-04",
+      "title": "Measure search headroom on human and policy decks",
+      "status": "active",
+      "updated": "2026-12-15",
+      "why": "Separate tactical opportunities from preparation failures.",
+      "result": "Omarchy v9728 reported 171/200 survivals with the value head, 170 terminal and 168 greedy on the original panel. No human cohort measured.",
+      "expectation": "Offline evidence should inform a separate adoption decision.",
+      "next": "Check learning curves by source game and a cheaper linear scorer before scaling search.",
+      "evidence": [
+        "docs/human-combat.md"
+      ]
+    },
+    {
       "id": "CKPT-02",
       "title": "Bound Schema 14 resume storage",
       "status": "live",
