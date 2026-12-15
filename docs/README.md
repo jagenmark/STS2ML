@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Practice recovery](combat_practice.md), [supervised Notes host wait](schema14_interfaces.md) and [first Away validation](human-combat.md).
+
 2026-12-15 · Full-export counts and simulator opening checks are documented below.
 
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) [Human deck reconstruction](human-decks.md), tactical search and [isolated practice admission](human-practice.md).

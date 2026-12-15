@@ -1,5 +1,7 @@
 # Human combat studies
 
+2026-12-15 · At 1,000 starts from 733 games, grouped development validation gave Brier 0.0769 for linear and 0.0720 for MLP, with 35 and 37 correct rankings respectively among 65 informative pairs. These are validation metrics, not search outcomes or deployed weights. The lab supports card-to-enemy targeting, image galleries and relic counters. Hover or tap for details.
+
 Update, 2026-12-15. The [full export](human-decks.md) supersedes the initial prefix counts below. The lab now supports touch and private folder uploads on Helmer. Away collection on Omarchy reached 711 starts from 444 games in the first 1,000-start stage, with later stages conditional on resource and validation checks. No human rows have been used for policy updates.
 
 Offline only. No changes to main, live selection, seed replay or evaluation. Helmer uses lightweight CPU checks. Omarchy uses the GUI Away profile for heavy work, one batch at a time with pause and stop controls. Run the value learning curve before the search pilot. Stop on resource conflict, replay divergence or information leakage.

@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+2026-12-15 · After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589. Omarchy resumed Away collection toward 2,000 starts after AC power returned.
+
 2026-12-15 · HUM-01 to HUM-04 advanced to first-opening validation, private lab folder import and live Away collection. Main training unchanged.
 
 [HUM-01 to HUM-04 · 2026-12-15](docs/human-combat.md) Helmer owns data and isolated adapters. Omarchy owns interactive play and search diagnostics. No live changes.

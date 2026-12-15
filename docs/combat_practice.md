@@ -1,5 +1,7 @@
 # RL-01 · Dedicated combat practice
 
+2026-12-15 · After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589.
+
 ## Silent mix at v6528
 
 Schema 14 uses six practice lanes out of 24. A lane completes any active episode first. The target percentages below are probabilities per new practice draw. The decision share also depends on fight length. A paired fight counts as one start. Compare against the [Silent reference](alphadefect-comparison.md#silent-practice-sampling).

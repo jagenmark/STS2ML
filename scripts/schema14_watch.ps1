@@ -82,7 +82,15 @@ function Get-LastFailure([string[]]$lines) {
     foreach ($line in $lines) { if ($line.Trim()) { $last = $line.Trim() } }
     return [string]$last
 }
+function Test-NotesHost($process) {
+    $hostDll = Join-Path $PWD 'artifacts/notes-lab/bundle/src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll'
+    return ($process.Name -eq 'dotnet.exe' -and $process.CommandLine -and
+        $process.CommandLine.TrimEnd('"').EndsWith((' ' + $hostDll), [StringComparison]::OrdinalIgnoreCase))
+}
+
 if ($SelfTest) {
+    $testLab = @{Name='dotnet.exe';CommandLine=('dotnet ' + (Join-Path $PWD 'artifacts/notes-lab/bundle/src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll'))}
+    if (!(Test-NotesHost $testLab) -or (Test-NotesHost @{Name='dotnet.exe';CommandLine='dotnet other.dll'})) { throw 'Notes host classification' }
     if ((Get-LastFailure @('Traceback','ValueError: unknown','', '  ')) -ne 'ValueError: unknown') { throw 'Lost failure before blank line' }
     foreach ($case in @(
         @($true,$false,299,'',0,'healthy'), @($true,$false,300,'',0,'stalled'),
@@ -168,6 +176,7 @@ function Wait-MemoryMargin {
 }
 function Start-VerifiedResume([switch]$AfterRotation) {
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
+    $notesUntil = [DateTime]::UtcNow.AddSeconds(160)
     $until = [DateTime]::UtcNow.AddSeconds(60)
     while ($true) {
         if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
@@ -178,6 +187,12 @@ function Start-VerifiedResume([switch]$AfterRotation) {
         if (!$conflicts) { break }
         foreach ($other in $conflicts) {
             Write-Warning "Resume blocked by $($other.Name) pid=$($other.ProcessId) parent=$($other.ParentProcessId)"
+        }
+        # Notes closes its isolated simulator after 120 seconds of inactivity.
+        # Wait for actual exit. Never start across a competing job.
+        if (@($conflicts).Count -eq 1 -and (Test-NotesHost @($conflicts)[0]) -and [DateTime]::UtcNow -lt $notesUntil) {
+            Start-Sleep -Seconds 3
+            continue
         }
         if (!$AfterRotation -or [DateTime]::UtcNow -ge $until) { throw 'Competing process' }
         Start-Sleep -Seconds 5
