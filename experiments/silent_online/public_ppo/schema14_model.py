@@ -14,7 +14,7 @@ within each nonempty group (commands, past enemies). Prepend learned cls [D] to 
 blocks.i each use pre-norm residual attention (norm1, qkv split Q,K,V,
 scale by inverse sqrt of head width, mask invalid keys, proj), then pre-norm
 residual FFN (norm2, fc1, exact GELU, fc2). final_norm over all outputs.
-Context = CLS. Gather normalized refs, filling missing refs with exact zeros.
+Context = normalized CLS plus the optional public episode mode. Gather normalized refs, filling missing refs with exact zeros.
 
 For each action form x = cat(action, ref1, ref2, context). Single-head
 query(x) reads all valid normalized public records excluding CLS via kv
@@ -89,7 +89,7 @@ class _Block(nn.Module):
 class PublicTrunk(nn.Module):
     """Shared public transformer with a context-conditioned read per legal action."""
 
-    def __init__(self, vocab_size, width=256, layers=4, heads=4, ffn=512):
+    def __init__(self, vocab_size, width=256, layers=4, heads=4, ffn=512, *, mode_emb=False):
         super().__init__()
         if (any(type(n) is not int or n <= 0 for n in (vocab_size, width, layers, heads, ffn))
                 or vocab_size < 2 or width % heads):
@@ -104,6 +104,16 @@ class PublicTrunk(nn.Module):
         self.kv = nn.Linear(width, 2 * width)
         self.read = nn.Linear(width, width)
         self.history = nn.Linear(width, width)
+        # Supplying the initial weight avoids consuming RNG before policy/value initialization.
+        self.mode_emb = nn.Embedding(2, width, _weight=torch.zeros(2, width)) if mode_emb else None
+
+    def _context(self, context, batch):
+        if self.mode_emb is None:
+            return context
+        mode = batch["mode"]
+        if mode.dtype != torch.long or mode.shape != (len(context),):
+            raise ValueError("Expected one mode per public context")
+        return context + self.mode_emb(mode)
 
     def _proj(self, layer, x):
         if not self.proj_bf16 or not x.is_cuda:
@@ -167,7 +177,7 @@ class PublicTrunk(nn.Module):
         for block in self.blocks:
             x = block.packed(x, with_cls, short_slots, board_offsets, max_len=max_len)
         x = self.final_norm(x)
-        context = x.index_select(0, cls_dst)
+        context = self._context(x.index_select(0, cls_dst), batch)
         owner = batch["owner"]
         selected = x[batch["ref_pos"]].masked_fill(batch["ref_missing"].unsqueeze(-1), 0).flatten(1)
         action = F.embedding_bag(
@@ -232,7 +242,7 @@ class PublicTrunk(nn.Module):
             for block in self.blocks:
                 state = block(state, with_cls)
             state = self.final_norm(state)
-        context, records = state[:, 0], state[:, 1:]
+        context, records = self._context(state[:, 0], batch), state[:, 1:]
 
         # The collator validates each reference against the unpadded owner.
         selected = records[owner[:, None], refs.clamp_min(0)]

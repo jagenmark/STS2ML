@@ -38,6 +38,7 @@ import secrets
 import sys
 import zlib
 
+from schema14_rows import decision_mode
 from schema14_learner import Decision, Observation, _validate
 
 
@@ -94,7 +95,8 @@ def _check_observation(obs):
             _integer(i) for i in (obs.lane, obs.trajectory, obs.step)):
         raise ValueError("Invalid observation identity")
     public, menu = obs.public, obs.actions
-    _fields(public, "records", "refs", "macro")
+    _fields(public, "records", "refs", "macro", *(["mode"] if "mode" in public else []))
+    decision_mode(public)
     _fields(menu, "records", "refs", "bindings")
     _records(public["records"])
     _records(menu["records"])
@@ -155,7 +157,8 @@ def _array(value):
 def _unpack(data):
     _fields(data, "identity", "public", "actions", "private")
     public, menu = data["public"], data["actions"]
-    _fields(public, "records", "refs", "macro")
+    _fields(public, "records", "refs", "macro", *(["mode"] if "mode" in public else []))
+    decision_mode(public)
     _fields(menu, "records", "refs", "bindings")
     refs = {tuple(_array(key)): i for key, i in _array(public["refs"])}
     if len(refs) != len(public["refs"]):

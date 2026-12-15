@@ -57,7 +57,7 @@ def configure(encoder, vocab, directory, *, single=False):
 def score_one(actor, encoder, public, menu):
     """Use only the deterministic training decision. Never return an estimated logit for evaluation."""
     import numpy as np
-    from schema14_native import _batch, NativeActor, PANEL_ABI
+    from schema14_native import _batch, NativeActor, PANEL_ABIS
     from schema14_packed import Encoder
 
     if (len(menu["bindings"]) != 1 or type(actor) is not NativeActor or type(encoder) is not Encoder
@@ -67,7 +67,7 @@ def score_one(actor, encoder, public, menu):
     # This cache dies with the read-only, CRC-checked publication. No array
     # or activation is stored in the encoder across weight publications.
     if not hasattr(actor, "_single_bounded"):
-        actor._single_bounded = (actor._dll.schema14_abi_version() == PANEL_ABI
+        actor._single_bounded = (actor._dll.schema14_abi_version() in PANEL_ABIS
                                  and all(x.min() >= -16 and x.max() <= 16
                                          for x in actor._trunk.arrays + actor._policy.arrays))
     if not actor._single_bounded:

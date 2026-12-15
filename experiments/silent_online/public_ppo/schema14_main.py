@@ -20,11 +20,21 @@ COMBAT_MANIFEST = "23da3bf868fd348a5e4280da7050c2359ec174dfe40daf75cc0253ff029c1
 MACRO_MANIFEST = "9b5d3755db33aece7558658f5f140f7c77d7fc037f489f1946e0f75d2759a801"
 
 
+MODE_MANIFEST = "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd69770"
+MODE_DLL = ROOT / "artifacts/schema14-native-mode-v1/schema14_native.dll"
+ROUTES = (MACRO_MANIFEST, MODE_MANIFEST)
+COMBAT_V2 = (COMBAT_MANIFEST, *ROUTES)
+
+
+def actor_dll(identity):
+    return MODE_DLL if identity == MODE_MANIFEST else DLL
+
+
 def published_contract(train, latest):
     if latest is None:
         return COMBAT_MANIFEST
     identity = latest.get("manifest")
-    if (identity not in (MANIFEST, COMBAT_MANIFEST, MACRO_MANIFEST) or
+    if (identity not in (MANIFEST, *COMBAT_V2) or
             json.loads((train / "protocol.json").read_bytes()) != dict(schema=14, manifest=identity)):
         raise ValueError("Unexpected checkpoint identity or incomplete host migration")
     return identity
@@ -95,7 +105,7 @@ def configure_practice(*, desktop=False):
                       STS2_S14_SELECTOR=SELECTOR, STS2_S14_OPENINGS=OPENINGS)
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
-    cpu = ROOT / "artifacts/perf06-s14-20261215-opt4"
+    cpu = ROOT / "artifacts/perf06-s14-20261216-opt4-mode"
     save = ROOT / "artifacts/perf06-map1"
     check_bundle(cpu)
     verify(save)
@@ -183,7 +193,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     pointer = train / "latest.json"
     latest = json.loads(pointer.read_bytes()) if resume else None
     identity = published_contract(train, latest)
-    if gpu_inference and (identity not in (COMBAT_MANIFEST, MACRO_MANIFEST) or not resume or latest["version"] <= PHASE_TWO):
+    if gpu_inference and (identity not in COMBAT_V2 or not resume or latest["version"] <= PHASE_TWO):
         raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
     origin = version
@@ -191,7 +201,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     check_publication(train, version)
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
-    if identity in (COMBAT_MANIFEST, MACRO_MANIFEST):
+    if identity in COMBAT_V2:
         configure_practice(desktop=desktop)
         if version >= 5648:
             if version >= 6528:
@@ -199,7 +209,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             else:
                 from schema14_bank import VERSION
             os.environ["STS2_S14_BANK"] = VERSION
-            if identity == MACRO_MANIFEST and version >= 11904:
+            if identity in ROUTES and version >= 11904:
                 from schema14_human_pool import VERSION as human_version, RESET_VERSION, roster
                 reset = version >= 12112
                 for lane in range(6):
@@ -214,11 +224,12 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
         start = version
         sid = uuid.uuid4().hex
         with tempfile.TemporaryDirectory(dir=out) as folder, fast18b_pipeline(
-                folder, lane_count=24, groups=8, guard=guard, dll=DLL, seed=141,
+                folder, lane_count=24, groups=8, guard=guard, dll=actor_dll(identity), seed=141,
                 plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
-                combat_v2=identity in (COMBAT_MANIFEST, MACRO_MANIFEST), desktop=desktop,
-                macro_v1=identity == MACRO_MANIFEST, device_folder=device_folder) as p:
+                combat_v2=identity in COMBAT_V2, desktop=desktop,
+                macro_v1=identity in ROUTES, mode_emb=identity == MODE_MANIFEST,
+                device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
             rows, lr, steps = configure_stage(p.run)

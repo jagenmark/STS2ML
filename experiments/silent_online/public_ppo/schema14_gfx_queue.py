@@ -51,6 +51,17 @@ class Client:
             if count * 1024 > len(self.buffer):
                 raise self.codec.OutsideTile("Large menu")
             used = self.codec.pack(batches, actor.vocab, self.buffer)
+            # Keep the pinned sparse codec. The CRC covers the additional
+            # per-menu public mode trailer as well as the packed feature rows.
+            if getattr(actor, "mode_emb", False):
+                if used + len(batches) > len(self.buffer):
+                    raise self.codec.OutsideTile("No room for decision modes")
+                for batch in batches:
+                    mode = batch["mode"]
+                    if mode.shape != (1,) or mode.dtype != np.int64 or mode[0] not in (0, 1):
+                        raise ValueError("Invalid public decision mode")
+                    self.buffer[used] = mode[0]
+                    used += 1
             b, h, a, s, terms = map(int, self.buffer[1:6])
             if (s > 384 or b+h+a > 2048
                     or 4*s+5*a+h+2*(b+h+a)+2*terms > 2**18):
@@ -95,12 +106,13 @@ class Broker:
     def begin(self, seq, actor):
         self.seq = seq
         self.device.publish(actor)
+        self.mode_emb = getattr(actor, "mode_emb", False)
         self.numbers = dict.fromkeys(self.blocks, 0)
         self.stats = dict(batches=0, requests=0, menus=0, actions=0, service_seconds=0.)
 
     def serve(self, requests):
         start = time.perf_counter()
-        packets, answers = [], []
+        packets, answers, modes = [], [], []
         for conn, item in requests:
             tag, seq, number, used, crc = item
             if ((tag, seq, number) != (TAG, self.seq, self.numbers[conn]+1)
@@ -111,9 +123,16 @@ class Broker:
             wire = answer[:used]
             if (not 0 < wire[3] <= WORDS//1024 or zlib.crc32(wire) != crc):
                 raise ValueError("Damaged public request")
+            if self.mode_emb:
+                count = int(wire[0])
+                if not 1 <= count <= 24 or used < 6 + count or not ((wire[-count:] & ~1) == 0).all():
+                    raise ValueError("Bad public decision modes")
+                modes.extend(wire[-count:].tolist())
+                wire = wire[:-count]
             packets.append(wire)
             answers.append(answer)
-        features, menus, groups = self.device.execute(packets)
+        features, menus, groups = (self.device.execute(packets, modes=modes) if self.mode_emb
+                                   else self.device.execute(packets))
         if len(features) != sum(groups) or len(requests) != len(groups):
             raise ValueError("Bad public batch response")
         offset = 0

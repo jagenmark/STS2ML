@@ -8,6 +8,7 @@ import sysconfig
 
 import numpy as np
 
+from schema14_rows import decision_mode
 from schema14_tensor import _encode, history_layout, history_plan
 
 
@@ -87,7 +88,7 @@ class Encoder:
         return dict(history_age=history_age, public_ids=ids[None], public_weights=weights[None],
                     action_ids=actions, action_weights=aw, refs=refs,
                     valid=np.ones((1, t), bool), owner=np.zeros(n, np.int64),
-                    macro=np.array([public["macro"]]))
+                    macro=np.array([public["macro"]]), mode=np.array([decision_mode(public)], np.int64))
 
 
 def compact(obs, batch, *, flat=None):
@@ -99,7 +100,9 @@ def compact(obs, batch, *, flat=None):
                       macro=batch["macro"], _flat_pub=pub_flat, _flat_act=act_flat)
     else:
         packed = batch
-    return replace(obs, public=dict(macro=obs.public["macro"], packed=packed),
+    if int(batch["mode"][0]) != decision_mode(obs.public):
+        raise ValueError("Packed decision mode mismatch")
+    return replace(obs, public=dict(macro=obs.public["macro"], mode=decision_mode(obs.public), packed=packed),
                    actions=dict(bindings=range(len(batch["refs"]))))
 
 
@@ -117,7 +120,8 @@ def gather(observations, *, sparse=False):
     data = dict(history_age=np.zeros((b,t), np.int64), public_ids=np.zeros((b,t,f), np.int64), public_weights=np.zeros((b,t,f), np.float32),
                 action_ids=np.zeros((n,a), np.int64), action_weights=np.zeros((n,a), np.float32),
                 owner=np.empty(n, np.int64), refs=np.empty((n,2), np.int64),
-                valid=np.zeros((b,t), bool), macro=np.empty(b, bool))
+                valid=np.zeros((b,t), bool), macro=np.empty(b, bool),
+                mode=np.array([decision_mode(o.public) for o in observations], np.int64))
     start = 0
     for i, x in enumerate(batches):
         _, length, fields = x["public_ids"].shape
@@ -167,7 +171,8 @@ def _flat(observations, batches, sparse):
     a = max(x["action_ids"].shape[1] for x in batches)
     ages = np.zeros((b,t), np.int64)
     ages[valid] = np.concatenate([x["history_age"] for x in batches])
-    data = dict(valid=valid, history_age=ages, macro=np.array([o.public["macro"] for o in observations]),
+    data = dict(valid=valid, history_age=ages, mode=np.array([decision_mode(o.public) for o in observations], np.int64),
+                macro=np.array([o.public["macro"] for o in observations]),
                 owner=owner, refs=np.concatenate([x["refs"] for x in batches]).astype(np.int64),
                 action_ids=np.zeros((len(owner), a), np.int64),
                 action_weights=np.zeros((len(owner), a), np.float32))
@@ -377,6 +382,7 @@ class GpuGeneration:
         self.base_cnt = pool.upload("base_cnt", flat.base_cnt, torch.int64)
         self.short_size = pool.upload("short_size", flat.short_size, torch.int64)
         self.macro = pool.upload("macro", flat.macro, torch.bool)
+        self.mode = pool.upload("mode", flat.mode, torch.long)
         actions_pad = np.zeros(flat.n_obs, dtype=np.int64)
         actions_pad[:flat.n_decisions] = flat.action
         self.actions = pool.upload("actions", actions_pad, torch.int64)
@@ -491,7 +497,7 @@ class GpuGeneration:
                 refs=refs,
                 ref_pos=ref_pos,
                 ref_missing=ref_missing,
-                macro=self.macro[idx_g],
+                macro=self.macro[idx_g], mode=self.mode[idx_g],
             )
             if m_hist > 0:
                 batch["history_src"] = history_src
@@ -666,7 +672,7 @@ class GpuGeneration:
             refs=refs,
             ref_pos=ref_pos,
             ref_missing=ref_missing,
-            macro=self.macro[idx_g],
+            macro=self.macro[idx_g], mode=self.mode[idx_g],
         )
         if m_hist > 0:
             history_group = torch.repeat_interleave(arange_t[:num_groups], g_counts_g, output_size=m_hist)

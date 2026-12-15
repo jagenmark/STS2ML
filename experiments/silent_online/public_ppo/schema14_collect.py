@@ -160,6 +160,9 @@ class Collector:
             raise ValueError("Action encoder changed a legal binding")
         if self.macro_enabled and public["macro"] and not legacy:
             menu = self.env.macro_memory.project(frame.state, public, menu)
+        # A reserved lane may be playing a fresh game after a rejected draw.
+        # Read the active episode again for every decision, including bootstrap cuts.
+        public["mode"] = int(self.practice is None or self.practice.active is None)
         # Validate even the last cut before returning the rollout. Private inputs
         # are attached only to learner observations and never to the tensor batch.
         if encoder is not None and actor is not None:

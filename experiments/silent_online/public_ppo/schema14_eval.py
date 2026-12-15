@@ -13,7 +13,8 @@ from contextlib import ExitStack, closing
 
 from schema14_ema_archive import load_ema, prune, save_ema
 from schema14_headroom import WindowTimeout, evaluation_window
-from schema14_main import OUT, DLL, COMBAT_MANIFEST, MACRO_MANIFEST, guard, published_contract
+from schema14_main import (OUT, DLL, COMBAT_MANIFEST, MACRO_MANIFEST, COMBAT_V2,
+                           ROUTES, actor_dll, guard, published_contract)
 
 
 class Headroom(RuntimeError):
@@ -101,7 +102,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
     train = OUT / "train"
     latest = json.loads((train / "latest.json").read_bytes())
     version = latest["version"]
-    if published_contract(train, latest) not in (COMBAT_MANIFEST, MACRO_MANIFEST):
+    if published_contract(train, latest) not in COMBAT_V2:
         raise ValueError("Require combat v2")
     if backfill is not None:
         version = backfill
@@ -115,16 +116,16 @@ def evaluate(n, folder=None, key=None, backfill=None):
         saved = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
     c, t = saved["contract"], saved["training"]
     identity = t["manifest"]
-    if (identity not in (COMBAT_MANIFEST, MACRO_MANIFEST)
+    if (identity not in COMBAT_V2
             or hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != identity
             or t["version"] != version or (not backfill and version == latest["version"] and identity != latest["manifest"]) or t["vocab"] != c["vocab"]
-            or hashlib.sha256(DLL.read_bytes()).hexdigest() != c["dll"]):
+            or hashlib.sha256(actor_dll(identity).read_bytes()).hexdigest() != c["dll"]):
         raise ValueError("Checkpoint mismatch")
     with torch.device("meta"):
         trunk = PublicTrunk(len(c["vocab"]), **c["shape"])
         policy = PublicPolicy(trunk.width)
     weights = {k.removeprefix("actor."): v for k, v in t["ema"].items() if k.startswith("actor.")}
-    actor = NativeActor(DLL, trunk, policy, behavior=weights)
+    actor = NativeActor(actor_dll(identity), trunk, policy, behavior=weights)
     encoder = Encoder(c["vocab"])
     report = dict(schema=14, checkpoint=f"v{version}", manifest=identity,
                   act_list="seeded", half_life=t["plan"]["half_life"], decisions=t["decisions"],
@@ -153,7 +154,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
                         # Fully journaled panels can be scored without a simulator.
                         engine_dir = stack.enter_context(tempfile.TemporaryDirectory())
                         lane = stack.enter_context(closing(Lane.fast18b(Path(engine_dir), combat_v2=True)))
-                    lane.macro_enabled = identity == MACRO_MANIFEST
+                    lane.macro_enabled = identity in ROUTES
                     rng = np.random.default_rng(14000000+i)
                     frame = lane.reset(seed)
                     trace = Trace(seed)
@@ -162,6 +163,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
                             budget()
                         project = encoder.compiled.encode_public if encoder.compiled else encode_public
                         public = project(frame.state, pile_record=lane.pile_record)
+                        public["mode"] = 1  # Full game, including combat.
                         original_frame = frame
                         menu = encode_actions(frame.state, frame.actions, public)
                         if lane.macro_enabled and public["macro"]:

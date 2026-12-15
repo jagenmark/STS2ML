@@ -7,6 +7,7 @@ batch = collate_public(examples, vocab) returns only contiguous CPU tensors.
     public_ids      long [B,T,F]    public_weights   float32 [B,T,F]
     action_ids      long [N,A]      action_weights   float32 [N,A]
     valid           bool [B,T]      macro            bool    [B]
+    mode            long [B]        0 practice, 1 full game (including combat)
     history_age     long [B,T]      zero for current rows and padding
     owner           long [N]        refs             long    [N,2]
 
@@ -233,6 +234,8 @@ def validate_vocab(vocab):
 
 def _collate_validated(examples, vocab, *, validate_only=False):
     """Internal path for a previously checked immutable actor vocabulary."""
+    from schema14_rows import decision_mode
+    modes = []
     boards, actions, macro, owner, refs, ages = [], [], [], [], [], []
     for b, (public, menu) in enumerate(examples):
         if not isinstance(public["macro"], bool):
@@ -251,6 +254,7 @@ def _collate_validated(examples, vocab, *, validate_only=False):
         boards.append(list(_encode(ordered, vocab)))
         actions.extend(_encode(menu["records"], vocab))
         macro.append(public["macro"])
+        modes.append(decision_mode(public))
         owner.extend([b] * size)
 
     if not boards:
@@ -268,6 +272,6 @@ def _collate_validated(examples, vocab, *, validate_only=False):
                 action_ids=action_ids, action_weights=action_weights,
                 valid=torch.arange(t) < lengths[:, None],
                 history_age=torch.tensor([row + [0]*(t-len(row)) for row in ages]),
-                macro=torch.tensor(macro, dtype=torch.bool),
+                macro=torch.tensor(macro, dtype=torch.bool), mode=torch.tensor(modes, dtype=torch.long),
                 owner=torch.tensor(owner, dtype=torch.long),
                 refs=torch.tensor(refs, dtype=torch.long))

@@ -17,7 +17,7 @@ import zlib
 import numpy as np
 
 from schema14_collect import Collector, FrozenBehavior, Prepared, _digest
-from schema14_native import NativeActor, actor_layout
+from schema14_native import NativeActor, actor_layout, MODE_ABI
 from schema14_packed import Encoder
 from schema14_shard import FlatBatch, decode, decode_flat, encode
 
@@ -50,7 +50,7 @@ def _load(panel, dll, vocab_size, config, manifest, vocab_hash):
     name, size, crc, version, tag, digest, abi = panel
     if tag != manifest or digest != vocab_hash:
         raise ValueError("Incompatible actor publication")
-    layout = actor_layout(vocab_size, config)
+    layout = actor_layout(vocab_size, config, abi == MODE_ABI)
     block = SharedMemory(name=name)
     try:
         if size > block.size or zlib.crc32(block.buf[:size]) != crc:

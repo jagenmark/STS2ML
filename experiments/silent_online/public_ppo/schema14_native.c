@@ -13,7 +13,9 @@
 #define API __declspec(dllexport)
 typedef const float *const *Weights;
 
-#ifdef S14_VECTOR
+#ifdef S14_MODE
+API int schema14_abi_version(void) { return 0x000E0005; }
+#elif defined(S14_VECTOR)
 API int schema14_abi_version(void) { return 0x000E0004; }
 #else
 API int schema14_abi_version(void) { return 0x000E0003; }
@@ -302,7 +304,16 @@ API int schema14_encode(const int *shape, Weights weights,
             x[j] += tmp[j];
     }
     norm(rows, d, x, w, x);
+#ifdef S14_MODE
+    /* ABI 5 has an eleventh shape field and a final unpanelled [2,D] table.
+       Only the normalized CLS changes, before both query and candidate assembly. */
+    if (shape[10] != 0 && shape[10] != 1) return 0;
+    const float *mode = w[10] + shape[10]*d;
+    for (int j = 0; j < d; ++j)
+        context[j] = x[j] + mode[j];
+#else
     memcpy(context, x, d*sizeof(float));
+#endif
     linear(t, d, 2*d, x+d, w+4, buf);
     for (int i = 0; i < n; ++i, candidates += 4*d, refs += 2) {
         embed(d, a, actions+(size_t)i*a, action_coeff+(size_t)i*a, weights[0], candidates);

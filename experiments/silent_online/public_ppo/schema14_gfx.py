@@ -11,7 +11,7 @@ import os
 import numpy as np
 
 from schema14_gfx_build import SDK, binary, packer
-from schema14_native import PANEL_ABI, _trunk_shapes
+from schema14_native import PANEL_ABIS, _trunk_shapes
 
 
 class Program:
@@ -58,16 +58,16 @@ class Program:
 
 def public_weights(actor):
     """Read the frozen panel in its actual ABI layout, including borrowed publications."""
-    if actor.config != (256, 4, 4, 512) or actor._dll.schema14_abi_version() != PANEL_ABI:
+    if actor.config != (256, 4, 4, 512) or actor._dll.schema14_abi_version() not in PANEL_ABIS:
         raise ValueError("Expected the pinned phase 2 panel")
-    shapes = _trunk_shapes(actor.vocab, 256, 4, 512)
+    shapes = _trunk_shapes(actor.vocab, 256, 4, 512, actor.mode_emb)
     parts = []
     offsets = {}
     size = 0
     for (name, shape), panel in zip(shapes.items(), actor._trunk.panels, strict=True):
         if panel.dtype != np.float32 or panel.flags.writeable or panel.size != math.prod(shape):
             raise ValueError("Invalid public actor panel")
-        if name != "feature.weight" and len(shape) == 2:
+        if name not in ("feature.weight", "mode_emb.weight") and len(shape) == 2:
             # DLL output channel groups are [N/32, K, 32].
             panel = panel.reshape(-1, shape[1], 32).transpose(1, 0, 2)
         parts.append(panel.ravel())
@@ -128,7 +128,7 @@ class DeviceActor:
     def close(self):
         self.program.close()
 
-    def _submit(self, counts, offsets):
+    def _submit(self, counts, offsets, menus=(), modes=None):
         b, h, a, s = counts
         launch = self.program.launch
         data, p, w = self.wire.data_ptr(), self.ptr, self.w
@@ -157,22 +157,33 @@ class DeviceActor:
             fc("down", block+"fc2", s, 256, p["qkv"], p["x"], p["x"])
         norm("final_norm")
         fc("kv", "kv", s, 512, p["norm"], p["qkv"])
+        if modes is not None:
+            # One block of add_read adds exactly 256 FP32 elements. Change
+            # only CLS after KV and before gather/query. At most 38 + 24
+            # launches fit in the pinned 64-command queue.
+            for (cls, _, _, _), mode in zip(menus, modes, strict=True):
+                launch("add_read", 1, 1, 256, p["norm"] + cls*1024,
+                       w["mode_emb.weight"] + mode*1024)
         launch("gather", a, 1, 256, refs, p["records"] + (b+h)*1024, p["norm"], p["features"])
         fc("query", "query", a, 256, p["features"], p["queries"])
         launch("cross_read", a, 1, 128, cross, p["queries"], p["qkv"], p["mix"])
         fc("readout", "read", a, 256, p["mix"], p["queries"])
         launch("add_read", a, 1, 256, p["features"], p["queries"])
 
-    def execute(self, packets):
+    def execute(self, packets, *, modes=None):
         """Return a borrowed candidate matrix until the next call."""
         counts, offsets, used, menus, groups = self.codec.assemble(packets, self.vocab, self.numpy)
         b, h, a, s = counts
+        if (("mode_emb.weight" not in self.w) != (modes is None)
+                or modes is not None and (len(modes) != len(menus)
+                                          or any(type(m) is not int or m not in (0, 1) for m in modes))):
+            raise ValueError("Missing or invalid public decision modes")
         if s > self.MAX_SHORT or b+h+a > self.MAX_FEATURE_ROWS or a > self.MAX_CHOICES:
             raise self.codec.OutsideTile("Outside device batch capacity")
         with self.torch.cuda.stream(self.stream):
             self.wire[:used].copy_(self.host[:used], non_blocking=True)
             self.program.commands.clear()
-            self._submit(counts, offsets)
+            self._submit(counts, offsets, menus, modes)
             self.program.check(self.program.commands.submit())
             self.answers[:a].copy_(self.buffers["features"][:a], non_blocking=True)
         self.stream.synchronize()

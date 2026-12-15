@@ -18,7 +18,7 @@ cdef struct Job:
     Single call
     const void* trunk
     const void* policy
-    int dims[10]
+    int dims[11]
     const int64_t* public
     const float* public_weights
     const unsigned char* valid
@@ -51,9 +51,9 @@ cdef class Scorer:
     cdef bint active, closed
 
     def __init__(self, actor):
-        from schema14_native import NativeActor, PANEL_ABI
+        from schema14_native import NativeActor, PANEL_ABIS
         if (type(actor) is not NativeActor or actor.config != (256, 4, 4, 512)
-                or actor._dll.schema14_abi_version() != PANEL_ABI
+                or actor._dll.schema14_abi_version() not in PANEL_ABIS
                 or actor._trunk is None or actor._policy is None):
             raise ValueError("Expected a complete FP32 public actor")
         self.actor = actor
@@ -119,6 +119,7 @@ cdef class Scorer:
         cdef Job *j = &self.job
         j.dims[4], j.dims[5], j.dims[6], j.dims[7] = <int>t, <int>f, <int>n, <int>a
         j.dims[9] = int(data["macro"][0])
+        j.dims[10] = int(data["mode"][0])
         j.public, j.public_weights = &pub[0,0,0], &weights[0,0,0]
         j.valid, j.age = &valid[0,0], &ages[0,0]
         j.action, j.action_weights = &acts[0,0], &coeff[0,0]

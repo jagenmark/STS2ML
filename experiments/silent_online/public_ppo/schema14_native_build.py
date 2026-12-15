@@ -56,7 +56,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--vector", action="store_true", help="Private AVX-512 build on compatible hosts")
+    parser.add_argument("--mode", action="store_true", help="Build the two-mode AVX-512 panel ABI")
     args = parser.parse_args()
+    if args.mode and (not args.vector or args.test):
+        parser.error("--mode requires --vector and the separate mode parity suite")
     proc = psutil.Process()
     proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     proc.cpu_affinity([max(proc.cpu_affinity())])
@@ -71,6 +74,8 @@ def main():
         folder = Path(tempfile.mkdtemp(prefix="schema14-native-", dir=ART))
         dll = folder / "schema14_native.dll"
         flags = ["-march=x86-64-v4", "-DS14_VECTOR"] if args.vector else ["-march=x86-64-v3"]
+        if args.mode:
+            flags.append("-DS14_MODE")
         subprocess.run([TOOLS / "bin/gcc.exe", "-std=c17", "-O3", *flags,
                         "-fno-math-errno", "-Wall", "-Wextra", "-Werror", "-s", "-I", TOOLS / "include",
                         "-shared", "-static", "-Wl,--no-insert-timestamp", "-o", dll,

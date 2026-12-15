@@ -38,16 +38,16 @@ class Shape:
     ffn: int = 512
 
 
-def _factory(vocab, private_size, shape):
+def _factory(vocab, private_size, shape, mode_emb=False):
     return Learner(partial(collate_public, vocab=vocab),
-                   PublicTrunk(len(vocab), **asdict(shape)), PublicPolicy(shape.width),
+                   PublicTrunk(len(vocab), **asdict(shape), mode_emb=mode_emb), PublicPolicy(shape.width),
                    ValueBranch(private_size + 1, SLOTS, shape.width))
 
 
 class Pipeline:
     def __init__(self, lanes, *, dll, vocab, runtime_id, seed, private_vocab=(),
                  capture_private=False, plan=Plan(), shape=Shape(), device="cpu",
-                 resume=None, remote=False):
+                 resume=None, remote=False, mode_emb=False):
         self.remote, self.workers = remote, None
         lanes = tuple(range(lanes)) if remote else tuple(lanes)
         if (not lanes or len({id(env) for env in lanes}) != len(lanes)
@@ -62,9 +62,11 @@ class Pipeline:
                              lanes=len(lanes), plan=asdict(plan), seed=seed,
                              capture_private=capture_private, private_vocab=private_vocab,
                              slots=SLOTS, vocab=vocab)
+        if mode_emb:
+            self.contract["shape"]["mode_emb"] = True
         payload = json.dumps(self.contract, sort_keys=True, allow_nan=False).encode()
         self.manifest = hashlib.sha256(payload).hexdigest()
-        factory = partial(_factory, vocab, len(private_vocab), shape)
+        factory = partial(_factory, vocab, len(private_vocab), shape, mode_emb)
         if resume is None:
             self.run = ScratchTraining(factory, seed=seed, manifest=self.manifest,
                                        plan=plan, device=device)
@@ -144,6 +146,19 @@ class Pipeline:
                 rows, streams, nbytes = batch
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
                 counts = [stream.pop("practice_counts", (0, 0)) for stream in streams.values()]
+                mode_counts = {}
+                if self.contract.get("shape", {}).get("mode_emb"):
+                    if hasattr(rows, "mode"):
+                        full = int(rows.mode[:len(rows)].sum())
+                        full_combat = int((rows.mode[:len(rows)] & ~rows.macro[:len(rows)]).sum())
+                    else:
+                        full = sum(r.observation.public["mode"] for r in rows)
+                        full_combat = sum(r.observation.public["mode"] for r in rows
+                                          if not r.observation.public["macro"])
+                    if self.remote and len(rows) - full != sum(x[0] for x in counts):
+                        raise ValueError("Decision modes disagree with active practice rows")
+                    mode_counts = dict(mode_full_rows=full, mode_full_combat_rows=full_combat,
+                                       mode_practice_rows=len(rows)-full)
                 selection = Counter()
                 for stream in streams.values():
                     selection.update(stream.pop("selection_metrics", {}))
@@ -179,6 +194,10 @@ class Pipeline:
                     started = time.monotonic()
                     metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot,
                                               low_memory=reduced)
+                    if mode_counts:
+                        table = self.run.learner.actor.trunk.mode_emb.weight.detach()
+                        metrics.update(mode_counts, mode_emb=True,
+                                       mode_distance=(table[0] - table[1]).norm().item())
                     if on_update:
                         on_update(dict(metrics, collection_seconds=collection_seconds,
                                        **collection_stats,
@@ -226,7 +245,7 @@ class Pipeline:
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
-                     combat_v2=False, desktop=False, device_folder=None, macro_v1=False):
+                     combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -256,7 +275,7 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         from schema14_workers import Workers
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
-                     plan=plan, shape=shape, device=device, resume=resume)
+                     plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb)
         try:
             with ExitStack() as stack:
                 broker = None
@@ -290,4 +309,4 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
             lanes.append(env)
         yield Pipeline(lanes, dll=dll, vocab=vocab, runtime_id=identity, seed=seed,
                        private_vocab=private_vocab, capture_private=capture_private,
-                       plan=plan, shape=shape, device=device, resume=resume)
+                       plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb)

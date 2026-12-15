@@ -24,10 +24,12 @@ import numpy as np
 
 ABI = 0x000E0003
 PANEL_ABI = 0x000E0004
+MODE_ABI = 0x000E0005
+PANEL_ABIS = (PANEL_ABI, MODE_ABI)
 _FIELDS = {
     "public_ids": np.int64, "public_weights": np.float32, "valid": np.bool_,
     "action_ids": np.int64, "action_weights": np.float32, "refs": np.int64,
-    "history_age": np.int64, "macro": np.bool_, "owner": np.int64,
+    "history_age": np.int64, "macro": np.bool_, "mode": np.int64, "owner": np.int64,
 }
 
 
@@ -35,7 +37,7 @@ def _library(path):
     dll = C.CDLL(str(Path(path).resolve(strict=True)))
     dll.schema14_abi_version.argtypes = []
     dll.schema14_abi_version.restype = C.c_int
-    if dll.schema14_abi_version() not in (ABI, PANEL_ABI):
+    if dll.schema14_abi_version() not in (ABI, *PANEL_ABIS):
         raise OSError("Incompatible Schema 14 actor ABI")
     dll.schema14_init.argtypes = []
     dll.schema14_init.restype = None
@@ -55,7 +57,7 @@ def _pair(name, out, inputs=None):
     return {name + ".weight": weight, name + ".bias": (out,)}
 
 
-def _trunk_shapes(vocab, d, layers, ffn):
+def _trunk_shapes(vocab, d, layers, ffn, mode_emb=False):
     shapes = {"feature.weight": (vocab, d), "cls": (d,)}
     for i in range(layers):
         prefix = f"blocks.{i}."
@@ -67,6 +69,8 @@ def _trunk_shapes(vocab, d, layers, ffn):
     shapes.update(_pair("kv", 2*d, d))
     shapes.update(_pair("read", d, d))
     shapes.update(_pair("history", d, d))
+    if mode_emb:
+        shapes["mode_emb.weight"] = (2, d)
     return shapes
 
 
@@ -78,13 +82,13 @@ def _policy_shapes(d):
     return shapes
 
 
-def actor_layout(vocab, config):
+def actor_layout(vocab, config, mode_emb=False):
     d, heads, layers, ffn = config
     if (any(type(n) is not int for n in (vocab, *config)) or vocab < 1
             or not (1 <= d <= 4096 and 1 <= heads <= d and d % heads == 0
                     and 1 <= layers <= 256 and 1 <= ffn <= 16384)):
         raise ValueError("Unsupported native trunk configuration")
-    return _trunk_shapes(vocab, d, layers, ffn), _policy_shapes(d)
+    return _trunk_shapes(vocab, d, layers, ffn, mode_emb), _policy_shapes(d)
 
 
 def _array(name, value, dtype):
@@ -135,10 +139,12 @@ def _batch(batch, vocab):
     n, a = act.shape
     if min(b, t, f, n, a) < 1 or t > 65535 or max(b, n, a, f) > 2**31 - 1:
         raise ValueError("Unsupported public batch dimensions")
-    for name, shape in (("history_age", (b, t)), ("valid", (b, t)), ("refs", (n, 2)), ("owner", (n,)), ("macro", (b,)),
+    for name, shape in (("history_age", (b, t)), ("mode", (b,)), ("valid", (b, t)), ("refs", (n, 2)), ("owner", (n,)), ("macro", (b,)),
                         ("public_weights", pub.shape), ("action_weights", act.shape)):
         if data[name].shape != shape:
             raise ValueError(f"Expected {name} with shape {shape}")
+    if data["mode"].min() < 0 or data["mode"].max() > 1:
+        raise ValueError("Invalid public decision mode")
     for ids in (pub, act):
         if ids.min() < 0 or ids.max() >= vocab:
             raise ValueError("Feature ID outside frozen vocabulary")
@@ -191,7 +197,7 @@ class NativeActor:
                 raise ValueError("Expected exact GELU in both policy heads")
         config = (d, heads, layers, ffn)
         vocab = trunk.feature.num_embeddings
-        layout = actor_layout(vocab, config)
+        layout = actor_layout(vocab, config, trunk.mode_emb is not None)
         if behavior is None:
             trunk_state, policy_state = trunk.state_dict(), policy.state_dict()
         else:
@@ -209,7 +215,7 @@ class NativeActor:
         if type(abi) is not int:
             raise ValueError("Mismatched publication ABI")
         obj = cls.__new__(cls)
-        obj._bind(path, vocab, config, actor_layout(vocab, config), trunk_state, policy_state, abi)
+        obj._bind(path, vocab, config, actor_layout(vocab, config, abi == MODE_ABI), trunk_state, policy_state, abi)
         return obj
 
     def _bind(self, path, vocab, config, layout, trunk_state, policy_state, published_abi=None):
@@ -219,8 +225,11 @@ class NativeActor:
         published = published_abi is not None
         if published and published_abi != abi:
             raise ValueError("Mismatched publication ABI")
-        self._trunk = _Weights(trunk_state, layout[0], abi == PANEL_ABI, published)
-        self._policy = _Weights(policy_state, layout[1], abi == PANEL_ABI, published)
+        self.mode_emb = abi == MODE_ABI
+        if self.mode_emb != ("mode_emb.weight" in layout[0]):
+            raise ValueError("Decision mode and native ABI mismatch")
+        self._trunk = _Weights(trunk_state, layout[0], abi in PANEL_ABIS, published)
+        self._policy = _Weights(policy_state, layout[1], abi in PANEL_ABIS, published)
 
     def score(self, candidates, candidate_macro):
         """PublicPolicy parity entry point with one bool per packed candidate."""
@@ -281,9 +290,10 @@ class NativeActor:
         size = (d + n*4*d + (t+1)*(d+max(3*d, self.config[3])+64) + 2*max(n,t+1)*d)
         dims = getattr(_scratch, "dims", None)
         if dims is None:
-            _scratch.dims = dims = (C.c_int * 10)()
+            _scratch.dims = dims = (C.c_int * 11)()
         dims[0], dims[1], dims[2], dims[3] = self.config
         dims[4], dims[5], dims[6], dims[7], dims[8], dims[9] = t, f, n, a, self.vocab, int(data["macro"][0])
+        dims[10] = int(data["mode"][0])
         logits = np.empty(n, np.float32)
         if not single_fn(dims, self._trunk.ptr, self._policy.ptr,
                          pub_ids.ctypes.data, pub_w.ctypes.data, valid.ctypes.data,
@@ -307,7 +317,8 @@ class NativeActor:
         size = rows*(d+max(3*d, self.config[3])+64) + 2*max(n, rows)*d
         workspace = _workspace(size)
         for i, end in enumerate((n,) if b == 1 else np.bincount(owner).cumsum()):
-            shape = (C.c_int * 8)(*self.config, t, f, end-start, a)
+            shape = (C.c_int * 11)(*self.config, t, f, end-start, a, self.vocab,
+                                     int(data["macro"][i]), int(data["mode"][i]))
             arrays = (data["public_ids"][i], data["public_weights"][i], data["valid"][i], data["history_age"][i],
                       data["action_ids"][start:end], data["action_weights"][start:end],
                       data["refs"][start:end], context[i], candidates[start:end])

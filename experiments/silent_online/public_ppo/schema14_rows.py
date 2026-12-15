@@ -2,6 +2,14 @@
 from dataclasses import dataclass
 
 
+def decision_mode(public):
+    """Legacy standalone full-game menus have no mode. Practice must always opt in."""
+    mode = public.get("mode", 1)
+    if type(mode) is not int or mode not in (0, 1):
+        raise ValueError("Invalid public decision mode")
+    return mode
+
+
 @dataclass(frozen=True)
 class Observation:
     lane: int
@@ -13,8 +21,9 @@ class Observation:
     future_slots: tuple[int, ...]
 
     def follows(self, other):
-        return (self.lane, self.trajectory, self.step) == (
-            other.lane, other.trajectory, other.step + 1)
+        return ((self.lane, self.trajectory, self.step) ==
+                (other.lane, other.trajectory, other.step + 1)
+                and decision_mode(self.public) == decision_mode(other.public))
 
 
 @dataclass(frozen=True)

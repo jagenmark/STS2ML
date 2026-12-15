@@ -222,12 +222,14 @@ def test_bad_public_requests_never_reach_device(codec):
         codec.pack([example()], 10, dest[:20])
 
 
-def test_one_batch_one_native_head_per_menu(codec):
+@pytest.mark.parametrize("enabled", [False, True])
+def test_one_batch_one_native_head_per_menu(codec, enabled):
     class Device:
         def publish(self, actor):
             pass
 
-        def execute(self, wires):
+        def execute(self, wires, *, modes=None):
+            assert modes == ([1, 0] if enabled else None)
             _, _, _, menus, groups = codec.assemble(wires, 10, np.empty(4096, np.int32))
             return np.arange(sum(groups)*1024, dtype=np.float32).reshape(-1,1024), menus, groups
 
@@ -251,6 +253,7 @@ def test_one_batch_one_native_head_per_menu(codec):
             return features[:,0].copy() + macro
 
     broker, conn, actor = Broker("fixture", Device()), Pipe(), Actor()
+    actor.mode_emb = enabled
     conn.response = False
     with ExitStack() as stack:
         broker.allocate(stack, conn)
@@ -261,6 +264,8 @@ def test_one_batch_one_native_head_per_menu(codec):
         menus = [SimpleNamespace(batch=example(), forced=None),
                  SimpleNamespace(batch=None, forced=force),
                  SimpleNamespace(batch=example(True), forced=None)]
+        menus[0].batch["mode"] = np.array([1], np.int64)
+        menus[2].batch["mode"] = np.array([0], np.int64)
         got = client.finish([(i, m, actor) for i, m in enumerate(menus)])
         assert got[0].tolist() == [0, 1024] and got[1] is force
         assert got[2].tolist() == [2049, 3073]
@@ -328,3 +333,13 @@ def test_all_launches_have_bounded_public_layout():
     assert calls[0][0:4] == ("embed", 18, 1, 256)
     assert calls[-1][:4] == ("add_read", 5, 1, 256)
     assert [args[0] for args in calls].count("attend") == 4
+
+    calls.clear()
+    modes = [0, 1] * 12
+    menus = [(i*3, i, 1, False) for i in range(24)]
+    dev._submit((48, 0, 24, 72), tuple(range(8)), menus, modes)
+    assert len(calls) <= 64
+    start = next(i for i, args in enumerate(calls) if args[0] == "kv") + 1
+    assert calls[start+24][0] == "gather"
+    for i, mode in enumerate(modes):
+        assert calls[start+i] == ("add_read", 1, 1, 256, 2000+i*3072, 1000+mode*1024)

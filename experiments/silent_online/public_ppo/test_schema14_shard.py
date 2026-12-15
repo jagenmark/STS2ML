@@ -16,7 +16,7 @@ def frozen_frame(feature_id):
                   refs=np.array([[1, 0], [-1, -1]], dtype=np.int64),
                   _flat_pub=(ids, weights, np.array([2, 1, 1, 1], dtype=np.int32)),
                   _flat_act=(ids[:2], weights[:2], np.array([1, 1], dtype=np.int32), (2, 1)))
-    obs = Observation(0, 0, 0, dict(macro=False, packed=packed), {}, (), ())
+    obs = Observation(0, 0, 0, dict(macro=False, mode=0, packed=packed), {}, (), ())
     rows = [Decision(obs, 1, 3, -.75, .125, terminal=True)]
     return rows, dict(lane=0, manifest="test", last_version=3)
 
@@ -30,8 +30,12 @@ def test_direct_frame_matches_previous_writer(feature_id, dtype, digest):
     # Pre-change receipts include negative zero, strided weights, both history
     # groups, multiple bindings and alignment padding after the ID fields.
     wire = encode(*frozen_frame(feature_id))
-    assert hashlib.sha256(wire).hexdigest() == digest
+    # Mode zero leaves the old flag byte intact. All bytes except
+    # the protocol magic must match the original frozen frame.
+    assert wire[:4] == b"S14D"
+    assert hashlib.sha256(b"S14C" + wire[4:]).hexdigest() == digest
     shard, _ = decode_flat(wire, 0, 3, "test")
+    assert shard.mode.tolist() == [0]
     assert str(shard.ids.dtype) == str(shard.act_ids.dtype) == dtype
     assert shard.ids[1] == shard.act_ids[1] == feature_id
     wire[-1] ^= 1

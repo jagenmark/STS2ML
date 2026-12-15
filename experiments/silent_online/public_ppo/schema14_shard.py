@@ -7,9 +7,9 @@ import zlib
 
 import numpy as np
 
-from schema14_rows import Observation, Decision
+from schema14_rows import Observation, Decision, decision_mode
 
-_MAGIC = b"S14C"
+_MAGIC = b"S14D"
 _HEADER = struct.Struct("<4sIIIIIIIIIIII")
 _FLAG_U16 = 1
 
@@ -91,7 +91,7 @@ def encode(rows, stream):
             raise ValueError("Changed lane or private episode record")
         traj_arr[idx] = o.trajectory
         step_arr[idx] = o.step
-        macro_arr[idx] = 1 if o.public["macro"] else 0
+        macro_arr[idx] = int(o.public["macro"]) | (decision_mode(o.public) << 1)
         rec_cnt_arr[idx] = n_rec
         act_cnt_arr[idx] = a_shape[0]
         act_w_arr[idx] = a_shape[1]
@@ -280,14 +280,15 @@ def _unpack(mv, lane, version, manifest, *, verify_crc):
     terminal = take(n_dec, np.uint8)
     pos += term_pad
 
-    if pos != len(flags_data) or macro.max() > 1 or terminal.max() > 1:
+    if pos != len(flags_data) or macro.max() > 3 or terminal.max() > 1:
         raise ValueError("Invalid lane flags or length")
-    macro, terminal = macro.view(np.bool_), terminal.view(np.bool_)
+    mode = (macro >> 1).astype(np.int64)
+    macro, terminal = (macro & 1).view(np.bool_), terminal.view(np.bool_)
     if (stream["lane"] != lane or stream["last_version"] != version
             or stream["manifest"] != manifest
             or n_obs != n_dec + int(not bool(terminal[-1]))):
         raise ValueError("Lane identity or cut mismatch")
-    return (stream, private, traj, step, macro, sizes, act_counts, act_widths,
+    return (stream, private, traj, step, macro, mode, sizes, act_counts, act_widths,
             action, logp, reward, terminal, ages, lengths, ids, weights,
             refs, act_lengths, act_ids, act_weights)
 
@@ -301,6 +302,7 @@ class LaneShard:
     traj: np.ndarray
     step: np.ndarray
     macro: np.ndarray
+    mode: np.ndarray
     sizes: np.ndarray
     act_counts: np.ndarray
     act_widths: np.ndarray
@@ -328,7 +330,7 @@ class LaneShard:
 
 def decode_flat(data, lane, version, manifest, *, verify_crc=True):
     """Decode one lane directly into flat NumPy arrays without 2048 Python Observation objects."""
-    (stream, private_raw, traj, step, macro, sizes, act_counts, act_widths,
+    (stream, private_raw, traj, step, macro, mode, sizes, act_counts, act_widths,
      action, logp, reward, terminal, ages, lengths, ids, weights,
      refs, act_lengths, act_ids, act_weights) = _parse_frame(
         data, lane, version, manifest, verify_crc=verify_crc)
@@ -379,7 +381,7 @@ def decode_flat(data, lane, version, manifest, *, verify_crc=True):
     private = {int(k): (tuple(v[0]), tuple(v[1])) for k, v in private_raw.items()}
     shard = LaneShard(
         lane=lane, version=version, private=private,
-        traj=traj, step=step, macro=macro, sizes=sizes,
+        traj=traj, step=step, macro=macro, mode=mode, sizes=sizes,
         act_counts=act_counts, act_widths=act_widths,
         action=action, logp=logp, reward=reward, terminal=terminal,
         ages=ages, lengths=lengths, ids=ids, weights=weights, refs=refs,
@@ -428,7 +430,7 @@ def decode(data, lane, version, manifest):
             lengths=lengths[t:t + size], ids=ids_i32[span], weights=shard.weights[span],
             action_ids=a_ids, action_weights=a_w, refs=shard.refs[n:n + count],
         )
-        obs.append(Observation(lane, trajectory, stp, dict(macro=mac, packed=x),
+        obs.append(Observation(lane, trajectory, stp, dict(macro=mac, mode=int(shard.mode[j]), packed=x),
                                dict(bindings=range(count)), *shard.private[trajectory]))
         t += size
         n += count
@@ -464,6 +466,7 @@ class FlatBatch:
         self.trajectory = np.empty(n_obs, dtype=np.int64)
         self.step = np.empty(n_obs, dtype=np.int32)
         self.macro = np.empty(n_obs, dtype=np.bool_)
+        self.mode = np.empty(n_obs, dtype=np.int64)
         self.rec_counts = np.empty(n_obs, dtype=np.int32)
         self.act_counts = np.empty(n_obs, dtype=np.int32)
         self.base_cnt = np.empty(n_obs, dtype=np.int32)
@@ -544,6 +547,7 @@ class FlatBatch:
             self.trajectory[sl] = s.traj[:k]
             self.step[sl] = s.step[:k]
             self.macro[sl] = s.macro[:k]
+            self.mode[sl] = s.mode[:k]
             self.private_idx[sl] = s_pidx[:k]
             self.rec_counts[sl] = s.sizes[:k]
             self.act_counts[sl] = s.act_counts[:k]
@@ -581,6 +585,7 @@ class FlatBatch:
                 self.trajectory[cut_pos] = s.traj[k]
                 self.step[cut_pos] = s.step[k]
                 self.macro[cut_pos] = s.macro[k]
+                self.mode[cut_pos] = s.mode[k]
                 self.private_idx[cut_pos] = s_pidx[k]
                 self.rec_counts[cut_pos] = s.sizes[k]
                 self.act_counts[cut_pos] = s.act_counts[k]
@@ -672,6 +677,7 @@ class FlatBatch:
             idx = np.flatnonzero(non_term)
             nxt = self.successor[idx]
             if (not np.array_equal(self.lane[nxt], self.lane[idx])
+                    or not np.array_equal(self.mode[nxt], self.mode[idx])
                     or not np.array_equal(self.trajectory[nxt], self.trajectory[idx])
                     or not np.array_equal(self.step[nxt], self.step[idx] + 1)):
                 raise ValueError("Missing or mismatched trajectory successor")
