@@ -14,7 +14,7 @@ The offline replacement_report uses the real curriculum Report.take path only fo
 
 Frozen input is the JSON encoding of training.queues.combat_bank.shells from the private v11712 CPU checkpoint, stored in artifacts/human-decks/shells-v11712.json. Use the existing perf06-map1 bundle in an available CPU window with 24 ordinary engines and no concurrent tests or evaluations. From the repository root set PYTHONPATH to experiments/silent_online/public_ppo and run py -3.14 -B scripts/human_pool_check.py. This checks distinct sources at three actions. Pass a single group number 0 through 5 for one bounded full-combat block at a time.
 
-On 15 December 2026 the distinct-source pass checked 47 inventories, 141 public encodings and 47 matching three-action restores. Six entry HP changes matched Blood Vial, Fake Blood Vial or Pantograph healing with max HP clipping. Six separate blocks of eight fights covered normal and elite encounters in all acts and bosses in Acts 1 and 2. All 48 attempts reached a finite terminal reward without a cap. One inventory repeated across blocks. Decision counts were 296, 262, 280, 412, 302 and 309. Every attempt reloaded the JSON practice boundary and matched the environment snapshot and private audit before continuing. Always taking legal option zero tests the interface only. This does not check every source, original relic counters, an actual policy, worker pool memory, optimizer state or training benefit. Next check a bounded, pinned roster with explicit compatibility exclusions, source reuse and actual worker throughput before adoption.
+On 15 December 2026 the distinct-source pass checked 47 inventories, 141 public encodings and 47 matching three-action restores. Six entry HP changes matched Blood Vial, Fake Blood Vial or Pantograph healing with max HP clipping. Six separate blocks of eight fights covered normal and elite encounters in all acts and bosses in Acts 1 and 2. All 48 attempts reached a finite terminal reward without a cap. One inventory repeated across blocks. Decision counts were 296, 262, 280, 412, 302 and 309. Every attempt reloaded the JSON practice boundary and matched the environment snapshot and private audit before continuing. Always taking legal option zero tests the interface only. A separate CPU pass on block zero with the sampled v11264 EMA actor completed eight fights and 280 decisions with eight matching restores and five wins. Use the CPU Torch environment with scripts/human_pool_check.py 0 sampled and single-thread OpenBLAS and OMP. No comparison arm. This does not check every source, original relic counters, worker pool memory, optimizer state or training benefit. Next check a bounded, pinned roster with explicit compatibility exclusions, source reuse and actual worker throughput before adoption.
 
 
 ## Opening validation, 2026-12-15
@@ -30,7 +30,7 @@ keep replay artifacts private and hold out entire runs from evaluation.
 
 Pass an open UTF-8 JSONL file to `schema14_human.read_snapshots`. Each object
 has schema `human-deck-v1`, string `run_id`, patch `v0.114.0`, integer `act`
-(1–3), nonnegative integer `floor` in host context coordinates, nonempty
+(1â€“3), nonnegative integer `floor` in host context coordinates, nonempty
 ordered `deck` of objects with string `id` and nonnegative integer `upgrades`,
 ordered `relics` and `potions` arrays of IDs, positive integer `hp <= max_hp`,
 `verified: true` and `issues: []`. Extra fields survive ingestion. Explicit

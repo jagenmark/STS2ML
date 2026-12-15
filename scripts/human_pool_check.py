@@ -27,6 +27,39 @@ ROOT = Path("artifacts/human-decks")
 MAIN = Path("artifacts/public-ppo-schema14-v114-main")
 
 
+def sampled_picker(vocab):
+    import hashlib
+    import numpy as np
+    import torch
+    from schema14_eval import DLL, MACRO_MANIFEST, choose, load_ema
+    from schema14_model import PublicTrunk
+    from schema14_heads import PublicPolicy
+    from schema14_native import NativeActor
+    from schema14_packed import Encoder
+
+    torch.set_num_threads(1)
+    if torch.version.cuda or torch.version.hip:
+        raise RuntimeError("CPU only")
+    saved = load_ema(MAIN / "ema-archive/v11264.pt")
+    c, t = saved["contract"], saved["training"]
+    if (t["version"] != 11264 or t["manifest"] != MACRO_MANIFEST or vocab != c["vocab"]
+            or hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != MACRO_MANIFEST
+            or hashlib.sha256(DLL.read_bytes()).hexdigest() != c["dll"]):
+        raise ValueError("Wrong EMA or runtime")
+    with torch.device("meta"):
+        trunk = PublicTrunk(len(vocab), **c["shape"])
+        policy = PublicPolicy(trunk.width)
+    weights = {k.removeprefix("actor."): v for k, v in t["ema"].items() if k.startswith("actor.")}
+    actor = NativeActor(DLL, trunk, policy, behavior=weights)
+    encoder = Encoder(vocab)
+    rng = np.random.default_rng(11712)
+
+    def pick(public, menu):
+        _, logits = actor.encode_and_score(encoder, public, menu)
+        return choose(logits, "sampled", rng)
+    return pick
+
+
 def main():
     proc = psutil.Process()
     proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
@@ -46,14 +79,16 @@ def main():
     pool = HumanPool.load(ROOT)
     shells = json.loads((ROOT/"shells-v11712.json").read_bytes())
     vocab = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
+    public_vocab, _ = vocabulary()
+    pick = sampled_picker(public_vocab) if sys.argv[2:] == ["sampled"] else None
     guard()
+    check_other_jobs()
     with tempfile.TemporaryDirectory() as work, closing(Lane.fast18b(
             work, combat_v2=True, save_bundle=Path("artifacts/perf06-map1").resolve(),
             audit=True, desktop=True)) as lane:
         c = SimpleNamespace(env=lane, lane=0, _trajectory=0, private_vocab=vocab)
         report = replacement_report(pool)
         practice = bank_practice()(c, [], report, openings=True, cache=SaveCache())
-        public_vocab, _ = vocabulary()
         validate_vocab(public_vocab)
         counts = Counter()
         seen = set()
@@ -99,7 +134,7 @@ def main():
                 menu = encode_actions(frame.state, frame.actions, public)
                 _collate_validated([(public, menu)], public_vocab)
                 counts["encoded"] += 1
-                c._frame = practice.transition(frame, lane.step(frame.actions[0]))
+                c._frame = practice.transition(frame, lane.step(frame.actions[pick(public, menu) if pick else 0]))
                 if not practice.active:
                     break
             if not practice.active:
@@ -122,7 +157,7 @@ def main():
                     menu = encode_actions(frame.state, frame.actions, public)
                     _collate_validated([(public, menu)], public_vocab)
                     counts["encoded"] += 1
-                    c._frame = practice.transition(frame, lane.step(frame.actions[0]))
+                    c._frame = practice.transition(frame, lane.step(frame.actions[pick(public, menu) if pick else 0]))
                     if not practice.active:
                         if not c._frame.done or c._frame.step_limit or not math.isfinite(c._frame.reward):
                             raise ValueError("Invalid terminal")
