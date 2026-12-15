@@ -34,7 +34,7 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-prac
 
 Search can share the policy's blind spots.
 
-**Observed** — Private touch lab available with 16 starts, 80 layout checks and optional shared PNG folder import.
+**Observed** — The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Decimillipede also has paired 1x and 4x search receipts.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 

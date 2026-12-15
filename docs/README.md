@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Versioned combat references](human-combat.md#versioned-references-2026-12-15) compare the same attempt against separate EMA releases.
+
 2026-12-15 · [Practice recovery](combat_practice.md), [supervised Notes host wait](schema14_interfaces.md) and [first Away validation](human-combat.md).
 
 2026-12-15 · Full-export counts and simulator opening checks are documented below.

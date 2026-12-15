@@ -1,5 +1,15 @@
 # Human combat studies
 
+## Versioned references, 2026-12-15
+
+The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Decimillipede also has paired 1x and 4x search receipts.
+
+The latest imported release is the default for each opening. Switching versions keeps the human attempt fixed. Do not mix in older search outcomes or infer general performance from one world. The paired full-run evaluation is a separate dataset.
+
+The v10176 transfer to Omarchy included 391 checksum-verified files. Its 389,283,840-decision EMA has 74 additional public vocabulary entries. All earlier indexes match. The route and rest projection returns immediately on combat decisions. Load the complete expanded public actor with its original embedding dimensions, retain the combat encoder and check native scores against Torch at every opening. This compatibility result is restricted to combat. Keep the v9728 value study pinned.
+
+Run [the v10176 receipt script](../scripts/omarchy_lab_v10176.py) from the Omarchy project root with its CPU Python environment, the local public snapshot and campaign modules. It uses the exclusive worker lock and existing power and thermal checks. Completed arms are resumable. Copy validated index-zero receipts and inputs as a separate private arms directory. Transfers are manual. The lab checks the input pin, bundle, world, opening and receipt digest before comparison.
+
 2026-12-15 · At 1,000 starts from 733 games, grouped development validation gave Brier 0.0769 for linear and 0.0720 for MLP, with 35 and 37 correct rankings respectively among 65 informative pairs. These are validation metrics, not search outcomes or deployed weights. The lab supports card-to-enemy targeting, image galleries and relic counters. Hover or tap for details.
 
 Update, 2026-12-15. The [full export](human-decks.md) supersedes the initial prefix counts below. The lab now supports touch and private folder uploads on Helmer. Away collection on Omarchy reached 711 starts from 444 games in the first 1,000-start stage, with later stages conditional on resource and validation checks. No human rows have been used for policy updates.
