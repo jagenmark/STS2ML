@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+[CKPT-02 · 2026-12-15](schema14_interfaces.md#resume-checkpoint-retention) Resumed full speed from v9920 after disk pressure. Replaced unbounded 512-generation milestones with time buckets. Preserved evaluation reports, archived weights, episode and metric logs. Verified SHA-256 for 293 cold text files after NTFS compression and kept the timing records for retired speed2–5 scratch saves.
+
 [ARCH-13 · 2026-12-15](schema14-macro.md) Enabled public routes, rest benefits and question-mark estimates at v9824 after verified backup and migration.
 
 [RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.

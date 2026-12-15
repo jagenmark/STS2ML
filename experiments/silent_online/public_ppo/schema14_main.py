@@ -308,9 +308,13 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                     os.fsync(handle.fileno())
                 tmp.replace(pointer)
                 print("saved", version, flush=True)
-                for old in range(version - 240, version - 191, 16):
-                    if old > 0 and old % 512 and old % 16 == 0 and old not in (3920, 4032, PHASE_TWO):
-                        (train / f"v{old}.pt").unlink(missing_ok=True)
+                try:
+                    from schema14_retention import prune
+                    removed = prune(train, version, p.manifest, execute=True)
+                    if removed:
+                        print("retired checkpoints", removed, flush=True)
+                except Exception as exc:
+                    print("checkpoint retention deferred", repr(exc), flush=True)
                 if supervised and not stop.exists():
                     import psutil
                     private = psutil.Process().memory_info().private

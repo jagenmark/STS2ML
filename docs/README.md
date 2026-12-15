@@ -4,6 +4,8 @@
 
 [RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.
 
+[CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) describes automatic resume checkpoint cleanup and research pins.
+
 [EMA recovery](schema14_interfaces.md#evaluation-scheduling) handles training process changes during a panel.
 
 [Silent practice mix](combat_practice.md#silent-mix-at-v6528) covers generated decks, act and room quotas, and linked boss rewards.

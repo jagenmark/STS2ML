@@ -4,6 +4,14 @@
 
 [RL-01](combat_practice.md#schema-14-live-practice) adds optional signed practice stream data at v4032. Resume with schema14_main.py. Keep practice terminations separate from full-game telemetry.
 
+## Resume checkpoint retention
+
+CKPT-02 applies only to full Schema 14 resume files in the main train directory. Each is self-contained, including the pending behavior policy. After replacing latest.json the supervisor checks the pointer and protocol, refuses unexpected pending saves and inspects the newest three ZIP directories for model metadata and tensor data. This is a structural check, not a full restore. A failed check defers cleanup and logs the exception. Disk guards remain active.
+
+Always keep the latest three, existing v0, v4, v3920, v4032, v4096, v4512, v4516, v9728 and v9824, hardlinked files and files with a sibling vN.pin or vN.pt.pin. Pin research inputs before starting a job. Keep the highest version per four-hour UTC bucket for the newest 24 hours and per UTC day for older files up to seven days, using checkpoint modification times relative to the newest publication. A removed full checkpoint can no longer resume training at that version. This never prunes separate rollback directories, metrics, episodes, evaluations or the [EMA archive](#ema-archive). Its existing weight retention applies independently.
+
+For a read-only preview use schema14_retention.prune(train, version, manifest) with the current published values. Only the publisher should execute pruning during training. The first stopped execution at v9920 removed 14 older checkpoints after a preview and a full ZIP CRC check of v9920. The former 192–240 update sweep missed irregular saves and kept every multiple of 512 indefinitely.
+
 ## Continuous main
 
 [PERF-07](perf07.md) describes the post-v4736 transport, actual slice sizes and the one verified fresh-game Shiv recovery. An unverified active transition is still fatal.
@@ -19,7 +27,7 @@ $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
 .venv/rocm/Scripts/python.exe -B -u experiments/silent_online/public_ppo/schema14_main.py --out artifacts/public-ppo-schema14-v114-main --resume
 ```
 
-Create `STOP` in the Schema 14 run root to drain the current block. Check `train/latest.json` and the matching complete vN.pt before resuming. After v4144, rejoin the next 64-update boundary. Check STOP before starting the final update on each 16-update grid to avoid launching another collection. An unexpected exit can lose up to 64 updates. Publish and fsync before rotating 16-aligned checkpoints aged 192–240 updates, preserving v4, v3920, v4032 and multiples of 512. Recycle the 24 simulators at 256-update boundaries to bound temporary logs. A resource failure or an invalid observation stops the process. There is no blind failure retry. Never restore an incomplete block.
+Create `STOP` in the Schema 14 run root to drain the current block. Check `train/latest.json` and the matching complete vN.pt before resuming. After v4144, rejoin the next 64-update boundary. Check STOP before starting the final update on each 16-update grid to avoid launching another collection. An unexpected exit can lose up to 64 updates. Publish and fsync before applying [resume checkpoint retention](#resume-checkpoint-retention). Recycle the 24 simulators at 256-update boundaries to bound temporary logs. A resource failure or an invalid observation stops the process. There is no blind failure retry. Never restore an incomplete block.
 
 STS2 Notes uses the appended segment journal, paired metrics and episode receipts. One metric at input version N means version N+1 has completed. Receipt ordering follows the decision offset and lane. A resumed segment supersedes earlier provisional rows at the same or higher input version. The dashboard keeps prior-schema history and labels archived evaluations separately. See [paired evaluation](combat_practice.md#schema-14-selection) for the two-hour Windows task. Follow [checkpoint conflict recovery](schema14-migration-audit.md#checkpoint-recovery) before resuming after an interrupted save.
 

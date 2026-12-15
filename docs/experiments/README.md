@@ -254,6 +254,18 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/schema13-combat-stall.
 
 ## Adopted changes
 
+### CKPT-02 · Bound Schema 14 resume storage
+
+The old version sweep missed irregular checkpoints and retained every 512th save indefinitely.
+
+**Observed** — At v9920 the dry run and execution agreed on 14 retired files. Seven CPU tests passed. Full native resumed with 24 hosts and three verified updates.
+
+**Expected** — Time buckets should bound unpinned full saves independently of training speed.
+
+**Next** — Check steady state after a week and separate log growth from checkpoints.
+
+Reviewed 2026-12-15 · [schema14_interfaces](../../docs/schema14_interfaces.md)
+
 ### ARCH-13 · Expose public route, rest and unknown room features
 
 Give the public actor the route trade-offs and healing opportunity cost missing in RL-06.

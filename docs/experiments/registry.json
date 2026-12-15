@@ -2,6 +2,19 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "CKPT-02",
+      "title": "Bound Schema 14 resume storage",
+      "status": "live",
+      "updated": "2026-12-15",
+      "why": "The old version sweep missed irregular checkpoints and retained every 512th save indefinitely.",
+      "result": "At v9920 the dry run and execution agreed on 14 retired files. Seven CPU tests passed. Full native resumed with 24 hosts and three verified updates.",
+      "expectation": "Time buckets should bound unpinned full saves independently of training speed.",
+      "next": "Check steady state after a week and separate log growth from checkpoints.",
+      "evidence": [
+        "docs/schema14_interfaces.md"
+      ]
+    },
+    {
       "id": "ARCH-13",
       "title": "Expose public route, rest and unknown room features",
       "status": "live",
