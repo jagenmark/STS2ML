@@ -370,6 +370,7 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
     except BaseException:
         # A failed parent may already have abandoned this publication.
         if not cancel.is_set():
+            traceback.print_exc()
             conn.send(traceback.format_exc())
     finally:
         gc.set_threshold(*original_thresholds)
