@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · The next cold supervisor after v12224 will measure and periodically release [idle learner memory](perf08.md#learner-maintenance) behind the existing guards.
+
 2026-12-15 · The [local watchdog](schema14_interfaces.md#recovery-watch) reports the blocking resource, four-sample progress and backoff deadline on its next launch. All thresholds and retry rules remain in force.
 
 2026-12-15 · At v12224 [active practice](combat_practice.md) restores the original v1 or v2 snapshot contract. [PERF-08](perf08.md) removes a compiled menu reference cycle and releases per-lane feature storage during batch assembly.

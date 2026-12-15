@@ -74,10 +74,16 @@ def release_update_cache(torch, *, desktop):
     release_host = getattr(getattr(torch, "accelerator", None), "empty_host_cache", None)
     if release_host is not None:
         stats = getattr(torch.cuda.memory, "host_memory_stats", None)
-        before = stats().get("allocated_bytes.current") if stats else None
+        host = stats() if stats else {}
+        before = host.get("allocated_bytes.current")
         release_host()
         if before is not None:
-            metrics[f"{prefix}_host_released_bytes"] = before - stats()["allocated_bytes.current"]
+            after = stats()
+            metrics[f"{prefix}_host_released_bytes"] = before - after["allocated_bytes.current"]
+            metrics["pinned_host"] = dict(allocated_before=before,
+                                          allocated_after=after["allocated_bytes.current"],
+                                          active_after=after.get("active_bytes.current"),
+                                          allocated_peak=after.get("allocated_bytes.peak"))
     metrics[f"{prefix}_trim_seconds"] = time.perf_counter() - started
     return metrics
 
@@ -162,6 +168,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     device_folder = inference_bundle(desktop, gpu_inference)
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline
+    from schema14_residency import reclaim
     from schema14_env import _codec, _writer
     from schema14_packed import projection, slice_ext
     if not (_codec() and _writer() and projection() and slice_ext()):
@@ -219,6 +226,10 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 block.bf16 = True
             from schema14_heads import configure_heads
             configure_heads(p.run.learner, HEAD_BF16)
+            if desktop:
+                # The learner will wait for two waves of serial actor groups.
+                guard()
+                print("desktop residency", reclaim(desktop=True, age=0), flush=True)
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
             from schema14_headroom import Schedule
@@ -256,7 +267,13 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                     raise ValueError("Unexpected actor inference mode")
                 # The update has returned, so its transient tensors are no longer live.
                 # Give back inactive ROCm slabs while the next collection finishes.
+                learned = time.perf_counter()
                 row.update(release_update_cache(torch, desktop=desktop))
+                # Retain the existing post-update guard even if the following
+                # optional maintenance would restore the physical margin.
+                sample_guard()
+                row["residency"] = reclaim(desktop=desktop, age=row["version"] - origin,
+                                           reduced=schedule.reason != "full")
                 end = time.perf_counter()
                 row.update(serial_collection=desktop, memory_mode=schedule.reason, mode="desktop" if desktop else "full", active_groups=p.workers.active_groups,
                            actor_backend="gpu" if gpu_inference else "native",
@@ -265,7 +282,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            group_cache=os.getenv("STS2_S14_GROUP_CACHE") == "1",
                            gpu_allocated_bytes=torch.cuda.memory_allocated(),
                            gpu_reserved_bytes=torch.cuda.memory_reserved(),
-                           cpu_packer=True, singleton_bypass=True, save_backed=True,
+                           cpu_packer=True, cpu_bundle=Path(os.getenv("STS2_S14_CPU", "")).name,
+                           singleton_bypass=True, save_backed=True,
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),
                            practice_bank=os.getenv("STS2_S14_BANK"),
@@ -279,9 +297,9 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 row.update(version=v, unique=row["rows"], epochs=2, horizon=rows // p.contract["lanes"],
                            minibatch=row["effective_rows"], learning_rate=row["rate"],
                            gae_lambda=row["macro_lambda"], step_limits=sum(e["step_limit"] for e in episodes),
-                           learner_end=end, learner_start=end-row["update_seconds"]-row.get("desktop_trim_seconds", 0),
+                           learner_end=end, learner_start=learned-row["update_seconds"],
                            gradient_norm_max=row["peak_grad_norm"], timestamp=time.time(),
-                           free=guard(), manifest=p.manifest)
+                           free=sample_guard(), manifest=p.manifest)
                 row["min_headroom_gib"] = dict(low)
                 low.clear()
                 append(out / "ram.jsonl", [dict(segment=sid, seconds=end,
