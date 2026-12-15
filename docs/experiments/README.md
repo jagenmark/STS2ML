@@ -80,7 +80,7 @@ Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
 
-**Observed** — All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93Ã¢â‚¬â€œ75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.
+**Observed** — All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93â€“75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.
 
 **Expected** — The last gradient norm may differ from a typical step. Full model impact remains unknown.
 
@@ -106,7 +106,7 @@ Reviewed 2026-12-12 · [reg09-vtrace](../../docs/reg09-vtrace.md) · [reg09](../
 
 A small fixed panel can fluctuate even with stable weights.
 
-**Observed** — All three offline shadow variants passed a one-step arithmetic and loading check at v21247Ã¢â‚¬â€œ21248. No strength result yet.
+**Observed** — All three offline shadow variants passed a one-step arithmetic and loading check at v21247â€“21248. No strength result yet.
 
 **Expected** — Longer averaging may reduce policy drift but can lag real improvements.
 
@@ -188,7 +188,7 @@ Reviewed 2026-12-12 · [pimc-teacher-fast18b](../../docs/pimc-teacher-fast18b.md
 
 Training can outpace an asynchronous teacher.
 
-**Observed** — On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 Ãƒâ€” 2 and 6 Ãƒâ€” 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.
+**Observed** — On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 Ã— 2 and 6 Ã— 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.
 
 **Expected** — Random admission may recover useful confident decisions. Independent reviews could reverse the ranking.
 
@@ -342,7 +342,7 @@ Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [perf07-live](../../doc
 
 Can private map saves or CPU packing reduce end-to-end update time without changing practice selection, RNG, legal menus or resume?
 
-**Observed** — From v4592 combined save restore, first-choice fixes, CPU packer, guarded singleton and BF16 hidden head projections. Phase 2, 14 warm intervals without drains, 2,812.5 to 3,651.1 unique decisions/s (+29.8%). Including the v4608 process recycle across 16 intervals, 3,152.1/s. Learner 12.378 s, total 13.462 s per generation. 0 rejected starts. Earlier probes: 2,765 unique decisions/s across v4516â€“4579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope. A subsequent map restore mismatch stopped training before publication. Added same-ticket prefix verification on resume from v4608.
+**Observed** — From v4592 combined save restore, first-choice fixes, CPU packer, guarded singleton and BF16 hidden head projections. Phase 2, 14 warm intervals without drains, 2,812.5 to 3,651.1 unique decisions/s (+29.8%). Including the v4608 process recycle across 16 intervals, 3,152.1/s. Learner 12.378 s, total 13.462 s per generation. 0 rejected starts. Earlier probes: 2,765 unique decisions/s across v4516–4579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope. A subsequent map restore mismatch stopped training before publication. Added same-ticket prefix verification on resume from v4608.
 
 **Expected** — 4,500/s requires both collection and learner below 10.923 seconds including amortized overhead. No isolated live attribution.
 
@@ -378,7 +378,7 @@ Reviewed 2026-12-13 · [perf04](../../docs/perf04.md) · [perf04](../../experime
 
 The player rarely trains on late bosses in isolation.
 
-**Observed** — After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589. At v6528 adopted silent-mix-v2. First 16 updates recorded 1,980/5,812 Act 3 boss draws and five rejected starts. Verified v6544 stream digests and draw plan. Tested 108 generated openings and a controlled double boss replay through victory. No strength result. At v5648 configured six practice lanes with a shared boss bank after 10,711/12,678 practice wins. Legacy migration and injected replay tested. Eight host cases passed including an opening card choice and second-boss evidence. Six complete prefixes matched across 85 states per path. Opening tests cover second-boss history, in-combat card selection, old queues and resume mid-selection. STS2 Notes v4527 reconciled 140 fresh receipts with 302 endings and 162 practices. v4032â€“4193 won 15,178/17,402 practice fights. Enabled uncertainty plus survivor HP cost with 25% uniform selection from v4224. At v4096 sampled and greedy each won 0/192, mean floors 23.34 and 26.63. Added prefix replay overlap from v4144. Schema 14 v4032 enabled single fights. First three generations had 2369, 3072 and 3072 practice decisions. No strength result yet. Schema 13 history follows. At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic. The v4608 evaluation yielded at 4.976 GiB free RAM. Scheduled paired EMA now preserves completed games across retries. Four recovery tests passed. The v4096 reports omitted item contrasts. Added public EMA inventory scoring and receipt-checked backfill. Five offline valuation tests passed. The v4096 replay matched 38 original receipts. Both 48-state public EMA panels reproduced their baseline values within 1.5e-7. The API returned 321/311 card variants, 136/139 relics and 47/48 potions for greedy/sampled.
+**Observed** — After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589. At v6528 adopted silent-mix-v2. First 16 updates recorded 1,980/5,812 Act 3 boss draws and five rejected starts. Verified v6544 stream digests and draw plan. Tested 108 generated openings and a controlled double boss replay through victory. No strength result. At v5648 configured six practice lanes with a shared boss bank after 10,711/12,678 practice wins. Legacy migration and injected replay tested. Eight host cases passed including an opening card choice and second-boss evidence. Six complete prefixes matched across 85 states per path. Opening tests cover second-boss history, in-combat card selection, old queues and resume mid-selection. STS2 Notes v4527 reconciled 140 fresh receipts with 302 endings and 162 practices. v4032–4193 won 15,178/17,402 practice fights. Enabled uncertainty plus survivor HP cost with 25% uniform selection from v4224. At v4096 sampled and greedy each won 0/192, mean floors 23.34 and 26.63. Added prefix replay overlap from v4144. Schema 14 v4032 enabled single fights. First three generations had 2369, 3072 and 3072 practice decisions. No strength result yet. Schema 13 history follows. At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic. The v4608 evaluation yielded at 4.976 GiB free RAM. Scheduled paired EMA now preserves completed games across retries. Four recovery tests passed. The v4096 reports omitted item contrasts. Added public EMA inventory scoring and receipt-checked backfill. Five offline valuation tests passed. The v4096 replay matched 38 original receipts. Both 48-state public EMA panels reproduced their baseline values within 1.5e-7. The API returned 321/311 card variants, 136/139 relics and 47/48 potions for greedy/sampled.
 
 **Expected** — More practice on uncertain fights may improve survival at the cost of fewer deck decisions.
 
@@ -502,7 +502,7 @@ Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) ·
 
 Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.
 
-**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block. In the equal-time trial B completed 672 updates and A 675. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [Ã¢Ë†â€™0.68, +1.64]).
+**Observed** — A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block. In the equal-time trial B completed 672 updates and A 675. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [âˆ’0.68, +1.64]).
 
 **Next** — The interval includes zero. Retain the original objective. Reopen only if independent evidence or a more precise design justifies another training comparison.
 
@@ -544,7 +544,7 @@ Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) 
 
 The ordinary continuation chose more upgrades and won more games. Other decisions also changed.
 
-**Observed** — All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (Ã¢Ë†â€™1.83 points, Ã¢Ë†â€™2.81 to Ã¢Ë†â€™0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.
+**Observed** — All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (âˆ’1.83 points, âˆ’2.81 to âˆ’0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.
 
 **Next** — The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.
 
@@ -564,7 +564,7 @@ Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) ·
 
 Value targets oscillate and strategic actions can precede their outcomes by many decisions.
 
-**Observed** — The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were Ã¢Ë†â€™0.335 [Ã¢Ë†â€™0.902, +0.251] on 22 seeds and Ã¢Ë†â€™0.693 [Ã¢Ë†â€™1.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.
+**Observed** — The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were âˆ’0.335 [âˆ’0.902, +0.251] on 22 seeds and âˆ’0.693 [âˆ’1.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.
 
 **Next** — Keep the control. Skip optimizer and training trials for macro lambda 0.99. Reopen for a variance-controlled candidate on new seeds. Assess direct and delayed blending separately on independent outcomes after fitting.
 

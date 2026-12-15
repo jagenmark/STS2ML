@@ -30,7 +30,7 @@ keep replay artifacts private and hold out entire runs from evaluation.
 
 Pass an open UTF-8 JSONL file to `schema14_human.read_snapshots`. Each object
 has schema `human-deck-v1`, string `run_id`, patch `v0.114.0`, integer `act`
-(1â€“3), nonnegative integer `floor` in host context coordinates, nonempty
+(1–3), nonnegative integer `floor` in host context coordinates, nonempty
 ordered `deck` of objects with string `id` and nonnegative integer `upgrades`,
 ordered `relics` and `potions` arrays of IDs, positive integer `hp <= max_hp`,
 `verified: true` and `issues: []`. Extra fields survive ingestion. Explicit
