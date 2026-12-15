@@ -1,5 +1,7 @@
 # Research backlog
 
+[PERF-08](perf08.md) found an idle system below the full restart threshold after v12208. Compare physical peaks with contemporaneous private working sets before revisiting recovery policy. Separate allocations retained by the learner from short-lived actor and simulator peaks.
+
 2026-12-15 · Test legal reconstruction of later encounters against recorded loadouts. Early openings alone do not measure deck synergy.
 
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Check whether supporting card state, mutation order and enchantments recovers late fights before expanding downloads. Test whether competence on intact human decks transfers to picks per offer. Weak search alone cannot diagnose drafting.

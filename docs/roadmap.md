@@ -1,5 +1,7 @@
 # Research roadmap
 
+[PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
+
 2026-12-15 · Prioritize verified later human openings and game-grouped linear calibration before transfer tests.
 
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Track exposure and card picks per offer for [live human practice](human-practice.md) from v11904 and check transfer on new seeds. Monitor rejections and late coverage with fresh relic counters from v12112 before considering shared reservations.

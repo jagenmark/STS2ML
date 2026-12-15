@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [PERF-08](perf08.md) separates private physical memory, private commit and system margins during supervised training.
+
 2026-12-15 · [Full native recovery](schema14_interfaces.md#continuous-main) checks worker acknowledgements before dispatch from v12176.
 
 2026-12-15 · [GPU desktop memory](perf07.md) now requests page trimming after every idle group handoff on the next launch.

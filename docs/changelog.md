@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · [PERF-08](perf08.md) adds a read-only Windows process and system sampler after the v12208 physical guard trip.
+
 2026-12-15 · [Native resume](schema14_interfaces.md#continuous-main) from v12176 waits for each worker group to confirm its restored lanes. A broken pipe had obscured a divergent replay prefix. Separate CPU restores passed on all 24 lanes. The initial divergence remains unexplained.
 
 2026-12-15 · [PERF-07](perf07.md) requests working-set trimming for each idle Windows desktop worker and its own simulators even above 6 GiB free on the next start. Full mode is unchanged.

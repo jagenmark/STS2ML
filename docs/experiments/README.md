@@ -76,6 +76,18 @@ Does a larger search budget improve survival at an acceptable cost?
 
 Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py) · [pimc-laptop-handoff](../../docs/pimc-laptop-handoff.md)
 
+### PERF-08 · Reduce Schema 14 physical memory and verify supervised recovery
+
+Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?
+
+**Observed** — The v12208 launch hit the physical guard after publication. Free RAM without the trainer was initially below the restart gate. Eight recent desktop launches also hit that guard. Prior process samples report private commit only.
+
+**Expected** — Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.
+
+**Next** — Measure matched phase peaks and throughput through supervised restart. Defer live desktop validation until requested.
+
+Reviewed 2026-12-15 · [perf08](../../docs/perf08.md) · [schema14_memory](../../scripts/schema14_memory.py)
+
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 
 A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.
