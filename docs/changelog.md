@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [desktop pressure report](perf08.md#desktop-collection-failures) separates eight physical collection trips from the single published desktop rate window.
+
 2026-12-16 · The next supervisor after v12352 records [collection guard minima](perf08.md#counters) separately from learner metrics, including during overlap.
 
 2026-12-16 · [PERF-08](perf08.md#learner-maintenance) drops a heap scan that brought discarded learner pages back into memory. Resource checks, process counters and the trim schedule are unchanged.

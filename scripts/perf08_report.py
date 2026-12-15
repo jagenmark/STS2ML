@@ -82,6 +82,11 @@ def validate(row, version, manifest, mode):
                 or not 0 < stats["batches"] <= stats["requests"] <= stats["menus"] <= ROWS
                 or stats["menus"] > stats["actions"]):
             raise ValueError("Bad desktop device counters")
+    collected = row.get("collection_min_headroom_gib")
+    if collected is not None and (not isinstance(collected, dict) or not all(
+            limit <= collected.get(k, 0) < math.inf
+            for k, limit in (("ram", 4), ("commit", 7.5), ("disk", 15)))):
+        raise ValueError("Invalid collection margins")
 
 
 def receipt(main, tag):
@@ -126,17 +131,21 @@ def guard_minima(rows):
             for k in ("ram", "commit")}
 
 
+def resource_line(line):
+    measurement = ast.literal_eval(line)
+    if (not isinstance(measurement, dict) or set(measurement) != {"ram", "commit", "disk"}
+            or not all(type(v) in (float, int) and 0 < v < math.inf for v in measurement.values())):
+        raise ValueError("Invalid resource measurement")
+    return measurement
+
+
 def match_guards(launches, lines):
     """One successful preflight per process, in creation order. Skip watch warnings."""
     guards = []
     for line in lines:
         if not line.startswith("{"):
             continue
-        measurement = ast.literal_eval(line)
-        if (not isinstance(measurement, dict) or set(measurement) != {"ram", "commit", "disk"}
-                or not all(type(v) in (float, int) and 0 < v < math.inf for v in measurement.values())):
-            raise ValueError("Invalid resource preflight")
-        guards.append(measurement)
+        guards.append(resource_line(line))
     if not guards or len(launches) != len(guards) or len(set(launches)) != len(guards):
         raise ValueError("Ambiguous preflight series")
     return dict(zip(launches, guards, strict=True))
@@ -164,6 +173,52 @@ def preflight_delta(watch, tag, rows):
     return dict(source=watch.name, launch_index=list(starts).index(tag)+1,
                 free_gib={k:round(v, 4) for k, v in initial.items()},
                 system_drop_to_guard_gib={k:round(initial[k]-v, 4) for k, v in minimum.items()})
+
+
+def desktop_trip(initial, error, rows):
+    """Unpublished attempts measure pressure only. Never return a throughput."""
+    match = re.fullmatch(r"RuntimeError: Pilot headroom: (\{.*\})", error.strip().splitlines()[-1])
+    if not match or not re.search(r'schema14_workers\.py", line \d+, in collect\b', error):
+        raise ValueError("Not a collection guard failure")
+    stop = resource_line(match[1])
+    if stop["ram"] >= 4 or stop["commit"] < 7.5 or stop["disk"] < 15:
+        raise ValueError("Not an isolated physical guard trip")
+    if not rows:
+        raise ValueError("Missing prior desktop update")
+    minima = guard_minima(rows)
+    drop = {k:round(initial[k] - min(minima[k], stop[k]), 4) for k in minima}
+    return dict(observed_updates=len(rows), schedule=dict(Counter(r["memory_mode"] for r in rows)),
+                start_gib={k:round(initial[k], 4) for k in minima},
+                update_min_gib={k:round(v, 4) for k, v in minima.items()},
+                stop_gib={k:round(v, 4) for k, v in stop.items()},
+                last_update_to_trip_ram_gib=round(rows[-1]["free"]["ram"]-stop["ram"], 4),
+                whole_system_drop_gib=drop)
+
+
+def desktop_trips(main, watch):
+    """Read the specific guard failures separately from canonical training receipts."""
+    out = dict(source=watch.name, excluded_without_error=[], failures=[])
+    samples = list(objects(main/"watch-memory.jsonl"))
+    for tag, initial in preflights(watch).items():
+        path = main.parent/f"s14-main-{tag}.log"
+        error = path.with_suffix(".err").read_text(encoding="utf-8")
+        if not error.strip():
+            out["excluded_without_error"].append(tag)
+            continue
+        log = path.read_text(encoding="utf-8")
+        (sid, origin), = READY.findall(log)
+        rows = list(objects(main/"train"/f"metrics-{origin}-{sid}.jsonl"))
+        sequence = [int(n) for n in re.findall(r"^update (\d+) ", log, re.M)]
+        if sequence != list(range(int(origin)+1, int(origin)+1+len(rows))):
+            raise ValueError("Inconsistent desktop attempt")
+        for i, row in enumerate(rows):
+            validate(row, int(origin)+i, rows[0]["manifest"], "desktop")
+        trip = desktop_trip(initial, error, rows)
+        _, counters = summarize_watch(samples, tag, -math.inf, math.inf)
+        out["failures"].append(dict(tag=tag, origin=int(origin), **trip, watch=counters))
+    if not out["failures"]:
+        raise ValueError("No desktop failures")
+    return out
 
 
 def wall(path, log, rows, saved, skip, count):
@@ -195,6 +250,11 @@ def wall(path, log, rows, saved, skip, count):
                   first_completion_s=round(rows[0]["timestamp"]-birth, 3),
                   guard_min_gib={k:round(v, 4) for k, v in guard_minima(sample).items()})
     last = sample[-1]["timestamp"]
+    collected = [r["collection_min_headroom_gib"] for r in sample if r.get("collection_min_headroom_gib")]
+    if collected:
+        result["collections_with_margins"] = len(collected)
+        result["collection_min_gib"] = {k:round(min(r[k] for r in collected), 4)
+                                        for k in ("ram", "commit", "disk")}
     if not skip:
         result["launch_to_update_dps"] = round(count * ROWS / (last - birth), 2)
     if skip or count > 1:
@@ -220,9 +280,13 @@ def wall(path, log, rows, saved, skip, count):
 
 
 def watch_samples(main, tag, left, right):
+    return summarize_watch(objects(main / "watch-memory.jsonl"), tag, left, right)
+
+
+def summarize_watch(samples, tag, left, right):
     entries = []
     pids = set()
-    for r in objects(main / "watch-memory.jsonl"):
+    for r in samples:
         if r["tag"] != tag:
             continue
         pids.add(r["pid"])
@@ -340,10 +404,20 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tag", help="Local launch tag, YYYYMMDD-HHMMSS")
+    parser.add_argument("tag", nargs="?", help="Local launch tag, YYYYMMDD-HHMMSS")
     parser.add_argument("--skip", type=int, default=0, help="Omit this many updates from launch")
     parser.add_argument("--updates", type=int, help="Limit to this many published updates")
     parser.add_argument("--samples", type=Path, help="Optional passive Windows memory journal")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
-    args = parser.parse_args()
-    print(json.dumps(audit(MAIN, **vars(args)), indent=2, allow_nan=False))
+    parser.add_argument("--desktop-trips", type=Path, help="Watch output for pressure-only analysis")
+    args = vars(parser.parse_args())
+    watch = args.pop("desktop_trips")
+    if watch:
+        if any(args.values()):
+            parser.error("--desktop-trips uses a watcher log only")
+        report = desktop_trips(MAIN, watch)
+    elif args["tag"]:
+        report = audit(MAIN, **args)
+    else:
+        parser.error("Provide a launch tag or --desktop-trips")
+    print(json.dumps(report, indent=2, allow_nan=False))

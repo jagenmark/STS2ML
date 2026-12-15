@@ -68,6 +68,23 @@ The desktop launch at 21:43:02 CET was the only one of the eight recent trips to
 
 The 31.11 GiB Windows machine had 10.54–13.12 GiB available RAM and 22.16–24.81 GiB free commit immediately before the eight desktop attempts. With unchanged operating guards, the smallest observed allowances were 6.54 GiB RAM and 14.66 GiB commit, before any subsequent growth in foreground apps. The configured desktop restart floor guarantees only 6.5 GiB RAM and 13 GiB commit above the running guards. On several short runs the rest of the system committed around 21 GiB in private process allocations. At 21:43, this outside total ranged from 15.56 to 21.04 GiB through the failed tail. The older logs do not establish which apps were running together. A future requested desktop window must include a real match plus Firefox, Discord and Spotify to establish responsiveness and margins under that load. Do not start or stop them for measurement.
 
+### Desktop collection failures
+
+The [historical failures](evidence/perf08-live.json) below are pressure evidence only. They include superseded attempts and the two unpublished updates after v12176. The first two launches preceded the change to release idle desktop worker pages at every handoff. Four attempts overlapped the paired CPU evaluator. The last three had the current handoff rule and no evaluation lease. The later 22:21 launch had no recorded guard error and contributes no failure.
+
+| Start, CET on Dec 15 | Completed updates observed | With eval lease | Last update to trip, RAM GiB | Whole-system draw, RAM GiB | Whole-system draw, commit GiB |
+|---|---:|---:|---:|---:|---:|
+| 20:29:35 | 1 | 0 | 1.08 | 6.87 | 12.82 |
+| 21:05:37 | 4 | 1 | 2.59 | 9.14 | 13.97 |
+| 21:10:13 | 6 | 2 | 2.70 | 7.76 | 12.25 |
+| 21:21:10 | 7 | 2 | 2.83 | 7.30 | 12.96 |
+| 21:32:46 | 5 | 2 | 2.88 | 7.48 | 12.92 |
+| 21:43:02 | 18 | 0 | 2.65 | 8.62 | 13.22 |
+| 22:06:01 | 3 | 0 | 2.45 | 6.58 | 11.99 |
+| 22:10:16 | 6 | 0 | 2.47 | 6.92 | 12.37 |
+
+Use the lower of the successful update margins and the actual failing guard for each reported resource. Other applications can grow or shrink during each window. Under the current desktop handoff rule, the last six failures all occurred after a further drop of 2.45–2.88 GiB available since the last completed update. Starting with 10.5 GiB free and replaying the worst whole-system draw of those six would leave only 1.88 GiB. Even a hypothetical 3 GiB reduction would leave 4.88 GiB, only 0.88 GiB above the operating limit. Commit must be budgeted independently. Replaying the 13.22 GiB draw from 20.5 GiB would leave 7.28 GiB. These are arithmetic stress cases, not forecasts or justification to lower the gates. The actual eight failures were physical, with at least 9.40 GiB commit free at the failing check.
+
 ## Reproduction
 
 Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory.
@@ -78,6 +95,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261215-233313 --updates 16 --samples a
 py -3.14 -B -S scripts/perf08_report.py 20261215-214302 --preflight artifacts/desktop-watch-20261215-202433.log
 py -3.14 -B -S scripts/perf08_report.py 20261215-171211 --preflight artifacts/watch-20261215-142423.log
 py -3.14 -B -S scripts/perf08_report.py 20261215-200853 --preflight artifacts/hum02-watch-20261215-200853.log
+py -3.14 -B -S scripts/perf08_report.py --desktop-trips artifacts/desktop-watch-20261215-202433.log
 ```
 
 The optional preflight path is the original redirected watcher output. Pair each guard line in order with the launches between file creation and the final write, allowing two seconds to start the last process. The count must agree, including failed launches. Use a single live watch and retain every launch log in the original directory. For the unadjusted system change, subtract the lowest recorded update margin from that start guard. Include both the in-update minimum and the post-update reading. Historical receipts may miss start or save transients. The outside private commit range in the slower watch excludes learner, actors and engines. It cannot adjust historical physical memory.

@@ -29,6 +29,32 @@ def mock_row(n):
 
 
 class TestReport(unittest.TestCase):
+    def test_collection_trip_is_not_a_published_interval(self):
+        x = mock_row(12160)
+        x["memory_mode"] = "desktop"
+        line = ('  File "C:/code/schema14_workers.py", line 495, in collect\n'
+                'RuntimeError: Pilot headroom: ')
+        pre = dict(ram=11.2, commit=22.3, disk=18)
+        stop = dict(ram=3.98, commit=11, disk=17.8)
+        data = report.desktop_trip(pre, line+str(stop), [x])
+        self.assertEqual(data["whole_system_drop_gib"], dict(ram=7.22, commit=11.3))
+        self.assertEqual(data["last_update_to_trip_ram_gib"], 2.02)
+        self.assertFalse(any("dps" in k for k in data))
+        for error in [line.replace("collect", "update")+str(stop), "unrelated",
+                      line+str(dict(stop, disk=14.9)), line+str(dict(stop, commit=7.45)),
+                      line+str(dict(stop, ram=4.01))]:
+            with self.assertRaises(ValueError):
+                report.desktop_trip(pre, error, [x])
+
+    def test_check_new_collection_bounds_without_relabeling_previous_minima(self):
+        x = mock_row(12160)
+        x["collection_min_headroom_gib"] = dict(ram=4.2, commit=7.6, disk=15.1)
+        report.validate(x, 12160, "approved", "full")
+        self.assertEqual(report.guard_minima([x]), dict(ram=5.8, commit=14.9))
+        for margins in [dict(ram=4.3), dict(ram=3.8, commit=8, disk=18)]:
+            with self.assertRaisesRegex(ValueError, "collection margins"):
+                report.validate(dict(x, collection_min_headroom_gib=margins), 12160, "approved", "full")
+
     def test_preflight_order_and_independent_guard(self):
         a = dict(ram=16.1, commit=26.2, disk=18)
         b = dict(ram=14.6, commit=26.4, disk=17.9)

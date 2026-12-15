@@ -721,5 +721,386 @@
       "through_save_adjusted_commit_drop_gib": 20.0086,
       "through_publication_dps": 3335.16
     }
+  },
+  "desktop_collection_trips": {
+    "method": "Whole-system pressure only, including failed attempts. Read the actual resource error from Workers.collect. Observed updates may be provisional. This is separate from the desktop_pre throughput receipt. Private commit is sampled at 20-second intervals with complete groups.",
+    "source": "desktop-watch-20261215-202433.log",
+    "excluded_without_error": [
+      "20261215-222113"
+    ],
+    "failures": [
+      {
+        "tag": "20261215-202935",
+        "origin": 12160,
+        "observed_updates": 1,
+        "schedule": {
+          "desktop": 1
+        },
+        "start_gib": {
+          "ram": 10.805,
+          "commit": 24.8118
+        },
+        "update_min_gib": {
+          "ram": 5.009,
+          "commit": 12.0597
+        },
+        "stop_gib": {
+          "ram": 3.9318,
+          "commit": 11.989,
+          "disk": 20.1991
+        },
+        "last_update_to_trip_ram_gib": 1.0825,
+        "whole_system_drop_gib": {
+          "ram": 6.8732,
+          "commit": 12.8228
+        },
+        "watch": {
+          "samples": 2,
+          "outside_private_commit_range_gib": [
+            19.9926,
+            20.0541
+          ],
+          "private_commit_gib": 6.6934,
+          "workers_gib": 2.2322,
+          "learner_gib": 2.5662,
+          "hosts_gib": 1.895,
+          "completed": 0
+        }
+      },
+      {
+        "tag": "20261215-210537",
+        "origin": 12160,
+        "observed_updates": 4,
+        "schedule": {
+          "eval": 1,
+          "desktop": 3
+        },
+        "start_gib": {
+          "ram": 13.1193,
+          "commit": 24.7412
+        },
+        "update_min_gib": {
+          "ram": 5.0456,
+          "commit": 12.0537
+        },
+        "stop_gib": {
+          "ram": 3.9787,
+          "commit": 10.7717,
+          "disk": 19.9081
+        },
+        "last_update_to_trip_ram_gib": 2.5857,
+        "whole_system_drop_gib": {
+          "ram": 9.1406,
+          "commit": 13.9695
+        },
+        "watch": {
+          "samples": 8,
+          "outside_private_commit_range_gib": [
+            18.6157,
+            18.8849
+          ],
+          "private_commit_gib": 7.4082,
+          "workers_gib": 2.4541,
+          "learner_gib": 2.9534,
+          "hosts_gib": 2.0007,
+          "completed": 12163
+        }
+      },
+      {
+        "tag": "20261215-211013",
+        "origin": 12160,
+        "observed_updates": 6,
+        "schedule": {
+          "eval": 2,
+          "desktop": 4
+        },
+        "start_gib": {
+          "ram": 11.6999,
+          "commit": 22.2976
+        },
+        "update_min_gib": {
+          "ram": 5.1961,
+          "commit": 10.052
+        },
+        "stop_gib": {
+          "ram": 3.9439,
+          "commit": 10.1635,
+          "disk": 19.9028
+        },
+        "last_update_to_trip_ram_gib": 2.7006,
+        "whole_system_drop_gib": {
+          "ram": 7.756,
+          "commit": 12.2457
+        },
+        "watch": {
+          "samples": 12,
+          "outside_private_commit_range_gib": [
+            20.817,
+            20.8898
+          ],
+          "private_commit_gib": 7.5144,
+          "workers_gib": 2.4355,
+          "learner_gib": 3.3046,
+          "hosts_gib": 1.7743,
+          "completed": 12165
+        }
+      },
+      {
+        "tag": "20261215-212110",
+        "origin": 12160,
+        "observed_updates": 7,
+        "schedule": {
+          "eval": 2,
+          "desktop": 5
+        },
+        "start_gib": {
+          "ram": 11.2985,
+          "commit": 22.3133
+        },
+        "update_min_gib": {
+          "ram": 5.4446,
+          "commit": 9.3545
+        },
+        "stop_gib": {
+          "ram": 3.9985,
+          "commit": 10.0685,
+          "disk": 19.8915
+        },
+        "last_update_to_trip_ram_gib": 2.8268,
+        "whole_system_drop_gib": {
+          "ram": 7.3,
+          "commit": 12.9588
+        },
+        "watch": {
+          "samples": 14,
+          "outside_private_commit_range_gib": [
+            20.9013,
+            21.6938
+          ],
+          "private_commit_gib": 7.6352,
+          "workers_gib": 2.413,
+          "learner_gib": 3.4259,
+          "hosts_gib": 1.7962,
+          "completed": 12166
+        }
+      },
+      {
+        "tag": "20261215-213246",
+        "origin": 12160,
+        "observed_updates": 5,
+        "schedule": {
+          "eval": 2,
+          "desktop": 3
+        },
+        "start_gib": {
+          "ram": 11.4723,
+          "commit": 22.16
+        },
+        "update_min_gib": {
+          "ram": 5.3338,
+          "commit": 9.2448
+        },
+        "stop_gib": {
+          "ram": 3.9928,
+          "commit": 10.0765,
+          "disk": 19.8745
+        },
+        "last_update_to_trip_ram_gib": 2.8791,
+        "whole_system_drop_gib": {
+          "ram": 7.4794,
+          "commit": 12.9152
+        },
+        "watch": {
+          "samples": 10,
+          "outside_private_commit_range_gib": [
+            20.9946,
+            21.3339
+          ],
+          "private_commit_gib": 7.4526,
+          "workers_gib": 2.3769,
+          "learner_gib": 3.2588,
+          "hosts_gib": 1.8169,
+          "completed": 12164
+        }
+      },
+      {
+        "tag": "20261215-214302",
+        "origin": 12160,
+        "observed_updates": 18,
+        "schedule": {
+          "desktop": 18
+        },
+        "start_gib": {
+          "ram": 12.5461,
+          "commit": 22.283
+        },
+        "update_min_gib": {
+          "ram": 5.6837,
+          "commit": 9.0606
+        },
+        "stop_gib": {
+          "ram": 3.9309,
+          "commit": 9.4029,
+          "disk": 19.5187
+        },
+        "last_update_to_trip_ram_gib": 2.6548,
+        "whole_system_drop_gib": {
+          "ram": 8.6152,
+          "commit": 13.2224
+        },
+        "watch": {
+          "samples": 35,
+          "outside_private_commit_range_gib": [
+            15.5609,
+            21.0405
+          ],
+          "private_commit_gib": 8.9077,
+          "workers_gib": 2.6757,
+          "learner_gib": 4.0725,
+          "hosts_gib": 2.1595,
+          "completed": 12176
+        }
+      },
+      {
+        "tag": "20261215-220601",
+        "origin": 12176,
+        "observed_updates": 3,
+        "schedule": {
+          "desktop": 3
+        },
+        "start_gib": {
+          "ram": 10.5396,
+          "commit": 22.1975
+        },
+        "update_min_gib": {
+          "ram": 4.8438,
+          "commit": 10.2063
+        },
+        "stop_gib": {
+          "ram": 3.9603,
+          "commit": 10.4139,
+          "disk": 19.5895
+        },
+        "last_update_to_trip_ram_gib": 2.4549,
+        "whole_system_drop_gib": {
+          "ram": 6.5793,
+          "commit": 11.9912
+        },
+        "watch": {
+          "samples": 7,
+          "outside_private_commit_range_gib": [
+            20.86,
+            20.9328
+          ],
+          "private_commit_gib": 7.6111,
+          "workers_gib": 2.3215,
+          "learner_gib": 3.4952,
+          "hosts_gib": 1.7944,
+          "completed": 12178
+        }
+      },
+      {
+        "tag": "20261215-221016",
+        "origin": 12176,
+        "observed_updates": 6,
+        "schedule": {
+          "desktop": 6
+        },
+        "start_gib": {
+          "ram": 10.894,
+          "commit": 22.2998
+        },
+        "update_min_gib": {
+          "ram": 4.8786,
+          "commit": 9.9324
+        },
+        "stop_gib": {
+          "ram": 3.9775,
+          "commit": 10.1072,
+          "disk": 19.5636
+        },
+        "last_update_to_trip_ram_gib": 2.4727,
+        "whole_system_drop_gib": {
+          "ram": 6.9165,
+          "commit": 12.3673
+        },
+        "watch": {
+          "samples": 12,
+          "outside_private_commit_range_gib": [
+            20.8255,
+            20.8814
+          ],
+          "private_commit_gib": 7.3507,
+          "workers_gib": 2.3285,
+          "learner_gib": 3.312,
+          "hosts_gib": 1.7101,
+          "completed": 12181
+        }
+      }
+    ]
+  },
+  "direct_frame_frozen_rerun": {
+    "method": "One CPU per process, fresh .venv/cpu Python for each arm. Both use the final writer. No game host or GPU. Compare each digest to frozen_cpu.digest.",
+    "opt3": {
+      "arm": "opt3",
+      "source": "_schema14_cpu_62916d91fd3418384f54",
+      "decisions": 6144,
+      "menus": 586,
+      "digest": "577d2125bc56dcec19462f1f8a81276d9ff6df04917ba54873511921d7e31ea5",
+      "before": {
+        "private_ws": 77254656,
+        "private_commit": 79716352,
+        "peak_private_commit": 122048512
+      },
+      "held": {
+        "private_ws": 404180992,
+        "private_commit": 407670784,
+        "peak_private_commit": 407670784
+      },
+      "after": {
+        "private_ws": 125345792,
+        "private_commit": 129458176,
+        "peak_private_commit": 426692608
+      },
+      "unreachable": 286788,
+      "encode_seconds": 3.247865
+    },
+    "opt4": {
+      "arm": "opt4",
+      "source": "_schema14_cpu_cd8264c7087d722818af",
+      "decisions": 6144,
+      "menus": 586,
+      "digest": "577d2125bc56dcec19462f1f8a81276d9ff6df04917ba54873511921d7e31ea5",
+      "before": {
+        "private_ws": 77271040,
+        "private_commit": 79986688,
+        "peak_private_commit": 122195968
+      },
+      "held": {
+        "private_ws": 145772544,
+        "private_commit": 149045248,
+        "peak_private_commit": 149045248
+      },
+      "after": {
+        "private_ws": 95965184,
+        "private_commit": 100433920,
+        "peak_private_commit": 167575552
+      },
+      "unreachable": 0,
+      "encode_seconds": 3.309998
+    }
+  },
+  "heap_probe": {
+    "method": "One CPU. Allocate 196608 256-byte zeroed process heap blocks. Trim only this probe before each test. Measure the private resident rise in MiB with process counters. Free all blocks before exit.",
+    "initial_counter_mib": 0.19,
+    "heap_summary_mib": [
+      54.69,
+      54.25
+    ],
+    "new_diagnostic_mib": [
+      0.19,
+      0.19
+    ],
+    "decommit_mib": 0.79
   }
 }
