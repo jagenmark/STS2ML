@@ -22,6 +22,8 @@ Two nested functions shared a Cython closure that retained a public frame until 
 
 The worker also closes every completed collection generator after receiving all sibling outcomes and before handing off any lane. This lets a consumed lane release its rows before encoding the next. A weak-reference test checks each handoff and still requires all sibling outcomes before the first checkpoint. New worker processes pick up this change. It does not change host dispatch, scoring, acknowledgements or the shared queue.
 
+The final writer change joins the ages, lengths, weights and references directly into their output slices. The validated ID range still determines the ID width. The opt4 frozen check produced the same digest with peak private commit of 167,456,768 bytes versus 177,266,688 bytes before this change. This single-process observation is not additive to rollout peaks. The [wire tests](../experiments/silent_online/public_ppo/test_schema14_shard.py) cover 16-bit and 32-bit IDs, the int32 limit, invalid IDs, noncontiguous weights, history and CRC rejection. This writer enters service only with newly loaded workers.
+
 ## Learner maintenance
 
 On the next cold supervisor after the v12224 recovery, record private working set, private commit, default heap totals and cumulative page faults. The last counter includes soft faults. Read the CPU bundle name in cpu_bundle. Read [PyTorch pinned allocator counters](https://docs.pytorch.org/docs/stable/generated/torch.cuda.memory.host_memory_stats.html) in pinned_host when available. They exclude allocations outside that allocator. Device reservations and releases are separate. A 5-byte pinned release in the earlier journal does not explain GiB of host growth.

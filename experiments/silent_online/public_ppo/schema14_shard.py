@@ -121,14 +121,10 @@ def encode(rows, stream):
     id_dtype = np.uint16 if use_u16 else np.int32
     id_size = 2 if use_u16 else 4
 
-    ages = np.concatenate(ages_list).astype(np.int32, copy=False)
-    lengths_arr = np.concatenate(lengths).astype(np.int32, copy=False)
+    n_records = int(rec_cnt_arr.sum(dtype=np.int64))
+    n_actions = sum(len(group) for group in act_lengths)
     ids_arr = ids_arr.astype(id_dtype, copy=False)
-    weights_arr = np.concatenate(weights).astype(np.float32, copy=False)
-    refs_arr = np.concatenate(refs_list).astype(np.int32, copy=False)
-    act_lengths_arr = np.concatenate(act_lengths).astype(np.int32, copy=False)
     act_ids_arr = act_ids_arr.astype(id_dtype, copy=False)
-    act_weights_arr = np.concatenate(act_weights).astype(np.float32, copy=False)
 
     h_len = len(header_bytes)
     h_pad = (-(_HEADER.size + h_len)) & 7
@@ -145,8 +141,8 @@ def encode(rows, stream):
         + traj_arr.nbytes
         + step_arr.nbytes + rec_cnt_arr.nbytes + act_cnt_arr.nbytes + act_w_arr.nbytes
         + action_arr.nbytes + logp_arr.nbytes + reward_arr.nbytes
-        + ages.nbytes + lengths_arr.nbytes + weights_arr.nbytes
-        + refs_arr.nbytes + act_lengths_arr.nbytes + act_weights_arr.nbytes
+        + n_records * 8 + ids_arr.size * 4
+        + n_actions * 12 + act_ids_arr.size * 4
         + ids_bytes + ids_pad + a_ids_bytes + a_ids_pad
         + macro_arr.nbytes + mac_pad + term_arr.nbytes + term_pad
     )
@@ -159,12 +155,22 @@ def encode(rows, stream):
     pos += h_len + h_pad
 
     for arr in (traj_arr, step_arr, rec_cnt_arr, act_cnt_arr, act_w_arr,
-                action_arr, logp_arr, reward_arr,
-                ages, lengths_arr, weights_arr, refs_arr, act_lengths_arr, act_weights_arr):
+                action_arr, logp_arr, reward_arr):
         n = arr.nbytes
         if n:
             out[pos:pos + n] = memoryview(np.ascontiguousarray(arr)).cast("B")
             pos += n
+    # Join straight into the wire frame. Only IDs need a temporary vector
+    # because the largest validated term selects the frame's element width.
+    for parts, shape, dtype in ((ages_list, n_records, np.int32),
+                                (lengths, n_records, np.int32),
+                                (weights, ids_arr.size, np.float32),
+                                (refs_list, (n_actions, 2), np.int32),
+                                (act_lengths, n_actions, np.int32),
+                                (act_weights, act_ids_arr.size, np.float32)):
+        target = np.ndarray(shape, dtype=dtype, buffer=out, offset=pos)
+        np.concatenate(parts, out=target, casting="same_kind")
+        pos += target.nbytes
     if ids_bytes:
         out[pos:pos + ids_bytes] = memoryview(np.ascontiguousarray(ids_arr)).cast("B")
     pos += ids_bytes + ids_pad
@@ -181,7 +187,7 @@ def encode(rows, stream):
     crc = zlib.crc32(out[_HEADER.size:]) & 0xFFFFFFFF
     _HEADER.pack_into(
         out, 0, _MAGIC, _FLAG_U16 if use_u16 else 0, h_len, n_obs, n_dec,
-        ages.size, ids_arr.size, refs_arr.size, act_lengths_arr.size, act_ids_arr.size,
+        n_records, ids_arr.size, 2 * n_actions, n_actions, act_ids_arr.size,
         total, crc, 0,
     )
     return frame
