@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+[DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Retired 6.166 GiB of private intermediates and older optimizer states. Verified the retained weights and timing reports.
+
 [CKPT-02 · 2026-12-15](schema14_interfaces.md#resume-checkpoint-retention) Resumed full speed from v9920 after disk pressure. Replaced unbounded 512-generation milestones with time buckets. Preserved evaluation reports, archived weights, episode and metric logs. Verified SHA-256 for 293 cold text files after NTFS compression and kept the timing records for retired speed2–5 scratch saves.
 
 [ARCH-13 · 2026-12-15](schema14-macro.md) Enabled public routes, rest benefits and question-mark estimates at v9824 after verified backup and migration.

@@ -4,9 +4,30 @@
 
 Use PowerShell 7 from the repository root. Start with the read-only checks below if you are taking over the training workstation. A fresh checkout can run the [CPU storage test](../README.md) independently.
 
+## Experiment closeout
+
+1. Before starting a private run, separate disposable intermediates from result files. Declare required replay inputs, model endpoints, report commands, expected peak space and the retention decision in the run plan.
+2. Keep manifests, metrics, episode records, evaluation weights, summaries, seeds, raw evidence, research pins, and the complete dependency sets for required restarts. Look for dynamically constructed paths in analysis scripts. Keep both versions for a lagged restart and preserve optimizer state and boundary metadata together.
+3. After the run closes, preview an exact list of disposable files. Check current file identities, links, reservations and paths, and hash retained inputs. Archive a superseded boundary marker outside train before retiring its optimizer. Do not remove the only copy of a referenced model. For timing-only checkpoints, record the hash and archive validation before retirement. Without prior authorization, report the candidates for review.
+4. Recompute reports, compare outputs, verify retained hashes and measure free space. Record any lost restart options. Never apply this manual process to a live run. [CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) manages active Schema 14 resume files separately.
+
+### DISK-01 closeout on 15 December 2026
+
+The approved cold pass retired 192 files totaling 6.166 GiB logical and moved 79 boundary markers into each corresponding run's retired-boundaries directory. The local inventory is in artifacts/cold-review-20261215/preview.json. The retired.jsonl journal records processed paths. The net free-space change during execution also includes unrelated concurrent disk activity.
+
+| Scope | GiB removed | Retained |
+|---|---:|---|
+| Schema 11 | 1.116 | All 54 train weight files, all EMA reports and full restart sets at v167700 and v167769 |
+| Schema 13 pilots | 1.046 | Endpoints, original logs, all 16 control weights needed by EI shadow and REG-07 input batches |
+| Batch comparison | 1.356 | Original start, both one-hour and two-hour pairs and reports |
+| Combat practice | 0.787 | Completed arm endpoints, baseline copies, selected decision and time weights, and result records |
+| Schema 14 timings | 1.861 | [Verified receipts](evidence/arch11-retired-timings.json) for speed7–15, logs, metrics, pre5 inputs and the speed16 model |
+
+The 79 retired optimizer states cannot be resumed. The archived markers are historical evidence only. The three ARCH-11 timing report invocations reproduced byte-for-byte, 272 retained file hashes matched and 14,659 result file identities were unchanged. The earlier Schema 13 main cleanup was separate. Its offline inventory retained 73 intact and 32 previously incomplete sets after retiring 28 unpinned boundaries. Its manual retirement STOP remained unchanged.
+
 ## Experiment storage
 
-On 13 December 2026 the authorized one-time removal of 16 retired PERF lab directories increased C: free space from 15.333 to 23.452 GiB. Keep lab26a and teacher references in throughput-v21293, the v21618 rollback, batch-walltime-ab, clip-reference-v21618 and schema13-pilots. Raw outputs from the removed labs are no longer available. On Windows, use a fresh path-based stat for link counts. Cached directory entries can report zero, so a zero count cannot establish that a file has one link. Use measured volume deltas. See the [retention preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
+On 13 December 2026 the authorized one-time removal of 16 retired PERF lab directories increased C: free space from 15.333 to 23.452 GiB. Keep lab26a and teacher references in throughput-v21293, the v21618 rollback, clip-reference-v21618 and the retained inputs in the pilot and batch directories. See [experiment closeout](#experiment-closeout) for the later scoped cleanup. Raw outputs from the removed labs are no longer available. On Windows, use a fresh path-based stat for link counts. Cached directory entries can report zero, so a zero count cannot establish that a file has one link. Use measured volume deltas. See the [retention preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
 
 The scheduled EMA job must preserve every checkpoint. Use the [read-only inventory](schema13-checkpoint-retention.md#reproduce-the-inventory) on a stopped run and budget for [growth between checks](schema13-checkpoint-retention.md#disk-budget). The latest check covers one handoff. Never infer permission to delete older files from a successful check. Preserve both pinned weights for every lagged boundary, including historical EMA versions.
 

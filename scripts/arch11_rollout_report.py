@@ -52,6 +52,20 @@ def lengths(folder):
     return result
 
 
+def verified_save(folder):
+    """Use original files or the recorded final ZIP check for retired timing runs."""
+    if (folder / "v6.pt").is_file():
+        return True
+    root = Path(__file__).resolve().parents[1]
+    if folder.resolve().parent != root / "artifacts/s14-check-dec13":
+        return False
+    receipts = root / "docs/evidence/arch11-retired-timings.json"
+    receipt = json.loads(receipts.read_bytes()).get(folder.name)
+    return bool(receipt and receipt["bytes"] > 0 and len(receipt["sha256"]) == 64
+                and hashlib.sha256((folder / "metrics.jsonl").read_bytes()).hexdigest() == receipt["metrics"]
+                and hashlib.sha256(folder.with_suffix(".log").read_bytes()).hexdigest() == receipt["log"])
+
+
 def benchmark(folder):
     rows = [json.loads(line) for line in (folder / "metrics.jsonl").read_bytes().splitlines()]
     if len(rows) != 6 or len({r["manifest"] for r in rows}) != 1:
@@ -73,7 +87,7 @@ def benchmark(folder):
         raise ValueError("Bad collection timestamps")
     log = folder.with_suffix(".log").read_text(encoding="utf-8-sig")
     saved = float(re.findall(r"^saved 6 ([0-9.]+)", log, re.M)[-1])
-    if not rows[-1]["elapsed"] <= saved < math.inf or not (folder / "v6.pt").is_file():
+    if not rows[-1]["elapsed"] <= saved < math.inf or not verified_save(folder):
         raise ValueError("Missing or inconsistent final checkpoint")
     return dict(name=folder.name, manifest=rows[0]["manifest"],
                 micro_rows=micro, effective_rows=4096,

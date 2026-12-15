@@ -150,7 +150,7 @@ Speed13 added compiled CPU projection, action embedding bags, reuse of identical
 
 Build both private extensions using the wire build command below and build the vector DLL from the same revision. Use the six-generation command with a fresh directory and 256 micro rows for speed15. Redirect output to a sibling log with the directory name plus `.log` for the report. The private ROCm block probe (`schema14_attention_probe.py --sha $sha` in the PPO directory) reported maximum output and input-gradient differences at most 4.77e-7 and accumulated weight-gradient difference 8.39e-5. This is numerical agreement on that fixture, not bitwise equivalence.
 
-Reproduce the [local timing report](evidence/arch11-overlap.json) with `py -3.14 -B scripts/arch11_rollout_report.py --timings-only speed9 speed10 speed11 speed12 speed13 speed14 speed15` using the original logs and checkpoints.
+Reproduce the [local timing report](evidence/arch11-overlap.json) with `py -3.14 -B scripts/arch11_rollout_report.py --timings-only speed9 speed10 speed11 speed12 speed13 speed14 speed15` using the original logs and the [verified timing receipts](evidence/arch11-retired-timings.json) for retired checkpoints.
 
 ### History and actor throughput
 
@@ -200,7 +200,7 @@ uv pip install --python .venv/cpu/Scripts/python.exe --no-deps --only-binary=:al
 .venv/cpu/Scripts/python.exe -B experiments/silent_online/public_ppo/schema14_native_build.py --test --vector
 ```
 
-Recompute the evidence on the original machine with `py -3.14 -B scripts/arch11_rollout_report.py speed7 speed8 speed9`. This requires local pre5 inputs, metrics, logs and final checkpoint files.
+Recompute the evidence on the original machine with `py -3.14 -B scripts/arch11_rollout_report.py speed7 speed8 speed9`. This requires local pre5 inputs, metrics, logs and final checkpoint files or matching archived timing receipts. The latter verify timing inputs only and cannot restore a retired model.
 
 ### Six-generation benchmark
 

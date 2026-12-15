@@ -150,6 +150,8 @@ py -3.14 -m pytest experiments/silent_online/public_ppo/test_pimc_v2.py experime
 
 ## Safety Rules
 
+**Experiment closeout.** Follow the [archive checklist](docs/windows-workstation.md#experiment-closeout) when planning and finishing private runs. Separate disposable checkpoints from result files, preserve evaluation inputs and required restarts, and verify reports before releasing scratch space. This rule does not authorize deleting arbitrary historical files.
+
 **Storage and timing.** Reserve 10 GiB of free space on the training volume. Before a new storage-heavy experiment, check that its peak footprint fits above this reserve. Below the reserve, defer large new writes and use small summaries. Keep main training and its existing safety guards unchanged. Check concurrent timing windows before CPU tests, compression or bulk file operations. Follow the [storage guide](docs/windows-workstation.md#experiment-storage).
 
 1. **Single GPU job:** Never run two GPU training or GPU evaluation jobs simultaneously (the RX 9070 XT runs the live learner).

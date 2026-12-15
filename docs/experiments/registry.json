@@ -226,13 +226,14 @@
       "id": "DISK-01",
       "title": "Measure experiment storage and detect transient growth",
       "status": "closed",
-      "updated": "2026-12-13",
+      "updated": "2026-12-15",
       "why": "Temporary engine logs and disk shards can disappear before an output inventory. Hard links and compression distort simple folder totals.",
-      "result": "Two metadata scans agreed on 15.22 GiB across five scopes. Two new JSON reports added 40 KiB. All 114 link pairs and 416 compression records matched. One-hour arms retained 0.87 GiB including follow-ups, with temporary logs reaching 1.84 GiB during A. All 10,808 shards were shared. An earlier raw control wrote four disk shards. On 13 December, retiring 16 PERF lab directories recovered 8.12 GiB measured on the volume.",
+      "result": "Two metadata scans agreed on 15.22 GiB across five scopes. Two new JSON reports added 40 KiB. All 114 link pairs and 416 compression records matched. One-hour arms retained 0.87 GiB including follow-ups, with temporary logs reaching 1.84 GiB during A. All 10,808 shards were shared. An earlier raw control wrote four disk shards. On 13 December, retiring 16 PERF lab directories recovered 8.12 GiB measured on the volume. On 15 December the separate cold closeout retired 6.166 GiB logical with 272 retained hashes verified and three byte-identical timing reports.",
       "expectation": "At the observed batch maxima two overlapping publications would need about 1.19 GiB packed or 5.85 GiB raw. These are planning estimates.",
       "next": "Use the manual budget before private jobs. Reopen for automation only after an authorized run checks temporary placement, sampled peaks and warning margins. Keep restart decisions with CKPT-01.",
       "evidence": [
         "docs/windows-workstation.md",
+        "docs/evidence/arch11-retired-timings.json",
         "docs/evidence/experiment-storage-v21618.json",
         "scripts/experiment_storage.py",
         "tests/test_experiment_storage.py"
