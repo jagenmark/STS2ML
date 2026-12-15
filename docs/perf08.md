@@ -56,6 +56,8 @@ On frozen inputs, run `.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py 
 
 ## Rate references and desktop budget
 
+The earlier five uninterrupted full cycles used 8.66–9.05 GiB of whole-system RAM and 20.21–20.89 GiB of commit between the preflight and the lowest update guards. In the closer 48-update v12112 reference these figures were 9.09 and 18.71 GiB. Separate minima may occur at different times. None of these totals isolate the trainer. The non-training processes had about 13–14 GiB private commit. The matched evaluation trials instead had about 11–12 GiB outside. Compare like schedules and use the resident observer where present.
+
 The five pre-change full cycles in the receipts completed 896 published updates at 4,104.88 decisions/s in aggregate. Individual launch-to-launch rates were 4,063–4,121/s including checkpoint drains, exit and watch delay. These cycles predate sequential verified native startup and human-mix-v2. The closer v12112 to v12160 full reference has 48 committed updates with the current human mix and no clean recycle. Its warm rate was 4,209.41/s. Use both comparisons, separate pressure or evaluation windows and include supervisor startup in the rotation result.
 
 The desktop launch at 21:43:02 CET was the only one of the eight recent trips to publish. The 16 accepted updates ran at 1,297.32/s over 15 warm intervals and 1,224.30/s from launch through the sixteenth update, excluding its final save. No historical desktop cycle completed here. The watch measured 8.690 GiB of simultaneous private **commit** at its highest complete-group sample before that publication. No process-private physical series exists for that run. Do not claim a desktop reduction from this baseline alone.
@@ -69,9 +71,12 @@ Use the [report reader](../scripts/perf08_report.py) with the original Windows c
 ```powershell
 py -3.14 -B -S scripts/perf08_report.py 20261215-231541 --updates 16 --samples artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py 20261215-233313 --updates 16 --samples artifacts/s14-memory-opt4-12224.jsonl
-py -3.14 -B -S scripts/perf08_report.py 20261215-214302
-py -3.14 -B -S scripts/perf08_report.py 20261215-171211
+py -3.14 -B -S scripts/perf08_report.py 20261215-214302 --preflight artifacts/desktop-watch-20261215-202433.log
+py -3.14 -B -S scripts/perf08_report.py 20261215-171211 --preflight artifacts/watch-20261215-142423.log
+py -3.14 -B -S scripts/perf08_report.py 20261215-200853 --preflight artifacts/hum02-watch-20261215-200853.log
 ```
+
+The optional preflight path is the original redirected watcher output. Pair each guard line in order with the launches between file creation and the final write, allowing two seconds to start the last process. The count must agree, including failed launches. Use a single live watch and retain every launch log in the original directory. For the unadjusted system change, subtract the lowest recorded update margin from that start guard. Include both the in-update minimum and the post-update reading. Historical receipts may miss start or save transients. The outside private commit range in the slower watch excludes learner, actors and engines. It cannot adjust historical physical memory.
 
 In the matched runs, the observer sampled every 0.51 seconds or faster after the first PID observation. A save is bracketed by the final update timestamp and the first sample with the new pointer. Short transients can fall between samples. Report the independent in-update guard minima too. The system draw estimate subtracts the change in all other processes' private usage from the change in available memory, using up to three recent idle samples before launch. It includes shared or driver memory once, along with unrelated changes to file-backed and kernel allocations. It is an estimate, never an amount to add to process-private totals. Missing idle samples leave this estimate unset.
 

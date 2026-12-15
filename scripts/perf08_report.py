@@ -1,5 +1,6 @@
 """Audit one published Schema 14 run using local logs only. No Torch or simulator."""
 import argparse
+import ast
 from collections import Counter
 import datetime as dt
 import hashlib
@@ -69,7 +70,10 @@ def validate(row, version, manifest, mode):
             or any(row.get(k) != v for k, v in expected.items())
             or not all(math.isfinite(x) for x in row.values() if isinstance(x, float))
             or not (row["collection_seconds"] > 0 and row["update_seconds"] > 0)
-            or not all(row["free"][k] >= v for k, v in (("ram", 4), ("commit", 7.5), ("disk", 15)))
+            or not all(v <= row["free"][k] < math.inf
+                       for k, v in (("ram", 4), ("commit", 7.5), ("disk", 15)))
+            or not all(v <= row["min_headroom_gib"][k] < math.inf
+                       for k, v in (("ram", 4), ("commit", 7.5)))
             or (row.get("public_device") is not None) != desktop):
         raise ValueError(f"Unverified schedule or resources at input v{version}")
     if desktop:
@@ -116,6 +120,52 @@ def receipt(main, tag):
     return path, log, rows, saved
 
 
+def guard_minima(rows):
+    # Older loggers took a separate post-update reading. Count it in every arm.
+    return {k: min(min(r["min_headroom_gib"][k], r["free"][k]) for r in rows)
+            for k in ("ram", "commit")}
+
+
+def match_guards(launches, lines):
+    """One successful preflight per process, in creation order. Skip watch warnings."""
+    guards = []
+    for line in lines:
+        if not line.startswith("{"):
+            continue
+        measurement = ast.literal_eval(line)
+        if (not isinstance(measurement, dict) or set(measurement) != {"ram", "commit", "disk"}
+                or not all(type(v) in (float, int) and 0 < v < math.inf for v in measurement.values())):
+            raise ValueError("Invalid resource preflight")
+        guards.append(measurement)
+    if not guards or len(launches) != len(guards) or len(set(launches)) != len(guards):
+        raise ValueError("Ambiguous preflight series")
+    return dict(zip(launches, guards, strict=True))
+
+
+def preflights(watch):
+    """Require the original Windows watch output and all its launch logs."""
+    meta = watch.stat()
+    birth = getattr(meta, "st_birthtime", None)
+    if birth is None:
+        raise ValueError("Watch creation time required")
+    launches = sorted((p.stat().st_birthtime, p.stem[9:])
+                      for p in watch.parent.glob("s14-main-????????-??????.log"))
+    tags = [tag for t, tag in launches if birth <= t <= meta.st_mtime+2]
+    return match_guards(tags, watch.read_text(encoding="utf-8-sig").splitlines())
+
+
+def preflight_delta(watch, tag, rows):
+    starts = preflights(watch)
+    if tag not in starts:
+        raise ValueError("Launch not covered by this watch")
+    initial = starts[tag]
+    minimum = guard_minima(rows)
+    # This includes the rest of the system, with no attribution from private commit.
+    return dict(source=watch.name, launch_index=list(starts).index(tag)+1,
+                free_gib={k:round(v, 4) for k, v in initial.items()},
+                system_drop_to_guard_gib={k:round(initial[k]-v, 4) for k, v in minimum.items()})
+
+
 def wall(path, log, rows, saved, skip, count):
     """Use cold-to-cold time for a complete rotation and separate warm intervals."""
     sample = rows[skip:skip+count]
@@ -143,8 +193,7 @@ def wall(path, log, rows, saved, skip, count):
                   maintenance_s=round(sum(r.get("residency", {}).get("seconds", 0) for r in sample), 4),
                   practice_rejected=sum(r["practice_rejected"] for r in sample),
                   first_completion_s=round(rows[0]["timestamp"]-birth, 3),
-                  guard_min_gib={k:round(min(r["min_headroom_gib"][k] for r in sample), 4)
-                                 for k in ("ram", "commit")})
+                  guard_min_gib={k:round(v, 4) for k, v in guard_minima(sample).items()})
     last = sample[-1]["timestamp"]
     if not skip:
         result["launch_to_update_dps"] = round(count * ROWS / (last - birth), 2)
@@ -183,7 +232,10 @@ def watch_samples(main, tag, left, right):
     if len(pids) != 1 or not entries:
         raise ValueError("Missing complete groups or conflicting owner")
     peak = max(entries, key=lambda x:x["learner"]+x["actors"]+x["engines"])
+    outside = [r["system_process_private"]-r["learner"]-r["actors"]-r["engines"]
+               for r in entries]
     return pids.pop(), dict(samples=len(entries),
+                            outside_private_commit_range_gib=[scalar(min(outside)), scalar(max(outside))],
                             private_commit_gib=scalar(peak["learner"]+peak["actors"]+peak["engines"]),
                             workers_gib=scalar(peak["actors"]), learner_gib=scalar(peak["learner"]),
                             hosts_gib=scalar(peak["engines"]), completed=peak["version"])
@@ -265,7 +317,7 @@ def observed(samples, pid, left, right, birth, published, mode):
     return out
 
 
-def audit(main, tag, *, samples=None, skip=0, updates=None):
+def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None):
     path, log, rows, saved = receipt(main, tag)
     count = len(rows)-skip if updates is None else updates
     out, left, right = wall(path, log, rows, saved, skip, count)
@@ -273,6 +325,10 @@ def audit(main, tag, *, samples=None, skip=0, updates=None):
     if out.get("recycle_pid", pid) != pid:
         raise ValueError("Wrong rotation PID")
     out.update(tag=tag, pid=pid, watch=watch)
+    if preflight:
+        if skip:
+            raise ValueError("A preflight comparison must start at launch")
+        out["preflight"] = preflight_delta(preflight, tag, rows[:count])
     if samples:
         data = observed(objects(samples), pid, left, right, path.stat().st_birthtime,
                         out["last"] if out["last"] in saved else None, out["mode"])
@@ -288,5 +344,6 @@ if __name__ == "__main__":
     parser.add_argument("--skip", type=int, default=0, help="Omit this many updates from launch")
     parser.add_argument("--updates", type=int, help="Limit to this many published updates")
     parser.add_argument("--samples", type=Path, help="Optional passive Windows memory journal")
+    parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     args = parser.parse_args()
     print(json.dumps(audit(MAIN, **vars(args)), indent=2, allow_nan=False))

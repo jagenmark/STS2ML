@@ -24,10 +24,28 @@ def mock_row(n):
                 practice_lanes=6, practice_bank="silent-mix-v2", human_mix="human-mix-v2",
                 serial_collection=False, desktop_low_memory=False, actor_backend="native",
                 update_seconds=9, collection_seconds=12, free={"ram": 6, "commit": 15, "disk": 30},
+                min_headroom_gib=dict(ram=5.8, commit=14.9),
                 timestamp=100+12*(n-12160), decisions=n*report.ROWS)
 
 
 class TestReport(unittest.TestCase):
+    def test_preflight_order_and_independent_guard(self):
+        a = dict(ram=16.1, commit=26.2, disk=18)
+        b = dict(ram=14.6, commit=26.4, disk=17.9)
+        self.assertEqual(report.match_guards(["a", "b"], [str(a), "WARNING: busy", str(b)]),
+                         {"a": a, "b": b})
+        for tags, lines in [(["a"], [str(a), str(b)]), (["a", "a"], [str(a), str(b)]),
+                            (["a"], ["{'ram': 16}"]), (["a"], [str(dict(b, disk=-2))])]:
+            with self.assertRaises(ValueError):
+                report.match_guards(tags, lines)
+        x, y = mock_row(12160), mock_row(12161)
+        y["free"]["ram"] = 5.3
+        x["min_headroom_gib"]["commit"] = 12.9
+        self.assertEqual(report.guard_minima([x, y]), dict(ram=5.3, commit=12.9))
+        y["min_headroom_gib"]["ram"] = 3.99
+        with self.assertRaises(ValueError):
+            report.validate(y, 12161, "approved", "full")
+
     def test_simultaneous_peak_and_external_change(self):
         rows = [sample(9, pid=0, vals=(0, 0, 0)),
                 sample(11, vals=(4, 1, 2)), sample(12, vals=(1, 3, 2), other=8),

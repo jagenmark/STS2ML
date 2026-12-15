@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [PERF-08](perf08.md#reproduction) matches the original watcher measurements to launches. Keep historical whole-system changes separate from resident measurements and outside private commit.
+
 2026-12-15 · [PERF-08 receipts](perf08.md#matched-preflight-and-first-publication) compare the first 16 published evaluation-lease updates per cold launch. The worker fix reduced private peak by 1.60 GiB. Ordinary full and desktop comparisons remain separate.
 
 2026-12-15 · The next cold supervisor after v12224 will measure and periodically release [idle learner memory](perf08.md#learner-maintenance) behind the existing guards.

@@ -27,7 +27,7 @@
       "practice_rejected": 53,
       "first_completion_s": 46.989,
       "guard_min_gib": {
-        "ram": 7.3737,
+        "ram": 7.3617,
         "commit": 9.9039
       },
       "launch_to_update_dps": 4143.52,
@@ -40,11 +40,28 @@
       "pid": 26928,
       "watch": {
         "samples": 113,
+        "outside_private_commit_range_gib": [
+          13.0215,
+          13.2884
+        ],
         "private_commit_gib": 11.5382,
         "workers_gib": 2.6048,
         "learner_gib": 6.0706,
         "hosts_gib": 2.8629,
         "completed": 10907
+      },
+      "preflight": {
+        "source": "watch-20261215-142423.log",
+        "launch_index": 2,
+        "free_gib": {
+          "ram": 16.0789,
+          "commit": 30.7915,
+          "disk": 22.8923
+        },
+        "system_drop_to_guard_gib": {
+          "ram": 8.7172,
+          "commit": 20.8876
+        }
       }
     },
     {
@@ -73,7 +90,7 @@
       "practice_rejected": 54,
       "first_completion_s": 46.489,
       "guard_min_gib": {
-        "ram": 7.1651,
+        "ram": 7.1149,
         "commit": 9.9752
       },
       "launch_to_update_dps": 4119.21,
@@ -86,11 +103,28 @@
       "pid": 24732,
       "watch": {
         "samples": 114,
+        "outside_private_commit_range_gib": [
+          13.0105,
+          13.1169
+        ],
         "private_commit_gib": 11.5501,
         "workers_gib": 2.7175,
         "learner_gib": 5.9011,
         "hosts_gib": 2.9315,
         "completed": 11113
+      },
+      "preflight": {
+        "source": "watch-20261215-142423.log",
+        "launch_index": 3,
+        "free_gib": {
+          "ram": 15.7782,
+          "commit": 30.6989,
+          "disk": 22.4522
+        },
+        "system_drop_to_guard_gib": {
+          "ram": 8.6633,
+          "commit": 20.7237
+        }
       }
     },
     {
@@ -132,11 +166,28 @@
       "pid": 2748,
       "watch": {
         "samples": 113,
+        "outside_private_commit_range_gib": [
+          13.1551,
+          13.4914
+        ],
         "private_commit_gib": 11.384,
         "workers_gib": 2.6274,
         "learner_gib": 5.837,
         "hosts_gib": 2.9196,
         "completed": 11500
+      },
+      "preflight": {
+        "source": "watch-20261215-142423.log",
+        "launch_index": 5,
+        "free_gib": {
+          "ram": 15.6552,
+          "commit": 30.3444,
+          "disk": 22.1954
+        },
+        "system_drop_to_guard_gib": {
+          "ram": 8.8219,
+          "commit": 20.7359
+        }
       }
     },
     {
@@ -165,7 +216,7 @@
       "practice_rejected": 69,
       "first_completion_s": 47.575,
       "guard_min_gib": {
-        "ram": 7.2086,
+        "ram": 7.1462,
         "commit": 10.0901
       },
       "launch_to_update_dps": 4139.27,
@@ -178,11 +229,28 @@
       "pid": 16596,
       "watch": {
         "samples": 113,
+        "outside_private_commit_range_gib": [
+          13.1094,
+          13.5193
+        ],
         "private_commit_gib": 11.6797,
         "workers_gib": 2.7298,
         "learner_gib": 6.0472,
         "hosts_gib": 2.9027,
         "completed": 11694
+      },
+      "preflight": {
+        "source": "watch-20261215-142423.log",
+        "launch_index": 6,
+        "free_gib": {
+          "ram": 16.1919,
+          "commit": 30.5753,
+          "disk": 21.9607
+        },
+        "system_drop_to_guard_gib": {
+          "ram": 9.0457,
+          "commit": 20.4852
+        }
       }
     },
     {
@@ -223,11 +291,28 @@
       "pid": 27268,
       "watch": {
         "samples": 76,
+        "outside_private_commit_range_gib": [
+          13.2914,
+          13.7713
+        ],
         "private_commit_gib": 11.0333,
         "workers_gib": 2.6984,
         "learner_gib": 5.4078,
         "hosts_gib": 2.9271,
         "completed": 12026
+      },
+      "preflight": {
+        "source": "watch-20261215-142423.log",
+        "launch_index": 9,
+        "free_gib": {
+          "ram": 15.3575,
+          "commit": 30.1946,
+          "disk": 21.1904
+        },
+        "system_drop_to_guard_gib": {
+          "ram": 8.7961,
+          "commit": 20.2061
+        }
       }
     }
   ],
@@ -265,11 +350,28 @@
     "pid": 10204,
     "watch": {
       "samples": 29,
+      "outside_private_commit_range_gib": [
+        13.2998,
+        13.7643
+      ],
       "private_commit_gib": 9.704,
       "workers_gib": 2.6229,
       "learner_gib": 4.2365,
       "hosts_gib": 2.8445,
       "completed": 12138
+    },
+    "preflight": {
+      "source": "hum02-watch-20261215-200853.log",
+      "launch_index": 1,
+      "free_gib": {
+        "ram": 15.392,
+        "commit": 30.1612,
+        "disk": 21.1345
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 9.0916,
+        "commit": 18.7112
+      }
     }
   },
   "desktop_pre": {
@@ -306,11 +408,28 @@
     "pid": 28464,
     "watch": {
       "samples": 30,
+      "outside_private_commit_range_gib": [
+        15.5609,
+        21.0405
+      ],
       "private_commit_gib": 8.6895,
       "workers_gib": 2.6663,
       "learner_gib": 3.8247,
       "hosts_gib": 2.1985,
       "completed": 12175
+    },
+    "preflight": {
+      "source": "desktop-watch-20261215-202433.log",
+      "launch_index": 6,
+      "free_gib": {
+        "ram": 12.5461,
+        "commit": 22.283,
+        "disk": 19.9203
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 6.6912,
+        "commit": 13.2224
+      }
     }
   },
   "matched_eval_opt3": {
@@ -347,6 +466,10 @@
     "pid": 41468,
     "watch": {
       "samples": 17,
+      "outside_private_commit_range_gib": [
+        11.0869,
+        11.9703
+      ],
       "private_commit_gib": 9.184,
       "workers_gib": 2.685,
       "learner_gib": 3.6881,
@@ -382,6 +505,19 @@
       "adjusted_commit_drop_gib": 14.8863,
       "through_save_adjusted_commit_drop_gib": 14.8863,
       "through_publication_dps": 1876.55
+    },
+    "preflight": {
+      "source": "s14-switch-20261215-225142.log",
+      "launch_index": 2,
+      "free_gib": {
+        "ram": 16.5159,
+        "commit": 32.7851,
+        "disk": 31.8113
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 10.2696,
+        "commit": 15.8432
+      }
     }
   },
   "matched_eval_opt4": {
@@ -418,6 +554,10 @@
     "pid": 20188,
     "watch": {
       "samples": 17,
+      "outside_private_commit_range_gib": [
+        11.1773,
+        12.3356
+      ],
       "private_commit_gib": 7.6355,
       "workers_gib": 1.1415,
       "learner_gib": 3.7042,
@@ -453,6 +593,19 @@
       "adjusted_commit_drop_gib": 13.0949,
       "through_save_adjusted_commit_drop_gib": 13.0949,
       "through_publication_dps": 1881.58
+    },
+    "preflight": {
+      "source": "perf08-resume-20261215-233213.log",
+      "launch_index": 1,
+      "free_gib": {
+        "ram": 16.8029,
+        "commit": 32.6328,
+        "disk": 31.7757
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 8.9386,
+        "commit": 13.9913
+      }
     }
   },
   "frozen_cpu": {
