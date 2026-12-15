@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · [Schema 14](../AGENTS.md#active-main-run) switched to serial GPU desktop from v12160 after the full-speed RAM guard tripped during the requested transition. Exclude 25 unpublished updates from progress.
+
 2026-12-15 · [HUM-02 v2](human-practice.md) expands late practice with fresh relic counters and supported enchantments.
 
 2026-12-15 · [Act 3 human coverage](human-practice.md) tests modifier replay and shared reservation offline.

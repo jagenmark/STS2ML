@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**GPU desktop from v12160, 15 December 2026.** User requested half speed. Supersedes full native below until changed. Run scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference and add -WaitForMemory after a memory trip. Use v6032 serial collection, four concurrent groups, 24 lanes, 128/128 micro/target rows and 16-grid saves. Preserve ARCH-13 phase 2, silent-mix-v2, human-mix-v2 and existing guards. The previous segment reached update 12185 before the physical guard tripped during drain. Resume the last published v12160 and exclude the abandoned tail.
+
 **HUM-02 v2 from v12112, 15 December 2026.** Full native, same ARCH-13 phase 2 and silent-mix-v2. The launcher selects STS2_S14_HUMAN=human-mix-v2. Preserve both sets of pinned rosters. New planned mix draws use fresh relic counters including available revives and retain known static enchantments. Drop unsupported modifiers only. Existing active practice restores keep their exact recipe. Verify human_mix, practice_selection.human_enchanted and human_rows. No allocation, safety or recovery changes. See [HUM-02](docs/human-practice.md).
 
 **HUM-02 from v11904 restart, 15 December 2026.** Full native ARCH-13 phase 2 with silent-mix-v2. The launcher selects STS2_S14_HUMAN=human-mix-v1 on resume and checks six private roster digests under artifacts/human-decks. Preserve the roster and pinned sources. Replace only planned mix when a safe match exists. Verify human_mix and practice_selection human_draws, human_fallback and human_rows over several updates. See [human practice](docs/human-practice.md). Keep all safety thresholds and ordinary recovery.

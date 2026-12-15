@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Active desktop settings](../AGENTS.md#active-main-run) apply from the v12160 restart.
+
 2026-12-15 · [HUM-02 v2](human-practice.md) expands late practice with fresh relic counters and supported enchantments.
 
 2026-12-15 · [Act 3 human coverage](human-practice.md) tests modifier replay and shared reservation offline.
