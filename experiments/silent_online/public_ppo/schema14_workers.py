@@ -237,7 +237,7 @@ def _release_idle_pages(lanes):
 
 
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None, desktop=False,
-            channel=None):
+            channel=None, acknowledge=False):
     original_thresholds = gc.get_threshold()
     try:
         if os.name == "nt":
@@ -321,6 +321,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                     except ValueError as exc:
                         exc.add_note(f"Restoring Schema 14 lane {i}")
                         raise
+            if acknowledge:
+                conn.send(("restored", indices))
             while True:
                 job, first = (conn.recv() if first is None else first), None
                 if job is None or cancel.is_set():
@@ -423,12 +425,24 @@ class Workers:
                 indices = tuple(range(j, lanes, self.groups))
                 streams = {i: p.run.streams[i] for i in indices} if p.run.streams else {}
                 channel = self.broker.allocate(self.channels, parent) if self.broker is not None else None
+                # Stage native resume so no weight dispatch can mask a restore failure.
+                acknowledge = bool(streams) and not self.desktop and self.broker is None
                 proc = self.ctx.Process(target=_worker, args=(child, self.cancel, self.factory,
                                        indices, p.contract, p.manifest, p.dll, streams, self.profile,
-                                       self.desktop, channel))
+                                       self.desktop, channel, acknowledge))
                 proc.start()
                 child.close()
                 self.processes[parent] = (proc, indices)
+                if acknowledge:
+                    deadline = time.monotonic() + 90
+                    while not parent.poll(.5):
+                        if self.guard:
+                            self.guard()
+                        if time.monotonic() >= deadline or not proc.is_alive():
+                            raise RuntimeError(f"Missing restore confirmation for {indices}")
+                    message = parent.recv()
+                    if message != ("restored", indices):
+                        raise RuntimeError(f"Restore failed for {indices}: {message}")
             return self
         except BaseException:
             self.__exit__()

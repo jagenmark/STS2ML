@@ -14,6 +14,8 @@ For a read-only preview use schema14_retention.prune(train, version, manifest) w
 
 ## Continuous main
 
+On native resume, start one worker group at a time and require its restored lane tuple before starting another group. This avoids dispatching weights into an already closed worker pipe and preserves the original restoration traceback. Each group has a 90-second deadline and the parent checks the resource guard while waiting. A mismatch aborts startup. Desktop keeps lazy initialization. The first ready line still requires verification against actual updates.
+
 [PERF-07](perf07.md) describes the post-v4736 transport, actual slice sizes and the one verified fresh-game Shiv recovery. An unverified active transition is still fatal.
 
 [Combat host v2](schema14-enemies.md#combat-host-v2) applies from v3920. Preserve both host builds. Resume only with matching protocol and latest manifest.

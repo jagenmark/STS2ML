@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · [Native resume](schema14_interfaces.md#continuous-main) from v12176 waits for each worker group to confirm its restored lanes. A broken pipe had obscured a divergent replay prefix. Separate CPU restores passed on all 24 lanes. The initial divergence remains unexplained.
+
 2026-12-15 · [PERF-07](perf07.md) requests working-set trimming for each idle Windows desktop worker and its own simulators even above 6 GiB free on the next start. Full mode is unchanged.
 
 2026-12-15 · [Schema 14](../AGENTS.md#active-main-run) switched to serial GPU desktop from v12160 after the full-speed RAM guard tripped during the requested transition. Exclude 25 unpublished updates from progress.

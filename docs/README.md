@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Full native recovery](schema14_interfaces.md#continuous-main) checks worker acknowledgements before dispatch from v12176.
+
 2026-12-15 · [GPU desktop memory](perf07.md) now requests page trimming after every idle group handoff on the next launch.
 
 2026-12-15 · [Active desktop settings](../AGENTS.md#active-main-run) apply from the v12160 restart.
