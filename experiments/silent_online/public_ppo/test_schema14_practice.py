@@ -1,10 +1,43 @@
 import os
 from contextlib import closing
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from schema14_practice import damage, reward, enemies, Practice
 from schema14_eval import choose
+from schema14_env import _LEGACY_SNAPSHOT, _SNAPSHOT
+from schema14_practice import RULE
+
+
+@pytest.mark.parametrize("version", [_LEGACY_SNAPSHOT, _SNAPSHOT])
+def test_active_practice_preserves_snapshot_contract(version):
+    entry = {"seed": "seed"}
+    saved = dict(version=version, seed="seed", digest="final", choices=[["initial", 0]])
+    data = dict(rule=RULE, active=entry, queue=[])
+    env = SimpleNamespace(frame=SimpleNamespace(actions=["play"]))
+    practice = Practice(SimpleNamespace(lane=0, env=env), [])
+    dispatched = []
+
+    def start(ticket):
+        env._snapshot_version = _SNAPSHOT
+        env._digest = "initial"
+        practice.active = ticket
+        return True
+
+    practice.start = start
+    env.step = lambda action: dispatched.append((env._snapshot_version, action))
+    env.snapshot = lambda: dict(saved, version=env._snapshot_version)
+    assert practice.restore(data, saved)
+    assert dispatched == [(version, "play")]
+    with pytest.raises(ValueError, match="Invalid lane snapshot"):
+        practice.restore(data, dict(saved, version="unsupported"))
+    for pair in (["wrong", 0], ["initial", -1], ["initial", True], ["initial", 1]):
+        with pytest.raises(ValueError, match="Practice replay diverged"):
+            practice.restore(data, dict(saved, choices=[pair]))
+    assert len(dispatched) == 1
+    with pytest.raises(ValueError, match="Practice boundary diverged"):
+        practice.restore(data, dict(saved, digest="wrong"))
 
 
 def test_rewards():

@@ -45,6 +45,15 @@ _LEGACY_SNAPSHOT = "s14-fast18b-seeded-a10-v1"
 _SNAPSHOT = "s14-fast18b-seeded-a10-v2"
 
 
+def _snapshot_version(snapshot):
+    """Validate both fresh-game and active-practice replay contracts."""
+    if (not isinstance(snapshot, dict) or set(snapshot) != {"version", "seed", "choices", "digest"}
+            or snapshot["version"] not in (_LEGACY_SNAPSHOT, _SNAPSHOT) or not isinstance(snapshot["choices"], list)
+            or len(snapshot["choices"]) > _MAX_STEPS):
+        raise ValueError("Invalid lane snapshot")
+    return snapshot["version"]
+
+
 def _canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
@@ -681,15 +690,12 @@ class Lane:
 
     def restore(self, snapshot):
         """Never dispatch an arbitrary saved command. Check each regenerated menu first."""
-        if (not isinstance(snapshot, dict) or set(snapshot) != {"version", "seed", "choices", "digest"}
-                or snapshot["version"] not in (_LEGACY_SNAPSHOT, _SNAPSHOT) or not isinstance(snapshot["choices"], list)
-                or len(snapshot["choices"]) > _MAX_STEPS):
-            raise ValueError("Invalid lane snapshot")
+        version = _snapshot_version(snapshot)
         try:
             self.reset(snapshot["seed"])
             # Menu indices and fingerprints are chained. Finish old games
             # under their original contract, then opt in on the next reset.
-            self._snapshot_version = snapshot["version"]
+            self._snapshot_version = version
             self._fresh = False
             for digest, index in snapshot["choices"]:
                 if (self._digest != digest or type(index) is not int

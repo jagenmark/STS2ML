@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import replace
 import hashlib
 
-from schema14_env import _Progress, _canonical
+from schema14_env import _Progress, _SNAPSHOT, _canonical, _snapshot_version
 import schema14_private as private
 from schema14_selection import SELECTOR
 
@@ -168,6 +168,7 @@ class Practice:
         if not _first_decision(state, self.openings):
             return False
         env._seed, env._choices, env.commands = entry["seed"], [], []
+        env._snapshot_version = _SNAPSHOT
         if getattr(env, "macro_enabled", False):
             # A practice restore has no public path prefix. It only emits combat decisions.
             env.macro_memory = None
@@ -266,11 +267,16 @@ class Practice:
             self.queue[:] = data["queue"]
         if data["active"] is None:
             return False
+        version = _snapshot_version(snapshot)
         if not self.start(data["active"]):
             raise ValueError("Practice opening diverged")
         env = self.c.env
+        # Practice starts from a verified opening and bypasses Lane.restore.
+        # Replay every saved choice under the contract of the active fight.
+        env._snapshot_version = version
         for digest, index in snapshot["choices"]:
-            if env._digest != digest:
+            if (env._digest != digest or type(index) is not int
+                    or not 0 <= index < len(env.frame.actions)):
                 raise ValueError("Practice replay diverged")
             self.c._frame = env.step(env.frame.actions[index])
             if self.active.get("chain"):

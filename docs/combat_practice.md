@@ -1,5 +1,7 @@
 # RL-01 · Dedicated combat practice
 
+2026-12-15 · At v12224, all six active practice lanes contained v1 snapshots. Loading under the new shop rules failed at the final comparison in lane 0. Active practice replays directly from a verified opening, bypassing Lane.restore. Both paths now validate the same snapshot structure and version. Practice restores the saved version before replaying any policy choice. Index, prefix, bridge, full snapshot and collector menu checks still apply. New fights use v2. Never edit a stored digest or convert the boundary during recovery.
+
 2026-12-15 · After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589.
 
 ## Silent mix at v6528
