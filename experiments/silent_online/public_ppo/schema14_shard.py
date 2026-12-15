@@ -150,7 +150,10 @@ def encode(rows, stream):
         + ids_bytes + ids_pad + a_ids_bytes + a_ids_pad
         + macro_arr.nbytes + mac_pad + term_arr.nbytes + term_pad
     )
-    out = bytearray(total)
+    # Assigning a memoryview into a bytearray slice can materialize another
+    # temporary array. Fill a fixed-size view of the final frame directly.
+    frame = bytearray(total)
+    out = memoryview(frame)
     pos = _HEADER.size
     out[pos:pos + h_len] = header_bytes
     pos += h_len + h_pad
@@ -175,17 +178,22 @@ def encode(rows, stream):
     if pos != total:
         raise RuntimeError("Internal shard framing error")
 
-    crc = zlib.crc32(memoryview(out)[_HEADER.size:]) & 0xFFFFFFFF
+    crc = zlib.crc32(out[_HEADER.size:]) & 0xFFFFFFFF
     _HEADER.pack_into(
         out, 0, _MAGIC, _FLAG_U16 if use_u16 else 0, h_len, n_obs, n_dec,
         ages.size, ids_arr.size, refs_arr.size, act_lengths_arr.size, act_ids_arr.size,
         total, crc, 0,
     )
-    return out
+    return frame
 
 
 def _parse_frame(data, lane, version, manifest, *, verify_crc=True):
-    mv = memoryview(data).cast("B")
+    # A bad frame must not leave an exported pointer alive during pipe cleanup.
+    with memoryview(data).cast("B") as mv:
+        return _unpack(mv, lane, version, manifest, verify_crc=verify_crc)
+
+
+def _unpack(mv, lane, version, manifest, *, verify_crc):
     if len(mv) < _HEADER.size:
         raise ValueError("Truncated lane shard")
     (magic, flags, h_len, n_obs, n_dec, n_ages, n_ids, n_refs,
@@ -218,19 +226,22 @@ def _parse_frame(data, lane, version, manifest, *, verify_crc=True):
     if expected != total or n_refs != 2 * n_act_lengths:
         raise ValueError("Inconsistent lane shard layout")
 
-    # Copy buffer out of shared memory so caller can immediately unmap SharedMemory.
-    # Pad front by 4 bytes so offsets match 8-byte alignment of the original frame.
-    buf = bytearray(total - _HEADER.size + 4)
-    buf[4:] = mv[_HEADER.size:]
-    bmv = memoryview(buf)
-    pos = 4
-    stream, private = _decode_json(bmv[pos:pos + h_len])
-    pos += h_len + h_pad
+    # Each NumPy view keeps its entire backing allocation alive. Store the
+    # metadata separately so combining one lane releases its large features
+    # immediately, even while the other lane descriptors are still alive.
+    first = _HEADER.size + h_len + h_pad
+    features = first + n_obs * 24 + n_dec * 12
+    flags_at = total - n_obs - mac_pad - n_dec - term_pad
+    stream, private = _decode_json(bytes(mv[_HEADER.size:_HEADER.size + h_len]))
+    meta = bytearray(mv[first:features])
+    bulk = bytearray(mv[features:flags_at])
+    flags_data = bytearray(mv[flags_at:])
+    buf, pos = meta, 0
 
     def take(count, dtype):
         nonlocal pos
         n = count * np.dtype(dtype).itemsize
-        arr = np.frombuffer(bmv, dtype=dtype, count=count, offset=pos)
+        arr = np.frombuffer(buf, dtype=dtype, count=count, offset=pos)
         pos += n
         return arr
 
@@ -242,6 +253,9 @@ def _parse_frame(data, lane, version, manifest, *, verify_crc=True):
     action = take(n_dec, np.int32)
     logp = take(n_dec, np.float32)
     reward = take(n_dec, np.float32)
+    if pos != len(meta):
+        raise ValueError("Invalid lane metadata size")
+    buf, pos = bulk, 0
     ages = take(n_ages, np.int32)
     lengths = take(n_ages, np.int32)
     weights = take(n_ids, np.float32)
@@ -252,12 +266,15 @@ def _parse_frame(data, lane, version, manifest, *, verify_crc=True):
     pos += ids_pad
     act_ids = take(n_act_ids, id_dtype)
     pos += a_ids_pad
+    if pos != len(bulk):
+        raise ValueError("Invalid lane feature size")
+    buf, pos = flags_data, 0
     macro = take(n_obs, np.uint8)
     pos += mac_pad
     terminal = take(n_dec, np.uint8)
     pos += term_pad
 
-    if pos != len(bmv) or macro.max() > 1 or terminal.max() > 1:
+    if pos != len(flags_data) or macro.max() > 1 or terminal.max() > 1:
         raise ValueError("Invalid lane flags or length")
     macro, terminal = macro.view(np.bool_), terminal.view(np.bool_)
     if (stream["lane"] != lane or stream["last_version"] != version

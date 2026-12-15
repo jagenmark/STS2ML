@@ -171,6 +171,18 @@ def visit_actions(state, add, *, potion_extension=False):
                 add("use_potion", {"potion_index": i}, ("potion", i), optional=True)
 
 
+def _resolve(public, owners, key):
+    """Keep the resolver out of the Cython menu closure so it cannot retain its own frame."""
+    if key is None:
+        return -1
+    row = public["refs"].get(key)
+    if type(row) is not int or not 0 <= row < len(public["records"]):
+        raise ValueError(f"Missing or invalid public reference {key}")
+    if owners.setdefault(row, key) != key:
+        raise ValueError(f"Aliased public reference {key}")
+    return row
+
+
 def encode_actions(state, actions, public):
     """Align the supplied legal menu with public features or reject it as a whole."""
     bindings = list(actions)
@@ -187,16 +199,6 @@ def encode_actions(state, actions, public):
     refs = [None] * len(bindings)
     owners = {}
 
-    def resolve(key):
-        if key is None:
-            return -1
-        row = public["refs"].get(key)
-        if type(row) is not int or not 0 <= row < len(public["records"]):
-            raise ValueError(f"Missing or invalid public reference {key}")
-        if owners.setdefault(row, key) != key:
-            raise ValueError(f"Aliased public reference {key}")
-        return row
-
     def add(kind, args, first=None, second=None, *, optional=False, features=None):
         key = _key(kind, args)
         i = pending.pop(key, None)
@@ -205,7 +207,7 @@ def encode_actions(state, actions, public):
                 return
             raise ValueError(f"Missing or ambiguous command {key}")
         records[i] = {"kind": kind, **(features or {})}
-        refs[i] = resolve(first), resolve(second)
+        refs[i] = _resolve(public, owners, first), _resolve(public, owners, second)
 
     visit_actions(state, add, potion_extension=True)
     if pending:

@@ -168,6 +168,41 @@ def test_single_worker_bundle_acknowledgement_and_corruption():
         assert replies == [1]
         assert [stream["episodes"] for _, _, stream, _ in result] == [[0], [1], [2]]
 
+    # The outer checksum is valid. A bad inner layout should expose the actual
+    # failure, even though its traceback outlives the shared-memory context.
+    payloads[0][0] ^= 1
+    with _bundle(payloads) as descriptor:
+        with pytest.raises(ValueError, match="lane shard"):
+            _receive(conn, (2, *descriptor), 2, (0, 1, 2), behavior, 1, flat=True)
+
+
+def test_lane_metadata_does_not_pin_bulk_features():
+    import numpy as np
+    from schema14_shard import encode, decode_flat, FlatBatch
+    from schema14_rows import Decision
+    pairs = list(examples())
+    encoder = Encoder(build_vocab(pairs))
+    p, a = pairs[0]
+    obs = compact(Observation(0, 0, 0, p, a, (), ()), encoder(p, a))
+    data = encode([Decision(obs, 0, 3, 0., 0., terminal=True)],
+                  dict(lane=0, manifest="test", last_version=3))
+    shard, _ = decode_flat(data, 0, 3, "test")
+    # The source mapping can disappear immediately after decode.
+    data.clear()
+    def backing(array):
+        while isinstance(array, np.ndarray) and array.base is not None:
+            array = array.base
+        return array.obj if isinstance(array, memoryview) else array
+    assert backing(shard.ids) is backing(shard.weights)
+    for array in (shard.traj, shard.macro, shard.action, shard.terminal, shard.step,
+                  shard.logp, shard.reward, shard.act_widths, shard.act_counts, shard.sizes):
+        assert backing(array) is not backing(shard.ids)
+    ids = shard.ids.copy()
+    batch = FlatBatch([shard])
+    assert len(shard) == 1 and shard.ids is shard.weights is None
+    assert batch.ids.tobytes() == ids.tobytes()
+    batch.validate(3)
+
 
 def test_flat_batch_gpu_generation_and_chain_rule_private_parity():
     from copy import deepcopy

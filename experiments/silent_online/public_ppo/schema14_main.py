@@ -89,7 +89,7 @@ def configure_practice(*, desktop=False):
                       STS2_S14_SELECTOR=SELECTOR, STS2_S14_OPENINGS=OPENINGS)
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
-    cpu = ROOT / "artifacts/perf06-s14-20261214-opt3"
+    cpu = ROOT / "artifacts/perf06-s14-20261215-opt4"
     save = ROOT / "artifacts/perf06-map1"
     check_bundle(cpu)
     verify(save)

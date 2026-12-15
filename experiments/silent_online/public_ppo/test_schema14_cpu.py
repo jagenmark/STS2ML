@@ -149,6 +149,33 @@ def test_archived_actions(encoders, monkeypatch):
     assert count == 586
 
 
+def test_compiled_menu_releases_public_frame_before_cyclic_gc(encoders):
+    import gc
+    import weakref
+
+    class Public(dict):
+        pass
+
+    _, encoder = encoders
+    state = fight()
+    actions = env.legal_actions(state)
+    with pytest.MonkeyPatch.context() as patch:
+        # A long rollout deliberately defers cyclic collection.
+        patch.setattr(gc, "collect", lambda *args: pytest.fail("unexpected full collection"))
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            public = Public(encoder.compiled.encode_public(state))
+            seen = weakref.ref(public)
+            menu = encoder.encode_actions(state, actions, public)
+            del public
+            assert seen() is None
+            assert menu["bindings"] == list(actions)
+        finally:
+            if enabled:
+                gc.enable()
+
+
 def test_numeric_aliases_and_guards(encoders):
     import numpy as np
     a, b = encoders

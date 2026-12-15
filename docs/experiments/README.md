@@ -80,13 +80,13 @@ Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?
 
-**Observed** — The v12208 launch hit the physical guard after publication. Free RAM without the trainer was initially below the restart gate. Eight recent desktop launches also hit that guard. Prior process samples report private commit only.
+**Observed** — Eight recent desktop launches hit the physical guard. The v12224 recovery validates active practice versions, removes a compiled menu reference cycle and separates transient lane features from metadata. The 586 archived menus matched.
 
 **Expected** — Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.
 
 **Next** — Measure matched phase peaks and throughput through supervised restart. Defer live desktop validation until requested.
 
-Reviewed 2026-12-15 · [perf08](../../docs/perf08.md) · [schema14_memory](../../scripts/schema14_memory.py)
+Reviewed 2026-12-15 · [perf08](../../docs/perf08.md) · [schema14_memory](../../scripts/schema14_memory.py) · [test_schema14_cpu](../../experiments/silent_online/public_ppo/test_schema14_cpu.py) · [test_schema14_packed](../../experiments/silent_online/public_ppo/test_schema14_packed.py)
 
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 

@@ -12,6 +12,14 @@ At v12208 the trainer had published and entered the next collection when availab
 
 Eight GPU desktop launches on 15 December from v12160 or v12176 hit the physical guard. The v12160 launch at 21:43:02 CET published v12176. The remaining two completed updates were provisional. The earlier attempts and abandoned tails measure pressure only. Read the ordered segment journal and published pointer before counting decisions. An input vN records the completion of vN+1.
 
+## Recovery at v12224
+
+The cold v12208 launch at 23:15:41 CET completed its first three updates with the scheduled evaluation lease. It published v12224, completed v12238 and stopped on the next update at 3.963 GiB available with 15.767 GiB commit free. Discard its unpublished tail. After the four-sample gate the watch relaunched at 23:29:18. An independent failure then prevented recovery. All six active practice lanes had the v1 contract, and the newly loaded code started lane 0 with v2. The single saved choice matched, but the complete final snapshot did not. [Practice](combat_practice.md) now validates and keeps the original version before any replay choice. Unknown versions, invalid indices, divergent prefixes, menus and boundaries remain fatal.
+
+The private opt4 packer in artifacts/perf06-s14-20261215-opt4 uses the original compiler path and the same five source checks as opt3. The compiled module identifier is `_schema14_cpu_cd8264c7087d722818af`. The SHA-256 of its CPython 3.11 binary is `7797032fe746bc01d9915d4e10194f4fc3b1024f7d9fdaafae5f8cf1911787e0`. Keep both local bundles and their matching source bytes. Never bypass source verification. No change to the native FP32 actor or the pinned simulator.
+
+Two nested functions shared a Cython closure that retained a public frame until cyclic collection. A rollout defers that collection. Moving the resolver to module scope removes the cycle. With GC deferred, the compiled menu test now releases a weak reference before the next decision. The archived action check covered 586 menus. The shard reader still validates frame lengths and CRCs. Separate metadata, flag and bulk allocations let the learner release each set of source features as soon as its flat rows have been copied. The writer fills a fixed-size view of the existing wire format.
+
 ## Counters
 
 Run `py -3.14 -B -S scripts/schema14_memory.py` from the repository root on x64 Windows for one sample. Add `--out artifacts/s14-memory-example.jsonl --duration 1800 --interval 0.5` for a new bounded log. An adjacent file with the same stem and the extension `.stop` ends sampling. This reader cannot launch or attach a supervisor. Keep raw logs local.

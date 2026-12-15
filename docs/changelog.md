@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · At v12224 [active practice](combat_practice.md) restores the original v1 or v2 snapshot contract. [PERF-08](perf08.md) removes a compiled menu reference cycle and releases per-lane feature storage during batch assembly.
+
 2026-12-15 · [PERF-08](perf08.md) adds a read-only Windows process and system sampler after the v12208 physical guard trip.
 
 2026-12-15 · [Native resume](schema14_interfaces.md#continuous-main) from v12176 waits for each worker group to confirm its restored lanes. A broken pipe had obscured a divergent replay prefix. Separate CPU restores passed on all 24 lanes. The initial divergence remains unexplained.
