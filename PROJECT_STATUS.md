@@ -1,5 +1,7 @@
 # STS2ML project handoff
 
+2026-12-15 · HUM-01 to HUM-04 advanced to first-opening validation, private lab folder import and live Away collection. Main training unchanged.
+
 [HUM-01 to HUM-04 · 2026-12-15](docs/human-combat.md) Helmer owns data and isolated adapters. Omarchy owns interactive play and search diagnostics. No live changes.
 
 [ARCH-13 at v9824](docs/schema14-macro.md) adds public route, rest and question-mark features at 371,982,336 decisions. The last pre-change paired panel at v9728 had one greedy win and zero sampled wins in 192 games each. Compare the next panels before attributing a strength change.

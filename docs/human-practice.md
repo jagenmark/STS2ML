@@ -1,5 +1,9 @@
 # HUM-02 isolated Silent practice
 
+## Opening validation, 2026-12-15
+
+Run py -3.14 -B scripts/human_decks_verify.py from the repository root after the full HUM-01 import, in a free CPU window with healthy training. One independent combat-v2 host checks up to 100 eligible starts with a 45-second loop budget. It rejects quarantined games, checks the recorded ancient menu and choice, gold and loadout, and tries matching first map nodes against enemy IDs and replay. The private v0.114.0.matched.jsonl contains 32 matched scenarios in the first 100. A matching node does not prove the actual player path or hand. No later fights, human skill labels or training claims. The adapter rejects extra card fields including enchantments until the simulator verifies them.
+
 This opt-in experiment has no launcher, main-run hook or data download. Importing
 the modules starts nothing. Use only in an authorized isolated window with a
 separate collector and experiment output. Keep human identifiers pseudonymous,

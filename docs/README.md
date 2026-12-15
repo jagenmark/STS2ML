@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · Full-export counts and simulator opening checks are documented below.
+
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) [Human deck reconstruction](human-decks.md), tactical search and [isolated practice admission](human-practice.md).
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Use the retention checklist before and after private runs.

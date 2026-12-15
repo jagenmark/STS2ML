@@ -51,7 +51,7 @@ class HumanTests(unittest.TestCase):
     def test_corpus(self):
         line = json.dumps(ROW)
         self.assertEqual(read_snapshots([line]), {KEY: ROW})
-        for change in (dict(verified=1), dict(issues=["uncertain"]), dict(act=True),
+        for change in (dict(deck=[dict(ROW["deck"][0], enchantment={"amount": 1})]), dict(verified=1), dict(issues=["uncertain"]), dict(act=True),
                        dict(floor=-1), dict(hp=51), dict(relics=[None]), dict(ascension=9),
                        dict(deck=[dict(id="A", upgrades=False)]), dict(patch="v0.115.0")):
             with self.subTest(change=change), self.assertRaises(ValueError):

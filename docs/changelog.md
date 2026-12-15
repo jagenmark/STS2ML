@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · Expanded full exports, quarantined eight newer-patch inventory discrepancies and matched 32 first encounters in isolation.
+
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Started four offline workstreams. [HUM-01](human-decks.md) reconstructed loadouts, with no simulator parity claim. Five injected tests passed for the isolated S14 adapter. Omarchy can use Away mode for sequential batches. No live sampling changes.
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Retired 6.166 GiB of private intermediates and older optimizer states. Verified the retained weights and timing reports.

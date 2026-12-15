@@ -12,10 +12,10 @@ import shutil
 
 ROOT = Path("artifacts/human-decks")
 LEGACY = "v0.111.0"
-PREFIX = "v0.114.0"
+CURRENT = "v0.114.0"
 SHA = {
     LEGACY: "fec9514e479cea1e7d36e4b40b8c3f0cfe15474af300c92e069682f8239fbab6",
-    PREFIX: "cac79904ca246f03ec1285b2da9a6368c20da00afd3784133f2c0aeceedaf468",
+    CURRENT: "758040c7586dad5b3c2c7a9f49659b5b0899b02e4603fbbeff4d29937acece7e",
     "v0.115.0": "4265cc54b8f0cd50bdf8211769ae2feb062561c1bb30a12fe696f18f161b72b4",
 }
 
@@ -38,10 +38,16 @@ def entity(name, kind):
 
 
 def card(c):
-    require(set(c) <= {"id", "current_upgrade_level", "floor_added_to_deck"}, "card_state")
+    require(set(c) <= {"id", "current_upgrade_level", "floor_added_to_deck", "enchantment"}, "card_state")
+    enchant = c.get("enchantment")
+    if "enchantment" in c:
+        require(isinstance(enchant, dict) and set(enchant) == {"id", "amount"}
+                and type(enchant["amount"]) is int, "invalid_enchantment")
+        require(enchant["id"] != "ENCHANTMENT.GOOPY", "dynamic_enchantment")
+        enchant = (entity(enchant["id"], "ENCHANTMENT"), enchant["amount"])
     level = c.get("current_upgrade_level", 0)
     require(type(level) is int and level >= 0, "bad_upgrade")
-    return (entity(c["id"], "CARD"), level)
+    return (entity(c["id"], "CARD"), level, enchant)
 
 
 def picks(s, kind):
@@ -56,7 +62,7 @@ def picks(s, kind):
 
 def initial():
     names = ["STRIKE_SILENT"] * 5 + ["DEFEND_SILENT"] * 5
-    return [("CARD." + n, 0) for n in names + ["NEUTRALIZE", "SURVIVOR", "ASCENDERS_BANE"]]
+    return [("CARD." + n, 0, None) for n in names + ["NEUTRALIZE", "SURVIVOR", "ASCENDERS_BANE"]]
 
 
 @dataclass
@@ -71,7 +77,7 @@ class State:
         self.hp, self.max_hp = s["current_hp"], s["max_hp"]
         require(type(self.hp) is type(self.max_hp) is int and 0 <= self.hp <= self.max_hp and self.max_hp > 0, "hp")
         require(s["is_affected_by_fur_coat"] is False, "fur_coat")
-        for key in ("cards_enchanted", "completed_quests", "downgraded_cards"):
+        for key in ("completed_quests",):
             require(not seq(s, key), key)
         gains = [card(c) for c in seq(s, "cards_gained")]
         picked = []
@@ -79,24 +85,42 @@ class State:
             require(type(option["was_picked"]) is bool, "bad_pick")
             if option["was_picked"]:
                 picked.append(option["card"]["id"])
-        require(not (Counter(picked) - Counter(n for n, _ in gains)), "missing_gain")
+        require(not (Counter(picked) - Counter(n for n, _, _ in gains)), "missing_gain")
         removed = [card(c) for c in seq(s, "cards_removed")]
         upgrades = seq(s, "upgraded_cards")
         changes = seq(s, "cards_transformed")
-        require(sum(map(bool, (gains, removed, upgrades, changes))) <= 1, "mutation_order")
         for change in changes:
             removed.append(card(change["original_card"]))
             gains.append(card(change["final_card"]))
+        # Disjoint mutations commute. Reject collisions between mutation types
+        # on one ID: the floor log does not give a total ordering.
+        enchanted = []
+        for record in seq(s, "cards_enchanted"):
+            require(isinstance(record, dict) and "card" in record and "enchantment" in record, "invalid_enchantment")
+            target = card(record["card"])
+            require(target[2] and record["enchantment"] == target[2][0], "invalid_enchantment")
+            enchanted.append(target)
+        downgrades = seq(s, "downgraded_cards")
+        touched = set()
+        for ids in ({c[0] for c in gains}, {c[0] for c in removed}, set(upgrades),
+                    set(downgrades), {c[0] for c in enchanted}):
+            require(not touched.intersection(ids), "mutation_order")
+            touched.update(ids)
         for old in removed:
-            require(self.deck.count(old) == 1 or old[0] in ("CARD.STRIKE_SILENT", "CARD.DEFEND_SILENT"),
-                    "ambiguous_removal")
             require(old in self.deck, "missing_card")
             self.deck.remove(old)
         self.deck.extend(gains)
-        for name in upgrades:
-            require((name, 0) in self.deck and not any(n == name and u for n, u in self.deck),
-                    "ambiguous_upgrade")
-            self.deck[self.deck.index((name, 0))] = (name, 1)
+        for name, level, new_level in ([(n, 0, 1) for n in upgrades] +
+                                       [(n, 1, 0) for n in downgrades]):
+            variants = {c for c in self.deck if c[0] == name}
+            require(len(variants) == 1, "ambiguous_upgrade")
+            old = variants.pop()
+            require(old[1] == level, "ambiguous_upgrade")
+            self.deck[self.deck.index(old)] = (name, new_level, old[2])
+        for target in enchanted:
+            old = (target[0], target[1], None)
+            require(old in self.deck, "missing_enchantment_target")
+            self.deck[self.deck.index(old)] = target
         require(self.deck, "empty_deck")
         for name in seq(s, "relics_removed"):
             require(name in self.relics, "missing_relic")
@@ -111,7 +135,8 @@ class State:
 
     def snapshot(self, act, floor, room):
         return dict(schema="human-deck-v1", act=act, floor=floor, room=room,
-                    deck=[dict(id=n, upgrades=u) for n, u in self.deck],
+                    deck=[dict(id=n, upgrades=u, **({"enchantment": dict(id=e[0], amount=e[1])} if e else {}))
+                          for n, u, e in self.deck],
                     relics=self.relics.copy(), potions=self.potions.copy(),
                     hp=self.hp, max_hp=self.max_hp, verified=True, issues=[])
 
@@ -145,8 +170,8 @@ def snapshots(run, audit=None):
     # Aggregate diagnostic only, never filter or modify any prior row.
     if audit is not None and floor:
         p = run["players"][0]
+        actual = Counter(card(c) for c in p["deck"])
         audit["complete"] += 1
-        actual = Counter((c["id"], c.get("current_upgrade_level", 0)) for c in p["deck"])
         if (actual != Counter(state.deck)
                 or Counter(c["id"] for c in p["relics"]) != Counter(state.relics)
                 or Counter(c["id"] for c in p["potions"]) != Counter(state.potions)):
@@ -216,11 +241,11 @@ def lines(path, prefix):
 
 def export(patch):
     path = (Path("data/v0.111.0/silent-a10/sts2-fun-runs.jsonl.gz") if patch == LEGACY
-            else ROOT / (patch + ".gz"))
+            else ROOT / (patch + (".full.gz" if patch == CURRENT else ".gz")))
     with path.open("rb") as stream:
         require(hashlib.file_digest(stream, "sha256").hexdigest() == SHA[patch], "source_digest")
     counts, stops, meta, records = Counter(), Counter(), [], {}
-    for line in lines(path, patch == PREFIX):
+    for line in lines(path, False):
         counts["lines"] += 1
         if b"CHARACTER.SILENT" not in line or not re.search(rb'"ascension":\s*10,', line):
             continue
@@ -239,10 +264,12 @@ def export(patch):
         counts["anonymous"] += player is None
         counts["wins"] += r["win"]
         counts["abandoned"] += r["was_abandoned"]
-    output = ROOT / (patch + ".jsonl")
+    output = ROOT / (patch + ".joint.jsonl")
     audit = Counter()
     strong_players = set()
     players = {rid: player for rid, player, *_ in meta}
+    quarantine = []
+    exposure = Counter()
     with output.with_suffix(".tmp").open("w", encoding="utf8", newline="\n") as out:
         for rid, rating in ratings(meta):
             require(shutil.disk_usage(ROOT).free > 19 * 2**30, "disk")
@@ -251,6 +278,7 @@ def export(patch):
                 counts["strong_runs"] += 1
             r = json.loads(records[rid])
             emitted = 0
+            before = audit["mismatch"]
             try:
                 for row in snapshots(r, audit):
                     row.update(run_id=rid, patch=patch, **rating)
@@ -258,15 +286,18 @@ def export(patch):
                     counts["act" + str(row["act"])] += 1
                     counts["rows"] += 1
                     counts["strong_rows"] += rating["strong"] is True
+                    exposure[str(row["act"]) + "/" + row["room"]] += 1
                     emitted += 1
             except (KeyError, TypeError, AttributeError, IndexError):
                 stops["missing_or_malformed"] += 1
             except ValueError as exc:
                 stops[str(exc)] += 1
+            if audit["mismatch"] > before:
+                quarantine.append(rid)
             counts["represented"] += emitted > 0
     output.with_suffix(".tmp").replace(output)
     counts["strong_players"] = len(strong_players)
-    report = dict(patch=patch, sha256=SHA[patch], prefix=patch == PREFIX, counts=counts, stops=stops, audit=audit)
+    report = dict(patch=patch, sha256=SHA[patch], prefix=False, counts=counts, stops=stops, audit=audit, exposure=exposure, quarantine=quarantine)
     output.with_suffix(".report.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     print(patch, counts, audit, stops, flush=True)
 

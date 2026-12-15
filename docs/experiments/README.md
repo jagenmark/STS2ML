@@ -10,11 +10,11 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 Sparse policy exposure may hide useful combinations.
 
-**Observed** — HUM-01 produced 2,043 v0.114 and 2,397 v0.115 loadouts. Only eight cover Act 3 elites or bosses, all on v0.115. Neither export identifies strong players.
+**Observed** — Full v0.114 and v0.115 exports yielded 24,683 rows including 334 Act 3 elite or boss entries before quarantine. Eight complete inventory mismatches.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Audit card state, ordering and enchantments before extending coverage. Require simulator verification separately.
+**Next** — Keep patches separate and validate later simulator starts.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-decks](../../docs/human-decks.md)
 
@@ -22,11 +22,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-deck
 
 Combat skills may transfer to card selection.
 
-**Observed** — Five injected tests passed for v0.114.0 admission, isolated collection and pick comparisons. No real restore or training yet.
+**Observed** — Matched 32 of 100 first encounters in the simulator. No proof of original path or later encounters.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Require restore parity before a private pilot. Compare unseen fights and natural picks per offer.
+**Next** — Verify later scenarios before transfer testing.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-practice](../../docs/human-practice.md)
 
@@ -34,11 +34,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-prac
 
 Search can share the policy's blind spots.
 
-**Observed** — The Omarchy lab is in development.
+**Observed** — Private touch lab available with 16 starts, 80 layout checks and optional shared PNG folder import.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Verify public information, matched starts and first divergence before recording demonstrations.
+**Next** — Collect first attempts separately from retries.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
 
@@ -46,11 +46,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
 
 Separate tactical opportunities from preparation failures.
 
-**Observed** — Omarchy v9728 reported 171/200 survivals with the value head, 170 terminal and 168 greedy on the original panel. No human cohort measured.
+**Observed** — Omarchy Away expansion reached 711 starts from 444 games. No human cohort measured.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Check learning curves by source game and a cheaper linear scorer before scaling search.
+**Next** — Review grouped calibration at the first milestone and test linear search.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
 

@@ -1,5 +1,7 @@
 # Research roadmap
 
+2026-12-15 · Prioritize verified later human openings and game-grouped linear calibration before transfer tests.
+
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Verify intact states and search quality before choosing any training mix.
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Keep scratch checkpoints separate from study evidence when budgeting private runs.

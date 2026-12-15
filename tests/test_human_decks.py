@@ -48,6 +48,23 @@ class HumanDeckTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 list(h.snapshots(dict(map_point_history=[[point("ancient", **changes), point("boss")]])))
 
+    def test_joint_disjoint_mutations(self):
+        target = dict(id="CARD.DEFEND_SILENT", enchantment=dict(id="ENCHANTMENT.NIMBLE", amount=2))
+        points = [point("ancient", cards_enchanted=[dict(card=target, enchantment="ENCHANTMENT.NIMBLE")],
+                        cards_gained=[dict(id="CARD.X")], cards_removed=[dict(id="CARD.STRIKE_SILENT")],
+                        upgraded_cards=["CARD.SURVIVOR"]), point("elite")]
+        row, = h.snapshots(dict(map_point_history=[points]))
+        self.assertEqual(len(row["deck"]), 13)
+        self.assertEqual([x.get("enchantment") for x in row["deck"] if "enchantment" in x], [target["enchantment"]])
+        self.assertIn(dict(id="CARD.SURVIVOR", upgrades=1), row["deck"])
+        points[0]["player_stats"][0]["upgraded_cards"] = ["CARD.X"]
+        with self.assertRaisesRegex(ValueError, "mutation_order"):
+            list(h.snapshots(dict(map_point_history=[points])))
+
+    def test_dynamic_enchantment(self):
+        with self.assertRaisesRegex(ValueError, "dynamic_enchantment"):
+            h.card(dict(id="CARD.X", enchantment=dict(id="ENCHANTMENT.GOOPY", amount=2)))
+
     def test_prior_only(self):
         records = [(str(i), 1, i*10+1, i*10+5, i < 12) for i in range(20)]
         records += [("overlap", 1, 101, 201, True), ("now", 1, 201, 202, False),

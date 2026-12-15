@@ -7,9 +7,9 @@
       "status": "active",
       "updated": "2026-12-15",
       "why": "Sparse policy exposure may hide useful combinations.",
-      "result": "HUM-01 produced 2,043 v0.114 and 2,397 v0.115 loadouts. Only eight cover Act 3 elites or bosses, all on v0.115. Neither export identifies strong players.",
+      "result": "Full v0.114 and v0.115 exports yielded 24,683 rows including 334 Act 3 elite or boss entries before quarantine. Eight complete inventory mismatches.",
       "expectation": "Offline evidence should inform a separate adoption decision.",
-      "next": "Audit card state, ordering and enchantments before extending coverage. Require simulator verification separately.",
+      "next": "Keep patches separate and validate later simulator starts.",
       "evidence": [
         "docs/human-combat.md",
         "docs/human-decks.md"
@@ -21,9 +21,9 @@
       "status": "active",
       "updated": "2026-12-15",
       "why": "Combat skills may transfer to card selection.",
-      "result": "Five injected tests passed for v0.114.0 admission, isolated collection and pick comparisons. No real restore or training yet.",
+      "result": "Matched 32 of 100 first encounters in the simulator. No proof of original path or later encounters.",
       "expectation": "Offline evidence should inform a separate adoption decision.",
-      "next": "Require restore parity before a private pilot. Compare unseen fights and natural picks per offer.",
+      "next": "Verify later scenarios before transfer testing.",
       "evidence": [
         "docs/human-combat.md",
         "docs/human-practice.md"
@@ -35,9 +35,9 @@
       "status": "active",
       "updated": "2026-12-15",
       "why": "Search can share the policy's blind spots.",
-      "result": "The Omarchy lab is in development.",
+      "result": "Private touch lab available with 16 starts, 80 layout checks and optional shared PNG folder import.",
       "expectation": "Offline evidence should inform a separate adoption decision.",
-      "next": "Verify public information, matched starts and first divergence before recording demonstrations.",
+      "next": "Collect first attempts separately from retries.",
       "evidence": [
         "docs/human-combat.md"
       ]
@@ -48,9 +48,9 @@
       "status": "active",
       "updated": "2026-12-15",
       "why": "Separate tactical opportunities from preparation failures.",
-      "result": "Omarchy v9728 reported 171/200 survivals with the value head, 170 terminal and 168 greedy on the original panel. No human cohort measured.",
+      "result": "Omarchy Away expansion reached 711 starts from 444 games. No human cohort measured.",
       "expectation": "Offline evidence should inform a separate adoption decision.",
-      "next": "Check learning curves by source game and a cheaper linear scorer before scaling search.",
+      "next": "Review grouped calibration at the first milestone and test linear search.",
       "evidence": [
         "docs/human-combat.md"
       ]

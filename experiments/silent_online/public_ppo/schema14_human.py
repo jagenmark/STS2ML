@@ -15,7 +15,7 @@ def _name(value):
 
 
 def _card(card):
-    return (isinstance(card, dict) and _name(card.get("id"))
+    return (isinstance(card, dict) and set(card) == {"id", "upgrades"} and _name(card.get("id"))
             and type(card.get("upgrades")) is int and card["upgrades"] >= 0)
 
 

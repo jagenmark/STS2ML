@@ -1,5 +1,15 @@
 # HUM-01 public Silent A10 prefixes
 
+## Full export follow-up, 2026-12-15
+
+Use the full v0.114.0 gzip from the URL below, saved as v0.114.0.full.gz (557328535 bytes, SHA-256 758040c7586dad5b3c2c7a9f49659b5b0899b02e4603fbbeff4d29937acece7e). Run the same patch commands below. Disjoint mutations can commute. Preserve static enchantments and stop on unsupported properties, changing amounts or conflicting operations. Use each .joint.report.json quarantine list to exclude mismatched games from .joint.jsonl before any practice use.
+
+- v0.114.0 yielded 20,961 rows from 2,860 games including 275 Act 3 elite or boss entries. Seven of 1,415 complete inventory audits disagreed.
+- v0.115.0 yielded 3,722 rows from 520 games including 59 Act 3 elite or boss entries. One of 224 complete audits disagreed.
+- v0.111.0 yielded 14,747 rows. One of 517 complete audits disagreed. Only this patch has exploratory player ratings.
+
+These are gross counts before exclusions. No proof of late simulator parity. See [opening validation](human-practice.md). The remaining sections describe the historical prefix study and its original exclusions.
+
 Local research only, 15 December 2026. No learner, simulator or main-run change.
 
 ## Inputs and reproduction

@@ -1,5 +1,7 @@
 # Human combat studies
 
+Update, 2026-12-15. The [full export](human-decks.md) supersedes the initial prefix counts below. The lab now supports touch and private folder uploads on Helmer. Away collection on Omarchy reached 711 starts from 444 games in the first 1,000-start stage, with later stages conditional on resource and validation checks. No human rows have been used for policy updates.
+
 Offline only. No changes to main, live selection, seed replay or evaluation. Helmer uses lightweight CPU checks. Omarchy uses the GUI Away profile for heavy work, one batch at a time with pause and stop controls. Run the value learning curve before the search pilot. Stop on resource conflict, replay divergence or information leakage.
 
 - HUM-01. Use Silent A10 histories including losses. Select players by previous results, split by player or game, keep patches separate and preserve card combinations. Reproduce the baseline by filtering data/v0.111.0/silent-a10/sts2-fun-runs.jsonl.gz on win and checking players[0].deck IDs for CARD.WELL_LAID_PLANS and CARD.TOOLS_OF_THE_TRADE. Final decks are descriptive only. Group the [prefix exports](human-decks.md) by act and room, filtering elite and boss. Acts 2 and 3 include 28 such rows from 16 runs on v0.114 and 58 from 23 runs on v0.115. None are proven simulator starts.
