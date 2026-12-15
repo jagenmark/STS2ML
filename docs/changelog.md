@@ -4,7 +4,7 @@
 
 2026-12-15 · [PERF-08 receipts](perf08.md#matched-preflight-and-first-publication) compare the first 16 published evaluation-lease updates per cold launch. The worker fix reduced private peak by 1.60 GiB. Ordinary full and desktop comparisons remain separate.
 
-2026-12-15 · The next cold supervisor after v12224 will measure and periodically release [idle learner memory](perf08.md#learner-maintenance) behind the existing guards.
+2026-12-16 · The first [learner maintenance](perf08.md#learner-maintenance) supervisor started at v12352 after the v12224 recovery published 128 updates. The original memory guards and full native mode remain active.
 
 2026-12-15 · The [local watchdog](schema14_interfaces.md#recovery-watch) reports the blocking resource, four-sample progress and backoff deadline on its next launch. All thresholds and retry rules remain in force.
 
