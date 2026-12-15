@@ -17,11 +17,14 @@ MANIFEST = "af2e04f660842ee3d3d2f5ea8c1f80a93bf16691dad07e1f0fa4e8c6b056a609"
 COMBAT_MANIFEST = "23da3bf868fd348a5e4280da7050c2359ec174dfe40daf75cc0253ff029c105a"
 
 
+MACRO_MANIFEST = "9b5d3755db33aece7558658f5f140f7c77d7fc037f489f1946e0f75d2759a801"
+
+
 def published_contract(train, latest):
     if latest is None:
         return COMBAT_MANIFEST
     identity = latest.get("manifest")
-    if (identity not in (MANIFEST, COMBAT_MANIFEST) or
+    if (identity not in (MANIFEST, COMBAT_MANIFEST, MACRO_MANIFEST) or
             json.loads((train / "protocol.json").read_bytes()) != dict(schema=14, manifest=identity)):
         raise ValueError("Unexpected checkpoint identity or incomplete host migration")
     return identity
@@ -173,7 +176,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     pointer = train / "latest.json"
     latest = json.loads(pointer.read_bytes()) if resume else None
     identity = published_contract(train, latest)
-    if gpu_inference and (identity != COMBAT_MANIFEST or not resume or latest["version"] <= PHASE_TWO):
+    if gpu_inference and (identity not in (COMBAT_MANIFEST, MACRO_MANIFEST) or not resume or latest["version"] <= PHASE_TWO):
         raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
     origin = version
@@ -181,7 +184,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     check_publication(train, version)
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
-    if identity == COMBAT_MANIFEST:
+    if identity in (COMBAT_MANIFEST, MACRO_MANIFEST):
         configure_practice(desktop=desktop)
         if version >= 5648:
             if version >= 6528:
@@ -201,7 +204,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 folder, lane_count=24, groups=8, guard=guard, dll=DLL, seed=141,
                 plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
-                combat_v2=identity == COMBAT_MANIFEST, desktop=desktop, device_folder=device_folder) as p:
+                combat_v2=identity in (COMBAT_MANIFEST, MACRO_MANIFEST), desktop=desktop,
+                macro_v1=identity == MACRO_MANIFEST, device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
             rows, lr, steps = configure_stage(p.run)

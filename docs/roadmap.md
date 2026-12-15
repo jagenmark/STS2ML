@@ -1,5 +1,7 @@
 # Research roadmap
 
+[ARCH-13 · 2026-12-15](schema14-macro.md) Check the versioned macro projection and compare subsequent EMA panels at the same learning rate.
+
 [RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.
 
 [RL-01](combat_practice.md) now measures realized boss coverage and fresh game outcomes with [six lanes and generated fallback](combat_practice.md#silent-mix-at-v6528). Check Act 2 and 3 elite exposure and paired boss completion before changing total practice volume. Check [desktop memory](perf07.md#desktop-memory-recovery) across a save with smaller slices before further concurrency changes.

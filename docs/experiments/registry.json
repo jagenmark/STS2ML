@@ -2,6 +2,19 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "ARCH-13",
+      "title": "Expose public route, rest and unknown room features",
+      "status": "pilot",
+      "updated": "2026-12-15",
+      "why": "Give the public actor the route trade-offs and healing opportunity cost missing in RL-06.",
+      "result": "Offline route terms on 508/508 options and 99/99 unknown rooms across 340 saved menus. A private v9776 migration restored all 24 streams twice, plus four complete greedy games with five HEAL filters.",
+      "expectation": "Better macro decisions remain unmeasured.",
+      "next": "On approval, switch at a protected boundary and verify supervised training. Monitor mixed elite forks and actual zero-benefit rests.",
+      "evidence": [
+        "docs/schema14-macro.md"
+      ]
+    },
+    {
       "id": "RL-06",
       "title": "Probe macro choices at fixed HP and removal cost",
       "status": "closed",

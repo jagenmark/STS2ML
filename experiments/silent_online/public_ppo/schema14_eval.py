@@ -13,7 +13,7 @@ from contextlib import ExitStack, closing
 
 from schema14_ema_archive import load_ema, prune, save_ema
 from schema14_headroom import WindowTimeout, evaluation_window
-from schema14_main import OUT, DLL, COMBAT_MANIFEST, guard, published_contract
+from schema14_main import OUT, DLL, COMBAT_MANIFEST, MACRO_MANIFEST, guard, published_contract
 
 
 class Headroom(RuntimeError):
@@ -32,14 +32,14 @@ def pending_checkpoint(train, folder, version):
     return links[0]
 
 
-def game_result(folder, key, version, mode, i, play):
+def game_result(folder, key, version, mode, i, play, identity=COMBAT_MANIFEST):
     if folder is None:
         return play()
     name = f"v{version}-{mode}-{i}.trace"
     path = folder / name
     # Only deserialize traces authenticated by this Windows user's local key.
     def signature(payload):
-        return hmac.digest(key, (COMBAT_MANIFEST + name).encode() + payload, "sha256")
+        return hmac.digest(key, (identity + name).encode() + payload, "sha256")
     if path.exists():
         data = path.read_bytes()
         if not hmac.compare_digest(data[:32], signature(data[32:])):
@@ -101,7 +101,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
     train = OUT / "train"
     latest = json.loads((train / "latest.json").read_bytes())
     version = latest["version"]
-    if published_contract(train, latest) != COMBAT_MANIFEST:
+    if published_contract(train, latest) not in (COMBAT_MANIFEST, MACRO_MANIFEST):
         raise ValueError("Require combat v2")
     if backfill is not None:
         version = backfill
@@ -114,8 +114,10 @@ def evaluate(n, folder=None, key=None, backfill=None):
     else:
         saved = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
     c, t = saved["contract"], saved["training"]
-    if (hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != COMBAT_MANIFEST
-            or t["version"] != version or t["manifest"] != COMBAT_MANIFEST or t["vocab"] != c["vocab"]
+    identity = t["manifest"]
+    if (identity not in (COMBAT_MANIFEST, MACRO_MANIFEST)
+            or hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest() != identity
+            or t["version"] != version or (not backfill and version == latest["version"] and identity != latest["manifest"]) or t["vocab"] != c["vocab"]
             or hashlib.sha256(DLL.read_bytes()).hexdigest() != c["dll"]):
         raise ValueError("Checkpoint mismatch")
     with torch.device("meta"):
@@ -124,7 +126,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
     weights = {k.removeprefix("actor."): v for k, v in t["ema"].items() if k.startswith("actor.")}
     actor = NativeActor(DLL, trunk, policy, behavior=weights)
     encoder = Encoder(c["vocab"])
-    report = dict(schema=14, checkpoint=f"v{version}", manifest=COMBAT_MANIFEST,
+    report = dict(schema=14, checkpoint=f"v{version}", manifest=identity,
                   act_list="seeded", half_life=t["plan"]["half_life"], decisions=t["decisions"],
                   weights="ema", games=n, sampled=[], greedy=[])
     from schema14_report import Trace, publish, value_reader
@@ -151,6 +153,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
                         # Fully journaled panels can be scored without a simulator.
                         engine_dir = stack.enter_context(tempfile.TemporaryDirectory())
                         lane = stack.enter_context(closing(Lane.fast18b(Path(engine_dir), combat_v2=True)))
+                    lane.macro_enabled = identity == MACRO_MANIFEST
                     rng = np.random.default_rng(14000000+i)
                     frame = lane.reset(seed)
                     trace = Trace(seed)
@@ -159,7 +162,12 @@ def evaluate(n, folder=None, key=None, backfill=None):
                             budget()
                         project = encoder.compiled.encode_public if encoder.compiled else encode_public
                         public = project(frame.state, pile_record=lane.pile_record)
+                        original_frame = frame
                         menu = encode_actions(frame.state, frame.actions, public)
+                        if lane.macro_enabled and public["macro"]:
+                            from dataclasses import replace
+                            menu = lane.macro_memory.project(frame.state, public, menu)
+                            frame = replace(frame, actions=tuple(menu["bindings"]))
                         value = None
                         if public["macro"]:
                             with torch.no_grad():
@@ -169,13 +177,14 @@ def evaluate(n, folder=None, key=None, backfill=None):
                         else:
                             _, logits = actor.encode_and_score(encoder, public, menu)
                         if value is not None and (backfill or i % 6 == 0):
-                            capture(trace, frame, value)
+                            capture(trace, original_frame, value,
+                                    lane.macro_memory if lane.macro_enabled else None)
                         picked = choose(logits,mode,rng)
                         before = frame
                         frame = lane.step(frame.actions[picked])
                         trace.step(before,picked,frame.state,logits,value)
                     return trace.finish(lane)
-                panels[mode].append(game_result(folder, key, version, mode, i, play))
+                panels[mode].append(game_result(folder, key, version, mode, i, play, identity))
                 receipt = panels[mode][-1][0]
                 if old and receipt != old[mode]["receipts"][i]:
                     raise ValueError(f"Replay mismatch: {mode} {i} {receipt} vs {old[mode]['receipts'][i]}")

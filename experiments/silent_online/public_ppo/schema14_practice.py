@@ -168,6 +168,9 @@ class Practice:
         if not _first_decision(state, self.openings):
             return False
         env._seed, env._choices, env.commands = entry["seed"], [], []
+        if getattr(env, "macro_enabled", False):
+            # A practice restore has no public path prefix. It only emits combat decisions.
+            env.macro_memory = None
         env._fresh, env._paid, env._smith = False, set(), False
         env._history = deepcopy(entry["history"])
         env._progress = _Progress()

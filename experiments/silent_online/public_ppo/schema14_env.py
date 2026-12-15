@@ -460,6 +460,9 @@ class Lane:
         self._replayed_shiv = False
         self.frame = None
         self._fresh = False
+        if getattr(self, "macro_enabled", False):
+            from schema14_macro import MapMemory
+            self.macro_memory = MapMemory()
         self._seed = seed
         self.commands = []
         self._choices = []
@@ -539,6 +542,15 @@ class Lane:
         return hashlib.sha256(_canonical(fields) if encoded is None else encoded).hexdigest()
 
     def _publish(self, state):
+        if (getattr(self, "macro_enabled", False) and type(self._host) is _Fast18b
+                and getattr(self, "macro_memory", None) is not None
+                and state["decision"] not in ("game_over", "map_select", "combat_play")
+                and not state.get("in_combat") and not state.get("combat_state")
+                and self.macro_memory.act != state["context"]["act"]):
+            self.macro_memory.sync(state)
+            layout = self._host.request(dict(cmd="get_map"))
+            if layout.get("type") == "map" and layout.get("context") == state.get("context"):
+                self.macro_memory.first_map(layout)
         # _history contains only scalar command metadata, never nested host rows.
         state["observed_history"] = [[kind, row.copy()] for kind, row in self._history]
         steps = len(self._choices)
@@ -591,6 +603,9 @@ class Lane:
             after = self._decision(self._host.step(action.command()))
         if state["decision"] == "map_select":
             self._paid.clear()
+        if (getattr(self, "macro_enabled", False) and state["decision"] != "combat_play"
+                and not state.get("in_combat") and not state.get("combat_state")):
+            self.macro_memory.advance(state, action, after)
         if (action.kind == "buy_relic" and after["decision"] == "card_select"
                 and after["player"]["gold"] < state["player"]["gold"]
                 and len(after["player"]["relics"]) > len(state["player"]["relics"])):

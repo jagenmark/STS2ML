@@ -102,6 +102,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### ARCH-13 · Expose public route, rest and unknown room features
+
+Give the public actor the route trade-offs and healing opportunity cost missing in RL-06.
+
+**Observed** — Offline route terms on 508/508 options and 99/99 unknown rooms across 340 saved menus. A private v9776 migration restored all 24 streams twice, plus four complete greedy games with five HEAL filters.
+
+**Expected** — Better macro decisions remain unmeasured.
+
+**Next** — On approval, switch at a protected boundary and verify supervised training. Monitor mixed elite forks and actual zero-benefit rests.
+
+Reviewed 2026-12-15 · [schema14-macro](../../docs/schema14-macro.md)
+
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?

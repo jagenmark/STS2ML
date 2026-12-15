@@ -25,7 +25,7 @@ def archive(root, version, n):
     return old
 
 
-def capture(trace, frame, value):
+def capture(trace, frame, value, memory=None):
     state = frame.state
     rank = trace.t.sample_rank(trace.seed, state["context"]["act"], frame.steps, state)
     if rank is None:
@@ -37,6 +37,8 @@ def capture(trace, frame, value):
         return
     trace.t.samples[key] = dict(seed=trace.seed, act=key[0], phase=key[1], priority=priority,
                                 state=deepcopy(state), actions=frame.actions, base_macro_value=value)
+    if memory is not None:
+        trace.t.samples[key]["map_memory"] = deepcopy(vars(memory))
 
 
 def intervene(state, kind, item):
@@ -117,6 +119,11 @@ def valuation(traces, actor, encoder, critic, budget):
         contexts = []
         for sample, state in rows:
             public = encode_public(state)
+            if "map_memory" in sample:
+                from schema14_macro import MapMemory
+                memory = MapMemory()
+                vars(memory).update(sample["map_memory"])
+                memory.project(state, public, sample["probe_menu"])
             if not public["macro"]:
                 raise ValueError("Expected macro state")
             menu = sample["probe_menu"]

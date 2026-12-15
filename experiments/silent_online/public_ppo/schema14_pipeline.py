@@ -223,7 +223,7 @@ class Pipeline:
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
-                     combat_v2=False, desktop=False, device_folder=None):
+                     combat_v2=False, desktop=False, device_folder=None, macro_v1=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -234,10 +234,16 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
     if device_folder is not None and (not desktop or not combat_v2 or lane_count != 24 or groups != 8
                                       or resume is None or torch.device(device).type != "cuda"):
         raise ValueError("A device actor requires the supervised desktop topology")
-    vocab = build_public_vocab()
+    if macro_v1:
+        if not combat_v2:
+            raise ValueError("Macro projection requires combat-v2")
+        from schema14_macro import vocabulary
+        vocab, public_info = vocabulary()
+    else:
+        vocab, public_info = build_public_vocab(), public_vocab_manifest()
     runtime, host = (_COMBAT_RUNTIME, _COMBAT_SHA) if combat_v2 else (_RUNTIME, _HOST_SHA)
     private_vocab = build_private_vocab(runtime, combat_v2=combat_v2) if capture_private else ()
-    identity = dict(host=host, public=public_vocab_manifest())
+    identity = dict(host=host, public=public_info)
     lane_factory = partial(Lane.fast18b, folder, **({"combat_v2": True} if combat_v2 else {}))
     if desktop:
         if not groups:
