@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The next supervisor after v12352 records [collection guard minima](perf08.md#counters) separately from learner metrics, including during overlap.
+
 2026-12-16 · [PERF-08](perf08.md#learner-maintenance) drops a heap scan that brought discarded learner pages back into memory. Resource checks, process counters and the trim schedule are unchanged.
 
 2026-12-16 · [PERF-08](perf08.md#reproduction) matches the original watcher measurements to launches. Keep historical whole-system changes separate from resident measurements and outside private commit.

@@ -1,6 +1,6 @@
 # Silent online PPO code map
 
-[PERF-08 receipts](../../../docs/perf08.md#reproduction) use scripts/perf08_report.py on published intervals and scripts/perf08_packer.py for isolated CPU-only menu parity.
+[PERF-08 receipts](../../../docs/perf08.md#reproduction) use scripts/perf08_report.py on published intervals and scripts/perf08_packer.py for isolated CPU-only menu parity. schema14_workers.py records resource minima during collection. schema14_pipeline.py snapshots the [collection counters](../../../docs/perf08.md#counters) with each returned batch.
 
 [schema14_residency.py](schema14_residency.py) measures and optionally trims the calling learner between updates. Follow the [PERF-08](../../../docs/perf08.md#learner-maintenance) guard and measurement rules.
 

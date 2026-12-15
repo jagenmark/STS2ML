@@ -86,6 +86,10 @@ In the matched runs, the observer sampled every 0.51 seconds or faster after the
 
 ## Counters
 
+All eight December 15 desktop failures reached the existing guard inside Workers.collect. In the 21:43 launch the completed rows had a minimum of 5.68 GiB available through update 18. The failed collection then reached 3.931 GiB. The last completed post-update figure was 6.586 GiB. Its gap to the failing reading is 2.655 GiB of whole-system RAM. The update record alone misses this event because collection uses its own guard.
+
+The supervisor after v12352 captures collection_min_headroom_gib from those same checks, separately for each batch. The pipeline freezes these values at the same time as the public device counters, before the next prefetch. During overlap a collection can coincide with the previous learner update. A failed operation does not publish an update or a new metric. Inspect its actual guard error and keep the last published pointer. Compare historical min_headroom_gib with the same field on new runs. Separately report coverage and the new collection minima. Neither field measures process-private memory.
+
 The sampler also records apps_present as a set of application categories without titles, command lines or URLs. A League launcher alone does not count as a match. The report counts simultaneous game, browser, voice client and music process samples separately in all_four_samples. An older sample without per-category presence cannot establish this overlap. Process presence alone cannot establish gameplay latency.
 
 The [next local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher that started at 23:32:13 CET predates this telemetry. Keep that owner until it exits.

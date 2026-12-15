@@ -126,7 +126,7 @@ def test_prefetch_reports_the_collected_publication(monkeypatch):
     actor = SimpleNamespace(trunk=None, policy=None, state_dict=lambda: {})
     p = pipeline.Pipeline.__new__(pipeline.Pipeline)
     p._failed, p.remote, p.dll, p.contract = False, True, None, dict(lanes=24)
-    p.workers = SimpleNamespace(broker=broker, cancel=threading.Event())
+    p.workers = SimpleNamespace(broker=broker, cancel=threading.Event(), collection_min_headroom_gib={})
     p.run = SimpleNamespace(version=23, stage=1, learner=SimpleNamespace(actor=actor),
                             plan=SimpleNamespace(schedule=lambda stage: (49152, 1e-4, 24)))
     frozen = pipeline.FrozenBehavior(actor, 22, "manifest", "vocab")
@@ -138,6 +138,7 @@ def test_prefetch_reports_the_collected_publication(monkeypatch):
             public = public()
         assert count == 2048
         broker.stats["menus"] = public.version * 100
+        p.workers.collection_min_headroom_gib["ram"] = public.version - 16
         if public.version == 23:
             started.set()
         return SimpleNamespace(terminal_count=0), {}, 0
@@ -151,6 +152,7 @@ def test_prefetch_reports_the_collected_publication(monkeypatch):
     receipts = []
     p.run_block(2, on_update=receipts.append)
     assert [(r["version"], r["public_device"]["menus"]) for r in receipts] == [(24, 2200), (25, 2300)]
+    assert [r["collection_min_headroom_gib"] for r in receipts] == [dict(ram=6), dict(ram=7)]
 
 
 @pytest.fixture(scope="module")

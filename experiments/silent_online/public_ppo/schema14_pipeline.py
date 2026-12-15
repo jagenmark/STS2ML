@@ -130,13 +130,16 @@ class Pipeline:
             # Snapshot before the next collection can reset its own counters.
             broker = getattr(self.workers, "broker", None)
             device_stats = dict(broker.stats) if broker is not None else None
-            return collected, time.perf_counter() - start, device_stats
+            margins = getattr(self.workers, "collection_min_headroom_gib", None)
+            stats = dict(public_device=device_stats,
+                         collection_min_headroom_gib=dict(margins) if margins else None)
+            return collected, time.perf_counter() - start, stats
 
         # Desktop runs only one side at a time. update stores the pre-step
         # actor in run.behavior, preserving the same one-generation lag.
         serial = schedule is not None and schedule.desktop
         with ThreadPoolExecutor(max_workers=1) as pool:
-            batch, collection_seconds, device_stats = timed_collection(behavior)
+            batch, collection_seconds, collection_stats = timed_collection(behavior)
             for i in range(generations):
                 rows, streams, nbytes = batch
                 episodes = [e for stream in streams.values() for e in stream.pop("episodes", ())]
@@ -178,7 +181,7 @@ class Pipeline:
                                               low_memory=reduced)
                     if on_update:
                         on_update(dict(metrics, collection_seconds=collection_seconds,
-                                       public_device=device_stats,
+                                       **collection_stats,
                                        episodes=episodes, terminal=terminal_count,
                                        practice_selection=dict(selection), practice_rows=sum(x[0] for x in counts),
                                        practice_rejected=sum(x[1] for x in counts),
@@ -195,9 +198,9 @@ class Pipeline:
                     break
                 if serial:
                     behavior = FrozenBehavior.from_training(self.dll, self.run)
-                    batch, collection_seconds, device_stats = timed_collection(behavior)
+                    batch, collection_seconds, collection_stats = timed_collection(behavior)
                 else:
-                    batch, collection_seconds, device_stats = pending.result()
+                    batch, collection_seconds, collection_stats = pending.result()
                     del pending
         self.clean = True
         self._failed = False

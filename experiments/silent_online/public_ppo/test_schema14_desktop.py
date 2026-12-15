@@ -73,12 +73,15 @@ def test_desktop_limits_only_active_groups(monkeypatch, desktop, limit):
         return [(i, [i, i], dict(lane=i), 1) for i in indices]
 
     p = SimpleNamespace(run=SimpleNamespace(device=SimpleNamespace(type="cpu")))
-    pool = workers.Workers(p, None, 8, desktop=desktop)
+    samples = iter(dict(ram=5+i, commit=18-i, disk=32) for i in range(8))
+    pool = workers.Workers(p, None, 8, desktop=desktop, guard=lambda: next(samples))
     pool.processes = {Pipe(): (None, tuple(range(i, 24, 8))) for i in range(8)}
     monkeypatch.setattr(workers, "_panel", lambda _: nullcontext("same-publication"))
     monkeypatch.setattr(workers, "_receive", receive)
     monkeypatch.setattr(workers, "wait", lambda pipes, timeout: [pipes[-1]])
     rows, streams, total = pool.collect(object(), 2, None)
+    assert pool.collection_min_headroom_gib == dict(ram=5, commit=11, disk=32)
+    assert next(samples, None) is None
     assert max(peaks) == limit and not active
     assert sorted(order) == list(range(8))
     assert rows == [i for i in range(24) for _ in range(2)]

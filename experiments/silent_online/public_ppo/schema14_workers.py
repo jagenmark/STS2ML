@@ -485,6 +485,9 @@ class Workers:
             self.broker.begin(seq, behavior.actor)
         use_flat = self.pipeline.run.device.type == "cuda"
         batches, streams, total = {}, {}, 0
+        # These checks run in the collector, often during a different learner
+        # update. Keep a separate minimum per collected batch.
+        collection_min = {}
         plans = self.bank.plan() if self.bank is not None else None
         receive, ready, probe = _receive, wait, None
         if self.profile:
@@ -516,7 +519,11 @@ class Workers:
                     if self.cancel.is_set():
                         raise RuntimeError("Collection cancelled")
                     if self.guard:
-                        self.guard()
+                        free = self.guard()
+                        if isinstance(free, dict):
+                            for key in ("ram", "commit", "disk"):
+                                if key in free:
+                                    collection_min[key] = min(collection_min.get(key, free[key]), free[key])
                     check_at = time.monotonic() + .1
                 if time.monotonic() > deadline:
                     raise TimeoutError("Actor group stopped progressing")
@@ -549,6 +556,7 @@ class Workers:
             streams[0]["selection_metrics"].update(bank_distinct=len(set(used)), bank_entries=len(self.bank.items),
                                                   bank_bytes=self.bank.size())
         ordered = [batches[i] for i in sorted(batches)]
+        self.collection_min_headroom_gib = collection_min
         if use_flat:
             return FlatBatch(ordered), streams, total
         return [r for lane_rows in ordered for r in lane_rows], streams, total

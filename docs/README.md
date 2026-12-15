@@ -1,6 +1,6 @@
 # STS2ML field guide
 
-2026-12-16 · [PERF-08](perf08.md) separates private physical memory, private commit and system margins. The [receipt reader](perf08.md#reproduction) matches historical watch preflights to launch logs. From v12224 the CPU packer releases each public menu frame and active practice retains its saved snapshot version.
+2026-12-16 · [PERF-08](perf08.md) separates private physical memory, private commit and system margins. The [receipt reader](perf08.md#reproduction) matches historical watch preflights to launch logs. Review [collection minima](perf08.md#counters) alongside learner guards. From v12224 the CPU packer releases each public menu frame and active practice retains its saved snapshot version.
 
 2026-12-15 · [Full native recovery](schema14_interfaces.md#continuous-main) checks worker acknowledgements before dispatch from v12176.
 
