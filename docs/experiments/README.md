@@ -458,11 +458,11 @@ Reviewed 2026-12-13 · [pimc-encounter-stats](../../docs/pimc-encounter-stats.md
 
 A flat sampling curve can hide depth or rollout limitations.
 
-**Observed** — Design complete. Candidate coverage, rollout depth and continuation policy have separate checks. No new combat runs or strength estimate.
+**Observed** — Reviewed two privileged solvers and their shared benchmark. Both import private RNG. The archived Decimillipede 1x and 4x traces skipped the first four decisions at EMA v10176. No local solver strength estimate.
 
-**Next** — Use PIMC-06 outcomes to choose one diagnostic. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.
+**Next** — Check offline replay parity with CombatSolver 1.0.4 and audit public candidate coverage first. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.
 
-Reviewed 2026-12-13 · [pimc-reference-design](../../docs/pimc-reference-design.md) · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+Reviewed 2026-12-15 · [pimc-reference-design](../../docs/pimc-reference-design.md) · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
 
 ### PERF-05 · Measure paced desktop collection under memory pressure
 

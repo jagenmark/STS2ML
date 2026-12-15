@@ -1,5 +1,30 @@
 # PIMC-07 · How much can public combat search recover?
 
+## Solver review, 15 December 2026
+
+**Decision.** Prefer an offline compatibility check of CombatSolver before building a privileged reference. No solver has been installed or run on our starts. Keep live search, training and the laptop campaign unchanged.
+
+### How strong is the published evidence?
+
+[Spire Solver's English report](https://github.com/rank-Yu/sts2-solver/blob/d735845499dec20cbe5be71d21157fa334e3c6df/README.en.md) compares Spire Solver 0.2.7 and CombatSolver 0.51.5 on game 0.113.1. The author reports headless execution on the same 126 full-HP A10 fights with random decks and encounters, six characters, medium settings, four threads, smart potions and optional opening choices skipped. In that order the solvers won 103 and 102 fights. Only one ordinary encounter changed survival. Both won 36/48 elites, 19/30 bosses and the same 15/21 Silent fights. Mean Silent HP loss on joint wins was 13.7 versus 13.9. Median opening search took 1.7 versus 6.0 seconds. Nodes expanded per second and simulated actions per second have different denominators. No human, public agent or exhaustive control was reported in this comparison. These figures cannot estimate full-run strength, late Silent performance or speed on Omarchy. The two solvers share search and scoring ancestry.
+
+### What the solvers know
+
+The 0.114-compatible [Spire Solver importer](https://github.com/rank-Yu/sts2-solver/blob/v0.2.16/src/Import/Combat/BattleImporter.cs#L317-L336) and [CombatSolver importer](https://github.com/Torch1230/CombatSolver/blob/v1.0.4/src/HotKernel/Import/HotRootBuilder.cs#L482-L491) copy RNG streams for shuffles, monster AI, random targets, generation, selection and costs. CombatSolver also [imports the live draw pile](https://github.com/Torch1230/CombatSolver/blob/v1.0.4/src/HotKernel/Import/HotRootBuilder.cs#L303). The simulation can advance copies differently for each action sequence. An accurate prediction requires matching both the rules and RNG consumption. A public player must branch on newly observed information and cannot choose today's move using tomorrow's realized draw.
+
+Both use bounded beam search. Inspect [Spire Solver's turn frontier](https://github.com/rank-Yu/sts2-solver/blob/d735845499dec20cbe5be71d21157fa334e3c6df/src/Core/Ai/Combat/Search/BeamSolver.cs) and [CombatSolver's transpositions and suffix replanning](https://github.com/Torch1230/CombatSolver/blob/4b70ef5ff87470330bbbf91f0f97975ac019c5eb/src/HotSearch/HotSearchCoordinator.cs). Search extensions of promising partial lines, deduplicate equivalent states and revisit weak continuations. Preserve trigger state, pile order, counters and RNG in private equivalence checks. Never expose a private state key to public action selection.
+
+### First diagnostic
+
+1. [CombatSolver 1.0.4](https://github.com/Torch1230/CombatSolver/releases/tag/v1.0.4) offers persistent evaluation. Its [batch loader](https://github.com/Torch1230/CombatSolver/blob/v1.0.4/tools/search/OfflineSearchHarness/SpecBatchEvaluator.cs#L811-L828) accepts setup, replay bundle or scenario request. Its [project](https://github.com/Torch1230/CombatSolver/blob/v1.0.4/tools/search/OfflineSearchHarness/OfflineSearchHarness.csproj) includes Linux paths and .NET 9. Verify dependencies, patch and bundle conversion before timing anything. [Spire Solver 0.2.16](https://github.com/rank-Yu/sts2-solver/releases/tag/v0.2.16) is a second compatible candidate.
+2. Start with the lab's Decimillipede world 0 at 70 HP. Verify commands, hand, enemies, relics, potions, private piles and RNG at entry. Replay the human and solver lines in our host, stopping at the first discrepancy. Match the human 41 HP and one potion first. A newly generated deck with the same cards is insufficient. Report damage, survival, potion use and terminal state separately.
+3. In the archived EMA v10176 lab traces both 1x and 4x followed sampling for four decisions before their first recorded search. Greedy shared the human first target and diverged at the next decision. Reproduce from local notes-lab attempts and campaign-v1 arms by matching opening and world index, comparing public hashes up to first divergence and checking trace columns 2-4 (zero-based draw, executed action and search proof). This does not identify a causal mistake.
+4. Force a public search at those matched decisions. Log candidate inclusion, pruning and score. Inject a missing human prefix as a diagnostic only, then use the same continuation policy across candidates on fresh paired draws. Compare with a wider turn beam under equal simulated work. If the prefix vanishes, inspect generation and pruning. If retained but underrated, inspect continuation and leaf scoring. Reserve independent worlds for confirmation. Never train the public actor on future-conditioned choices.
+
+[Multi-action planning](https://njustesen.github.io/njustesen/publications/justesen2017playing.pdf) motivates comparing turn sequences. [Gumbel planning](https://openreview.net/pdf?id=bERaNdoegnO) suggests sampling distinct candidates when the policy misses useful actions. [POMCP](https://proceedings.neurips.cc/paper/2010/hash/edfbe1afcf9246bb0d40eb4d8027d90f-Abstract.html) gives a public observation-history alternative if future uncertainty dominates. These are hypotheses for this game.
+
+## Original design
+
 Design review, 13 December 2026. No implementation, run or adoption decision. The [roadmap](roadmap.md#whole-fight-search-pilot) assigns whole-fight scaling to PIMC-06. Use its result to choose **one** mechanism check below. Keep standard search until a separately approved comparison supports a change.
 
 The public reference asks whether spending more at a particular decision can improve survival with the information available to the player. The privileged diagnostic asks whether a legal winning line exists in one particular simulator world. Neither provides an optimal action label.
