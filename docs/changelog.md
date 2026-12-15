@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · [Late deck coverage and decision audit](human-combat.md#late-decks-and-decision-audit-15-december-2026) separates human inventories from greedy picks and flags skipped search.
+
 2026-12-15 · [PIMC-07 solver review](pimc-reference-design.md) records the published benchmark, RNG access and offline replay requirements.
 
 2026-12-15 · [Saved continuation heads and combat orientation](human-combat.md). The 2,000-start checkpoint passed reload on Omarchy and paired search started.

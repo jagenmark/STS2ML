@@ -10,7 +10,7 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 Sparse policy exposure may hide useful combinations.
 
-**Observed** — Full v0.114 and v0.115 exports yielded 24,683 rows including 334 Act 3 elite or boss entries before quarantine. Eight complete inventory mismatches.
+**Observed** — Full v0.114 and v0.115 exports yielded 24,683 rows including 334 Act 3 elite or boss entries before quarantine. Eight complete inventory mismatches. After quarantine, 97 distinct v0.114 games have late Act 3 elite or boss decks.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
@@ -34,7 +34,7 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-prac
 
 Search can share the policy's blind spots.
 
-**Observed** — The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Decimillipede also has paired 1x and 4x search receipts.
+**Observed** — The lab now groups results by played EMA. All 16 index-zero starts have greedy and sampled v10176 references. Four of five completed attempts with 1x references diverged without search at the differing step. Private line display tested with fixtures.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 

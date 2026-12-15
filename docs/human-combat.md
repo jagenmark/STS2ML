@@ -1,5 +1,14 @@
 # Human combat studies
 
+## Late decks and decision audit, 15 December 2026
+
+HUM-01. Read v0.114.0.joint.jsonl in export order, skip the seven run IDs in the matching report's quarantine array and retain the first act 3 elite or boss record per run. Of 97 distinct runs, 37 contained Blade Dance, 37 Accuracy, 33 Calculated Gamble, 29 Acrobatics, 25 Tools of the Trade, 18 Well-Laid Plans, 18 Reflex and 14 Tactician. Count each card ID once per deck. These are surviving human decks, without player strength labels or exact late replay validation. They preserve synergies. Do not equate prevalence with pick rate.
+
+HUM-02. In v11264 greedy, card rewards included 0/40 Well-Laid Plans, 1/35 Tools of the Trade, 0/75 Acrobatics, 0/88 Accuracy and 6/228 Blade Dance. In the 192 route receipts join each visit step to menus by menu index. Restrict to a remove selection immediately after buying remove_card. Of 31 purchases, 14 included a removable curse ID from the evaluation's curse list. Nine of these removed Strike, two Outbreak, one each Defend, Snakebite and Mighty Weapon. None removed a curse. Raw menu counts also include event subdecisions and are not a shop denominator. No transfer or training claim.
+
+HUM-03. Notes commit 06c4162 marks search at the first differing decision. Among six completed attempts, five had a v10176 1x trace. Four of those diverged without recorded search at the differing step. This sample cannot identify the cause of the final HP gap. Only completed attempts expose privileged lines. Use the private campaign-v1/solver-v104/verified-{world}-00.json receipt after external host verification. Check integrity, world index, opening and shared prefix. The UI presents private lines separately across EMA versions. Synthetic receipt tests passed, live solver parity is pending.
+
+
 ## Continuation heads, 15 December 2026
 
 Omarchy saved both public v9728 heads at 2,000 starts from 1,733 games. Recovered validation scores matched exactly. Linear ranked 66/129 pairs correctly (Brier 0.07940) and MLP 69/129 (0.07965). The 309 validation games contributed 6,982 of 39,754 examples. The composition changed between milestones. The small MLP ranked more pairs correctly but had slightly higher Brier error. Neither result establishes a search benefit.
