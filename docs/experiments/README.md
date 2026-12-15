@@ -22,13 +22,13 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
 
 Combat skills may transfer to card selection.
 
-**Observed** — No human-deck training has been activated.
+**Observed** — Five injected tests passed for v0.114.0 admission, isolated collection and pick comparisons. No real restore or training yet.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
 **Next** — Require restore parity before a private pilot. Compare unseen fights and natural picks per offer.
 
-Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md)
+Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-practice](../../docs/human-practice.md)
 
 ### HUM-03 · Compare human and simulated decisions
 

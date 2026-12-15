@@ -1,6 +1,6 @@
 # Human combat studies
 
-Offline only. No changes to main, live selection, seed replay or evaluation. Helmer uses lightweight CPU checks. Omarchy uses low priority CPU jobs with separate outputs. Stop on resource conflict, replay divergence or information leakage.
+Offline only. No changes to main, live selection, seed replay or evaluation. Helmer uses lightweight CPU checks. Omarchy uses the GUI Away profile for heavy work, one batch at a time with pause and stop controls. Run the value learning curve before the search pilot. Stop on resource conflict, replay divergence or information leakage.
 
 - HUM-01. Use Silent A10 histories including losses. Select players by previous results, split by player or game, keep patches separate and preserve card combinations. Reproduce the baseline by filtering data/v0.111.0/silent-a10/sts2-fun-runs.jsonl.gz on win and checking players[0].deck IDs for CARD.WELL_LAID_PLANS and CARD.TOOLS_OF_THE_TRADE. Final decks are descriptive only.
 - HUM-02. Exchange human-deck-v1 JSONL with pseudonymous run_id, patch, act, floor, deck (id and upgrades per copy), relics, potions, hp, max_hp, verified and issues. Keep uncertain reconstructions out of training. A snapshot alone is not a simulator save. Require legal compatible starts and replay parity. Compare ordinary training with intact decks without mutations or extra weighting. Require improvement on held-out fights and check natural picks per offer, fresh macro volume and full-game outcomes before adoption.

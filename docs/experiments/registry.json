@@ -20,11 +20,12 @@
       "status": "active",
       "updated": "2026-12-15",
       "why": "Combat skills may transfer to card selection.",
-      "result": "No human-deck training has been activated.",
+      "result": "Five injected tests passed for v0.114.0 admission, isolated collection and pick comparisons. No real restore or training yet.",
       "expectation": "Offline evidence should inform a separate adoption decision.",
       "next": "Require restore parity before a private pilot. Compare unseen fights and natural picks per offer.",
       "evidence": [
-        "docs/human-combat.md"
+        "docs/human-combat.md",
+        "docs/human-practice.md"
       ]
     },
     {

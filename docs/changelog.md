@@ -1,6 +1,6 @@
 # Training decisions by checkpoint
 
-[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Started four offline workstreams. No live sampling changes.
+[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Started four offline workstreams. Five injected tests passed for the isolated S14 adapter. Omarchy can use Away mode for sequential batches. No live sampling changes.
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Retired 6.166 GiB of private intermediates and older optimizer states. Verified the retained weights and timing reports.
 
