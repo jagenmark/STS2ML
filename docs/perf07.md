@@ -1,5 +1,7 @@
 # PERF-07 · Schema 14 full speed and desktop inference
 
+2026-12-15 · After v12160 the first desktop retry began with 10.805 GiB available and hit 3.932 GiB during the second collection. Four groups can dispatch concurrently, but all 24 hosts persist. On the next launch Windows desktop workers request trimming after every acknowledged group, including those finishing above 6 GiB. This may incur page faults and cannot reduce committed memory. Verify minimum free RAM during collection and sustained progress with League, Firefox, Discord and Spotify open before claiming a sufficient margin.
+
 ### Desktop memory recovery at v6032
 
 Two overlapping desktop retries hit 7.46 and 7.36 GiB free commit before their first update. A subsequent recovery reached v6036 but hit 3.93 GiB physical headroom before publication. Retain four active groups, eight resident workers and all 24 lanes. In desktop mode the next collection starts only after the learner and cache release finish. Freeze the same pre-update behavior policy for the next collection. Halve forward and target slices to 128 while retaining the effective batch and optimizer schedule. The CPU fixture compared three serial updates with the overlapping schedule including the complete checkpoint. GPU accumulation can round differently. Measure actual end-to-end speed including collection and learning.

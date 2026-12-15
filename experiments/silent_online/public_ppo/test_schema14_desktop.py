@@ -25,6 +25,19 @@ def test_pre_upload_cache_release_only_uses_inactive_reservations():
     assert _release_before_upload(dict(ram=9, commit=15), 10*gib)
 
 
+def test_desktop_releases_owned_pages_every_handoff(monkeypatch):
+    import ctypes
+    calls = []
+    api = SimpleNamespace(EmptyWorkingSet=lambda h: calls.append(h.value))
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(psapi=api), raising=False)
+    monkeypatch.setattr(workers, "os", SimpleNamespace(name="nt"))
+    lanes = {i: SimpleNamespace(env=SimpleNamespace(_host=SimpleNamespace(
+        _proc=SimpleNamespace(_handle=h)))) for i, h in enumerate((33, None, 55))}
+    for _ in range(2):
+        workers._release_idle_pages(lanes)
+    assert calls == [33, 55, ctypes.c_void_p(-1).value] * 2
+
+
 def test_cpu_imports_do_not_load_learner():
     cmd = "import sys, schema14_main, schema14_workers, schema14_save; assert 'torch' not in sys.modules"
     subprocess.run([sys.executable, "-B", "-c", cmd], cwd=Path(__file__).parent, check=True, timeout=30)

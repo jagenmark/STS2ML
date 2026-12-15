@@ -225,16 +225,15 @@ def _release_idle_pages(lanes):
     if os.name != "nt":
         return
     import ctypes
-    mem = (ctypes.c_ulonglong * 8)()
-    mem[0] = ctypes.sizeof(mem)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)) or mem[2] >= 6 * 2**30:
-        return
+    # A queued group can start before this group sees low headroom. Release
+    # pages on every desktop handoff, before the next wave or learner peaks.
+    trim = ctypes.windll.psapi.EmptyWorkingSet
     # Retained Popen handles avoid PID lookup/reuse. No other desktop apps.
     for lane in lanes.values():
         proc = getattr(lane.env._host, "_proc", None)
-        if proc is not None and hasattr(proc, "_handle"):
-            ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(int(proc._handle)))
-    ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(-1))
+        if proc is not None and getattr(proc, "_handle", None):
+            trim(ctypes.c_void_p(int(proc._handle)))
+    trim(ctypes.c_void_p(-1))
 
 
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None, desktop=False,

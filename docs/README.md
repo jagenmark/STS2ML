@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [GPU desktop memory](perf07.md) now requests page trimming after every idle group handoff on the next launch.
+
 2026-12-15 · [Active desktop settings](../AGENTS.md#active-main-run) apply from the v12160 restart.
 
 2026-12-15 · [HUM-02 v2](human-practice.md) expands late practice with fresh relic counters and supported enchantments.
