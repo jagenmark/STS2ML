@@ -118,6 +118,51 @@ class TestReport(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report.validate(bad, 12160, "approved", bad["mode"])
 
+    def test_archived_manifest_ends_at_its_canonical_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main, archive = Path(tmp)/"run", Path(tmp)/"archive"
+            train = main/"train"
+            train.mkdir(parents=True)
+            archive.mkdir()
+
+            def pair(folder, version, manifest):
+                (folder/"latest.json").write_text(json.dumps(dict(manifest=manifest, version=version)))
+                (folder/"protocol.json").write_text(json.dumps(dict(manifest=manifest, schema=14)))
+
+            pair(train, 12192, "new")
+            pair(archive, 12176, "approved")
+            first, second = "a"*32, "b"*32
+            start = dict(event="start", segment=first, generation=12160)
+            end = dict(event="end", segment=first, end_generation=12176)
+            after = dict(event="start", segment=second, generation=12176)
+            events = main/"segments.jsonl"
+            events.write_text("".join(json.dumps(x)+"\n" for x in [start, end, after]))
+            tag = "20261215-214302"
+            log = main.parent/f"s14-main-{tag}.log"
+            log.write_text(f"ready {first} 12160 ok\nsaved 12176\n")
+            path = train/f"metrics-12160-{first}.jsonl"
+            rows = [mock_row(n) for n in range(12160, 12176)]
+            path.write_text("".join(json.dumps(r)+"\n" for r in rows))
+            with self.assertRaisesRegex(ValueError, "schedule"):
+                report.receipt(main, tag)
+            self.assertEqual(report.receipt(main, tag, archive=archive)[2], rows)
+            self.assertNotIn(second, report.canonical(main, archive)[1])
+            rows[5]["manifest"] = "new"
+            path.write_text("".join(json.dumps(r)+"\n" for r in rows))
+            with self.assertRaisesRegex(ValueError, "schedule"):
+                report.receipt(main, tag, archive=archive)
+            for wrong in [12160, 12168, 12192, 12208]:
+                pair(archive, wrong, "approved")
+                with self.assertRaisesRegex(ValueError, "closed publication"):
+                    report.canonical(main, archive)
+            pair(archive, 12176, "approved")
+            events.write_text("".join(json.dumps(x)+"\n" for x in [start, after]))
+            with self.assertRaisesRegex(ValueError, "closed publication"):
+                report.canonical(main, archive)
+            (archive/"protocol.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "protocol"):
+                report.canonical(main, archive)
+
     def test_repeated_generation_and_tail(self):
         with tempfile.TemporaryDirectory() as tmp:
             main = Path(tmp)/"run"

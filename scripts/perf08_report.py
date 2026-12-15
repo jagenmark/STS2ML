@@ -34,21 +34,43 @@ def objects(path):
             yield json.loads(line)
 
 
-def canonical(main):
-    """Later resumptions supersede provisional data, including repeated origins."""
-    train = main / "train"
+def _pointer(train):
     latest = json.loads((train / "latest.json").read_bytes())
-    if json.loads((train / "protocol.json").read_bytes()) != dict(schema=14, manifest=latest["manifest"]):
+    if (type(latest["version"]) is not int or latest["version"] < 0
+            or not isinstance(latest["manifest"], str) or not latest["manifest"]
+            or json.loads((train / "protocol.json").read_bytes()) != dict(
+                schema=14, manifest=latest["manifest"])):
         raise ValueError("Inconsistent latest and protocol")
+    return latest
+
+
+def canonical(main, archive=None):
+    """Later resumptions supersede provisional data, including repeated origins."""
+    latest = _pointer(main / "train")
     starts = []
+    closed = set()
     for event in objects(main / "segments.jsonl"):
         if event["event"] == "start":
             n = event["generation"]
             while starts and starts[-1][0] >= n:
                 starts.pop()
             starts.append((n, event["segment"]))
+        elif event["event"] == "end":
+            closed.add((event["segment"], event["end_generation"]))
     ends = [n for n, _ in starts[1:]] + [latest["version"]]
-    return latest["manifest"], {sid: (n, end) for (n, sid), end in zip(starts, ends, strict=True)}
+    valid = {sid: (n, end) for (n, sid), end in zip(starts, ends, strict=True)}
+    if archive is not None:
+        # A migration changes the live manifest. Use its original pair of files
+        # only for segments that closed by that exact, still-canonical boundary.
+        old = _pointer(archive)
+        limit = old["version"]
+        if (not 0 < limit <= latest["version"] or limit % 16
+                or not any(end == limit and (sid, end) in closed
+                           for sid, (_, end) in valid.items())):
+            raise ValueError("Archive is not a closed publication boundary")
+        return old["manifest"], {sid: (n, end) for sid, (n, end) in valid.items()
+                                 if n < end <= limit}
+    return latest["manifest"], valid
 
 
 def validate(row, version, manifest, mode):
@@ -89,7 +111,7 @@ def validate(row, version, manifest, mode):
         raise ValueError("Invalid collection margins")
 
 
-def receipt(main, tag):
+def receipt(main, tag, *, archive=None):
     if not TAG.fullmatch(tag):
         raise ValueError("Invalid run tag")
     path = main.parent / f"s14-main-{tag}.log"
@@ -97,7 +119,7 @@ def receipt(main, tag):
     ready = READY.findall(log)
     if not ready:
         raise ValueError("No restored segment")
-    manifest, valid = canonical(main)
+    manifest, valid = canonical(main, archive)
     start = int(ready[0][1])
     rows = []
     saved = [int(n) for n in re.findall(r"^saved (\d+)$", log, re.M)]
@@ -381,8 +403,8 @@ def observed(samples, pid, left, right, birth, published, mode):
     return out
 
 
-def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None):
-    path, log, rows, saved = receipt(main, tag)
+def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None):
+    path, log, rows, saved = receipt(main, tag, archive=archive)
     count = len(rows)-skip if updates is None else updates
     out, left, right = wall(path, log, rows, saved, skip, count)
     pid, watch = watch_samples(main, tag, left, right)
@@ -409,6 +431,8 @@ if __name__ == "__main__":
     parser.add_argument("--updates", type=int, help="Limit to this many published updates")
     parser.add_argument("--samples", type=Path, help="Optional passive Windows memory journal")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
+    parser.add_argument("--archive", type=Path,
+                        help="Directory holding the original latest and protocol from a closed migration")
     parser.add_argument("--desktop-trips", type=Path, help="Watch output for pressure-only analysis")
     args = vars(parser.parse_args())
     watch = args.pop("desktop_trips")
