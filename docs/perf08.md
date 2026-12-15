@@ -28,6 +28,49 @@ On the next cold supervisor after the v12224 recovery, record private working se
 
 The learner first returns inactive device and supported pinned blocks and checks its usual resource margin. At a selected idle boundary [HeapOptimizeResources](https://learn.microsoft.com/en-us/windows/win32/api/heapapi/nf-heapapi-heapsetinformation) requests decommit of unused heap resources. [EmptyWorkingSet](https://learn.microsoft.com/en-us/windows/desktop/api/psapi/nf-psapi-emptyworkingset) then requests page removal through a handle to the calling process only. Neither request affects the safety limits. The post-maintenance check also contributes to the minimum. Under full native, try this from 1.5 GiB private resident at age 1 and every 16 updates, or every 4 during pressure or evaluation. Desktop lets the learner yield at 0.5 GiB before the first serial collection and 1 GiB after each update. The learner may fault pages back in. An immediate working set change is not a reduction in peak RAM. Compare the next collection, update and save with available memory and wall time. Monitor the independent private commit limit at every eligible rotation.
 
+## Matched preflight and first publication
+
+[Published receipts](evidence/perf08-live.json) match a cold full-native launch, 16 updates with the CPU evaluation lease, and the first observed publication. Both launches used 24 resident simulators, four active worker groups, 256-row gradient and target slices and a 16-update drain. The actor weights and trajectories differ. The evaluation progressed through different games. Neither window measures ordinary eight-group speed. Both precede learner working set maintenance.
+
+| Metric | v12208 to v12224, opt3 | v12224 to v12240, opt4 |
+| --- | ---: | ---: |
+| Payload MiB per update | 338.14 | 338.41 |
+| Simultaneous peak training private working set, GiB | 8.689 | 7.085 |
+| Learner, workers, engines at that sample, GiB | 3.382, 2.662, 2.645 | 3.389, 1.049, 2.646 |
+| Peak training private commit, GiB | 9.302 | 7.715 |
+| Peak training private working set during observed save, GiB | 8.549 | 6.916 |
+| Minimum system RAM available in observer, GiB | 6.148 | 7.821 |
+| Minimum free commit in observer, GiB | 17.010 | 18.619 |
+| Estimated system RAM draw after outside adjustment, GiB | 9.977 | 8.470 |
+| From process launch through observed publication, seconds | 419.085 | 417.964 |
+| Unique decisions per second, launch through publication | 1,876.55 | 1,881.58 |
+| Unique decisions per second, first completion to last | 2,403.98 | 2,415.45 |
+
+This is a 1.604 GiB reduction in private resident peak and 1.507 GiB in estimated system draw. Neither reaches 2 GiB. The workload outside training is variable. For example, in the minute before the later v12238 trip the private resident total outside the trainer rose from about 5.70 to 7.74 GiB. Do not attribute that entire drop to training.
+
+On frozen inputs, run `.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py opt3` and then repeat in a fresh process with `opt4 --expect 577d2125bc56dcec19462f1f8a81276d9ff6df04917ba54873511921d7e31ea5`. Each arm requires the retained source and binary, the local archive, one CPU, fresh health data, a stable owner and at least 6.5/11/18 GiB of RAM, commit and disk. Stop on any discrepancy. Each packs 6,144 decisions from 586 menus using synthetic action indices and rewards. The three encoded lane frames matched by SHA-256. With all rows held, one process used 386.16 versus 138.83 MiB private working set. The final cyclic collection found 286,788 versus zero unreachable objects. This test excludes simulator, scoring and learner costs.
+
+## Rate references and desktop budget
+
+The five pre-change full cycles in the receipts completed 896 published updates at 4,104.88 decisions/s in aggregate. Individual launch-to-launch rates were 4,063–4,121/s including checkpoint drains, exit and watch delay. These cycles predate sequential verified native startup and human-mix-v2. The closer v12112 to v12160 full reference has 48 committed updates with the current human mix and no clean recycle. Its warm rate was 4,209.41/s. Use both comparisons, separate pressure or evaluation windows and include supervisor startup in the rotation result.
+
+The desktop launch at 21:43:02 CET was the only one of the eight recent trips to publish. The 16 accepted updates ran at 1,297.32/s over 15 warm intervals and 1,224.30/s from launch through the sixteenth update, excluding its final save. No historical desktop cycle completed here. The watch measured 8.690 GiB of simultaneous private **commit** at its highest complete-group sample before that publication. No process-private physical series exists for that run. Do not claim a desktop reduction from this baseline alone.
+
+The 31.11 GiB Windows machine had 10.54–13.12 GiB available RAM and 22.16–24.81 GiB free commit immediately before the eight desktop attempts. With unchanged operating guards, the smallest observed allowances were 6.54 GiB RAM and 14.66 GiB commit, before any subsequent growth in foreground apps. The configured desktop restart floor guarantees only 6.5 GiB RAM and 13 GiB commit above the running guards. On several short runs the rest of the system committed around 21 GiB in private process allocations. At 21:43, this outside total ranged from 15.56 to 21.04 GiB through the failed tail. The older logs do not establish which apps were running together. A future requested desktop window must include a real match plus Firefox, Discord and Spotify to establish responsiveness and margins under that load. Do not start or stop them for measurement.
+
+## Reproduction
+
+Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory.
+
+```powershell
+py -3.14 -B -S scripts/perf08_report.py 20261215-231541 --updates 16 --samples artifacts/s14-memory-pre-12208.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261215-233313 --updates 16 --samples artifacts/s14-memory-opt4-12224.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261215-214302
+py -3.14 -B -S scripts/perf08_report.py 20261215-171211
+```
+
+In the matched runs, the observer sampled every 0.51 seconds or faster after the first PID observation. A save is bracketed by the final update timestamp and the first sample with the new pointer. Short transients can fall between samples. Report the independent in-update guard minima too. The system draw estimate subtracts the change in all other processes' private usage from the change in available memory, using up to three recent idle samples before launch. It includes shared or driver memory once, along with unrelated changes to file-backed and kernel allocations. It is an estimate, never an amount to add to process-private totals. Missing idle samples leave this estimate unset.
+
 ## Counters
 
 The [next local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher that started at 23:32:13 CET predates this telemetry. Keep that owner until it exits.

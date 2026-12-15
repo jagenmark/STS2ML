@@ -1,6 +1,6 @@
 # Research backlog
 
-[PERF-08](perf08.md) found an idle system below the full restart threshold after v12208. Compare physical peaks with contemporaneous private working sets before revisiting recovery policy. Separate allocations retained by the learner from short-lived actor and simulator peaks.
+[PERF-08](perf08.md) measured a 1.60 GiB private resident reduction after removing a compiled menu cycle. The learner separately accumulates many private regions of 68, 132 and 260 KiB. Check the default heap, pinned counters and rebound after a guarded trim before attributing these allocations to a runtime or changing restart policy.
 
 2026-12-15 · Test legal reconstruction of later encounters against recorded loadouts. Early openings alone do not measure deck synergy.
 

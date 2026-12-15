@@ -1,0 +1,94 @@
+"""Audit only synthetic journals and counters. No processes, weights or host."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from scripts import perf08_report as report
+
+
+def sample(stamp, *, pid=123, vals=(2, 1, 3), other=5, latest=12160):
+    g = report.GIB
+    resident = sum(vals)
+    return dict(timestamp=stamp, mode="full", pid=pid, latest=latest,
+                train=[33 if pid else 0, resident*g, (resident+bool(pid))*g],
+                learner=[1, vals[0]*g, (vals[0]+1)*g], workers=[8, vals[1]*g, vals[1]*g],
+                hosts=[24, vals[2]*g, vals[2]*g], apps=[0, 0, 0], game=False,
+                available=(24-resident-other)*g, commit_free=(38-resident-other-bool(pid))*g,
+                all_private=[130, (resident+other)*g, (resident+other+bool(pid))*g])
+
+
+def mock_row(n):
+    return dict(report.REQUIRED, version=n, manifest="approved", mode="full", memory_mode="full",
+                behavior_version=n-1, active_groups=8, native_overlap=True, group_cache=True,
+                practice_lanes=6, practice_bank="silent-mix-v2", human_mix="human-mix-v2",
+                serial_collection=False, desktop_low_memory=False, actor_backend="native",
+                update_seconds=9, collection_seconds=12, free={"ram": 6, "commit": 15, "disk": 30},
+                timestamp=100+12*(n-12160), decisions=n*report.ROWS)
+
+
+class TestReport(unittest.TestCase):
+    def test_simultaneous_peak_and_external_change(self):
+        rows = [sample(9, pid=0, vals=(0, 0, 0)),
+                sample(11, vals=(4, 1, 2)), sample(12, vals=(1, 3, 2), other=8),
+                sample(13, vals=(5, 1, 2), latest=12176)]
+        out = report.observed(rows, 123, 10, 12, 10, 12176, "full")
+        self.assertEqual(out["ws_roles_at_peak_gib"], dict(learner=4, workers=1, hosts=2))
+        self.assertEqual(out["private_ws_gib"], 7)
+        self.assertEqual(out["private_commit_gib"], 8)
+        self.assertEqual(out["adjusted_ram_drop_gib"], 7)
+        self.assertEqual(out["min_available_gib"], 10)
+        self.assertEqual(out["through_save_peak_ws_gib"], 8)
+        self.assertEqual(out["through_save_adjusted_commit_drop_gib"], 9)
+        self.assertEqual(out["publication_observed_seconds"], 3)
+
+    def test_missing_baseline_does_not_invent_release(self):
+        rows = [sample(11), sample(12), sample(14, pid=124, latest=12176)]
+        out = report.observed(rows, 123, 10, 12, 10, 12176, "full")
+        self.assertNotIn("adjusted_ram_drop_gib", out)
+        self.assertNotIn("publication_observed_seconds", out)
+        with self.assertRaisesRegex(ValueError, "Sampling gap"):
+            report.observed([sample(10), sample(17)], 123, 10, 17, 10, None, "full")
+        with self.assertRaisesRegex(ValueError, "Inconsistent role"):
+            report.observed([sample(10), sample(11)], 123, 10, 11, 10, None, "desktop")
+
+    def test_active_modes_and_drift(self):
+        row = mock_row(12160)
+        report.validate(row, 12160, "approved", "full")
+        reduced = dict(row, memory_mode="eval", active_groups=4, micro_rows=256, target_rows=256)
+        report.validate(reduced, 12160, "approved", "full")
+        desktop = dict(row, memory_mode="desktop", mode="desktop", active_groups=4, micro_rows=128,
+                       target_rows=128, host_gc_conserve=9, native_overlap=False, desktop_low_memory=True,
+                       serial_collection=True, actor_backend="gpu",
+                       public_device=dict(service_seconds=4, batches=3, requests=9, menus=12, actions=13))
+        report.validate(desktop, 12160, "approved", "desktop")
+        for bad in [dict(row, policy_lag=0), dict(row, version=12161), dict(reduced, micro_rows=512),
+                    dict(desktop, serial_collection=False), dict(desktop, public_device=None),
+                    dict(desktop, public_device=dict(desktop["public_device"], batches=0))]:
+            with self.assertRaises(ValueError):
+                report.validate(bad, 12160, "approved", bad["mode"])
+
+    def test_repeated_generation_and_tail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main = Path(tmp)/"run"
+            train = main/"train"
+            train.mkdir(parents=True)
+            (train/"latest.json").write_text(json.dumps(dict(manifest="approved", version=12162)))
+            (train/"protocol.json").write_text(json.dumps(dict(manifest="approved", schema=14)))
+            old, new, later = "a"*32, "b"*32, "c"*32
+            events = [(old, 12160), (new, 12160), (later, 12162)]
+            (main/"segments.jsonl").write_text("".join(
+                json.dumps(dict(event="start", segment=s, generation=n))+"\n" for s, n in events))
+            path = train/f"metrics-12160-{new}.jsonl"
+            path.write_text("".join(json.dumps(mock_row(n))+"\n" for n in range(12160, 12164)))
+            tag = "20261215-214302"
+            log = main.parent/f"s14-main-{tag}.log"
+            log.write_text(f"ready {new} 12160 ok\nsaved 12162\nupdate 12163\n")
+            _, _, rows, saved = report.receipt(main, tag)
+            self.assertEqual([r["version"] for r in rows], [12160, 12161])
+            self.assertEqual(saved, [12162])
+            log.write_text(f"ready {old} 12160 ok\n")
+            with self.assertRaisesRegex(ValueError, "superseded"):
+                report.receipt(main, tag)
+            with self.assertRaisesRegex(ValueError, "Invalid run tag"):
+                report.receipt(main, "../../bad")

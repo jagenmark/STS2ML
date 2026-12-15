@@ -80,13 +80,13 @@ Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scali
 
 Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?
 
-**Observed** — Eight recent desktop launches hit the physical guard. The v12224 recovery validates active practice versions, removes a compiled menu reference cycle and separates transient lane features from metadata. The 586 archived menus matched.
+**Observed** — The v12224 recovery validates active practice versions and removes a compiled menu cycle. With 16 evaluation-lease updates per launch, training private resident peak fell from 8.69 to 7.09 GiB at 1,877 to 1,882 decisions/s including startup and publication. Three frozen shards matched exactly.
 
 **Expected** — Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.
 
 **Next** — Measure matched phase peaks and throughput through supervised restart. Defer live desktop validation until requested.
 
-Reviewed 2026-12-15 · [perf08](../../docs/perf08.md) · [schema14_memory](../../scripts/schema14_memory.py) · [test_schema14_cpu](../../experiments/silent_online/public_ppo/test_schema14_cpu.py) · [test_schema14_packed](../../experiments/silent_online/public_ppo/test_schema14_packed.py)
+Reviewed 2026-12-15 · [perf08](../../docs/perf08.md) · [perf08-live](../../docs/evidence/perf08-live.json) · [perf08_report](../../scripts/perf08_report.py) · [perf08_packer](../../scripts/perf08_packer.py) · [schema14_memory](../../scripts/schema14_memory.py) · [test_schema14_cpu](../../experiments/silent_online/public_ppo/test_schema14_cpu.py) · [test_schema14_packed](../../experiments/silent_online/public_ppo/test_schema14_packed.py)
 
 ### AUX-01 · Measure auxiliary label coverage and minibatch weights
 

@@ -204,11 +204,14 @@
       "status": "active",
       "updated": "2026-12-15",
       "why": "Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?",
-      "result": "Eight recent desktop launches hit the physical guard. The v12224 recovery validates active practice versions, removes a compiled menu reference cycle and separates transient lane features from metadata. The 586 archived menus matched.",
+      "result": "The v12224 recovery validates active practice versions and removes a compiled menu cycle. With 16 evaluation-lease updates per launch, training private resident peak fell from 8.69 to 7.09 GiB at 1,877 to 1,882 decisions/s including startup and publication. Three frozen shards matched exactly.",
       "expectation": "Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.",
       "next": "Measure matched phase peaks and throughput through supervised restart. Defer live desktop validation until requested.",
       "evidence": [
         "docs/perf08.md",
+        "docs/evidence/perf08-live.json",
+        "scripts/perf08_report.py",
+        "scripts/perf08_packer.py",
         "scripts/schema14_memory.py",
         "experiments/silent_online/public_ppo/test_schema14_cpu.py",
         "experiments/silent_online/public_ppo/test_schema14_packed.py"

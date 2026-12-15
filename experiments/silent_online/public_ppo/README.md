@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+[PERF-08 receipts](../../../docs/perf08.md#reproduction) use scripts/perf08_report.py on published intervals and scripts/perf08_packer.py for isolated CPU-only menu parity.
+
 [schema14_residency.py](schema14_residency.py) measures and optionally trims the calling learner between updates. Follow the [PERF-08](../../../docs/perf08.md#learner-maintenance) guard and measurement rules.
 
 [PERF-08](../../../docs/perf08.md) uses scripts/schema14_memory.py for read-only Windows private working set, private commit and system samples. From v12224 schema14_actions.py is compiled into opt4. schema14_shard.py separates short-lived lane features from metadata. schema14_practice.py validates the saved contract before active replay.

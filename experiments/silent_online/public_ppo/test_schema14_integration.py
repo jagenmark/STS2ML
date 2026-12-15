@@ -9,8 +9,6 @@ from types import SimpleNamespace
 
 import pytest
 
-torch = pytest.importorskip("torch")
-
 
 def archived_menus(monkeypatch):
     from audit_schema13 import ROOT, CACHE_SHA
@@ -45,6 +43,7 @@ def archived_menus(monkeypatch):
 
 
 def test_archived_public_path(monkeypatch):
+    torch = pytest.importorskip("torch")
     if not os.getenv("S14_TEST_DLL"):
         pytest.skip("Set S14_TEST_DLL to an isolated Schema 14 CPU build")
     from schema14_actions import encode_actions
@@ -87,6 +86,7 @@ def test_archived_public_path(monkeypatch):
 
 def test_archived_update_resume(monkeypatch, tmp_path):
     """Real menu inputs, synthetic independent outcomes and private records."""
+    torch = pytest.importorskip("torch")
     from functools import partial
     from schema14_actions import encode_actions
     from schema14_heads import PublicPolicy

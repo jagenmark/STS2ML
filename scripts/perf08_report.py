@@ -1,0 +1,285 @@
+"""Audit one published Schema 14 run using local logs only. No Torch or simulator."""
+import argparse
+from collections import Counter
+import datetime as dt
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+from statistics import mean, median
+
+if __package__:
+    from .perf07_receipts import MAIN, REQUIRED, ROWS
+else:
+    from perf07_receipts import MAIN, REQUIRED, ROWS
+
+
+GIB = 2 ** 30
+ROLES = ("learner", "workers", "hosts")
+TAG = re.compile(r"\d{8}-\d{6}")
+READY = re.compile(r"^ready ([0-9a-f]{32}) (\d+) ", re.M)
+
+
+def scalar(n):
+    return round(n / GIB, 4)
+
+
+def objects(path):
+    with path.open("rb") as stream:
+        for line in stream:
+            if not line.endswith(b"\n"):
+                raise ValueError(f"Incomplete record in {path.name}")
+            yield json.loads(line)
+
+
+def canonical(main):
+    """Later resumptions supersede provisional data, including repeated origins."""
+    train = main / "train"
+    latest = json.loads((train / "latest.json").read_bytes())
+    if json.loads((train / "protocol.json").read_bytes()) != dict(schema=14, manifest=latest["manifest"]):
+        raise ValueError("Inconsistent latest and protocol")
+    starts = []
+    for event in objects(main / "segments.jsonl"):
+        if event["event"] == "start":
+            n = event["generation"]
+            while starts and starts[-1][0] >= n:
+                starts.pop()
+            starts.append((n, event["segment"]))
+    ends = [n for n, _ in starts[1:]] + [latest["version"]]
+    return latest["manifest"], {sid: (n, end) for (n, sid), end in zip(starts, ends, strict=True)}
+
+
+def validate(row, version, manifest, mode):
+    desktop = mode == "desktop"
+    reduced = row["memory_mode"] in ("pressure", "eval")
+    expected = dict(REQUIRED, mode=mode, manifest=manifest, version=version,
+                    behavior_version=version-1, serial_collection=desktop, group_cache=True,
+                    native_overlap=not desktop, desktop_low_memory=desktop,
+                    active_groups=4 if reduced or desktop else 8,
+                    actor_backend="gpu" if desktop else "native",
+                    micro_rows=128 if desktop else 256 if reduced else 512,
+                    target_rows=128 if desktop else 256 if reduced else 1024,
+                    practice_bank="silent-mix-v2", practice_lanes=6)
+    if version >= 12112:
+        expected["human_mix"] = "human-mix-v2"
+    elif version >= 11904:
+        expected["human_mix"] = "human-mix-v1"
+    if (mode not in ("desktop", "full") or row["memory_mode"] not in (mode, "eval", "pressure")
+            or any(row.get(k) != v for k, v in expected.items())
+            or not all(math.isfinite(x) for x in row.values() if isinstance(x, float))
+            or not (row["collection_seconds"] > 0 and row["update_seconds"] > 0)
+            or not all(row["free"][k] >= v for k, v in (("ram", 4), ("commit", 7.5), ("disk", 15)))
+            or (row.get("public_device") is not None) != desktop):
+        raise ValueError(f"Unverified schedule or resources at input v{version}")
+    if desktop:
+        stats = row["public_device"]
+        if (row["host_gc_conserve"] != 9 or not 0 < stats["service_seconds"] < math.inf
+                or not 0 < stats["batches"] <= stats["requests"] <= stats["menus"] <= ROWS
+                or stats["menus"] > stats["actions"]):
+            raise ValueError("Bad desktop device counters")
+
+
+def receipt(main, tag):
+    if not TAG.fullmatch(tag):
+        raise ValueError("Invalid run tag")
+    path = main.parent / f"s14-main-{tag}.log"
+    log = path.read_text(encoding="utf-8")
+    ready = READY.findall(log)
+    if not ready:
+        raise ValueError("No restored segment")
+    manifest, valid = canonical(main)
+    start = int(ready[0][1])
+    rows = []
+    saved = [int(n) for n in re.findall(r"^saved (\d+)$", log, re.M)]
+    for sid, n in ready:
+        n = int(n)
+        if n != start + len(rows) or sid not in valid or valid[sid][0] != n:
+            raise ValueError("Unpublished, missing or superseded segment")
+        stop = valid[sid][1]
+        if stop <= n:
+            break
+        for line in objects(main / "train" / f"metrics-{n}-{sid}.jsonl"):
+            version = start + len(rows)
+            validate(line, version, manifest, rows[0]["mode"] if rows else line["mode"])
+            if rows and (line["timestamp"] <= rows[-1]["timestamp"]
+                         or line["decisions"] != rows[-1]["decisions"] + ROWS):
+                raise ValueError("Decision or wall clock discontinuity")
+            rows.append(line)
+            if version + 1 == stop:
+                break
+        if start + len(rows) != stop:
+            raise ValueError("Incomplete published receipts")
+    end = start + len(rows)
+    if not rows or end not in saved or max(saved) != end:
+        raise ValueError("No matching publication for this run")
+    return path, log, rows, saved
+
+
+def wall(path, log, rows, saved, skip, count):
+    """Use cold-to-cold time for a complete rotation and separate warm intervals."""
+    sample = rows[skip:skip+count]
+    origin = rows[0]["version"]
+    if skip < 0 or count <= 0 or len(sample) != count:
+        raise ValueError("Requested interval not yet published")
+    # Windows file creation closely matches process launch. Never use mtime as launch.
+    birth = getattr(path.stat(), "st_birthtime", None)
+    if birth is None or abs(dt.datetime.strptime(path.stem[9:], "%Y%m%d-%H%M%S").timestamp()-birth) > 3:
+        raise ValueError("Untrusted launch time. Run on the source machine with the original logs")
+    fingerprint = hashlib.sha256()
+    for row in sample:
+        fingerprint.update(json.dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()+b"\n")
+    result = dict(origin=origin, mode=sample[0]["mode"], first=origin+skip+1, last=origin+skip+count,
+                  metrics_sha256=fingerprint.hexdigest(),
+                  schedule=dict(Counter(r["memory_mode"] for r in sample)),
+                  saves=[n for n in saved if origin+skip < n <= origin+skip+count],
+                  transport_mib=round(mean(r["transport_bytes"] for r in sample)/2**20, 2),
+                  mean_collect=round(mean(r["collection_seconds"] for r in sample), 3),
+                  mean_update=round(mean(r["update_seconds"] for r in sample), 3),
+                  bundles=dict(Counter(r.get("cpu_bundle", "unrecorded") for r in sample)),
+                  trims=sum(bool(r.get("residency", {}).get("trimmed")) for r in sample),
+                  trims_failed=sum(r.get("residency", {}).get("trimmed") is False
+                                   or "error" in r.get("residency", {}) for r in sample),
+                  maintenance_s=round(sum(r.get("residency", {}).get("seconds", 0) for r in sample), 4),
+                  practice_rejected=sum(r["practice_rejected"] for r in sample),
+                  first_completion_s=round(rows[0]["timestamp"]-birth, 3),
+                  guard_min_gib={k:round(min(r["min_headroom_gib"][k] for r in sample), 4)
+                                 for k in ("ram", "commit")})
+    last = sample[-1]["timestamp"]
+    if not skip:
+        result["launch_to_update_dps"] = round(count * ROWS / (last - birth), 2)
+    if skip or count > 1:
+        left = rows[skip-1] if skip else sample[0]
+        result["warm_intervals"] = count if skip else count-1
+        result["warm_dps"] = round(result["warm_intervals"]*ROWS/(last-left["timestamp"]), 2)
+    # A clean supervisor cycle includes its own launch, all saves, shutdown and
+    # watcher delay. Never bridge a failed or manually switched session.
+    marker = re.fullmatch(r"recycle (\d+) (\d+)", log.strip().splitlines()[-1])
+    if not skip and count == len(rows) and marker and int(marker[1]) == result["last"]:
+        nxt = min((f for f in path.parent.glob("s14-main-????????-??????.log") if f.name > path.name),
+                  default=None)
+        following = READY.search(nxt.read_text(encoding="utf-8")) if nxt else None
+        if (following and not path.with_suffix(".err").stat().st_size
+                and int(following[2]) == result["last"]):
+            end = nxt.stat().st_birthtime
+            if end <= last:
+                raise ValueError("Invalid recycle interval")
+            result.update(rotation_seconds=round(end-birth, 3),
+                          rotation_dps=round(count*ROWS/(end-birth), 2),
+                          recycle_pid=int(marker[2]))
+    return result, birth if not skip else rows[skip-1]["timestamp"], last
+
+
+def watch_samples(main, tag, left, right):
+    entries = []
+    pids = set()
+    for r in objects(main / "watch-memory.jsonl"):
+        if r["tag"] != tag:
+            continue
+        pids.add(r["pid"])
+        if left <= dt.datetime.fromisoformat(r["utc"]).timestamp() <= right and (
+                r["workers"], r["hosts"]) == (8, 24):
+            entries.append(r)
+    if len(pids) != 1 or not entries:
+        raise ValueError("Missing complete groups or conflicting owner")
+    peak = max(entries, key=lambda x:x["learner"]+x["actors"]+x["engines"])
+    return pids.pop(), dict(samples=len(entries),
+                            private_commit_gib=scalar(peak["learner"]+peak["actors"]+peak["engines"]),
+                            workers_gib=scalar(peak["actors"]), learner_gib=scalar(peak["learner"]),
+                            hosts_gib=scalar(peak["engines"]), completed=peak["version"])
+
+
+def observed(samples, pid, left, right, birth, published, mode):
+    """Match the Windows owner and wall clock. Outside load already includes user apps."""
+    before, during, saving = [], [], []
+    publication = None
+    for r in samples:
+        stamp = r["timestamp"]
+        if stamp < birth-30:
+            continue
+        if stamp < birth and not r["pid"] and not r["train"][0]:
+            before.append(r)
+        if stamp < left or r["pid"] != pid:
+            continue
+        if (r["mode"] != mode or any(r["train"][i] != sum(r[role][i] for role in ROLES)
+                                     for i in range(3))):
+            raise ValueError("Inconsistent role or mode sample")
+        if stamp > right:
+            if published is None or stamp > right+15 or r["latest"] > published:
+                break
+            saving.append(r)
+            if r["latest"] == published:
+                publication = stamp
+                break
+            continue
+        during.append(r)
+    if len(during) < 2 or not any(r["train"][0] == 33 for r in during):
+        raise ValueError("Incomplete process sample window")
+    gap = max(b["timestamp"]-a["timestamp"] for a, b in zip(during, during[1:]))
+    if (during[0]["timestamp"]-left > 12 or right-during[-1]["timestamp"] > 2 or gap > 6
+            or any(b["timestamp"] <= a["timestamp"] for a, b in zip(during, during[1:]))):
+        raise ValueError("Sampling gap in measured interval")
+    at = max(during, key=lambda x:x["train"][1])
+    out = dict(samples=len(during), max_gap_seconds=round(gap, 3),
+               private_ws_gib=scalar(at["train"][1]),
+               ws_roles_at_peak_gib={k:scalar(at[k][1]) for k in ROLES},
+               private_commit_gib=scalar(max(x["train"][2] for x in during)),
+               min_available_gib=scalar(min(x["available"] for x in during)),
+               min_commit_free_gib=scalar(min(x["commit_free"] for x in during)),
+               peak_app_private_ws_gib=scalar(max(x["apps"][1] for x in during)),
+               game_samples=sum(x["game"] for x in during),
+               outside_ws_at_peak_gib=scalar(at["all_private"][1]-at["train"][1]))
+    if publication:
+        if any(b["timestamp"]-a["timestamp"] > 2
+               for a, b in zip([during[-1]]+saving, saving)):
+            raise ValueError("Sampling gap during publication")
+        out["publication_observed_seconds"] = round(publication-left, 3)
+        out["save_samples"] = len(saving)
+        out["save_peak_ws_gib"] = scalar(max(x["train"][1] for x in saving))
+        out["save_peak_commit_gib"] = scalar(max(x["train"][2] for x in saving))
+        out["save_min_available_gib"] = scalar(min(x["available"] for x in saving))
+        out["save_min_commit_free_gib"] = scalar(min(x["commit_free"] for x in saving))
+        out["through_save_peak_ws_gib"] = max(out["private_ws_gib"], out["save_peak_ws_gib"])
+    if before:
+        # A proxy for system consumption, including shared pages and drivers.
+        # Changes outside process-private pages can still confound the estimate.
+        for key, index, label in (("available", 1, "ram"), ("commit_free", 2, "commit")):
+            free0 = median(x[key] for x in before[-3:])
+            outside0 = median(x["all_private"][index] for x in before[-3:])
+            out["before_"+label+"_gib"] = scalar(free0)
+            out["adjusted_"+label+"_drop_gib"] = scalar(max(
+                free0 - x[key] - (x["all_private"][index]-x["train"][index]-outside0)
+                for x in during))
+            if publication:
+                out["through_save_adjusted_"+label+"_drop_gib"] = max(
+                    out["adjusted_"+label+"_drop_gib"], scalar(max(
+                        free0 - x[key] - (x["all_private"][index]-x["train"][index]-outside0)
+                        for x in saving)))
+    return out
+
+
+def audit(main, tag, *, samples=None, skip=0, updates=None):
+    path, log, rows, saved = receipt(main, tag)
+    count = len(rows)-skip if updates is None else updates
+    out, left, right = wall(path, log, rows, saved, skip, count)
+    pid, watch = watch_samples(main, tag, left, right)
+    if out.get("recycle_pid", pid) != pid:
+        raise ValueError("Wrong rotation PID")
+    out.update(tag=tag, pid=pid, watch=watch)
+    if samples:
+        data = observed(objects(samples), pid, left, right, path.stat().st_birthtime,
+                        out["last"] if out["last"] in saved else None, out["mode"])
+        if out["last"] in saved and "publication_observed_seconds" in data:
+            data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
+        out["physical"] = data
+    return out
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag", help="Local launch tag, YYYYMMDD-HHMMSS")
+    parser.add_argument("--skip", type=int, default=0, help="Omit this many updates from launch")
+    parser.add_argument("--updates", type=int, help="Limit to this many published updates")
+    parser.add_argument("--samples", type=Path, help="Optional passive Windows memory journal")
+    args = parser.parse_args()
+    print(json.dumps(audit(MAIN, **vars(args)), indent=2, allow_nan=False))
