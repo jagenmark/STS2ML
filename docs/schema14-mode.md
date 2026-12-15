@@ -29,3 +29,19 @@ The release gate required zero-initialized parity, independent gradients, a comp
 The v12352 rehearsal retained all 24 streams, 496,238,592 decisions, 242,304 optimizer steps and 85 existing Adam entries. Eight archived combat menus in both modes and eight full-game reward menus gave 24 cases for each of raw, pending behavior and EMA. Native contexts, logits, greedy and sampled indices and sampled log probabilities were identical before and after conversion. Raw and EMA values and continuation were also identical using fixed private fixture inputs. Nonzero tests separated policy, value and continuation gradients, tested packed and reference GAE with cuts and checked restored active practice in the compiled worker loop.
 
 Use test_schema14_mode.py with S14_TEST_CPU_BUNDLE, S14_MODE_SOURCE and S14_MODE_COPY set to the matching packer, original checkpoint and converted checkpoint. For legacy tests set S14_TEST_DLL to the original vector DLL. Set S14_TEST_GFX to the verified desktop bundle for test_schema14_gfx.py. The desktop tests check the installed binaries, actual packet codec and launch arguments on CPU. They do not execute device inference. Evaluate strength separately on the scheduled paired full-game EMA panels.
+
+## Live activation
+
+On 16 December 2026 the full native run drained to v12560. The original checkpoint SHA-256 was `70cdce1d1a52becf90adfe0f4198b7f3c8758c2cbf488459ee35c6e414fec64d`. The rollback directory also contains the matching protocol, pointer and a digest list. The migration verified all 24 streams, RNG state, 506,462,208 decisions, 247,296 optimizer steps and the 85 existing Adam entries after restoring the serialized result.
+
+The new FP32 DLL SHA-256 is `11b912968a4e030e21d11175dc96156b8b997701ac8d285d1a4aa92bc9f9ed38`. The isolated opt4 build uses `_schema14_cpu_3b302c42adafd2277196` and `_schema14_overlap_6b0d4f61323927c8`. The release checks covered 187 CPU tests including the archived menu checks. The supervised restart at 00:50:40 CET ran one watcher and one learner with eight worker groups, 24 hosts, native overlap, group caching, 512/1024 slices and both v2 mixes. Each update used 49,152 decisions, lag 1 and 24 Adam steps at 0.0001.
+
+The log reports completed versions. The corresponding metrics record input versions 12560 through 12562.
+
+| Completed | Full game | Of which combat | Practice | Practice starts rejected | Embedding row distance |
+|---|---:|---:|---:|---:|---:|
+| v12561 | 36,864 | 30,601 | 12,288 | 0 | 0.0590 |
+| v12562 | 37,389 | 31,298 | 11,763 | 2 | 0.1120 |
+| v12563 | 36,928 | 30,652 | 12,224 | 0 | 0.1713 |
+
+Practice mode counts matched the independent collector totals in all three updates. The existing rejected-start path resets to a fresh game. The second update had 525 full-game decisions on reserved lanes. Rejections also occurred before conversion and the aggregate counter does not identify their individual causes.

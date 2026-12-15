@@ -14,6 +14,8 @@ For a read-only preview use schema14_retention.prune(train, version, manifest) w
 
 ## Continuous main
 
+[ARCH-14](schema14-mode.md) adds an episode mode to the public context. Select the matching actor by manifest for training and evaluation. Use the current CPU packer and normal recovery procedure in [Active Main Run](../AGENTS.md#active-main-run).
+
 [PERF-08](perf08.md) pins the source-matched opt4 CPU packer from v12224. New practice fights use v2. Active v1 practice fights finish under their saved menu contract. The verified replay, schedule and guards are unchanged.
 
 On native resume, start one worker group at a time and require its restored lane tuple before starting another group. This avoids dispatching weights into an already closed worker pipe and preserves the original restoration traceback. Each group has a 90-second deadline and the parent checks the resource guard while waiting. A mismatch aborts startup. Desktop keeps lazy initialization. The first ready line still requires verification against actual updates.

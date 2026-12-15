@@ -69,6 +69,19 @@
       ]
     },
     {
+      "id": "ARCH-14",
+      "title": "Separate full-game and practice context",
+      "status": "live",
+      "updated": "2026-12-16",
+      "why": "Identical combat observations can have different objectives in practice and full games.",
+      "result": "At v12352 the offline conversion preserved 24 streams and 85 Adam states. The three public weight sets matched on 24 menu and mode cases each. Live switch at v12560, full native verified over three updates.",
+      "expectation": "Mode-specific context may improve transfer to full games. Playing strength remains unmeasured.",
+      "next": "Track full-game EMA and mode counts on the scheduled panels.",
+      "evidence": [
+        "docs/schema14-mode.md"
+      ]
+    },
+    {
       "id": "ARCH-13",
       "title": "Expose public route, rest and unknown room features",
       "status": "live",

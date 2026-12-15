@@ -10,6 +10,8 @@
 
 [CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) Monitor disk headroom after the first week of bounded full checkpoints.
 
+[ARCH-14 · 2026-12-16](schema14-mode.md) Track full-game outcomes on scheduled paired panels. Check the two mode counts against practice exposure.
+
 [ARCH-13 · 2026-12-15](schema14-macro.md) Track EMA macro behavior after the v9824 switch without changing LR or rewards.
 
 [RL-06 · 2026-12-15](alphadefect-comparison.md#rl-06--macro-choices-at-v9152) found HP-sensitive campfire choices and price-sensitive removal values. Verify zero-benefit rests and paired continuations before changing rewards or LR.

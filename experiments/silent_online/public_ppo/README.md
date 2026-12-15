@@ -10,6 +10,8 @@
 
 2026-12-15 · schema14_human.py rejects unsupported card fields. scripts/human_decks_verify.py runs isolated first-encounter matching from the repository root.
 
+[schema14_mode_migrate.py](schema14_mode_migrate.py) stages the offline [ARCH-14](../../../docs/schema14-mode.md) migration. The collector supplies the episode mode. The public trunk adds it to normalized CLS in reference, native and desktop inference.
+
 [schema14_macro.py](schema14_macro.py) projects public routes, rest choices and room odds after the compiled encoder. [schema14_macro_migrate.py](schema14_macro_migrate.py) stages a new checkpoint for [ARCH-13](../../../docs/schema14-macro.md).
 
 [schema14_curriculum.py](schema14_curriculum.py) extends the shared bank with act and room sampling, generated save recipes from [the pinned pool](schema14_practice_pools.json), paired boss replay and migration. See [RL-01](../../../docs/combat_practice.md#silent-mix-at-v6528).

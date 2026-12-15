@@ -326,6 +326,18 @@ The old version sweep missed irregular checkpoints and retained every 512th save
 
 Reviewed 2026-12-15 · [schema14_interfaces](../../docs/schema14_interfaces.md)
 
+### ARCH-14 · Separate full-game and practice context
+
+Identical combat observations can have different objectives in practice and full games.
+
+**Observed** — At v12352 the offline conversion preserved 24 streams and 85 Adam states. The three public weight sets matched on 24 menu and mode cases each. Live switch at v12560, full native verified over three updates.
+
+**Expected** — Mode-specific context may improve transfer to full games. Playing strength remains unmeasured.
+
+**Next** — Track full-game EMA and mode counts on the scheduled panels.
+
+Reviewed 2026-12-16 · [schema14-mode](../../docs/schema14-mode.md)
+
 ### ARCH-13 · Expose public route, rest and unknown room features
 
 Give the public actor the route trade-offs and healing opportunity cost missing in RL-06.
