@@ -26,17 +26,32 @@ ROSTERS = (
 )
 
 
-def roster(folder, lane):
-    digest = ROSTERS[lane]
+RESET_VERSION = "human-mix-v2"
+RESET_ROSTERS = (
+    "246f5e18b868378013d870a8f96e899a689556c35e07ffefb7a19e8fde80c49e",
+    "f89de0b98ce4118036ed5f8897901c2d4b3f371616bb7ba63a592d1b34608939",
+    "dbedb860648d9e083a7b4e295397436d6217607a88918df5db263f2373701e2b",
+    "6eba73e4d3361e01b2266a47531d59a3572679f589e3db8596a875927a0a4974",
+    "9672ec8f70b249ea22de6248c7babef49bdde2b86eaf55ca744c8f14168f39e5",
+    "723518fe15bdee2c9a21ad6c513ca6ea008ddc4b9e852b37d07b7a84a5cafcdb",
+)
+
+
+def roster(folder, lane, *, reset=False):
+    digest = (RESET_ROSTERS if reset else ROSTERS)[lane]
     raw = (folder / f"roster-{digest}.jsonl").read_bytes()
     if sha256(raw).hexdigest() != digest:
         raise ValueError("Invalid human roster")
     return raw
 
 
-def live_pool(folder, lane=None):
+def live_pool(folder, lane=None, *, reset=False):
     lanes = range(6) if lane is None else (lane,)
-    rows = (json.loads(line) for i in lanes for line in roster(folder, i).splitlines())
+    rows = (json.loads(line) for i in lanes for line in roster(folder, i, reset=reset).splitlines())
+    if reset:
+        from schema14_macro import vocabulary
+        ids = {json.loads(k)[2] for k in vocabulary()[0] if k.startswith('["str", "enchantment_state.id", ')}
+        return HumanPool(rows, [], bounded=True, lane=lane, static_ids=ids, reset=True)
     return HumanPool(rows, [], bounded=True, lane=lane)
 
 
@@ -48,12 +63,30 @@ def source_slot(run):
     return int.from_bytes(key[4:8], "big") % 24
 
 
+def supported(mod, static_ids):
+    return (isinstance(mod, dict) and set(mod) == {"id", "amount"}
+            and isinstance(mod["id"], str) and mod["id"] in static_ids
+            and mod["id"] != "ENCHANTMENT.GOOPY"
+            and type(mod["amount"]) is int and mod["amount"] > 0)
+
+
+def fresh_relic(model):
+    # Save restoration skips AfterObtained. Never replay acquisition effects.
+    record = dict(id=model, floor_added_to_deck=1)
+    values = {"RELIC.WUPPY": (("MaxHp", 60), ("CurrentHp", 60)),
+              "RELIC.PUMPKIN_CANDLE": (("KindleCount", 5),)}.get(model)
+    if values:
+        record["props"] = dict(ints=[dict(name=k, value=v) for k,v in values])
+    return record
+
+
 class HumanPool:
     """Choose one intact inventory per generated slot, sampling games uniformly."""
 
-    def __init__(self, rows, quarantine, held_out=(), *, bounded=False, lane=None, static_ids=()):
+    def __init__(self, rows, quarantine, held_out=(), *, bounded=False, lane=None, static_ids=(), reset=False):
         if lane is not None and (not bounded or lane not in range(6)):
             raise ValueError("Invalid lane")
+        self.reset = reset
         self.bounded = bounded
         self.lane = lane
         self.generation = None
@@ -68,12 +101,14 @@ class HumanPool:
                 continue
             checked = row
             if any("enchantment" in c for c in row["deck"]):
-                if not static_ids:
+                if reset:
+                    row = dict(row, deck=[c if supported(c.get("enchantment"), static_ids)
+                                         else {k:v for k,v in c.items() if k != "enchantment"}
+                                         for c in row["deck"]])
+                if not static_ids and not reset:
                     continue
                 mods = [c["enchantment"] for c in row["deck"] if "enchantment" in c]
-                if not all(isinstance(m, dict) and set(m) == {"id", "amount"}
-                           and m["id"] in static_ids and m["id"] != "ENCHANTMENT.GOOPY"
-                           and type(m["amount"]) is int and m["amount"] > 0 for m in mods):
+                if not all(supported(m, static_ids) for m in mods):
                     continue
                 checked = dict(row, deck=[{k:v for k,v in c.items() if k != "enchantment"}
                                           for c in row["deck"]])
@@ -97,7 +132,7 @@ class HumanPool:
         self.index = {k: tuple(v.items()) for k, v in self.index.items()}
 
     @classmethod
-    def load(cls, folder, held_out=(), *, bounded=False, lane=None, static_ids=()):
+    def load(cls, folder, held_out=(), *, bounded=False, lane=None, static_ids=(), reset=False):
         for name, pin in PINS.items():
             with (folder / name).open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != pin:
@@ -106,7 +141,7 @@ class HumanPool:
         if report["patch"] != PATCH or not isinstance(report["quarantine"], list):
             raise ValueError("Wrong inventory report")
         with (folder / "v0.114.0.joint.jsonl").open(encoding="utf8") as stream:
-            return cls(map(json.loads, stream), report["quarantine"], held_out, bounded=bounded, lane=lane, static_ids=static_ids)
+            return cls(map(json.loads, stream), report["quarantine"], held_out, bounded=bounded, lane=lane, static_ids=static_ids, reset=reset)
 
     def scenario(self, ticket, floor):
         """Return a separate save request or None to retain the original ticket."""
@@ -153,7 +188,8 @@ class HumanPool:
                                  current_upgrade_level=c["upgrades"],
                                  **({"enchantment":c["enchantment"]} if "enchantment" in c else {}))
                             for c in row["deck"]],
-                      relics=[dict(id=r, floor_added_to_deck=1) for r in row["relics"]],
+                      relics=[fresh_relic(r) if self.reset else dict(id=r, floor_added_to_deck=1)
+                              for r in row["relics"]],
                       potions=[dict(id=p, slot_index=i) for i, p in enumerate(row["potions"])],
                       max_potion_slot_count=2 + sum(EXTRA_SLOTS.get(r, 0) for r in row["relics"]),
                       current_hp=row["hp"], max_hp=row["max_hp"])
@@ -181,6 +217,9 @@ def replacement_report(pool):
                 return ticket
             request, pin = candidate
             self.metrics["human_draws"] += 1
+            if pool.reset:
+                player, = json.loads(request["load"]["json"])["players"]
+                self.metrics["human_enchanted"] += int(any("enchantment" in c for c in player["deck"]))
             act, room = ticket["group"][:2]
             self.metrics[f"human_a{act}_{room.lower()}"] += 1
             return dict(ticket, synthetic_save=request, human_source=pin)

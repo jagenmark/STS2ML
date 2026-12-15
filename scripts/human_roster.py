@@ -19,17 +19,17 @@ def eligible(row, vocab, safe_relics):
     return all(i in vocab for i in [*relics, *row["potions"], *(c["id"] for c in row["deck"])])
 
 
-def accepted(*, enchanted=False):
+def accepted(*, enchanted=False, reset=False):
     folder = Path("artifacts/v114-parity-inspect/MegaCrit.Sts2.Core.Models.Relics")
-    safe = {p.stem.upper() for p in folder.glob("*.cs") if "[Saved" not in p.read_text(encoding="utf8")}
+    safe = {p.stem.upper() for p in folder.glob("*.cs") if reset or "[Saved" not in p.read_text(encoding="utf8")}
     if not safe:
         raise ValueError("Missing versioned game source")
     # Only cosmetic, card reward or post-combat state in the pinned game.
     safe.update({"PAELSLEGION", "BYRDINE", "LASTINGCANDY", "PAELSWING", "SILKENTRESS",
                  "LAVAROCK", "SILVERCRUCIBLE", "FISHINGROD"})
     vocab = {json.loads(k)[2] for k in vocabulary()[0] if k.startswith('["str", "id", ')}
-    ids = {json.loads(k)[2] for k in vocabulary()[0] if k.startswith('["str", "enchantment_state.id", ')} if enchanted else set()
-    base = HumanPool.load(ROOT, static_ids=ids)
+    ids = {json.loads(k)[2] for k in vocabulary()[0] if k.startswith('["str", "enchantment_state.id", ')} if enchanted or reset else set()
+    base = HumanPool.load(ROOT, static_ids=ids, reset=reset)
     for group, games in sorted(base.groups.items()):
         for run, rows in games.items():
             slot = source_slot(run)
@@ -39,11 +39,11 @@ def accepted(*, enchanted=False):
                         yield row
 
 
-def build():
+def build(reset=False):
     data = [bytearray() for _ in range(6)]
     counts = Counter()
     sources = set()
-    for row in accepted():
+    for row in accepted(reset=reset):
         slot = source_slot(row["run_id"])
         data[slot % 6].extend(json.dumps(row, sort_keys=True, separators=(",",":")).encode()+b"\n")
         counts[row["act"], row["room"]] += 1
@@ -63,4 +63,5 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+    build(reset="--reset" in sys.argv)

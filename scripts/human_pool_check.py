@@ -78,7 +78,8 @@ def main():
 
     guard()
     check_other_jobs()
-    late = "late" in sys.argv
+    reset = "reset" in sys.argv
+    late = "late" in sys.argv or reset
     control = "control" in sys.argv
     bounded = "bounded" in sys.argv or "roster" in sys.argv or control
     pool = live_pool(ROOT) if "roster" in sys.argv else HumanPool.load(ROOT, bounded=bounded)
@@ -90,6 +91,13 @@ def main():
                      any("enchantment" in c for c in r["deck"])]
         shells = [x for x in shells if x[0][:2] == [3,"Elite"]]
         assert len(shells) == 1 and len(late_rows) == 4
+        if reset:
+            from schema14_human_pool import roster
+            options = [r for i in range(6) for r in map(json.loads, roster(ROOT,i,reset=True).splitlines())
+                       if r["act"] == 3 and r["room"] == "elite" and abs(r["floor"] - 42) <= 2]
+            late_rows = []
+            for name in ("WUPPY","PUMPKIN_CANDLE","LIZARD_TAIL","PAELS_TOOTH","ARCHAIC_TOOTH","PEN_NIB"):
+                late_rows.append(next(r for r in options if "RELIC."+name in r["relics"] and r not in late_rows))
     vocab = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
     public_vocab, _ = vocabulary()
     pick = sampled_picker(public_vocab) if "sampled" in sys.argv else None
@@ -111,7 +119,7 @@ def main():
                 if i >= len(late_rows):
                     break
                 row = late_rows[i]
-                pool = HumanPool([row], [], static_ids={c["enchantment"]["id"] for c in row["deck"]
+                pool = HumanPool([row], [], reset=reset, static_ids={c["enchantment"]["id"] for c in row["deck"]
                                                         if "enchantment" in c})
                 report = replacement_report(pool)
                 practice = bank_practice()(c, [], report, openings=True, cache=SaveCache())
@@ -141,6 +149,9 @@ def main():
                 heal += 25*relics.count("RELIC.PANTOGRAPH")
             hp = min(expected["max_hp"], expected["current_hp"] + heal)
             counts["healed"] += int(hp > expected["current_hp"])
+            if reset:
+                print([(x["id"],x.get("counter"),x.get("amount"),x.get("status")) for x in player["relics"]
+                       if x["id"][6:] in ("WUPPY","PUMPKIN_CANDLE","LIZARD_TAIL","PAELS_TOOTH","ARCHAIC_TOOTH","PEN_NIB")])
             if late:
                 def card_key(card, mod):
                     return (card["id"], bool(card.get("current_upgrade_level", card.get("upgraded"))),

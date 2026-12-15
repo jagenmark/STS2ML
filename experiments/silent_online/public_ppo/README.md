@@ -1,6 +1,6 @@
 # Silent online PPO code map
 
-2026-12-15 · [schema14_human_pool.py](schema14_human_pool.py) replaces planned mix slots from the pinned private roster built by scripts/human_roster.py. scripts/human_worker_check.py verifies one-lane resume. scripts/human_late.py compares late supply and cross-lane assignment offline. scripts/human_pool_check.py checks queue dispatch, simulator and private replay. scripts/human_pool_measure.py measures offline bounded dispatch and source reuse. See [HUM-02](../../../docs/human-practice.md).
+2026-12-15 · [schema14_human_pool.py](schema14_human_pool.py) replaces planned mix slots from the pinned private roster built by scripts/human_roster.py. scripts/human_worker_check.py verifies one-lane resume. scripts/human_late.py compares late supply and cross-lane assignment offline. Use scripts/human_roster.py --reset for v2 fresh counters and static enchantments. scripts/human_pool_check.py checks queue dispatch, simulator and private replay. scripts/human_pool_measure.py measures offline bounded dispatch and source reuse. See [HUM-02](../../../docs/human-practice.md).
 
 2026-12-15 · schema14_human.py rejects unsupported card fields. scripts/human_decks_verify.py runs isolated first-encounter matching from the repository root.
 

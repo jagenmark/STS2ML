@@ -3,6 +3,7 @@ from functools import partial
 import json
 import os
 import tempfile
+import sys
 import psutil
 
 from human_pool_check import MAIN, ROOT, Lane, sampled_picker, vocabulary, check_other_jobs
@@ -24,10 +25,10 @@ def main():
     guard()
     from schema14_main import configure_practice
     from schema14_collect import FrozenBehavior, _digest
-    from schema14_human_pool import VERSION
+    from schema14_human_pool import VERSION, RESET_VERSION
     from test_schema14_cpu import _job
     configure_practice()
-    os.environ.update(STS2_S14_BANK="silent-mix-v2", STS2_S14_HUMAN=VERSION)
+    os.environ.update(STS2_S14_BANK="silent-mix-v2", STS2_S14_HUMAN=RESET_VERSION if "reset" in sys.argv else VERSION)
     vocab, _ = vocabulary()
     actor, contract, dll = sampled_picker(vocab, worker=True)
     behavior = FrozenBehavior(actor, 11264, "fixture", _digest(vocab))

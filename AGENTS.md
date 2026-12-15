@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**HUM-02 v2 from v12112, 15 December 2026.** Full native, same ARCH-13 phase 2 and silent-mix-v2. The launcher selects STS2_S14_HUMAN=human-mix-v2. Preserve both sets of pinned rosters. New planned mix draws use fresh relic counters including available revives and retain known static enchantments. Drop unsupported modifiers only. Existing active practice restores keep their exact recipe. Verify human_mix, practice_selection.human_enchanted and human_rows. No allocation, safety or recovery changes. See [HUM-02](docs/human-practice.md).
+
 **HUM-02 from v11904 restart, 15 December 2026.** Full native ARCH-13 phase 2 with silent-mix-v2. The launcher selects STS2_S14_HUMAN=human-mix-v1 on resume and checks six private roster digests under artifacts/human-decks. Preserve the roster and pinned sources. Replace only planned mix when a safe match exists. Verify human_mix and practice_selection human_draws, human_fallback and human_rows over several updates. See [human practice](docs/human-practice.md). Keep all safety thresholds and ordinary recovery.
 
 **Schema 14 storage from v9920.** [CKPT-02](docs/schema14_interfaces.md#resume-checkpoint-retention) rotates full resume checkpoints after publication. Pin research inputs in train with vN.pin. Keep separate rollback sets and the existing EMA archive policy. The 15 GiB guard remains active.

@@ -18,7 +18,7 @@ def measure():
     check_other_jobs()
     maps = {tuple(g): v for g, v in json.loads((ROOT/"shells-v11712.json").read_bytes())}
     base = proc.memory_info().private
-    pool = live_pool(ROOT) if "roster" in sys.argv else HumanPool.load(ROOT, bounded=True)
+    pool = live_pool(ROOT, reset="reset" in sys.argv) if "roster" in sys.argv else HumanPool.load(ROOT, bounded=True)
     allocated = proc.memory_info().private - base
     reports = (Report(), replacement_report(pool))
     costs = [0., 0.]

@@ -1,5 +1,13 @@
 # HUM-02 Silent practice
 
+## Human mix v2, 15 December 2026
+
+From v12112 rebuild with scripts/human_roster.py --reset and retain the original six files for old checkpoints. The new six pinned files contain 19,048 snapshots from 2,597 games. Act 3 has 150 elite and 498 monster entries plus 96 boss entries excluded from replacement. Lane assignment and exposure budget are unchanged. Existing active starts keep their saved recipes.
+
+These are synthetic fights using human inventories. Unknown relic counters start fresh, so a historically exhausted Lizard Tail can revive again. Initialize Wuppy at 60 HP and Pumpkin Candle at five to cover skipped pickup hooks. Keep supported positive static enchantments and strip only unsupported modifiers on otherwise eligible cards. Earlier export exclusions and quarantine still apply. The private roster contains no reliable historical counter values.
+
+Run scripts/human_pool_check.py reset sampled and scripts/human_worker_check.py reset in the test environment below. Six elite openings matched with five modifier placements and 259 decisions. Worker resume reproduced 36 decisions. The first nine live updates drew human decks on 663/679 mix requests, including 274 with enchantments, 21/29 Act 3 elite and 60/64 Act 3 monster requests. They recorded 22,907 human decisions. Three practice rejections across 3,227 draws cannot be attributed by source from these counters. Monitor rejections and compare held-out choices before drawing conclusions about learning.
+
 ## Late coverage audit, 15 December 2026
 
 The first 64 published updates from v11904 recorded 6 human draws against 284 generated Act 3 elite draws and 48 against 453 generated Act 3 monster draws. Generated counts include any generated fallback. Boss chains are separate. Among 825 Act 3 rows, 809 pass quarantine, 303 remain after excluding enchantments, 272 after the game split and slot check, and 48 after the roster filters. Of those only 5 are elite, 39 monster and 4 ineligible boss entries.

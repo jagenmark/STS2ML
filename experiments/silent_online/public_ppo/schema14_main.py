@@ -193,10 +193,11 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 from schema14_bank import VERSION
             os.environ["STS2_S14_BANK"] = VERSION
             if identity == MACRO_MANIFEST and version >= 11904:
-                from schema14_human_pool import VERSION as human_version, roster
+                from schema14_human_pool import VERSION as human_version, RESET_VERSION, roster
+                reset = version >= 12112
                 for lane in range(6):
-                    roster(ROOT / "artifacts/human-decks", lane)
-                os.environ["STS2_S14_HUMAN"] = human_version
+                    roster(ROOT / "artifacts/human-decks", lane, reset=reset)
+                os.environ["STS2_S14_HUMAN"] = RESET_VERSION if reset else human_version
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
             overlap_extension()

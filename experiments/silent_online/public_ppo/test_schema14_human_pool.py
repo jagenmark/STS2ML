@@ -113,3 +113,24 @@ class PoolTest(unittest.TestCase):
             other = dict(row, deck=[dict(row["deck"][0], enchantment=bad)])
             pool = HumanPool([other], [], static_ids={bad["id"]})
             self.assertIsNone(pool.scenario(self.ticket, 27))
+
+    def test_reset_preserves_known_mod_and_drops_only_unknown(self):
+        mod = dict(id="ENCHANTMENT.NIMBLE", amount=2)
+        deck = [dict(self.row["deck"][0], enchantment=mod),
+                dict(self.row["deck"][1], enchantment=dict(id="ENCHANTMENT.UNKNOWN", amount=1))]
+        row = dict(self.row, deck=deck, relics=["RELIC.PEN_NIB", "RELIC.LIZARD_TAIL",
+                                              "RELIC.WUPPY", "RELIC.PUMPKIN_CANDLE"])
+        pool = HumanPool([row], [], static_ids={mod["id"]}, reset=True)
+        request, _ = pool.scenario(self.ticket, 27)
+        player, = json.loads(request["load"]["json"])["players"]
+        a, b = player["deck"]
+        self.assertEqual(a["enchantment"], mod)
+        self.assertEqual(a["current_upgrade_level"], 1)
+        self.assertEqual(b["id"], "CARD.REFLEX")
+        self.assertNotIn("enchantment", b)
+        self.assertIn("enchantment", deck[1])
+        pen, tail, pet, candle = player["relics"]
+        self.assertNotIn("props", pen)
+        self.assertNotIn("props", tail)
+        self.assertEqual({i["name"]:i["value"] for i in pet["props"]["ints"]}, {"MaxHp":60,"CurrentHp":60})
+        self.assertEqual(candle["props"]["ints"], [{"name":"KindleCount","value":5}])
