@@ -41,7 +41,8 @@ _COMBAT_SHA = "2dd4efaaea1324d2a92e3e672703eab704f11373c5f37fa2b54f1a2d4ae1a0c8"
 _IDENTITY = dict(character="SILENT", ascension=10,
                  assembly_version="0.1.0+a7b9a9c09622442b9f0cb1a64310a7503b38efa4")
 _MAX_STEPS = 3000
-_SNAPSHOT = "s14-fast18b-seeded-a10-v1"
+_LEGACY_SNAPSHOT = "s14-fast18b-seeded-a10-v1"
+_SNAPSHOT = "s14-fast18b-seeded-a10-v2"
 
 
 def _canonical(value):
@@ -437,6 +438,8 @@ def _history(state, action):
 class Lane:
     """Single-use action bindings. A failed transition invalidates the current frame."""
 
+    _snapshot_version = _SNAPSHOT
+
     def __init__(self, host):
         self._host = host
         self.frame = None
@@ -458,6 +461,7 @@ class Lane:
         if self._host is None or not isinstance(seed, str) or not seed.strip():
             raise ValueError("Expected an open lane and nonempty string seed")
         self._replayed_shiv = False
+        self._snapshot_version = _SNAPSHOT
         self.frame = None
         self._fresh = False
         if getattr(self, "macro_enabled", False):
@@ -558,6 +562,15 @@ class Lane:
         over = state["decision"] == "game_over"
         limit = not over and steps >= _MAX_STEPS
         done = over or limit
+        # Commit only the shop service, never an event or relic. A zero
+        # minimum also generates skip, so expose the same bounds to both
+        # the policy encoder and the dispatcher, including compiled actors.
+        if (not done and state["decision"] == "card_select" and self._snapshot_version == _SNAPSHOT
+                and self._history and self._history[-1][0] == "remove_card"
+                and self._history[-1][1]["phase"] == "shop" and not state.get("in_combat")
+                and (state.get("card_selection") or {}).get("kind") == "remove"
+                and state["max_select"] == 1 and state["cards"]):
+            state = dict(state, min_select=1, can_skip=False)
         actions = () if done else legal_actions(state, smith=self._smith, paid=self._paid)
         if limit:
             reward -= 1.0
@@ -633,7 +646,7 @@ class Lane:
         digest, index = self._choices[-1]
         if digest != self._digest or before.actions[index] is not action:
             raise ValueError("Shiv choice no longer matches the original menu")
-        snapshot = dict(version=_SNAPSHOT, seed=self._seed, choices=self._choices[:-1], digest=digest)
+        snapshot = dict(version=self._snapshot_version, seed=self._seed, choices=self._choices[:-1], digest=digest)
         expected = self.commands if getattr(self, "track_prefix", False) else None
         self._host = _Fast18b(host.folder.parent, **host._options)
         # restore verifies every regenerated decision digest before dispatch. Direct step
@@ -664,16 +677,19 @@ class Lane:
         """Return JSON data including private seed and verified policy choice prefix."""
         if self.frame is None or self._fingerprint(self.frame) != self._digest:
             raise ValueError("Missing or modified frame")
-        return dict(version=_SNAPSHOT, seed=self._seed, choices=deepcopy(self._choices), digest=self._digest)
+        return dict(version=self._snapshot_version, seed=self._seed, choices=deepcopy(self._choices), digest=self._digest)
 
     def restore(self, snapshot):
         """Never dispatch an arbitrary saved command. Check each regenerated menu first."""
         if (not isinstance(snapshot, dict) or set(snapshot) != {"version", "seed", "choices", "digest"}
-                or snapshot["version"] != _SNAPSHOT or not isinstance(snapshot["choices"], list)
+                or snapshot["version"] not in (_LEGACY_SNAPSHOT, _SNAPSHOT) or not isinstance(snapshot["choices"], list)
                 or len(snapshot["choices"]) > _MAX_STEPS):
             raise ValueError("Invalid lane snapshot")
         try:
             self.reset(snapshot["seed"])
+            # Menu indices and fingerprints are chained. Finish old games
+            # under their original contract, then opt in on the next reset.
+            self._snapshot_version = snapshot["version"]
             self._fresh = False
             for digest, index in snapshot["choices"]:
                 if (self._digest != digest or type(index) is not int

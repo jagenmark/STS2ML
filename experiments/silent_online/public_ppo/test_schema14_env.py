@@ -210,6 +210,41 @@ def test_subset_prefix_and_committed_smith():
 
 
 
+@pytest.mark.parametrize("minimum", [0, 1])
+def test_shop_removal_commit_and_legacy_prefix(minimum):
+    shop = state("shop", room="Shop", card_removal_available=True, card_removal_cost=75)
+    shop["player"].update(gold=75)
+    prompt = state("card_select", room="Shop", min_select=minimum, max_select=1,
+                   cards=[dict(index=i, id="CARD.A") for i in range(2)],
+                   can_skip=True, card_selection=dict(kind="remove"))
+    lane = env.Lane(Host(shop, prompt, shop, prompt, reward()))
+    assert [a.kind for a in lane.reset("X").actions] == ["leave_room", "remove_card"]
+    lane._snapshot_version = env._LEGACY_SNAPSHOT
+    choose(lane, "remove_card")
+    choose(lane, "skip_select")
+    legacy = choose(lane, "remove_card")
+    snap = lane.snapshot()
+    assert lane.restore(snap) == legacy and lane.snapshot() == snap
+    assert any(a.kind == "skip_select" for a in legacy.actions)
+    with pytest.raises(ValueError, match="Divergent replay"):
+        lane.restore(dict(snap, version=env._SNAPSHOT))
+
+    lane.reset("Y")
+    current = choose(lane, "remove_card")
+    assert current.actions == tuple(a for a in legacy.actions if a.kind == "select_cards")
+    assert len(current.actions) == 2
+    assert lane.restore(lane.snapshot()) == current
+    after = choose(lane, "select_cards", indices="1")
+    assert lane.restore(lane.snapshot()) == after
+    # Other sources, unrelated prompts and empty menus retain cancellation.
+    assert any(a.kind == "skip_select" for a in env.Lane(Host(prompt)).reset("Z").actions)
+    for other in (dict(prompt, in_combat=True), dict(prompt, card_selection=dict(kind="transform")),
+                  dict(prompt, cards=[], min_select=0), dict(prompt, max_select=2)):
+        untouched = env.Lane(Host(shop, other))
+        untouched.reset("Z")
+        assert any(a.kind == "skip_select" for a in choose(untouched, "remove_card").actions)
+
+
 def test_pending_purchase_cannot_be_bought_twice():
     relic = dict(index=2, id="RELIC.A", name="A", cost=20, is_stocked=True)
     shop = state("shop", relics=[relic])
