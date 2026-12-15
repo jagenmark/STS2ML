@@ -1,0 +1,80 @@
+# HUM-02 isolated Silent practice
+
+This opt-in experiment has no launcher, main-run hook or data download. Importing
+the modules starts nothing. Use only in an authorized isolated window with a
+separate collector and experiment output. Keep human identifiers pseudonymous,
+keep replay artifacts private and hold out entire runs from evaluation.
+
+## Admission
+
+Pass an open UTF-8 JSONL file to `schema14_human.read_snapshots`. Each object
+has schema `human-deck-v1`, string `run_id`, patch `v0.114.0`, integer `act`
+(1–3), nonnegative integer `floor` in host context coordinates, nonempty
+ordered `deck` of objects with string `id` and nonnegative integer `upgrades`,
+ordered `relics` and `potions` arrays of IDs, positive integer `hp <= max_hp`,
+`verified: true` and `issues: []`. Extra fields survive ingestion. Explicit
+character and ascension must agree with Silent A10. Use a separate corpus per
+patch. Other builds need their own validated adapter. Any invalid or ambiguous
+line rejects the file. The key is (run_id, act, floor), one map decision per key.
+
+Verification of provenance, character, difficulty, patch and phase belongs to
+the data provider. A deck list or final run summary alone cannot establish
+RNG, counters, potion slots, map history or a combat opening. Do not assign
+a plausible seed, fill missing values or transplant a deck into another run.
+
+## Restore and collect
+
+A trusted replay provider must independently reproduce the human run with the
+pinned combat-v2 Silent A10 seeded host, the same observation settings and the
+complete human action history. Audit source parity through the map and first
+combat decision, including hidden state where required. Keep a private
+`Lane.snapshot()` from that opening keyed to each row. This contains the seed,
+version, ordered prefix of digest/index pairs and opening digest. The final
+choice must enter combat directly from the recorded map. Reject incomplete
+history, unsupported prompts or unproven provenance. Public digest agreement
+checks deterministic replay and cannot establish hidden-state parity by itself.
+
+```python
+from schema14_human import HumanPractice, read_snapshots
+
+with open(path, encoding="utf-8") as source:
+    snapshots = read_snapshots(source)
+practice = HumanPractice(collector, snapshots, proofs)
+rows = collector.collect(count, behavior)
+```
+
+Supply a new synchronous S14 Collector with capture_private=False and restore
+overlap off. The caller owns closure of its Lane. Use one collector or disjoint
+corpora. Each pass takes each row once in input order. No selection weighting,
+synthetic starts or fresh fallback. Fixed decision budgets can end mid-pass.
+Report completed passes and fight lengths. The adapter verifies every prefix
+menu through Lane.restore, compares the full joint map tuple in order, then
+checks the selected node and resulting opening digest. Entry effects can
+change HP. The single-fight Practice reward uses actual opening HP. The
+collector step clock restarts at zero while simulator state and observed
+history continue. Private future fields are explicitly missing. Only combat
+rows reach collection. Abort and discard the isolated attempt on any failure.
+Stream checkpoints and resume are unsupported.
+
+## Natural selection transfer
+
+Use fresh full-game evaluation on held-out identical seeds, same policy mode,
+patch and evaluation settings. Before schema14_report.publish aggregates the
+two panels, call `schema14_human_eval.compare_traces(control, candidate, patch="v0.114.0")`
+on the two lists of (receipt, trace) pairs. Use complete traces with the value
+reader enabled so rewards are recorded. Alternatively create one `Offers(patch=...)`
+per arm, call `observe(frame, selected, practice=False)` before each fresh
+dispatch and pass both accumulators to `compare`. The latter relies on the
+caller for seed matching.
+
+For each card ID count reward menus containing it once, pooling upgrades and
+duplicate slots. Divide menus selecting that ID by exposed menus. Skips and
+alternatives count as exposure. A rerolled menu is a new decision. Report both
+counts and candidate minus control rate, null for absent exposure in either
+arm. Shop purchases and deck prevalence are outside this metric. Different
+paths can change offer composition even on paired seeds. Treat changes as
+descriptive and report full-run outcomes separately.
+
+Run `py -B -m unittest -v test_schema14_human` from the public_ppo directory.
+Fixtures exercise Lane with an injected host only. Real source replay evidence,
+live simulator parity, learner integration and transfer results remain unverified.
