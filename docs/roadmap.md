@@ -2,7 +2,7 @@
 
 2026-12-15 · Prioritize verified later human openings and game-grouped linear calibration before transfer tests.
 
-[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Validate generated-slot replacements and late deck scenarios and privileged replay separately before choosing any training mix.
+[HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Check persistent relic effects and restart parity for [bounded generated slots](human-practice.md) before testing transfer.
 
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Keep scratch checkpoints separate from study evidence when budgeting private runs.
 

@@ -1,5 +1,15 @@
 # HUM-02 isolated Silent practice
 
+## Bounded candidate, 15 December 2026
+
+Offline only. The bounded index verifies both export hashes, holds out about one game in ten by source hash and assigns each remaining game to one lane in one of four generation phases. Draw a game at most once per generation. Use one persistent pool per lane and replay the same ticket order from a generation boundary. A mid-generation resume would also need the used source set. Keep the original synthetic draw on a miss.
+
+Run py -3.14 -B scripts/human_pool_measure.py with the environment and map file below. This models 32 generations with 57 requests per lane across six lanes using the actual slot sampler and eight fixed map templates. Of 2,155 planned mix draws, 1,831 matched (1,225 snapshots from 725 games, maximum eight uses per game) and 324 retained the original. Matches over requests by act in monster, elite and boss order were 403/403, 279/279, 172/172 in Act 1, 385/390, 222/261, 265/330 in Act 2 and 69/195, 36/125, no boss requests in Act 3. These are fixture counts. Dispatch cost averaged 1.234 ms for control and 2.100 ms for the candidate per planned slot. Private index deltas were 26.95 MiB for all lanes together and 3.42 MiB for lane zero separately.
+
+With the CPU Torch interpreter run scripts/human_pool_check.py 0 sampled bounded and repeat for group 2. Of 16 attempts, 15 matched, completed and passed three-action private replay with EMA v11264 over 575 decisions. One miss was skipped. All matched fights were survived. The group 0 control and bounded repeats in reversed order took 5.913 and 5.916 s for 249 control decisions versus 6.313 and 6.363 s for 294 candidate decisions per pass, excluding startup and replay. Same eight maps, different decks, one low-priority CPU core. No evidence yet on live throughput or learning.
+
+Capacity now includes Potion Belt (+2), Phial Holster (+1) and Alchemical Coffer (+4). A Belt example passed simulator verification. Stored inventories still have at most two potions. Fresh relic defaults do not reproduce persistent state such as Lizard Tail WasUsed, Happy Flower TurnsSeen or Pen Nib AttacksPlayed. A blanket exclusion of all relic classes with saved fields would leave just two Act 3 elite games before holdout and also removes cosmetic state. Before live use, exclude or verify consequential counters, test worker resume and measure actual decision shares and held-out transfer.
+
 ## Generated slots, 15 December 2026
 
 Candidate only. The existing silent-mix-v2 segment starting at v11520 had 12,861 synthetic draws among 65,850 draws over 192 updates (19.53%). Sum practice_selection.synthetic and draws from the segment metrics. All were mix, with no generated fallback. Of these 9,879 were non-boss and 2,982 early bosses. The target is 15% plus a quarter of the 18% early boss allocation. These are counts of starts, not decision shares.

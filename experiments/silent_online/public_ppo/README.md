@@ -1,6 +1,6 @@
 # Silent online PPO code map
 
-2026-12-15 · [schema14_human_pool.py](schema14_human_pool.py) builds isolated replacement scenarios for planned mix slots only. scripts/human_pool_check.py checks the real queue, simulator and private replay. See [HUM-02](../../../docs/human-practice.md).
+2026-12-15 · [schema14_human_pool.py](schema14_human_pool.py) builds isolated replacement scenarios for planned mix slots only. scripts/human_pool_check.py checks queue dispatch, simulator and private replay. scripts/human_pool_measure.py measures offline bounded dispatch and source reuse. See [HUM-02](../../../docs/human-practice.md).
 
 2026-12-15 · schema14_human.py rejects unsupported card fields. scripts/human_decks_verify.py runs isolated first-encounter matching from the repository root.
 

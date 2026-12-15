@@ -13,7 +13,7 @@ import time
 import psutil
 
 from perf06_helper import check_other_jobs
-from schema14_curriculum import bank_practice
+from schema14_curriculum import bank_practice, Report
 from schema14_env import Lane, _COMBAT_RUNTIME
 from schema14_human_pool import HumanPool, replacement_report
 from schema14_private import build_private_vocab
@@ -76,22 +76,25 @@ def main():
 
     guard()
     check_other_jobs()
-    pool = HumanPool.load(ROOT)
+    control = "control" in sys.argv
+    bounded = "bounded" in sys.argv or control
+    pool = HumanPool.load(ROOT, bounded=bounded)
     shells = json.loads((ROOT/"shells-v11712.json").read_bytes())
     vocab = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
     public_vocab, _ = vocabulary()
-    pick = sampled_picker(public_vocab) if sys.argv[2:] == ["sampled"] else None
+    pick = sampled_picker(public_vocab) if "sampled" in sys.argv else None
     guard()
     check_other_jobs()
     with tempfile.TemporaryDirectory() as work, closing(Lane.fast18b(
             work, combat_v2=True, save_bundle=Path("artifacts/perf06-map1").resolve(),
             audit=True, desktop=True)) as lane:
         c = SimpleNamespace(env=lane, lane=0, _trajectory=0, private_vocab=vocab)
-        report = replacement_report(pool)
+        report = Report() if control else replacement_report(pool)
         practice = bank_practice()(c, [], report, openings=True, cache=SaveCache())
         validate_vocab(public_vocab)
         counts = Counter()
         seen = set()
+        elapsed = 0.
         for i, (group, payload) in enumerate(shells * 6):
             guard()
             if len(sys.argv) > 1 and i // len(shells) != int(sys.argv[1]):
@@ -99,12 +102,14 @@ def main():
             kind = group[0] if group[1] == "Boss" else 0
             if kind == 3:
                 continue  # never a planned mix draw
-            report.reset_batch([(f"mix/11712/0/{i}", kind, payload, "mix", None, 0, 0, 0)])
+            nonce = f"mix/{11712+i//len(shells)}/{i%6}/{i}" if bounded else f"mix/11712/0/{i}"
+            t0 = time.perf_counter()
+            report.reset_batch([(nonce, kind, payload, "mix", None, 0, 0, 0)])
             entry = practice.take()
-            if "human_source" not in entry:
+            if not control and "human_source" not in entry:
                 counts["fallback"] += 1
                 continue
-            pin = entry["human_source"]
+            pin = entry.get("human_source", nonce)
             expected, = json.loads(entry["synthetic_save"]["load"]["json"])["players"]
             if pin in seen:
                 continue
@@ -121,10 +126,12 @@ def main():
             checks = {
                 "deck": Counter((x["id"], bool(x.get("current_upgrade_level"))) for x in expected["deck"])
                         == Counter((x["id"], x["upgraded"]) for x in player["deck"]),
+                "capacity": len(player["potion_slots"]) == expected["max_potion_slot_count"],
                 "potions": [x["id"] for x in expected["potions"]] == [x["id"] for x in player["potions"]],
                 "relics": [x["id"] for x in expected["relics"]] == [x["id"] for x in player["relics"]],
                 "hp": (hp, expected["max_hp"]) == (player["hp"], player["max_hp"]),
             }
+            counts["extra_slots"] += int(expected["max_potion_slot_count"] > 2)
             counts["opened"] += 1
             if not all(checks.values()):
                 raise ValueError((group, [k for k,v in checks.items() if not v], hp,player["hp"]))
@@ -140,6 +147,7 @@ def main():
             if not practice.active:
                 counts["finished"] += 1
                 continue
+            elapsed += time.perf_counter() - t0
             snapshot = lane.snapshot()
             before = lane._host.request(dict(cmd="perf06_audit"))
             if before["type"] != "private_audit" or len(before["draw"]) != 64:
@@ -149,6 +157,7 @@ def main():
                 raise ValueError("Restore mismatch")
             counts["replayed"] += 1
             if len(sys.argv) > 1:
+                t0 = time.perf_counter()
                 for step in range(512):
                     if step % 8 == 0:
                         guard()
@@ -166,10 +175,11 @@ def main():
                         break
                 else:
                     raise ValueError("Unfinished combat")
+                elapsed += time.perf_counter()-t0
             guard()
         if not counts["opened"]:
             raise ValueError("No matching starts")
-        print(counts)
+        print(counts, "seconds excluding replay", round(elapsed, 3))
 
 
 if __name__ == "__main__":

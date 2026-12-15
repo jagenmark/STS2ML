@@ -59,3 +59,28 @@ class PoolTest(unittest.TestCase):
             self.assertEqual("human_source" in ticket, mode == "mix")
             self.assertEqual(report.used, ["mix/7/2/0"])
             self.assertEqual(report.metrics["draws"], 1)
+
+    def test_limit_across_workers(self):
+        from schema14_human_pool import source_slot
+        run = next(str(i) for i in range(500) if source_slot(str(i)) == 0)
+        row = dict(self.row, run_id=run, relics=["RELIC.POTION_BELT", "RELIC.PHIAL_HOLSTER"])
+        pool = HumanPool([row], [], bounded=True)
+        for generation in range(5):
+            for lane in range(6):
+                ticket = dict(self.ticket, synthetic=f"mix/{generation}/{lane}/0")
+                result = pool.scenario(ticket, 27)
+                self.assertEqual(result is not None, lane == 0 and generation in (0, 4))
+                if result:
+                    player, = json.loads(result[0]["load"]["json"])["players"]
+                    self.assertEqual(player["max_potion_slot_count"], 5)
+                    self.assertIsNone(pool.scenario(dict(ticket, synthetic=f"mix/{generation}/{lane}/1"), 27))
+
+    def test_holdout_and_rewind(self):
+        from schema14_human_pool import source_slot
+        run = next(str(i) for i in range(500) if source_slot(str(i)) is None)
+        pool = HumanPool([dict(self.row, run_id=run)], [], bounded=True, lane=0)
+        self.assertFalse(pool.index)
+        self.assertIsNone(pool.scenario(self.ticket, 27))
+        for key in ("mix/8/0/1", "mix/9/1/1", "mix/9/0/128"):
+            with self.assertRaises(ValueError):
+                pool.scenario(dict(self.ticket, synthetic=key), 27)

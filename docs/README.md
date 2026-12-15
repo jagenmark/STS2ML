@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-15 · [Bounded human practice audit](human-practice.md) covers source reuse, potion capacity, replay and isolated CPU cost. No live change.
+
 2026-12-15 · [48 offline practice attempts and eight EMA replays](human-practice.md#audited-worker-fixture) and [16 privileged references](human-combat.md) passed their respective replay checks.
 
 2026-12-15 · [Human practice candidate](human-practice.md#generated-slots-15-december-2026) targets existing generated starts only.
