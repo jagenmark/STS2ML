@@ -22,6 +22,8 @@ Two nested functions shared a Cython closure that retained a public frame until 
 
 ## Counters
 
+The [next local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher that started at 23:32:13 CET predates this telemetry. Keep that owner until it exits.
+
 Run `py -3.14 -B -S scripts/schema14_memory.py` from the repository root on x64 Windows for one sample. Add `--out artifacts/s14-memory-example.jsonl --duration 1800 --interval 0.5` for a new bounded log. An adjacent file with the same stem and the extension `.stop` ends sampling. This reader cannot launch or attach a supervisor. Keep raw logs local.
 
 Each role contains a process count, private working set in bytes and private commit in bytes from a single Windows process snapshot. The observer checks offsets on its own process against GetProcessMemoryInfo. It groups the supervisor, direct Python workers and their simulator children. The apps group covers League, Firefox, Discord and Spotify when present. The game flag requires the actual game process. The system-wide private total already includes those groups. Never sum their RSS. Private working sets exclude shared mappings, file-backed code, some driver allocations and the file cache. Compare simultaneous totals at each sample. Do not add independent role peaks. Cross-check against available system RAM, free commit and the non-training workload. System deltas alone cannot isolate trainer effects.

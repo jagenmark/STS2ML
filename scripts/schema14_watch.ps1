@@ -29,12 +29,25 @@ function Test-MemoryTrip([string]$line) {
     if ($line -notmatch "^RuntimeError: Pilot headroom: \{'ram': (\d+(?:\.\d+)?), 'commit': (\d+(?:\.\d+)?), 'disk': (\d+(?:\.\d+)?)\}$") { return $false }
     return [double]$Matches[3] -ge 15 -and ([double]$Matches[1] -lt 4 -or [double]$Matches[2] -lt 7.5)
 }
-function Get-StableCount($free, [int]$count, [bool]$desktopMode) {
-    if ($free.disk -lt 15) { throw 'Disk safety hold' }
-    $ram = if ($desktopMode) { 10.5 } else { 15 }
-    $commit = if ($desktopMode) { 20.5 } else { 26 }
-    if ($free.ram -ge $ram -and $free.commit -ge $commit) { return $count + 1 }
-    return 0
+function Get-RecoveryLimits([bool]$desktopMode) {
+    if ($desktopMode) { return @{ram=10.5;commit=20.5;disk=15} }
+    return @{ram=15;commit=26;disk=15}
+}
+function Get-MemoryProgress($free, [int]$count, [bool]$desktopMode) {
+    $required = Get-RecoveryLimits $desktopMode
+    foreach ($name in 'ram','commit','disk') {
+        $value = $free.$name
+        if ($value -isnot [ValueType] -or $value -is [bool] -or ![double]::IsFinite($value) -or $value -lt 0) {
+            throw 'Invalid memory measurement'
+        }
+    }
+    if ($free.disk -lt $required.disk) { throw 'Disk safety hold' }
+    $blocked = @()
+    if ($free.ram -lt $required.ram) { $blocked += 'ram' }
+    if ($free.commit -lt $required.commit) { $blocked += 'commit' }
+    $stable = if ($blocked.Count) { 0 } else { $count + 1 }
+    return @{phase='sampling';free_gib=$free;required_gib=$required;blocked=$blocked;
+             stable=$stable;needed=4;interval_seconds=20}
 }
 function Get-Progress([string]$path) {
     $tail = Get-Content -LiteralPath $path -Tail 32
@@ -118,16 +131,28 @@ if ($SelfTest) {
         !(Test-MemoryTrip "RuntimeError: Pilot headroom: {'ram': 3.96, 'commit': 10, 'disk': 20}") -or
         (Test-MemoryTrip 'RuntimeError: Pilot headroom: bad')) { throw 'Incorrect memory classification' }
     $sample = @{ram=15;commit=26;disk=16}
-    if ((Get-StableCount $sample 3 0) -ne 4) { throw 'Stable window' }
+    $progress = Get-MemoryProgress $sample 3 0
+    if ($progress.stable -ne 4 -or $progress.blocked.Count -or $progress.needed -ne 4) { throw 'Stable window' }
     $desk = @{ram=10.5;commit=20.5;disk=15}
-    if ((Get-StableCount $desk 3 1) -ne 4 -or (Get-StableCount $desk 3 0) -ne 0) { throw 'Desktop threshold' }
+    $both = Get-MemoryProgress $desk 3 0
+    if ((Get-MemoryProgress $desk 3 1).stable -ne 4 -or $both.stable -ne 0 -or
+        ($both.blocked -join ',') -ne 'ram,commit') { throw 'Desktop threshold' }
     $desk.ram=10.49
-    if ((Get-StableCount $desk 3 1) -ne 0) { throw 'Desktop RAM reset' }
+    $progress = Get-MemoryProgress $desk 3 1
+    if ($progress.stable -ne 0 -or ($progress.blocked -join ',') -ne 'ram') { throw 'Desktop RAM reset' }
     $desk.ram=11
     $desk.commit=20.49
-    if ((Get-StableCount $desk 3 1) -ne 0) { throw 'Desktop commit reset' }
+    $progress = Get-MemoryProgress $desk 3 1
+    if ($progress.stable -ne 0 -or ($progress.blocked -join ',') -ne 'commit') { throw 'Desktop commit reset' }
     $sample.commit=25
-    if ((Get-StableCount $sample 3 0) -ne 0 -or (Get-StableCount $sample 3 1) -ne 4) { throw 'Pressure reset' }
+    if ((Get-MemoryProgress $sample 3 0).stable -ne 0 -or (Get-MemoryProgress $sample 3 1).stable -ne 4) { throw 'Pressure reset' }
+    $sample.disk=14.99
+    $rejected=$false
+    try { Get-MemoryProgress $sample 3 1 } catch { $rejected = $_.Exception.Message -eq 'Disk safety hold' }
+    if (!$rejected) { throw 'Missing disk safety hold' }
+    $rejected=$false
+    try { Get-MemoryProgress @{ram=16;disk=16} 3 0 } catch { $rejected = $_.Exception.Message -eq 'Invalid memory measurement' }
+    if (!$rejected) { throw 'Missing commit counter accepted' }
     if ((Test-Recovered 11 9 10) -or (Test-Recovered 14 9 14) -or !(Test-Recovered 15 9 14)) { throw 'Progress check' }
     if (!(Test-PlannedRecycle 'recycle 5376 100' 100 5376 '') -or
         (Test-PlannedRecycle 'recycle 5376 100' 101 5376 '') -or
@@ -137,13 +162,14 @@ if ($SelfTest) {
     exit
 }
 $python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
-function Write-WatchState([string]$status) {
+function Write-WatchState([string]$status, $memoryWait=$null) {
     $mode = if ($Desktop) { 'desktop' } else { 'full' }
     $backend = if ($GpuInference) { 'gpu' } else { 'native' }
     $record = @{mode=$mode; actor_backend=$backend; status=$status; watcher=$PID; tag=$script:Tag; time=[DateTime]::UtcNow.ToString('o'); retries=$script:attempts}
     $record.failed_at = $script:failedAt
     $record.verified = $script:verified
-    $record | ConvertTo-Json -Compress | Set-Content -LiteralPath "$state.tmp" -Encoding utf8
+    if ($null -ne $memoryWait) { $record.memory_wait = $memoryWait }
+    $record | ConvertTo-Json -Depth 4 -Compress | Set-Content -LiteralPath "$state.tmp" -Encoding utf8
     [IO.File]::Move((Join-Path $PWD "$state.tmp"),(Join-Path $PWD $state),$true)
 }
 function Send-Incident([string]$reason) {
@@ -165,13 +191,15 @@ function Send-Incident([string]$reason) {
 }
 function Wait-MemoryMargin {
     $stable = 0
+    Write-WatchState 'memory-wait' @{phase='checking';required_gib=(Get-RecoveryLimits $Desktop)}
     while ($stable -lt 4) {
         if (Test-Path "$base/STOP") { throw 'Paused' }
-        Write-WatchState 'memory-wait'
         $sample = & $python -B -S -c "import ctypes,json,shutil; m=(ctypes.c_ulonglong*8)(); m[0]=64; assert ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); print(json.dumps(dict(ram=m[2]/2**30,commit=m[4]/2**30,disk=shutil.disk_usage('.').free/2**30)))"
         if ($LASTEXITCODE -ne 0 -or !$sample) { throw 'Memory measurement failed' }
-        $stable = Get-StableCount ($sample | ConvertFrom-Json) $stable $Desktop
-        if ($stable -lt 4) { Start-Sleep -Seconds 20 }
+        $progress = Get-MemoryProgress ($sample | ConvertFrom-Json) $stable $Desktop
+        $stable = $progress.stable
+        Write-WatchState 'memory-wait' $progress
+        if ($stable -lt $progress.needed) { Start-Sleep -Seconds $progress.interval_seconds }
     }
 }
 function Start-VerifiedResume([switch]$AfterRotation) {
@@ -263,7 +291,8 @@ try {
             if ($action -eq 'memory-backoff') {
                 # Repeated confirmed memory trips only. Preserve the retry cap
                 # for all other failures, and never retry during a manual stop.
-                Write-WatchState 'memory-wait'
+                Write-WatchState 'memory-wait' @{phase='backoff';required_gib=(Get-RecoveryLimits $Desktop);
+                    resume_checks_utc=[DateTime]::UtcNow.AddMinutes(5).ToString('o')}
                 for ($tick = 0; $tick -lt 30; $tick++) {
                     if (Test-Path "$base/STOP") { throw 'Paused' }
                     Start-Sleep -Seconds 10
