@@ -166,11 +166,16 @@ def _interleaved(lanes, count, behavior, encoder, cancel, queue=None):
 
     # Finish sibling outcomes before snapshotting the shared ticket pool.
     finished = {i: next(stream) for i, stream in pending.items()}
+    # Each suspended generator still owns its row list at the final yield.
+    # Close it now so a consumed lane can die before encoding its siblings.
+    for stream in pending.values():
+        stream.close()
     for i, lane in lanes.items():
         rows = finished.pop(i)
         if not rows or len(rows) != count:
             raise RuntimeError("Incomplete interleaved collection")
         yield i, rows, lane.checkpoint()
+        del rows
 
 
 @contextmanager

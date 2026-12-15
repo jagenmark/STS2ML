@@ -111,6 +111,36 @@ def test_replay_hides_work_without_advancing_past_cut():
     assert result == [(i, list(range(22)), i) for i in range(3)]
 
 
+def test_interleaved_releases_a_consumed_lane_before_next_checkpoint():
+    import weakref
+    from schema14_workers import _interleaved
+
+    refs = []
+
+    class Rows(list):
+        pass
+
+    class Lane:
+        def __init__(self, index):
+            self.index = index
+
+        def pending_collection(self, count, *args, **kwargs):
+            yield
+            rows = Rows([self.index])
+            refs.append(weakref.ref(rows))
+            yield rows
+
+        def checkpoint(self):
+            assert len(refs) == 3  # Every sibling outcome is final.
+            assert all(ref() is None for ref in refs[:self.index])
+            return self.index
+
+    for i, rows, snapshot in _interleaved({i: Lane(i) for i in range(3)}, 1, None, None, None):
+        assert rows == [i] and snapshot == i
+        del rows
+    assert all(ref() is None for ref in refs)
+
+
 def test_phase_two_boundary_and_recovery():
     from types import SimpleNamespace
     from schema14_main import configure_stage, PHASE_TWO

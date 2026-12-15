@@ -20,6 +20,8 @@ The private opt4 packer in artifacts/perf06-s14-20261215-opt4 uses the original 
 
 Two nested functions shared a Cython closure that retained a public frame until cyclic collection. A rollout defers that collection. Moving the resolver to module scope removes the cycle. With GC deferred, the compiled menu test now releases a weak reference before the next decision. The archived action check covered 586 menus. The shard reader still validates frame lengths and CRCs. Separate metadata, flag and bulk allocations let the learner release each set of source features as soon as its flat rows have been copied. The writer fills a fixed-size view of the existing wire format.
 
+The worker also closes every completed collection generator after receiving all sibling outcomes and before handing off any lane. This lets a consumed lane release its rows before encoding the next. A weak-reference test checks each handoff and still requires all sibling outcomes before the first checkpoint. New worker processes pick up this change. It does not change host dispatch, scoring, acknowledgements or the shared queue.
+
 ## Learner maintenance
 
 On the next cold supervisor after the v12224 recovery, record private working set, private commit, default heap totals and cumulative page faults. The last counter includes soft faults. Read the CPU bundle name in cpu_bundle. Read [PyTorch pinned allocator counters](https://docs.pytorch.org/docs/stable/generated/torch.cuda.memory.host_memory_stats.html) in pinned_host when available. They exclude allocations outside that allocator. Device reservations and releases are separate. A 5-byte pinned release in the earlier journal does not explain GiB of host growth.
