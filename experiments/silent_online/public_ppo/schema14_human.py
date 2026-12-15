@@ -83,9 +83,11 @@ def _opening(env, row, proof):
     if len(p["deck"]) != p["deck_size"] or _canonical(_joint(observed)) != _canonical(_joint(row)):
         raise ValueError("Human map state mismatch")
     frame = env.step(anchor.actions[index])
+    room = frame.state["context"].get("room_type")
     if (_canonical(env.snapshot()) != _canonical(proof) or frame.done
             or not _first_decision(frame.state, True)
-            or frame.state["context"]["room_type"] not in ("Monster", "Elite", "Boss")):
+            or room not in ("Monster", "Elite", "Boss")
+            or row.get("room", room.lower()) != room.lower()):
         raise ValueError("Unverified combat opening")
     return frame
 

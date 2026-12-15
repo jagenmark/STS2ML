@@ -76,7 +76,7 @@ class HumanTests(unittest.TestCase):
 
     def test_refuse_divergence(self):
         for change in (dict(deck=ROW["deck"][::-1]), dict(potions=[]),
-                       dict(relics=["RELIC.D"]), dict(hp=24), dict(max_hp=55)):
+                       dict(relics=["RELIC.D"]), dict(hp=24), dict(max_hp=55), dict(room="boss")):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 HumanPractice(collector(), {KEY: dict(ROW, **change)}, {KEY: replay()}).draw()
         for proof in ({}, {KEY: dict(replay(), choices=[])}, {KEY: dict(replay(), digest="x")},
