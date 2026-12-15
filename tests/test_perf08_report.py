@@ -41,6 +41,12 @@ class TestReport(unittest.TestCase):
         self.assertEqual(out["through_save_peak_ws_gib"], 8)
         self.assertEqual(out["through_save_adjusted_commit_drop_gib"], 9)
         self.assertEqual(out["publication_observed_seconds"], 3)
+        self.assertNotIn("all_four_samples", out)
+        rows[1].update(game=False, apps_present=["client", "firefox", "discord", "spotify"])
+        rows[2].update(game=True, apps_present=["game", "firefox", "discord", "spotify"])
+        out = report.observed(rows, 123, 10, 12, 10, 12176, "full")
+        self.assertEqual(out["all_four_samples"], 1)
+        self.assertEqual(out["all_four_min_ram_gib"], 10)
 
     def test_missing_baseline_does_not_invent_release(self):
         rows = [sample(11), sample(12), sample(14, pid=124, latest=12176)]

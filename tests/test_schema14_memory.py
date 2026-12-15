@@ -17,9 +17,18 @@ class TestMemory(unittest.TestCase):
         self.assertEqual(row["train"], [3, 600, 830])
         self.assertEqual(row["apps"], [2, 380, 490])
         self.assertTrue(row["game"])
+        self.assertEqual(row["apps_present"], ["firefox", "game"])
         self.assertEqual(row["all_private"], [6, 1480, 2020])
         for stale in (0, 4, 17):
             self.assertEqual(totals(table, stale)["train"], [0, 0, 0])
+
+    def test_game_presence_needs_an_actual_game_process(self):
+        names = ["firefox", "firefox", "discord", "spotify", "leagueclient", "leagueclientux"]
+        table = {i: (name + ".exe", 0, 5, 6) for i, name in enumerate(names, 1)}
+        row = totals(table, 0)
+        self.assertFalse(row["game"])
+        self.assertEqual(row["apps_present"], ["client", "discord", "firefox", "spotify"])
+        self.assertEqual(row["apps"], [6, 30, 36])
 
     def test_bounded_snapshot(self):
         buf = ctypes.create_string_buffer(512)

@@ -73,6 +73,8 @@ In the matched runs, the observer sampled every 0.51 seconds or faster after the
 
 ## Counters
 
+The sampler also records apps_present as a set of application categories without titles, command lines or URLs. A League launcher alone does not count as a match. The report counts simultaneous game, browser, voice client and music process samples separately in all_four_samples. An older sample without per-category presence cannot establish this overlap. Process presence alone cannot establish gameplay latency.
+
 The [next local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher that started at 23:32:13 CET predates this telemetry. Keep that owner until it exits.
 
 Run `py -3.14 -B -S scripts/schema14_memory.py` from the repository root on x64 Windows for one sample. Add `--out artifacts/s14-memory-example.jsonl --duration 1800 --interval 0.5` for a new bounded log. An adjacent file with the same stem and the extension `.stop` ends sampling. This reader cannot launch or attach a supervisor. Keep raw logs local.

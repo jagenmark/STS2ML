@@ -11,6 +11,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "artifacts/public-ppo-schema14-v114-main"
 GIB = 2 ** 30
+APPLICATIONS = {"firefox.exe": "firefox", "discord.exe": "discord", "spotify.exe": "spotify",
+                "league of legends.exe": "game", "leagueclient.exe": "client",
+                "leagueclientux.exe": "client", "leagueclientuxrender.exe": "client"}
 
 
 def _processes(buf, used):
@@ -45,16 +48,15 @@ def totals(table, supervisor):
               if parent in learner and name == "python.exe"}
     engines = {pid for pid, (name, parent, *_) in table.items()
                if parent in actors and name in ("dotnet.exe", "sts2headless.exe")}
-    apps = {pid for pid, (name, *_) in table.items()
-            if name in ("firefox.exe", "discord.exe", "spotify.exe", "league of legends.exe",
-                        "leagueclient.exe", "leagueclientux.exe", "leagueclientuxrender.exe")}
+    apps = {pid for pid, (name, *_) in table.items() if name in APPLICATIONS}
+    present = sorted({APPLICATIONS[table[pid][0]] for pid in apps})
 
     def group(ids):
         return [len(ids), sum(table[i][2] for i in ids), sum(table[i][3] for i in ids)]
 
     return dict(learner=group(learner), workers=group(actors), hosts=group(engines),
                 train=group(learner | actors | engines), apps=group(apps),
-                game=any(table[i][0] == "league of legends.exe" for i in apps),
+                game="game" in present, apps_present=present,
                 all_private=group(table))
 
 

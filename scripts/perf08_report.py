@@ -229,6 +229,13 @@ def observed(samples, pid, left, right, birth, published, mode):
                peak_app_private_ws_gib=scalar(max(x["apps"][1] for x in during)),
                game_samples=sum(x["game"] for x in during),
                outside_ws_at_peak_gib=scalar(at["all_private"][1]-at["train"][1]))
+    if all("apps_present" in r for r in during):
+        complete = [r for r in during
+                    if {"game", "firefox", "discord", "spotify"}.issubset(r["apps_present"])]
+        out["all_four_samples"] = len(complete)
+        if complete:
+            out["all_four_min_ram_gib"] = scalar(min(r["available"] for r in complete))
+            out["all_four_min_commit_gib"] = scalar(min(r["commit_free"] for r in complete))
     if publication:
         if any(b["timestamp"]-a["timestamp"] > 2
                for a, b in zip([during[-1]]+saving, saving)):
