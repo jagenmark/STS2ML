@@ -29,6 +29,28 @@ def mock_row(n):
 
 
 class TestReport(unittest.TestCase):
+    def test_outside_pressure_with_training_growth_and_independent_commit(self):
+        rows = [dict(sample(i, vals=(2, 1, 3), other=12), tag="test") for i in range(32)]
+        rows[-1] = dict(sample(31, vals=(3, 1, 3), other=14), tag="test")
+        # The trainer grew by 1 GiB, other working sets grew by 2 GiB and
+        # outside private commit fell by 1 GiB. Never credit that drop.
+        rows[-1]["all_private"][2] -= 3 * report.GIB
+        growth = report.outside_growth(iter(rows))
+        self.assertEqual(growth["samples"], 31)
+        self.assertEqual(growth["ram"]["growth_gib"], 2)
+        self.assertEqual(growth["commit"]["growth_gib"], -1)
+        physical = dict(adjusted_ram_drop_gib=7, through_save_adjusted_ram_drop_gib=7.5,
+                        adjusted_commit_drop_gib=16)
+        result = report.budget(physical, growth)
+        self.assertEqual(result["ram"]["with_burst_gib"], 13.5)
+        self.assertEqual(result["commit"]["with_burst_gib"], 23.5)
+        with self.assertRaisesRegex(ValueError, "idle"):
+            report.budget({}, growth)
+        for bad in [rows[:-1], rows[6:], rows[:5]+rows[7:], rows+rows[-1:],
+                    rows[:5]+[dict(rows[5], pid=11)]+rows[6:]]:
+            with self.assertRaises(ValueError):
+                report.outside_growth(iter(bad))
+
     def test_collection_trip_is_not_a_published_interval(self):
         x = mock_row(12160)
         x["memory_mode"] = "desktop"

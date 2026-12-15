@@ -2,6 +2,8 @@
 
 [PERF-08](perf08.md) measured a 1.60 GiB private resident reduction after removing a compiled menu cycle. The learner separately accumulates many private regions of 68, 132 and 260 KiB. Its first pinned allocator peak was only 5 bytes. A [heap scan](perf08.md#learner-maintenance) itself reloaded pages, so use process counters without a heap walk to test rebound. Separate the effect of driver allocations from process-private commit before changing restart policy.
 
+Two [staged native restores](perf08.md#ordinary-full-collection) reached their 24th host after about 71 seconds. Investigate overlapping only a group's initial seeded requests on its own independent non-practice hosts. Keep all stream, ordered prefix and menu checks, group acknowledgements, resource guards and desktop launch behavior. Compare matched checkpoint timings and exact per-lane snapshots first. A mismatch rules out deployment.
+
 2026-12-15 · Test legal reconstruction of later encounters against recorded loadouts. Early openings alone do not measure deck synergy.
 
 [HUM-01 to HUM-04 · 2026-12-15](human-combat.md) Check whether supporting card state, mutation order and enchantments recovers late fights before expanding downloads. Test whether competence on intact human decks transfers to picks per offer. Weak search alone cannot diagnose drafting.

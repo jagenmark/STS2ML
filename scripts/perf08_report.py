@@ -1,9 +1,10 @@
 """Audit one published Schema 14 run using local logs only. No Torch or simulator."""
 import argparse
 import ast
-from collections import Counter
+from collections import Counter, deque
 import datetime as dt
 import hashlib
+from itertools import pairwise
 import json
 import math
 from pathlib import Path
@@ -403,7 +404,55 @@ def observed(samples, pid, left, right, birth, published, mode):
     return out
 
 
-def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None):
+def outside_growth(samples):
+    """Measure the last 30 seconds ending at a recorded physical stop."""
+    recent = deque()
+    for r in samples:
+        if recent and r["timestamp"] <= recent[-1]["timestamp"]:
+            raise ValueError("Nonmonotonic pressure samples")
+        recent.append(r)
+        while recent[0]["timestamp"] < r["timestamp"] - 30:
+            recent.popleft()
+    if not recent or recent[-1]["available"] >= 4 * GIB:
+        raise ValueError("Expected a final physical trip")
+    first, last = recent[0], recent[-1]
+    elapsed = last["timestamp"] - first["timestamp"]
+    if (elapsed < 29 or not last["pid"]
+            or any(b["timestamp"] - a["timestamp"] > 1 for a, b in pairwise(recent))):
+        raise ValueError("Incomplete pressure window")
+    for r in recent:
+        if ((r["pid"], r["tag"]) != (last["pid"], last["tag"])
+                or [r[k][0] for k in ROLES] != [1, 8, 24]
+                or any(r["all_private"][i] < r["train"][i]
+                       or r["train"][i] != sum(r[role][i] for role in ROLES)
+                       for i in range(3))):
+            raise ValueError("Incomplete pressure window")
+    out = dict(tag=last["tag"], pid=last["pid"], seconds=round(elapsed, 3), samples=len(recent))
+    for k, i in [("ram", 1), ("commit", 2)]:
+        start, end = [r["all_private"][i] - r["train"][i] for r in (first, last)]
+        out[k] = dict(start_gib=scalar(start), end_gib=scalar(end), growth_gib=scalar(end-start))
+    return out
+
+
+def budget(physical, burst):
+    """Arithmetic scenario only. Keep the two operating limits independent."""
+    table = {}
+    for k, guard in (("ram", 4), ("commit", 7.5)):
+        key = "adjusted_" + k + "_drop_gib"
+        peak = physical.get("through_save_" + key, physical.get(key))
+        if peak is None:
+            raise ValueError("Need idle samples for the outside adjustment")
+        quiet = peak + guard
+        replay = quiet + max(0, burst[k]["growth_gib"])
+        table[k] = dict(adjusted_draw_gib=peak, quiet_min_gib=round(quiet, 4),
+                        with_burst_gib=round(replay, 4))
+    return table
+
+
+def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
+          burst_log=None):
+    if burst_log and (not samples or skip):
+        raise ValueError("A pressure scenario requires samples starting at launch")
     path, log, rows, saved = receipt(main, tag, archive=archive)
     count = len(rows)-skip if updates is None else updates
     out, left, right = wall(path, log, rows, saved, skip, count)
@@ -421,6 +470,10 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
         if out["last"] in saved and "publication_observed_seconds" in data:
             data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
         out["physical"] = data
+        if burst_log:
+            growth = outside_growth(objects(burst_log))
+            out["outside_growth"] = growth
+            out["budget"] = budget(data, growth)
     return out
 
 
@@ -433,6 +486,8 @@ if __name__ == "__main__":
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     parser.add_argument("--archive", type=Path,
                         help="Directory holding the original latest and protocol from a closed migration")
+    parser.add_argument("--burst-log", type=Path,
+                        help="Replay outside private growth from a passive log ending at a physical trip")
     parser.add_argument("--desktop-trips", type=Path, help="Watch output for pressure-only analysis")
     args = vars(parser.parse_args())
     watch = args.pop("desktop_trips")

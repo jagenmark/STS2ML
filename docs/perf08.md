@@ -81,6 +81,26 @@ The v12352–12416 publication took 870.66 s including launch, 64 updates and sa
 
 Training peaked at 7.427 GiB private resident and 8.814 GiB private commit. The same resident sample had 3.545 GiB learner, 1.178 GiB workers and 2.703 GiB hosts. The save bracket peaked at 4.293 GiB resident. The adjusted system draw was 8.688 GiB. Five trims succeeded through update 64. Maintenance including the heap scans took 35.98 s and can overlap collection. The pinned allocator reported a peak of 5 bytes on all 64 updates. This covers neither WDDM nor every source of page locking.
 
+At v12480, 128 full updates included two saves and no evaluation or pressure interval. The rate reached 3,815.70/s through publication and 4,059.82/s warm. The equivalent launch-to-completion and warm values were 3,817.68 and 4,059.82 versus 4,097.97 and 4,198.39 for the earlier v11904 launch with human mix v1. The first 128 observations reached 8.229 GiB private resident and 9.658 GiB private commit. The second save bracket reached 4.307 GiB private resident. The learner remained below the private allocation trigger at that publication. The same process continued.
+
+In the half-second journal the 24th host first appeared 71.53 seconds after the v12224 launch and 71.14 seconds after the v12352 launch. Subtract the supervisor log creation time from the first sample with 24 hosts and its PID. On v12352 the median observed gap between host arrivals was 3.02 seconds within groups and 3.03 seconds between groups. This observation covers process creation, startup and the prior replay, with no attempt to attribute the delay to a single call. The first collection itself dropped from 23.08–23.95 seconds on older launches to 14.86 seconds on v12352 as work moved earlier. Compare through the first completed update.
+
+### Recovery headroom
+
+The [scenario](evidence/perf08-live.json) uses the last 60 passive samples over 29.838 s of the v12208 launch ending at the physical trip after v12238. Private working sets outside training grew from 5.705 to 7.739 GiB. Outside private commit grew from 11.942 to 14.019 GiB. Treat that one observed increase as an example. There is no evidence that the same applications were active in every run.
+
+Each column gives GiB needed free before launch. The quiet column adds the operating limit to the maximum observed system draw after subtracting outside private changes. The next column adds the observed increase outside training. Do the arithmetic separately for RAM and commit. The two peaks need not coincide. The cold windows overlap.
+
+| Window from launch | RAM quiet | RAM with growth | Commit quiet | Commit with growth |
+|---|---:|---:|---:|---:|
+| v12208 with evaluation, first 16 | 13.98 | 16.01 | 22.39 | 24.46 |
+| v12224 with evaluation, first 16 | 12.47 | 14.50 | 20.59 | 22.67 |
+| v12352 full, first 16 | 11.15 | 13.18 | 24.51 | 26.58 |
+| v12352 full, first 64 | 12.69 | 14.72 | 25.19 | 27.27 |
+| v12352 full, first 128 | 13.43 | 15.47 | 27.24 | 29.32 |
+
+Quick starts alone underestimate the margin needed through the rest of the run. Keep both recovery gates unchanged. These scenarios omit uncertainty, including missed short peaks. They cannot establish a safe lower limit. The current gate also cannot guarantee the entire run under later foreground growth. The independent operating guards remain necessary.
+
 ### Historical references
 
 The earlier five uninterrupted full cycles used 8.66–9.05 GiB of whole-system RAM and 20.21–20.89 GiB of commit between the preflight and the lowest update guards. In the closer 48-update v12112 reference these figures were 9.09 and 18.71 GiB. Separate minima may occur at different times. None of these totals isolate the trainer. The non-training processes had about 13–14 GiB private commit. The matched evaluation trials instead had about 11–12 GiB outside. Compare like schedules and use the resident observer where present.
@@ -121,6 +141,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261215-214302 --preflight artifacts/de
 py -3.14 -B -S scripts/perf08_report.py 20261215-171211 --preflight artifacts/watch-20261215-142423.log
 py -3.14 -B -S scripts/perf08_report.py 20261215-200853 --preflight artifacts/hum02-watch-20261215-200853.log
 py -3.14 -B -S scripts/perf08_report.py 20261216-000447 --updates 64 --samples artifacts/s14-memory-opt4-12224.jsonl --preflight artifacts/perf08-resume-20261215-233213.log
+py -3.14 -B -S scripts/perf08_report.py 20261216-000447 --updates 128 --samples artifacts/s14-memory-opt4-12224.jsonl --burst-log artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py --desktop-trips artifacts/desktop-watch-20261215-202433.log
 ```
 
