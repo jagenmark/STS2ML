@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+[EMA recovery](schema14_interfaces.md#evaluation-scheduling) handles training process changes during a panel.
+
 [Silent practice mix](combat_practice.md#silent-mix-at-v6528) covers generated decks, act and room quotas, and linked boss rewards.
 
 [GPU desktop memory recovery](perf07.md#desktop-memory-recovery-at-v6032)

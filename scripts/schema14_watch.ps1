@@ -166,13 +166,22 @@ function Wait-MemoryMargin {
         if ($stable -lt 4) { Start-Sleep -Seconds 20 }
     }
 }
-function Start-VerifiedResume {
+function Start-VerifiedResume([switch]$AfterRotation) {
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
-    $conflicts = Get-CimInstance Win32_Process | Where-Object {
-        $_.Name -in 'dotnet.exe','Sts2Headless.exe' -or
-        ($_.Name -like 'python*' -and $_.CommandLine -match 'schema14_(main|speed|pilot|device)|ppo_(long|timed|actor|learner)')
+    $until = [DateTime]::UtcNow.AddSeconds(60)
+    while ($true) {
+        if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
+        $conflicts = Get-CimInstance Win32_Process | Where-Object {
+            $_.Name -in 'dotnet.exe','Sts2Headless.exe' -or
+            ($_.Name -like 'python*' -and $_.CommandLine -match 'schema14_(main|speed|pilot|device)|ppo_(long|timed|actor|learner)')
+        }
+        if (!$conflicts) { break }
+        foreach ($other in $conflicts) {
+            Write-Warning "Resume blocked by $($other.Name) pid=$($other.ProcessId) parent=$($other.ParentProcessId)"
+        }
+        if (!$AfterRotation -or [DateTime]::UtcNow -ge $until) { throw 'Competing process' }
+        Start-Sleep -Seconds 5
     }
-    if ($conflicts) { throw 'Competing process' }
     & $python -B -c "import sys; sys.path.insert(0,'experiments/silent_online/public_ppo'); from schema14_main import guard,stopped; stopped(); print(guard())"
     if ($LASTEXITCODE -ne 0) { throw 'Guard failure' }
     $latest = Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json
@@ -212,7 +221,7 @@ try {
             $published = [int](Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json).version
             if (Test-PlannedRecycle (Get-Content $log.FullName -Tail 1) $runPid $published $failure) {
                 Write-WatchState 'recycling'
-                Start-VerifiedResume
+                Start-VerifiedResume -AfterRotation
                 continue
             }
         }

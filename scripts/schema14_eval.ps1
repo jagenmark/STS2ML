@@ -4,7 +4,7 @@ Set-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
 (Get-Process -Id $PID).PriorityClass = 'Idle'
 $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
 $run = 'artifacts/public-ppo-schema14-v114-main'
-if ((Test-Path "$run/STOP") -or !(Test-Path 'artifacts/s14-cpu.lock')) {exit 0}
+if (Test-Path "$run/STOP") {exit 0}
 $log = "$run/paired-evaluation.log"
 [DateTime]::UtcNow.ToString('o') | Add-Content -LiteralPath $log
 $keyFile = "$run/paired-evals/resume.dpapi"
@@ -16,7 +16,13 @@ if (!(Test-Path -LiteralPath $keyFile)) {
 $secure = Get-Content -LiteralPath $keyFile | ConvertTo-SecureString
 $env:S14_EVAL_KEY = [Net.NetworkCredential]::new('', $secure).Password
 $deadline = [DateTime]::UtcNow.AddMinutes(45)
-do {
+while ([DateTime]::UtcNow -lt $deadline) {
+    if (Test-Path "$run/STOP") { exit 75 }
+    if (!(Test-Path 'artifacts/s14-cpu.lock')) {
+        "Waiting for training lock $([DateTime]::UtcNow.ToString('o'))" | Add-Content -LiteralPath $log
+        Start-Sleep -Seconds 15
+        continue
+    }
     $request = "$run/paired-evals/backfill.request"
     if (Test-Path -LiteralPath $request) {
         $version = [int](Get-Content -LiteralPath $request)
@@ -37,5 +43,5 @@ do {
     $code = $LASTEXITCODE
     if ($code -ne 75 -or [DateTime]::UtcNow -ge $deadline) { exit $code }
     Start-Sleep -Seconds 120
-} while (!(Test-Path "$run/STOP") -and (Test-Path 'artifacts/s14-cpu.lock'))
+}
 exit 75

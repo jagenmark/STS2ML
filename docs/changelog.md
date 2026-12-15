@@ -1,5 +1,9 @@
 # Training decisions by checkpoint
 
+## 2026-12-15 · Evaluation recovery
+
+Keep the [paired evaluator](schema14_interfaces.md#evaluation-scheduling) waiting through temporary training lock gaps. Report competing process identities and allow brief cleanup after a verified supervised recycle.
+
 ## 2026-12-14 · Silent practice mix
 
 Switched at v6528 to [act-specific practice](combat_practice.md#silent-mix-at-v6528), including generated loadouts and linked final bosses. Preserved six lanes and the pre-switch checkpoint.
