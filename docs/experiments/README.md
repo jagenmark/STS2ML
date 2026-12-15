@@ -22,11 +22,11 @@ Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-deck
 
 Combat skills may transfer to card selection.
 
-**Observed** — Matched 32 of 100 first encounters in the simulator. No proof of original path or later encounters.
+**Observed** — Matched 32 of 100 first encounters historically. The isolated generated-slot builder admits 15,349 inventory rows offline. Simulator parity for substitutions remains untested.
 
 **Expected** — Offline evidence should inform a separate adoption decision.
 
-**Next** — Verify later scenarios before transfer testing.
+**Next** — Verify loadout effects and replay, then bound repeated sources before transfer testing.
 
 Reviewed 2026-12-15 · [human-combat](../../docs/human-combat.md) · [human-practice](../../docs/human-practice.md)
 

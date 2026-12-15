@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-15 · [Human practice candidate](human-practice.md#generated-slots-15-december-2026) targets existing generated starts only.
+
 2026-12-15 · [Late deck coverage and decision audit](human-combat.md#late-decks-and-decision-audit-15-december-2026) separates human inventories from greedy picks and flags skipped search.
 
 2026-12-15 · [PIMC-07 solver review](pimc-reference-design.md) records the published benchmark, RNG access and offline replay requirements.

@@ -1,0 +1,43 @@
+import json
+import unittest
+
+from schema14_human_pool import HumanPool, PATCH
+
+
+class PoolTest(unittest.TestCase):
+    def setUp(self):
+        self.row = dict(schema="human-deck-v1", patch=PATCH, verified=True, issues=[],
+                        run_id="a", act=2, room="elite", floor=27, hp=42, max_hp=73,
+                        deck=[dict(id="CARD.SURVIVOR", upgrades=1),
+                              dict(id="CARD.REFLEX", upgrades=0)],
+                        relics=["RELIC.RING_OF_THE_SNAKE"], potions=["POTION.FIRE_POTION"])
+        data = dict(current_act_index=1, ascension=10, players=[dict(deck=[], gold=50)])
+        self.ticket = dict(group=[2, "Elite", 0], synthetic="mix/9/0/1",
+                           synthetic_save=dict(load=dict(json=json.dumps(data)), prefix=[1]))
+
+    def test_inventory(self):
+        pool = HumanPool([self.row], [])
+        before = json.dumps(self.ticket)
+        request, pin = pool.scenario(self.ticket, 25)
+        self.assertEqual((request, pin), pool.scenario(self.ticket, 25))
+        self.assertEqual(json.dumps(self.ticket), before)
+        p, = json.loads(request["load"]["json"])["players"]
+        self.assertEqual([(c["id"], c["current_upgrade_level"]) for c in p["deck"]],
+                         [("CARD.SURVIVOR", 1), ("CARD.REFLEX", 0)])
+        self.assertEqual((p["current_hp"], p["max_hp"], p["gold"]), (42, 73, 50))
+        self.assertEqual(p["potions"][0]["id"], "POTION.FIRE_POTION")
+        self.assertEqual(request["map_relics"], (("RELIC.RING_OF_THE_SNAKE", "Normal"),))
+
+    def test_exclusion(self):
+        for pool in (HumanPool([self.row], ["a"]), HumanPool([self.row], [], ["a"]),
+                     HumanPool([dict(self.row, deck=[dict(self.row["deck"][0], enchantment={})])], [])):
+            self.assertIsNone(pool.scenario(self.ticket, 27))
+        with self.assertRaises(ValueError):
+            HumanPool([dict(self.row, patch="v0.115.0")], [])
+
+    def test_slot(self):
+        pool = HumanPool([self.row], [])
+        self.assertIsNone(pool.scenario({}, 27))
+        self.assertIsNone(pool.scenario(self.ticket, 24))
+        for group in ([2, "Boss", 0], [1, "Elite", 0], [2, "Elite", 2]):
+            self.assertIsNone(pool.scenario(dict(self.ticket, group=group), 27))

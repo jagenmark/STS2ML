@@ -1,5 +1,7 @@
 # Silent online PPO code map
 
+2026-12-15 · [schema14_human_pool.py](schema14_human_pool.py) builds isolated replacement scenarios for generated slots only. See [HUM-02](../../../docs/human-practice.md).
+
 2026-12-15 · schema14_human.py rejects unsupported card fields. scripts/human_decks_verify.py runs isolated first-encounter matching from the repository root.
 
 [schema14_macro.py](schema14_macro.py) projects public routes, rest choices and room odds after the compiled encoder. [schema14_macro_migrate.py](schema14_macro_migrate.py) stages a new checkpoint for [ARCH-13](../../../docs/schema14-macro.md).

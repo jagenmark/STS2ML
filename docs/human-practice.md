@@ -1,5 +1,14 @@
 # HUM-02 isolated Silent practice
 
+## Generated slots, 15 December 2026
+
+Candidate only. The existing silent-mix-v2 segment starting at v11520 had 12,861 synthetic draws among 65,850 draws over 192 updates (19.53%). Sum practice_selection.synthetic and draws from the segment metrics. All were mix, with no generated fallback. Of these 9,879 were non-boss and 2,982 early bosses. The target is 15% plus a quarter of the 18% early boss allocation. These are counts of starts, not decision shares.
+
+Use schema14_human_pool.HumanPool.load on artifacts/human-decks with held-out run IDs in an offline process. Use scenario on the original generated ticket and the target global floor before entering a fight. Keep the existing ticket when there is no match. The candidate selects uniformly over matching source games, then snapshots from the same act and room within two floors. The nonce is independent of actor sampling. Pin the export and its order for reproduction. Keep the returned provenance digest outside the simulator. No call from live workers.
+
+15,349 v0.114 inventory rows passed input filtering, including 57 Act 3 elite entries from 30 games. Exclude quarantined runs and whole decks with enchantments. The request keeps the map and its RNG and substitutes deck, upgrades, relic IDs, potions and HP. This is a new scenario. Acquisition floors, potion slots and relic states are approximations. The template retains gold, energy assumptions and other resources. Reject incompatible or stateful loadouts before training. Verify actual post-load effects, menu legality, restart parity, coverage, reuse per source and generated decision share. No gameplay or transfer result yet.
+
+
 ## Opening validation, 2026-12-15
 
 Run py -3.14 -B scripts/human_decks_verify.py from the repository root after the full HUM-01 import, in a free CPU window with healthy training. One independent combat-v2 host checks up to 100 eligible starts with a 45-second loop budget. It rejects quarantined games, checks the recorded ancient menu and choice, gold and loadout, and tries matching first map nodes against enemy IDs and replay. The private v0.114.0.matched.jsonl contains 32 matched scenarios in the first 100. A matching node does not prove the actual player path or hand. No later fights, human skill labels or training claims. The adapter rejects extra card fields including enchantments until the simulator verifies them.
