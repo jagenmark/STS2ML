@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**GPU desktop requested after v15984, 16 December 2026.** Supersedes full speed. After the memory stop at v15985 resume the published v15984 through scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference -WaitForMemory. Keep a live waiting watcher in charge. Require four stable samples at 10.5/20.5/15 GiB, preserve operating guards, ARCH-14, perf06-map-sync1, human-mix-v3, silent-mix-v2, six practice lanes, 24 lanes, four active groups, GPU actors, serial collection, 128/128 rows and 16-grid saves. No changes to user applications.
+
 **Schema 14 combat export synchronization, 16 December 2026.** On the first new supervised learner after v15716 use artifacts/perf06-map-sync1 instead of perf06-map1 for STS2_S14_SAVE. Verify save_bundle=perf06-map-sync1 in new metrics. This is a separate pinned training adapter against unchanged combat-v2, ARCH-14 and human-mix-v3. Preserve all guards, replay checks, existing failure limits, mode and restart ownership. Do not retry sync timeouts or integrity failures automatically. No checkpoint conversion. Keep the prior adapter for comparison.
 
 **Public pile observation recovery from v15616, 16 December 2026.** The same single [verified replay](docs/schema14_interfaces.md#recovery-watch) now covers the exact combat-v2 PublicPile null-reference stack during live play_card. Keep unknown failures fatal. No runtime, watch, guard or model changes.
