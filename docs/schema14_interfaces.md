@@ -1,5 +1,7 @@
 # ARCH-11 · Schema 14 implementation interfaces
 
+[REG-10](schema14-hl-gauss.md) adds an offline opt-in learner value specification to full checkpoints and EMA archives. The scalar factory rejects a converted checkpoint. Public actor manifests remain unchanged.
+
 [PERF-06](archive/perf-legacy/perf06.md) documents the independent practice opening rule, guarded private CPU extensions, one-shot profiler, restore checks and the read-only journal tools.
 
 [RL-01](combat_practice.md#schema-14-live-practice) adds optional signed practice stream data at v4032. Resume with schema14_main.py. Keep practice terminations separate from full-game telemetry.

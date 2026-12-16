@@ -30,6 +30,7 @@ import os
 import torch
 
 from schema14_update_stats import UpdateStats
+from schema14_value import value_spec
 
 
 def target_batch_size(micro, flat, device_type):
@@ -105,6 +106,10 @@ def _diagnostics(batches, practice):
     data = {key: torch.cat([b[key] for b in batches]).cpu() for key in batches[0]}
     result = {}
     combat = ~data["macro"]
+    if "hl_gauss_loss" in data:
+        result.update(hl_gauss_loss=float(data["hl_gauss_loss"].mean()),
+                      value_outside_rows=int(data["value_outside"].sum()) // 2,
+                      continuation_outside_rows=int(data["continuation_outside"][combat].sum()) // 2)
     for domain, mask in (("macro", data["macro"]), ("combat", combat),
                          ("full_combat", combat & ~practice), ("practice_combat", combat & practice)):
         choice = mask & data["choice"]
@@ -325,6 +330,8 @@ class ScratchTraining:
             raise RuntimeError("Cannot checkpoint a partial update")
         if self._vocab != self.learner.vocab:
             raise ValueError("Frozen vocabulary changed")
+        extra = (dict(value_head=value_spec()) if getattr(self.learner.critic, "hl_gauss", False)
+                 else {})
         return _snapshot(dict(
             schema=14, format=2, manifest=self.manifest, vocab=self._vocab,
             vocab_digest=_vocab_digest(self.manifest, self._vocab),
@@ -333,7 +340,7 @@ class ScratchTraining:
             decisions=self.decisions, optimizer_steps=self.optimizer_steps,
             raw=self.learner.state_dict(), ema=self.ema, optimizer=self.optimizer.state_dict(),
             behavior=self.behavior, behavior_version=self.behavior_version,
-            rng=self.rng.get_state(), streams=self.streams, queues=self.queues))
+            rng=self.rng.get_state(), streams=self.streams, queues=self.queues, **extra))
 
     @classmethod
     def resume(cls, factory, state, *, manifest, device="cpu", micro_rows=None):
@@ -346,6 +353,9 @@ class ScratchTraining:
         if micro_rows is not None:
             plan = replace(plan, micro_rows=micro_rows)
         run = cls(factory, seed=state["seed"], manifest=manifest, plan=plan, device=device)
+        expected = value_spec() if getattr(run.learner.critic, "hl_gauss", False) else None
+        if ("value_head" in state) != (expected is not None) or state.get("value_head") != expected:
+            raise ValueError("Incompatible Schema 14 value head")
         if state["vocab"] != run._vocab:
             raise ValueError("Incompatible frozen vocabulary")
         run.version, run.stage = state["version"], state["stage"]

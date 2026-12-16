@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from schema14_main import ROOT
-from schema14_value import ValueBranch
+from schema14_value import ValueBranch, value_spec
 from eval_route import EvalRoute
 from eval_macro_choices import MacroChoices
 from numeric import candidate_fields
@@ -26,7 +26,10 @@ import evaluate as legacy
 
 
 def value_reader(contract, training):
-    net = ValueBranch(len(contract["private_vocab"])+1, contract["slots"])
+    if "value_head" in training and training["value_head"] != value_spec():
+        raise ValueError("Incompatible Schema 14 value head")
+    net = ValueBranch(len(contract["private_vocab"])+1, contract["slots"], contract["shape"]["width"],
+                      hl_gauss="value_head" in training)
     net.load_state_dict({k.removeprefix("critic."):v for k,v in training["ema"].items()
                          if k.startswith("critic.")})
     net.eval()

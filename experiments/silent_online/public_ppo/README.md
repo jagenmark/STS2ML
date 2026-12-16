@@ -17,7 +17,7 @@ This directory contains the active **Schema 14** online PPO training loop, evalu
 | **Learner & credit** | `schema14_learner.py`, `schema14_training.py`, `schema14_packed.py`, `schema14_credit.py`, `schema14_value.py`, `schema14_precision.py` | ROCm PPO updates, microbatch accumulation, GAE credit, EMA shadow weights, and precision checks |
 | **Practice & curriculum** | `schema14_practice.py`, `schema14_bank.py`, `schema14_curriculum.py`, `schema14_selection.py`, `schema14_save.py`, `schema14_save_bundle.py`, `schema14_human.py`, `schema14_human_pool.py` | `gap16080-v2` solver curriculum, `silent-mix-v2` bank, `human-mix-v3` rosters & boss chains, and `perf06-map-sync1` save adapter |
 | **Evaluation & reporting** | `schema14_eval.py`, `schema14_ema_archive.py`, `schema14_report.py`, `schema14_valuation.py`, `schema14_enemy_audit.py` | Paired sampled/greedy EMA evaluation (`scripts/schema14_eval.ps1`), EMA weight archiving, STS2 Notes reporting, and offline audits |
-| **Offline migrations & tools** | `schema14_mode_migrate.py`, `schema14_macro_migrate.py`, `schema14_combat_migrate.py`, `schema14_wire_build.py`, `schema14_speed.py`, `schema14_pilot.py` | One-time checkpoint migrations (ARCH-12/13/14), Cython/native extension builds, and isolated throughput benchmarks |
+| **Offline migrations & tools** | `schema14_hl_migrate.py`, `schema14_mode_migrate.py`, `schema14_macro_migrate.py`, `schema14_combat_migrate.py`, `schema14_wire_build.py`, `schema14_speed.py`, `schema14_pilot.py` | One-time checkpoint migrations (REG-10 HL-Gauss, ARCH-12/13/14), Cython/native extension builds, and isolated throughput benchmarks |
 
 ## Legacy Schema 10–13 & PIMC modules
 

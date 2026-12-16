@@ -20,6 +20,7 @@ from torch.nn.utils.rnn import pad_sequence
 from schema10_credit import standardize
 from schema14_credit import split_advantages
 from schema14_rows import Decision, Observation
+from schema14_value import V_MIN, V_MAX, WEIGHT
 
 
 @dataclass(frozen=True)
@@ -108,7 +109,7 @@ class Learner(nn.Module):
         """Frozen ID map for collate_public. Injected vocabulary-free fixtures use None."""
         return self.collate.keywords.get("vocab") if isinstance(self.collate, partial) else None
 
-    def forward(self, observations, *, padded=False):
+    def forward(self, observations, *, padded=False, with_logits=False):
         """One shared public computation, followed by the private value branch."""
         counts = []
         packed = "packed" in observations[0].public
@@ -145,8 +146,9 @@ class Learner(nn.Module):
                                 dtype=torch.long)
         ids = private_column([o.future_ids for o in observations])
         slots = private_column([o.future_slots for o in observations])
-        value, continuation = self.critic(context, macro, future_ids=ids.to(device),
-                                          future_slots=slots.to(device))
+        outputs = self.critic(context, macro, future_ids=ids.to(device), future_slots=slots.to(device),
+                              **({"with_logits": True} if with_logits else {}))
+        value, continuation = outputs[:2]
         if (logits.shape != owner.shape or value.shape != macro.shape
                 or continuation.shape != macro.shape
                 or not ((continuation == value) | ~macro).all()):
@@ -162,33 +164,33 @@ class Learner(nn.Module):
             positions = (lengths.cumsum(0) - lengths)[:, None] + columns
             positions.masked_fill_(columns >= lengths[:, None], len(logits))
             padded_logits = torch.cat((logits, logits.new_full((1,), -torch.inf)))
-            return padded_logits[positions.to(device)], value, continuation
-        return logits.split(counts), value, continuation
+            return padded_logits[positions.to(device)], *outputs
+        return logits.split(counts), *outputs
 
-    def _prepared(self, prepared, checks):
+    def _prepared(self, prepared, checks, *, with_logits=False):
         batch, aux = prepared
         macro = batch["macro"]
         context, logits = self.actor(batch, routes=(aux["candidate_combat"], aux["candidate_macro"]))
         if torch.is_grad_enabled() and not context.requires_grad:
             raise RuntimeError("PPO requires differentiable public context")
         if "private_encoded" in aux:
-            value, continuation = self.critic(
-                context, macro, private_encoded=aux["private_encoded"],
-                private_owner=aux["private_owner"],
-                routes=(aux["row_combat"], aux["row_macro"]))
+            private = dict(private_encoded=aux["private_encoded"])
         else:
             priv = aux["private"]
             ids, slots = priv if isinstance(priv, tuple) else priv.unbind()
-            value, continuation = self.critic(
-                context, macro, future_ids=ids, future_slots=slots, private_owner=aux["private_owner"],
-                routes=(aux["row_combat"], aux["row_macro"]))
+            private = dict(future_ids=ids, future_slots=slots)
+        if with_logits:
+            private["with_logits"] = True
+        outputs = self.critic(context, macro, private_owner=aux["private_owner"],
+                              routes=(aux["row_combat"], aux["row_macro"]), **private)
+        value, continuation = outputs[:2]
         if (logits.shape != batch["owner"].shape or value.shape != macro.shape
                 or continuation.shape != macro.shape):
             raise ValueError("Invalid actor or value branch outputs")
         checks.append(((continuation == value) | ~macro).all() & torch.isfinite(logits).all()
                       & torch.isfinite(value).all() & torch.isfinite(continuation).all())
         padded = torch.cat((logits, logits.new_full((1,), -torch.inf)))
-        return padded[aux["positions"]], value, continuation
+        return padded[aux["positions"]], *outputs
 
     @torch.no_grad()
     def targets(self, rows, *, behavior_version, batch_size, gamma, combat_lambda, macro_lambda,
@@ -287,16 +289,19 @@ class Learner(nn.Module):
 
     def loss(self, rows, targets, indices, *, prepared=None, checks=None):
         """Fresh PPO graph for these rows. Return per-decision losses for accumulation."""
+        distributional = getattr(self.critic, "hl_gauss", False)
         if prepared is None:
             selected = [rows[i] for i in indices.tolist()]
-            menus, value, continuation = self([row.observation for row in selected], padded=True)
+            outputs = self([row.observation for row in selected], padded=True, with_logits=distributional)
+            menus, value, continuation = outputs[:3]
             indices = indices.to(value.device)
             logp, entropy = _policy(menus, selected)
             macro = torch.tensor([row.observation.public["macro"] for row in selected], device=value.device)
             choice = torch.tensor([len(r.observation.actions["bindings"]) > 1 for r in selected],
                                   device=value.device)
         else:
-            menus, value, continuation = self._prepared(prepared, checks)
+            outputs = self._prepared(prepared, checks, with_logits=distributional)
+            menus, value, continuation = outputs[:3]
             batch, aux = prepared
             indices, choice, macro = aux["indices"], aux["choice"], batch["macro"]
             logp, entropy = _policy(menus, aux["actions"])
@@ -304,10 +309,21 @@ class Learner(nn.Module):
         ratio = delta.exp()
         adv = targets.advantage[indices]
         objective = torch.minimum(ratio * adv, ratio.clamp(0.8, 1.2) * adv)
-        mse = (value - targets.returns[indices]).square()
-        aux = (continuation - targets.continuation[indices]).square().masked_fill(macro, 0)
-        loss = -objective + 0.5 * (mse + aux) - torch.where(macro, 0.05, 0.01) * entropy
+        returns, remaining = targets.returns[indices], targets.continuation[indices]
+        if distributional:
+            v_logits, c_logits = outputs[3]
+            main = self.critic.cross_entropy(v_logits, returns)
+            aux = self.critic.cross_entropy(c_logits, remaining).masked_fill(macro, 0)
+            critic_loss = WEIGHT * (main + aux)
+        else:
+            mse = (value - returns).square()
+            aux = (continuation - remaining).square().masked_fill(macro, 0)
+            critic_loss = 0.5 * (mse + aux)
+        loss = -objective + critic_loss - torch.where(macro, 0.05, 0.01) * entropy
         finite = torch.isfinite(loss).all() & torch.isfinite(ratio).all()
+        if distributional:
+            # Infinite targets also yield finite, saturated CDFs.
+            finite = finite & torch.isfinite(returns).all() & torch.isfinite(remaining).all()
         if checks is not None:
             checks.append(finite)
         elif not finite:
@@ -321,4 +337,8 @@ class Learner(nn.Module):
                          behavior_kl=delta.expm1() - delta,
                          start_kl=weight * (drift.expm1() - drift),
                          value_drift=(value - targets.value[indices]).abs())
+            if distributional:
+                stats.update(hl_gauss_loss=main + aux,
+                             value_outside=(returns < V_MIN) | (returns > V_MAX),
+                             continuation_outside=(remaining < V_MIN) | (remaining > V_MAX))
         return loss, stats

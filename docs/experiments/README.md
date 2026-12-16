@@ -162,6 +162,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### REG-10 · Check learner-only HL-Gauss values on Schema 14
+
+Large critic errors can reduce policy updates through the shared gradient clip.
+
+**Observed** — CPU migration and restart passed with synthetic lanes. Maximum public prediction change was below 0.000002 on 586 archived menus with v14592 EMA weights. No live adoption or strength result.
+
+**Expected** — Bounded logit gradients may reduce clipping while retaining calibrated bootstrap estimates.
+
+**Next** — Seek approval for a frozen private comparison with scalar controls before deployment.
+
+Reviewed 2026-12-16 · [schema14-hl-gauss](../../docs/schema14-hl-gauss.md) · [test_schema14_hl_gauss](../../experiments/silent_online/public_ppo/test_schema14_hl_gauss.py)
+
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?

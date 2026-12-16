@@ -38,16 +38,16 @@ class Shape:
     ffn: int = 512
 
 
-def _factory(vocab, private_size, shape, mode_emb=False):
+def _factory(vocab, private_size, shape, mode_emb=False, *, hl_gauss=False):
     return Learner(partial(collate_public, vocab=vocab),
                    PublicTrunk(len(vocab), **asdict(shape), mode_emb=mode_emb), PublicPolicy(shape.width),
-                   ValueBranch(private_size + 1, SLOTS, shape.width))
+                   ValueBranch(private_size + 1, SLOTS, shape.width, hl_gauss=hl_gauss))
 
 
 class Pipeline:
     def __init__(self, lanes, *, dll, vocab, runtime_id, seed, private_vocab=(),
                  capture_private=False, plan=Plan(), shape=Shape(), device="cpu",
-                 resume=None, remote=False, mode_emb=False):
+                 resume=None, remote=False, mode_emb=False, hl_gauss=False):
         self.remote, self.workers = remote, None
         lanes = tuple(range(lanes)) if remote else tuple(lanes)
         if (not lanes or len({id(env) for env in lanes}) != len(lanes)
@@ -66,7 +66,7 @@ class Pipeline:
             self.contract["shape"]["mode_emb"] = True
         payload = json.dumps(self.contract, sort_keys=True, allow_nan=False).encode()
         self.manifest = hashlib.sha256(payload).hexdigest()
-        factory = partial(_factory, vocab, len(private_vocab), shape, mode_emb)
+        factory = partial(_factory, vocab, len(private_vocab), shape, mode_emb, hl_gauss=hl_gauss)
         if resume is None:
             self.run = ScratchTraining(factory, seed=seed, manifest=self.manifest,
                                        plan=plan, device=device)
@@ -248,7 +248,8 @@ class Pipeline:
 @contextmanager
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
-                     combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False):
+                     combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False,
+                     hl_gauss=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -278,7 +279,8 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         from schema14_workers import Workers
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
-                     plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb)
+                     plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb,
+                     hl_gauss=hl_gauss)
         try:
             with ExitStack() as stack:
                 broker = None
@@ -312,4 +314,5 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
             lanes.append(env)
         yield Pipeline(lanes, dll=dll, vocab=vocab, runtime_id=identity, seed=seed,
                        private_vocab=private_vocab, capture_private=capture_private,
-                       plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb)
+                       plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb,
+                       hl_gauss=hl_gauss)

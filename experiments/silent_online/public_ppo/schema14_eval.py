@@ -158,6 +158,8 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
         old = None
     if n == 192 and not backfill and hybrid is None:
         snapshot = {k: t[k] for k in ("version", "decisions", "manifest", "vocab", "plan", "ema")}
+        if "value_head" in t:
+            snapshot["value_head"] = t["value_head"]
     del t, saved, weights
     print(version, report["half_life"], flush=True)
     budget()

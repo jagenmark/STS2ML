@@ -2,6 +2,20 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "REG-10",
+      "title": "Check learner-only HL-Gauss values on Schema 14",
+      "status": "pilot",
+      "updated": "2026-12-16",
+      "why": "Large critic errors can reduce policy updates through the shared gradient clip.",
+      "result": "CPU migration and restart passed with synthetic lanes. Maximum public prediction change was below 0.000002 on 586 archived menus with v14592 EMA weights. No live adoption or strength result.",
+      "expectation": "Bounded logit gradients may reduce clipping while retaining calibrated bootstrap estimates.",
+      "next": "Seek approval for a frozen private comparison with scalar controls before deployment.",
+      "evidence": [
+        "docs/schema14-hl-gauss.md",
+        "experiments/silent_online/public_ppo/test_schema14_hl_gauss.py"
+      ]
+    },
+    {
       "id": "HUM-01",
       "title": "Recover human Silent A10 decks",
       "status": "active",

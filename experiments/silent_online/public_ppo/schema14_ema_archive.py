@@ -93,6 +93,8 @@ def save_ema(folder, contract, training, report):
         slim = dict(version=training["version"], decisions=training["decisions"],
                     manifest=training["manifest"], vocab=contract["vocab"],
                     plan=dict(half_life=report["half_life"]), ema=ema)
+        if "value_head" in training:
+            slim["value_head"] = training["value_head"]
         _install(path, lambda f: torch.save(dict(format=FORMAT, contract=contract, training=slim), f))
     # Also recover a completed snapshot after interruption before metadata publication.
     _check_path(path)
@@ -101,6 +103,7 @@ def save_ema(folder, contract, training, report):
     if (saved["format"] != FORMAT or saved["contract"] != contract
             or t["version"] != training["version"] or t["decisions"] != training["decisions"]
             or t["manifest"] != training["manifest"] or t["vocab"] != contract["vocab"]
+            or t.get("value_head") != training.get("value_head")
             or t["plan"]["half_life"] != report["half_life"] or t["ema"].keys() != ema.keys()
             or any(t["ema"][k].dtype != v.dtype or not torch.equal(t["ema"][k], v)
                    for k, v in ema.items())):

@@ -1,5 +1,7 @@
 # Research roadmap
 
+[REG-10](schema14-hl-gauss.md) awaits a decision on a frozen private comparison. Check advantages and calibration before considering a change to the supervised critic.
+
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 
 2026-12-15 · Prioritize verified later human openings and game-grouped linear calibration before transfer tests.
