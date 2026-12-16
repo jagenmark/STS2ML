@@ -132,7 +132,8 @@ class Collector:
     def _reset(self, *, fresh=False):
         if not fresh and self.practice and self.practice.draw():
             return
-        frame = self.env.reset(f"S14_TRAIN_{self.seed}_{self.lane}_{self._trajectory}")
+        replay = getattr(self.practice, "replay_seed", None)
+        frame = self.env.reset(replay or f"S14_TRAIN_{self.seed}_{self.lane}_{self._trajectory}")
         if frame.done or frame.steps != 0:
             raise ValueError("Expected a fresh decision after reset")
         save = self.env.initial_save() if self.capture_private else None
@@ -278,6 +279,10 @@ class Collector:
             if frame.done:
                 if practicing:
                     self.episodes.append(dict(practice=True, win=frame.won, steps=frame.steps,
+                                              step_limit=frame.step_limit, lane=self.lane,
+                                              trajectory=self._trajectory, offset=i, reward=frame.reward))
+                elif getattr(self.practice, "replay_seed", None):
+                    self.episodes.append(dict(seed_replay=True, win=frame.won, steps=frame.steps,
                                               step_limit=frame.step_limit, lane=self.lane,
                                               trajectory=self._trajectory, offset=i, reward=frame.reward))
                 elif hasattr(self.env, "terminal_report"):

@@ -217,6 +217,9 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 os.environ["STS2_S14_HUMAN"] = RESET_VERSION if reset else human_version
                 if identity == MODE_MANIFEST and version >= 15120:
                     os.environ["STS2_S14_HUMAN"] = CHAIN_VERSION
+                    if version >= 16128:
+                        from schema14_gap import VERSION as gap_version
+                        os.environ["STS2_S14_GAP"] = gap_version
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
             overlap_extension()
@@ -275,7 +278,12 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 if len(episodes) != row["terminal"]:
                     raise ValueError("Incomplete terminal reports")
                 practices = [e for e in episodes if e.get("practice")]
-                episodes = [e for e in episodes if not e.get("practice")]
+                replays = [e for e in episodes if e.get("seed_replay")]
+                episodes = [e for e in episodes if not e.get("practice") and not e.get("seed_replay")]
+                if os.getenv("STS2_S14_GAP"):
+                    row.update(solver_mix=os.environ["STS2_S14_GAP"], seed_replay_episodes=len(replays),
+                               seed_replay_wins=sum(e["win"] for e in replays),
+                               seed_replay_limits=sum(e["step_limit"] for e in replays))
                 if gpu_inference != (row.get("public_device") is not None):
                     raise ValueError("Unexpected actor inference mode")
                 # The update has returned, so its transient tensors are no longer live.

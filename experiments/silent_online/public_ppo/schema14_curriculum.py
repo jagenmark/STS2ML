@@ -7,6 +7,7 @@ from pathlib import Path
 import random
 
 import schema14_bank as old
+import schema14_gap as gap
 from schema14_practice import combat, damage, enemies
 from schema14_save import MapSave
 
@@ -89,6 +90,9 @@ class Bank(old.Bank):
             raise ValueError("Incompatible curriculum version")
         super().__init__(dict(state, version=old.VERSION) if state else None, generation)
         self.shells = {tuple(g):p for g,p in state.get("shells", [])} if state else {}
+        self.recent = list((state or {}).get("replayed", []))
+        if state and "gap" in state and (not gap.enabled() or state["gap"] != gap.VERSION):
+            raise ValueError("Restore requires the pinned solver curriculum")
         self.remember()
 
     def remember(self):
@@ -105,7 +109,8 @@ class Bank(old.Bank):
                 refreshed.add(group)
 
     def checkpoint(self):
-        return dict(super().checkpoint(), version=VERSION,
+        extra = dict(gap=gap.VERSION, replayed=self.recent.copy()) if gap.enabled() else {}
+        return dict(super().checkpoint(), version=VERSION, **extra,
                     shells=[[list(g), p] for g,p in self.shells.items()])
 
     def plan(self):
@@ -166,10 +171,16 @@ class Bank(old.Bank):
                 e = self.items[k]
                 plans[lane].append((k,kind,e["payload"],mode,estimates[k][0] if estimates[k] else None,
                                     average,int(e["uses"]>0),int(g[:2]!=wanted[:2])))
-        return plans
+        return gap.label(plans, self.items, self.recent, self.generation) if gap.enabled() else plans
 
     def finish(self, reports, plans):
         filtered, real = {}, {}
+        if gap.enabled():
+            plans = {i: gap.consumed(plans.get(i, []), r["used"]) for i, r in reports.items()}
+            seeds = [t[9] for plan in plans.values() for t in plan if t[8] == "seed"]
+            if len(set(seeds)) != len(seeds) or set(seeds).intersection(self.recent):
+                raise ValueError("Repeated replay source")
+            self.recent = (self.recent + seeds)[-512:]
         for lane, report in reports.items():
             used = report["used"]
             if used != [item[0] for item in plans.get(lane, [])[:len(used)]]:
@@ -322,4 +333,4 @@ def bank_practice():
                 raise ValueError("Invalid practice migration")
             return super().restore(dict(data,bank=old.VERSION),snapshot)
 
-    return Curriculum
+    return gap.practice(Curriculum) if gap.enabled() else Curriculum
