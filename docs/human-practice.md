@@ -1,5 +1,57 @@
 # HUM-02 Silent practice
 
+## Expanded greedy comparison, 16 December 2026
+
+The original 20-per-map pilot was a balanced sample. The expanded panel
+uses every eligible independent source run on those same six maps. Of
+20,961 reconstructed v0.114 snapshots, 1,605 qualified after quarantine,
+inventory checks and matching by act, room and floor (within two floors,
+exactly floor 47 for boss one). This gives 556 distinct games. Prefer
+first boss of the final chain, then Pyramid, Plans, Tools, later act,
+non-monster and finally the inventory digest. The ranking never uses a
+model outcome. These are synthetic encounters with intact inventories,
+fresh relic counters and supported enchantments. The weighting differs
+from both the pilot and a natural game distribution.
+
+Use the same CPU setup as below. Run `scripts/human_paired_wide.py run`
+then `scripts/human_paired_wide.py middle run` sequentially in a free
+CPU slot. Omit run to summarize the respective file without a simulator.
+Use `scripts/human_paired_wide.py timeline` to validate and join both
+complete files. Each pair alternates execution order, verifies identical
+opening and private audit and writes only completed pairs by inventory
+digest. Each invocation can resume after yielding to the main run.
+
+The endpoint comparison gained 32 and lost 16 (paired exact two-sided
+p=0.0293). The 381 common wins averaged +0.57 HP. The 436 games outside
+the original pilot gained 22 and lost 11 (p=0.0801). Of the 556 games,
+511 occur in the reset training rosters. All 45 source-slot holdouts
+were absent from both roster versions. They gained two and lost zero.
+This tests checkpoint differences, not the causal contribution of HUM-02.
+The six encounter fixtures limit generalization. Inventory subgroups
+overlap and their comparisons are exploratory.
+
+All 2,224 plays completed. All 60 exact pilot matches reproduced the
+outcome, final HP, action count and second-boss indicator at every version.
+
+| Group | Games | v11840 | v13056 | v14080 | v15120 |
+|---|---:|---:|---:|---:|---:|
+| All | 556 | 397 | 407 | 412 | 413 |
+| Outside pilot | 436 | 329 | 337 | 342 | 340 |
+| Outside training rosters | 45 | 31 | 32 | 32 | 33 |
+| Elite | 148 | 105 | 108 | 112 | 111 |
+| Reached boss two | 60 | 33 | 32 | 33 | 35 |
+| Won both | 60 | 8 | 9 | 9 | 10 |
+| Blade Dance or Accuracy | 245 | 166 | 170 | 173 | 177 |
+| Reflex, Tactician or Calculated Gamble | 219 | 137 | 146 | 152 | 147 |
+| Well-Laid Plans | 71 | 44 | 44 | 48 | 46 |
+| Tools of the Trade | 73 | 47 | 49 | 47 | 49 |
+| Runic Pyramid | 9 | 8 | 8 | 8 | 8 |
+
+Net endpoint gains split into 6 with both Shiv and discard tags, 5 with
+only Shiv, 4 with only discard and 1 with neither. Outside the pilot those
+counts become 3, 1, 5 and 2. Card presence cannot establish tactical use.
+All checkpoints precede training on human inventories in the final chain.
+
 ## Paired combat check, 16 December 2026
 
 Run `py -3.14 -B scripts/human_paired.py 15120` with public_ppo on PYTHONPATH,
