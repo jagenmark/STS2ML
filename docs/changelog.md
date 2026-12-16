@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [v13184 recovery](perf08.md#clean-rotation-and-trim-decision) passed v13241, three saves, the v13376 handoff and three new full updates. No memory trip or retry. The full native trim trial improved measured margins and fell 0.11% short of the control wall rate. Return to the original 16-update grid at the next natural learner start. Preserve all thresholds and the running watcher. A separate observer read error after the handoff affects only later physical measurements.
+
 2026-12-16 · A [diagnostic restart from v13184](perf08.md#diagnostic-restart-from-v13184) passed three full updates. The previous attempt lost 57 provisional updates after a simulator exception. Fatal replies now preserve the host trace when available. The authorized restart also loaded the checked wait and exit handling. Keep fatal errors fatal.
 
 2026-12-16 · The [scheduled EMA rotation](perf08.md#rotation-with-the-scheduled-ema-panel) completed with 90 full and 38 reduced updates. The return to full respected the last reduced trim. One supervisor passed three new full updates from v13184 without a retry.

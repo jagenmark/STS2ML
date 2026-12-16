@@ -6,6 +6,8 @@ Measure training memory and end-to-end decisions per second separately for full 
 
 Use the existing supervisor for live evidence. Run only bounded, single-threaded CPU checks on frozen data when headroom allows. Never run another GPU job, compete for a recovery window or open or close user applications. Stop probes on a resource conflict or parity failure. Preserve the [watcher](schema14_interfaces.md#recovery-watch), publication and integrity rules. Keep the last verified path if evidence is inconclusive. A desktop claim needs a separately approved live window including the actual foreground workload.
 
+**Decision after v13376.** Keep full native. The [clean diagnostic rotation](#clean-rotation-and-trim-decision) passed v13241, three saves and a supervised restart. The 192-update physical comparison improved by an estimated 2.553 GiB against an earlier model with a heap diagnostic. The same-model interval trial saved 0.250 GiB through two matched saves. Neither comparison establishes a 2 GiB saving against the original trainer. The full wall-rate target remains unmet. Return to the original trim schedule on the next natural process start. Keep both recovery gates. The [desktop budget](#foreground-budget-for-a-future-desktop-request) is based on actual failures. A desktop rotation under foreground load remains unmeasured.
+
 ## Baseline
 
 At v12208 the trainer had published and entered the next collection when available physical memory fell to 3.995 GiB. Free Windows commit was 15.339 GiB and disk space was 31.661 GiB. The watch correctly waited after trainer exit. Around 22:11 UTC on 15 December, free RAM remained about 14.4 GiB without the trainer. The full recovery gate therefore could not admit another launch. No supervisor remained behind the old PID file. The paired evaluator waited for the training lock.
@@ -40,9 +42,9 @@ The learner first returns inactive device and supported pinned blocks and checks
 
 At ages 96, 100 and 112, the v12672 learner had 1.428, 1.586 and 2.232 GiB private resident before maintenance. For v12800 the corresponding values were 1.402, 1.529 and 2.277 GiB. Both last trimmed at age 80. The old rule skipped age 96 when below 1.5 GiB, then waited until age 112. The new trial first checks again at age 100 in that situation. Earlier trims may also shift the sequence. A replay of stored readings can validate eligibility only.
 
-Keep the check after restore at 0.5 GiB and the age 1 full check at 1.5 GiB. For ordinary full native after age 1 use the same threshold at ages divisible by four, requiring at least 16 elapsed updates since the last successful trim. Reduced windows keep their original four-update grid. A successful trim during an evaluation, a pressure window or a same-process reload counts toward the next full interval. A new process starts with zero. Skips, failures and missing readings leave the last success unchanged. Desktop still checks its 1 GiB threshold every update. Full rows log the preceding successful age as `residency.previous_trim_age`. There is no checkpoint field or extra probe in the collection loop.
+The trial retained the check after restore at 0.5 GiB and the age 1 full check at 1.5 GiB. For ordinary full native after age 1 it tested the same threshold at ages divisible by four, requiring at least 16 elapsed updates since the last successful trim. Reduced windows kept their original four-update grid. A successful trim during an evaluation, a pressure window or a same-process reload counted toward the next full interval. A new process started with zero. Skips, failures and missing readings left the last success unchanged. Desktop still checks its 1 GiB threshold every update. Full trial rows recorded the preceding successful age as `residency.previous_trim_age`. There was no checkpoint field or extra probe in the collection loop.
 
-The existing v12928 process stays on its original code. Start the trial at the next natural process rotation. Verify the owner and at least three new updates. Leave the 02:55:36 CET EMA panel in place. Report its rotation separately. Use the first ordinary full rotation without competing work to assess the change. The v12800 reference used 128 updates, two saves and a relaunch at 3,817.51 decisions/s with minimum guard readings of 7.997 GiB RAM and 11.816 GiB commit. Compare equal ages and report whole cycles separately if their lengths differ. Check the physical journal against the 7.848 GiB adjusted system estimate and 6.430 GiB private resident peak. Revert the timing for subsequent processes on worse comparable wall rate or worse RAM or commit margin. Respect any stop or integrity failure immediately. No manual restart. Keep the separate original 95% wall-rate and 2 GiB physical goals.
+The preselected control was v12800 with 128 updates, two saves and a relaunch at 3,817.51 decisions/s. Its minimum guard readings were 7.997 GiB RAM and 11.816 GiB commit. The adjusted system estimate was 7.848 GiB and the private resident peak 6.430 GiB. Assess the first ordinary full rotation without competing work, reporting the 02:55:36 CET EMA panel separately. Compare equal ages and report whole cycles separately if their lengths differ. Revert the timing for subsequent processes on worse wall rate or worse RAM or commit margin. Respect any stop or integrity failure immediately. No manual restart. Keep the separate original 95% wall-rate and 2 GiB physical goals.
 
 The final control with the original grid ran from v12928 to v13056. It published twice, took 1,648.177 s through the next launch and delivered 3,817.22 decisions/s. Its adjusted system RAM draw reached 7.577 GiB, peak private residency 6.394 GiB and private commit 9.804 GiB. Successful update trims occurred at ages 1, 32, 48, 80, 96 and 128. This control included the frozen packer and short CPU checks. Retain the preselected v12800 reference.
 
@@ -65,6 +67,68 @@ The incident handler added fatal host stack logging in `5b039bea`. The original 
 At 03:37:15 CET one new watcher launched a single supervisor from v13184. The normal verified restore completed for eight groups and 24 hosts. The v13185–13187 updates passed the full native, mode, practice, optimizer and residency checks. They included 6,570 human rows, 69 enchanted draws and no optional rejections in 941 draws. The minimum free RAM and commit were 10.024 and 16.206 GiB. The exact restore check applies to the published boundary. Subsequent training can produce different results. The first 171 completed episode records across the first two updates matched in order. Compressed bank sizes and floating-point diagnostics differed. The third update also had different menu counts. A successful passage beyond the old version cannot establish that the specific action was executed again.
 
 The new watcher loads the verified exit and wait handling. Include the delay to relaunch in wall rate and measure it separately. The original v12800 control used the earlier polling watch. Differences in that delay cannot be attributed to the learner trim.
+
+The recovery passed v13241 and published v13248 with one supervisor and no retry. The log, protocol, published pointer and 506 checkpoint directory entries agreed. The superseded segment contributes zero decisions. In the first 31 watch samples the owner stayed the same. The last 19 intervals in that sequence ranged from 20.030 to 20.050 s. The local watch kept its ordinary monitoring cadence.
+
+| First 64 full updates through publication | v12800 control | v13184 recovery |
+|---|---:|---:|
+| Trim ages after loading | 1, 32, 64 | 1, 28, 44, 60 |
+| Seconds to observed publication | 859.854 | 847.904 |
+| Decisions/s including cold start | 3,658.44 | 3,710.00 |
+| Peak private resident GiB | 6.010 | 5.632 |
+| Adjusted system RAM draw GiB | 7.345 | 6.999 |
+| Peak private commit GiB | 8.982 | 8.797 |
+| Adjusted system commit draw GiB | 18.813 | 18.954 |
+| Lowest RAM guard GiB | 8.674 | 8.959 |
+| Lowest commit guard GiB | 13.337 | 13.085 |
+
+These are intermediate [64-update receipts](evidence/perf08-live.json). The RAM guard improved by 0.285 GiB while the commit guard was 0.252 GiB lower. Evaluate the preselected complete-rotation floors separately. The v13184 reader had a vacant observation 0.445 s before launch. The first owned sample came 7.491 s after launch with one worker and two hosts. There are no owned samples for those initial seconds. The longest subsequent gap through update 64 was 0.553 s. Preflight totals and the age-one guard do not reconstruct an unseen peak.
+
+#### Equal ages through the second full publication
+
+The [first 128 published updates](evidence/perf08-live.json) came from the recovered v13184 launch with no evaluation or pressure reductions. The learner trimmed after ages 1, 28, 44, 60, 76, 92 and 108. The control from v12800 trimmed at ages 1, 32, 64, 80 and 112. Both observed system RAM and private resident peaks moved from age 112 to 108. During the new peak the learner had 2.376 GiB resident, workers together 1.174 GiB and engines together 2.764 GiB. Outside changes, the policy and the menu distribution can differ between launches.
+
+| First 128 updates, including two saves | v12800–12928 | v13184–13312 |
+|---|---:|---:|
+| Seconds to observed publication | 1,630.491 | 1,615.475 |
+| Decisions/s through publication | 3,858.63 | 3,894.49 |
+| Warm decisions/s | 4,110.71 | 4,148.70 |
+| Maintenance seconds | 0.818 | 1.122 |
+| Peak private resident GiB | 6.430 | 6.313 |
+| Adjusted system RAM draw GiB | 7.848 | 7.598 |
+| Peak private commit GiB | 9.791 | 9.652 |
+| Adjusted system commit draw GiB | 20.269 | 19.149 |
+| Minimum free RAM across guards GiB | 7.997 | 8.205 |
+| Minimum free commit across guards GiB | 11.816 | 12.848 |
+
+This comparison ends at publication. The v12800 learner then exited. The v13184 process continued through a scheduled in-process reload at v13312. Both periods include startup and neither includes the subsequent handoff. The measured RAM difference at equal ages is 0.250 GiB on the adjusted system estimate and 0.117 GiB in private resident memory. Relative to the older v12352 window with a heap walk and the earlier model, the differences are 1.836 and 1.916 GiB respectively. Keep the two comparisons separate.
+
+The new receipt includes 3,167 samples through the last update, with a 0.587 s maximum gap after the initial observation. All 128 paired post-update cache releases had a median 3.442 GiB decrease in the learner's WDDM commitment and 3.445 GiB increase in available system commit. Free physical RAM changed by a median of −0.037 GiB. The seven Windows trims had a median private resident drop of 1.494 GiB. Outside-adjusted available RAM rose by a median of 1.429 GiB after 3–4 s. The peak comparison already includes the effect of those operations.
+
+#### Clean rotation and trim decision
+
+The [trim_clean_rotation receipt](evidence/perf08-live.json) uses the authorized second v13184 launch. It completed 192 ordinary full updates, or 9,437,184 published decisions, without a memory stop, reduced schedule or retry. It saved v13248, v13312 and v13376. The first 128 updates improved the time to the same two publications by 15.016 s. The learner continued after the second save and reloaded the workers in the same process at the 256 boundary. The first completion after this save took 98.363 s from the preceding completion, including an estimated 72.028 s before collection from the observed pointer. That reload did not occur in the v12800 control.
+
+| Complete rotation, launch to next launch | v12800 control | v13184 trial |
+|---|---:|---:|
+| Updates and ordinary saves | 128 and 2 | 192 and 3 |
+| Wall time, seconds | 1,648.054 | 2,474.866 |
+| Unique decisions/s | 3,817.51 | 3,813.21 |
+| Last update through relaunch, seconds | 18.024 | 11.556 |
+| Minimum free RAM across guards, GiB | 7.997 | 8.205 |
+| Minimum free commit across guards, GiB | 11.816 | 12.107 |
+| Peak private resident, GiB | 6.430 | 6.313 |
+| Peak adjusted system RAM draw, GiB | 7.848 | 7.598 |
+| Peak private commit, GiB | 9.791 | 10.095 |
+| Peak adjusted system commit draw, GiB | 20.269 | 19.828 |
+
+The two guard margins improved. The whole-cycle rate fell 0.11%. At the control rate the trial would have had 2,472.081 s for those decisions. Its 2.785 s excess is smaller than the five-second conflict check during the [handoff](#wake-on-process-exit). Keep all elapsed time. The different lengths, worker reload and changed watch make a causal speed conclusion unwarranted. Apply the conservative rule anyway. The next naturally loaded learner returns to the original age 1 and every 16 updates in ordinary full mode. The threshold stays 1.5 GiB. The already running v13376 process retains the trial until it exits. No change to evaluation, pressure, desktop, restoration, checkpoint contents or operating limits.
+
+The observer recorded 4,840 samples through the last update, with the initial seven-second limitation described above. The longest subsequent gap was 0.587 s. The private and adjusted physical peaks both occurred between updates at age 108. During overlapping collection and learning the private peak was 6.142 GiB. Four samples spanned the three publication brackets with a maximum of 5.524 GiB. The reload and the first collection after it peaked at 4.232 and 3.668 GiB private resident. The adjusted RAM estimates for these two phases were 5.219 and 5.308 GiB. The earlier v12288 reload happened at a different process age. Use each phase independently.
+
+All ten update trims succeeded, at ages 1, 28, 44, 60, 76, 92, 108, 144, 160 and 180. The load checks also ran at ages 0 and 128. Across the ten update pairs median learner private residency fell 1.517 GiB. Available physical RAM after outside adjustment changed by −0.001 GiB immediately and +1.406 GiB after 3–4 seconds. Across 192 paired device releases median cache release was 4.513 GiB. The decrease in GPU commitment was 3.330 GiB in each of two overlapping views. Median free system commit increased by 3.307 GiB, while physical availability changed by −0.029 GiB.
+
+Against the [v12352 rotation](#learner-maintenance) over the same 192 ages, peak private resident fell by 2.539 GiB and adjusted RAM draw by 2.553 GiB. Private commit fell by 0.175 GiB while adjusted commit draw grew by 0.084 GiB. That reference already had opt4, used the earlier model, walked the learner heap and had no internal reload. The older four 192-update timing controls averaged 4,111.89 decisions/s. The trial retained 92.74%. Reaching 95% would require saving 58.976 s. Collection took 2,276.748 s against a total budget of 2,097.152 s for 4,500/s. With other time held fixed, collection would need to take 16.59% less time. A startup-only optimization cannot meet that target.
 
 ## Matched preflight and first publication
 
@@ -278,7 +342,11 @@ At v12928 the first observation without the original PID occurred 6.009 s after 
 
 After a healthy poll the watch started in the v13184 recovery waits on the checked process for up to 20 s. A confirmed exit only wakes the ordinary decision loop. On wait failure without confirmed exit, the watch waits out the remainder of the interval. The next pass reads the current PID, lock, log, STOP and publication state again. Changed ownership or a conflicting recycle marker blocks a generic retry. A late failure follows normal error handling. The one-second retiring check, five-minute stall limit, memory sampling and backoff are unchanged.
 
-The offline self-test covers timeout, a signalled process before and during the wait, a race in the wait call, a changed PID or start time, STOP, late failures and a conflicting marker. A Windows check invoked only the wait and decision functions on short-lived CPU processes. The already exited case returned in 11 ms and the in-flight case in 484 ms. A live control timed out in 20,012 ms. An injected wait error with an unconfirmed exit preserved the interval at 20,038 ms. No second watcher started. The earlier watch predated these fixes. Use the first live handoff after the v13184 recovery to measure the delay.
+The offline self-test covers timeout, a signalled process before and during the wait, a race in the wait call, a changed PID or start time, STOP, late failures and a conflicting marker. A Windows check invoked only the wait and decision functions on short-lived CPU processes. The already exited case returned in 11 ms and the in-flight case in 484 ms. A live control timed out in 20,012 ms. An injected wait error with an unconfirmed exit preserved the interval at 20,038 ms. No second watcher started.
+
+At the first real handoff after recovery, the final update at v13376 preceded the next launch by 11.556 s. The CPU lock disappeared before the previous learner left the process table. Twelve samples still tracked the same owner after unlock. The first observation without it was 7.576 s after the update. The watch reported recycling. Its independent conflict check still listed the prior redirector and learner, so it waited the normal five seconds before checking again. The pause overlapped the tail of process retirement. No retry was charged. Keep that conflict check.
+
+At 04:18:30 CET watcher 15328 launched the new learner from v13376. One supervisor, eight workers and 24 hosts passed the v13377–13379 full native checks. Both mixes, mode counts, model, 512/1,024 slices, 49,152 decisions, lag one, 24 Adam steps and trial age reports matched. The minima across guards were 10.041 GiB RAM and 16.173 GiB commit. The three updates included 7,533 human rows, 86 enchanted draws and zero optional rejections in 961 draws.
 
 ### Time available for collection
 
@@ -326,6 +394,12 @@ The test tree peaked at a sampled 496.73 MiB private resident and 577.84 MiB pri
 
 ### Recovery headroom
 
+The [startup_three records](evidence/perf08-live.json) cover only the first three completed updates of each published launch. Under an evaluation lease, adjusted RAM draw fell from 8.757 to 7.313 GiB between v12208 and v12224. Peak private resident memory went from 7.411 to 5.991 GiB and private commit from 8.029 to 6.793 GiB. First samples of each owned process arrived 1.494 and 4.457 s after launch. These are separate from the longer 16-update comparison.
+
+In the seven ordinary starts at v12352, v12544, v12672, v12800, v12928, v13056 and the verified v13184 recovery, the largest adjusted draw through three updates was 6.930 GiB RAM and 15.861 GiB commit. With the guards and the outside increase below, the separate maxima imply 12.963 and 25.437 GiB free. Rounded up to half a GiB, **13 and 25.5 GiB cover this startup scenario only**. Even the first 64 updates from v13184 already required 13.033 and 28.531 GiB in that scenario. Do not select recovery limits from the early window.
+
+Use the corresponding report commands below with `--updates 3`, the original watch output, all required observer files and `--burst-log artifacts/s14-memory-pre-12208.jsonl`. For v12672 the first file alone covers startup. For v13184 supply the single vacant observation and the subsequent process series in chronological order. Each record includes the delays relative to creation of its launch log. Exclude v12560 where the observer lacked a vacant reference.
+
 The [scenario](evidence/perf08-live.json) uses the last 60 passive samples over 29.838 s of the v12208 launch ending at the physical trip after v12238. Private working sets outside training grew from 5.705 to 7.739 GiB. Outside private commit grew from 11.942 to 14.019 GiB. Treat that one observed increase as an example. There is no evidence that the same applications were active in every run.
 
 Each column gives GiB needed free before launch. The quiet column adds the operating limit to the maximum observed system draw after subtracting outside private changes. The next column adds the observed increase outside training. Do the arithmetic separately for RAM and commit. The two peaks need not coincide. The cold windows overlap.
@@ -339,8 +413,10 @@ Each column gives GiB needed free before launch. The quiet column adds the opera
 | v12352 full, first 128 | 13.43 | 15.47 | 27.24 | 29.32 |
 | v12352 full, all 192 | 14.15 | 16.18 | 27.24 | 29.32 |
 | v12800 full, all 128 | 11.85 | 13.88 | 27.77 | 29.85 |
+| v13184 full, first 128 | 11.60 | 13.63 | 26.65 | 28.73 |
+| v13184 full, all 192 | 11.60 | 13.63 | 27.33 | 29.40 |
 
-Rounding the last row with the observed increase up to half-GiB increments gives a scenario of 14 GiB RAM and 30 GiB commit. That is specific to the last 128 updates. The previous 192-update window needed 16.18 GiB RAM under the same assumption. The current 15/26 GiB admission test leaves no basis for a reduction. In particular a lower RAM requirement during cold restore does not imply a lower commit requirement later. Keep the 15 GiB disk threshold too.
+Rounding up to half-GiB increments gives 14 GiB RAM and 29.5 GiB commit for the recovered v13184 rotation with the observed increase. The v12800 control needed 14 GiB and 30 GiB. The previous 192-update window needed 16.18 GiB RAM under the same assumption. The current 15/26 GiB admission test leaves no basis for a reduction. In particular a lower RAM requirement during cold restore does not imply a lower commit requirement later. Keep the 15 GiB disk threshold too.
 
 Quick starts alone underestimate the margin needed through the rest of the run. Keep both recovery gates unchanged. These scenarios omit uncertainty, including missed short peaks. They cannot establish a safe lower limit. The current gate also cannot guarantee the entire run under later foreground growth. The independent operating guards remain necessary.
 
@@ -400,6 +476,22 @@ The three actual starts fell 0.069, 2.076 and 1.721 GiB short of the worst-case 
 
 To reproduce the idle median, read `artifacts/s14-memory-wddm-12672.jsonl` for the ten seconds before the creation time of `artifacts/s14-main-20261216-021934.log`. Check the 19 samples with latest v12928, zero pid, no CPU lock, empty train and app groups and no game. Use `available` and `commit_free` in bytes. Use the rows from 21:43:02, 22:06:01 and 22:10:16 of the desktop pressure report below.
 
+### Comparing learner commit at equal ages
+
+Use the [report reader](../scripts/perf08_report.py) with `--learner-ages 2 36 74 128` on each 128-update receipt. The first pair compares age 36 with age 2, the first update after the cold trim. The second and third pairs measure ages 37–74 and 75–128. These boundaries come from the v13056 evaluation lease. Use the same boundaries on the other receipts. The reader rejects missing counters, mixed schedules within a window, unpublished data and a reload between endpoints.
+
+The change is a difference of two `residency.private_before` readings in the learner, after the update cache release and before Windows maintenance. The largest of the corresponding `resident_before` readings is a separate measure of physical memory at that point only. For each interval compare the medians of device allocations, reservations and transport size with the recorded pinned allocator high-water mark. These counters do not cover the same memory and cannot be summed. The evaluation process is outside the learner. Different slices, time spent in the interval, saves and trajectories can all affect comparisons.
+
+| Launch | Ages 37–74 | Private commit at 36 GiB | Growth to 74 GiB | At 128 GiB |
+|---|---|---:|---:|---:|
+| v12672 | Full | 3.932 | 0.750 | 5.332 |
+| v12800 | Full | 4.011 | 0.733 | 5.323 |
+| v12928 | Full | 3.957 | 0.888 | 5.369 |
+| v13056 | Evaluation | 3.872 | 1.746 | 6.403 |
+| v13184 | Full | 3.960 | 0.668 | 5.249 |
+
+The v13056 and v13184 processes used the same interval rule. The reduced window accumulated 1.078 GiB more private commit over those 38 updates. At age 128 the difference was 1.155 GiB. Median transport was 341.94 versus 342.33 MiB, median live device storage 0.900 versus 0.912 GiB and the PyTorch pinned allocator peak was 5 bytes in both. The extra learner commitment persisted after returning to full. One mixed rotation cannot establish the allocator or isolate a cause. The other three controls provide context. In particular, v12672 has complete per-update counters despite the gap in the separate passive reader. Use `learner_commit_windows` in the [evidence](evidence/perf08-live.json) for the exact tags and matching metric hashes.
+
 ## Reproduction
 
 For the full native trim comparison, add `--trim-rule grid` to an original control or `--trim-rule interval` to a trial receipt. Begin at launch. This check reconstructs eligibility from the measured resident bytes and each segment's actual start. It rejects missing, extra or failed trims, inconsistent ages and a different last successful trim. It accepts both scheduled evaluation and pressure windows inside a full native run. The ordinary rate comparison still requires a separate complete rotation with no reduced window.
@@ -424,6 +516,12 @@ py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --trim-rule grid
 py -3.14 -B -S scripts/perf08_report.py 20261216-021934 --trim-rule grid --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
+py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --trim-rule grid --updates 64 --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --updates 64 --samples artifacts/s14-memory-pre-20261216-033715.jsonl --samples artifacts/s14-memory-v13184-recovery.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --updates 128 --samples artifacts/s14-memory-pre-20261216-033715.jsonl --samples artifacts/s14-memory-v13184-recovery.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --timings --samples artifacts/s14-memory-pre-20261216-033715.jsonl --samples artifacts/s14-memory-v13184-recovery.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261216-024703 --updates 128 --learner-ages 2 36 74 128
+py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --updates 128 --learner-ages 2 36 74 128
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --skip 105 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --samples artifacts/s14-memory-wddm-12672.jsonl --phases
 ```
@@ -453,6 +551,10 @@ The second v12672 reader records CPU lock presence separately. When the lock clo
 The [local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher started at 23:32:13 CET predated this telemetry and exited during the v12560 handoff. The replacement started at 00:50:40 CET. Check live ownership rather than reusing a historical PID.
 
 Run `py -3.14 -B -S scripts/schema14_memory.py` from the repository root on x64 Windows for one sample. Add `--out artifacts/s14-memory-example.jsonl --duration 1800 --interval 0.5` for a new bounded log. An adjacent file with the same stem and the extension `.stop` ends sampling. This reader cannot launch or attach a supervisor. Keep raw logs local.
+
+The reader hit a permission error opening the watch state after 04:21:55.582 CET in the v13376 process. A replacement reader began at 04:28:11.433. Both endpoints had the same owner and all 33 training processes. Omit the intervals ending at v13385–13417 from physical comparisons. No interpolation across those 375.851 s. Update logs and the watch continued. This gap came after the complete v13184 rotation.
+
+The revised reader checks the file identity, size and modification time of the two atomically replaced JSON files before opening them again. A new read denied by Windows can retry after 10, 20 and 40 ms. A persistent failure ends observation. Never reuse an earlier value when a replacement cannot be read. Always read the PID file directly. A local test found that holding a read handle with delete sharing still allowed Windows to deny a replacement. No handle is retained between samples.
 
 Each role contains a process count, private working set in bytes and private commit in bytes from a single Windows process snapshot. The observer checks offsets on its own process against GetProcessMemoryInfo. It groups the supervisor, direct Python workers and their simulator children. The apps group covers League, Firefox, Discord and Spotify when present. The game flag requires the actual game process. The system-wide private total already includes those groups. Never sum their RSS. Private working sets exclude shared mappings, file-backed code, some driver allocations and the file cache. Compare simultaneous totals at each sample. Do not add independent role peaks. Cross-check against available system RAM, free commit and the non-training workload. System deltas alone cannot isolate trainer effects.
 

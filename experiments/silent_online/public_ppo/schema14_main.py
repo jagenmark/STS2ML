@@ -178,7 +178,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     device_folder = inference_bundle(desktop, gpu_inference)
     import torch
     from schema14_pipeline import Plan, fast18b_pipeline
-    from schema14_residency import LearnerMaintenance
+    from schema14_residency import reclaim
     from schema14_env import _codec, _writer
     from schema14_packed import projection, slice_ext
     if not (_codec() and _writer() and projection() and slice_ext()):
@@ -197,7 +197,6 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
         raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
     origin = version
-    maintenance = LearnerMaintenance(desktop=desktop)
     recycle = False
     check_publication(train, version)
     if not resume:
@@ -241,7 +240,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             # No learner work can start until the first collection completes.
             # Check both sides, including on an in-process pipeline reload.
             restored_free = guard()
-            restored_memory = maintenance.after_restore(start - origin)
+            restored_memory = reclaim(desktop=desktop, age=0)
             append(out / "segments.jsonl", [dict(event="start", segment=sid, generation=start)])
             print("ready", sid, start, guard(), flush=True)
             from schema14_headroom import Schedule
@@ -284,8 +283,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 # Retain the existing post-update guard even if the following
                 # optional maintenance would restore the physical margin.
                 sample_guard()
-                row["residency"] = maintenance.after_update(row["version"] - origin,
-                                                           reduced=schedule.reason != "full")
+                row["residency"] = reclaim(desktop=desktop, age=row["version"] - origin,
+                                           reduced=schedule.reason != "full")
                 if v == start:
                     row["segment_residency"] = dict(restored_memory, free_before=restored_free)
                 end = time.perf_counter()
