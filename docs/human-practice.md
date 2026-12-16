@@ -1,5 +1,29 @@
 # HUM-02 Silent practice
 
+## Human mix v3, 16 December 2026
+
+From v15120, 16 December 2026, HUM-02 human-mix-v3 supersedes v2 on ARCH-14. Keep both pinned roster sets, silent-mix-v2, six practice lanes, full native and all guards. Verify human_mix, practice_selection.human_chain_requests, human_a3_boss and human_chain_rows_1/2 over several updates. Only eligible first boss starts change. Preserve active recipes and never replace the second boss.
+
+The worker receives the actual bank generation with each v3 plan. A deterministic
+25% gate over generation, lane and plan offset mirrors the early boss mix rate.
+The original bank draw still consumes one use. Only the inventory changes, using
+the corresponding map save, fresh relic counters and supported enchantments.
+Missing or incompatible maps and unmatched sources retain the original ticket.
+The existing per-generation source cap and four-generation partition remain.
+Only the 56 floor 47 inventories from 56 distinct source games are eligible.
+The 40 floor 48 inventories are already after the first boss. The 25% gate
+controls requests. Source limits and earlier draws can reduce realized exposure.
+The normal chain bridge carries the resulting state into boss two. Standalone
+second boss draws and previously active recipes are unchanged.
+
+Count human_a3_boss as assigned starts, human_chain_no_map and
+human_chain_no_match as fallbacks, human_chain_second as transitions and
+human_chain_rows_1 and human_chain_rows_2 as actual decision counts.
+The isolated scripts/human_chain_check.py run used CPU EMA v14592 on the
+v11712 map fixture. It reached boss two, replayed both stages against exact
+snapshots and private audits and ended after 139 decisions. This checks replay
+integrity on one scenario. It does not measure transfer or win rate.
+
 ## Human mix v2, 15 December 2026
 
 From v12112 rebuild with scripts/human_roster.py --reset and retain the original six files for old checkpoints. The new six pinned files contain 19,048 snapshots from 2,597 games. Act 3 has 150 elite and 498 monster entries plus 96 boss entries excluded from replacement. Lane assignment and exposure budget are unchanged. Existing active starts keep their saved recipes.

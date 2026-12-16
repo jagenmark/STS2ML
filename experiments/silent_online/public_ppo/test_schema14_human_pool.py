@@ -42,6 +42,40 @@ class PoolTest(unittest.TestCase):
         for group in ([2, "Boss", 0], [1, "Elite", 0], [2, "Elite", 2]):
             self.assertIsNone(pool.scenario(dict(self.ticket, group=group), 27))
 
+    def test_chain_only_first_inventory_and_original_fallback(self):
+        from schema14_bank import pack
+        from schema14_save import MapSave, SaveCache
+        from schema14_human_pool import replacement_report, source_slot
+        from hashlib import sha256
+
+        run = next(str(i) for i in range(500) if source_slot(str(i)) == 0)
+        row = dict(self.row, act=3, room="boss", floor=47, run_id=run)
+        spent = dict(row, floor=48, hp=1)
+        command = {"cmd":"map"}
+        save = MapSave(json.dumps(dict(ascension=10, current_act_index=2,
+                                       map_point_history=[list(range(47))], players=[{}])),
+                       (), "s", command, 0)
+        def draw(rows, number=1, enabled=True, shell=save):
+            pool = HumanPool(rows, [], bounded=True, lane=0, reset=True)
+            report = replacement_report(pool)
+            if enabled:
+                report.chain_generation = 0
+            entry = dict(group=[3,"Boss",number], seed="s", boss=True, digest="k", prefix=[command])
+            report.reset_batch([("k",3,pack(entry,shell),"uniform",None,0,0,0)]*32)
+            cache = SaveCache()
+            tickets = [report.take(cache) for _ in range(32)]
+            self.assertEqual(report.used, ["k"]*32)
+            return tickets
+        hits = [i for i in range(32) if sha256(f"boss/mix/0/0/{i}".encode()).digest()[0]<64]
+        tickets = draw([spent,row])
+        self.assertEqual([i for i,t in enumerate(tickets) if "human_source" in t], hits[:1])
+        t = tickets[hits[0]]
+        self.assertTrue(t["chain"])
+        self.assertIsNone(t["digest"])
+        self.assertEqual(json.loads(t["synthetic_save"]["load"]["json"])["players"][0]["current_hp"],42)
+        for originals in (draw([spent]),draw([row],2),draw([row],enabled=False),draw([row],shell=None)):
+            self.assertTrue(all(x["digest"]=="k" and "synthetic" not in x for x in originals))
+
     def test_planned_only(self):
         from schema14_bank import pack
         from schema14_save import MapSave

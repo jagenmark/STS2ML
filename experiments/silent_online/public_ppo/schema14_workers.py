@@ -297,11 +297,11 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                 enabled = True
                 selection = Report()
                 if os.getenv("STS2_S14_HUMAN") and indices[0] in LANES:
-                    from schema14_human_pool import VERSION as human_version, RESET_VERSION, live_pool, replacement_report
-                    if bank != "silent-mix-v2" or os.environ["STS2_S14_HUMAN"] not in (human_version, RESET_VERSION):
+                    from schema14_human_pool import VERSION as human_version, RESET_VERSION, CHAIN_VERSION, live_pool, replacement_report
+                    if bank != "silent-mix-v2" or os.environ["STS2_S14_HUMAN"] not in (human_version, RESET_VERSION, CHAIN_VERSION):
                         raise ValueError("Invalid human mix")
                     root = Path(__file__).resolve().parents[3] / "artifacts/human-decks"
-                    reset = os.environ["STS2_S14_HUMAN"] == RESET_VERSION
+                    reset = os.environ["STS2_S14_HUMAN"] in (RESET_VERSION, CHAIN_VERSION)
                     selection = replacement_report(live_pool(root, indices[0], reset=reset))
             if openings and (openings != OPENINGS or selection is None or os.getenv("STS2_S14_PRACTICE") != RULE):
                 raise ValueError("Unknown or incompatible practice opening rule")
@@ -337,7 +337,11 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                 if job is None or cancel.is_set():
                     return
                 if bank:
-                    seq, panel, count, tickets = job
+                    if os.getenv("STS2_S14_HUMAN") == "human-mix-v3":
+                        seq, panel, count, tickets, generation = job
+                        selection.chain_generation = generation
+                    else:
+                        seq, panel, count, tickets = job
                     selection.reset_batch(tickets)
                 else:
                     seq, panel, count = job
@@ -520,6 +524,8 @@ class Workers:
                     job = (seq, panel, count)
                     if plans is not None:
                         job += (plans.get(pending[conn][0], []),)
+                        if os.getenv("STS2_S14_HUMAN") == "human-mix-v3":
+                            job += (self.bank.generation,)
                     if timed:
                         sending = time.perf_counter_ns()
                     conn.send(job)

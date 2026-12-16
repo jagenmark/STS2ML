@@ -272,12 +272,16 @@ def bank_practice():
                     n = 2
                 if "human_source" in entry:
                     self.selection.metrics["human_rows"] += 1
+                    if entry.get("chain"):
+                        self.selection.metrics[f"human_chain_rows_{n}"] += 1
                 self.selection.metrics[f"rows_a{act}_{room.lower()}{n or ''}"] += 1
                 if entry.get("chain"):
                     was_second = self.second is not None
                     frame = self.bridge(frame)
                     if not was_second and self.second is not None:
                         self.selection.metrics["chain_second"] += 1
+                        if "human_source" in entry:
+                            self.selection.metrics["human_chain_second"] += 1
                     if frame.done:
                         self.rows += 1
                         self.active = None

@@ -27,6 +27,7 @@ ROSTERS = (
 
 
 RESET_VERSION = "human-mix-v2"
+CHAIN_VERSION = "human-mix-v3"
 RESET_ROSTERS = (
     "246f5e18b868378013d870a8f96e899a689556c35e07ffefb7a19e8fde80c49e",
     "f89de0b98ce4118036ed5f8897901c2d4b3f371616bb7ba63a592d1b34608939",
@@ -143,12 +144,17 @@ class HumanPool:
         with (folder / "v0.114.0.joint.jsonl").open(encoding="utf8") as stream:
             return cls(map(json.loads, stream), report["quarantine"], held_out, bounded=bounded, lane=lane, static_ids=static_ids, reset=reset)
 
-    def scenario(self, ticket, floor):
+    def scenario(self, ticket, floor, *, first_boss=False):
         """Return a separate save request or None to retain the original ticket."""
         if "synthetic" not in ticket or not ticket["synthetic"].startswith("mix/"):
             return None
         act, room, number = ticket["group"][:3]
-        if (act == 3 and room == 'Boss') or number == 2 or type(floor) is not int or floor < 1:
+        if first_boss:
+            if (act, room, number) != (3, "Boss", 1) or not ticket.get("chain") or not self.reset or floor != 47:
+                return None
+        elif (act == 3 and room == 'Boss') or number == 2:
+            return None
+        if type(floor) is not int or floor < 1:
             return None
         rng = random.Random("hum02-v1/" + ticket["synthetic"])
         if self.bounded:
@@ -166,7 +172,10 @@ class HumanPool:
             if not bucket:
                 return None
             # Select uniformly among sources still available, even in a thin stratum.
-            available = [item for item in bucket if item[0] not in self.used]
+            if first_boss:
+                # The adjacent floor is the depleted inventory before boss two.
+                bucket = [(run, [r for r in rows if json.loads(r)["floor"] == floor]) for run, rows in bucket]
+            available = [item for item in bucket if item[1] and item[0] not in self.used]
             if not available:
                 return None
             run, choices = rng.choice(available)
@@ -174,7 +183,7 @@ class HumanPool:
             self.used.add(run)
         else:
             groups = self.groups.get((act, room.lower()), {})
-            near = [[r for r in rows if abs(r["floor"] - floor) <= 2] for rows in groups.values()]
+            near = [[r for r in rows if abs(r["floor"] - floor) <= (0 if first_boss else 2)] for rows in groups.values()]
             near = [rows for rows in near if rows]
             if not near:
                 return None
@@ -204,17 +213,38 @@ def replacement_report(pool):
     from schema14_curriculum import Report
 
     class HumanReport(Report):
+        chain_generation = None
+
         def take(self, cache):
             mode = self.plan[0][3] if self.plan else None
+            payload = self.plan[0][2] if self.plan else None
+            offset = len(self.used)
             ticket = super().take(cache)
-            if not ticket or mode != "mix" or "synthetic" not in ticket:
+            if not ticket:
+                return ticket
+            first = ticket.get("chain", False) and self.chain_generation is not None
+            original = ticket
+            if first:
+                # Keep the real draw and its use cap. Substitute only on a verified match.
+                nonce = f"mix/{self.chain_generation}/{pool.lane}/{offset}"
+                if sha256(("boss/"+nonce).encode()).digest()[0] >= 64:
+                    return original
+                from schema14_curriculum import valid_shell, old
+                self.metrics["human_chain_requests"] += 1
+                _, save = old.unpack(payload)
+                if not valid_shell(save):
+                    self.metrics["human_chain_no_map"] += 1
+                    return original
+                ticket = dict(original, synthetic=nonce, history=[], prefix=[], digest=None,
+                              synthetic_save=save.request())
+            elif mode != "mix" or "synthetic" not in ticket:
                 return ticket
             data = json.loads(ticket["synthetic_save"]["load"]["json"])
             floor = sum(len(act) for act in data["map_point_history"])
-            candidate = pool.scenario(ticket, floor)
+            candidate = pool.scenario(ticket, floor, first_boss=first)
             if candidate is None:
-                self.metrics["human_fallback"] += 1
-                return ticket
+                self.metrics["human_chain_no_match" if first else "human_fallback"] += 1
+                return original
             request, pin = candidate
             self.metrics["human_draws"] += 1
             if pool.reset:

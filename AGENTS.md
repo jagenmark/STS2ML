@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**[Human boss chains](docs/human-practice.md).** From v15120, 16 December 2026, HUM-02 human-mix-v3 supersedes v2 on ARCH-14. Keep both pinned roster sets, silent-mix-v2, six practice lanes, full native and all guards. Verify human_mix, practice_selection.human_chain_requests, human_a3_boss and human_chain_rows_1/2 over several updates. Only eligible first boss starts change. Preserve active recipes and never replace the second boss.
+
 **Schema 14 native collection timings, 16 December 2026.** From v13632, the supervised learner logs [parent group times](docs/perf08.md#native-group-timings) as collection_group_times for eight-group native collections, with the original dispatch order. This diagnostic affects neither recovery nor training decisions. Let the existing watch continue, with no change to desktop, full native, reduced windows or the active bundles and resource guards.
 
 **Schema 14 full native learner maintenance, 16 December 2026.** From v13504, the supervised learner again checks 1.5 GiB at age 1 and every 16 updates in ordinary full mode. The [trim interval trial](docs/perf08.md#clean-rotation-and-trim-decision) ended. Keep four-update checks in reduced windows. Restore and desktop stay unchanged. Preserve all operating and recovery thresholds and the active ARCH-14 settings.
