@@ -79,6 +79,26 @@ After publication preserve every snapshot for 48 hours, then the last per UTC da
 
 ### Evaluation scheduling
 
+For a one-off crossover run `pwsh -NoProfile -File scripts/schema14_hybrid.ps1 -Version 12560`.
+The idle CPU runner waits for the matching ordinary 192-pair report, uses the same
+exclusive evaluator lock and training lease, and requires at least 35 minutes
+before the next scheduled panel to start. Rerun the same command after a resource
+timeout. It reuses authenticated receipts from the same protocol only.
+Use archived ARCH-14 EMA weights and matching menu rules. The only unversioned
+reference allowed is v12560, collected under shop v2 before journal versioning.
+Subsequent ordinary panels include menu rules in their signed journal identity.
+
+The two additional arms choose greedily in combat or macro respectively and
+sample elsewhere. Both consume one RNG draw per menu to align decision indices.
+All arms use full-game mode. Seeds 0 and 97 also replay both reference strategies
+and must match their receipts. See `hybrid-evals/vN/progress.json` for partial
+results and `finished.json` for all 192 seeds. Each contrast switches one domain
+from sampled to greedy holding the other fixed. Higher and lower count raw
+per-seed changes (higher step-limit counts are undesirable). Paired standard
+errors describe variation across these reused seeds. Interaction is greedy
+minus both hybrids plus sampled. Trajectories can diverge after one choice,
+so the contrasts include downstream effects. No training settings are tuned.
+
 The Windows paired evaluator opens a unique delete-on-close request under paired-evals before importing Torch. During the next update the learner limits upcoming dispatch to four groups, uses at most 256-row forward and target slices and releases idle caches. A completed reduced update acknowledges that request. Only then may the evaluator load its model, subject to all startup and running guards. A missing acknowledgement after 150 seconds yields to the existing retry loop. The evaluator closing, failing or exiting releases the request. Stale acknowledgements never enable another request. A resumed panel keeps its pinned checkpoint.
 
 Full mode also reduces the next dispatch and learner slices below 5.5 GiB RAM or 10 GiB commit free. After pressure, require two consecutive generation checks with at least 6 GiB RAM and 11 GiB commit free. Desktop retains its own settings. The learner checks between collections. An already collected batch can therefore have the previous concurrency. All lanes and the selected actor backend remain in place. The number of decisions, Adam batches, practice allocation, EMA and learning rate stay fixed. Microbatch regrouping can affect floating-point rounding. At a reduced 16-generation boundary, drain and publish early, then rejoin the regular grid. This reduces possible lost work without relaxing the independent emergency guards.

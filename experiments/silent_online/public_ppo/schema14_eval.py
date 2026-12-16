@@ -54,6 +54,15 @@ def game_result(folder, key, version, mode, i, play, identity=COMBAT_MANIFEST):
     return result
 
 
+def journal_identity(manifest, version, rules):
+    # The v12560 panel started under v2 before journal versioning. Its existing
+    # signatures are valid only for this exact contract and menu version.
+    from schema14_main import MODE_MANIFEST
+    if version == 12560 and manifest == MODE_MANIFEST and rules == "s14-fast18b-seeded-a10-v2":
+        return manifest
+    return f"{manifest}/{rules}/"
+
+
 def budget():
     if not (OUT.parent / "s14-cpu.lock").exists():
         raise Headroom("Training inactive")
@@ -80,7 +89,9 @@ def choose(logits, mode, rng):
     return int(np.argmax(logits))
 
 
-def evaluate(n, folder=None, key=None, backfill=None):
+def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
+    if hybrid is not None and (backfill is not None or not folder or not key or n != 192):
+        raise ValueError("Hybrid evaluation requires its own authenticated 192-seed journal")
     free = budget()
     if free["ram"] < 5.6:
         raise Headroom(f"Waiting for evaluator startup memory: {free}")
@@ -92,7 +103,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
     from schema14_model import PublicTrunk
     from schema14_heads import PublicPolicy
     from schema14_native import NativeActor
-    from schema14_env import Lane
+    from schema14_env import Lane, _SNAPSHOT
     from schema14_actions import encode_actions
     from schema14_public import encode_public
     from schema14_packed import Encoder
@@ -107,10 +118,15 @@ def evaluate(n, folder=None, key=None, backfill=None):
     if backfill is not None:
         version = backfill
     source = train / f"v{version}.pt"
-    if folder is not None and not backfill:
+    if hybrid is not None:
+        version = hybrid.version
+        source = OUT / "ema-archive" / f"v{version}.pt"
+    elif folder is not None and not backfill:
         source = pending_checkpoint(train, folder, version)
         version = int(source.stem[1:])
-    if backfill and not source.exists():
+    if hybrid is not None:
+        saved = load_ema(source)
+    elif backfill and not source.exists():
         saved = load_ema(OUT / "ema-archive" / source.name)
     else:
         saved = torch.load(source, map_location="cpu", weights_only=True, mmap=True)
@@ -129,13 +145,18 @@ def evaluate(n, folder=None, key=None, backfill=None):
     encoder = Encoder(c["vocab"])
     report = dict(schema=14, checkpoint=f"v{version}", manifest=identity,
                   act_list="seeded", half_life=t["plan"]["half_life"], decisions=t["decisions"],
-                  weights="ema", games=n, sampled=[], greedy=[])
-    from schema14_report import Trace, publish, value_reader
-    critic = value_reader(c,t)
-    panels = {"sampled":[], "greedy":[]}
-    from schema14_valuation import capture, valuation, archive
-    old = archive(OUT, version, n) if backfill else None
-    if n == 192 and not backfill:
+                  weights="ema", games=n, sampled=[], greedy=[], menu_rules=_SNAPSHOT)
+    trace_identity = journal_identity(identity, version, _SNAPSHOT)
+    if hybrid is None:
+        from schema14_report import Trace, publish, value_reader
+        critic = value_reader(c,t)
+        panels = {"sampled":[], "greedy":[]}
+        from schema14_valuation import capture, valuation, archive
+        old = archive(OUT, version, n) if backfill else None
+    else:
+        hybrid.validate(report)
+        old = None
+    if n == 192 and not backfill and hybrid is None:
         snapshot = {k: t[k] for k in ("version", "decisions", "manifest", "vocab", "plan", "ema")}
     del t, saved, weights
     print(version, report["half_life"], flush=True)
@@ -144,7 +165,7 @@ def evaluate(n, folder=None, key=None, backfill=None):
         lane = None
         for i in range(n):
             seed = f"S14_EVAL_{i:07d}"
-            for mode in ("sampled", "greedy"):
+            for mode in (hybrid.modes(i) if hybrid else ("sampled", "greedy")):
                 if old and i not in old[mode]["indices"]:
                     continue
                 budget()
@@ -157,7 +178,8 @@ def evaluate(n, folder=None, key=None, backfill=None):
                     lane.macro_enabled = identity in ROUTES
                     rng = np.random.default_rng(14000000+i)
                     frame = lane.reset(seed)
-                    trace = Trace(seed)
+                    trace = None if hybrid else Trace(seed)
+                    bosses = set()
                     while not frame.done:
                         if frame.steps % 128 == 0:
                             budget()
@@ -175,24 +197,42 @@ def evaluate(n, folder=None, key=None, backfill=None):
                             with torch.no_grad():
                                 result = actor.forward(encoder(public, menu))
                                 logits = result["logits"]
-                                value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()
+                                if not hybrid:
+                                    value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()
                         else:
                             _, logits = actor.encode_and_score(encoder, public, menu)
                         if value is not None and (backfill or i % 6 == 0):
                             capture(trace, original_frame, value,
                                     lane.macro_memory if lane.macro_enabled else None)
-                        picked = choose(logits,mode,rng)
+                        if hybrid:
+                            ctx = frame.state["context"]
+                            if frame.state["decision"] == "combat_play" and ctx.get("room_type") == "Boss":
+                                bosses.add(ctx["act"])
+                            picked = hybrid.pick(logits, mode, public["macro"], rng)
+                        else:
+                            picked = choose(logits,mode,rng)
                         before = frame
                         frame = lane.step(frame.actions[picked])
-                        trace.step(before,picked,frame.state,logits,value)
+                        if trace is not None:
+                            trace.step(before,picked,frame.state,logits,value)
+                    if hybrid:
+                        return dict(lane.terminal_report(), seed=seed, deck_size=lane.frame.state["player"]["deck_size"],
+                                    reached_a2_boss=2 in bosses, reached_a3_boss=3 in bosses)
                     return trace.finish(lane)
-                panels[mode].append(game_result(folder, key, version, mode, i, play, identity))
+                if hybrid:
+                    hybrid.accept(mode, i, game_result(folder, key, version, mode, i, play, hybrid.identity))
+                    continue
+                panels[mode].append(game_result(folder, key, version, mode, i, play, trace_identity))
                 receipt = panels[mode][-1][0]
                 if old and receipt != old[mode]["receipts"][i]:
                     raise ValueError(f"Replay mismatch: {mode} {i} {receipt} vs {old[mode]['receipts'][i]}")
                 report[mode].append(receipt)
+            if hybrid and ((i+1) % 16 == 0 or i == 0):
+                hybrid.publish(i+1)
             if i % 16 == 0:
                 print(i+1, flush=True)
+    if hybrid:
+        return hybrid.summary(n)
     values = {}
     if n == 192:
         for mode, results in panels.items():
