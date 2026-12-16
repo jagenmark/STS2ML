@@ -242,6 +242,14 @@ Of 3,026 complete process-group samples, 3,025 passed the GPU timing condition. 
 
 The same watcher started supervisor 30020 at 02:19:34 CET. The parent chain contained one environment redirector. The v12929–12931 checks verified exactly eight native workers with three hosts each, mode accounting, both v2 mixes, 512/1,024 slices, 49,152 decisions, lag one, 24 Adam steps and all resource guards. The minima were 9.913 GiB RAM and 16.696 GiB free commit. These updates included 6,375 human rows, 76 enchanted draws and one optional rejection among 984 draws. The watcher recorded no retry. It predates the exit handling patch.
 
+### Wake on process exit
+
+At v12928 the first observation without the original PID occurred 6.009 s after the last update. The next launch occurred at 18.024 s. The remaining 12.015 s includes the watch delay and all launch checks. It is an upper bound on the time available for improvement. At v12800 that difference was just 0.434 s. Neither measurement is a speed gain from the new watch.
+
+After a healthy poll the next naturally started watch waits on the checked process for up to 20 s. A confirmed exit only wakes the ordinary decision loop. On wait failure without confirmed exit, the watch waits out the remainder of the interval. The next pass reads the current PID, lock, log, STOP and publication state again. Changed ownership or a conflicting recycle marker blocks a generic retry. A late failure follows normal error handling. The one-second retiring check, five-minute stall limit, memory sampling and backoff are unchanged.
+
+The offline self-test covers timeout, a signalled process before and during the wait, a race in the wait call, a changed PID or start time, STOP, late failures and a conflicting marker. A Windows check invoked only the wait and decision functions on short-lived CPU processes. The already exited case returned in 11 ms and the in-flight case in 484 ms. A live control timed out in 20,012 ms. An injected wait error with an unconfirmed exit preserved the interval at 20,038 ms. No second watcher started. The running watch predates these fixes. A future live handoff is needed to measure any effect.
+
 ### Time available for collection
 
 The [timing breakdown](evidence/perf08-live.json) uses the same two 128-update rotations. The first six rows divide the full elapsed time into disjoint intervals. The total collection time is a separate measurement spanning some of those intervals. Each collection must finish before the next starts. Learning can overlap the next collection, so its duration cannot be added to the collection total.

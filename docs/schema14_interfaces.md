@@ -115,6 +115,8 @@ The next run stopped after v19 on Dingy Dagger. The pinned English cards file ha
 
 ### Recovery watch
 
+On the next natural watcher start, the [healthy wait](perf08.md#wake-on-process-exit) ends on a confirmed exit of the checked process or after the usual 20 seconds. An exit triggers a new pass through the checks below. It grants no restart by itself. A changed PID, a reused process identity or a conflicting recycle marker is a safety hold. An unconfirmed wait failure retains the remainder of the regular interval. Leave the current watch in charge.
+
 See [learner maintenance](perf08.md#learner-maintenance) for the segment_residency, residency and pinned_host counters from the v12352 supervisor. Keep monitoring free RAM and free commit regardless of any reported cache or working set release.
 
 The first new supervisor after v12352 also records collection_min_headroom_gib for the received batch. Check it separately from min_headroom_gib. A failing collection may have only the original error log. Respect the same RAM, commit and disk guards. No change to scheduling or verified recovery. See [collection counters](perf08.md#counters).

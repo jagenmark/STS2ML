@@ -91,9 +91,34 @@ function Get-RecoveryAction([bool]$running, [bool]$paused, [int]$seconds, [strin
     if ($attempts -ge 2 -or ($failure -and $failure -notmatch '^(BrokenPipeError|ConnectionResetError|EOFError|TimeoutError):')) { return 'fault' }
     return 'retry'
 }
+function Wait-HealthyOwner($trainerProcess, [int]$ownerId) {
+    # This is only a wake-up. Never infer a clean rotation from an exit signal.
+    # Use the Process already checked by the healthy poll, without a PID lookup.
+    if ($trainerProcess.Id -ne $ownerId) { throw 'Healthy owner changed before wait' }
+    $notice = @{owner=$ownerId; started=$trainerProcess.StartTime; exited=$false}
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        $notice.exited = $trainerProcess.HasExited -or $trainerProcess.WaitForExit(20000)
+    } catch {
+        # If exit cannot be confirmed, preserve the normal polling interval.
+        if ($trainerProcess.HasExited) { $notice.exited = $true }
+        else {
+            $remaining = 20000 - $timer.ElapsedMilliseconds
+            if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
+        }
+    } finally { $trainerProcess.Dispose() }
+    return $notice
+}
 function Get-SupervisorAction($trainerProcess, [int]$ownerId, [bool]$locked, [bool]$paused,
-        [int]$seconds, [string]$failure, [int]$attempts, [int]$published, [string]$lastLine, $retiring) {
+        [int]$seconds, [string]$failure, [int]$attempts, [int]$published, [string]$lastLine, $retiring,
+        $lastHealthy=$null) {
     if ($paused) { return 'pause' }
+    if ($lastHealthy) {
+        if ($ownerId -ne $lastHealthy.owner) { return 'safety' }
+        if ($trainerProcess -and ($lastHealthy.exited -or
+                ($lastHealthy.started -and $trainerProcess.StartTime -and
+                 $lastHealthy.started -ne $trainerProcess.StartTime))) { return 'safety' }
+    }
     if ($retiring -and ($locked -or $ownerId -ne $retiring.owner)) { return 'safety' }
     $isPython = $trainerProcess -and $trainerProcess.ProcessName -like 'python*'
     $running = $isPython -and $locked
@@ -107,7 +132,8 @@ function Get-SupervisorAction($trainerProcess, [int]$ownerId, [bool]$locked, [bo
             if ($seconds -ge 300) { return 'stalled' }
             return 'retiring'
         }
-        if ($retiring) { return 'safety' }
+        # A conflicting recycle marker cannot fall through to a generic retry.
+        if ($retiring -or $lastLine -match '^recycle(?:\s|$)') { return 'safety' }
     }
     return Get-RecoveryAction $running $paused $seconds $failure $attempts
 }
@@ -205,7 +231,53 @@ if ($SelfTest) {
         $actual = Get-SupervisorAction @check
         if ($actual -ne $case[0]) { throw "Expected $($case[0]) after recycle, got $actual" }
     }
-    'Recovery decisions, memory gates, owner exit, recycle, progress and training modes passed'
+    # Keep these tests free of real sleepers, processes, locks and launches.
+    $wrongOwner = $false
+    try { Wait-HealthyOwner @{Id=12209} 12208 }
+    catch { $wrongOwner = $_.Exception.Message -eq 'Healthy owner changed before wait' }
+    if (!$wrongOwner) { throw 'Waited for a different process' }
+    foreach ($case in 'timeout','during','before','race') {
+        $fake = [pscustomobject]@{Id=12208;ProcessName='python';StartTime=101;Disposed=$false;
+            HasExited=($case -eq 'before');During=$case;WaitMs=0}
+        $fake | Add-Member ScriptMethod WaitForExit {
+            param($ms)
+            $this.WaitMs = $ms
+            if ($this.During -eq 'race') { $this.HasExited = $true; throw 'Just exited' }
+            return $this.During -eq 'during'
+        }
+        $fake | Add-Member ScriptMethod Dispose { $this.Disposed = $true }
+        $notice = Wait-HealthyOwner $fake 12208
+        $expectedMs = if ($case -eq 'before') { 0 } else { 20000 }
+        if ($notice.owner -ne 12208 -or $notice.started -ne 101 -or !$fake.Disposed -or
+            $notice.exited -ne ($case -ne 'timeout') -or $fake.WaitMs -ne $expectedMs) {
+            throw "Incorrect healthy wait for $case"
+        }
+        $check = $probe.Clone()
+        $check.retiring = $null
+        $check.lastHealthy = $notice
+        $check.trainerProcess = $null
+        if ((Get-SupervisorAction @check) -ne 'recycle') { throw 'Lost verified marker on recheck' }
+        $check.trainerProcess = @{ProcessName='python'; StartTime=101}
+        $check.locked = $true
+        $expected = if ($case -eq 'timeout') { 'healthy' } else { 'safety' }
+        if ((Get-SupervisorAction @check) -ne $expected) { throw 'Incorrect owner on recheck' }
+        $check.trainerProcess.StartTime = 102
+        if ((Get-SupervisorAction @check) -ne 'safety') { throw 'Reused process ID' }
+    }
+    foreach ($case in @(
+        @('pause',@{paused=$true;ownerId=9999}), @('safety',@{ownerId=9999}),
+        @('safety',@{locked=$true}), @('safety',@{lastLine='recycle 12672 9'}),
+        @('safety',@{published=12736}), @('fault',@{failure='ValueError: late error'}),
+        @('memory-wait',@{failure=$trip}), @('memory-backoff',@{failure=$trip;attempts=2}),
+        @('retry',@{lastLine='saved 12672'}), @('retry',@{failure='TimeoutError: pipe'}),
+        @('fault',@{failure='TimeoutError: pipe';attempts=2}))) {
+        $check = $probe.Clone()
+        $check.trainerProcess = $check.retiring = $null
+        $check.lastHealthy = $notice
+        foreach ($key in $case[1].Keys) { $check[$key] = $case[1][$key] }
+        if ((Get-SupervisorAction @check) -ne $case[0]) { throw "Incorrect wake-up action, expected $($case[0])" }
+    }
+    'Recovery decisions, memory gates, owner wait and exit, recycle, progress and training modes passed'
     exit
 }
 $python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
@@ -302,6 +374,7 @@ try {
     $failedAt = 0
     $verified = 0
     $retiring = $null
+    $lastHealthy = $null
     $started = [DateTime]::UtcNow
     if ($WaitForMemory) { Wait-MemoryMargin }
     if ($Resume) { Start-VerifiedResume }
@@ -327,7 +400,8 @@ try {
             $lastLine = Get-Content -LiteralPath $log.FullName -Tail 1
         }
         if ($retiring) { $age = [Math]::Max($age, $retiring.timer.Elapsed.TotalSeconds) }
-        $action = Get-SupervisorAction $proc $runPid $cpuLocked (Test-Path "$base/STOP") $age $failure $attempts $published $lastLine $retiring
+        $action = Get-SupervisorAction $proc $runPid $cpuLocked (Test-Path "$base/STOP") $age $failure $attempts $published $lastLine $retiring $lastHealthy
+        $lastHealthy = $null
         if ($action -eq 'retiring') {
             if (!$retiring) {
                 $retiring = @{owner=$runPid; version=$published; timer=[Diagnostics.Stopwatch]::StartNew()}
@@ -355,7 +429,8 @@ try {
                 }
             }
             Write-WatchState 'healthy'
-            Start-Sleep -Seconds 20
+            $lastHealthy = Wait-HealthyOwner $proc $runPid
+            continue
         } elseif ($action -eq 'pause') {
             Write-WatchState 'pause'
             break
