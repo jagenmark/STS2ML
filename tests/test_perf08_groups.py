@@ -101,12 +101,42 @@ class TestGroups(unittest.TestCase):
             self.assertEqual(data["final_wait_after_learner_upper"]["median_ms"], hi)
             self.assertEqual(data["final_wait_only"]["median_ms"], 30)
 
+    def test_reserved_lane_groups_are_compared_only_with_all_eight_dispatched(self):
+        first = self.stretched_row()
+        data = groups.group_report([first], [])["windows"]["8_slots_full"]["eight_slot_layout"]
+        self.assertEqual(data["dispatch_span"]["median_ms"], 15)
+        self.assertEqual(data["unreserved_both_first"], 1)
+        self.assertEqual(data["unreserved_median_delay"]["median_ms"], 60)
+        self.assertEqual(data["reserved_median_delay"]["median_ms"], 348)
+        self.assertEqual(data["after_both_unreserved"]["median_ms"], 420)
+        self.assertEqual(data["wait_after_both_unreserved"]["median_ms"], 80)
+        # Merge groups 6 and 5 in one wait. Keep the read order and
+        # accumulated waits consistent with the shifted wait numbers.
+        tr = first["collection_group_times"]
+        reads = tr["responses"]
+        for key in ("wait_start_ns", "ready_ns"):
+            reads[2][key] = reads[1][key]
+        for r in reads[2:]:
+            r["waited_ns"] -= 10_000_000
+            r["wait_call"] -= 1
+        tr["wait_ns"] -= 10_000_000
+        tr["wait_calls"] -= 1
+        data = groups.group_report([first], [])["windows"]["8_slots_full"]["eight_slot_layout"]
+        self.assertEqual(data["unreserved_both_first"], 0)
+        self.assertEqual(data["wait_after_both_unreserved"]["median_ms"], 70)
+
     def test_tied_wait_and_preceding_save(self):
         tr = row(tie=True)["collection_group_times"]
         self.assertEqual(groups._exposed_wait(*tr["responses"][-2:], 0), (0, 0))
         first, second = row(), self.stretched_row(1001, 2)
         result = groups.group_report([first, second], [1001])
         self.assertIsNone(result["ordinary"])
+        self.assertEqual([x["kind"] for x in result["boundaries"]], ["launch", "save"])
+        self.assertEqual(result["boundaries"][1]["final_wait_ms"], 30)
+        self.assertEqual(result["boundaries"][1]["final_gap_ms"], 70)
+        tied = groups.group_report([row(tie=True)], [])["boundaries"][0]
+        self.assertIsNone(tied["last_observed"])
+        self.assertEqual(tied["last_read"], 0)
         self.assertEqual(result["windows"]["8_slots_full"]["final_wait_after_learner_lower"]["max_ms"], 30)
         first["learner_end"] = 1001.1
         with self.assertRaisesRegex(ValueError, "learner overlap"):
@@ -120,9 +150,13 @@ class TestGroups(unittest.TestCase):
                 row(1004, 1)]
         result = groups.group_report(rows, [1004])
         self.assertEqual(set(result["windows"]), {"8_slots_eval", "4_slots_eval", "4_slots_full", "8_slots_full"})
+        self.assertIsNone(result["windows"]["4_slots_eval"]["eight_slot_layout"])
         self.assertEqual(result["ordinary"]["collections"], 1)
         self.assertEqual(result["fresh_starts"], [1000, 1004])
         self.assertEqual(result["after_save"], [])
+        self.assertEqual(result["boundaries"][-1]["kind"], "reload")
+        with self.assertRaisesRegex(ValueError, "without publication"):
+            groups.group_report(rows, [])
 
     def test_incomplete_or_impossible_timestamps_are_rejected(self):
         base = row(tie=True)

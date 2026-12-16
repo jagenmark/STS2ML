@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [v13632 full cycle](perf08.md#clean-group-rotation-from-v13632) reached v13760, two saves and a verified restart at 3,868 decisions/s. All 126 unique last replies were observed in the groups with one reserved practice lane. Two sets tied. Even removing the whole final wait after learning would yield only 3,913/s. Keep the current dispatch and all safety checks.
+
 2026-12-16 · [Group timings from v13632](perf08.md#mixed-rotation-and-activation-at-v13632) passed three full native updates with one supervisor and 24 group replies. The previous mixed rotation included 33 EMA updates and a same-process reload at v13568. The original memory schedule and all guards remain active.
 
 2026-12-16 · The [v13504 handoff](perf08.md#natural-handoff-at-v13504) verified the original trim grid with one supervisor and three full updates. [Parent group timings](perf08.md#native-group-timings) will first load at the following natural process start. Preserve wait sets and the existing processing order. The extra cost of the injected check including file append had a paired median of 0.060 ms per collection.

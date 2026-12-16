@@ -95,6 +95,31 @@ def _exposed_wait(prev, last, cutoff):
     return lower, upper
 
 
+def _layout(items):
+    """Compare six groups with one reserved lane against the other two."""
+    send_span, with_lane, without_lane, gap, waits = [], [], [], [], []
+    both_first = 0
+    for tr, _ in items:
+        if tr["slots"] != 8:
+            return None
+        replies = tr["responses"]
+        send_span.append(max(r["send_end_ns"] for r in replies)-min(r["send_start_ns"] for r in replies))
+        reserved = [r for r in replies if r["group"] < 6]
+        regular = [r for r in replies if r["group"] >= 6]
+        for group, dest in ((reserved, with_lane), (regular, without_lane)):
+            dest.append(median(r["ready_ns"]-r["send_end_ns"] for r in group))
+        # Lists retain observation order. Ties across the two sets do not
+        # count as both unreserved groups having been seen strictly first.
+        both_first += regular[-1]["wait_call"] < reserved[0]["wait_call"]
+        gap.append(replies[-1]["ready_ns"]-regular[-1]["ready_ns"])
+        waits.append(replies[-1]["waited_ns"]-regular[-1]["waited_ns"])
+    return dict(dispatch_span=_distribution(send_span), unreserved_both_first=both_first,
+                reserved_median_delay=_distribution(with_lane),
+                unreserved_median_delay=_distribution(without_lane),
+                after_both_unreserved=_distribution(gap),
+                wait_after_both_unreserved=_distribution(waits))
+
+
 def _summary(items):
     final, read_last = Counter(), Counter()
     send_to_ready = [[] for _ in range(8)]
@@ -130,6 +155,7 @@ def _summary(items):
         tail.append(tr["end_ns"]-last["processed_ns"])
         after_ready.append(tr["end_ns"]-last["ready_ns"])
     return dict(collections=len(items), unassigned_ties=tied, multi_response_waits=multiple,
+                eight_slot_layout=_layout(items),
                 empty_waits=empty, last_observed=[final[i] for i in range(8)],
                 last_read=[read_last[i] for i in range(8)],
                 send_end_to_observation=[_distribution(v) for v in send_to_ready],
@@ -149,7 +175,7 @@ def group_report(rows, saves):
     previous_end = previous_learner = 0
     windows = {}
     cold, steady, drains = [], [], []
-    sizes = []
+    sizes, boundaries = [], []
     for i, row in enumerate(rows):
         if i and (row["version"] != rows[i-1]["version"]+1 or row["timestamp"] <= rows[i-1]["timestamp"]):
             raise ValueError("Nonconsecutive group receipts")
@@ -172,6 +198,17 @@ def group_report(rows, saves):
         entry = tr, previous_learner
         key = f'{slots}_slots_{row["memory_mode"]}'
         windows.setdefault(key, []).append(entry)
+        if drained:
+            if i and fresh and row["version"] not in saves:
+                raise ValueError("Unexpected group restart without publication")
+            prev, last = tr["responses"][-2:]
+            unique = prev["wait_call"] != last["wait_call"]
+            boundaries.append(dict(
+                version=row["version"], kind="launch" if not i else "reload" if fresh else "save",
+                schedule=key, collection_s=round(row["collection_seconds"], 4),
+                last_observed=last["group"] if unique else None, last_read=last["group"],
+                final_gap_ms=round((last["ready_ns"]-prev["ready_ns"])/1e6, 3),
+                final_wait_ms=round((last["waited_ns"]-prev["waited_ns"])/1e6, 3)))
         if fresh:
             cold.append(row["version"])
         elif row["version"] in saves:
@@ -184,7 +221,7 @@ def group_report(rows, saves):
     if not sizes:
         raise ValueError("No complete native collection timing")
     return dict(windows={key: _summary(v) for key, v in windows.items()}, fresh_starts=cold, after_save=drains,
-                extra_log_bytes=dict(maximum=max(sizes), total=sum(sizes)),
+                boundaries=boundaries, extra_log_bytes=dict(maximum=max(sizes), total=sum(sizes)),
                 ordinary=_summary(steady) if steady else None)
 
 

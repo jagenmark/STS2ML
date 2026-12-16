@@ -6,7 +6,7 @@ Measure training memory and end-to-end decisions per second separately for full 
 
 Use the existing supervisor for live evidence. Run only bounded, single-threaded CPU checks on frozen data when headroom allows. Never run another GPU job, compete for a recovery window or open or close user applications. Stop probes on a resource conflict or parity failure. Preserve the [watcher](schema14_interfaces.md#recovery-watch), publication and integrity rules. Keep the last verified path if evidence is inconclusive. A desktop claim needs a separately approved live window including the actual foreground workload.
 
-**Decision after v13376.** Keep full native. The [clean diagnostic rotation](#clean-rotation-and-trim-decision) passed v13241, three saves and a supervised restart. The 192-update physical comparison improved by an estimated 2.553 GiB against an earlier model with a heap diagnostic. The same-model interval trial saved 0.250 GiB through two matched saves. Neither comparison establishes a 2 GiB saving against the original trainer. The full wall-rate target remains unmet. The [v13504 handoff](#natural-handoff-at-v13504) restored the original trim schedule. Keep both recovery gates. The [desktop budget](#foreground-budget-for-a-future-desktop-request) is based on actual failures. A desktop rotation under foreground load remains unmeasured.
+**Decision after v13376.** Keep full native. The [clean diagnostic rotation](#clean-rotation-and-trim-decision) passed v13241, three saves and a supervised restart. The 192-update physical comparison improved by an estimated 2.553 GiB against an earlier model with a heap diagnostic. The same-model interval trial saved 0.250 GiB through two matched saves. Neither comparison establishes a 2 GiB saving against the original trainer. The [v13632 full rotation](#clean-group-rotation-from-v13632) met the 95% rate in isolation. The pooled full rate remains below target. The [v13504 handoff](#natural-handoff-at-v13504) restored the original trim schedule. Keep both recovery gates. The [desktop budget](#foreground-budget-for-a-future-desktop-request) is based on actual failures. A desktop rotation under foreground load remains unmeasured.
 
 ## Baseline
 
@@ -412,6 +412,46 @@ The minimum guards were 7.865 GiB RAM and 11.756 GiB commit. The passive observe
 
 At 05:18:57 CET the existing watch launched one supervisor from v13632. The 24 hosts passed staged restoration. Updates v13633–35 all ran full native with ARCH-14, the original trim grid and unchanged mixes. Guard minima were 10.081 GiB RAM and 17.539 GiB commit. The three updates included 6,902 human rows, 80 enchanted draws and one optional rejection in 999 draws. All 24 group replies passed timing checks, at 2,876 extra bytes per update. The first collection alone accounted for 1.513 s of the first three collections' 1.661 s final wait. Separate the cold start and each first collection after publication from ordinary overlap.
 
+#### Clean group rotation from v13632
+
+[Run 20261216-051857](evidence/perf08-live.json) completed 128 ordinary full native updates with eight slots. No pressure or evaluation window, internal reload, memory trip or watch retry. All 1,024 group replies passed the offline checks. The extra compact JSON was 368,172 bytes over the cycle and at most 2,878 bytes per update. The 42 CPU report and sampler checks include reverse-order responses, ties, shifts in dispatch slots, empty waits spanning the preceding learner boundary, logs after saves and clock alignment.
+
+The 6,291,456 decisions took **1,626.559 s** from launch to launch, **3,867.96 decisions/s**. This retained 95.19% of the historical 128-update v11904 rate, with 3.289 s to spare. The same-model v12800 control took 1,648.054 s. Across the three uninterrupted full schedules without a pipeline reload at v12672, v12800 and v13632, the pooled rate was 3,849.84/s or 94.75% of v11904. Only the wall receipt is continuous for v12672. One pass above 95% does not prove a sustained result.
+
+| Part of the wall receipt | Seconds |
+|---|---:|
+| Launch to first collection, estimated | 70.410 |
+| First collection | 16.154 |
+| First update including maintenance | 20.812 |
+| 126 ordinary overlapping intervals | 1,489.803 |
+| Last completion at v13696 to first after saving | 23.024 |
+| Final completion through publication of v13760, exit and new launch | 6.357 |
+
+The first cold collection observed group 0 last, with 1,512.6 ms of final waiting. The collection after saving v13696 observed group 4 last, with 157.8 ms of final waiting. For the other 126 collections the median final gap was 122.4 ms and the median final wait 75.2 ms. Their 90th percentiles were 435.2 and 389.5 ms. Across all 128 collections the medians were 123.4 and 75.3 ms. Of 14 wait results with multiple replies, two were final. The tied final sets were groups 2 and 3 for v13730 and 1 and 5 for v13737. The last read in each of those two waits contributes no unique last observation.
+
+| Group | Alone in last wait | Read last | Median send end to observation, ms | Final waits, s |
+|---|---:|---:|---:|---:|
+| 0 | 26 | 26 | 11,189 | 5.486 |
+| 1 | 18 | 18 | 11,178 | 1.899 |
+| 2 | 16 | 16 | 11,136 | 2.685 |
+| 3 | 15 | 16 | 11,235 | 1.425 |
+| 4 | 18 | 18 | 11,141 | 2.757 |
+| 5 | 33 | 34 | 11,205 | 4.602 |
+| 6 | 0 | 0 | 10,136 | 0 |
+| 7 | 0 | 0 | 10,103 | 0 |
+
+All 126 unique last observations were in the groups with a reserved lane. In 106 of 128 collections both groups without one were observed strictly before any of the other six. For each collection compute the median delay from send end to observed availability within each set of groups. Across collections the two medians were 11.185 s for groups 0–5 and 10.145 s for groups 6–7. Dispatching all eight took a median 21.4 ms. This association cannot separate practice work, CPU scheduling and parent-side response handling. Actual finish times are unknown.
+
+Per collection the eight pipe reads together took a median 0.164 ms. The interval from reads through mapping checks and acknowledgements totalled a median 194.6 ms, decoding 157.6 ms and work after processing the last response 73.9 ms. These intervals are already in the observed times. The final observation gaps summed to 25.269 s, with 18.854 s in waits. Both bounds on the portion after the preceding learner ended gave 18.783 s. Even removing that amount at fixed other costs would give only 3,913/s. The broader wait time after seeing both groups 6 and 7 was 115.869 s, including the final waits and possible overlap with learning. Do not add these totals together. Reaching 4,500/s would require 228.458 s less wall time. Collection alone took 1,520.809 s against a total budget of 1,398.101 s. Investigate the six groups' common work before attempting any scheduling change.
+
+#### Memory during the group rotation
+
+The lowest free guard readings were 8.183 GiB RAM, 10.711 GiB commit and 30.072 GiB disk. There were 3,145 process samples through the last update, at most 1.467 s apart. The first owner sample was 1.622 s after launch. The extra two samples through the last publication did not increase either peak. There was no idle observation immediately before launch. The 16.852 GiB preflight and 8.183 GiB RAM minimum measure the whole machine, including outside activity. No outside-adjusted RAM estimate is assigned to this cycle.
+
+Training's **6.512 GiB private resident** peak at collection age 108 comprised 2.509 GiB learner, 1.207 GiB workers and 2.796 GiB hosts in one process snapshot. That sample was stamped 53.7 ms into the final wait and 25.3 ms before group 5 became visible. Only 29 collections had a sample stamped inside the final successful wait. The coincidence does not show that waiting caused the peak. The separate **9.856 GiB private commit** peak fell after the final response at age 125. Neither private value counts shared pages. At the same age limit the older v12352 run with a heap walk reached 8.229 GiB private resident. The current peak was 1.717 GiB lower. Relative to the v12800 control with the same model and ordinary trim grid it was 0.082 GiB higher.
+
+The old owner was absent 6.226 s after the last completion, with no CPU lock and v13760 published. At 05:46:04 CET the existing watcher launched one new supervisor. Updates v13761–63 passed the same timing and full native checks with 24 hosts, 7,092 human rows, 89 enchanted draws and no optional rejections in 991 draws. Minimum free RAM and commit were 10.112 and 18.189 GiB respectively. The preceding process-free sample was 0.130 s before launch.
+
 ### Windows GPU memory and host release
 
 The optional `--gpu-counters` argument to scripts/schema14_memory.py reads [Windows performance counters](https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhgetformattedcounterarrayw) without opening a GPU context. Collect the learner and adapter sets in a single query. Within each set, record dedicated usage, shared usage and total committed bytes, in that order. Pair only complete counter triples by adapter and exact learner PID. Compare [process and adapter counters](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/) separately because they can include the same allocations. Keep the two adapters separate too. Treat dedicated usage as diagnostic. Microsoft documents [incorrect process readings](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) on affected Windows 10 systems. The measured system ran Windows 11 build 26200. No adapter counter is added to available RAM or to the process-private totals.
@@ -583,6 +623,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --u
 py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --updates 128 --samples artifacts/s14-memory-pre-20261216-033715.jsonl --samples artifacts/s14-memory-v13184-recovery.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --timings --samples artifacts/s14-memory-pre-20261216-033715.jsonl --samples artifacts/s14-memory-v13184-recovery.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py 20261216-044535 --trim-rule grid --samples artifacts/s14-memory-v13376-controls.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases
+py -3.14 -B -S scripts/perf08_report.py 20261216-051857 --groups --trim-rule grid --samples artifacts/s14-memory-v13376-controls.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-024703 --updates 128 --learner-ages 2 36 74 128
 py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --updates 128 --learner-ages 2 36 74 128
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
