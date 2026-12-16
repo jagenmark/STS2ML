@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [PERF-08](perf08.md#supervisor-exit-at-v12672) caught a planned recycle misclassified as a retry. The next watch waits for the verified owner to exit and rechecks the handoff before launch. The running watch and safety thresholds were left alone.
+
 2026-12-16 · [PERF-08](perf08.md#where-the-peaks-occur) identifies pipeline reloads from an additional ready record under the same supervisor. The v12288 reload took about 69 s before its first collection. Compare historical rotations by position in the 256 grid.
 
 2026-12-16 · [PERF-08](perf08.md#where-the-peaks-occur) separates collection, overlapping updates and actual publication brackets. The 192-update v12352 run had its largest adjusted system RAM draw before update 183. The first 16 ARCH-14 updates form a separate early window. An [isolated restore candidate](perf08.md#isolated-restore-candidate) verified three exact v12624 boundaries and remains inactive.

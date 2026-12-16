@@ -91,6 +91,26 @@ function Get-RecoveryAction([bool]$running, [bool]$paused, [int]$seconds, [strin
     if ($attempts -ge 2 -or ($failure -and $failure -notmatch '^(BrokenPipeError|ConnectionResetError|EOFError|TimeoutError):')) { return 'fault' }
     return 'retry'
 }
+function Get-SupervisorAction($trainerProcess, [int]$ownerId, [bool]$locked, [bool]$paused,
+        [int]$seconds, [string]$failure, [int]$attempts, [int]$published, [string]$lastLine, $retiring) {
+    if ($paused) { return 'pause' }
+    if ($retiring -and ($locked -or $ownerId -ne $retiring.owner)) { return 'safety' }
+    $isPython = $trainerProcess -and $trainerProcess.ProcessName -like 'python*'
+    $running = $isPython -and $locked
+    if (!$running -and !$failure) {
+        # main closes its exclusive lock before Python finishes tearing down ROCm.
+        # A released lock alone does not mean the recorded owner has exited.
+        if ($retiring -and $published -ne $retiring.version) { return 'safety' }
+        if (Test-PlannedRecycle $lastLine $ownerId $published $failure) {
+            if ($locked -or ($trainerProcess -and !$isPython)) { return 'safety' }
+            if (!$trainerProcess) { return 'recycle' }
+            if ($seconds -ge 300) { return 'stalled' }
+            return 'retiring'
+        }
+        if ($retiring) { return 'safety' }
+    }
+    return Get-RecoveryAction $running $paused $seconds $failure $attempts
+}
 function Get-LastFailure([string[]]$lines) {
     foreach ($line in $lines) { if ($line.Trim()) { $last = $line.Trim() } }
     return [string]$last
@@ -158,7 +178,34 @@ if ($SelfTest) {
         (Test-PlannedRecycle 'recycle 5376 100' 101 5376 '') -or
         (Test-PlannedRecycle 'recycle 5376 100' 100 5312 '') -or
         (Test-PlannedRecycle 'recycle 5376 100' 100 5376 'MemoryError')) { throw 'Invalid recycle decision' }
-    'Recovery decisions, memory gates, recycle, progress and training modes passed'
+    # Replay the v12672 ordering without opening a lock, starting a process or
+    # touching the run directory. The old decision for the middle poll was retry.
+    $probe = @{trainerProcess=@{ProcessName='python'}; ownerId=12208; locked=$true;
+        paused=$false; seconds=1; failure=''; attempts=0; published=12672;
+        lastLine='recycle 12672 12208'; retiring=$null}
+    if ((Get-SupervisorAction @probe) -ne 'healthy') { throw 'Live owner still holds the lock' }
+    $probe.locked = $false
+    if ((Get-SupervisorAction @probe) -ne 'retiring') { throw 'Unlocked live owner charged a retry' }
+    $probe.retiring = @{owner=12208; version=12672}
+    foreach ($case in @(
+        @('retiring',@{seconds=299;attempts=2}), @('stalled',@{seconds=300}),
+        @('pause',@{paused=$true;seconds=300}), @('pause',@{paused=$true;trainerProcess=$null}),
+        @('safety',@{ownerId=12209}), @('safety',@{published=12736}),
+        @('safety',@{lastLine='recycle 12672 9'}), @('safety',@{locked=$true}),
+        @('safety',@{trainerProcess=@{ProcessName='unrelated'}}),
+        @('fault',@{failure='ValueError: unexpected stream'}),
+        @('memory-wait',@{failure=$trip}), @('memory-backoff',@{failure=$trip;attempts=2}),
+        @('retry',@{failure='TimeoutError: pipe'}), @('fault',@{failure='TimeoutError: pipe';attempts=2}),
+        @('safety',@{failure='MemoryError: x'}), @('recycle',@{trainerProcess=$null;attempts=2}),
+        @('retry',@{lastLine='saved 12672';retiring=$null;trainerProcess=$null}),
+        @('fault',@{lastLine='saved 12672';retiring=$null;attempts=2}),
+        @('recycle',@{retiring=$null;trainerProcess=$null}))) {
+        $check = $probe.Clone()
+        foreach ($key in $case[1].Keys) { $check[$key] = $case[1][$key] }
+        $actual = Get-SupervisorAction @check
+        if ($actual -ne $case[0]) { throw "Expected $($case[0]) after recycle, got $actual" }
+    }
+    'Recovery decisions, memory gates, owner exit, recycle, progress and training modes passed'
     exit
 }
 $python = (Resolve-Path .venv/rocm/Scripts/python.exe).Path
@@ -202,7 +249,7 @@ function Wait-MemoryMargin {
         if ($stable -lt $progress.needed) { Start-Sleep -Seconds $progress.interval_seconds }
     }
 }
-function Start-VerifiedResume([switch]$AfterRotation) {
+function Start-VerifiedResume([switch]$AfterRotation, [int]$expectedOwner, [int]$expectedVersion) {
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
     $notesUntil = [DateTime]::UtcNow.AddSeconds(160)
     $until = [DateTime]::UtcNow.AddSeconds(60)
@@ -229,6 +276,18 @@ function Start-VerifiedResume([switch]$AfterRotation) {
     if ($LASTEXITCODE -ne 0) { throw 'Guard failure' }
     $latest = Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json
     if ($latest.version -lt 1 -or !(Test-Path "$base/train/v$($latest.version).pt")) { throw 'Missing checkpoint' }
+    if ($AfterRotation) {
+        # The conflict wait can outlive the original observation. Check the same
+        # owner, publication, terminal marker and error tail again before launch.
+        $lastLine = Get-Content -LiteralPath "artifacts/s14-main-$Tag.log" -Tail 1
+        $failure = Get-LastFailure (Get-Content -LiteralPath "artifacts/s14-main-$Tag.err" -Tail 64)
+        if ($latest.version -ne $expectedVersion -or
+            [int](Get-Content "$base/supervisor.pid" -Raw) -ne $expectedOwner -or
+            (Get-Process -Id $expectedOwner -ErrorAction SilentlyContinue) -or
+            !(Test-PlannedRecycle $lastLine $expectedOwner $expectedVersion $failure)) {
+            throw 'Rotation changed during launch checks'
+        }
+    }
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
     $script:origin = [int]$latest.version
     $script:Tag = Get-Date -Format yyyyMMdd-HHmmss
@@ -242,6 +301,7 @@ try {
     $attempts = 0
     $failedAt = 0
     $verified = 0
+    $retiring = $null
     $started = [DateTime]::UtcNow
     if ($WaitForMemory) { Wait-MemoryMargin }
     if ($Resume) { Start-VerifiedResume }
@@ -250,7 +310,8 @@ try {
         $log = Get-Item -LiteralPath "artifacts/s14-main-$Tag.log"
         $runPid = [int](Get-Content "$base/supervisor.pid" -Raw)
         $proc = Get-Process -Id $runPid -ErrorAction SilentlyContinue
-        $running = $proc -and $proc.ProcessName -like 'python*' -and (Test-Path 'artifacts/s14-cpu.lock')
+        $cpuLocked = Test-Path 'artifacts/s14-cpu.lock'
+        $running = $proc -and $proc.ProcessName -like 'python*' -and $cpuLocked
         $age = ([DateTime]::UtcNow - $log.LastWriteTimeUtc).TotalSeconds
         if (!$running -and ([DateTime]::UtcNow - $started).TotalSeconds -lt 45) {
             Write-WatchState 'starting'
@@ -259,14 +320,27 @@ try {
         }
         $failure = ''
         if (!$running) { $failure = Get-LastFailure (Get-Content -LiteralPath "artifacts/s14-main-$Tag.err" -Tail 64) }
-        $action = Get-RecoveryAction $running (Test-Path "$base/STOP") $age $failure $attempts
-        if (!$proc -and $action -ne 'pause' -and !$failure) {
+        $published = 0
+        $lastLine = ''
+        if (!$running -and !$failure) {
             $published = [int](Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json).version
-            if (Test-PlannedRecycle (Get-Content $log.FullName -Tail 1) $runPid $published $failure) {
-                Write-WatchState 'recycling'
-                Start-VerifiedResume -AfterRotation
-                continue
+            $lastLine = Get-Content -LiteralPath $log.FullName -Tail 1
+        }
+        if ($retiring) { $age = [Math]::Max($age, $retiring.timer.Elapsed.TotalSeconds) }
+        $action = Get-SupervisorAction $proc $runPid $cpuLocked (Test-Path "$base/STOP") $age $failure $attempts $published $lastLine $retiring
+        if ($action -eq 'retiring') {
+            if (!$retiring) {
+                $retiring = @{owner=$runPid; version=$published; timer=[Diagnostics.Stopwatch]::StartNew()}
             }
+            Write-WatchState 'recycling'
+            Start-Sleep -Seconds 1
+            continue
+        }
+        $retiring = $null
+        if ($action -eq 'recycle') {
+            Write-WatchState 'recycling'
+            Start-VerifiedResume -AfterRotation -expectedOwner $runPid -expectedVersion $published
+            continue
         }
         if ($action -eq 'healthy') {
             Write-MemorySample $proc $log.FullName

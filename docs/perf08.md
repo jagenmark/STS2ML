@@ -157,6 +157,14 @@ The [ARCH-14 transition](schema14-mode.md) changes the model and bundle identity
 
 The private resident peak was 5.537 GiB at the first update with 2.308 GiB learner, 0.858 GiB workers and 2.371 GiB hosts. Private commit peaked at 7.468 GiB. The first observer sample came after launch, so the outside-adjusted draw is unavailable. Whole-system free RAM was 16.492 GiB at preflight, at least 9.692 GiB in the learner checks and at least 9.644 GiB in the collection checks. A paired EMA lease and then a hybrid evaluation followed. Keep the reduced periods separate from normal full cycles.
 
+### Supervisor exit at v12672
+
+On 16 December the supervisor finished update 12672 at 01:24:47.698 CET. The log recorded the save, retention and a final `recycle 12672 12208` by 01:24:48.407 with empty stderr. The half-second observer saw the new pointer and no CPU lock 0.741 s after the update. At 1.246 s the watch status was `retry`. Watch 11156 charged its first attempt and launched a single replacement at 01:24:58. The retired supervisor had published four times in the mixed cycle, including during the paired and hybrid evaluations.
+
+The trainer closes its lock in a finally block before interpreter teardown completes. The previous watch considered the lock necessary for a running process and required the PID to be absent for a planned recycle. In the gap the ordinary empty-stderr branch could consume a retry, wait ten seconds or exhaust the retry cap. The corrected [watch](schema14_interfaces.md#recovery-watch) waits only on a matching clean recycle and rechecks the old PID, final log line, stderr and publication before relaunch. No process is killed. Synthetic regression cases cover both exit orders, a live lock, retries already at the cap, changed ownership, publication or marker, late faults and memory trips, STOP and timeout.
+
+The original watch remained in place. Its single new supervisor 38728 restored the published v12672 with eight full native groups and 24 hosts. The first three completed updates v12673–12675 had the expected ARCH-14 manifest, episode accounting, both practice mixes, overlap, 512/1,024 slices, 49,152 rows and 24 optimizer steps. Their sampled guards had at least 10.029 GiB RAM, 17.546 GiB commit and 31.186 GiB disk available. The watch recorded verified progress past the previous boundary. Only a newer publication can clear its recorded retry. This verifies recovery under the older watch. The correction takes effect at a future natural watcher launch.
+
 ### Isolated restore candidate
 
 The [review patch](evidence/perf08-seed-prefetch.patch) is inactive. It targets the sources at 8dc18116 and includes injected-response tests. Keep it out of the running checkout. The immediate decision is whether to pursue a timed comparison of a shorter verified cold start. A pass here cannot approve a production switch.
