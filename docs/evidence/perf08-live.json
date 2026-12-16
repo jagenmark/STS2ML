@@ -5069,5 +5069,28 @@
         "with_burst_gib": 29.9722
       }
     }
+  },
+  "discarded_13184": {
+    "tag": "20261216-032031",
+    "segment": "031a1dccd09a4436835172cf7436a957",
+    "origin": 13184,
+    "provisional_last": 13241,
+    "unpublished_updates": 57,
+    "accepted_decisions": 0,
+    "terminal_error": "RuntimeError: Action 'play_card' failed: InvalidOperationException: Collection was modified; enumeration operation may not execute.",
+    "guard_min_gib": {
+      "ram": 9.0213,
+      "commit": 14.15249
+    },
+    "collection_min_gib": {
+      "ram": 8.98748,
+      "commit": 14.14736,
+      "disk": 30.78226
+    },
+    "last_complete_group_sample": {
+      "seconds_before_final_metric": 7.093,
+      "available_gib": 9.3712,
+      "free_commit_gib": 15.3106
+    }
   }
 }

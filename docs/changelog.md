@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · A [diagnostic restart from v13184](perf08.md#diagnostic-restart-from-v13184) passed three full updates. The previous attempt lost 57 provisional updates after a simulator exception. Fatal replies now preserve the host trace when available. The authorized restart also loaded the checked wait and exit handling. Keep fatal errors fatal.
+
 2026-12-16 · The [scheduled EMA rotation](perf08.md#rotation-with-the-scheduled-ema-panel) completed with 90 full and 38 reduced updates. The return to full respected the last reduced trim. One supervisor passed three new full updates from v13184 without a retry.
 
 2026-12-16 · The [trim interval](perf08.md#full-native-trim-interval) took effect at the natural v13056 restart. One supervisor passed three ordinary full updates before the paired evaluation. Check the subsequent clean rotation separately.
