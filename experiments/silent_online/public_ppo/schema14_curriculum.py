@@ -213,9 +213,20 @@ def chain_reward(won, second, fraction):
     return 1.5 if won else -1. + .25*(int(second)+fraction)
 
 
+def _retain_tags(entry):
+    if "human_source" not in entry:
+        return ()
+    player, = json.loads(entry["synthetic_save"]["load"]["json"])["players"]
+    return tuple(tag for tag, field, model in (
+        ("pyramid", "relics", "RELIC.RUNIC_PYRAMID"),
+        ("plans", "deck", "CARD.WELL_LAID_PLANS"),
+    ) if any(item["id"] == model for item in player[field]))
+
+
 def bank_practice():
     class Curriculum(old.bank_practice()):
         second = None
+        retain_tags = ()
 
         def request(self, entry):
             if "synthetic" in entry:
@@ -224,7 +235,9 @@ def bank_practice():
 
         def start(self, entry, reply=None):
             self.second = None
-            return super().start(entry, reply)
+            ok = super().start(entry, reply)
+            self.retain_tags = _retain_tags(entry) if ok else ()
+            return ok
 
         def bridge(self, frame):
             # Skip reward and take the sole boss edge without fabricating PPO
@@ -272,6 +285,10 @@ def bank_practice():
                     n = 2
                 if "human_source" in entry:
                     self.selection.metrics["human_rows"] += 1
+                    for tag in self.retain_tags:
+                        self.selection.metrics[f"human_{tag}_rows"] += 1
+                        if before.steps == 0:
+                            self.selection.metrics[f"human_{tag}_starts"] += 1
                     if entry.get("chain"):
                         self.selection.metrics[f"human_chain_rows_{n}"] += 1
                 self.selection.metrics[f"rows_a{act}_{room.lower()}{n or ''}"] += 1

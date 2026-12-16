@@ -237,6 +237,7 @@ def test_flat_batch_gpu_generation_and_chain_rule_private_parity():
         rows = []
         for j in range(8):
             p_i, a_i = pairs[(lane * 9 + j) % len(pairs)]
+            p_i = dict(p_i, mode=1 - lane)
             traj, step = j // 4, j % 4
             f_ids = (1, 2) if traj == 0 else (2, 1, 2)
             f_slots = (0, 1) if traj == 0 else (1, 0, 2)
@@ -273,6 +274,11 @@ def test_flat_batch_gpu_generation_and_chain_rule_private_parity():
     run_new = deepcopy(run_ref)
     m_ref = run_ref.update(legacy_rows)
     m_new = run_new.update(flat_batch)
+    for domain in ("practice_combat", "full_combat"):
+        assert m_new[domain + "_choices"] == 6
+        for field in ("start_kl", "behavior_kl", "clip"):
+            key = domain + "_" + field
+            assert m_new[key] == pytest.approx(m_ref[key], abs=5e-6)
     assert abs(m_ref["loss"] - m_new["loss"]) < 5e-6
     assert abs(m_ref["peak_grad_norm"] - m_new["peak_grad_norm"]) < 5e-6
     for k, v_ref in run_ref.learner.state_dict().items():

@@ -8,6 +8,31 @@ import schema14_curriculum as c
 from schema14_save import MapSave, SaveCache
 
 
+def test_human_retain_counts_only_played_rows(monkeypatch):
+    from types import SimpleNamespace
+    cls = c.bank_practice()
+    parent = cls.__bases__[0]
+    monkeypatch.setattr(parent, "start", lambda self, entry, reply: reply)
+    monkeypatch.setattr(parent, "transition", lambda self, before, frame: frame)
+    practice = cls.__new__(cls)
+    practice.selection = SimpleNamespace(metrics=Counter())
+    player = dict(relics=[dict(id="RELIC.RUNIC_PYRAMID")],
+                  deck=[dict(id="CARD.WELL_LAID_PLANS")] * 2)
+    save = dict(load=dict(json=json.dumps(dict(players=[player]))))
+    entry = dict(group=[2, "Elite", 0], human_source="pin", synthetic_save=save)
+    assert not practice.start(entry, False)
+    assert practice.retain_tags == ()
+    assert practice.start(entry, True)
+    practice.active = entry
+    practice.transition(SimpleNamespace(steps=0), None)
+    assert practice.start(entry, True)  # restored without repeating the opening
+    practice.transition(SimpleNamespace(steps=1), None)
+    for tag in ("pyramid", "plans"):
+        assert practice.selection.metrics[f"human_{tag}_starts"] == 1
+        assert practice.selection.metrics[f"human_{tag}_rows"] == 2
+    assert practice.start({}, True) and practice.retain_tags == ()
+
+
 def populated():
     r = c.Report()
     for act in c.ACTS:

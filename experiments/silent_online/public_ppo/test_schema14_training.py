@@ -50,6 +50,45 @@ def collect(run):
     return rows
 
 
+def test_update_probes_are_read_only(monkeypatch):
+    from schema14_update_stats import UpdateStats
+    import math
+    run = scratch()
+    control = scratch()
+    rows = collect(run)
+    before = run.checkpoint()["raw"]
+    stats = run.update(rows)
+    assert stats["practice_combat_choices"] == 0
+    assert stats["practice_combat_start_kl"] is None
+    assert stats["full_combat_clip"] == stats["combat_clip"]
+    for i, total in enumerate(stats["grad_norm_steps"]):
+        norms = stats["grad_norm_before_clip"]
+        assert math.hypot(*(v[i] for v in norms.values())) == pytest.approx(total)
+    for k, p in run.learner.named_parameters():
+        ratio = stats["relative_update"][k]
+        if before[k].norm():
+            assert ratio == pytest.approx(float((p.detach() - before[k]).norm() / before[k].norm()))
+        else:
+            assert ratio is None
+    monkeypatch.setattr(UpdateStats, "before_clip", lambda self: None)
+    monkeypatch.setattr(UpdateStats, "finish", lambda self: {})
+    assert "relative_update" not in control.update(rows, low_memory=True)
+    assert_identical(run.checkpoint(), control.checkpoint())
+
+
+def test_split_diagnostics_exclude_forced_choices_and_macro():
+    from schema14_training import _diagnostics
+    vals = torch.tensor([1., 3., 6., 9.])
+    batch = dict(macro=torch.tensor([False, False, False, True]),
+                 choice=torch.tensor([True, True, False, True]),
+                 clip=vals > 2, entropy=vals, behavior_kl=vals, start_kl=vals, value_drift=vals)
+    stats = _diagnostics([batch, batch], torch.tensor([False, True, True, False] * 2))
+    assert stats["practice_combat_choices"] == stats["full_combat_choices"] == 1
+    assert stats["practice_combat_clip"] == 1 and stats["full_combat_clip"] == 0
+    assert stats["practice_combat_start_kl"] == 3 and stats["full_combat_behavior_kl"] == 1
+    assert stats["combat_start_kl"] == 2 and stats["macro_start_kl"] == 9
+
+
 def test_scratch_schedule():
     plan = Plan()
     assert [plan.schedule(i) for i in range(3)] == [

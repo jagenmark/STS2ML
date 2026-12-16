@@ -1,5 +1,19 @@
 # ARCH-14 · Public full-game and practice context
 
+## Read-only diagnostics from v15232
+
+Metrics use the pre-update version. The full_combat and practice_combat fields
+split combat by actual mode across both epochs. Policy metrics exclude forced
+choices. Value drift includes them. grad_norm_steps and grad_norm_before_clip
+record global and grouped L2 norms before each Adam step's 0.5 clip. Combine
+groups in quadrature. Shared trunk gradients cannot be attributed to a single
+loss. Every eighth version outside low-memory mode, relative_update records
+the L2 norm of each parameter tensor's net change across the update divided
+by its initial norm (null for zero). These measurements do not tune LR.
+Within practice_selection, human_plans and human_pyramid counters measure
+starts on the first consumed decision and rows throughout the encounter,
+including the second boss. Missing counters mean zero on instrumented rows.
+
 ## Decision
 
 Separate the two objectives with a trainable two-row table in the public trunk. Keep the existing routing by combat versus macro. A full-game combat uses the same mode as a full-game map choice. A practice fight uses the other mode even when its deck came from a human or its encounter continues into the second boss. This is a conditioning change. Its effect on wins is unknown.

@@ -29,6 +29,8 @@ import os
 
 import torch
 
+from schema14_update_stats import UpdateStats
+
 
 def target_batch_size(micro, flat, device_type):
     if flat and device_type == "cuda" and os.getenv("STS2_S14_LOW_MEMORY") != "1":
@@ -98,11 +100,13 @@ class Plan:
         return rows, self.initial_rate / 2**stage, 2 * rows // self.effective_rows
 
 
-def _diagnostics(batches):
+def _diagnostics(batches, practice):
     """Sampled PPO diagnostics across both epochs, excluding forced policy choices."""
     data = {key: torch.cat([b[key] for b in batches]).cpu() for key in batches[0]}
     result = {}
-    for domain, mask in (("macro", data["macro"]), ("combat", ~data["macro"])):
+    combat = ~data["macro"]
+    for domain, mask in (("macro", data["macro"]), ("combat", combat),
+                         ("full_combat", combat & ~practice), ("practice_combat", combat & practice)):
         choice = mask & data["choice"]
         result[domain + "_choices"] = int(choice.sum()) // 2
         for key in ("entropy", "clip", "behavior_kl", "start_kl", "value_drift"):
@@ -223,6 +227,11 @@ class ScratchTraining:
             observations = [r.observation for r in rows]
             actions = torch.tensor([r.action for r in rows])
             lengths = torch.tensor([r.observation.public["packed"]["short_size"] for r in rows])
+        from schema14_rows import decision_mode
+        practice = (torch.from_numpy(rows.mode[:count]) == 0 if is_flat else
+                    torch.tensor([decision_mode(r.observation.public) == 0 for r in rows]))
+        ordered_practice = []
+        probes = UpdateStats(self.learner, sample_weights=not low_memory and self.version % 8 == 0)
         try:
             for _ in range(2):
                 order = torch.randperm(count, generator=self.rng)
@@ -240,6 +249,7 @@ class ScratchTraining:
                         # Preserve every Adam batch and its weight. Only regroup the
                         # microbatches to reduce padded transformer sequence length.
                         batch = batch[lengths[batch].argsort(stable=True)]
+                    ordered_practice.append(practice[batch])
                     self.optimizer.zero_grad(set_to_none=True)
                     splits = batch.split(fwd_micro if is_flat else plan.micro_rows)
                     checks = []
@@ -280,6 +290,7 @@ class ScratchTraining:
                             mean.backward()
                             losses.append(mean.detach())
                             stats.append(metrics)
+                    probes.before_clip()
                     norm = torch.nn.utils.clip_grad_norm_(
                         self.learner.parameters(), 0.5, error_if_nonfinite=False)
                     checked = torch.where(torch.stack(checks).all(), norm, torch.nan).item()
@@ -305,7 +316,8 @@ class ScratchTraining:
                     steps_per_million=steps * 1e6 / count, ema_decay=decay,
                     gamma=plan.gamma, combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
                     loss=sum(torch.stack(losses).tolist()) / len(norms), peak_grad_norm=max(norms),
-                    clipped_steps=sum(norm > 0.5 for norm in norms), **_diagnostics(stats))
+                    clipped_steps=sum(norm > 0.5 for norm in norms), grad_norm_steps=norms,
+                    **probes.finish(), **_diagnostics(stats, torch.cat(ordered_practice)))
 
     def checkpoint(self):
         """Snapshot at a completed collection boundary without sharing mutable tensors."""
