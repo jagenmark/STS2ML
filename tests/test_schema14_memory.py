@@ -1,12 +1,65 @@
 import ctypes
 import os
+from pathlib import Path
 import struct
+import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
-from scripts.schema14_memory import GpuMemory, Windows, _owner, _processes, totals
+from scripts.schema14_memory import GpuMemory, Windows, _control_bytes, _owner, _processes, totals
 
 
 class TestMemory(unittest.TestCase):
+    def test_replaceable_controls_are_not_reopened_while_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "watch-state.json"
+            replacement = path.with_suffix(".tmp")
+            published = {}
+            with self.assertRaises(FileNotFoundError):
+                _control_bytes(path, published)
+            path.write_bytes(b"old")
+            self.assertEqual(_control_bytes(path, published), b"old")
+            with patch.object(Path, "read_bytes", side_effect=AssertionError):
+                self.assertEqual(_control_bytes(path, published), b"old")
+            replacement.write_bytes(b"new")
+            os.utime(replacement, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns))
+            replacement.replace(path)
+            self.assertEqual(_control_bytes(path, published), b"new")
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                _control_bytes(path, published)
+
+    @patch("scripts.schema14_memory.time.sleep")
+    def test_control_retry_only_for_transient_permission_errors(self, delay):
+        path = Mock()
+        read = path.read_bytes
+        published = {}
+        read.side_effect = [PermissionError(), b"current"]
+        self.assertEqual(_control_bytes(path, published), b"current")
+        delay.assert_called_once_with(.01)
+        path.stat.return_value.st_ino = 57
+        read.reset_mock()
+        read.side_effect = PermissionError()
+        with self.assertRaises(PermissionError):
+            _control_bytes(path, published)
+        self.assertEqual(read.call_count, 4)
+        read.reset_mock()
+        read.side_effect = OSError("read failure")
+        with self.assertRaisesRegex(OSError, "read failure"):
+            _control_bytes(path)
+        self.assertEqual(read.call_count, 1)
+
+    def test_unidentified_file_and_pid_use_fresh_reads(self):
+        path = Mock()
+        path.stat.return_value.st_ino = 0
+        path.read_bytes.side_effect = [b"a", b"b", b"41", b"42"]
+        published = {}
+        self.assertEqual(_control_bytes(path, published), b"a")
+        self.assertEqual(_control_bytes(path, published), b"b")
+        self.assertEqual(_control_bytes(path), b"41")
+        self.assertEqual(_control_bytes(path), b"42")
+        self.assertEqual(path.stat.call_count, 2)
+
     def test_device_samples_filter_pid_prefix_and_status_before_persistence(self):
         memory = GpuMemory.__new__(GpuMemory)
         memory.buffer = ctypes.create_string_buffer(1024)

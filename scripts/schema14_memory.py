@@ -16,6 +16,30 @@ APPLICATIONS = {"firefox.exe": "firefox", "discord.exe": "discord", "spotify.exe
                 "leagueclientux.exe": "client", "leagueclientuxrender.exe": "client"}
 
 
+def _control_bytes(path, published=None):
+    """Reopen atomically published files only when their identity changes."""
+    for delay in (.01, .02, .04, None):
+        try:
+            if published is None:
+                return path.read_bytes()
+            # On Windows even a delete-sharing read handle can block a
+            # replacement. Avoid reopening the destination every half-second.
+            info = path.stat()
+            key = info.st_dev, info.st_ino, info.st_mtime_ns, info.st_size
+            previous = published.get(path)
+            if previous and info.st_ino and previous[0] == key:
+                return previous[1]
+            data = path.read_bytes()
+            published[path] = key, data
+            return data
+        except PermissionError:
+            # A replacement can also briefly deny an open. Never substitute
+            # a previous pointer, tag or PID when the new read fails.
+            if delay is None:
+                raise
+            time.sleep(delay)
+
+
 def _processes(buf, used, *, created=None):
     """Read one SystemProcessInformation snapshot. Keep no user command lines."""
     offset = 0
@@ -152,6 +176,7 @@ class Windows:
         self.kernel = ctypes.windll.kernel32
         self.query = ctypes.windll.ntdll.NtQuerySystemInformation
         self.owner = None
+        self.published = {}
         # Check the x64 offsets against a second API in this process only.
         # Materialize the parser's Python arenas before taking that pair of
         # readings. The first process table can itself commit a new arena.
@@ -182,10 +207,10 @@ class Windows:
             self.buf = ctypes.create_string_buffer(2 * len(self.buf))
 
     def sample(self, run=RUN):
-        watch = json.loads((run / "watch-state.json").read_bytes())
-        latest = json.loads((run / "train/latest.json").read_bytes())["version"]
+        watch = json.loads(_control_bytes(run / "watch-state.json", self.published))
+        latest = json.loads(_control_bytes(run / "train/latest.json", self.published))["version"]
         try:
-            owner = int((run / "supervisor.pid").read_bytes())
+            owner = int(_control_bytes(run / "supervisor.pid"))
         except (ValueError, FileNotFoundError):
             owner = 0
         locked = (run.parent / "s14-cpu.lock").exists()
