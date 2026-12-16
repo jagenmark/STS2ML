@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**Public pile observation recovery from v15616, 16 December 2026.** The same single [verified replay](docs/schema14_interfaces.md#recovery-watch) now covers the exact combat-v2 PublicPile null-reference stack during live play_card. Keep unknown failures fatal. No runtime, watch, guard or model changes.
+
 **Hand observation recovery from v15424, 16 December 2026.** The [live collection rule](docs/schema14_interfaces.md#recovery-watch) also permits a single verified clean-host replay for the exact combat-v2 hand enumeration stack on a live play_card, including active practice. Keep all other failures, required restore errors, mismatches and repeated failures fatal. No runtime, model, resource or watch changes.
 
 **[Human boss chains](docs/human-practice.md).** From v15120, 16 December 2026, HUM-02 human-mix-v3 supersedes v2 on ARCH-14. Keep both pinned roster sets, silent-mix-v2, six practice lanes, full native and all guards. Verify human_mix, practice_selection.human_chain_requests, human_a3_boss and human_chain_rows_1/2 over several updates. Only eligible first boss starts change. Preserve active recipes and never replace the second boss.

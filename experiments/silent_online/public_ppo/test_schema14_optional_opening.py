@@ -25,7 +25,7 @@ def test_optional_shiv_prefix_only():
         assert closed.pop()
 
 
-@pytest.mark.parametrize("source", ["shiv", "hand", "practice"])
+@pytest.mark.parametrize("source", ["shiv", "hand", "practice", "pile", "pile_practice"])
 @pytest.mark.parametrize("failure", ["once", "twice", "divergent", "identity", "wrong_card"])
 def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_path, failure, source):
     from types import SimpleNamespace
@@ -33,16 +33,16 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
     from test_schema14_env import fight, reward
 
     calls = []
-    hand = source != "shiv"
+    export = source != "shiv"
     message = ("Action 'play_card' failed: InvalidOperationException: "
                "Card CARD.SHIV (63919007) could not be found in combat ID database!")
 
     trace = None
-    if hand:
-        message = env._HAND_ERROR
-        trace = "\r\n   ".join(env._HAND_STACK)
+    if export:
+        message = env._PILE_ERROR if source.startswith("pile") else env._HAND_ERROR
+        trace = "\r\n   ".join(env._EXPORT_STACKS[message])
         if failure == "wrong_card":
-            trace = trace.replace("2090", "2091")
+            trace = trace.replace("CombatPlayState", "OtherState")
 
     def init(self, parent, **options):
         assert options["combat_v2"]
@@ -67,7 +67,7 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
         identity = env._IDENTITY
         if self.command["action"] != "play_card":
             state = fight(runtime_identity=identity, _public_rows_v1=[1, 0])
-            if not hand and failure != "wrong_card":
+            if not export and failure != "wrong_card":
                 state["hand"][0]["id"] = "CARD.SHIV"
             return state
         if self.retry and failure != "twice":
@@ -84,13 +84,13 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
     first = lane.reset("seed-A")
     before = lane.step(first.actions[0])
     action = next(a for a in before.actions if a.kind == "play_card")
-    if failure == "identity" or (hand and failure == "wrong_card"):
+    if failure == "identity" or (export and failure == "wrong_card"):
         with pytest.raises(RuntimeError) as err:
             lane.step(action)
-        assert not isinstance(err.value, (env.MissingShiv, env.HandReadRace))
+        assert not isinstance(err.value, (env.MissingShiv, env.CardExportFailure))
         return
-    replay = lane.replay_hand_read if hand else lane.replay_shiv
-    if source == "practice":
+    replay = lane.replay_card_export if export else lane.replay_shiv
+    if source.endswith("practice"):
         from functools import partial
         from schema14_practice import Practice
         collector = SimpleNamespace(lane=0, env=lane, _record=SimpleNamespace(checkpoint=lambda: {}))
@@ -98,7 +98,7 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
         practice.active = {"seed": "seed-A"}
         practice.start = lambda entry: bool(lane.reset(entry["seed"]))
         replay = partial(replay, practice=practice)
-    with pytest.raises(env.HandReadRace if hand else env.MissingShiv):
+    with pytest.raises(env.CardExportFailure if export else env.MissingShiv):
         lane.step(action)
     assert lane.frame is None
     if failure == "once":
@@ -110,6 +110,23 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
             replay(before, action)
         assert lane.frame is None
     assert calls.count("seed-A") == (1 if failure == "wrong_card" else 2)
+
+
+@pytest.mark.parametrize("case", ["restore", "short", "wrong_error", "save_error"])
+def test_pile_replay_requires_live_action_and_exact_pair(case):
+    import schema14_env as env
+    host = object.__new__(env._Fast18b)
+    closed = []
+    host.close = lambda: closed.append(True)
+    host._pending = case != "restore"
+    host._read = lambda: dict(
+        type="save_error" if case == "save_error" else "error",
+        message=env._HAND_ERROR if case == "wrong_error" else env._PILE_ERROR,
+        runtime_identity=env._IDENTITY,
+        stack_trace="\n".join(env._PILE_STACK[:-1] if case == "short" else env._PILE_STACK))
+    with pytest.raises(RuntimeError) as exc:
+        host._receive(optional_opening=True)
+    assert type(exc.value) is RuntimeError and closed == [True]
 
 
 def test_active_play_failure_retains_host_stack_and_stops():

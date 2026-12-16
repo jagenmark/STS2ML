@@ -24,7 +24,7 @@ from types import MappingProxyType
 import numpy as np
 
 from schema14_actions import encode_actions
-from schema14_env import HandReadRace, MissingShiv
+from schema14_env import CardExportFailure, MissingShiv
 from schema14_rows import Decision, Observation
 from schema14_native import NativeActor
 import schema14_private as private
@@ -248,10 +248,10 @@ class Collector:
                 yield
                 try:
                     frame = next(transition)
-                except HandReadRace:
+                except CardExportFailure:
                     active = self.practice if self.practice and self.practice.active is not None else None
-                    frame = self.env.replay_hand_read(self._frame, binding, active)
-                    print("Verified hand read replay", self.lane, self._trajectory, self._step,
+                    frame = self.env.replay_card_export(self._frame, binding, active)
+                    print("Verified card export replay", self.lane, self._trajectory, self._step,
                           "practice" if active else "full", flush=True)
                 except MissingShiv:
                     if self.practice and self.practice.active is not None:

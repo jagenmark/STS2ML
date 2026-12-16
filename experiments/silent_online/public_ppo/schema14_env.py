@@ -110,8 +110,8 @@ class MissingShiv(RuntimeError):
     """The host could not bind a generated Shiv to a combat database entry."""
 
 
-class HandReadRace(RuntimeError):
-    """Pinned combat-v2 failed while exporting the post-action hand."""
+class CardExportFailure(RuntimeError):
+    """Pinned combat-v2 failed while exporting the post-action hand or pile."""
 
 
 _HAND_ERROR = ("Action 'play_card' failed: InvalidOperationException: "
@@ -126,6 +126,17 @@ _HAND_STACK = (
     'at Sts2Headless.RunSimulator.DoPlayCard(Player player, Dictionary`2 args) in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 1101',
     'at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args) in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 993',
 )
+
+
+_PILE_ERROR = "Action 'play_card' failed: NullReferenceException: Object reference not set to an instance of an object."
+_PILE_STACK = (
+    'at Sts2Headless.RunSimulator.<PublicPile>b__14_0(CardModel card) in /_/schema14-combat/src/Sts2Headless/ObservationExport.cs:line 188',
+    'at System.Linq.Enumerable.ListSelectIterator`2.Fill(ReadOnlySpan`1 source, Span`1 destination, Func`2 func)',
+    'at System.Linq.Enumerable.ListSelectIterator`2.ToList()',
+    'at Sts2Headless.RunSimulator.PublicPile(IEnumerable`1 cards) in /_/schema14-combat/src/Sts2Headless/ObservationExport.cs:line 186',
+    'at Sts2Headless.RunSimulator.CombatPlayState(Player player) in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 2324',
+) + _HAND_STACK[5:]
+_EXPORT_STACKS = {_HAND_ERROR: _HAND_STACK, _PILE_ERROR: _PILE_STACK}
 
 
 _MISSING_SHIV = re.compile(
@@ -233,10 +244,11 @@ class _Fast18b:
             if result.get("type") in ("error", "save_error"):
                 message = result.get("message", "fast18b command failed")
                 trace = result.get("stack_trace")
-                if (self._pending is True and result["type"] == "error" and message == _HAND_ERROR
+                if (self._pending is True and result["type"] == "error" and isinstance(message, str)
+                        and message in _EXPORT_STACKS
                         and result.get("runtime_identity") == _IDENTITY and isinstance(trace, str)
-                        and tuple(line.strip() for line in trace.splitlines()) == _HAND_STACK):
-                    raise HandReadRace(f"{message} [host stack: {trace!r}]")
+                        and tuple(line.strip() for line in trace.splitlines()) == _EXPORT_STACKS[message]):
+                    raise CardExportFailure(f"{message} [host stack: {trace!r}]")
                 if isinstance(trace, str) and trace:
                     # Keep the watcher's terminal failure on one line.
                     message = f"{message} [host stack: {trace!r}]"
@@ -674,7 +686,7 @@ class Lane:
         """Recover one fresh training dispatch on a clean host, with no second policy draw."""
         return self._replay_play(before, action, shiv=True)
 
-    def replay_hand_read(self, before, action, practice=None):
+    def replay_card_export(self, before, action, practice=None):
         try:
             return self._replay_play(before, action, shiv=False, practice=practice)
         except BaseException:
