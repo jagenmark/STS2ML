@@ -115,7 +115,9 @@ The next run stopped after v19 on Dingy Dagger. The pinned English cards file ha
 
 ### Recovery watch
 
-The [full native trim trial](perf08.md#full-native-trim-interval) ended. New learner processes check the original age 1 and 16-update grid at 1.5 GiB in ordinary full mode. The previous trial process may still report `residency.previous_trim_age` until it exits. Do not restart to remove that field. Reduced schedules and desktop keep their original intervals and thresholds. Keep watch and recovery decisions independent of these counters.
+The [parent collection timings](perf08.md#native-group-timings) use collection_group_times for eight-group native collections. Interpret slots at dispatch separately from the learner's subsequent active_groups. A single wait result has one observation time for all its replies. Read order and actual engine completion order may differ. No device requests, worker payloads, recovery rules or schedules are changed.
+
+The [full native trim trial](perf08.md#clean-rotation-and-trim-decision) ended. Learners check the original age 1 and 16-update grid at 1.5 GiB in ordinary full mode. Reduced schedules and desktop keep their original intervals and thresholds. Keep watch and recovery decisions independent of these counters.
 
 From the v13184 recovery, the [healthy wait](perf08.md#wake-on-process-exit) ends on a confirmed exit of the checked process or after the usual 20 seconds. An exit triggers a new pass through the checks below. It grants no restart by itself. A changed PID, a reused process identity or a conflicting recycle marker is a safety hold. An unconfirmed wait failure retains the remainder of the regular interval. Leave the current watch in charge.
 

@@ -139,6 +139,7 @@ def test_prefetch_reports_the_collected_publication(monkeypatch):
         assert count == 2048
         broker.stats["menus"] = public.version * 100
         p.workers.collection_min_headroom_gib["ram"] = public.version - 16
+        p.workers.collection_group_times = dict(sequence=public.version-21)
         if public.version == 23:
             started.set()
         return SimpleNamespace(terminal_count=0), {}, 0
@@ -153,6 +154,7 @@ def test_prefetch_reports_the_collected_publication(monkeypatch):
     p.run_block(2, on_update=receipts.append)
     assert [(r["version"], r["public_device"]["menus"]) for r in receipts] == [(24, 2200), (25, 2300)]
     assert [r["collection_min_headroom_gib"] for r in receipts] == [dict(ram=6), dict(ram=7)]
+    assert [r["collection_group_times"]["sequence"] for r in receipts] == [1, 2]
 
 
 @pytest.fixture(scope="module")

@@ -13,9 +13,11 @@ from statistics import mean, median
 
 if __package__:
     from .perf08_device import gpu_summary
+    from .perf08_groups import group_phases, group_report
     from .perf07_receipts import MAIN, REQUIRED, ROWS
 else:
     from perf08_device import gpu_summary
+    from perf08_groups import group_phases, group_report
     from perf07_receipts import MAIN, REQUIRED, ROWS
 
 
@@ -475,7 +477,7 @@ def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), release
 
 
 def observed(samples, pid, left, right, birth, published, mode, *, intervals=None,
-             tag=None, rotation=False, skip=0):
+             tag=None, rotation=False, skip=0, groups=False):
     """Match the Windows owner and wall clock. Outside load already includes user apps."""
     before, during, saving, retiring = [], [], [], []
     publication = released_pointer = gone = None
@@ -594,6 +596,9 @@ def observed(samples, pid, left, right, birth, published, mode, *, intervals=Non
         rows, saved, reloads = intervals
         out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline,
                                     reloads=reloads, released_pointer=released_pointer, skip=skip)
+        if groups:
+            out["group_phases"] = {k:dict(_peaks(items, baseline), windows=len({i for i, _ in items if i}))
+                                   for k, items in group_phases(during+saving, rows).items()}
         if any("wddm" in r for r in during):
             out["wddm"] = gpu_summary(during+saving, rows[skip:])
     return out
@@ -776,7 +781,9 @@ def learner_windows(rows, ages):
 
 
 def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
-          burst_log=None, phases=False, timings=False, trim_rule=None, learner_ages=None):
+          burst_log=None, phases=False, timings=False, trim_rule=None, learner_ages=None, groups=False):
+    if groups and (skip or (samples and not phases)):
+        raise ValueError("Group timing requires a launch window and --phases with --samples")
     if phases and not samples:
         raise ValueError("Phase attribution requires observer samples")
     if burst_log and (not samples or skip):
@@ -788,6 +795,8 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
     if out.get("recycle_pid", pid) != pid:
         raise ValueError("Wrong rotation PID")
     out.update(tag=tag, pid=pid, watch=watch)
+    if groups:
+        out["group_times"] = group_report(rows[:count], saved)
     if learner_ages is not None:
         if skip:
             raise ValueError("Learner ages are relative to the original launch")
@@ -811,7 +820,7 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
             rotation = "rotation_seconds" in wall(path, log, rows, saved, 0, len(rows))[0]
         data = observed(journal(samples), pid, left, right, path.stat().st_birthtime,
                         out["last"] if out["last"] in saved else None, out["mode"],
-                        tag=tag, rotation=rotation, skip=skip,
+                        tag=tag, rotation=rotation, skip=skip, groups=groups,
                         intervals=(rows[:skip+count], saved, reloads) if phases else None)
         if out["last"] in saved and "publication_observed_seconds" in data:
             data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
@@ -838,6 +847,8 @@ if __name__ == "__main__":
                         help="Verify successful learner trims from launch, including reduced windows")
     parser.add_argument("--learner-ages", type=int, nargs="+", metavar="N",
                         help="Measure private commit changes between consecutive launch ages")
+    parser.add_argument("--groups", action="store_true",
+                        help="Measure native wait results, read order and decode costs in the parent")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     parser.add_argument("--archive", type=Path,
                         help="Directory holding the original latest and protocol from a closed migration")

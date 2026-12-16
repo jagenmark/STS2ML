@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [v13504 handoff](perf08.md#natural-handoff-at-v13504) verified the original trim grid with one supervisor and three full updates. [Parent group timings](perf08.md#native-group-timings) will first load at the following natural process start. Preserve wait sets and the existing processing order. The extra cost of the injected check including file append had a paired median of 0.060 ms per collection.
+
 2026-12-16 · The [v13184 recovery](perf08.md#clean-rotation-and-trim-decision) passed v13241, three saves, the v13376 handoff and three new full updates. No memory trip or retry. The full native trim trial improved measured margins and fell 0.11% short of the control wall rate. Return to the original 16-update grid at the next natural learner start. Preserve all thresholds and the running watcher. A separate observer read error after the handoff affects only later physical measurements.
 
 2026-12-16 · A [diagnostic restart from v13184](perf08.md#diagnostic-restart-from-v13184) passed three full updates. The previous attempt lost 57 provisional updates after a simulator exception. Fatal replies now preserve the host trace when available. The authorized restart also loaded the checked wait and exit handling. Keep fatal errors fatal.

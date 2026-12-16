@@ -135,6 +135,9 @@ class Pipeline:
             margins = getattr(self.workers, "collection_min_headroom_gib", None)
             stats = dict(public_device=device_stats,
                          collection_min_headroom_gib=dict(margins) if margins else None)
+            group_times = getattr(self.workers, "collection_group_times", None)
+            if group_times is not None:
+                stats["collection_group_times"] = group_times
             return collected, time.perf_counter() - start, stats
 
         # Desktop runs only one side at a time. update stores the pre-step

@@ -15,7 +15,9 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
-**Schema 14 full native learner maintenance, 16 December 2026.** The [trim interval trial](docs/perf08.md#full-native-trim-interval) ended. On the next natural learner process start, return to the original 1.5 GiB check at age 1 and every 16 updates in ordinary full mode. The running process keeps the rule it loaded until a supervised handoff. Do not pause, restart or switch modes for this change. Reduced windows keep the four-update grid. Restore and desktop stay unchanged. Preserve all operating and recovery thresholds and the active ARCH-14 settings.
+**Schema 14 native collection timings, 16 December 2026.** The next supervised learner will log [parent group times](docs/perf08.md#native-group-timings) as collection_group_times for eight-group native collections, with the original dispatch order. This diagnostic affects neither recovery nor training decisions. Let the existing watch continue, with no change to desktop, full native, reduced windows or the active bundles and resource guards.
+
+**Schema 14 full native learner maintenance, 16 December 2026.** From v13504, the supervised learner again checks 1.5 GiB at age 1 and every 16 updates in ordinary full mode. The [trim interval trial](docs/perf08.md#clean-rotation-and-trim-decision) ended. Keep four-update checks in reduced windows. Restore and desktop stay unchanged. Preserve all operating and recovery thresholds and the active ARCH-14 settings.
 
 **Schema 14 healthy watch interval, 16 December 2026.** The [watch](docs/schema14_interfaces.md#recovery-watch) started at 03:37:15 CET from v13184 checks every 20 seconds during normal operation. A confirmed exit of the checked process wakes it for a fresh control pass only. Respect STOP, identity, lock, latest publication, final marker, late errors, competing jobs and all existing guards before any restart. A conflicting recycle marker or owner is a safety hold. Leave an existing watch in charge. The training mode, ARCH-14 settings and all recovery thresholds are unchanged.
 

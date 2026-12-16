@@ -190,7 +190,7 @@ def _bundle(payloads):
         yield block.name, sizes, zlib.crc32(block.buf[:start])
 
 
-def _receive(conn, item, seq, indices, behavior, count, *, flat=False):
+def _receive(conn, item, seq, indices, behavior, count, *, flat=False, timing=None):
     tag, name, sizes, crc = item
     if (tag != seq or type(sizes) is not tuple or len(sizes) != len(indices)
             or any(type(n) is not int or not 0 < n <= 256 * 1024**2 for n in sizes)):
@@ -202,6 +202,8 @@ def _receive(conn, item, seq, indices, behavior, count, *, flat=False):
             raise ValueError("Corrupt actor shard")
         # This reader holds an independent handle until every lane is decoded.
         conn.send(seq)
+        if timing is not None:
+            timing["decode_start_ns"] = time.perf_counter_ns()
         start = 0
         result = []
         for i, n in zip(indices, sizes, strict=True):
@@ -220,6 +222,8 @@ def _receive(conn, item, seq, indices, behavior, count, *, flat=False):
                         raise ValueError("Mismatched actor shard")
                     result.append((i, rows, stream, n))
             start += n
+        if timing is not None:
+            timing["decode_end_ns"] = time.perf_counter_ns()
         return result
     finally:
         block.close()
@@ -477,6 +481,14 @@ class Workers:
                 raise
 
     def collect(self, behavior, count, on_lane):
+        # A fresh record per collection. A subsequent prefetch must never
+        # mutate the preceding receipt. No per-request clocks on desktop.
+        self.collection_group_times = None
+        timed = self.groups == 8 and not self.desktop and self.broker is None
+        if timed:
+            start_ns = time.perf_counter_ns()
+            sent, responses = {}, []
+            wait_ns = wait_calls = 0
         if callable(behavior):
             behavior = behavior()
         self.sequence += 1
@@ -508,8 +520,14 @@ class Workers:
                     job = (seq, panel, count)
                     if plans is not None:
                         job += (plans.get(pending[conn][0], []),)
+                    if timed:
+                        sending = time.perf_counter_ns()
                     conn.send(job)
+                    if timed:
+                        sent[conn] = dict(group=pending[conn][0], send_start_ns=sending,
+                                          send_end_ns=time.perf_counter_ns())
 
+            slots = self.active_groups
             dispatch()
             deadline = time.monotonic() + 180
             check_at = 0.
@@ -528,15 +546,38 @@ class Workers:
                 if time.monotonic() > deadline:
                     raise TimeoutError("Actor group stopped progressing")
                 requests = []
-                for conn in ready(list(pending), timeout=.5):
+                if timed:
+                    waiting_ns = time.perf_counter_ns()
+                available = ready(list(pending), timeout=.5)
+                if timed:
+                    # The whole returned set shares one observation. Its
+                    # iteration order says nothing about worker finish times.
+                    observed = time.perf_counter_ns()
+                    wait_calls += 1
+                    wait_ns += observed - waiting_ns
+                for conn in available:
+                    if timed:
+                        reading = time.perf_counter_ns()
                     item = conn.recv()
+                    if timed:
+                        received = time.perf_counter_ns()
                     if isinstance(item, str):
                         raise RuntimeError(item)
                     if self.broker is not None and isinstance(item, tuple) and len(item) == 5:
                         requests.append((conn, item))
                         continue
                     check_at = 0.
-                    lanes = receive(conn, item, seq, pending.pop(conn), behavior, count, flat=use_flat)
+                    stamp = None
+                    if timed:
+                        stamp = sent[conn]
+                        stamp.update(wait_call=wait_calls, waited_ns=wait_ns,
+                                     wait_start_ns=waiting_ns, ready_ns=observed,
+                                     read_start_ns=reading, read_end_ns=received)
+                        responses.append(stamp)
+                    lanes = receive(conn, item, seq, pending.pop(conn), behavior, count,
+                                    flat=use_flat, timing=stamp)
+                    if timed:
+                        stamp["processed_ns"] = time.perf_counter_ns()
                     for i, rows, stream, size in lanes:
                         batches[i], streams[i] = rows, stream
                         total += size
@@ -557,6 +598,9 @@ class Workers:
                                                   bank_bytes=self.bank.size())
         ordered = [batches[i] for i in sorted(batches)]
         self.collection_min_headroom_gib = collection_min
-        if use_flat:
-            return FlatBatch(ordered), streams, total
-        return [r for lane_rows in ordered for r in lane_rows], streams, total
+        batch = FlatBatch(ordered) if use_flat else [r for lane_rows in ordered for r in lane_rows]
+        if timed:
+            self.collection_group_times = dict(start_ns=start_ns, end_ns=time.perf_counter_ns(),
+                                               slots=slots, sequence=seq, wait_ns=wait_ns,
+                                               wait_calls=wait_calls, responses=responses)
+        return batch, streams, total

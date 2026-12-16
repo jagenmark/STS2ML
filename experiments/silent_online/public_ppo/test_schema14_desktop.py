@@ -67,8 +67,9 @@ def test_desktop_limits_only_active_groups(monkeypatch, desktop, limit):
             active.remove(self)
             return self
 
-    def receive(conn, item, seq, indices, behavior, count, *, flat):
+    def receive(conn, item, seq, indices, behavior, count, *, flat, timing=None):
         assert conn is item and not flat
+        assert (timing is None) == desktop
         order.append(indices[0])
         return [(i, [i, i], dict(lane=i), 1) for i in indices]
 
@@ -81,6 +82,7 @@ def test_desktop_limits_only_active_groups(monkeypatch, desktop, limit):
     monkeypatch.setattr(workers, "wait", lambda pipes, timeout: [pipes[-1]])
     rows, streams, total = pool.collect(object(), 2, None)
     assert pool.collection_min_headroom_gib == dict(ram=5, commit=11, disk=32)
+    assert (pool.collection_group_times is None) == desktop
     assert next(samples, None) is None
     assert max(peaks) == limit and not active
     assert sorted(order) == list(range(8))
