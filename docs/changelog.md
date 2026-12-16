@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [PERF-08](perf08.md#where-the-peaks-occur) separates collection, overlapping updates and actual publication brackets. The 192-update v12352 run had its largest adjusted system RAM draw before update 183. The first 16 ARCH-14 updates form a separate early window. An [isolated restore candidate](perf08.md#isolated-restore-candidate) verified three exact v12624 boundaries and remains inactive.
+
 2026-12-16 · [PERF-08](perf08.md#first-restart-without-the-heap-walk) verified the v12544 restart without a heap walk. The reader now distinguishes the two contracts at v12560 and checks episode-mode accounting. No additional training switch.
 
 2026-12-16 · [ARCH-14](schema14-mode.md) starts at v12560. Full games and active practice condition the shared public context for both actor and critic. The pre-switch checkpoint, protocol and pointer are preserved together.

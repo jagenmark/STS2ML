@@ -1,0 +1,66 @@
+{
+  "method": "One staged group replay, CPU only, one BelowNormal core. No actor, policy choice or throughput comparison.",
+  "base": "8dc18116",
+  "change_sha256": "5d633316d91da30cd41aab263965978cfe60c244211edd9058fde9d29f81c69a",
+  "live_switch": false,
+  "private_harness_sha256": "aba03a3a9f07d4aae49a785feff3d89d6686d4a96d9fc54700d86852f77c4a6d",
+  "shell_wall_s": 17.178,
+  "measurement": "The parent observed simultaneous private working set and commit for the test parent, redirector, replay process and its hosts, with 250 ms waits. The worker peak private commit is a separate operating system high water mark.",
+  "receipt": {
+    "checkpoint": 12624,
+    "group": [
+      0,
+      8,
+      16
+    ],
+    "verified": 3,
+    "actions": [
+      26,
+      56,
+      5
+    ],
+    "manifest": "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd69770",
+    "cpu": 15,
+    "timing_s": {
+      "0": {
+        "open_start": 0.449379,
+        "handshake": 0.940118,
+        "verify_start": 3.287195,
+        "send": 3.353259,
+        "received": 11.484719,
+        "verified": 11.549441
+      },
+      "8": {
+        "open_start": 0.98839,
+        "handshake": 1.414976,
+        "send": 1.444262,
+        "verify_start": 11.54945,
+        "received": 11.550098,
+        "verified": 12.542196
+      },
+      "16": {
+        "open_start": 1.500716,
+        "handshake": 2.8614,
+        "send": 3.223378,
+        "verify_start": 12.542205,
+        "received": 12.542792,
+        "verified": 13.016554
+      }
+    },
+    "group_ack_s": 13.016559,
+    "with_cleanup_s": 13.110517,
+    "worker_s": 16.266,
+    "peak_private_commit_mib": 531.76,
+    "main_from": 12643,
+    "main_to": 12644,
+    "observer_peak_mib": 496.73,
+    "observer_peak_commit_mib": 577.84,
+    "observer_hosts": 3,
+    "min_system_gib": {
+      "ram": 8.478057861328125,
+      "commit": 13.894454956054688,
+      "disk": 30.72081756591797
+    },
+    "total_s": 16.937
+  }
+}

@@ -103,6 +103,25 @@ Over 2,449.44 seconds the cycle retained 93.70% of the earlier aggregate rate. T
 
 Private resident memory peaked at 8.853 GiB. The learner, workers and hosts accounted for 4.920, 1.107 and 2.826 GiB at that sample. The final save bracket peaked at 3.947 GiB. Peak private commit in the same journal was 10.270 GiB. The observer saw minima of 6.164 GiB available RAM and 12.621 GiB free commit. The guard minima were 6.180 and 12.679 GiB. The adjusted system draw estimate reached 10.151 GiB. This launch retained the diagnostic heap walk. Maintenance consumed 167.11 seconds, some overlapping collection. Neither adding that duration to available time nor comparing old private commit to new resident pages would establish a speed or RAM improvement.
 
+### Where the peaks occur
+
+The [phase receipts](evidence/perf08-live.json) split the same half-second journal at each reported learner interval. The first collection starts approximately one measured collection duration before the first learner step. Everything from launch to that point includes startup and restoration. An update ending at a save has no next rollout. In full mode the other updates allow prefetch. Time between updates can include a waiting learner, collection, packing or preparation of a fresh block. The publication bracket runs from the preceding update timestamp through the first observation of the published pointer. It can include watch and cleanup work. There is no direct timing of each allocation.
+
+The v12352 supervisor ran with heap diagnostics for 192 updates. Values are GiB. System draw subtracts other processes' private changes relative to the idle reference. Each column has its own maximum. Age counts completed or in-progress updates since launch. Only the roles at the same sample can be added.
+
+| Phase | Samples | Private RAM | Private commit | System RAM draw | System commit draw |
+|---|---:|---:|---:|---:|---:|
+| Before first collection | 145 | 3.241 | 3.566 | 4.105 | 4.626 |
+| First collection | 30 | 3.806 | 5.003 | 4.977 | 6.200 |
+| Update with prefetch | 4,098 | 8.853 | 10.270 | 10.041 | 19.744 |
+| Between updates | 469 | 8.843 | 10.251 | 10.151 | 14.985 |
+| Draining update | 56 | 8.508 | 9.920 | 9.709 | 17.552 |
+| Publication | 6 | 4.307 | 9.824 | 9.615 | 14.124 |
+
+The highest private resident sample occurred in update 185. The largest estimated system RAM draw occurred just before update 183. The high system draw at publication despite the learner's small working set after trimming shows why a working-set release is insufficient evidence of system savings. The largest measured system commit demand fell inside an update with prefetch. The gap between system demand and private process allocations cannot be assigned to ROCm from these counters alone.
+
+In the matched 16-update evaluation leases the highest private working set in both runs occurred between updates. At those samples the workers fell from 2.662 to 1.049 GiB, the hosts moved from 2.645 to 2.646 GiB and the learner from 3.382 to 3.389 GiB. The estimated system RAM peak in both cases came just before update 15. Across the two publication brackets the estimated system RAM peaks were 9.787 and 8.181 GiB. Each bracket has only two samples.
+
 ### First restart without the heap walk
 
 The same watch started the next native supervisor at 00:45:36 CET. One supervisor, eight workers and 24 hosts restored v12544. The first three full updates had at least 9.816 GiB free RAM and 17.864 GiB free commit in the learner checks. The new collection checks had at least 9.891 and 19.025 GiB. All 1,033 practice draws passed, with 6,410 human rows. The model owner then requested a separate approved stop. The v12560 publication still has the old contract in the preserved set. The [ARCH-14](schema14-mode.md) measurements start with the following launch.
@@ -129,6 +148,26 @@ The half-second observer ended when the watcher accepted the owned pause. A sepa
 | Intervals 10–16, adjusted system draw, GiB | 7.145 | 6.576 |
 
 The final seven intervals saved 0.824 GiB private resident and 0.570 GiB adjusted system RAM. Their private commit peak increased by 0.171 GiB. At age 16 the learner used 1.038 GiB private resident before maintenance, below the trim threshold. The visible decline in resident use therefore did not come from trimming at that last boundary.
+
+### Context mode from v12560
+
+The [ARCH-14 transition](schema14-mode.md) changes the model and bundle identity. The new launch used a single full native supervisor, the mode-aware opt4 packer, eight groups and 24 hosts. The first 16 published updates ran at full settings with no intervening save. They took 108.167 s to the first completion, including about 72.147 s before collection. The launch-to-update and warm rates were 2,723.39 and 4,082.33 decisions/s. These are an early window, separate from a complete rotation.
+
+The private resident peak was 5.537 GiB at the first update with 2.308 GiB learner, 0.858 GiB workers and 2.371 GiB hosts. Private commit peaked at 7.468 GiB. The first observer sample came after launch, so the outside-adjusted draw is unavailable. Whole-system free RAM was 16.492 GiB at preflight, at least 9.692 GiB in the learner checks and at least 9.644 GiB in the collection checks. A paired EMA lease and then a hybrid evaluation followed. Keep the reduced periods separate from normal full cycles.
+
+### Isolated restore candidate
+
+The [review patch](evidence/perf08-seed-prefetch.patch) is inactive. It targets the sources at 8dc18116 and includes injected-response tests. Keep it out of the running checkout. The immediate decision is whether to pursue a timed comparison of a shorter verified cold start. A pass here cannot approve a production switch.
+
+Staged full-native startup restores one group of three and requires its acknowledgement before the next group. Within the isolated group the candidate can send the two nonreserved lanes' empty-history seed requests while setting up their siblings. It checks the stream identity, digest, counters, private record and derived seed. A pending request must match the next reset. The original restore still validates the response identity, seeded acts, every action prefix, menu, private record and final boundary. Practice side effects and actions remain in tuple order. The worker must acknowledge only after all three restores. No concurrent group or weight dispatch is allowed.
+
+The isolated implementation requires the explicit candidate switch `STS2_S14_STAGE_SEEDS=1`, a native acknowledgement, the existing practice bank and a non-desktop worker. Nine injected-response checks passed before the paired evaluations. They cover both snapshot versions, invalid counters and identities, bad private records, action or menu divergence, duplicate pending requests and exclusions for reserved, unseeded and completed streams.
+
+The single coordinated host check requires both the paired EMA and hybrid panels to finish, stable full mode, one BelowNormal core, no other reservation and a maximum of 60 seconds. Use one immutable published group with an active practice stream and two seeded games. Require exact collector records, lane boundaries, no pending replies and a single ordered acknowledgement. Stop on any resource conflict, rotation risk or discrepancy. Do not retry a failed replay. A single group on a restricted core measures parity only.
+
+The [one-group receipt](evidence/perf08-restore.json) records the completed check on 16 December after both panels closed, three normal full collections and a fresh reservation check. It used the current published v12624, with the live supervisor at v12643. The local CPU-only harness in artifacts/perf08-restore-layout-20261216/proof.py checked the contract hash, publication, pinned dependencies, fresh group ownership and full settings. A separate kill-on-close job ran the proposed worker on CPU 15. The harness waited 250 ms between checks and imposed a 55 s internal limit. All three hosts inherited the core and priority. The two empty-history requests went out at 1.444 and 3.223 s. Lane 0 verification began at 3.287 s. The three restores replayed 26, 56 and 5 saved choices respectively. Every collector and lane snapshot matched exactly, including active practice, RNG state and ordered choices. The sole group acknowledgement followed all three restorations at 13.017 s. The command exited after 17.178 s.
+
+The test tree peaked at a sampled 496.73 MiB private resident and 577.84 MiB private commit. Minimum observed free RAM, commit and disk were 8.478, 13.894 and 30.721 GiB. Main advanced through v12644 during the test and v12645 by the cleanup check. Only the original supervisor, eight workers and 24 hosts remained. No extra learner or GPU work ran. The evidence covers one equal replay, with no speed estimate or live activation. Timings for receipt of pending responses include time spent verifying other lanes. A future paired comparison would have to use identical frozen groups and matched CPU budgets. It would require separate coordination.
 
 ### Recovery headroom
 
@@ -178,7 +217,7 @@ Use the lower of the successful update margins and the actual failing guard for 
 
 ## Reproduction
 
-Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory.
+Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory. Add `--phases` to an unskipped observer run to separate launch, collection, learner and publication intervals. The reader requires an observation of each new pointer before the next update. It omits outside-adjusted values without an idle reference.
 
 ```powershell
 py -3.14 -B -S scripts/perf08_report.py 20261215-231541 --updates 16 --samples artifacts/s14-memory-pre-12208.jsonl
@@ -189,6 +228,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261215-200853 --preflight artifacts/hu
 py -3.14 -B -S scripts/perf08_report.py 20261216-000447 --updates 64 --samples artifacts/s14-memory-opt4-12224.jsonl --preflight artifacts/perf08-resume-20261215-233213.log
 py -3.14 -B -S scripts/perf08_report.py 20261216-000447 --updates 128 --samples artifacts/s14-memory-opt4-12224.jsonl --burst-log artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py --desktop-trips artifacts/desktop-watch-20261215-202433.log
+py -3.14 -B -S scripts/perf08_report.py 20261216-005040 --updates 16 --samples artifacts/s14-memory-arch14-12560.jsonl --preflight artifacts/mode-stage/watch.log --phases
 ```
 
 After a contract migration, add `--archive` and the path to the preserved directory containing the old latest.json and protocol.json for a historical receipt. Both the current and preserved pairs must agree internally. The archive version must match a closed segment boundary in the current publication history. Every measured row must use that archived manifest and precede the boundary. The reader never changes either pair, the checkpoint or any restore checks.
@@ -209,10 +249,12 @@ The supervisor after v12352 captures collection_min_headroom_gib from those same
 
 The sampler also records apps_present as a set of application categories without titles, command lines or URLs. A League launcher alone does not count as a match. The report counts simultaneous game, browser, voice client and music process samples separately in all_four_samples. An older sample without per-category presence cannot establish this overlap. Process presence alone cannot establish gameplay latency.
 
-The [next local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher that started at 23:32:13 CET predates this telemetry. Keep that owner until it exits.
+The [local watcher](schema14_interfaces.md#recovery-watch) records a nested memory_wait field during recovery. Use the actual blocker and sample count to distinguish waiting below a gate from the five-minute backoff. The watcher started at 23:32:13 CET predated this telemetry and exited during the v12560 handoff. The replacement started at 00:50:40 CET. Check live ownership rather than reusing a historical PID.
 
 Run `py -3.14 -B -S scripts/schema14_memory.py` from the repository root on x64 Windows for one sample. Add `--out artifacts/s14-memory-example.jsonl --duration 1800 --interval 0.5` for a new bounded log. An adjacent file with the same stem and the extension `.stop` ends sampling. This reader cannot launch or attach a supervisor. Keep raw logs local.
 
 Each role contains a process count, private working set in bytes and private commit in bytes from a single Windows process snapshot. The observer checks offsets on its own process against GetProcessMemoryInfo. It groups the supervisor, direct Python workers and their simulator children. The apps group covers League, Firefox, Discord and Spotify when present. The game flag requires the actual game process. The system-wide private total already includes those groups. Never sum their RSS. Private working sets exclude shared mappings, file-backed code, some driver allocations and the file cache. Compare simultaneous totals at each sample. Do not add independent role peaks. Cross-check against available system RAM, free commit and the non-training workload. System deltas alone cannot isolate trainer effects.
 
 The old watch-memory.jsonl contains private commit only. The guard line and update minima measure system headroom. Neither establishes past private residency. ROCm allocator releases and pinned allocator counters also need separate labels. Match the launch PID, timestamps, gates and publication records before comparing runs.
+
+The local learner uses PyTorch 2.14 with ROCm 10.1. The [pinned allocator counters](https://docs.pytorch.org/docs/2.14/generated/torch.cuda.memory.host_memory_stats.html) include the allocator's live and cached host blocks. They do not measure the whole process or every memory allocation made through the [HIP runtime](https://rocm.docs.amd.com/projects/HIP/en/docs-10.1.0/reference/hip_runtime_api/modules/memory_management.html). [HIP device cache releases](https://docs.pytorch.org/docs/2.14/notes/hip.html#memory-management) return idle device allocations. Never count them as freed system RAM. During the v12352 cycle, the first and last post-update live device counters were each about 0.902 GiB. Learner private commit before maintenance moved from 2.955 to 5.827 GiB. The diagnostic heap's allocated bytes moved from 1.930 to 4.376 GiB. These observations locate much of the growth in live heap allocations. They do not identify which library owns those allocations or prove a leak.

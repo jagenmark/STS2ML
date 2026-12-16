@@ -344,7 +344,84 @@ def summarize_watch(samples, tag, left, right):
                             hosts_gib=scalar(peak["engines"]), completed=peak["version"])
 
 
-def observed(samples, pid, left, right, birth, published, mode):
+def adjusted_drop(x, key, index, free0, outside0):
+    outside = x["all_private"][index] - x["train"][index]
+    return free0 - x[key] - (outside-outside0)
+
+
+def phase_peaks(records, rows, saved, birth, baseline=()):
+    """Place each observed sample in one interval. No extrapolation across saves."""
+    phases = {}
+    seen = set()
+    published = set(saved)
+    starts = []
+    for i, row in enumerate(rows):
+        # The metric timestamp follows its monotonic end counter. Translate
+        # each interval separately so wall-clock drift does not accumulate.
+        length = row["learner_end"] - row["learner_start"]
+        start = row["timestamp"] - length
+        previous = rows[i-1]["timestamp"] if i else birth
+        if not (math.isfinite(start) and previous <= start < row["timestamp"]
+                and 0 < row["update_seconds"] <= length + .05):
+            raise ValueError("Invalid learner interval")
+        starts.append(start)
+    first = starts[0] - rows[0]["collection_seconds"]
+    if not birth < first < starts[0]:
+        raise ValueError("Invalid first collection interval")
+
+    i = 0
+    prior = None
+    for x in records:
+        when = x["timestamp"]
+        if when < birth or (prior is not None and when <= prior):
+            raise ValueError("Non-monotonic phase sample")
+        while i < len(rows) and when > rows[i]["timestamp"]:
+            i += 1
+        boundary = rows[i-1]["version"] + 1 if i else None
+        age = i + 1
+        if boundary in published and boundary not in seen:
+            if prior is None or when - prior > 2:
+                raise ValueError("Sampling gap during publication")
+            if x["latest"] > boundary or (i < len(rows) and when >= starts[i]):
+                raise ValueError("Missing publication sample before the next update")
+            phase = "publication"
+            age = i
+            if x["latest"] == boundary:
+                seen.add(boundary)
+        elif i == len(rows):
+            raise ValueError("Unmatched sample after final update")
+        elif when < first:
+            phase = "before_collection"
+        elif when < starts[i]:
+            phase = "between_updates" if i else "first_collection"
+        elif rows[i]["serial_collection"]:
+            phase = "serial_update"
+        elif rows[i]["version"] + 1 in published:
+            phase = "draining_update"
+        else:
+            phase = "prefetch_update"
+        phases.setdefault(phase, []).append((age, x))
+        prior = when
+    expected = {r["version"] + 1 for r in rows} & published
+    if seen != expected:
+        raise ValueError("Incomplete publication coverage")
+    result = {}
+    for key, items in phases.items():
+        age, at = max(items, key=lambda p:p[1]["train"][1])
+        result[key] = dict(samples=len(items), peak_age=age, private_ws_gib=scalar(at["train"][1]),
+                           ws_roles_at_peak_gib={k:scalar(at[k][1]) for k in ROLES},
+                           private_commit_gib=scalar(max(x["train"][2] for _, x in items)),
+                           min_available_gib=scalar(min(x["available"] for _, x in items)),
+                           min_commit_free_gib=scalar(min(x["commit_free"] for _, x in items)))
+        for field, index, label, free0, outside0 in baseline:
+            cost, age = max((adjusted_drop(x, field, index, free0, outside0), age)
+                            for age, x in items)
+            result[key]["adjusted_"+label+"_drop_gib"] = scalar(cost)
+            result[key]["adjusted_"+label+"_peak_age"] = age
+    return dict(pre_collection_s=round(first-birth, 3), publications=sorted(seen), intervals=result)
+
+
+def observed(samples, pid, left, right, birth, published, mode, *, intervals=None):
     """Match the Windows owner and wall clock. Outside load already includes user apps."""
     before, during, saving = [], [], []
     publication = None
@@ -402,21 +479,24 @@ def observed(samples, pid, left, right, birth, published, mode):
         out["save_min_available_gib"] = scalar(min(x["available"] for x in saving))
         out["save_min_commit_free_gib"] = scalar(min(x["commit_free"] for x in saving))
         out["through_save_peak_ws_gib"] = max(out["private_ws_gib"], out["save_peak_ws_gib"])
+    baseline = []
     if before:
         # A proxy for system consumption, including shared pages and drivers.
         # Changes outside process-private pages can still confound the estimate.
         for key, index, label in (("available", 1, "ram"), ("commit_free", 2, "commit")):
             free0 = median(x[key] for x in before[-3:])
             outside0 = median(x["all_private"][index] for x in before[-3:])
+            baseline.append((key, index, label, free0, outside0))
             out["before_"+label+"_gib"] = scalar(free0)
             out["adjusted_"+label+"_drop_gib"] = scalar(max(
-                free0 - x[key] - (x["all_private"][index]-x["train"][index]-outside0)
-                for x in during))
+                adjusted_drop(x, key, index, free0, outside0) for x in during))
             if publication:
                 out["through_save_adjusted_"+label+"_drop_gib"] = max(
                     out["adjusted_"+label+"_drop_gib"], scalar(max(
-                        free0 - x[key] - (x["all_private"][index]-x["train"][index]-outside0)
-                        for x in saving)))
+                        adjusted_drop(x, key, index, free0, outside0) for x in saving)))
+    if intervals is not None:
+        rows, saved = intervals
+        out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline)
     return out
 
 
@@ -466,7 +546,9 @@ def budget(physical, burst):
 
 
 def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
-          burst_log=None):
+          burst_log=None, phases=False):
+    if phases and (not samples or skip):
+        raise ValueError("Phase attribution requires samples starting at launch")
     if burst_log and (not samples or skip):
         raise ValueError("A pressure scenario requires samples starting at launch")
     path, log, rows, saved = receipt(main, tag, archive=archive)
@@ -482,7 +564,8 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
         out["preflight"] = preflight_delta(preflight, tag, rows[:count], main.parent)
     if samples:
         data = observed(objects(samples), pid, left, right, path.stat().st_birthtime,
-                        out["last"] if out["last"] in saved else None, out["mode"])
+                        out["last"] if out["last"] in saved else None, out["mode"],
+                        intervals=(rows[:count], saved) if phases else None)
         if out["last"] in saved and "publication_observed_seconds" in data:
             data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
         out["physical"] = data
@@ -499,6 +582,8 @@ if __name__ == "__main__":
     parser.add_argument("--skip", type=int, default=0, help="Omit this many updates from launch")
     parser.add_argument("--updates", type=int, help="Limit to this many published updates")
     parser.add_argument("--samples", type=Path, help="Optional passive Windows memory journal")
+    parser.add_argument("--phases", action="store_true",
+                        help="Split the sampled window by learner intervals and observed publications")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     parser.add_argument("--archive", type=Path,
                         help="Directory holding the original latest and protocol from a closed migration")

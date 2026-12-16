@@ -1,0 +1,314 @@
+diff --git a/experiments/silent_online/public_ppo/schema14_collect.py b/experiments/silent_online/public_ppo/schema14_collect.py
+--- a/experiments/silent_online/public_ppo/schema14_collect.py
++++ b/experiments/silent_online/public_ppo/schema14_collect.py
+@@ -308,8 +308,7 @@
+             state["practice"] = self.practice.checkpoint()
+         return dict(state, sha256=_digest(state))
+ 
+-    def restore(self, data):
+-        """Verify stream, private record and restored public decision before sampling."""
++    def _checked_stream(self, data):
+         if self._partial or self._last_version is not None:
+             raise RuntimeError("Restore requires a fresh collector")
+         state = deepcopy(data)
+@@ -324,6 +323,27 @@
+                 or (version is None and (trajectory or step))
+                 or (version is not None and not _counter(version))):
+             raise ValueError("Invalid collector counters")
++        return state
++
++    def begin_restore_reset(self, data):
++        """Never touch shared practice state or dispatch a replay choice here."""
++        if not self.practice or self.practice.reserved:
++            return
++        state = self._checked_stream(data)
++        active = state["active"]
++        if active is None or state.get("practice", {}).get("active") is not None:
++            return
++        trajectory = state["trajectory"]
++        private.restore(active["private"], lane=self.lane, trajectory=trajectory, vocab=self.private_vocab)
++        expected = f"S14_TRAIN_{self.seed}_{self.lane}_{trajectory}"
++        if active["env"]["seed"] == expected:
++            self.env.begin_restore_reset(active["env"])
++
++    def restore(self, data):
++        """Verify stream, private record and restored public decision before sampling."""
++        state = self._checked_stream(data)
++        trajectory, step, version = state["trajectory"], state["step"], state["last_version"]
++        active = state["active"]
+         self._partial = True
+         self._trajectory, self._step, self._last_version = trajectory, step, version
+         self._rng.bit_generator.state = state["rng"]
+diff --git a/experiments/silent_online/public_ppo/schema14_env.py b/experiments/silent_online/public_ppo/schema14_env.py
+--- a/experiments/silent_online/public_ppo/schema14_env.py
++++ b/experiments/silent_online/public_ppo/schema14_env.py
+@@ -113,6 +113,10 @@
+ _MISSING_SHIV = re.compile(
+     r"Action 'play_card' failed: InvalidOperationException: "
+     r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!")
++
++
++def _seeded_start(seed):
++    return dict(cmd="training_restore", seed=seed, ascension=10, act_list="seeded", history=[])
+ 
+ 
+ class _Fast18b:
+@@ -228,9 +232,22 @@
+         self._send(payload)
+         return self._receive()
+ 
++    _pending_seed = None
++
++    def begin_reset(self, seed):
++        if self._pending_seed is not None or not isinstance(seed, str) or not seed.strip():
++            raise ValueError("Invalid pending seeded reset")
++        self._send(_seeded_start(seed))
++        self._pending_seed = seed
++
+     def reset(self, seed):
+-        result = self.request(dict(cmd="training_restore", seed=seed, ascension=10,
+-                                   act_list="seeded", history=[]))
++        if getattr(self, "_pending_seed", None) is None:
++            result = self.request(_seeded_start(seed))
++        else:
++            if self._pending_seed != seed or self._pending is not False:
++                raise ValueError("Seeded reset does not match pending restore")
++            result = self._receive()
++            self._pending_seed = None
+         if result.get("act_list") != "seeded":
+             raise RuntimeError("Seeded act list not confirmed")
+         return result
+@@ -711,3 +728,10 @@
+             self._fresh = False
+             self.frame = None
+             raise
++
++    def begin_restore_reset(self, snapshot):
++        """Only issue the empty history seed request on a new, dedicated host."""
++        _snapshot_version(snapshot)
++        if type(self._host) is not _Fast18b or hasattr(self, "_seed") or self.frame is not None:
++            raise ValueError("Seed prefetch requires a fresh fast18b lane")
++        self._host.begin_reset(snapshot["seed"])
+diff --git a/experiments/silent_online/public_ppo/schema14_workers.py b/experiments/silent_online/public_ppo/schema14_workers.py
+--- a/experiments/silent_online/public_ppo/schema14_workers.py
++++ b/experiments/silent_online/public_ppo/schema14_workers.py
+@@ -239,6 +239,17 @@
+         if proc is not None and getattr(proc, "_handle", None):
+             trim(ctypes.c_void_p(int(proc._handle)))
+     trim(ctypes.c_void_p(-1))
++
++
++def _restore_lane(collector, data, *, begin=False):
++    try:
++        if begin:
++            collector.begin_restore_reset(data)
++        else:
++            collector.restore(data)
++    except ValueError as exc:
++        exc.add_note(f"Restoring Schema 14 lane {collector.lane}")
++        raise
+ 
+ 
+ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None, desktop=False,
+@@ -308,6 +319,8 @@
+                 from schema14_save import SavedPractice, SaveCache
+                 factory = partial(factory, save_bundle=bundle)
+                 Practice = partial(bank_practice() if bank else SavedPractice, cache=SaveCache())
++            overlap_reset = (acknowledge and not desktop and channel is None and bank == "silent-mix-v2"
++                             and os.getenv("STS2_S14_STAGE_SEEDS") == "1")
+             for i in indices:
+                 if cancel.is_set():
+                     return
+@@ -321,11 +334,13 @@
+                     lanes[i].practice = Practice(lanes[i], queue, selection, openings=bool(openings))
+                     lanes[i].overlap_restore = (i in LANES and os.getenv("STS2_S14_RESTORE") == "1")
+                 if streams:
+-                    try:
+-                        lanes[i].restore(streams[i])
+-                    except ValueError as exc:
+-                        exc.add_note(f"Restoring Schema 14 lane {i}")
+-                        raise
++                    _restore_lane(lanes[i], streams[i], begin=overlap_reset)
++            if overlap_reset:
++                # All practice side effects and every action still run in tuple order.
++                for i in indices:
++                    if cancel.is_set():
++                        return
++                    _restore_lane(lanes[i], streams[i])
+             if acknowledge:
+                 conn.send(("restored", indices))
+             while True:
+diff --git a/experiments/silent_online/public_ppo/test_schema14_seeded_start.py b/experiments/silent_online/public_ppo/test_schema14_seeded_start.py
+new file mode 100644
+--- /dev/null
++++ b/experiments/silent_online/public_ppo/test_schema14_seeded_start.py
+@@ -0,0 +1,169 @@
++"""Seeded group startup, injected host replies. No processes, device or DLL."""
++import io
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from schema14_actions import encode_actions
++from schema14_collect import Collector, _digest
++from schema14_env import Lane, _Fast18b, _IDENTITY, _LEGACY_SNAPSHOT, _SNAPSHOT, _canonical
++from schema14_practice import Practice
++from schema14_public import encode_public
++from schema14_tensor import build_vocab
++from schema14_workers import _restore_lane
++
++
++def wire(lane, log, *, act_list="seeded", identity=_IDENTITY):
++    host = object.__new__(_Fast18b)
++
++    class Pipe(io.BytesIO):
++        def write(self, payload):
++            log.append((lane, json.loads(payload)))
++            return super().write(payload)
++
++    host._proc = SimpleNamespace(stdin=Pipe())
++    host._rows = host.writer = host._pending = None
++    host._encode = _canonical
++    host.close = host._proc.stdin.close
++    replies = iter([
++        dict(runtime_identity=identity, act_list=act_list, decision="card_reward", player=dict(hp=30),
++             cards=[dict(id="CARD.A", index=0), dict(id="CARD.A", index=1)], can_skip=True),
++        dict(runtime_identity=_IDENTITY, decision="combat_play", player=dict(hp=27),
++             context=dict(act=1, floor=1), hand=[dict(id="CARD.A", can_play=True, target_type="AnyEnemy")],
++             enemies=[dict(id="MONSTER.ONE", hp=9)])])
++    host._read = lambda: next(replies)
++    return Lane(host)
++
++
++def fixture(i, version=_SNAPSHOT):
++    # A complete one-action stream with a public cut, sampler state and private record.
++    env = wire(i, [])
++    env.reset("prepare")
++    frame = env.step(env.frame.actions[0])
++    public = encode_public(frame.state)
++    args = dict(lane=i, seed=141+i, manifest="sealed", vocab=build_vocab([
++        (public, encode_actions(frame.state, frame.actions, public))]))
++    original = client(i, args, [])
++    original._reset(fresh=True)
++    original.env._snapshot_version = version
++    original._frame = original.env.step(original.env.frame.actions[0])
++    original._step, original._last_version = 1, 21
++    return args, original.checkpoint()
++
++
++def client(i, args, log, **kw):
++    c = Collector(wire(i, log, **kw), **args)
++    c.practice = Practice(c, [])
++    return c
++
++
++def seal(stream):
++    stream.pop("sha256")
++    stream["sha256"] = _digest(stream)
++    return stream
++
++
++@pytest.mark.parametrize("version", [_LEGACY_SNAPSHOT, _SNAPSHOT])
++def test_one_initial_request_and_verified_choices_in_order(version):
++    log = []
++    indices = (0, 8, 16)
++    group = {}
++    for i in indices:
++        args, saved = fixture(i, version)
++        c = client(i, args, log)
++        group[i] = c, saved
++        _restore_lane(c, saved, begin=True)
++    assert log == [(i, dict(cmd="training_restore", seed=f"S14_TRAIN_{141+i}_{i}_0",
++                            ascension=10, act_list="seeded", history=[])) for i in (8, 16)]
++    for i, (c, saved) in group.items():
++        _restore_lane(c, saved)
++        assert c.checkpoint() == saved
++        assert c.env._host._pending is None
++        assert c.env._host._pending_seed is None
++    assert [i for i, p in log if p["cmd"] == "action"] == list(indices)
++    assert len(log) == 6
++
++
++def test_bad_streams_never_prefetch_a_command():
++    for fault in ("hash", "counter", "private", "version"):
++        args, saved = fixture(8)
++        log = []
++        c = client(8, args, log)
++        if fault == "hash":
++            saved["step"] += 1
++        else:
++            if fault == "counter":
++                saved["step"] = 0
++            elif fault == "private":
++                saved["active"]["private"]["lane"] = 9
++            else:
++                saved["active"]["env"]["version"] = "future"
++            seal(saved)
++        with pytest.raises(ValueError) as exc:
++            _restore_lane(c, saved, begin=True)
++        assert "lane 8" in exc.value.__notes__[0]
++        assert not log
++
++
++def test_pending_seed_and_runtime_identity_are_binding():
++    for error, kw in [("act list", dict(act_list="random")), ("identity", dict(identity={}))]:
++        args, saved = fixture(8)
++        log = []
++        c = client(8, args, log, **kw)
++        _restore_lane(c, saved, begin=True)
++        with pytest.raises(RuntimeError, match=error):
++            _restore_lane(c, saved)
++        assert len(log) == 1
++    log = []
++    c = client(8, args, log)
++    _restore_lane(c, saved, begin=True)
++    with pytest.raises(ValueError, match="pending"):
++        _restore_lane(c, saved, begin=True)
++    with pytest.raises(ValueError, match="pending"):
++        c.env.reset("different")
++    assert len(log) == 1
++
++
++def test_no_prefetch_for_active_practice_unseeded_or_finished_stream():
++    for kind in ("practice", "other_seed", "no_active"):
++        args, saved = fixture(8)
++        log = []
++        c = client(8, args, log)
++        if kind == "practice":
++            saved["practice"]["active"] = {"private": True}
++        elif kind == "other_seed":
++            saved["active"]["env"]["seed"] = "other"
++        else:
++            saved["active"], saved["step"] = None, 0
++        seal(saved)
++        _restore_lane(c, saved, begin=True)
++        assert not log
++        if kind == "practice":
++            with pytest.raises(ValueError, match="practice stream"):
++                _restore_lane(c, saved)
++            assert not log
++        if kind == "no_active":
++            _restore_lane(c, saved)
++            assert c.checkpoint() == saved and not log
++
++
++@pytest.mark.parametrize("field,expected", [("digest", 1), ("index", 1), ("boundary", 2), ("menu", 2)])
++def test_bad_choice_or_boundary_still_aborts(field, expected):
++    args, saved = fixture(8)
++    log = []
++    c = client(8, args, log)
++    active = saved["active"]
++    if field == "menu":
++        active["menu"] = "bad"
++    elif field == "boundary":
++        active["env"]["digest"] = "bad"
++    else:
++        active["env"]["choices"][0][1 if field == "index" else 0] = -1
++    seal(saved)
++    _restore_lane(c, saved, begin=True)
++    with pytest.raises(ValueError, match="Divergent replay|Restored public"):
++        _restore_lane(c, saved)
++    with pytest.raises(RuntimeError, match="partial"):
++        c.checkpoint()
++    assert len(log) == expected

@@ -30,6 +30,57 @@ def mock_row(n):
 
 
 class TestReport(unittest.TestCase):
+    def test_phase_attribution_accounts_for_every_sample_and_actual_pointer(self):
+        rows = [dict(mock_row(12160+i), learner_start=20+12*i, learner_end=29+12*i)
+                for i in range(3)]
+        # With clock offset 71 the first collection starts at 79, the first
+        # update at 91, then the second ends at 112 and is saved at 113.
+        journal = [sample(t, latest=12162 if t >= 113 else 12160)
+                   for t in (73, 79, 91, 101, 105, 112, 112.6, 113, 114, 118, 124)]
+        journal[6] = sample(112.6, vals=(2, 4, 3))
+        journal[7] = sample(113, vals=(4, 1, 3), latest=12162)
+        out = report.phase_peaks(journal, rows, [12162, 12176], 71)
+        self.assertEqual(out["pre_collection_s"], 8)
+        self.assertEqual(out["publications"], [12162])
+        parts = out["intervals"]
+        self.assertEqual({k:v["samples"] for k, v in parts.items()},
+                         dict(before_collection=1, first_collection=1, prefetch_update=3,
+                              between_updates=2, draining_update=2, publication=2))
+        self.assertEqual(parts["publication"]["peak_age"], 2)
+        self.assertEqual(parts["publication"]["private_ws_gib"], 9)
+        self.assertEqual(parts["publication"]["private_commit_gib"], 10)
+        self.assertEqual(parts["publication"]["ws_roles_at_peak_gib"],
+                         dict(learner=2, workers=4, hosts=3))
+        self.assertNotIn("adjusted_ram_drop_gib", parts["publication"])
+        baseline = [("available", 1, "ram", 19*report.GIB, 5*report.GIB)]
+        journal[7] = sample(113, vals=(4, 1, 3), other=8, latest=12162)
+        adjusted = report.phase_peaks(journal, rows, [12162], 71, baseline)["intervals"]
+        self.assertEqual(adjusted["publication"]["adjusted_ram_drop_gib"], 9)
+        self.assertEqual(adjusted["publication"]["adjusted_ram_peak_age"], 2)
+        self.assertEqual(adjusted["publication"]["min_available_gib"], 8)
+        for r in rows:
+            r["serial_collection"] = True
+        serial = report.phase_peaks(journal, rows, [12162], 71)["intervals"]
+        self.assertNotIn("prefetch_update", serial)
+        self.assertNotIn("draining_update", serial)
+        self.assertEqual(serial["serial_update"]["samples"], 5)
+
+    def test_phase_attribution_fails_closed_on_missing_save_or_clock(self):
+        rows = [dict(mock_row(12160+i), learner_start=20+12*i, learner_end=29+12*i)
+                for i in range(2)]
+        before = [sample(73), sample(95), sample(100)]
+        new = sample(101, latest=12161)
+        for bad in [before, before+[sample(101), sample(103)], before+[new, new],
+                    before+[sample(101, latest=12162)], before+[dict(new, timestamp=103)]]:
+            with self.assertRaises(ValueError):
+                report.phase_peaks(bad, rows, [12161], 71)
+        for bad in [dict(rows[0], learner_start=31), dict(rows[0], collection_seconds=25)]:
+            with self.assertRaises(ValueError):
+                report.phase_peaks(before, [bad], [], 71)
+        for opts in [{}, dict(skip=1, samples=Path("demo"))]:
+            with self.assertRaisesRegex(ValueError, "starting at launch"):
+                report.audit(None, None, phases=True, **opts)
+
     def test_outside_pressure_with_training_growth_and_independent_commit(self):
         rows = [dict(sample(i, vals=(2, 1, 3), other=12), tag="test") for i in range(32)]
         rows[-1] = dict(sample(31, vals=(3, 1, 3), other=14), tag="test")
