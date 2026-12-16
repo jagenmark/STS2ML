@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [192 updates from v13888](perf08.md#matched-192-updates-from-v13888) passed three saves and the v14080 restart without a memory stop. The rate reached 3,941 decisions/s. Adjusted RAM draw was 7.898 GiB, down 2.253 GiB against an earlier model with a heap scan. The same-model comparison through 128 updates showed no material reduction. Across three timed rotations the rate retained 94.03% of the historical reference for their lengths. Keep the existing operating and recovery limits.
+
 2026-12-16 · The [v13760 cycle](perf08.md#full-cycle-with-an-internal-reload) reached v13888 with 7.572 GiB estimated RAM draw and 6.289 GiB private resident. It delivered 3,672 decisions/s including the internal reload after v13824, two saves and a restart. The middle boundary took 75 seconds longer than in the preceding cycle. The same six groups again accounted for all unique last replies.
 
 2026-12-16 · The [v13632 full cycle](perf08.md#clean-group-rotation-from-v13632) reached v13760, two saves and a verified restart at 3,868 decisions/s. All 126 unique last replies were observed in the groups with one reserved practice lane. Two sets tied. Even removing the whole final wait after learning would yield only 3,913/s. Keep the current dispatch and all safety checks.
