@@ -3,10 +3,24 @@ import os
 import struct
 import unittest
 
-from scripts.schema14_memory import Windows, _processes, totals
+from scripts.schema14_memory import Windows, _owner, _processes, totals
 
 
 class TestMemory(unittest.TestCase):
+    def test_retiring_owner_requires_matching_creation_time_and_prior_lock(self):
+        table = {12208: ("python.exe", 1, 200, 300)}
+        times = {12208: 42}
+        prior = _owner("old", 12208, True, table, times, None)
+        self.assertEqual(prior, ("old", 12208, 42))
+        self.assertEqual(_owner("old", 12208, False, table, times, prior), prior)
+        self.assertIsNone(_owner("old", 12208, False, table, times, None))
+        self.assertIsNone(_owner("new", 12208, False, table, times, prior))
+        self.assertIsNone(_owner("old", 12208, False, table, {12208: 43}, prior))
+        self.assertIsNone(_owner("old", 12208, False, {}, {}, prior))
+        self.assertIsNone(_owner("old", 12208, True, {}, {}, prior))
+        self.assertIsNone(_owner("old", 12208, True, table, {}, prior))
+        self.assertIsNone(_owner("old", 12208, False, {12208: ("other.exe",)}, times, prior))
+
     def test_only_owned_processes_count(self):
         table = {
             1: ("python.exe", 0, 100, 120), 2: ("python.exe", 1, 200, 300),
@@ -36,10 +50,13 @@ class TestMemory(unittest.TestCase):
         buf[472:472+len(name)] = name
         struct.pack_into("<I", buf, 0, 224)
         struct.pack_into("<Q", buf, 224 + 8, 503)
+        struct.pack_into("<Q", buf, 224 + 32, 132456789000000000)
         struct.pack_into("<HH4xQ", buf, 224 + 56, len(name), len(name), ctypes.addressof(buf) + 472)
         struct.pack_into("<QQ", buf, 224 + 80, 121, 51)
         struct.pack_into("<Q", buf, 224 + 200, 1111)
-        self.assertEqual(_processes(buf, 512)[121], ("python.exe", 51, 503, 1111))
+        starts = {}
+        self.assertEqual(_processes(buf, 512, created=starts)[121], ("python.exe", 51, 503, 1111))
+        self.assertEqual(starts[121], 132456789000000000)
         for short in (200, 420, 491):
             with self.assertRaises(ValueError):
                 _processes(buf, short)

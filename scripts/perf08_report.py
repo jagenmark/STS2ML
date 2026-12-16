@@ -36,6 +36,17 @@ def objects(path):
             yield json.loads(line)
 
 
+def journal(paths):
+    """Continue a bounded observer in a new file without reordering samples."""
+    last = -math.inf
+    for path in [paths] if isinstance(paths, Path) else paths:
+        for sample in objects(path):
+            if not last < sample["timestamp"] < math.inf:
+                raise ValueError("Nonmonotonic or overlapping observer logs")
+            last = sample["timestamp"]
+            yield sample
+
+
 def _pointer(train):
     latest = json.loads((train / "latest.json").read_bytes())
     if (type(latest["version"]) is not int or latest["version"] < 0
@@ -349,7 +360,26 @@ def adjusted_drop(x, key, index, free0, outside0):
     return free0 - x[key] - (outside-outside0)
 
 
-def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=()):
+def _peaks(items, baseline):
+    """Simultaneous private resident peak and independent maxima and minima."""
+    age, at = max(items, key=lambda p:p[1]["train"][1])
+    out = dict(samples=len(items), private_ws_gib=scalar(at["train"][1]),
+               ws_roles_at_peak_gib={k:scalar(at[k][1]) for k in ROLES},
+               private_commit_gib=scalar(max(x["train"][2] for _, x in items)),
+               min_available_gib=scalar(min(x["available"] for _, x in items)),
+               min_commit_free_gib=scalar(min(x["commit_free"] for _, x in items)))
+    if age is not None:
+        out["peak_age"] = age
+    for field, index, label, free0, outside0 in baseline:
+        cost, age = max((adjusted_drop(x, field, index, free0, outside0), age)
+                        for age, x in items)
+        out["adjusted_"+label+"_drop_gib"] = scalar(cost)
+        if age is not None:
+            out["adjusted_"+label+"_peak_age"] = age
+    return out
+
+
+def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), released_pointer=None):
     """Place each observed sample in one interval. No extrapolation across saves."""
     phases = {}
     seen = set()
@@ -416,49 +446,74 @@ def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=()):
         phases.setdefault(phase, []).append((age, x))
         prior = when
     expected = {r["version"] + 1 for r in rows} & published
+    if released_pointer is not None:
+        # A legacy observer lost the PID when the lock closed. It can still
+        # timestamp the last pointer. Never assign its unowned data to a role.
+        if (released_pointer != rows[-1]["version"]+1 or released_pointer in seen
+                or released_pointer not in published):
+            raise ValueError("Unexpected pointer after owner release")
+        seen.add(released_pointer)
     if seen != expected:
         raise ValueError("Incomplete publication coverage")
-    result = {}
-    for key, items in phases.items():
-        age, at = max(items, key=lambda p:p[1]["train"][1])
-        result[key] = dict(samples=len(items), peak_age=age, private_ws_gib=scalar(at["train"][1]),
-                           ws_roles_at_peak_gib={k:scalar(at[k][1]) for k in ROLES},
-                           private_commit_gib=scalar(max(x["train"][2] for _, x in items)),
-                           min_available_gib=scalar(min(x["available"] for _, x in items)),
-                           min_commit_free_gib=scalar(min(x["commit_free"] for _, x in items)))
-        for field, index, label, free0, outside0 in baseline:
-            cost, age = max((adjusted_drop(x, field, index, free0, outside0), age)
-                            for age, x in items)
-            result[key]["adjusted_"+label+"_drop_gib"] = scalar(cost)
-            result[key]["adjusted_"+label+"_peak_age"] = age
+    result = {key:_peaks(items, baseline) for key, items in phases.items()}
     out = dict(pre_collection_s=round(first-birth, 3), publications=sorted(seen), intervals=result)
+    if released_pointer is not None:
+        out["pointer_after_owner_release"] = released_pointer
     if ready:
         out["in_process_reloads"] = ready
     return out
 
 
-def observed(samples, pid, left, right, birth, published, mode, *, intervals=None):
+def observed(samples, pid, left, right, birth, published, mode, *, intervals=None,
+             tag=None, rotation=False):
     """Match the Windows owner and wall clock. Outside load already includes user apps."""
-    before, during, saving = [], [], []
-    publication = None
+    before, during, saving, retiring = [], [], [], []
+    publication = released_pointer = gone = None
     for r in samples:
         stamp = r["timestamp"]
         if stamp < birth-30:
             continue
-        if stamp < birth and not r["pid"] and not r["train"][0]:
+        vacant = not r["pid"] and not r["train"][0] and not r.get("cpu_lock", False)
+        if stamp < birth and vacant:
             before.append(r)
-        if stamp < left or r["pid"] != pid:
+        if stamp < left:
             continue
-        if (r["mode"] != mode or any(r["train"][i] != sum(r[role][i] for role in ROLES)
-                                     for i in range(3))):
+        same = tag is None or r["tag"] == tag
+        if not same or r["pid"] != pid or not r["train"][0]:
+            if stamp > right:
+                if (rotation and tag is not None and same and vacant and r["mode"] == mode
+                        and published is not None and r["latest"] == published and during):
+                    if retiring:
+                        if "cpu_lock" in r and 0 < stamp-retiring[-1]["timestamp"] <= 2:
+                            gone = stamp
+                    elif stamp <= right+15:
+                        previous = (saving or during)[-1]["timestamp"]
+                        if not 0 < stamp-previous <= 2:
+                            raise ValueError("Sampling gap during publication")
+                        publication, released_pointer = stamp, published
+                break
+            if during:
+                raise ValueError("Observer lost the supervisor during the measured interval")
+            continue
+        if (r["mode"] != mode or r["learner"][0] != 1
+                or any(r["train"][i] != sum(r[role][i] for role in ROLES) for i in range(3))):
             raise ValueError("Inconsistent role or mode sample")
+        if retiring:
+            if ("cpu_lock" not in r or r["latest"] != published
+                    or not 0 < stamp-retiring[-1]["timestamp"] <= 2
+                    or (r["cpu_lock"] and not retiring[-1]["cpu_lock"])):
+                raise ValueError("Invalid owner or sampling gap during retirement")
+            retiring.append(r)
+            continue
         if stamp > right:
             if published is None or stamp > right+15 or r["latest"] > published:
                 break
             saving.append(r)
             if r["latest"] == published:
                 publication = stamp
-                break
+                if not rotation or "cpu_lock" not in r:
+                    break
+                retiring.append(r)
             continue
         during.append(r)
     if len(during) < 2 or not any(r["train"][0] == 33 for r in during):
@@ -484,12 +539,15 @@ def observed(samples, pid, left, right, birth, published, mode, *, intervals=Non
         if complete:
             out["all_four_min_ram_gib"] = scalar(min(r["available"] for r in complete))
             out["all_four_min_commit_gib"] = scalar(min(r["commit_free"] for r in complete))
-    if publication:
-        if any(b["timestamp"]-a["timestamp"] > 2
+    if publication is not None:
+        if any(not 0 < b["timestamp"]-a["timestamp"] <= 2
                for a, b in zip([during[-1]]+saving, saving)):
             raise ValueError("Sampling gap during publication")
         out["publication_observed_seconds"] = round(publication-left, 3)
         out["save_samples"] = len(saving)
+    if released_pointer is not None:
+        out["pointer_after_owner_release"] = released_pointer
+    elif publication is not None:
         out["save_peak_ws_gib"] = scalar(max(x["train"][1] for x in saving))
         out["save_peak_commit_gib"] = scalar(max(x["train"][2] for x in saving))
         out["save_min_available_gib"] = scalar(min(x["available"] for x in saving))
@@ -506,13 +564,25 @@ def observed(samples, pid, left, right, birth, published, mode, *, intervals=Non
             out["before_"+label+"_gib"] = scalar(free0)
             out["adjusted_"+label+"_drop_gib"] = scalar(max(
                 adjusted_drop(x, key, index, free0, outside0) for x in during))
-            if publication:
+            if publication is not None and released_pointer is None:
                 out["through_save_adjusted_"+label+"_drop_gib"] = max(
                     out["adjusted_"+label+"_drop_gib"], scalar(max(
                         adjusted_drop(x, key, index, free0, outside0) for x in saving)))
+    if retiring:
+        # The pointer sample belongs to both endpoints. These windows must
+        # be compared by maxima, never by summing their sample counts.
+        tail = _peaks([(None, x) for x in retiring], baseline)
+        peak = max(retiring, key=lambda x:x["train"][1])
+        tail.update(after_unlock_samples=sum(not x["cpu_lock"] for x in retiring),
+                    peak_after_update_s=round(peak["timestamp"]-right, 3),
+                    peak_after_unlock=not peak["cpu_lock"], exit_observed=gone is not None)
+        if gone is not None:
+            tail["absent_after_update_s"] = round(gone-right, 3)
+        out["retirement"] = tail
     if intervals is not None:
         rows, saved, reloads = intervals
-        out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline, reloads=reloads)
+        out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline,
+                                    reloads=reloads, released_pointer=released_pointer)
     return out
 
 
@@ -554,6 +624,7 @@ def budget(physical, burst):
         peak = physical.get("through_save_" + key, physical.get(key))
         if peak is None:
             raise ValueError("Need idle samples for the outside adjustment")
+        peak = max(peak, physical.get("retirement", {}).get(key, peak))
         quiet = peak + guard
         replay = quiet + max(0, burst[k]["growth_gib"])
         table[k] = dict(adjusted_draw_gib=peak, quiet_min_gib=round(quiet, 4),
@@ -580,8 +651,9 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
         out["preflight"] = preflight_delta(preflight, tag, rows[:count], main.parent)
     if samples:
         reloads = {int(n) for _, n in READY.findall(log)[1:]} if phases else ()
-        data = observed(objects(samples), pid, left, right, path.stat().st_birthtime,
+        data = observed(journal(samples), pid, left, right, path.stat().st_birthtime,
                         out["last"] if out["last"] in saved else None, out["mode"],
+                        tag=tag, rotation="rotation_seconds" in out,
                         intervals=(rows[:count], saved, reloads) if phases else None)
         if out["last"] in saved and "publication_observed_seconds" in data:
             data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
@@ -598,7 +670,8 @@ if __name__ == "__main__":
     parser.add_argument("tag", nargs="?", help="Local launch tag, YYYYMMDD-HHMMSS")
     parser.add_argument("--skip", type=int, default=0, help="Omit this many updates from launch")
     parser.add_argument("--updates", type=int, help="Limit to this many published updates")
-    parser.add_argument("--samples", type=Path, help="Optional passive Windows memory journal")
+    parser.add_argument("--samples", type=Path, action="append",
+                        help="Passive Windows journal. Repeat in order for consecutive files")
     parser.add_argument("--phases", action="store_true",
                         help="Split the sampled window by learner intervals and observed publications")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")

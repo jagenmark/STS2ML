@@ -16,7 +16,7 @@ APPLICATIONS = {"firefox.exe": "firefox", "discord.exe": "discord", "spotify.exe
                 "leagueclientux.exe": "client", "leagueclientuxrender.exe": "client"}
 
 
-def _processes(buf, used):
+def _processes(buf, used, *, created=None):
     """Read one SystemProcessInformation snapshot. Keep no user command lines."""
     offset = 0
     result = {}
@@ -26,6 +26,8 @@ def _processes(buf, used):
         stride, _, resident = struct.unpack_from("<IIQ", buf, offset)
         name_len, _, name_ptr = struct.unpack_from("<HH4xQ", buf, offset + 56)
         pid, parent = struct.unpack_from("<QQ", buf, offset + 80)
+        if created is not None:
+            created[pid], = struct.unpack_from("<Q", buf, offset + 32)
         commit, = struct.unpack_from("<Q", buf, offset + 200)
         name = ""
         if name_len:
@@ -39,6 +41,15 @@ def _processes(buf, used):
         if stride < 208:
             raise ValueError("Invalid process entry")
         offset += stride
+
+
+def _owner(tag, pid, locked, table, created, previous):
+    """Keep a known exiting learner until it leaves the process table."""
+    if not pid or table.get(pid, ("",))[0] != "python.exe" or not created.get(pid):
+        return None
+    identity = tag, pid, created[pid]
+    # Never pick up an unrelated reused PID after the exclusive lock closes.
+    return identity if locked or identity == previous else None
 
 
 def totals(table, supervisor):
@@ -69,8 +80,14 @@ class Windows:
         self.buf = ctypes.create_string_buffer(1 << 20)
         self.kernel = ctypes.windll.kernel32
         self.query = ctypes.windll.ntdll.NtQuerySystemInformation
+        self.owner = None
         # Check the x64 offsets against a second API in this process only.
         me = self.processes()[os.getpid()]
+        times = [ctypes.c_ulonglong() for _ in range(4)]
+        if not self.kernel.GetProcessTimes(ctypes.c_void_p(-1), *(ctypes.byref(t) for t in times)):
+            raise ctypes.WinError()
+        if self.created[os.getpid()] != times[0].value or not times[0].value:
+            raise RuntimeError("Cannot verify process creation time")
         counters = ctypes.create_string_buffer(96)
         if not self.kernel.K32GetProcessMemoryInfo(ctypes.c_void_p(-1), counters, len(counters)):
             raise ctypes.WinError()
@@ -84,7 +101,8 @@ class Windows:
         while True:
             status = self.query(5, self.buf, len(self.buf), ctypes.byref(used))
             if status == 0:
-                return _processes(self.buf, used.value)
+                self.created = {}
+                return _processes(self.buf, used.value, created=self.created)
             if status != -1073741820 or len(self.buf) >= 16 << 20:  # STATUS_INFO_LENGTH_MISMATCH
                 raise OSError(f"Process sample failed with NTSTATUS {status}")
             self.buf = ctypes.create_string_buffer(2 * len(self.buf))
@@ -96,14 +114,15 @@ class Windows:
             owner = int((run / "supervisor.pid").read_bytes())
         except (ValueError, FileNotFoundError):
             owner = 0
-        if not (run.parent / "s14-cpu.lock").exists():
-            owner = 0
+        locked = (run.parent / "s14-cpu.lock").exists()
         table = self.processes()
+        self.owner = _owner(watch["tag"], owner, locked, table, self.created, self.owner)
+        owner = self.owner[1] if self.owner else 0
         if not self.kernel.GlobalMemoryStatusEx(ctypes.byref(self.memory)):
             raise ctypes.WinError()
         return dict(timestamp=time.time(), seconds=time.perf_counter(),
                     status=watch["status"], tag=watch["tag"], mode=watch["mode"],
-                    latest=latest, pid=owner, available=self.memory[2], commit_free=self.memory[4],
+                    latest=latest, pid=owner, cpu_lock=locked, available=self.memory[2], commit_free=self.memory[4],
                     **totals(table, owner))
 
 

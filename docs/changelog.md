@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [PERF-08 observer](perf08.md#supervisor-exit-at-v12672) follows a verified retiring process after CPU lock release. The v12736 publication cleared the previous recovery attempt. Its first 64 full updates peaked at 6.011 GiB private resident and 8.847 GiB private commit.
+
 2026-12-16 · [PERF-08](perf08.md#supervisor-exit-at-v12672) caught a planned recycle misclassified as a retry. The next watch waits for the verified owner to exit and rechecks the handoff before launch. The running watch and safety thresholds were left alone.
 
 2026-12-16 · [PERF-08](perf08.md#where-the-peaks-occur) identifies pipeline reloads from an additional ready record under the same supervisor. The v12288 reload took about 69 s before its first collection. Compare historical rotations by position in the 256 grid.

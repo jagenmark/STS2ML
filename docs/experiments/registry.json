@@ -229,6 +229,7 @@
         "scripts/perf08_report.py",
         "scripts/perf08_packer.py",
         "scripts/schema14_memory.py",
+        "tests/test_schema14_memory.py",
         "experiments/silent_online/public_ppo/schema14_residency.py",
         "tests/test_perf08_report.py",
         "experiments/silent_online/public_ppo/test_schema14_cpu.py",

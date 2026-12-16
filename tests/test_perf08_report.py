@@ -220,6 +220,77 @@ class TestReport(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Inconsistent role"):
             report.observed([sample(10), sample(11)], 123, 10, 11, 10, None, "desktop")
 
+    def test_journal_handoff_is_strict_and_keeps_real_gaps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp)/"a.jsonl", Path(tmp)/"b.jsonl"
+            for path, pair in [(a, [10, 11]), (b, [12, 13])]:
+                path.write_text("".join(json.dumps(sample(i))+"\n" for i in pair))
+            self.assertEqual(len(list(report.journal(a))), 2)
+            self.assertEqual(len(list(report.journal([a, b]))), 4)
+            for paths in [[b, a], [a, a]]:
+                with self.assertRaisesRegex(ValueError, "overlapping"):
+                    list(report.journal(paths))
+            b.write_text(json.dumps(sample(18))+"\n")
+            with self.assertRaisesRegex(ValueError, "Sampling gap"):
+                report.observed(report.journal([a, b]), 123, 10, 18, 10, None, "full")
+
+    def test_released_pointer_proves_publication_time_only(self):
+        row = dict(mock_row(12160), learner_start=20, learner_end=29)
+        history = [dict(sample(t), tag="old") for t in range(72, 101)]
+        pointer = dict(sample(100.8, pid=0, vals=(0, 0, 0), latest=12161), tag="old")
+        # The next watcher launch still has the old PID file for a moment.
+        stale = dict(sample(111, latest=12161), tag="new")
+
+        def check(tail, rotation=True):
+            return report.observed(history + tail, 123, 71, 100, 71, 12161, "full",
+                                   intervals=([row], [12161], ()), tag="old", rotation=rotation)
+
+        out = check([pointer, stale])
+        self.assertEqual(out["publication_observed_seconds"], 29.8)
+        self.assertEqual(out["pointer_after_owner_release"], 12161)
+        self.assertEqual(out["phases"]["publications"], [12161])
+        self.assertEqual(out["save_samples"], 0)
+        self.assertNotIn("through_save_peak_ws_gib", out)
+        self.assertNotIn("save_peak_ws_gib", out)
+        for tail in [[stale], [dict(pointer, cpu_lock=True)], [dict(pointer, latest=12162)],
+                     [dict(pointer, tag="new")], [dict(pointer, timestamp=103)]]:
+            with self.assertRaises(ValueError):
+                check(tail)
+        with self.assertRaisesRegex(ValueError, "Incomplete publication"):
+            check([pointer], rotation=False)
+        history[15]["tag"] = "alien"
+        with self.assertRaisesRegex(ValueError, "lost the supervisor"):
+            check([pointer])
+
+    def test_supervisor_exit_is_distinct_from_unlock_and_updates_budget(self):
+        def frame(t, *, locked=True, pid=123, vals=(2, 1, 3)):
+            return dict(sample(t, pid=pid, vals=vals, latest=12161 if t>12 else 12160),
+                        tag="old", cpu_lock=locked)
+
+        def check(end):
+            rows = [frame(9, pid=0, vals=(0, 0, 0), locked=False),
+                    frame(10), frame(11), frame(12), frame(12.5), frame(13, locked=False)]
+            return report.observed(rows + end, 123, 10, 12, 10, 12161, "full",
+                                   tag="old", rotation=True)
+
+        rebound = frame(14, locked=False, vals=(9, 0, 0))
+        exited = frame(15, pid=0, vals=(0, 0, 0), locked=False)
+        out = check([rebound, exited, dict(frame(16), tag="new")])
+        self.assertEqual(out["through_save_peak_ws_gib"], 6)
+        end = out["retirement"]
+        self.assertEqual(end["private_ws_gib"], 9)
+        self.assertEqual(end["adjusted_commit_drop_gib"], 10)
+        self.assertTrue(end["peak_after_unlock"] and end["exit_observed"])
+        self.assertEqual(end["samples"], 3)
+        self.assertEqual(end["after_unlock_samples"], 2)
+        self.assertEqual(end["absent_after_update_s"], 3)
+        self.assertFalse(check([rebound])["retirement"]["exit_observed"])
+        burst = {k:dict(growth_gib=1) for k in ("ram", "commit")}
+        self.assertEqual(report.budget(out, burst)["ram"]["with_burst_gib"], 14)
+        for bad in [frame(14), dict(rebound, latest=12162), dict(rebound, timestamp=15.1)]:
+            with self.assertRaisesRegex(ValueError, "retirement"):
+                check([bad])
+
     def test_active_modes_and_drift(self):
         row = mock_row(12160)
         report.validate(row, 12160, "approved", "full")
