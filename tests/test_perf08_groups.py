@@ -1,5 +1,6 @@
 """Synthetic parallel collections on a single parent clock."""
 from copy import deepcopy
+import json
 import unittest
 
 from scripts import perf08_groups as groups
@@ -49,8 +50,21 @@ class TestGroups(unittest.TestCase):
         self.assertEqual(data["fresh_starts"], [1000])
         self.assertEqual(data["after_save"], [1002])
 
-    def test_final_gap_includes_processing_but_wait_excludes_it(self):
-        r = row()
+        def size(x):
+            return len(json.dumps(x, separators=(",", ":")).encode("utf-8"))
+
+        sizes = []
+        for r in rows:
+            reduced = dict(r)
+            reduced.pop("collection_group_times")
+            sizes.append(size(r)-size(reduced))
+        self.assertEqual(data["extra_log_bytes"], {"maximum": max(sizes), "total": sum(sizes)})
+        with self.assertRaises(ValueError):
+            groups.group_report([], [])
+
+    @staticmethod
+    def stretched_row(*args):
+        r = row(*args)
         trace = r["collection_group_times"]
         # Stretch timestamps by one millisecond per tick and include two
         # empty polls between the last two observed replies.
@@ -62,13 +76,44 @@ class TestGroups(unittest.TestCase):
         trace["wait_ns"] = trace["responses"][-1]["waited_ns"] = 100_000_000
         trace["wait_calls"] = trace["responses"][-1]["wait_call"] = 10
         r.update(collection_seconds=.6, learner_start=r["version"]+.6)
-        result = groups.group_report([r], [])["windows"]["8_slots_full"]
+        return r
+
+    def test_final_gap_includes_processing_but_wait_excludes_it(self):
+        result = groups.group_report([self.stretched_row()], [])["windows"]["8_slots_full"]
         self.assertEqual(result["final_observation_gap"]["median_ms"], 70)
         self.assertEqual(result["final_wait_only"]["median_ms"], 30)
         self.assertEqual(result["empty_waits"], 2)
         self.assertEqual(result["all_waits"]["median_ms"], 100)
         self.assertEqual(result["decode"]["median_ms"], 136)
         self.assertEqual(result["pipe_reads"]["median_ms"], 40)
+        self.assertEqual(result["final_wait_by_group_s"], [.03]+[0]*7)
+
+    def test_previous_learner_can_hide_all_or_part_of_final_wait(self):
+        second = self.stretched_row(1001, 2)
+        # 20 ms of empty polling somewhere between 493 and 520 ms, then
+        # the known final wait at 520..530. Earlier processing cannot count.
+        for offset, lo, hi in ((0, 30, 30), (493, 30, 30), (500, 23, 30),
+                               (515, 10, 15), (525, 5, 5), (551, 0, 0)):
+            previous = row()
+            previous.update(learner_end=1001+offset/1000, timestamp=1051+offset/1000)
+            data = groups.group_report([previous, second], [])["ordinary"]
+            self.assertEqual(data["final_wait_after_learner_lower"]["median_ms"], lo)
+            self.assertEqual(data["final_wait_after_learner_upper"]["median_ms"], hi)
+            self.assertEqual(data["final_wait_only"]["median_ms"], 30)
+
+    def test_tied_wait_and_preceding_save(self):
+        tr = row(tie=True)["collection_group_times"]
+        self.assertEqual(groups._exposed_wait(*tr["responses"][-2:], 0), (0, 0))
+        first, second = row(), self.stretched_row(1001, 2)
+        result = groups.group_report([first, second], [1001])
+        self.assertIsNone(result["ordinary"])
+        self.assertEqual(result["windows"]["8_slots_full"]["final_wait_after_learner_lower"]["max_ms"], 30)
+        first["learner_end"] = 1001.1
+        with self.assertRaisesRegex(ValueError, "learner overlap"):
+            groups.group_report([first, second], [1001])
+        first["learner_end"] = 1001.61
+        with self.assertRaisesRegex(ValueError, "learner overlap"):
+            groups.group_report([first, second], [])
 
     def test_schedule_shift_and_reload_use_slots_at_dispatch(self):
         rows = [row(mode="eval"), row(1001, 2, 4, mode="eval"), row(1002, 3, 4), row(1003, 4),
@@ -100,10 +145,12 @@ class TestGroups(unittest.TestCase):
         rows = [row(), row(1001, 2, tie=True)]
         def sample(t):
             return dict(timestamp=t+50, seconds=t, train=[33], workers=[8], hosts=[24])
-        data = [sample(999), sample(1000.00000002), sample(1000.00000051),
+        data = [sample(999), sample(1000.00000002), sample(1000.00000051), sample(1000.000000525),
                 sample(1000.00000055), sample(1001.00000051), sample(1002)]
         phases = groups.group_phases(data, rows)
-        self.assertEqual([x[0] for x in phases["one_pending"]], [1])
+        self.assertEqual([x[0] for x in phases["before_final_wait"]], [1])
+        self.assertEqual([x[0] for x in phases["final_wait_call"]], [1])
+        self.assertEqual(sum(map(len, phases.values())), len(data))
         self.assertEqual([x[0] for x in phases["after_final_reply"]], [1, 2])
         self.assertEqual(len(phases["outside_collection"]), 2)
         for invalid in (data[:-2], data[::-1], [dict(data[0], timestamp=1), *data[1:]],

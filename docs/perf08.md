@@ -386,7 +386,15 @@ All times are parent performance-counter nanoseconds. Each response records the 
 
 A ready set is observed when the wait function returns. All connections in the same set share a time and wait number. The list preserves actual reading order. Count the last group as unique only when it was alone in that final set. A tie yields zero gap and zero extra wait. For two distinct final observations subtract their cumulative waits for the wait-only measure. The observation gap also includes parent processing of earlier replies. Actual worker completion times and their order remain unknown. The last visible group can have been ready while the parent was busy elsewhere. No part of these intervals is added to the wall time again.
 
-Use `--groups` with the [local report reader](../scripts/perf08_report.py) and a complete window from launch. Separate the ordinary eight-slot collections from each fresh load and collection after saving. Add `--samples` and `--phases` for alignment on the verified performance clock. The one-pending phase runs from completion of the penultimate response processing through observation of the last response when it was unique. It may include guard checks. The reader rejects missing group data, broken sequence or wait accounting, impossible dispatch or read chronology, mismatched clocks and collections without a matching process observation. Short gaps between half-second observations can go unmeasured.
+Use `--groups` with the [local report reader](../scripts/perf08_report.py) and a complete window from launch. Separate the ordinary eight-slot collections from each fresh load and collection after saving. Add `--samples` and `--phases` for alignment on the verified performance clock. For a unique last reply, separate the interval after processing the penultimate response into `before_final_wait` and `final_wait_call`. The former can include empty polls and guard checks. The latter runs from entry to return of the final successful wait. Assign the sample using its performance counter, which follows the process query and free-memory read. A sample near a boundary may describe slightly earlier memory use. The reader rejects missing group data, broken sequence or wait accounting, impossible dispatch or read chronology, mismatched clocks and collections without a matching process observation. Short gaps between half-second observations can go unmeasured.
+
+#### Overlap with the preceding update
+
+The next collection usually runs alongside the preceding update. The report measures how much of the final wait falls after that update's `learner_end` on the same performance counter. This marker includes cache release and learner maintenance. It precedes the final log write. At a fresh start or after a save there is no preceding update in flight.
+
+For a unique last reply, intersect its final successful wait with the time after that marker. Earlier empty polls since the penultimate reply have a known total duration. Place as much of that total as possible before the marker to obtain the lower bound. Place as much as possible after it for the upper bound. Only the time between the end of processing the penultimate response and the start of the final successful wait can contain those polls. Both bounds are zero for a tied last set. The bounds coincide when the marker is outside that interval.
+
+Subtracting the upper bound from rotation time gives an optimistic scenario with all other measured costs held fixed. This assumes every such wait could disappear. It cannot establish an achievable gain, the cause of the delay or the time that a change in worker scheduling would save.
 
 #### Timing cost
 
@@ -519,6 +527,24 @@ The change is a difference of two `residency.private_before` readings in the lea
 | v13184 | Full | 3.960 | 0.668 | 5.249 |
 
 The v13056 and v13184 processes used the same interval rule. The reduced window accumulated 1.078 GiB more private commit over those 38 updates. At age 128 the difference was 1.155 GiB. Median transport was 341.94 versus 342.33 MiB, median live device storage 0.900 versus 0.912 GiB and the PyTorch pinned allocator peak was 5 bytes in both. The extra learner commitment persisted after returning to full. One mixed rotation cannot establish the allocator or isolate a cause. The other three controls provide context. In particular, v12672 has complete per-update counters despite the gap in the separate passive reader. Use `learner_commit_windows` in the [evidence](evidence/perf08-live.json) for the exact tags and matching metric hashes.
+
+#### Commit between publications
+
+Use `--updates 64 --learner-ages 49 64` for the [seven ARCH-14 windows](evidence/perf08-live.json) in `learner_commit_ages_50_64`. Each interval starts at the end of age 49 and ends before saving age 64. This excludes the earlier save at age 48 in the two reduced windows. Require 15 accepted updates, the same schedule throughout and no publication or reload between endpoints. A gap in a separate process sampler does not affect the learner's own counters. The failed v13184 prefix is excluded.
+
+| Launch | Schedule | Private commit growth per update, MiB | Growth per wall second, MiB | Growth per slice, KiB |
+|---|---|---:|---:|---:|
+| v12672 | Full | 15.74 | 1.36 | 66.90–67.18 |
+| v12800 | Full | 12.42 | 1.05 | 52.76–52.98 |
+| v12928 | Full | 12.06 | 1.02 | 51.23–51.44 |
+| v13056 | EMA | 23.29 | 1.11 | 41.33–41.40 |
+| v13184 | Full | 10.88 | 0.94 | 46.24–46.43 |
+| v13376 | Full | 13.43 | 1.14 | 57.06–57.30 |
+| v13504 | EMA | 39.19 | 1.88 | 69.56–69.68 |
+
+Subtract `residency.private_before` at age 49 from the same field at age 64. Divide the difference by 15 or by the change in `learner_end`. To normalize by work, count [training slices](../experiments/silent_online/public_ppo/schema14_training.py) as 24 Adam steps times 4,096 divided by `micro_rows`. Add the [target slices](../experiments/silent_online/public_ppo/schema14_learner.py) for 49,152 decisions and up to 24 nonterminal lane ends. This gives 240–241 slices per full update and 576–577 during evaluation. Both are counts of prepared slices. A slice can contain many device operations.
+
+The two reduced windows had faster private commit growth per update than all five full references. The differences overlap when divided by elapsed time or slice count. Median post-release live device storage ranged from 0.892 to 0.924 GiB and median transport size from 338.62 to 343.02 MiB. The pinned allocator high-water mark was 5 bytes throughout. These counters do not identify the allocating library. Changes in elapsed time, workload, trimming and slice count occur together. Serial desktop also uses a different collection order. Do not extrapolate its private commit growth from these seven windows.
 
 ## Reproduction
 

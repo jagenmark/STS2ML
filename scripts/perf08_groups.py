@@ -1,5 +1,6 @@
 """Audit parent-side timings of completed Schema 14 collections. No worker clock."""
 from collections import Counter
+import json
 import math
 from statistics import median, quantiles
 
@@ -76,17 +77,41 @@ def _distribution(values):
                 max_ms=round(max(values)/1e6, 3), sum_s=round(sum(values)/1e9, 4))
 
 
+def _exposed_wait(prev, last, cutoff):
+    """Bounds on final parent wait time after the preceding learner ended."""
+    if prev["wait_call"] == last["wait_call"]:
+        return 0, 0
+    left = prev["processed_ns"]
+    start, end = last["wait_start_ns"], last["ready_ns"]
+    # The final successful wait has both timestamps. Earlier empty polls
+    # have a known total but their position among intervening guards is lost.
+    empty_ns = last["waited_ns"] - prev["waited_ns"] - (end-start)
+    if not 0 <= empty_ns <= start-left:
+        raise ValueError("Invalid final wait interval")
+    known = max(0, end-max(start, cutoff))
+    split = min(start, max(left, cutoff))
+    lower = known + max(0, empty_ns-(split-left))
+    upper = known + min(empty_ns, start-split)
+    return lower, upper
+
+
 def _summary(items):
     final, read_last = Counter(), Counter()
     send_to_ready = [[] for _ in range(8)]
+    lower, upper = [], []
+    by_last = [0]*8
     gaps, last_wait, wait, pipe, verify, decode, tail, after_ready = [], [], [], [], [], [], [], []
     tied, multiple, empty = 0, 0, 0
-    for tr in items:
+    for tr, cutoff in items:
         replies = tr["responses"]
         prev, last = replies[-2:]
+        lo, hi = _exposed_wait(prev, last, cutoff)
+        lower.append(lo)
+        upper.append(hi)
         unique = prev["wait_call"] != last["wait_call"]
         if unique:
             final[last["group"]] += 1
+            by_last[last["group"]] += last["waited_ns"]-prev["waited_ns"]
         else:
             tied += 1
         read_last[last["group"]] += 1
@@ -109,6 +134,9 @@ def _summary(items):
                 last_read=[read_last[i] for i in range(8)],
                 send_end_to_observation=[_distribution(v) for v in send_to_ready],
                 final_observation_gap=_distribution(gaps), final_wait_only=_distribution(last_wait),
+                final_wait_by_group_s=[round(v/1e9, 4) for v in by_last],
+                final_wait_after_learner_lower=_distribution(lower),
+                final_wait_after_learner_upper=_distribution(upper),
                 all_waits=_distribution(wait), pipe_reads=_distribution(pipe),
                 read_to_decode=_distribution(verify), decode=_distribution(decode),
                 after_last_read_processed=_distribution(tail), after_last_observation=_distribution(after_ready))
@@ -118,9 +146,10 @@ def group_report(rows, saves):
     """Use actual dispatch slots. The learner schedule can change after collection."""
     sequence = 0
     slots = 8
-    previous_end = 0
+    previous_end = previous_learner = 0
     windows = {}
     cold, steady, drains = [], [], []
+    sizes = []
     for i, row in enumerate(rows):
         if i and (row["version"] != rows[i-1]["version"]+1 or row["timestamp"] <= rows[i-1]["timestamp"]):
             raise ValueError("Nonconsecutive group receipts")
@@ -131,19 +160,31 @@ def group_report(rows, saves):
             sequence, slots = 0, 8
         sequence += 1
         tr = validate_timing(row, sequence, slots)
+        # The logger appends this field to a nonempty compact JSON object.
+        sizes.append(len(json.dumps({"collection_group_times": tr}, allow_nan=False,
+                                    separators=(",", ":")).encode("ascii"))-1)
         if tr["start_ns"] < previous_end:
             raise ValueError("Overlapping collections on parent clock")
+        drained = fresh or row["version"] in saves
+        if ((drained and tr["start_ns"] < previous_learner)
+                or not previous_learner <= row["learner_start"]*1e9 <= row["learner_end"]*1e9 < 2**63):
+            raise ValueError("Inconsistent parent learner overlap")
+        entry = tr, previous_learner
         key = f'{slots}_slots_{row["memory_mode"]}'
-        windows.setdefault(key, []).append(tr)
+        windows.setdefault(key, []).append(entry)
         if fresh:
             cold.append(row["version"])
         elif row["version"] in saves:
             drains.append(row["version"])
         elif key == "8_slots_full":
-            steady.append(tr)
+            steady.append(entry)
         slots = row["active_groups"]
         previous_end = tr["end_ns"]
+        previous_learner = round(row["learner_end"]*1e9)
+    if not sizes:
+        raise ValueError("No complete native collection timing")
     return dict(windows={key: _summary(v) for key, v in windows.items()}, fresh_starts=cold, after_save=drains,
+                extra_log_bytes=dict(maximum=max(sizes), total=sum(sizes)),
                 ordinary=_summary(steady) if steady else None)
 
 
@@ -175,7 +216,9 @@ def group_phases(samples, rows):
         elif stamp >= final["ready_ns"]:
             key = "after_final_reply"
         elif prev["wait_call"] != final["wait_call"] and stamp >= prev["processed_ns"]:
-            key = "one_pending"
+            # Only the successful wait has a start stamp. The earlier part
+            # can include empty polls, bookkeeping and guard checks.
+            key = "final_wait_call" if stamp >= final["wait_start_ns"] else "before_final_wait"
         else:
             key = "other_responses"
         phases.setdefault(key, []).append((i+1, r))
