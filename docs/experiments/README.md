@@ -64,7 +64,7 @@ Build a public player from scratch, isolate training-only value inputs and measu
 
 **Next** — Compare fresh act clears, macro choices, policy drift and wall time after the approved phase 2 transition at v4512. No automatic third phase.
 
-Reviewed 2026-12-14 · [arch11-worker](../../docs/evidence/arch11-worker.json) · [schema14_main](../../experiments/silent_online/public_ppo/schema14_main.py) · [schema14_watch](../../scripts/schema14_watch.ps1) · [schema14_design](../../docs/schema14_design.md) · [schema14_interfaces](../../docs/schema14_interfaces.md) · [arch11-speed](../../docs/evidence/arch11-speed.json) · [arch11-history](../../docs/evidence/arch11-history.json) · [arch11-overlap](../../docs/evidence/arch11-overlap.json) · [arch11_rollout_report](../../scripts/arch11_rollout_report.py) · [schema14_speed](../../experiments/silent_online/public_ppo/schema14_speed.py) · [test_schema14_integration](../../experiments/silent_online/public_ppo/test_schema14_integration.py) · [arch11-cost](../../docs/arch11-cost.md) · [arch11-cost](../../docs/evidence/arch11-cost.json) · [arch11-ffn](../../docs/arch11-ffn.md) · [arch11-ffn](../../docs/evidence/arch11-ffn.json) · [arch11_ffn](../../scripts/arch11_ffn.py) · [arch11_ffn_report](../../scripts/arch11_ffn_report.py) · [schema14_reward](../../experiments/silent_online/public_ppo/schema14_reward.py) · [test_schema14_reward](../../experiments/silent_online/public_ppo/test_schema14_reward.py) · [mechanic_audit](../../docs/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [schema14_heads](../../experiments/silent_online/public_ppo/schema14_heads.py) · [test_schema14_heads](../../experiments/silent_online/public_ppo/test_schema14_heads.py) · [schema14_credit](../../experiments/silent_online/public_ppo/schema14_credit.py) · [test_schema14_credit](../../experiments/silent_online/public_ppo/test_schema14_credit.py) · [schema14_precision](../../experiments/silent_online/public_ppo/schema14_precision.py)
+Reviewed 2026-12-14 · [arch11-worker](../../docs/evidence/arch11-worker.json) · [schema14_main](../../experiments/silent_online/public_ppo/schema14_main.py) · [schema14_watch](../../scripts/schema14_watch.ps1) · [schema14_design](../../docs/schema14_design.md) · [schema14_interfaces](../../docs/schema14_interfaces.md) · [arch11-speed](../../docs/evidence/arch11-speed.json) · [arch11-history](../../docs/evidence/arch11-history.json) · [arch11-overlap](../../docs/evidence/arch11-overlap.json) · [arch11_rollout_report](../../scripts/arch11_rollout_report.py) · [schema14_speed](../../experiments/silent_online/public_ppo/schema14_speed.py) · [test_schema14_integration](../../experiments/silent_online/public_ppo/test_schema14_integration.py) · [arch11-cost](../../docs/archive/perf-legacy/arch11-cost.md) · [arch11-cost](../../docs/evidence/arch11-cost.json) · [arch11-ffn](../../docs/archive/perf-legacy/arch11-ffn.md) · [arch11-ffn](../../docs/evidence/arch11-ffn.json) · [arch11_ffn](../../scripts/arch11_ffn.py) · [arch11_ffn_report](../../scripts/arch11_ffn_report.py) · [schema14_reward](../../experiments/silent_online/public_ppo/schema14_reward.py) · [test_schema14_reward](../../experiments/silent_online/public_ppo/test_schema14_reward.py) · [mechanic_audit](../../docs/archive/schema13/mechanic_audit.md) · [schema14_deck](../../docs/schema14_deck.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [schema14_heads](../../experiments/silent_online/public_ppo/schema14_heads.py) · [test_schema14_heads](../../experiments/silent_online/public_ppo/test_schema14_heads.py) · [schema14_credit](../../experiments/silent_online/public_ppo/schema14_credit.py) · [test_schema14_credit](../../experiments/silent_online/public_ppo/test_schema14_credit.py) · [schema14_precision](../../experiments/silent_online/public_ppo/schema14_precision.py)
 
 ### PIMC-06 · Whole-fight search scaling
 
@@ -74,7 +74,7 @@ Does a larger search budget improve survival at an acceptable cost?
 
 **Next** — Check laptop dependencies, build local job controls, validate Schema 14 portability and time four paired worlds before expansion. No Helmer pause.
 
-Reviewed 2026-12-14 · [pimc-scaling](../../docs/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py) · [pimc-laptop-handoff](../../docs/pimc-laptop-handoff.md)
+Reviewed 2026-12-14 · [pimc-scaling](../../docs/archive/pimc/pimc-scaling.md) · [pimc_scaling](../../scripts/pimc_scaling.py) · [pimc_scaling_host](../../scripts/pimc_scaling_host.py) · [test_pimc_scaling](../../scripts/test_pimc_scaling.py) · [pimc-laptop-handoff](../../docs/pimc-laptop-handoff.md)
 
 ### PERF-08 · Reduce Schema 14 physical memory and verify supervised recovery
 
@@ -98,7 +98,7 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 
 **Next** — Trace one frozen full-input update with delayed and pre-fight labels in a separate resource window before considering any training change.
 
-Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
+Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/archive/schema13/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
 ## Planned trials
 
@@ -112,7 +112,7 @@ Delayed actor predictions may contribute to value reversal. A unit-weight refres
 
 **Next** — Keep disabled. If substantial absolute reversal persists after REG-07 and simpler refreshes, compare both saved panels against GAE and unit-weight refresh before considering a private update.
 
-Reviewed 2026-12-12 · [reg09-vtrace](../../docs/reg09-vtrace.md) · [reg09](../../scripts/reg09.py) · [reg09_report](../../scripts/reg09_report.py) · [reg09_vtrace](../../scripts/reg09_vtrace.py) · [test_reg09](../../scripts/test_reg09.py)
+Reviewed 2026-12-12 · [reg09-vtrace](../../docs/archive/schema13/reg09-vtrace.md) · [reg09](../../scripts/reg09.py) · [reg09_report](../../scripts/reg09_report.py) · [reg09_vtrace](../../scripts/reg09_vtrace.py) · [test_reg09](../../scripts/test_reg09.py)
 
 ### EMA-01 · Separate EMA smoothing from evaluation noise
 
@@ -138,7 +138,7 @@ Two independent evaluations can compete with training actors even when each has 
 
 **Next** — Compare matched windows with zero, one and two probes. Track completed evaluations as well as PPO decisions per hour.
 
-Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md)
+Reviewed 2026-12-12 · [schema13-throughput-v19142](../../docs/archive/schema13/schema13-throughput-v19142.md)
 
 ### RL-02 · Skip predictable fights
 
@@ -158,7 +158,7 @@ More random combat choices may hide learned strength.
 
 **Next** — Check normalized entropy, forced decisions and top probability by domain. Compare greedy and sampled play on matched positions before testing a coefficient change.
 
-Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) · [schema13-decisions-v17920](../../docs/schema13-decisions-v17920.md)
+Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) · [schema13-decisions-v17920](../../docs/archive/schema13/schema13-decisions-v17920.md)
 
 ## Pilots awaiting a decision
 
@@ -172,7 +172,7 @@ Does using the navigation guide reduce reading without losing evidence?
 
 **Next** — Pause here. Consider an inline hint on unseen tasks if further measurement is warranted.
 
-Reviewed 2026-12-13 · [doc01](../../docs/doc01.md) · [token-efficient](../../docs/token-efficient.md)
+Reviewed 2026-12-13 · [doc01](../../docs/archive/schema13/doc01.md) · [token-efficient](../../docs/token-efficient.md)
 
 ### RL-05 · Pair alternative campfire continuations
 
@@ -184,7 +184,7 @@ Changed HEAL and SMITH preferences alone cannot establish their effect on wins.
 
 **Next** — Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.
 
-Reviewed 2026-12-12 · [counterfactual](../../docs/counterfactual.md) · [counterfactual_run](../../experiments/silent_online/public_ppo/counterfactual_run.py) · [test_counterfactual](../../experiments/silent_online/public_ppo/test_counterfactual.py) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
+Reviewed 2026-12-12 · [counterfactual](../../docs/archive/schema13/counterfactual.md) · [counterfactual_run](../../experiments/silent_online/public_ppo/counterfactual_run.py) · [test_counterfactual](../../experiments/silent_online/public_ppo/test_counterfactual.py) · [schema13-boss-crossover](../../docs/archive/schema13/schema13-boss-crossover.md) · [ideas](../../docs/ideas.md)
 
 ### PERF-02 · PIMC search throughput
 
@@ -194,7 +194,7 @@ Faster search gives more time for difficult decisions.
 
 **Next** — Use the separate teacher for offline questions only. Keep T. Reopen snapshot work only for a changed workload with enough restore cost to make a repeatable 5% gain plausible. Require distinct timely corrections per lost PPO hour before any concurrent trial.
 
-Reviewed 2026-12-12 · [pimc-teacher-fast18b](../../docs/pimc-teacher-fast18b.md) · [pimc-teacher-fast18b](../../docs/evidence/pimc-teacher-fast18b.json) · [pimc_teacher_fast18b](../../scripts/pimc_teacher_fast18b.py) · [test_pimc_teacher_fast18b](../../scripts/test_pimc_teacher_fast18b.py) · [performance-v21618](../../docs/performance-v21618.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [pimc-teacher-fast18b](../../docs/archive/pimc/pimc-teacher-fast18b.md) · [pimc-teacher-fast18b](../../docs/evidence/pimc-teacher-fast18b.json) · [pimc_teacher_fast18b](../../scripts/pimc_teacher_fast18b.py) · [test_pimc_teacher_fast18b](../../scripts/test_pimc_teacher_fast18b.py) · [performance-v21618](../../docs/archive/schema13/performance-v21618.md) · [pimc-closeout-v21618](../../docs/archive/pimc/pimc-closeout-v21618.md) · [pimc-closeout-v21618](../../docs/evidence/pimc-closeout-v21618.json) · [search-reuse-v21618](../../docs/archive/schema13/search-reuse-v21618.md) · [search-reuse-v21618](../../docs/evidence/search-reuse-v21618.json) · [learner-overlap-v21618](../../docs/archive/schema13/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/archive/schema13/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/archive/schema13/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/archive/schema13/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/archive/schema13/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### EI-01 · Can search advice arrive in time?
 
@@ -206,7 +206,7 @@ Training can outpace an asynchronous teacher.
 
 **Next** — Keep FIFO and leave EI-02 disabled. Only reopen with approval for a concurrent read-only trial measuring safety and distinct verified advice per lost training hour, including review CPU and a random control.
 
-Reviewed 2026-12-12 · [ei-shadow](../../docs/ei-shadow.md) · [ei-shadow-v21618](../../docs/evidence/ei-shadow-v21618.json) · [ei_shadow](../../scripts/ei_shadow.py) · [ei_shadow_queue](../../scripts/ei_shadow_queue.py) · [test_ei_shadow](../../scripts/test_ei_shadow.py) · [expert_bridge](../../docs/expert_bridge.md) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [expert_queue_replay](../../experiments/silent_online/public_ppo/expert_queue_replay.py) · [test_expert_queue_replay](../../experiments/silent_online/public_ppo/test_expert_queue_replay.py) · [pimc-candidates](../../docs/pimc-candidates.md) · [pimc-feedback-scale](../../docs/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/pimc-confirmation.md) · [pimc-transfer](../../docs/pimc-transfer.md)
+Reviewed 2026-12-12 · [ei-shadow](../../docs/archive/schema13/ei-shadow.md) · [ei-shadow-v21618](../../docs/evidence/ei-shadow-v21618.json) · [ei_shadow](../../scripts/ei_shadow.py) · [ei_shadow_queue](../../scripts/ei_shadow_queue.py) · [test_ei_shadow](../../scripts/test_ei_shadow.py) · [expert_bridge](../../docs/archive/schema13/expert_bridge.md) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [expert_queue_replay](../../experiments/silent_online/public_ppo/expert_queue_replay.py) · [test_expert_queue_replay](../../experiments/silent_online/public_ppo/test_expert_queue_replay.py) · [pimc-candidates](../../docs/archive/pimc/pimc-candidates.md) · [pimc-feedback-scale](../../docs/archive/pimc/pimc-feedback-scale.md) · [pimc-confirmation](../../docs/archive/pimc/pimc-confirmation.md) · [pimc-transfer](../../docs/archive/pimc/pimc-transfer.md)
 
 ### EI-02 · Train with verified search advice
 
@@ -218,7 +218,7 @@ A useful teacher should improve unaided play.
 
 **Next** — Keep disabled. Require EI-01 to establish independent safety and verified corrections per lost training hour. Only then consider a private comparison of paired unaided wins from identical optimizer states.
 
-Reviewed 2026-12-12 · [expert_bridge](../../docs/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [schema13-experiments](../../docs/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/pimc-feedback-v17920.md)
+Reviewed 2026-12-12 · [expert_bridge](../../docs/archive/schema13/expert_bridge.md) · [test_expert_bridge](../../experiments/silent_online/public_ppo/test_expert_bridge.py) · [expert-queue-v21618](../../docs/evidence/expert-queue-v21618.json) · [schema13-experiments](../../docs/archive/schema13/schema13-experiments.md) · [pimc-feedback-v17920](../../docs/archive/pimc/pimc-feedback-v17920.md)
 
 ### ARCH-10 · Audit public mechanics coverage
 
@@ -230,7 +230,7 @@ Recognizing an object ID does not establish that the policy sees its changing ef
 
 **Next** — Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.
 
-Reviewed 2026-12-13 · [mechanic_audit](../../docs/mechanic_audit.md) · [mechanic_audit_report](../../experiments/silent_online/public_ppo/mechanic_audit_report.json) · [mechanic_audit](../../experiments/silent_online/public_ppo/mechanic_audit.py) · [mechanic_audit_fixtures](../../experiments/silent_online/public_ppo/mechanic_audit_fixtures.py) · [mechanic_audit_intents](../../experiments/silent_online/public_ppo/mechanic_audit_intents.py) · [test_mechanic_audit](../../experiments/silent_online/public_ppo/test_mechanic_audit.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/schema13-policy-audit.md)
+Reviewed 2026-12-13 · [mechanic_audit](../../docs/archive/schema13/mechanic_audit.md) · [mechanic_audit_report](../../experiments/silent_online/public_ppo/mechanic_audit_report.json) · [mechanic_audit](../../experiments/silent_online/public_ppo/mechanic_audit.py) · [mechanic_audit_fixtures](../../experiments/silent_online/public_ppo/mechanic_audit_fixtures.py) · [mechanic_audit_intents](../../experiments/silent_online/public_ppo/mechanic_audit_intents.py) · [test_mechanic_audit](../../experiments/silent_online/public_ppo/test_mechanic_audit.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-policy-audit](../../docs/archive/schema13/schema13-policy-audit.md)
 
 ### ARCH-01 · Show reachable routes at macro decisions
 
@@ -240,7 +240,7 @@ Different future routes can have identical encodings.
 
 **Next** — Allow enough training for the new inputs and measure naturally occurring ambiguity.
 
-Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md)
+Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/archive/schema13/schema13-followup-v17664.md)
 
 ### ARCH-02 · Remove action-type priors
 
@@ -250,7 +250,7 @@ Fixed offsets favor card play over ending a turn.
 
 **Next** — Prepared but inactive. Review ARCH-03 after 256 observation generations before authorizing the separate 256-generation type withdrawal.
 
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [action-priors](../../docs/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/evidence/schema13-pilot-v17408.json) · [schema13-pilot-v17408](../../docs/archive/schema13/schema13-pilot-v17408.md) · [schema13-followup-v17664](../../docs/archive/schema13/schema13-followup-v17664.md) · [action-priors](../../docs/archive/schema13/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
 
 ### ARCH-03 · Remove irrelevant menu positions
 
@@ -260,7 +260,7 @@ Menu order can affect interchangeable choices.
 
 **Next** — Prepared but inactive. Review stability and matched continuations before authorizing 128 generations of position withdrawal with type offsets fixed.
 
-Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/schema13-pilot-v17408.md) · [action-priors](../../docs/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
+Reviewed 2026-12-12 · [schema13-pilot-v17408](../../docs/archive/schema13/schema13-pilot-v17408.md) · [action-priors](../../docs/archive/schema13/action-priors.md) · [frozen-offsets-v21248](../../docs/evidence/frozen-offsets-v21248.json)
 
 ### ARCH-04 · Estimate damage from the whole hand
 
@@ -270,7 +270,7 @@ Single-card previews can miss lethal combinations.
 
 **Next** — Check shared-card conflicts and unseen encounters before training.
 
-Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [hand_damage](../../experiments/silent_online/public_ppo/hand_damage.md)
+Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/archive/schema13/schema13-followup-v17664.md) · [hand_damage](../../experiments/silent_online/public_ppo/hand_damage.md)
 
 ### ARCH-05 · Forecast end-turn HP
 
@@ -280,7 +280,7 @@ A compact action forecast could identify defensive mistakes.
 
 **Next** — Report missing forecasts and revival errors before a training fork.
 
-Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/schema13-followup-v17664.md) · [end_turn_projection](../../experiments/silent_online/public_ppo/end_turn_projection.md)
+Reviewed 2026-12-12 · [schema13-followup-v17664](../../docs/archive/schema13/schema13-followup-v17664.md) · [end_turn_projection](../../experiments/silent_online/public_ppo/end_turn_projection.md)
 
 ### ARCH-06 · Read the deck at events and card packs
 
@@ -290,7 +290,7 @@ These choices can depend on individual cards.
 
 **Next** — Verify native parity and run a longer isolated comparison.
 
-Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md)
+Reviewed 2026-12-12 · [schema13-experiments](../../docs/archive/schema13/schema13-experiments.md)
 
 ### ARCH-07 · Potion use and full belts
 
@@ -310,7 +310,7 @@ Some fights consume the entire step budget.
 
 **Next** — Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.
 
-Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
+Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/archive/schema13/schema13-ppo-start.md) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
 
 ## Adopted changes
 
@@ -360,7 +360,7 @@ Can the same phase 2 rollout sustain over 4,500 unique decisions per second, and
 
 **Next** — Return to full native at the requested v6048 handoff. Recheck desktop margins over a longer game session when requested. Reopen full-speed GPU work if larger batches can plausibly offset dispatch latency and learner contention.
 
-Reviewed 2026-12-14 · [perf07](../../docs/perf07.md) · [perf07-live](../../docs/evidence/perf07-live.json) · [perf07-trial](../../docs/evidence/perf07-trial.json) · [perf07_receipts](../../scripts/perf07_receipts.py) · [perf07_compare](../../scripts/perf07_compare.py) · [perf07_workers](../../scripts/perf07_workers.py) · [perf07_gpu](../../scripts/perf07_gpu.py) · [perf07_joint](../../scripts/perf07_joint.py) · [perf07_window](../../scripts/perf07_window.py) · [schema14_overlap](../../experiments/silent_online/public_ppo/schema14_overlap.pyx) · [schema14_gfx](../../experiments/silent_online/public_ppo/schema14_gfx.py) · [test_schema14_gfx](../../experiments/silent_online/public_ppo/test_schema14_gfx.py) · [test_schema14_desktop](../../experiments/silent_online/public_ppo/test_schema14_desktop.py) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
+Reviewed 2026-12-14 · [perf07](../../docs/archive/perf-legacy/perf07.md) · [perf07-live](../../docs/evidence/perf07-live.json) · [perf07-trial](../../docs/evidence/perf07-trial.json) · [perf07_receipts](../../scripts/perf07_receipts.py) · [perf07_compare](../../scripts/perf07_compare.py) · [perf07_workers](../../scripts/perf07_workers.py) · [perf07_gpu](../../scripts/perf07_gpu.py) · [perf07_joint](../../scripts/perf07_joint.py) · [perf07_window](../../scripts/perf07_window.py) · [schema14_overlap](../../experiments/silent_online/public_ppo/schema14_overlap.pyx) · [schema14_gfx](../../experiments/silent_online/public_ppo/schema14_gfx.py) · [test_schema14_gfx](../../experiments/silent_online/public_ppo/test_schema14_gfx.py) · [test_schema14_desktop](../../experiments/silent_online/public_ppo/test_schema14_desktop.py) · [schema14_shard](../../experiments/silent_online/public_ppo/schema14_shard.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py) · [test_schema14_optional_opening](../../experiments/silent_online/public_ppo/test_schema14_optional_opening.py)
 
 ### PERF-06 · Schema 14 collection and practice restoration
 
@@ -372,7 +372,7 @@ Can private map saves or CPU packing reduce end-to-end update time without chang
 
 **Next** — Track full 64-update windows, fallback frequency and learner contention. Preserve both pinned bundles and opening rules.
 
-Reviewed 2026-12-14 · [perf06](../../docs/perf06.md) · [perf06](../../docs/evidence/perf06.json) · [perf06_workers](../../scripts/perf06_workers.py) · [perf06_restore](../../scripts/perf06_restore.py) · [perf06_compare](../../scripts/perf06_compare.py) · [schema14_save](../../experiments/silent_online/public_ppo/schema14_save.py) · [test_schema14_save](../../experiments/silent_online/public_ppo/test_schema14_save.py) · [perf06-live](../../docs/evidence/perf06-live.json)
+Reviewed 2026-12-14 · [perf06](../../docs/archive/perf-legacy/perf06.md) · [perf06](../../docs/evidence/perf06.json) · [perf06_workers](../../scripts/perf06_workers.py) · [perf06_restore](../../scripts/perf06_restore.py) · [perf06_compare](../../scripts/perf06_compare.py) · [schema14_save](../../experiments/silent_online/public_ppo/schema14_save.py) · [test_schema14_save](../../experiments/silent_online/public_ppo/test_schema14_save.py) · [perf06-live](../../docs/evidence/perf06-live.json)
 
 ### CKPT-01 · Preserve complete lagged checkpoints
 
@@ -384,7 +384,7 @@ EMA evaluation can succeed after losing the previous behavior policy required fo
 
 **Next** — Report the outcome of the first ordinary 2h EMA pruning check (including zero-candidate runs) to the lead. Keep all safety stops, pin register (docs/checkpoint-pins.json) and restart ownership intact.
 
-Reviewed 2026-12-13 · [schema13-checkpoint-retention](../../docs/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py) · [checkpoint_retention_preview](../../scripts/checkpoint_retention_preview.py) · [test_checkpoint_retention_preview](../../scripts/test_checkpoint_retention_preview.py) · [checkpoint-pins](../../docs/checkpoint-pins.json) · [checkpoint_retention_prune](../../scripts/checkpoint_retention_prune.py) · [test_checkpoint_retention_prune](../../scripts/test_checkpoint_retention_prune.py)
+Reviewed 2026-12-13 · [schema13-checkpoint-retention](../../docs/archive/schema13/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py) · [checkpoint_retention_preview](../../scripts/checkpoint_retention_preview.py) · [test_checkpoint_retention_preview](../../scripts/test_checkpoint_retention_preview.py) · [checkpoint-pins](../../docs/checkpoint-pins.json) · [checkpoint_retention_prune](../../scripts/checkpoint_retention_prune.py) · [test_checkpoint_retention_prune](../../scripts/test_checkpoint_retention_prune.py)
 
 ### PERF-04 · Validate full-speed PPO optimizations before rollout
 
@@ -396,7 +396,7 @@ The fastest private configuration has not been validated against the saved main 
 
 **Next** — Monitor sustained throughput, memory and restore errors through segment recycling. Verify three new updates after every temporary pause. Report any restart blocker.
 
-Reviewed 2026-12-13 · [perf04](../../docs/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [refresh03](../../docs/evidence/refresh03.json)
+Reviewed 2026-12-13 · [perf04](../../docs/archive/perf-legacy/perf04.md) · [perf04](../../experiments/silent_online/public_ppo/perf04.py) · [test_perf04](../../experiments/silent_online/public_ppo/test_perf04.py) · [performance-v21618](../../docs/archive/schema13/performance-v21618.md) · [ppo-closeout-v21618](../../docs/archive/schema13/ppo-closeout-v21618.md) · [refresh03](../../docs/evidence/refresh03.json)
 
 ### RL-01 · Targeted combat practice
 
@@ -408,7 +408,7 @@ The player rarely trains on late bosses in isolation.
 
 **Next** — Compare generated versus real coverage, paired boss progress and retained fresh decisions after v6528. Monitor supported draws, selected versus available difficulty, actual practice survival and fresh-game outcomes before changing the share.
 
-Reviewed 2026-12-15 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-selection-v25519](../../docs/evidence/combat-practice-selection-v25519.json) · [combat-practice-volume-v25395](../../docs/evidence/combat-practice-volume-v25395.json) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [schema14_practice](../../experiments/silent_online/public_ppo/schema14_practice.py) · [test_schema14_practice](../../experiments/silent_online/public_ppo/test_schema14_practice.py) · [schema14_eval](../../experiments/silent_online/public_ppo/schema14_eval.py) · [schema14_eval](../../scripts/schema14_eval.ps1) · [schema14_report](../../experiments/silent_online/public_ppo/schema14_report.py) · [schema14_selection](../../experiments/silent_online/public_ppo/schema14_selection.py) · [schema14-migration-audit](../../docs/schema14-migration-audit.md) · [test_schema14_eval](../../experiments/silent_online/public_ppo/test_schema14_eval.py) · [schema14_valuation](../../experiments/silent_online/public_ppo/schema14_valuation.py) · [test_schema14_valuation](../../experiments/silent_online/public_ppo/test_schema14_valuation.py)
+Reviewed 2026-12-15 · [combat_practice](../../docs/combat_practice.md) · [combat-practice-selection-v25519](../../docs/evidence/combat-practice-selection-v25519.json) · [combat-practice-volume-v25395](../../docs/evidence/combat-practice-volume-v25395.json) · [combat-practice-v21618](../../docs/evidence/combat-practice-v21618.json) · [combat-practice-native-v21618](../../docs/evidence/combat-practice-native-v21618.json) · [combat_practice_run](../../experiments/silent_online/public_ppo/combat_practice_run.py) · [test_combat_practice](../../experiments/silent_online/public_ppo/test_combat_practice.py) · [silent-training-v17941](../../docs/archive/schema13/silent-training-v17941.md) · [ideas](../../docs/ideas.md) · [private-learning](../../docs/archive/schema13/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [schema14_practice](../../experiments/silent_online/public_ppo/schema14_practice.py) · [test_schema14_practice](../../experiments/silent_online/public_ppo/test_schema14_practice.py) · [schema14_eval](../../experiments/silent_online/public_ppo/schema14_eval.py) · [schema14_eval](../../scripts/schema14_eval.ps1) · [schema14_report](../../experiments/silent_online/public_ppo/schema14_report.py) · [schema14_selection](../../experiments/silent_online/public_ppo/schema14_selection.py) · [schema14-migration-audit](../../docs/schema14-migration-audit.md) · [test_schema14_eval](../../experiments/silent_online/public_ppo/test_schema14_eval.py) · [schema14_valuation](../../experiments/silent_online/public_ppo/schema14_valuation.py) · [test_schema14_valuation](../../experiments/silent_online/public_ppo/test_schema14_valuation.py)
 
 ### BUG-01 · Complete selected campfire upgrades
 
@@ -418,7 +418,7 @@ Repeated cancellation exhausted the decision budget.
 
 **Next** — Reopen if a legal upgrade loops or Miniature Tent loses a legal action.
 
-Reviewed 2026-12-12 · [schema13-campfire](../../docs/schema13-campfire.md)
+Reviewed 2026-12-12 · [schema13-campfire](../../docs/archive/schema13/schema13-campfire.md)
 
 ### BUG-03 · Avoid false long-run labels in practice
 
@@ -428,7 +428,7 @@ Isolated encounters do not observe a full run.
 
 **Next** — Recheck target masks when adding practice categories.
 
-Reviewed 2026-12-12 · [schema13-experiments](../../docs/schema13-experiments.md)
+Reviewed 2026-12-12 · [schema13-experiments](../../docs/archive/schema13/schema13-experiments.md)
 
 ### REG-08 · Refresh both critic labels before fitting the rollout
 
@@ -440,7 +440,7 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 
 **Next** — Keep clipping and cadence. Reopen for consecutive post-switch blocks under separate permission. Check held-out errors separately and require independent win evidence for changes.
 
-Reviewed 2026-12-13 · [reg08-refresh](../../docs/reg08-refresh.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
+Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/reg08.py) · [reg08_refresh](../../scripts/reg08_refresh.py) · [test_reg08](../../scripts/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/reg08_report.py) · [test_reg08_report](../../scripts/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/reg08_panel.py) · [reg08_policy](../../scripts/reg08_policy.py) · [test_reg08_policy](../../scripts/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
 
@@ -476,7 +476,7 @@ Find costly encounters without confusing exposure with skill.
 
 **Next** — Use separate starts for PIMC-06. Reopen for actual frozen or practice receipts when available.
 
-Reviewed 2026-12-13 · [pimc-encounter-stats](../../docs/pimc-encounter-stats.md) · [pimc-encounter-stats](../../docs/evidence/pimc-encounter-stats.csv) · [pimc_encounter_stats](../../scripts/pimc_encounter_stats.py)
+Reviewed 2026-12-13 · [pimc-encounter-stats](../../docs/archive/pimc/pimc-encounter-stats.md) · [pimc-encounter-stats](../../docs/evidence/pimc-encounter-stats.csv) · [pimc_encounter_stats](../../scripts/pimc_encounter_stats.py)
 
 ### PIMC-07 · Public and privileged reference design
 
@@ -486,7 +486,7 @@ A flat sampling curve can hide depth or rollout limitations.
 
 **Next** — Audit public candidate coverage at the verified divergences. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.
 
-Reviewed 2026-12-15 · [pimc-reference-design](../../docs/pimc-reference-design.md) · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md)
+Reviewed 2026-12-15 · [pimc-reference-design](../../docs/archive/pimc/pimc-reference-design.md) · [roadmap](../../docs/roadmap.md) · [pimc-quality-v22016](../../docs/archive/pimc/pimc-quality-v22016.md)
 
 ### PERF-05 · Measure paced desktop collection under memory pressure
 
@@ -498,7 +498,7 @@ Can guarded concurrent collection sustain 2,500 actual unique decisions/s with F
 
 **Next** — Reopen only with evidence for cheaper collection under the existing memory guards. Check stored actor timing first.
 
-Reviewed 2026-12-13 · [perf05](../../docs/perf05.md) · [perf05](../../experiments/silent_online/public_ppo/perf05.py) · [test_perf05](../../experiments/silent_online/public_ppo/test_perf05.py) · [perf05-v25660](../../docs/evidence/perf05-v25660.json)
+Reviewed 2026-12-13 · [perf05](../../docs/archive/perf-legacy/perf05.md) · [perf05](../../experiments/silent_online/public_ppo/perf05.py) · [test_perf05](../../experiments/silent_online/public_ppo/test_perf05.py) · [perf05-v25660](../../docs/evidence/perf05-v25660.json)
 
 ### DISK-01 · Measure experiment storage and detect transient growth
 
@@ -520,7 +520,7 @@ A decline can reflect play, sampling, or the engine.
 
 **Next** — Keep v18583 as the frozen benchmark. Use v21618 for a controlled PPO trial only after approval. Reopen for a matched migration from v18583 or a separate test of campfire decisions on new seeds.
 
-Reviewed 2026-12-12 · [schema13-win-trend](../../docs/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/schema13-boss-crossover.md) · [boss-crossover-v21618](../../docs/evidence/boss-crossover-v21618.json) · [schema13-checkpoint-comparison](../../docs/schema13-checkpoint-comparison.md) · [checkpoint-comparison-v21618](../../docs/evidence/checkpoint-comparison-v21618.json) · [schema13-resume-readiness](../../docs/schema13-resume-readiness.md) · [resume-audit-v21618](../../docs/evidence/resume-audit-v21618.json) · [resume-probe-v21618](../../docs/evidence/resume-probe-v21618.json) · [resume-lanes-fast18b](../../docs/evidence/resume-lanes-fast18b.json) · [resume-lanes-fast7](../../docs/evidence/resume-lanes-fast7.json) · [resume-lanes-fast14](../../docs/evidence/resume-lanes-fast14.json) · [resume-lanes-fast17](../../docs/evidence/resume-lanes-fast17.json) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-matched-raw-v20570](../../docs/evidence/decision-matched-raw-v20570.json) · [raw-milestones-v20570](../../docs/evidence/raw-milestones-v20570.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
+Reviewed 2026-12-12 · [schema13-win-trend](../../docs/archive/schema13/schema13-win-trend.md) · [schema13-boss-crossover](../../docs/archive/schema13/schema13-boss-crossover.md) · [boss-crossover-v21618](../../docs/evidence/boss-crossover-v21618.json) · [schema13-checkpoint-comparison](../../docs/archive/schema13/schema13-checkpoint-comparison.md) · [checkpoint-comparison-v21618](../../docs/evidence/checkpoint-comparison-v21618.json) · [schema13-resume-readiness](../../docs/archive/schema13/schema13-resume-readiness.md) · [resume-audit-v21618](../../docs/evidence/resume-audit-v21618.json) · [resume-probe-v21618](../../docs/evidence/resume-probe-v21618.json) · [resume-lanes-fast18b](../../docs/evidence/resume-lanes-fast18b.json) · [resume-lanes-fast7](../../docs/evidence/resume-lanes-fast7.json) · [resume-lanes-fast14](../../docs/evidence/resume-lanes-fast14.json) · [resume-lanes-fast17](../../docs/evidence/resume-lanes-fast17.json) · [decision-win-trend-v21082](../../docs/evidence/decision-win-trend-v21082.json) · [decision-win-trend-v21338](../../docs/evidence/decision-win-trend-v21338.json) · [decision-win-trend-v21594](../../docs/evidence/decision-win-trend-v21594.json) · [decision-matched-ema-v20630](../../docs/evidence/decision-matched-ema-v20630.json) · [decision-matched-raw-v20570](../../docs/evidence/decision-matched-raw-v20570.json) · [raw-milestones-v20570](../../docs/evidence/raw-milestones-v20570.json) · [decision-smith-menus-v21293](../../docs/evidence/decision-smith-menus-v21293.json)
 
 ### REG-02 · Check for alternating critic estimates
 
@@ -530,7 +530,7 @@ Bootstrapped values from a lagged actor may persist over two updates. Large chan
 
 **Next** — The interval includes zero. Retain the original objective. Reopen only if independent evidence or a more precise design justifies another training comparison.
 
-Reviewed 2026-12-12 · [schema13-ppo-strength](../../docs/schema13-ppo-strength.md) · [ppo-strength-v21618](../../docs/evidence/ppo-strength-v21618.json) · [schema13-critic-stability](../../docs/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/schema13-critic-step.md) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [critic-update-v21293](../../docs/evidence/critic-update-v21293.json) · [critic-update-v21504](../../docs/evidence/critic-update-v21504.json) · [schema13-ppo-reference](../../docs/schema13-ppo-reference.md) · [schema13-ppo-cost](../../docs/schema13-ppo-cost.md) · [ppo-cost-v21618](../../docs/evidence/ppo-cost-v21618.json) · [ppo-cost-stability-v21618](../../docs/evidence/ppo-cost-stability-v21618.json) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [ppo-reference-v21293](../../docs/evidence/ppo-reference-v21293.json) · [ppo-reference-v21504](../../docs/evidence/ppo-reference-v21504.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
+Reviewed 2026-12-12 · [schema13-ppo-strength](../../docs/archive/schema13/schema13-ppo-strength.md) · [ppo-strength-v21618](../../docs/evidence/ppo-strength-v21618.json) · [schema13-critic-stability](../../docs/archive/schema13/schema13-critic-stability.md) · [schema13-critic-timeline](../../docs/archive/schema13/schema13-critic-timeline.md) · [critic-timeline-v21618](../../docs/evidence/critic-timeline-v21618.json) · [schema13-critic-refresh](../../docs/archive/schema13/schema13-critic-refresh.md) · [schema13-critic-step](../../docs/archive/schema13/schema13-critic-step.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [critic-update-v21293](../../docs/evidence/critic-update-v21293.json) · [critic-update-v21504](../../docs/evidence/critic-update-v21504.json) · [schema13-ppo-reference](../../docs/archive/schema13/schema13-ppo-reference.md) · [schema13-ppo-cost](../../docs/archive/schema13/schema13-ppo-cost.md) · [ppo-cost-v21618](../../docs/evidence/ppo-cost-v21618.json) · [ppo-cost-stability-v21618](../../docs/evidence/ppo-cost-stability-v21618.json) · [policy-retrace-v21503](../../docs/evidence/policy-retrace-v21503.json) · [ppo-reference-v21293](../../docs/evidence/ppo-reference-v21293.json) · [ppo-reference-v21504](../../docs/evidence/ppo-reference-v21504.json) · [critic-targets-v21503](../../docs/evidence/critic-targets-v21503.json) · [policy-lag-v21503](../../docs/evidence/policy-lag-v21503.json) · [critic-step-v21293](../../docs/evidence/critic-step-v21293.json) · [critic-stability-v21228](../../docs/evidence/critic-stability-v21228.json) · [critic-outcomes-v21082](../../docs/evidence/critic-outcomes-v21082.json) · [critic-targets-v21119](../../docs/evidence/critic-targets-v21119.json) · [critic-targets-v21160](../../docs/evidence/critic-targets-v21160.json) · [critic-signal-v21160](../../docs/evidence/critic-signal-v21160.json) · [critic-targets-v21292](../../docs/evidence/critic-targets-v21292.json) · [critic-refresh-v21292](../../docs/evidence/critic-refresh-v21292.json)
 
 ### PERF-01 · Sustained training throughput
 
@@ -540,7 +540,7 @@ More decisions per hour shorten controlled training trials.
 
 **Next** — Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.
 
-Reviewed 2026-12-12 · [performance-v21618](../../docs/performance-v21618.md) · [ppo-closeout-v21618](../../docs/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
+Reviewed 2026-12-12 · [performance-v21618](../../docs/archive/schema13/performance-v21618.md) · [ppo-closeout-v21618](../../docs/archive/schema13/ppo-closeout-v21618.md) · [ppo-closeout-v21618](../../docs/evidence/ppo-closeout-v21618.json) · [learner-overlap-v21618](../../docs/archive/schema13/learner-overlap-v21618.md) · [learner-overlap-v21618](../../docs/evidence/learner-overlap-v21618.json) · [paired-throughput-v21618](../../docs/archive/schema13/paired-throughput-v21618.md) · [paired-throughput-v21618](../../docs/evidence/paired-throughput-v21618.json) · [shared-panels-v21618](../../docs/archive/schema13/shared-panels-v21618.md) · [shared-panels-v21618](../../docs/evidence/shared-panels-v21618.json) · [row-transport-v21161](../../docs/archive/schema13/row-transport-v21161.md) · [schema13-throughput-v19142](../../docs/archive/schema13/schema13-throughput-v19142.md) · [roadmap](../../docs/roadmap.md)
 
 ### ARCH-09 · Condition deck attention on the public state
 
@@ -552,7 +552,7 @@ The direct deck query cannot adapt to changing context for a fixed candidate and
 
 **Next** — Defer the native port. Reopen on repeated order-stable mistakes with current paired continuations on fresh seeds. Require a fitted context gate to beat the intact player and the candidate-only gate before a port.
 
-Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_offers](../../experiments/silent_online/public_ppo/schema14_offers.py) · [schema14_pairing](../../experiments/silent_online/public_ppo/schema14_pairing.py) · [test_schema14_offers](../../experiments/silent_online/public_ppo/test_schema14_offers.py) · [arch09-offers-v21618](../../docs/evidence/arch09-offers-v21618.json) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/schema13-strategy-history.md)
+Reviewed 2026-12-12 · [schema14_deck](../../docs/schema14_deck.md) · [schema14_offers](../../experiments/silent_online/public_ppo/schema14_offers.py) · [schema14_pairing](../../experiments/silent_online/public_ppo/schema14_pairing.py) · [test_schema14_offers](../../experiments/silent_online/public_ppo/test_schema14_offers.py) · [arch09-offers-v21618](../../docs/evidence/arch09-offers-v21618.json) · [schema14_deck](../../experiments/silent_online/public_ppo/schema14_deck.py) · [test_schema14_deck](../../experiments/silent_online/public_ppo/test_schema14_deck.py) · [schema14_design](../../docs/schema14_design.md) · [schema13-strategy-history](../../docs/archive/schema13/schema13-strategy-history.md)
 
 ### REG-05 · Check the intermediate ordinary EMA on the REG-04 seeds
 
@@ -562,7 +562,7 @@ The training rise occurred under changing raw actors. REG-04 originally had matc
 
 **Next** — Prioritize an independent ordinary-PPO replication with a new training seed and fresh matched games at fixed intermediate and final checkpoints. Separate approval required. No checkpoint promotion.
 
-Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-ema-v22016](../../docs/evidence/ppo-ema-v22016.json) · [reg05_report](../../scripts/reg05_report.py) · [test_reg05_report](../../scripts/test_reg05_report.py)
+Reviewed 2026-12-12 · [schema13-ema-v22016](../../docs/archive/schema13/schema13-ema-v22016.md) · [reg05_collect](../../scripts/reg05_collect.py) · [schema13-ppo-start](../../docs/archive/schema13/schema13-ppo-start.md) · [ppo-ema-v22016](../../docs/evidence/ppo-ema-v22016.json) · [reg05_report](../../scripts/reg05_report.py) · [test_reg05_report](../../scripts/test_reg05_report.py)
 
 ### REG-06 · Exchange only the rest-site policies of the paused and recovered players
 
@@ -572,7 +572,7 @@ The ordinary continuation chose more upgrades and won more games. Other decision
 
 **Next** — The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.
 
-Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py) · [rest-swap-v21618](../../docs/evidence/rest-swap-v21618.json)
+Reviewed 2026-12-12 · [schema13-campfire-swap](../../docs/archive/schema13/schema13-campfire-swap.md) · [schema13-ppo-start](../../docs/archive/schema13/schema13-ppo-start.md) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [reg06_campfire](../../scripts/reg06_campfire.py) · [reg06_report](../../scripts/reg06_report.py) · [test_reg06_campfire](../../scripts/test_reg06_campfire.py) · [rest-swap-v21618](../../docs/evidence/rest-swap-v21618.json)
 
 ### REG-04 · Measure the one-hour change from the paused EMA
 
@@ -582,7 +582,7 @@ The older 5.71% estimate used different seeds, host and actor. The REG-02 endpoi
 
 **Next** — REG-05 confirmed the improvement by update 398. Prioritize independent ordinary-PPO replication if separately approved. Long-term persistence remains open.
 
-Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py) · [ppo-recovery-v21618](../../docs/evidence/ppo-recovery-v21618.json) · [clip_recovery](../../experiments/silent_online/public_ppo/clip_recovery.py) · [clip_recovery_menus](../../experiments/silent_online/public_ppo/clip_recovery_menus.py) · [test_clip_recovery](../../experiments/silent_online/public_ppo/test_clip_recovery.py) · [schema13-ema-v22016](../../docs/schema13-ema-v22016.md)
+Reviewed 2026-12-12 · [schema13-ppo-start](../../docs/archive/schema13/schema13-ppo-start.md) · [clip_start_report](../../experiments/silent_online/public_ppo/clip_start_report.py) · [ppo-start-v21618](../../docs/evidence/ppo-start-v21618.json) · [clip_cap_report](../../experiments/silent_online/public_ppo/clip_cap_report.py) · [test_clip_start_report](../../experiments/silent_online/public_ppo/test_clip_start_report.py) · [ppo-recovery-v21618](../../docs/evidence/ppo-recovery-v21618.json) · [clip_recovery](../../experiments/silent_online/public_ppo/clip_recovery.py) · [clip_recovery_menus](../../experiments/silent_online/public_ppo/clip_recovery_menus.py) · [test_clip_recovery](../../experiments/silent_online/public_ppo/test_clip_recovery.py) · [schema13-ema-v22016](../../docs/archive/schema13/schema13-ema-v22016.md)
 
 ### REG-03 · Separate critic refresh from strategic credit assignment
 
@@ -592,7 +592,7 @@ Value targets oscillate and strategic actions can precede their outcomes by many
 
 **Next** — Keep the control. Skip optimizer and training trials for macro lambda 0.99. Reopen for a variance-controlled candidate on new seeds. Assess direct and delayed blending separately on independent outcomes after fitting.
 
-Reviewed 2026-12-12 · [credit_trial](../../docs/credit_trial.md) · [credit-trial-v21503](../../docs/evidence/credit-trial-v21503.json) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/schema13-aux-coverage.md)
+Reviewed 2026-12-12 · [credit_trial](../../docs/archive/schema13/credit_trial.md) · [credit-trial-v21503](../../docs/evidence/credit-trial-v21503.json) · [credit_trial](../../experiments/silent_online/public_ppo/credit_trial.py) · [credit_trial_compare](../../experiments/silent_online/public_ppo/credit_trial_compare.py) · [test_credit_trial](../../experiments/silent_online/public_ppo/test_credit_trial.py) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [schema13-aux-coverage](../../docs/archive/schema13/schema13-aux-coverage.md)
 
 ### RL-04 · Detect forgetting
 
@@ -604,7 +604,7 @@ Full wins can hide lost skills in one act.
 
 **Next** — Keep offline and retain manual paired evaluation. Reopen for separate completed history with scorable controls and a verified decline on the fixed grid. Do not lower the guard.
 
-Reviewed 2026-12-12 · [regression_watch](../../docs/regression_watch.md) · [regression-watch-archives](../../docs/evidence/regression-watch-archives.json) · [regression-watch-validation](../../docs/evidence/regression-watch-validation.json) · [regression_watch_archive](../../experiments/silent_online/public_ppo/regression_watch_archive.py) · [regression_watch_validation](../../experiments/silent_online/public_ppo/regression_watch_validation.py) · [test_regression_watch_validation](../../experiments/silent_online/public_ppo/test_regression_watch_validation.py) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
+Reviewed 2026-12-12 · [regression_watch](../../docs/archive/schema13/regression_watch.md) · [regression-watch-archives](../../docs/evidence/regression-watch-archives.json) · [regression-watch-validation](../../docs/evidence/regression-watch-validation.json) · [regression_watch_archive](../../experiments/silent_online/public_ppo/regression_watch_archive.py) · [regression_watch_validation](../../experiments/silent_online/public_ppo/regression_watch_validation.py) · [test_regression_watch_validation](../../experiments/silent_online/public_ppo/test_regression_watch_validation.py) · [regression_watch_report](../../experiments/silent_online/public_ppo/regression_watch_report.json) · [regression_watch](../../experiments/silent_online/public_ppo/regression_watch.py) · [regression_watch_panels](../../experiments/silent_online/public_ppo/regression_watch_panels.py) · [test_regression_watch](../../experiments/silent_online/public_ppo/test_regression_watch.py) · [ideas](../../docs/ideas.md)
 
 ### ARCH-08 · Check strategic preferences on fixed public decisions
 
@@ -616,7 +616,7 @@ Card synergy, HP and boss context can affect preferences independently of menu o
 
 **Next** — Reopen for a paired Elite versus alternative node comparison on new seeds with the same subsequent player, HP strata and stable decisions as controls. Leave rewards unchanged.
 
-Reviewed 2026-12-12 · [schema13-strategy-recovery](../../docs/schema13-strategy-recovery.md) · [strategy-recovery-v21618](../../docs/evidence/strategy-recovery-v21618.json) · [strategy_recovery](../../scripts/strategy_recovery.py) · [strategy_recovery_inputs](../../scripts/strategy_recovery_inputs.py) · [test_strategy_recovery](../../scripts/test_strategy_recovery.py) · [schema13-strategy-history](../../docs/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
+Reviewed 2026-12-12 · [schema13-strategy-recovery](../../docs/archive/schema13/schema13-strategy-recovery.md) · [strategy-recovery-v21618](../../docs/evidence/strategy-recovery-v21618.json) · [strategy_recovery](../../scripts/strategy_recovery.py) · [strategy_recovery_inputs](../../scripts/strategy_recovery_inputs.py) · [test_strategy_recovery](../../scripts/test_strategy_recovery.py) · [schema13-strategy-history](../../docs/archive/schema13/schema13-strategy-history.md) · [strategy-history-v21618](../../docs/evidence/strategy-history-v21618.json) · [strategy_history](../../experiments/silent_online/public_ppo/strategy_history.py) · [test_strategy_history](../../experiments/silent_online/public_ppo/test_strategy_history.py) · [schema13-strategy](../../docs/archive/schema13/schema13-strategy.md) · [strategy-encoding-v1](../../docs/evidence/strategy-encoding-v1.json) · [strategy_probe](../../experiments/silent_online/public_ppo/strategy_probe.py) · [test_strategy_probe](../../experiments/silent_online/public_ppo/test_strategy_probe.py)
 
 ### AB-01 · Act 1 elite bonus
 
@@ -648,7 +648,7 @@ Large policy changes may amplify the effect of delayed experience. The earlier b
 
 **Next** — Retain 1x. Reopen only with complete lagged rollouts in both directions, including menus and independent prior batches. Check moment retention separately.
 
-Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py) · [reg07-local](../../docs/reg07-local.md) · [reg07-local-18583](../../docs/evidence/reg07-local-18583.json) · [reg07_local](../../scripts/reg07_local.py) · [reg07_local_report](../../scripts/reg07_local_report.py) · [test_reg07_local](../../scripts/test_reg07_local.py)
+Reviewed 2026-12-13 · [ideas](../../docs/ideas.md) · [alphadefect-comparison](../../docs/alphadefect-comparison.md) · [roadmap](../../docs/roadmap.md) · [private-learning](../../docs/archive/schema13/private-learning.md) · [learning_pair](../../scripts/learning_pair.py) · [test_learning_pair](../../scripts/test_learning_pair.py) · [reg07](../../scripts/reg07.py) · [reg07_group](../../scripts/reg07_group.py) · [test_reg07](../../scripts/test_reg07.py) · [reg07-acc4b](../../docs/evidence/reg07-acc4b.json) · [reg07_report](../../scripts/reg07_report.py) · [reg07_lr_screen](../../scripts/reg07_lr_screen.py) · [reg07_lr_build](../../scripts/reg07_lr_build.py) · [reg07-local](../../docs/archive/schema13/reg07-local.md) · [reg07-local-18583](../../docs/evidence/reg07-local-18583.json) · [reg07_local](../../scripts/reg07_local.py) · [reg07_local_report](../../scripts/reg07_local_report.py) · [test_reg07_local](../../scripts/test_reg07_local.py)
 
 ### PIMC-01 · Can cheaper search preserve complete-game strength?
 
@@ -658,7 +658,7 @@ Search cost limits both interactive play and offline evaluation.
 
 **Next** — Reopen for an independent test protecting both Act 3 bosses, or tighter Act 2 win bounds. Check override quality before increasing search cost.
 
-Reviewed 2026-12-13 · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/schema13-throughput-v19142.md) · [pimc_budget_panel](../../scripts/pimc_budget_panel.py) · [pimc_budget_seed](../../scripts/pimc_budget_seed.py) · [pimc_budget_variants](../../scripts/pimc_budget_variants.py) · [pimc_budget_report](../../scripts/pimc_budget_report.py) · [pimc_ticket_host](../../scripts/pimc_ticket_host.py) · [pimc_budget_evidence](../../scripts/pimc_budget_evidence.py) · [test_pimc_budget_evidence](../../scripts/test_pimc_budget_evidence.py) · [pimc-budget-v22016](../../docs/evidence/pimc-budget-v22016.json)
+Reviewed 2026-12-13 · [pimc-budget-v22016](../../docs/archive/pimc/pimc-budget-v22016.md) · [pimc-closeout-v21618](../../docs/archive/pimc/pimc-closeout-v21618.md) · [schema13-throughput-v19142](../../docs/archive/schema13/schema13-throughput-v19142.md) · [pimc_budget_panel](../../scripts/pimc_budget_panel.py) · [pimc_budget_seed](../../scripts/pimc_budget_seed.py) · [pimc_budget_variants](../../scripts/pimc_budget_variants.py) · [pimc_budget_report](../../scripts/pimc_budget_report.py) · [pimc_ticket_host](../../scripts/pimc_ticket_host.py) · [pimc_budget_evidence](../../scripts/pimc_budget_evidence.py) · [test_pimc_budget_evidence](../../scripts/test_pimc_budget_evidence.py) · [pimc-budget-v22016](../../docs/evidence/pimc-budget-v22016.json)
 
 ### PIMC-02 · Which combat overrides survive independent play?
 
@@ -668,7 +668,7 @@ Standard search changed many decisions without a reliable complete-game win adva
 
 **Next** — Keep standard search. PIMC-03 ended incomplete and PIMC-04 missed the minimum confirmed coverage. Reopen for a new comparison on independent positions.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/pimc-budget-v22016.md) · [pimc_quality](../../scripts/pimc_quality.py) · [pimc_quality_eval](../../scripts/pimc_quality_eval.py) · [pimc_quality_report](../../scripts/pimc_quality_report.py) · [pimc_quality_recheck](../../scripts/pimc_quality_recheck.py) · [test_pimc_quality](../../scripts/test_pimc_quality.py) · [pimc-quality-v22016](../../docs/evidence/pimc-quality-v22016.json)
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/archive/pimc/pimc-quality-v22016.md) · [pimc-budget-v22016](../../docs/archive/pimc/pimc-budget-v22016.md) · [pimc_quality](../../scripts/pimc_quality.py) · [pimc_quality_eval](../../scripts/pimc_quality_eval.py) · [pimc_quality_report](../../scripts/pimc_quality_report.py) · [pimc_quality_recheck](../../scripts/pimc_quality_recheck.py) · [test_pimc_quality](../../scripts/test_pimc_quality.py) · [pimc-quality-v22016](../../docs/evidence/pimc-quality-v22016.json)
 
 ### PIMC-03 · Should the first search be saved for a boss?
 
@@ -678,7 +678,7 @@ In the PIMC-02 sample, Act 2 boss overrides improved survival more than elite ov
 
 **Next** — Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/archive/pimc/pimc-quality-v22016.md) · [pimc_boss_panel](../../scripts/pimc_boss_panel.py) · [pimc_boss_report](../../scripts/pimc_boss_report.py) · [test_pimc_boss_panel](../../scripts/test_pimc_boss_panel.py) · [pimc_boss_interrupted](../../scripts/pimc_boss_interrupted.py) · [pimc_boss_repro](../../scripts/pimc_boss_repro.py) · [test_pimc_boss_interrupted](../../scripts/test_pimc_boss_interrupted.py) · [pimc-boss-interrupted-v22016](../../docs/evidence/pimc-boss-interrupted-v22016.json) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
 
 ### PIMC-04 · Can a public second decision support more card sequences?
 
@@ -688,4 +688,4 @@ Only one of 256 positions admitted a certified two-card plan.
 
 **Next** — Retain standard search. Reopen for a prespecified paired test of incremental follow-up value under sampled continuation on new positions. Keep the standard opening as a separate control.
 
-Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py) · [pimc-sequence-v22016](../../docs/evidence/pimc-sequence-v22016.json)
+Reviewed 2026-12-13 · [pimc-quality-v22016](../../docs/archive/pimc/pimc-quality-v22016.md) · [pimc_public_sequence](../../scripts/pimc_public_sequence.py) · [pimc_sequence_panel](../../scripts/pimc_sequence_panel.py) · [pimc_sequence_report](../../scripts/pimc_sequence_report.py) · [test_pimc_public_sequence](../../scripts/test_pimc_public_sequence.py) · [pimc_private_inputs](../../scripts/pimc_private_inputs.py) · [pimc_repro_guard](../../scripts/pimc_repro_guard.py) · [pimc-sequence-v22016](../../docs/evidence/pimc-sequence-v22016.json)

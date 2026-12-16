@@ -30,7 +30,7 @@ the first transition. This only permits adding the menu flag to a matching
 protocol. The normal runtime compatibility checks still apply. Keep
 `PUBLIC_COMMIT_SMITH=1` in training and evaluation after that transition.
 Clear the one-time origin flag. Do not mix in a runtime change.
-No live transition was made by the [v17664 study](../../../docs/schema13-followup-v17664.md).
+No live transition was made by the [v17664 study](../../../docs/archive/schema13/schema13-followup-v17664.md).
 
 ## Frozen-policy diagnostic
 

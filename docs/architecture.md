@@ -41,7 +41,7 @@ Schema 13 reuses the Schema 12 wire format. Its [deck plan](../experiments/silen
 
 The native CPU actor, NumPy reference and PyTorch learner implement the same inference contract. The learner also trains auxiliary predictions for combat HP, incoming damage, remaining floors, clearing the next boss and winning the run. Clean episode outcomes can supply delayed targets for earlier macro decisions. Training-only heads stay out of native inference.
 
-The [auxiliary label audit](schema13-aux-coverage.md) counts each original decision once per target. The buffer can recover the first eligible macro observation on a floor. Combat observations receive no delayed outcome labels. The ordinary heads share their per-output denominators with the delayed rows. Pre-fight risk and survivor HP each use a separate minibatch mean. The logged auxiliary norm samples the final optimizer step.
+The [auxiliary label audit](archive/schema13/schema13-aux-coverage.md) counts each original decision once per target. The buffer can recover the first eligible macro observation on a floor. Combat observations receive no delayed outcome labels. The ordinary heads share their per-output denominators with the delayed rows. Pre-fight risk and survivor HP each use a separate minibatch mean. The logged auxiliary norm samples the final optimizer step.
 
 ## What enters a rollout
 
@@ -69,7 +69,7 @@ On diagnostic updates the learner compares recorded log probabilities and critic
 
 A resumable boundary includes the current **and previous** weight digests, optimizer state, actor snapshots and replay state. Lane snapshots are stored in pairs so a change in process grouping preserves lane identity. The [supervisor](../experiments/silent_online/public_ppo/ppo_long.py) validates a published boundary before continuing. A single weight file suffices for some evaluations but cannot resume an overlapping training run.
 
-New boundaries also preserve the protocol snapshot and optimizer digest. The [storage preflight](schema13-checkpoint-retention.md#reproduce-the-inventory) checks the lagged pair, the optimizer container and the recorded runtime. Older publications can depend on a historical protocol kept outside the main folder.
+New boundaries also preserve the protocol snapshot and optimizer digest. The [storage preflight](archive/schema13/schema13-checkpoint-retention.md#reproduce-the-inventory) checks the lagged pair, the optimizer container and the recorded runtime. Older publications can depend on a historical protocol kept outside the main folder.
 
 ## Reading the evidence
 

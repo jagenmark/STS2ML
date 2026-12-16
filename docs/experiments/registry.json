@@ -146,15 +146,15 @@
         "scripts/arch11_rollout_report.py",
         "experiments/silent_online/public_ppo/schema14_speed.py",
         "experiments/silent_online/public_ppo/test_schema14_integration.py",
-        "docs/arch11-cost.md",
+        "docs/archive/perf-legacy/arch11-cost.md",
         "docs/evidence/arch11-cost.json",
-        "docs/arch11-ffn.md",
+        "docs/archive/perf-legacy/arch11-ffn.md",
         "docs/evidence/arch11-ffn.json",
         "scripts/arch11_ffn.py",
         "scripts/arch11_ffn_report.py",
         "experiments/silent_online/public_ppo/schema14_reward.py",
         "experiments/silent_online/public_ppo/test_schema14_reward.py",
-        "docs/mechanic_audit.md",
+        "docs/archive/schema13/mechanic_audit.md",
         "docs/schema14_deck.md",
         "docs/alphadefect-comparison.md",
         "experiments/silent_online/public_ppo/schema14_heads.py",
@@ -174,7 +174,7 @@
       "expectation": null,
       "next": "Use separate starts for PIMC-06. Reopen for actual frozen or practice receipts when available.",
       "evidence": [
-        "docs/pimc-encounter-stats.md",
+        "docs/archive/pimc/pimc-encounter-stats.md",
         "docs/evidence/pimc-encounter-stats.csv",
         "scripts/pimc_encounter_stats.py"
       ]
@@ -189,7 +189,7 @@
       "expectation": null,
       "next": "Check laptop dependencies, build local job controls, validate Schema 14 portability and time four paired worlds before expansion. No Helmer pause.",
       "evidence": [
-        "docs/pimc-scaling.md",
+        "docs/archive/pimc/pimc-scaling.md",
         "scripts/pimc_scaling.py",
         "scripts/pimc_scaling_host.py",
         "scripts/test_pimc_scaling.py",
@@ -206,9 +206,9 @@
       "expectation": null,
       "next": "Audit public candidate coverage at the verified divergences. If depth is implicated, propose eight fresh starts and a two-turn versus four-turn check. Defer MCTS.",
       "evidence": [
-        "docs/pimc-reference-design.md",
+        "docs/archive/pimc/pimc-reference-design.md",
         "docs/roadmap.md",
-        "docs/pimc-quality-v22016.md"
+        "docs/archive/pimc/pimc-quality-v22016.md"
       ]
     },
     {
@@ -219,7 +219,7 @@
       "why": "Can full native and serial GPU desktop complete a rotation with lower physical peaks at the same training schedule?",
       "result": "Recovered active practice at v12224. Three packer builds matched all 6,144 frozen S14D decisions. The diagnostic v13184 recovery passed v13241 and three saves. The original trim grid returned at v13504. From v13888 through v14080, 192 full updates with three saves and restart reached 3,941 decisions/s or 95.85% of the historical 192-update rate. Private resident peaked at 6.423 GiB and adjusted RAM draw at 7.898 GiB. Draw fell by 2.253 GiB against v12352 with a different model and heap scan. The same-model comparison through 128 updates showed no material reduction. Across three full rotations the wall rate was 3,840/s or 94.03% of the length-matched reference. All 424 unique last observations were in the groups with a reserved lane. Eight earlier GPU desktop stops were physical guard trips during collection.",
       "expectation": "Lower the respective physical peaks by 2 and 3 GiB while retaining at least 95% of each wall rate.",
-      "next": "Keep full native and both recovery gates. Separate common work in groups 0–5 from the cost of internal reloads. Preserve the inactive restore candidate and all integrity checks. The simulator exception remains unexplained. Measure desktop under actual foreground load on an approved switch. Comparable 2 and 3 GiB reductions and sustained 95% wall rates remain unproven.",
+      "next": "Keep full native and both recovery gates. Separate common work in groups 0\u20135 from the cost of internal reloads. Preserve the inactive restore candidate and all integrity checks. The simulator exception remains unexplained. Measure desktop under actual foreground load on an approved switch. Comparable 2 and 3 GiB reductions and sustained 95% wall rates remain unproven.",
       "evidence": [
         "docs/perf08.md",
         "docs/evidence/perf08-live.json",
@@ -252,7 +252,7 @@
       "expectation": "The shorter CPU workload may help desktop responsiveness. Steady desktop training, foreground latency and memory savings are unverified.",
       "next": "Return to full native at the requested v6048 handoff. Recheck desktop margins over a longer game session when requested. Reopen full-speed GPU work if larger batches can plausibly offset dispatch latency and learner contention.",
       "evidence": [
-        "docs/perf07.md",
+        "docs/archive/perf-legacy/perf07.md",
         "docs/evidence/perf07-live.json",
         "docs/evidence/perf07-trial.json",
         "scripts/perf07_receipts.py",
@@ -276,11 +276,11 @@
       "status": "live",
       "updated": "2026-12-14",
       "why": "Can private map saves or CPU packing reduce end-to-end update time without changing practice selection, RNG, legal menus or resume?",
-      "result": "From v4592 combined save restore, first-choice fixes, CPU packer, guarded singleton and BF16 hidden head projections. Phase 2, 14 warm intervals without drains, 2,812.5 to 3,651.1 unique decisions/s (+29.8%). Including the v4608 process recycle across 16 intervals, 3,152.1/s. Learner 12.378 s, total 13.462 s per generation. 0 rejected starts. Earlier probes: 2,765 unique decisions/s across v4516–4579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope. A subsequent map restore mismatch stopped training before publication. Added same-ticket prefix verification on resume from v4608.",
+      "result": "From v4592 combined save restore, first-choice fixes, CPU packer, guarded singleton and BF16 hidden head projections. Phase 2, 14 warm intervals without drains, 2,812.5 to 3,651.1 unique decisions/s (+29.8%). Including the v4608 process recycle across 16 intervals, 3,152.1/s. Learner 12.378 s, total 13.462 s per generation. 0 rejected starts. Earlier probes: 2,765 unique decisions/s across v4516\u20134579 including a checkpoint. All 20,840 non-practice rows on reserved lanes matched fresh games. Six isolated openings took 455.11 ms to replay versus 59.23 ms with capture and restore. Two additional map fixtures checked Gambling Chip and second-boss history. The frozen packer saved 10.43% in its actor scope. A subsequent map restore mismatch stopped training before publication. Added same-ticket prefix verification on resume from v4608.",
       "expectation": "4,500/s requires both collection and learner below 10.923 seconds including amortized overhead. No isolated live attribution.",
       "next": "Track full 64-update windows, fallback frequency and learner contention. Preserve both pinned bundles and opening rules.",
       "evidence": [
-        "docs/perf06.md",
+        "docs/archive/perf-legacy/perf06.md",
         "docs/evidence/perf06.json",
         "scripts/perf06_workers.py",
         "scripts/perf06_restore.py",
@@ -300,7 +300,7 @@
       "expectation": "The 2,430/s projection assumed unchanged service times. Desktop responsiveness remains unverified.",
       "next": "Reopen only with evidence for cheaper collection under the existing memory guards. Check stored actor timing first.",
       "evidence": [
-        "docs/perf05.md",
+        "docs/archive/perf-legacy/perf05.md",
         "experiments/silent_online/public_ppo/perf05.py",
         "experiments/silent_online/public_ppo/test_perf05.py",
         "docs/evidence/perf05-v25660.json"
@@ -316,7 +316,7 @@
       "expectation": "One read-only pair on 296f8fb, GPT-6.2 Sol medium, at most six shell calls each. Screen for at least 20% lower input with no quality loss. Stop on unsafe activity or missing usage data. No expansion on inconclusive results.",
       "next": "Pause here. Consider an inline hint on unseen tasks if further measurement is warranted.",
       "evidence": [
-        "docs/doc01.md",
+        "docs/archive/schema13/doc01.md",
         "docs/token-efficient.md"
       ]
     },
@@ -347,7 +347,7 @@
       "expectation": "At the v21618 size, 24 additional checkpoint sets need about 2.74 GiB before logs and temporary files.",
       "next": "Report the outcome of the first ordinary 2h EMA pruning check (including zero-candidate runs) to the lead. Keep all safety stops, pin register (docs/checkpoint-pins.json) and restart ownership intact.",
       "evidence": [
-        "docs/schema13-checkpoint-retention.md",
+        "docs/archive/schema13/schema13-checkpoint-retention.md",
         "docs/evidence/checkpoint-inventory-v21618.json",
         "experiments/silent_online/public_ppo/checkpoint_inventory.py",
         "experiments/silent_online/public_ppo/test_checkpoint_inventory.py",
@@ -370,12 +370,12 @@
       "expectation": null,
       "next": "Keep v18583 as the frozen benchmark. Use v21618 for a controlled PPO trial only after approval. Reopen for a matched migration from v18583 or a separate test of campfire decisions on new seeds.",
       "evidence": [
-        "docs/schema13-win-trend.md",
-        "docs/schema13-boss-crossover.md",
+        "docs/archive/schema13/schema13-win-trend.md",
+        "docs/archive/schema13/schema13-boss-crossover.md",
         "docs/evidence/boss-crossover-v21618.json",
-        "docs/schema13-checkpoint-comparison.md",
+        "docs/archive/schema13/schema13-checkpoint-comparison.md",
         "docs/evidence/checkpoint-comparison-v21618.json",
-        "docs/schema13-resume-readiness.md",
+        "docs/archive/schema13/schema13-resume-readiness.md",
         "docs/evidence/resume-audit-v21618.json",
         "docs/evidence/resume-probe-v21618.json",
         "docs/evidence/resume-lanes-fast18b.json",
@@ -397,22 +397,22 @@
       "status": "closed",
       "updated": "2026-12-12",
       "why": "Bootstrapped values from a lagged actor may persist over two updates. Large changes can also affect policy training.",
-      "result": "A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block. In the equal-time trial B completed 672 updates and A 675. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [âˆ’0.68, +1.64]).",
+      "result": "A separate clipping reference reduced combat reversal in both frozen updates. Four private 18-update blocks from v21618 then reduced warm throughput by 4.63%, from 4,666.5 to 4,450.6 decisions/s. Combat probabilities retraced 88% to 51% and 85% to 53% of the previous movement. Two-step motion and net displacement held up. Mean combat value reversed on all 18 occasions in every block. In the equal-time trial B completed 672 updates and A 675. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [\u00e2\u02c6\u20190.68, +1.64]).",
       "expectation": null,
       "next": "The interval includes zero. Retain the original objective. Reopen only if independent evidence or a more precise design justifies another training comparison.",
       "evidence": [
-        "docs/schema13-ppo-strength.md",
+        "docs/archive/schema13/schema13-ppo-strength.md",
         "docs/evidence/ppo-strength-v21618.json",
-        "docs/schema13-critic-stability.md",
-        "docs/schema13-critic-timeline.md",
+        "docs/archive/schema13/schema13-critic-stability.md",
+        "docs/archive/schema13/schema13-critic-timeline.md",
         "docs/evidence/critic-timeline-v21618.json",
-        "docs/schema13-critic-refresh.md",
-        "docs/schema13-critic-step.md",
-        "docs/schema13-critic-update.md",
+        "docs/archive/schema13/schema13-critic-refresh.md",
+        "docs/archive/schema13/schema13-critic-step.md",
+        "docs/archive/schema13/schema13-critic-update.md",
         "docs/evidence/critic-update-v21293.json",
         "docs/evidence/critic-update-v21504.json",
-        "docs/schema13-ppo-reference.md",
-        "docs/schema13-ppo-cost.md",
+        "docs/archive/schema13/schema13-ppo-reference.md",
+        "docs/archive/schema13/schema13-ppo-cost.md",
         "docs/evidence/ppo-cost-v21618.json",
         "docs/evidence/ppo-cost-stability-v21618.json",
         "docs/evidence/policy-retrace-v21503.json",
@@ -436,11 +436,11 @@
       "status": "active",
       "updated": "2026-12-12",
       "why": "A horizon can hide the eventual outcome. Late labels and pre-fight cases also have different minibatch denominators.",
-      "result": "All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93â€“75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.",
+      "result": "All 12 v21292 actor blocks matched the reconstructed counts. Win and floor coverage reached 17,676/24,576 (71.92%) including 487 delayed labels. Completed games alone had 72.93\u00e2\u20ac\u201c75.25% coverage across three panels. Pre-fight cases reached the final minibatch of all 508 historical layouts. A small instrumented control reproduced both Adam states exactly.",
       "expectation": "The last gradient norm may differ from a typical step. Full model impact remains unknown.",
       "next": "Trace one frozen full-input update with delayed and pre-fight labels in a separate resource window before considering any training change.",
       "evidence": [
-        "docs/schema13-aux-coverage.md",
+        "docs/archive/schema13/schema13-aux-coverage.md",
         "docs/evidence/aux-coverage-v21292.json",
         "docs/evidence/aux-counts-v21292.json",
         "experiments/silent_online/public_ppo/aux_coverage.py",
@@ -457,17 +457,17 @@
       "expectation": null,
       "next": "Closed after intermediate gains and a cost review. Reopen for a regression, a credible 5% joint improvement or a material objective or workload change. Keep the saved launch unchanged pending a user decision.",
       "evidence": [
-        "docs/performance-v21618.md",
-        "docs/ppo-closeout-v21618.md",
+        "docs/archive/schema13/performance-v21618.md",
+        "docs/archive/schema13/ppo-closeout-v21618.md",
         "docs/evidence/ppo-closeout-v21618.json",
-        "docs/learner-overlap-v21618.md",
+        "docs/archive/schema13/learner-overlap-v21618.md",
         "docs/evidence/learner-overlap-v21618.json",
-        "docs/paired-throughput-v21618.md",
+        "docs/archive/schema13/paired-throughput-v21618.md",
         "docs/evidence/paired-throughput-v21618.json",
-        "docs/shared-panels-v21618.md",
+        "docs/archive/schema13/shared-panels-v21618.md",
         "docs/evidence/shared-panels-v21618.json",
-        "docs/row-transport-v21161.md",
-        "docs/schema13-throughput-v19142.md",
+        "docs/archive/schema13/row-transport-v21161.md",
+        "docs/archive/schema13/schema13-throughput-v19142.md",
         "docs/roadmap.md"
       ]
     },
@@ -481,11 +481,11 @@
       "expectation": "Operational speed will be observable during training. No matched speedup estimate is planned.",
       "next": "Monitor sustained throughput, memory and restore errors through segment recycling. Verify three new updates after every temporary pause. Report any restart blocker.",
       "evidence": [
-        "docs/perf04.md",
+        "docs/archive/perf-legacy/perf04.md",
         "experiments/silent_online/public_ppo/perf04.py",
         "experiments/silent_online/public_ppo/test_perf04.py",
-        "docs/performance-v21618.md",
-        "docs/ppo-closeout-v21618.md",
+        "docs/archive/schema13/performance-v21618.md",
+        "docs/archive/schema13/ppo-closeout-v21618.md",
         "docs/evidence/refresh03.json"
       ]
     },
@@ -507,7 +507,7 @@
         "experiments/silent_online/public_ppo/schema14_deck.py",
         "experiments/silent_online/public_ppo/test_schema14_deck.py",
         "docs/schema14_design.md",
-        "docs/schema13-strategy-history.md"
+        "docs/archive/schema13/schema13-strategy-history.md"
       ]
     },
     {
@@ -520,10 +520,10 @@
       "expectation": "Paired branches could isolate the consequences of one rest-site choice.",
       "next": "Schedule the two-seed CPU engine check separately. Stop on any mismatch. Require terminal pairs and confirmed upgrades before designing a held-out prediction study.",
       "evidence": [
-        "docs/counterfactual.md",
+        "docs/archive/schema13/counterfactual.md",
         "experiments/silent_online/public_ppo/counterfactual_run.py",
         "experiments/silent_online/public_ppo/test_counterfactual.py",
-        "docs/schema13-boss-crossover.md",
+        "docs/archive/schema13/schema13-boss-crossover.md",
         "docs/ideas.md"
       ]
     },
@@ -537,9 +537,9 @@
       "expectation": null,
       "next": "Prioritize an independent ordinary-PPO replication with a new training seed and fresh matched games at fixed intermediate and final checkpoints. Separate approval required. No checkpoint promotion.",
       "evidence": [
-        "docs/schema13-ema-v22016.md",
+        "docs/archive/schema13/schema13-ema-v22016.md",
         "scripts/reg05_collect.py",
-        "docs/schema13-ppo-start.md",
+        "docs/archive/schema13/schema13-ppo-start.md",
         "docs/evidence/ppo-ema-v22016.json",
         "scripts/reg05_report.py",
         "scripts/test_reg05_report.py"
@@ -551,12 +551,12 @@
       "status": "closed",
       "updated": "2026-12-12",
       "why": "The ordinary continuation chose more upgrades and won more games. Other decisions also changed.",
-      "result": "All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (âˆ’1.83 points, âˆ’2.81 to âˆ’0.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.",
+      "result": "All 192 self-swap games and 1,383 menu distributions matched exactly. On 4,096 paired seeds, v21618 with A's rest-site menus won 293 versus 250 games (+1.05 percentage points, paired 95% interval +0.22 to +1.88). A with v21618's menus won 371 versus 446 (\u00e2\u02c6\u20191.83 points, \u00e2\u02c6\u20192.81 to \u00e2\u02c6\u20190.85). A's menus produced fewer Act 1 clears and more final boss arrivals under both players. Among pairs that both reached the final boss, the descriptive net gains were 31 and 44 wins.",
       "expectation": null,
       "next": "The primary lower bound supports repeating the transfer on untouched seeds if approved. Both directions share players and seeds. Use RL-05 for individual sites. Keep rewards and rules unchanged.",
       "evidence": [
-        "docs/schema13-campfire-swap.md",
-        "docs/schema13-ppo-start.md",
+        "docs/archive/schema13/schema13-campfire-swap.md",
+        "docs/archive/schema13/schema13-ppo-start.md",
         "docs/evidence/ppo-start-v21618.json",
         "scripts/reg06_campfire.py",
         "scripts/reg06_report.py",
@@ -574,7 +574,7 @@
       "expectation": null,
       "next": "REG-05 confirmed the improvement by update 398. Prioritize independent ordinary-PPO replication if separately approved. Long-term persistence remains open.",
       "evidence": [
-        "docs/schema13-ppo-start.md",
+        "docs/archive/schema13/schema13-ppo-start.md",
         "experiments/silent_online/public_ppo/clip_start_report.py",
         "docs/evidence/ppo-start-v21618.json",
         "experiments/silent_online/public_ppo/clip_cap_report.py",
@@ -583,7 +583,7 @@
         "experiments/silent_online/public_ppo/clip_recovery.py",
         "experiments/silent_online/public_ppo/clip_recovery_menus.py",
         "experiments/silent_online/public_ppo/test_clip_recovery.py",
-        "docs/schema13-ema-v22016.md"
+        "docs/archive/schema13/schema13-ema-v22016.md"
       ]
     },
     {
@@ -592,17 +592,17 @@
       "status": "closed",
       "updated": "2026-12-12",
       "why": "Value targets oscillate and strategic actions can precede their outcomes by many decisions.",
-      "result": "The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were âˆ’0.335 [âˆ’0.902, +0.251] on 22 seeds and âˆ’0.693 [âˆ’1.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.",
+      "result": "The control matched REG-02 on 98,304 archived decisions. On completed rows without direct labels the paired MSE changes were \u00e2\u02c6\u20190.335 [\u00e2\u02c6\u20190.902, +0.251] on 22 seeds and \u00e2\u02c6\u20190.693 [\u00e2\u02c6\u20191.793, +0.034] on 21 disjoint seeds. Both Act 1 checks passed. Raw advantage variance ratios of 2.54 and 2.94 exceeded 1.25.",
       "expectation": null,
       "next": "Keep the control. Skip optimizer and training trials for macro lambda 0.99. Reopen for a variance-controlled candidate on new seeds. Assess direct and delayed blending separately on independent outcomes after fitting.",
       "evidence": [
-        "docs/credit_trial.md",
+        "docs/archive/schema13/credit_trial.md",
         "docs/evidence/credit-trial-v21503.json",
         "experiments/silent_online/public_ppo/credit_trial.py",
         "experiments/silent_online/public_ppo/credit_trial_compare.py",
         "experiments/silent_online/public_ppo/test_credit_trial.py",
-        "docs/schema13-critic-update.md",
-        "docs/schema13-aux-coverage.md"
+        "docs/archive/schema13/schema13-critic-update.md",
+        "docs/archive/schema13/schema13-aux-coverage.md"
       ]
     },
     {
@@ -615,23 +615,23 @@
       "expectation": null,
       "next": "Use the separate teacher for offline questions only. Keep T. Reopen snapshot work only for a changed workload with enough restore cost to make a repeatable 5% gain plausible. Require distinct timely corrections per lost PPO hour before any concurrent trial.",
       "evidence": [
-        "docs/pimc-teacher-fast18b.md",
+        "docs/archive/pimc/pimc-teacher-fast18b.md",
         "docs/evidence/pimc-teacher-fast18b.json",
         "scripts/pimc_teacher_fast18b.py",
         "scripts/test_pimc_teacher_fast18b.py",
-        "docs/performance-v21618.md",
-        "docs/pimc-closeout-v21618.md",
+        "docs/archive/schema13/performance-v21618.md",
+        "docs/archive/pimc/pimc-closeout-v21618.md",
         "docs/evidence/pimc-closeout-v21618.json",
-        "docs/search-reuse-v21618.md",
+        "docs/archive/schema13/search-reuse-v21618.md",
         "docs/evidence/search-reuse-v21618.json",
-        "docs/learner-overlap-v21618.md",
+        "docs/archive/schema13/learner-overlap-v21618.md",
         "docs/evidence/learner-overlap-v21618.json",
-        "docs/paired-throughput-v21618.md",
+        "docs/archive/schema13/paired-throughput-v21618.md",
         "docs/evidence/paired-throughput-v21618.json",
-        "docs/shared-panels-v21618.md",
+        "docs/archive/schema13/shared-panels-v21618.md",
         "docs/evidence/shared-panels-v21618.json",
-        "docs/row-transport-v21161.md",
-        "docs/schema13-throughput-v19142.md",
+        "docs/archive/schema13/row-transport-v21161.md",
+        "docs/archive/schema13/schema13-throughput-v19142.md",
         "docs/roadmap.md"
       ]
     },
@@ -641,23 +641,23 @@
       "status": "pilot",
       "updated": "2026-12-12",
       "why": "Training can outpace an asynchronous teacher.",
-      "result": "On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 Ã— 2 and 6 Ã— 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.",
+      "result": "On 280 questions in 32 reused orders with changing policies, priority cut queue wait 36.5% normally and 31.6% under disruption with extra polls. At the same proposal CPU cap, FIFO, priority and random yielded 1.69, 1.81 and 1.97 locked passes normally and 1.50, 1.56 and 1.75 under disruption. The earlier fixed-policy replay cut wait 77% and 80%. The earlier 4 \u00c3\u2014 2 and 6 \u00c3\u2014 1 pilots reached 16 and 10 of 16 polls. Verified yield remains unknown.",
       "expectation": "Random admission may recover useful confident decisions. Independent reviews could reverse the ranking.",
       "next": "Keep FIFO and leave EI-02 disabled. Only reopen with approval for a concurrent read-only trial measuring safety and distinct verified advice per lost training hour, including review CPU and a random control.",
       "evidence": [
-        "docs/ei-shadow.md",
+        "docs/archive/schema13/ei-shadow.md",
         "docs/evidence/ei-shadow-v21618.json",
         "scripts/ei_shadow.py",
         "scripts/ei_shadow_queue.py",
         "scripts/test_ei_shadow.py",
-        "docs/expert_bridge.md",
+        "docs/archive/schema13/expert_bridge.md",
         "docs/evidence/expert-queue-v21618.json",
         "experiments/silent_online/public_ppo/expert_queue_replay.py",
         "experiments/silent_online/public_ppo/test_expert_queue_replay.py",
-        "docs/pimc-candidates.md",
-        "docs/pimc-feedback-scale.md",
-        "docs/pimc-confirmation.md",
-        "docs/pimc-transfer.md"
+        "docs/archive/pimc/pimc-candidates.md",
+        "docs/archive/pimc/pimc-feedback-scale.md",
+        "docs/archive/pimc/pimc-confirmation.md",
+        "docs/archive/pimc/pimc-transfer.md"
       ]
     },
     {
@@ -670,11 +670,11 @@
       "expectation": "Better tactical choices may transfer to unseen fights.",
       "next": "Keep disabled. Require EI-01 to establish independent safety and verified corrections per lost training hour. Only then consider a private comparison of paired unaided wins from identical optimizer states.",
       "evidence": [
-        "docs/expert_bridge.md",
+        "docs/archive/schema13/expert_bridge.md",
         "experiments/silent_online/public_ppo/test_expert_bridge.py",
         "docs/evidence/expert-queue-v21618.json",
-        "docs/schema13-experiments.md",
-        "docs/pimc-feedback-v17920.md"
+        "docs/archive/schema13/schema13-experiments.md",
+        "docs/archive/pimc/pimc-feedback-v17920.md"
       ]
     },
     {
@@ -683,7 +683,7 @@
       "status": "live",
       "updated": "2026-12-15",
       "why": "The player rarely trains on late bosses in isolation.",
-      "result": "After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589. At v6528 adopted silent-mix-v2. First 16 updates recorded 1,980/5,812 Act 3 boss draws and five rejected starts. Verified v6544 stream digests and draw plan. Tested 108 generated openings and a controlled double boss replay through victory. No strength result. At v5648 configured six practice lanes with a shared boss bank after 10,711/12,678 practice wins. Legacy migration and injected replay tested. Eight host cases passed including an opening card choice and second-boss evidence. Six complete prefixes matched across 85 states per path. Opening tests cover second-boss history, in-combat card selection, old queues and resume mid-selection. STS2 Notes v4527 reconciled 140 fresh receipts with 302 endings and 162 practices. v4032–4193 won 15,178/17,402 practice fights. Enabled uncertainty plus survivor HP cost with 25% uniform selection from v4224. At v4096 sampled and greedy each won 0/192, mean floors 23.34 and 26.63. Added prefix replay overlap from v4144. Schema 14 v4032 enabled single fights. First three generations had 2369, 3072 and 3072 practice decisions. No strength result yet. Schema 13 history follows. At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic. The v4608 evaluation yielded at 4.976 GiB free RAM. Scheduled paired EMA now preserves completed games across retries. Four recovery tests passed. The v4096 reports omitted item contrasts. Added public EMA inventory scoring and receipt-checked backfill. Five offline valuation tests passed. The v4096 replay matched 38 original receipts. Both 48-state public EMA panels reproduced their baseline values within 1.5e-7. The API returned 321/311 card variants, 136/139 relics and 47/48 potions for greedy/sampled.",
+      "result": "After the v10587 failure, the second practice boss accepts a pending card reward only on the verified victory path (3c4c3af). Full-speed recovery from v10560 passed v10589. At v6528 adopted silent-mix-v2. First 16 updates recorded 1,980/5,812 Act 3 boss draws and five rejected starts. Verified v6544 stream digests and draw plan. Tested 108 generated openings and a controlled double boss replay through victory. No strength result. At v5648 configured six practice lanes with a shared boss bank after 10,711/12,678 practice wins. Legacy migration and injected replay tested. Eight host cases passed including an opening card choice and second-boss evidence. Six complete prefixes matched across 85 states per path. Opening tests cover second-boss history, in-combat card selection, old queues and resume mid-selection. STS2 Notes v4527 reconciled 140 fresh receipts with 302 endings and 162 practices. v4032\u20134193 won 15,178/17,402 practice fights. Enabled uncertainty plus survivor HP cost with 25% uniform selection from v4224. At v4096 sampled and greedy each won 0/192, mean floors 23.34 and 26.63. Added prefix replay overlap from v4144. Schema 14 v4032 enabled single fights. First three generations had 2369, 3072 and 3072 practice decisions. No strength result yet. Schema 13 history follows. At 669 updates from v25781, ordinary vs practice won 518 vs 524 of 4,096 paired games. Midpoint 127 vs 123 of 1,024. Boss crossover on 96 entries from 48 shared seeds yielded 63 vs 68 clears. Both played better on ordinary entries. Practice favored HEAL more on identical menus. Main resumed at v27268. Archived heads are separate. Synthetic combat policy gradients bypassed the macro MLP while continuation trained the macro critic. The v4608 evaluation yielded at 4.976 GiB free RAM. Scheduled paired EMA now preserves completed games across retries. Four recovery tests passed. The v4096 reports omitted item contrasts. Added public EMA inventory scoring and receipt-checked backfill. Five offline valuation tests passed. The v4096 replay matched 38 original receipts. Both 48-state public EMA panels reproduced their baseline values within 1.5e-7. The API returned 321/311 card variants, 136/139 relics and 47/48 potions for greedy/sampled.",
       "expectation": "More practice on uncertain fights may improve survival at the cost of fewer deck decisions.",
       "next": "Compare generated versus real coverage, paired boss progress and retained fresh decisions after v6528. Monitor supported draws, selected versus available difficulty, actual practice survival and fresh-game outcomes before changing the share.",
       "evidence": [
@@ -694,9 +694,9 @@
         "docs/evidence/combat-practice-native-v21618.json",
         "experiments/silent_online/public_ppo/combat_practice_run.py",
         "experiments/silent_online/public_ppo/test_combat_practice.py",
-        "docs/silent-training-v17941.md",
+        "docs/archive/schema13/silent-training-v17941.md",
         "docs/ideas.md",
-        "docs/private-learning.md",
+        "docs/archive/schema13/private-learning.md",
         "scripts/learning_pair.py",
         "scripts/test_learning_pair.py",
         "experiments/silent_online/public_ppo/schema14_practice.py",
@@ -721,7 +721,7 @@
       "expectation": "Staggering heavy probes may improve sustained training speed without delaying research overall.",
       "next": "Compare matched windows with zero, one and two probes. Track completed evaluations as well as PPO decisions per hour.",
       "evidence": [
-        "docs/schema13-throughput-v19142.md"
+        "docs/archive/schema13/schema13-throughput-v19142.md"
       ]
     },
     {
@@ -748,7 +748,7 @@
       "next": "Check normalized entropy, forced decisions and top probability by domain. Compare greedy and sampled play on matched positions before testing a coefficient change.",
       "evidence": [
         "docs/policy-diagnostics.md",
-        "docs/schema13-decisions-v17920.md"
+        "docs/archive/schema13/schema13-decisions-v17920.md"
       ]
     },
     {
@@ -761,7 +761,7 @@
       "expectation": "Independent false alarm risk and lead time remain unknown. Resampling the design case suggests a trade between earlier warnings and more false alarms.",
       "next": "Keep offline and retain manual paired evaluation. Reopen for separate completed history with scorable controls and a verified decline on the fixed grid. Do not lower the guard.",
       "evidence": [
-        "docs/regression_watch.md",
+        "docs/archive/schema13/regression_watch.md",
         "docs/evidence/regression-watch-archives.json",
         "docs/evidence/regression-watch-validation.json",
         "experiments/silent_online/public_ppo/regression_watch_archive.py",
@@ -784,14 +784,14 @@
       "expectation": "Base damage may matter when rounding hides a distinction that the existing action projections cannot recover. Natural frequency and playing strength remain unknown.",
       "next": "Keep offline. Require independent fights with public, nonredundant differences that change actionable forecasts or paired continuations before a model port.",
       "evidence": [
-        "docs/mechanic_audit.md",
+        "docs/archive/schema13/mechanic_audit.md",
         "experiments/silent_online/public_ppo/mechanic_audit_report.json",
         "experiments/silent_online/public_ppo/mechanic_audit.py",
         "experiments/silent_online/public_ppo/mechanic_audit_fixtures.py",
         "experiments/silent_online/public_ppo/mechanic_audit_intents.py",
         "experiments/silent_online/public_ppo/test_mechanic_audit.py",
         "docs/schema14_design.md",
-        "docs/schema13-policy-audit.md"
+        "docs/archive/schema13/schema13-policy-audit.md"
       ]
     },
     {
@@ -804,7 +804,7 @@
       "expectation": null,
       "next": "Allow enough training for the new inputs and measure naturally occurring ambiguity.",
       "evidence": [
-        "docs/schema13-followup-v17664.md"
+        "docs/archive/schema13/schema13-followup-v17664.md"
       ]
     },
     {
@@ -818,9 +818,9 @@
       "next": "Prepared but inactive. Review ARCH-03 after 256 observation generations before authorizing the separate 256-generation type withdrawal.",
       "evidence": [
         "docs/evidence/schema13-pilot-v17408.json",
-        "docs/schema13-pilot-v17408.md",
-        "docs/schema13-followup-v17664.md",
-        "docs/action-priors.md",
+        "docs/archive/schema13/schema13-pilot-v17408.md",
+        "docs/archive/schema13/schema13-followup-v17664.md",
+        "docs/archive/schema13/action-priors.md",
         "docs/evidence/frozen-offsets-v21248.json"
       ]
     },
@@ -834,8 +834,8 @@
       "expectation": null,
       "next": "Prepared but inactive. Review stability and matched continuations before authorizing 128 generations of position withdrawal with type offsets fixed.",
       "evidence": [
-        "docs/schema13-pilot-v17408.md",
-        "docs/action-priors.md",
+        "docs/archive/schema13/schema13-pilot-v17408.md",
+        "docs/archive/schema13/action-priors.md",
         "docs/evidence/frozen-offsets-v21248.json"
       ]
     },
@@ -849,7 +849,7 @@
       "expectation": null,
       "next": "Check shared-card conflicts and unseen encounters before training.",
       "evidence": [
-        "docs/schema13-followup-v17664.md",
+        "docs/archive/schema13/schema13-followup-v17664.md",
         "experiments/silent_online/public_ppo/hand_damage.md"
       ]
     },
@@ -863,7 +863,7 @@
       "expectation": null,
       "next": "Report missing forecasts and revival errors before a training fork.",
       "evidence": [
-        "docs/schema13-followup-v17664.md",
+        "docs/archive/schema13/schema13-followup-v17664.md",
         "experiments/silent_online/public_ppo/end_turn_projection.md"
       ]
     },
@@ -877,7 +877,7 @@
       "expectation": null,
       "next": "Verify native parity and run a longer isolated comparison.",
       "evidence": [
-        "docs/schema13-experiments.md"
+        "docs/archive/schema13/schema13-experiments.md"
       ]
     },
     {
@@ -903,16 +903,16 @@
       "expectation": "Some path disagreements may affect survival. Frozen decisions alone cannot estimate their effect on wins.",
       "next": "Reopen for a paired Elite versus alternative node comparison on new seeds with the same subsequent player, HP strata and stable decisions as controls. Leave rewards unchanged.",
       "evidence": [
-        "docs/schema13-strategy-recovery.md",
+        "docs/archive/schema13/schema13-strategy-recovery.md",
         "docs/evidence/strategy-recovery-v21618.json",
         "scripts/strategy_recovery.py",
         "scripts/strategy_recovery_inputs.py",
         "scripts/test_strategy_recovery.py",
-        "docs/schema13-strategy-history.md",
+        "docs/archive/schema13/schema13-strategy-history.md",
         "docs/evidence/strategy-history-v21618.json",
         "experiments/silent_online/public_ppo/strategy_history.py",
         "experiments/silent_online/public_ppo/test_strategy_history.py",
-        "docs/schema13-strategy.md",
+        "docs/archive/schema13/schema13-strategy.md",
         "docs/evidence/strategy-encoding-v1.json",
         "experiments/silent_online/public_ppo/strategy_probe.py",
         "experiments/silent_online/public_ppo/test_strategy_probe.py"
@@ -928,7 +928,7 @@
       "expectation": null,
       "next": "Reopen if a legal upgrade loops or Miniature Tent loses a legal action.",
       "evidence": [
-        "docs/schema13-campfire.md"
+        "docs/archive/schema13/schema13-campfire.md"
       ]
     },
     {
@@ -941,9 +941,9 @@
       "expectation": null,
       "next": "Audit legal kills and encoded previews on independent boards, including zero energy, poison and potion use. Keep the cap unchanged.",
       "evidence": [
-        "docs/schema13-combat-stall.md",
+        "docs/archive/schema13/schema13-combat-stall.md",
         "docs/evidence/knight-stalls-v22290.json",
-        "docs/schema13-ppo-start.md",
+        "docs/archive/schema13/schema13-ppo-start.md",
         "docs/evidence/pimc-replay-v22016.json"
       ]
     },
@@ -957,7 +957,7 @@
       "expectation": null,
       "next": "Recheck target masks when adding practice categories.",
       "evidence": [
-        "docs/schema13-experiments.md"
+        "docs/archive/schema13/schema13-experiments.md"
       ]
     },
     {
@@ -999,7 +999,7 @@
         "docs/ideas.md",
         "docs/alphadefect-comparison.md",
         "docs/roadmap.md",
-        "docs/private-learning.md",
+        "docs/archive/schema13/private-learning.md",
         "scripts/learning_pair.py",
         "scripts/test_learning_pair.py",
         "scripts/reg07.py",
@@ -1009,7 +1009,7 @@
         "scripts/reg07_report.py",
         "scripts/reg07_lr_screen.py",
         "scripts/reg07_lr_build.py",
-        "docs/reg07-local.md",
+        "docs/archive/schema13/reg07-local.md",
         "docs/evidence/reg07-local-18583.json",
         "scripts/reg07_local.py",
         "scripts/reg07_local_report.py",
@@ -1026,8 +1026,8 @@
       "expectation": "Sparse corrections may preserve much of the effect with fewer evaluations. Actor bootstraps at cuts could limit that benefit on encounter replays.",
       "next": "Keep clipping and cadence. Reopen for consecutive post-switch blocks under separate permission. Check held-out errors separately and require independent win evidence for changes.",
       "evidence": [
-        "docs/reg08-refresh.md",
-        "docs/schema13-critic-update.md",
+        "docs/archive/schema13/reg08-refresh.md",
+        "docs/archive/schema13/schema13-critic-update.md",
         "scripts/reg08.py",
         "scripts/reg08_refresh.py",
         "scripts/test_reg08.py",
@@ -1038,7 +1038,7 @@
         "scripts/reg08_panel.py",
         "scripts/reg08_policy.py",
         "scripts/test_reg08_policy.py",
-        "docs/reg08-policy.md",
+        "docs/archive/schema13/reg08-policy.md",
         "docs/evidence/reg08-policy-v24704.json"
       ]
     },
@@ -1052,7 +1052,7 @@
       "expectation": "Clipped ratios may reduce errors from policy lag. They can also attenuate macro credit over long fights and leave replay selection bias intact.",
       "next": "Keep disabled. If substantial absolute reversal persists after REG-07 and simpler refreshes, compare both saved panels against GAE and unit-weight refresh before considering a private update.",
       "evidence": [
-        "docs/reg09-vtrace.md",
+        "docs/archive/schema13/reg09-vtrace.md",
         "scripts/reg09.py",
         "scripts/reg09_report.py",
         "scripts/reg09_vtrace.py",
@@ -1065,7 +1065,7 @@
       "status": "planned",
       "updated": "2026-12-12",
       "why": "A small fixed panel can fluctuate even with stable weights.",
-      "result": "All three offline shadow variants passed a one-step arithmetic and loading check at v21247â€“21248. No strength result yet.",
+      "result": "All three offline shadow variants passed a one-step arithmetic and loading check at v21247\u00e2\u20ac\u201c21248. No strength result yet.",
       "expectation": "Longer averaging may reduce policy drift but can lag real improvements.",
       "next": "Estimate sampling noise at fixed weights and budget a rolling capture for 2M, 8M and 32M decision half-lives.",
       "evidence": [
@@ -1083,9 +1083,9 @@
       "expectation": null,
       "next": "Reopen for an independent test protecting both Act 3 bosses, or tighter Act 2 win bounds. Check override quality before increasing search cost.",
       "evidence": [
-        "docs/pimc-budget-v22016.md",
-        "docs/pimc-closeout-v21618.md",
-        "docs/schema13-throughput-v19142.md",
+        "docs/archive/pimc/pimc-budget-v22016.md",
+        "docs/archive/pimc/pimc-closeout-v21618.md",
+        "docs/archive/schema13/schema13-throughput-v19142.md",
         "scripts/pimc_budget_panel.py",
         "scripts/pimc_budget_seed.py",
         "scripts/pimc_budget_variants.py",
@@ -1106,8 +1106,8 @@
       "expectation": null,
       "next": "Keep standard search. PIMC-03 ended incomplete and PIMC-04 missed the minimum confirmed coverage. Reopen for a new comparison on independent positions.",
       "evidence": [
-        "docs/pimc-quality-v22016.md",
-        "docs/pimc-budget-v22016.md",
+        "docs/archive/pimc/pimc-quality-v22016.md",
+        "docs/archive/pimc/pimc-budget-v22016.md",
         "scripts/pimc_quality.py",
         "scripts/pimc_quality_eval.py",
         "scripts/pimc_quality_report.py",
@@ -1126,7 +1126,7 @@
       "expectation": null,
       "next": "Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.",
       "evidence": [
-        "docs/pimc-quality-v22016.md",
+        "docs/archive/pimc/pimc-quality-v22016.md",
         "scripts/pimc_boss_panel.py",
         "scripts/pimc_boss_report.py",
         "scripts/test_pimc_boss_panel.py",
@@ -1149,7 +1149,7 @@
       "expectation": null,
       "next": "Retain standard search. Reopen for a prespecified paired test of incremental follow-up value under sampled continuation on new positions. Keep the standard opening as a separate control.",
       "evidence": [
-        "docs/pimc-quality-v22016.md",
+        "docs/archive/pimc/pimc-quality-v22016.md",
         "scripts/pimc_public_sequence.py",
         "scripts/pimc_sequence_panel.py",
         "scripts/pimc_sequence_report.py",

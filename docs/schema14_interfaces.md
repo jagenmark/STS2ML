@@ -1,6 +1,6 @@
 # ARCH-11 · Schema 14 implementation interfaces
 
-[PERF-06](perf06.md) documents the independent practice opening rule, guarded private CPU extensions, one-shot profiler, restore checks and the read-only journal tools.
+[PERF-06](archive/perf-legacy/perf06.md) documents the independent practice opening rule, guarded private CPU extensions, one-shot profiler, restore checks and the read-only journal tools.
 
 [RL-01](combat_practice.md#schema-14-live-practice) adds optional signed practice stream data at v4032. Resume with schema14_main.py. Keep practice terminations separate from full-game telemetry.
 
@@ -20,7 +20,7 @@ For a read-only preview use schema14_retention.prune(train, version, manifest) w
 
 On native resume, start one worker group at a time and require its restored lane tuple before starting another group. This avoids dispatching weights into an already closed worker pipe and preserves the original restoration traceback. Each group has a 90-second deadline and the parent checks the resource guard while waiting. A mismatch aborts startup. Desktop keeps lazy initialization. The first ready line still requires verification against actual updates.
 
-[PERF-07](perf07.md) describes the post-v4736 transport, actual slice sizes and the one verified fresh-game Shiv recovery. An unverified active transition is still fatal.
+[PERF-07](archive/perf-legacy/perf07.md) describes the post-v4736 transport, actual slice sizes and the one verified fresh-game Shiv recovery. An unverified active transition is still fatal.
 
 [Combat host v2](schema14-enemies.md#combat-host-v2) applies from v3920. Preserve both host builds. Resume only with matching protocol and latest manifest.
 
@@ -51,7 +51,7 @@ The user approved this transition after deteriorating act clears. In v3520–377
 
 Use [active settings](../AGENTS.md#active-main-run). The last phase 1 checkpoint v4512 is immutable. The main entry advances the in-memory learner there before any collection. Restore its previous actor, all streams, practice histories, Adam moments, EMA and RNG. A retry from the same boundary repeats that transition from its original state. Later saves already carry stage 1. Reject inconsistent stages or decision counts. The first short block publishes at v4516, then rejoin the ordinary grid. No stage 2 transition is scheduled.
 
-The first attempt ended before publication when the host could not resolve a Shiv in the combat ID database while replaying a new practice prefix. Ignore that segment's three unpublished updates when comparing learning curves. On the overlapping path only that exact host error during a new practice draw permits a counted rejection and fresh reset. Required restores, transport failures and other host errors still fail closed. A live game cannot be rejected. See the [verified replay](perf07.md#recovery-at-v4736).
+The first attempt ended before publication when the host could not resolve a Shiv in the combat ID database while replaying a new practice prefix. Ignore that segment's three unpublished updates when comparing learning curves. On the overlapping path only that exact host error during a new practice draw permits a counted rejection and fresh reset. Required restores, transport failures and other host errors still fail closed. A live game cannot be rejected. See the [verified replay](archive/perf-legacy/perf07.md#recovery-at-v4736).
 
 Two epochs at the same effective minibatch preserve optimizer steps per decision. EMA retention is time-scaled by decisions. Compare fresh act clears, floor and wins per decision and hour, separately from practice. Check memory, policy lag, clipping and throughput. Use the existing resource stops. Hold further schedule changes if results are inconclusive.
 
@@ -61,7 +61,7 @@ ARCH-11, 14 December 2026. Decide whether selective BF16 saves learner time with
 
 At v4144 one batch contained 24,576 decisions including 3,072 practice rows. Full update times in FP32, BF16, BF16, FP32 order were 8.138, 5.272, 4.870 and 6.209 seconds. First-pass warmup may inflate the first result. Maximum absolute differences before optimization were 0.09694 logits, 0.00771 action probability, 0.00445 value and 0.00500 continuation. Peak gradient norms were 0.19711 and 0.19738. Numerical equivalence and playing strength are unproven.
 
-Adopted in the supervised entry only. Packed transformer projections return FP32 before attention, residuals or GELU. At v4144 policy and critic heads remained FP32. See [v4592](perf06.md#live-at-v4592) for selective head BF16. GAE, optimizer and native CPU inference stay FP32. The precision choice is a runner setting, not a weight conversion. Check learner_bf16 on resume. [Practice overlap](combat_practice.md#schema-14-live-practice) and fewer checkpoint drains changed simultaneously. Use elapsed wall time across several blocks for sustained throughput.
+Adopted in the supervised entry only. Packed transformer projections return FP32 before attention, residuals or GELU. At v4144 policy and critic heads remained FP32. See [v4592](archive/perf-legacy/perf06.md#live-at-v4592) for selective head BF16. GAE, optimizer and native CPU inference stay FP32. The precision choice is a runner setting, not a weight conversion. Check learner_bf16 on resume. [Practice overlap](combat_practice.md#schema-14-live-practice) and fewer checkpoint drains changed simultaneously. Use elapsed wall time across several blocks for sustained throughput.
 
 ## Detailed evaluation
 
@@ -151,7 +151,7 @@ Check [the active contract](../AGENTS.md#active-main-run) first. Full speed is t
 
 The trainer accepts `--desktop` or `--half-speed` with optional `--gpu-inference` on resume. The device option requires the verified phase 2 deployment. The watcher records mode and actor_backend in watch-state.json. Older records without actor_backend used native inference. On recovery, preserve both recorded choices. Check the command line and recent metrics if a record conflicts. Never retry by silently changing backend. A change of mode requires a graceful drain and an authorized supervised restart. Do not start a second trainer.
 
-Check mode, active_groups, host_gc_conserve, actor_backend, group_cache, native_overlap, collection_seconds, update_seconds and learner_cache_releases in new metrics. Only the GPU actor reports public_device batch, request, menu, action and service counters. Verify those counters on three new updates and measure memory and CPU with the intended desktop workload before drawing conclusions about responsiveness. See [desktop collection](perf07.md#desktop-collection) and [device parity](perf07.md#device-parity-and-throughput).
+Check mode, active_groups, host_gc_conserve, actor_backend, group_cache, native_overlap, collection_seconds, update_seconds and learner_cache_releases in new metrics. Only the GPU actor reports public_device batch, request, menu, action and service counters. Verify those counters on three new updates and measure memory and CPU with the intended desktop workload before drawing conclusions about responsiveness. See [desktop collection](archive/perf-legacy/perf07.md#desktop-collection) and [device parity](archive/perf-legacy/perf07.md#device-parity-and-throughput).
 
 The user authorized a local Windows watcher and an incident-only T3 handler for Schema 14. The local process checks the trainer PID, exclusive lock and log freshness every 20 seconds. Five minutes without a new log entry sends an incident without killing a live process. STOP ends monitoring. The watcher checks the last nonblank line of the final 64 stderr lines. An empty error tail, a recognized broken connection or an exact Pilot headroom exception for low RAM or commit with at least 15 GiB free disk can trigger up to two supervised retries. Other failures go to incident review. Memory-wait samples available RAM and commit every 20 seconds until four consecutive readings span one minute at or above 15/26 GiB (full) or 10.5/20.5 GiB (low-memory desktop). These are conservative prelaunch estimates after the previous processes exit. A low reading resets the count. Disk below 15 GiB blocks recovery. STOP cancels it. Running thresholds remain 4/7.5/15 GiB for physical, commit and disk. OOM exceptions, corrupted data and unknown errors are never classified as transient memory pressure.
 

@@ -30,7 +30,7 @@ For each class a constructed menu offers Neutralize and Fire Potion against two 
 
 The SHA-pinned v16916 panel contains 380 combat menus from 20 species including 110 multi-enemy menus. Schema 14 regenerated all 2,564 saved commands in order, including 903 targeted choices. This compares against the old host menu. The live generator and encoder share visit_actions, so their agreement alone cannot establish UI completeness. No assertion covers every card-selection prompt or the actual legality of every possible target.
 
-On all 55 [v26805 Test Subject visits](mechanic_audit.md#test-subject-follow-up-at-v26805), 2,949 partial enemy snapshots including 53 reviving snapshots retained identity, max HP, vocabulary coverage and target availability. This includes selection snapshots, whereas the earlier 51 count covered combat-play menus only. The three max HP values were 111, 212 and 313. These traces lack complete boards and choices. The host gives no explicit remaining-form count. The current row survives revival in Schema 14 and past enemy rows are compressed before the transformer.
+On all 55 [v26805 Test Subject visits](archive/schema13/mechanic_audit.md#test-subject-follow-up-at-v26805), 2,949 partial enemy snapshots including 53 reviving snapshots retained identity, max HP, vocabulary coverage and target availability. This includes selection snapshots, whereas the earlier 51 count covered combat-play menus only. The three max HP values were 111, 212 and 313. These traces lack complete boards and choices. The host gives no explicit remaining-form count. The current row survives revival in Schema 14 and past enemy rows are compressed before the transformer.
 
 ## Player, host and model
 

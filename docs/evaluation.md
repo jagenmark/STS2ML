@@ -7,7 +7,7 @@ The primary result is the fraction of complete Silent A10 runs won on unseen see
 - Freeze the base checkpoint, raw weights, EMA shadow and optimizer state for training branches. Change one factor. Record the runtime, actor DLL, schema, policy options, reward version, act list, sampling rule and decision cap. Keep the same campfire rule across arms.
 - Declare the primary endpoint, compute budget, checkpoints to inspect, acceptable cost and promotion criterion. Choose the number of seed pairs for a meaningful effect. Reserve an untouched final panel. The recurring 192 seeds serve as diagnostics.
 - Separate model selection from search tuning. Report raw and EMA weights separately. Greedy takes the highest score. Sampling draws from the distribution. A switch between them changes the player.
-- Keep the live learner as the sole GPU job. Follow the [operating rules](../AGENTS.md) for controlled training windows. See [CPU evaluation](schema13-evaluation.md).
+- Keep the live learner as the sole GPU job. Follow the [operating rules](../AGENTS.md) for controlled training windows. See [CPU evaluation](archive/schema13/schema13-evaluation.md).
 
 ## What to report
 
@@ -25,7 +25,7 @@ Count decision caps as losses under the current protocol. Report host faults sep
 
 ## Reading results
 
-A mechanics test verifies correctness. A pilot establishes feasibility. A sufficiently powered comparison can support adoption. Record unresolved results and the next discriminating test in the [register](experiments/README.md). Historical [Silent](silent-training-v17941.md) and [PIMC](pimc-heldout-v8727.md) studies used different setups.
+A mechanics test verifies correctness. A pilot establishes feasibility. A sufficiently powered comparison can support adoption. Record unresolved results and the next discriminating test in the [register](experiments/README.md). Historical [Silent](archive/schema13/silent-training-v17941.md) and [PIMC](archive/pimc/pimc-heldout-v8727.md) studies used different setups.
 
 ## EMA-01 · Separate evaluation noise from model drift
 

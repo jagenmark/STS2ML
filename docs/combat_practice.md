@@ -32,7 +32,7 @@ The parent rotates reservation order and counts consumed draws only. The four ca
 
 Inspect practice_selection draws, boss, act1/2/3, bank_distinct, bank_empty, quota_miss and bank_bytes alongside practice_rows and practice_rejected. Compare fresh macro volume and held-out EMA results before increasing exposure again. A lower practice win rate alone is not evidence of improvement.
 
-[PERF-06](perf06.md#first-combat-decisions) documents how older active fights and queues load, when a stream requires the opening rule and why the separate map cache can be disabled. Use actual practice rows for exposure.
+[PERF-06](archive/perf-legacy/perf06.md#first-combat-decisions) documents how older active fights and queues load, when a stream requires the opening rule and why the separate map cache can be disabled. Use actual practice rows for exposure.
 
 See the [Schema 14 migration audit](schema14-migration-audit.md#practice-correctness) for first-choice eligibility, boss history, map save validation and the recovery path for a rejected prefix. The opening rule and save cache are independent. Changing the opening rule does not authorize a new practice share or reward.
 
@@ -131,7 +131,7 @@ Select the last update completed within 3,600 seconds of first dispatch per arm.
 
 Earlier pause instructions and historical v21618 examples below document the original restore preparation. The [native restore check](evidence/combat-practice-native-v21618.json) passed after the [verified dry run and 31 offline cases](evidence/combat-practice-v21618.json). Playing strength remains unmeasured.
 
-[Historical accounting](silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
+[Historical accounting](archive/schema13/silent-training-v17941.md) found that encounter replay supplied 1.17% of decisions across updates v20275–20786. A probability at an episode boundary can produce far fewer decisions than the same fraction of lanes. The first question is how much practice three reserved lanes actually buy and how many strategic choices they displace.
 
 ## Restore decision
 
@@ -181,7 +181,7 @@ The report scores predictions before inserting each fresh outcome. Check counts,
 
 ## Matched execution settings
 
-Use the [private pair commands](private-learning.md#plan-and-reproduce) with `--fast --start <generation>` for both volume and selection under [active settings](../AGENTS.md#active-main-run). Each update must have positive local anchors, zero successor observations, 48 optimizer steps and at least 48 gather plans. Offline checks verified the worker injection, reconstructed the [approved B receipt](evidence/refresh03.json) and exercised both reports with synthetic data. The volume pair passed at v25395. The selection pair remains pending. The commands below document the historical tokens7 path at the initial v21618 pause only.
+Use the [private pair commands](archive/schema13/private-learning.md#plan-and-reproduce) with `--fast --start <generation>` for both volume and selection under [active settings](../AGENTS.md#active-main-run). Each update must have positive local anchors, zero successor observations, 48 optimizer steps and at least 48 gather plans. Offline checks verified the worker injection, reconstructed the [approved B receipt](evidence/refresh03.json) and exercised both reports with synthetic data. The volume pair passed at v25395. The selection pair remains pending. The commands below document the historical tokens7 path at the initial v21618 pause only.
 
 ## Verification and later commands
 

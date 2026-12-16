@@ -7,7 +7,7 @@ Compare a public action followed by end turn with ending immediately. Preserve t
 - [github.com / Candidates.cs#L115-L162](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/engine/Sts2Headless/Engine/Obs/Candidates.cs#L115-L162)
 - [github.com / EndTurn.cs](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/engine/Sts2Headless/Engine/Obs/EndTurn.cs)
 - [github.com / Silent23.cs](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/51b6ccba61d181740a040be0d76874a8f72ad544/game-v0.111.0/engine/Sts2Headless/Engine/Obs/Characters/Silent23.cs)
-- [schema13-followup-v17664.md](../../../docs/schema13-followup-v17664.md)
+- [schema13-followup-v17664.md](../../../docs/archive/schema13/schema13-followup-v17664.md)
 
 ## Historical reproduction
 

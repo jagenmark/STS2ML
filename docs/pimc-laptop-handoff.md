@@ -4,7 +4,7 @@
 
 ## Start here on the laptop
 
-Read [project status](../PROJECT_STATUS.md), [active training rules](../AGENTS.md#active-main-run), [scaling pilot](pimc-scaling.md) and [reference design](pimc-reference-design.md). Keep Helmer training Schema 14 continuously. Do not start a second trainer, touch Helmer flags, change its scheduled jobs or share its writable run directory. No GPU required. Run locally with the owner's account, no network listener. Do not need a continuously running agent.
+Read [project status](../PROJECT_STATUS.md), [active training rules](../AGENTS.md#active-main-run), [scaling pilot](archive/pimc/pimc-scaling.md) and [reference design](archive/pimc/pimc-reference-design.md). Keep Helmer training Schema 14 continuously. Do not start a second trainer, touch Helmer flags, change its scheduled jobs or share its writable run directory. No GPU required. Run locally with the owner's account, no network listener. Do not need a continuously running agent.
 
 For a new checkout use the owner's GitHub access. In an existing checkout check for edits first, then fast-forward a clean main branch. Never reset local work.
 
@@ -43,7 +43,7 @@ The existing [runner](../scripts/pimc_scaling.py) and [isolated host](../scripts
 
 1. Compare sampled and greedy EMA, then PIMC 1×, 4× and 16× at the same eligible decisions through combat exit. Scale world counts only initially. Count actual simulations, model calls, simulated decisions, restores, elapsed and CPU time, median and p95 latency. Track survival separately from HP and potion differences among paired survivors. Keep entry HP, deck, enemy, act and source game. Include caps, failures and unsupported states.
 2. If useful, tune depth, breadth, turn eligibility, sampling, switch threshold and simulation budgets with Bayesian optimization. Keep a held-out panel. Report the strength versus cost Pareto frontier. Calibrate finalists on identical inputs on Helmer only in a coordinated window. Relative speed can change across architectures, particularly with different batching or vector kernels. Never extrapolate from a single speed ratio.
-3. For selected losses try a deeper public reference, then an isolated perfect-information diagnostic as specified in [PIMC-07](pimc-reference-design.md). A replayed win establishes feasibility only. A failed search is inconclusive. Keep privileged outputs out of policy training and Expert Iteration labels.
+3. For selected losses try a deeper public reference, then an isolated perfect-information diagnostic as specified in [PIMC-07](archive/pimc/pimc-reference-design.md). A replayed win establishes feasibility only. A failed search is inconclusive. Keep privileged outputs out of policy training and Expert Iteration labels.
 4. Track each enemy across frozen checkpoints on matched entry states. Combine exposure, mortality, HP loss, consumable use, improvement per million decisions and the gap to public search. Separate trends on natural games from fixed-entry comparisons. A search gap suggests headroom, not the causal benefit of extra practice. Verify transfer on fresh full games before changing training.
 
 Return only compact reports, manifests and reproducible commands to the coordinator. Report the first blocking dependency, observed one-worker cost and recommended desktop settings before scaling. No change to training or practice allocation is implied.

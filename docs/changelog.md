@@ -64,7 +64,7 @@
 
 2026-12-15 · [Native resume](schema14_interfaces.md#continuous-main) from v12176 waits for each worker group to confirm its restored lanes. A broken pipe had obscured a divergent replay prefix. Separate CPU restores passed on all 24 lanes. The initial divergence remains unexplained.
 
-2026-12-15 · [PERF-07](perf07.md) requests working-set trimming for each idle Windows desktop worker and its own simulators even above 6 GiB free on the next start. Full mode is unchanged.
+2026-12-15 · [PERF-07](archive/perf-legacy/perf07.md) requests working-set trimming for each idle Windows desktop worker and its own simulators even above 6 GiB free on the next start. Full mode is unchanged.
 
 2026-12-15 · [Schema 14](../AGENTS.md#active-main-run) switched to serial GPU desktop from v12160 after the full-speed RAM guard tripped during the requested transition. Exclude 25 unpublished updates from progress.
 
@@ -82,7 +82,7 @@
 
 2026-12-15 · [Late deck coverage and decision audit](human-combat.md#late-decks-and-decision-audit-15-december-2026) separates human inventories from greedy picks and flags skipped search.
 
-2026-12-15 · [PIMC-07 solver review](pimc-reference-design.md) records the published benchmark, RNG access and offline replay requirements.
+2026-12-15 · [PIMC-07 solver review](archive/pimc/pimc-reference-design.md) records the published benchmark, RNG access and offline replay requirements.
 
 2026-12-15 · [Saved continuation heads and combat orientation](human-combat.md). The 2,000-start checkpoint passed reload on Omarchy and paired search started.
 
@@ -120,7 +120,7 @@ The user requested full speed at the next desktop publication, v6048. Preserve s
 
 ## 2026-12-14 · Desktop memory at v6032
 
-[Separate rollout and learning](perf07.md#desktop-memory-recovery-at-v6032) on desktop, reduce microbatches and keep waiting safely after repeated memory trips.
+[Separate rollout and learning](archive/perf-legacy/perf07.md#desktop-memory-recovery-at-v6032) on desktop, reduce microbatches and keep waiting safely after repeated memory trips.
 
 ## 2026-12-14 · GPU desktop and EMA retention
 
@@ -128,37 +128,37 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-14 - [Schema 14](schema14_interfaces.md#evaluation-scheduling) at v5904 introduces generation-boundary pressure relief, a paired evaluator handshake and earlier publication during reduced operation.
 
-2026-12-14 - [PERF-07](perf07.md#native-resumption) switches back to native full speed at v5728 at user request. The practice bank and phase 2 learning settings carry over.
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md#native-resumption) switches back to native full speed at v5728 at user request. The practice bank and phase 2 learning settings carry over.
 
-2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) lowers the desktop restart margins by 1.5 GiB each after the smaller passes were configured. Full speed and operating guards are unchanged.
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md#desktop-memory-recovery) lowers the desktop restart margins by 1.5 GiB each after the smaller passes were configured. Full speed and operating guards are unchanged.
 
-2026-12-14 - [PERF-07](perf07.md#desktop-memory-recovery) reduces desktop target and gradient slices, releases idle host and device caches and saves every 16 updates following two commit trips after v5664.
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md#desktop-memory-recovery) reduces desktop target and gradient slices, releases idle host and device caches and saves every 16 updates following two commit trips after v5664.
 
-2026-12-14 - [RL-01](combat_practice.md) adds six reserved streams with shared bounded replay, checkpoint migration and boss targets. [PERF-07](perf07.md) adds idle desktop working-set reclamation and guarded recovery after the v5648 RAM trip.
+2026-12-14 - [RL-01](combat_practice.md) adds six reserved streams with shared bounded replay, checkpoint migration and boss targets. [PERF-07](archive/perf-legacy/perf07.md) adds idle desktop working-set reclamation and guarded recovery after the v5648 RAM trip.
 
-2026-12-14 - [PERF-07](perf07.md) desktop GPU mode requested for concurrent workstation use after the v5632 recovery. Check live learner overlap separately from the isolated collection result.
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md) desktop GPU mode requested for concurrent workstation use after the v5632 recovery. Check live learner overlap separately from the isolated collection result.
 
 2026-12-14 - [Supervised learner rotation](schema14_interfaces.md#recovery-watch) from v5568 adds clean process recycling at validated publications, earlier ROCm cache release under Windows commit pressure and per-update minimum headroom diagnostics. No optimizer, precision or safety threshold change.
 
 2026-12-14 - [Schema 14 recovery](schema14_interfaces.md#recovery-watch) now waits for sustained RAM and commit margins before retrying recognized memory trips. Two failed retries trigger diagnosis. The local watch was replaced at v5296 without restarting training. The incident task retains the same webhook.
 
-2026-12-14 - [PERF-07](perf07.md#matched-worker-trial) resumed full speed at v5088 with overlapped native FP32 scoring and a compiled row cache. The [matched trial](evidence/perf07-trial.json) supports an optional [desktop GPU trunk](schema14_interfaces.md#recovery-watch). Full-speed collection slowed on the GPU. The native actor and host remain pinned.
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md#matched-worker-trial) resumed full speed at v5088 with overlapped native FP32 scoring and a compiled row cache. The [matched trial](evidence/perf07-trial.json) supports an optional [desktop GPU trunk](schema14_interfaces.md#recovery-watch). Full-speed collection slowed on the GPU. The native actor and host remain pinned.
 
 2026-12-14 - [EMA valuation](schema14_interfaces.md#detailed-evaluation) separates the critic outputs and keeps the native candidate fixed across belt changes. Complete journals no longer require a new simulator.
 
-2026-12-14 - [PERF-07](perf07.md#memory-recovery-at-v4864) recovered the published v4864 boundary with Torch-free CPU workers and stricter shard and slice validation. Added a supervised desktop mode, collection timers and [published receipts](evidence/perf07-live.json).
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md#memory-recovery-at-v4864) recovered the published v4864 boundary with Torch-free CPU workers and stricter shard and slice validation. Added a supervised desktop mode, collection timers and [published receipts](evidence/perf07-live.json).
 
-2026-12-14 - [PERF-07](perf07.md) resumed v4736 with the compiled CPU packer, flat GPU learner, accurate slice telemetry and verified fresh-game Shiv recovery.
+2026-12-14 - [PERF-07](archive/perf-legacy/perf07.md) resumed v4736 with the compiled CPU packer, flat GPU learner, accurate slice telemetry and verified fresh-game Shiv recovery.
 
 2026-12-14 - [Schema 14 EMA](schema14_interfaces.md#detailed-evaluation) adds public card, upgrade, relic and potion contrasts and receipt-checked backfill.
 
 2026-12-14 - [Paired EMA](schema14_interfaces.md#detailed-evaluation) now persists completed games and resumes after resource pressure without pausing training.
 
-2026-12-14 - [PERF-06 recovery](perf06.md#live-at-v4592) verifies the original full prefix on a cached opening mismatch. STS2 Notes reads the six Schema 14 change boundaries from the canonical decision timeline.
+2026-12-14 - [PERF-06 recovery](archive/perf-legacy/perf06.md#live-at-v4592) verifies the original full prefix on a cached opening mismatch. STS2 Notes reads the six Schema 14 change boundaries from the canonical decision timeline.
 
-2026-12-14 - [PERF-06 at v4592](perf06.md#live-at-v4592) enabled the pinned practice adapter, CPU packer, guarded single-action path, first-choice openings and mixed-precision head projections. Phase 2 continues.
+2026-12-14 - [PERF-06 at v4592](archive/perf-legacy/perf06.md#live-at-v4592) enabled the pinned practice adapter, CPU packer, guarded single-action path, first-choice openings and mixed-precision head projections. Phase 2 continues.
 
-2026-12-14 - [PERF-06](perf06.md) measured 2,765 unique decisions/s including one checkpoint over 64 phase 2 updates. Paired simulator and CPU tests support a private integrated trial. Keep the map cache, packer and forced-choice shortcut out of main.
+2026-12-14 - [PERF-06](archive/perf-legacy/perf06.md) measured 2,765 unique decisions/s including one checkpoint over 64 phase 2 updates. Paired simulator and CPU tests support a private integrated trial. Keep the map cache, packer and forced-choice shortcut out of main.
 
 2026-12-14 - [RL-01](schema14-migration-audit.md#practice-correctness) selects first-choice-v1 at the next supervised launch. Private map saves remain disabled in main.
 
@@ -210,7 +210,7 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-13 - [ARCH-11 CPU integration](schema14_interfaces.md#cpu-handoff-on-13-december-2026) checked 586 archived menus and a 24-row scratch update through disk reload. Live training unchanged.
 
-2026-12-13 - [ARCH-11 FFN comparison](arch11-ffn.md) measures a 17.7% CPU cost for widening four blocks and 22.2% for five. Four blocks at 768 and five at 512 cost about the same. The replay now includes a full current-learner value pass and 8,545 nonterminal successors. No change to training.
+2026-12-13 - [ARCH-11 FFN comparison](archive/perf-legacy/arch11-ffn.md) measures a 17.7% CPU cost for widening four blocks and 22.2% for five. Four blocks at 768 and five at 512 cost about the same. The replay now includes a full current-learner value pass and 8,545 nonterminal successors. No change to training.
 
 2026-12-13 - [ARCH-11 implementation](schema14_interfaces.md) started across six isolated CPU work packages. Main remains on Schema 13.
 
@@ -218,7 +218,7 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-13 - [ARCH-11](schema14_design.md#learner-version-and-gradient-contract) supersedes actor-context reuse with a current-learner prepass and verifies both critic gradients on a CPU transformer. FFN 768 profiling requested.
 
-2026-12-13 - [ARCH-11 CPU cost](arch11-cost.md) verifies Silent v26428, isolates deck expansion and prices a public 512-GELU policy with separate value reads. The first proposed GPU comparison uses four blocks and deck tokens at macro decisions. No launch or architecture lock.
+2026-12-13 - [ARCH-11 CPU cost](archive/perf-legacy/arch11-cost.md) verifies Silent v26428, isolates deck expansion and prices a public 512-GELU policy with separate value reads. The first proposed GPU comparison uses four blocks and deck tokens at macro decisions. No launch or architecture lock.
 
 2026-12-13 - [ARCH-11](schema14_design.md#independent-gae-clocks) separates combat and macro GAE settings with identical initial decay. Three reference tests passed.
 
@@ -234,7 +234,7 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-13 - [ARCH-11](schema14_design.md) prioritizes an isolated Schema 14 build from random initialization. The historical migration design remains available. No change to live training.
 
-2026-12-13 - [ARCH-10 Test Subject audit](mechanic_audit.md#test-subject-follow-up-at-v26805) checked host actions and documented discard and revival gaps. Training unchanged.
+2026-12-13 - [ARCH-10 Test Subject audit](archive/schema13/mechanic_audit.md#test-subject-follow-up-at-v26805) checked host actions and documented discard and revival gaps. Training unchanged.
 
 2026-12-13 - [Double-boss decline](ideas.md#double-boss-and-reward-credit-at-v27614) recorded. Protected v27136 and v27520 for comparison. No reward or training change.
 
@@ -250,11 +250,11 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-13 - [RL-01](combat_practice.md#strength-pair-at-v25781) switched to 669 updates per arm before candidate launch. Desktop activity is allowed during this private comparison.
 
-2026-12-13 - [Scaling runner](pimc-scaling.md) prepared for archived combat continuations. [RL-01](combat_practice.md#strength-pair-at-v25781) records a short competing disk operation.
+2026-12-13 - [Scaling runner](archive/pimc/pimc-scaling.md) prepared for archived combat continuations. [RL-01](combat_practice.md#strength-pair-at-v25781) records a short competing disk operation.
 
-2026-12-13 - Linked the [first encounter report](pimc-encounter-stats.md) and recorded Bayesian search tuning as a conditional proposal.
+2026-12-13 - Linked the [first encounter report](archive/pimc/pimc-encounter-stats.md) and recorded Bayesian search tuning as a conditional proposal.
 
-2026-12-13 - Completed the [PIMC-07 reference design](pimc-reference-design.md). Select a diagnostic after the scaling pilot.
+2026-12-13 - Completed the [PIMC-07 reference design](archive/pimc/pimc-reference-design.md). Select a diagnostic after the scaling pilot.
 
 2026-12-13 - Opened [PIMC-05 through PIMC-07](roadmap.md#whole-fight-search-pilot) for offline preparation. RL-01 keeps the machine until its verified handoff.
 
@@ -262,227 +262,227 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-13 - [Astra took over operational coordination](../AGENTS.md#project-coordination). Reserve Neon for explicit advisory requests. Existing scheduled monitoring and training settings remain unchanged.
 
-2026-12-13 - [PERF-05](perf05.md) missed the 2,500 decisions/s target. The private screen reached 1,527/s across 12 warm intervals. Keep three active collectors.
+2026-12-13 - [PERF-05](archive/perf-legacy/perf05.md) missed the 2,500 decisions/s target. The private screen reached 1,527/s across 12 warm intervals. Keep three active collectors.
 
-2026-12-13 - Prepared [PERF-05](perf05.md) with a private memory-gated actor schedule and a read-only segment report. Main operation is unchanged.
+2026-12-13 - Prepared [PERF-05](archive/perf-legacy/perf05.md) with a private memory-gated actor schedule and a read-only segment report. Main operation is unchanged.
 
 2026-12-13 - Switched main training to [paced mode](windows-workstation.md#paced-training-speed) (`--half-speed`, 6 actors × 4 lanes, `schema13_tokens7.dll`, `PUBLIC_CRITIC_REFRESH=local`, `PUBLIC_DETERMINISTIC_GPU=1`) after desktop RAM stops at full speed: archived unreferenced pre-boundary orphan weights `v25598.npz`/`v25599.npz` privately under `perf04-runs/orphaned-memstop-v25525/`, verified 675 baseline at v25525–v25528 (`min_available=4.45 GiB`, `min_commit=16.48 GiB`, `max_private=5.43 GiB`), raised to `PUBLIC_PACED_DPS=2500` from v25529 (verified v25529–v25531, `min_available=5.34 GiB`, `min_commit=16.24 GiB`, `max_private=5.33 GiB`), and synced both scheduled monitors to read active paced settings from [Active Main Run](../AGENTS.md#active-main-run).
 
 2026-12-13 - Added an optional [paced speed ceiling](windows-workstation.md#paced-training-speed) and per-update target telemetry. Existing launches keep their default rate.
 
-2026-12-13 - Activated [CKPT-01 eight-hour lag-safe checkpoint pruning](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) in steps 2 and 4 of the existing 2h EMA scheduled task (`prompt SHA-256` `a09d3444...`, all safety guards and schedule unchanged, skip prune if EMA eval fails).
+2026-12-13 - Activated [CKPT-01 eight-hour lag-safe checkpoint pruning](archive/schema13/schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) in steps 2 and 4 of the existing 2h EMA scheduled task (`prompt SHA-256` `a09d3444...`, all safety guards and schedule unchanged, skip prune if EMA eval fails).
 
 2026-12-13 - [RL-01 selection screen](combat_practice.md) passed from v25519 under full-speed B and local critic refresh (`selection-25519`, 72.4% weighted `[p(1-p)]^3` draws, Act 3 Boss 1+2 share of practice fights 35.2% to 59.6%, −0.08 pp encounter diff, 101.7% speed, Brier 0.0450). Main resumed and verified through v25521.
 
-2026-12-13 - Verified [CKPT-01 offline retention](schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) on three copied checkpoints. The main dry run retained all 74 boundaries at v25519. Scheduled jobs stayed unchanged.
+2026-12-13 - Verified [CKPT-01 offline retention](archive/schema13/schema13-checkpoint-retention.md#offline-retention-for-an-ordinary-ema-pause) on three copied checkpoints. The main dry run retained all 74 boundaries at v25519. Scheduled jobs stayed unchanged.
 
 2026-12-13 - [RL-01 volume screen](combat_practice.md) passed from v25395 under full-speed B and local critic refresh (`volume-25395b`, +12.64 pp encounter share, 100% lane utilization, 11.09% fresh macro loss, 101.1% speed, 464 vs 26 completed encounter fights). Main resumed and verified through v25397.
 
 2026-12-13 - Established a [single project handoff](../PROJECT_STATUS.md), assigned operations to Neon and recorded approval for the short RL-01 exposure test.
 
-2026-12-13 - Prepared [RL-01](private-learning.md#plan-and-reproduce) for a verified fresh main boundary and the approved refresh03 configuration. Added offline checks and [critic and cut reporting](combat_practice.md#read-the-result). Live input verification requires the exclusive window.
+2026-12-13 - Prepared [RL-01](archive/schema13/private-learning.md#plan-and-reproduce) for a verified fresh main boundary and the approved refresh03 configuration. Added offline checks and [critic and cut reporting](combat_practice.md#read-the-result). Live input verification requires the exclusive window.
 
-2026-12-13 - Recovered 8.12 GiB from retired performance labs, resumed at v25192 and verified the [read-only checkpoint preview](schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
+2026-12-13 - Recovered 8.12 GiB from retired performance labs, resumed at v25192 and verified the [read-only checkpoint preview](archive/schema13/schema13-checkpoint-retention.md#eight-hour-preview-on-13-december-2026).
 
-2026-12-13 - [REG-07](reg07-local.md) retained 1x. No GA2 or GA4 arm met the reversal gate on the repeated v18583 rollout. The separate Adam decay check stopped during a disk hold.
+2026-12-13 - [REG-07](archive/schema13/reg07-local.md) retained 1x. No GA2 or GA4 arm met the reversal gate on the repeated v18583 rollout. The separate Adam decay check stopped during a disk hold.
 
-2026-12-13 - [REG-08 policy follow-up](reg08-policy.md) verified 29 retained main pairs after the restart. Kept clipping and update frequency. The consecutive reader passed offline replay and remains inactive.
+2026-12-13 - [REG-08 policy follow-up](archive/schema13/reg08-policy.md) verified 29 retained main pairs after the restart. Kept clipping and update frequency. The consecutive reader passed offline replay and remains inactive.
 
-2026-12-13 - [DOC-01](doc01.md) compared two independent reviews of the policy alarm question. Kept navigation guidance optional after one pair showed no input saving.
+2026-12-13 - [DOC-01](archive/schema13/doc01.md) compared two independent reviews of the policy alarm question. Kept navigation guidance optional after one pair showed no input saving.
 
 2026-12-13 - Added [post-update choice diagnostics](policy-diagnostics.md) for RL-03 and refreshed the private source pins. Retained raw entropy, PPO objectives and diagnostic cadence.
 
 2026-12-13 - Added [targeted searches for new agents](token-efficient.md) with examples for experiment decisions and PPO code.
 
-2026-12-13 - [PIMC-04](pimc-quality-v22016.md#conditional-plan-results) confirmed 10 of 256 positions against a minimum of 13. Retained standard play and archived [PIMC-03 diagnostics](pimc-quality-v22016.md#what-the-independent-replay-established) separately from the interrupted comparison.
+2026-12-13 - [PIMC-04](archive/pimc/pimc-quality-v22016.md#conditional-plan-results) confirmed 10 of 256 positions against a minimum of 13. Retained standard play and archived [PIMC-03 diagnostics](archive/pimc/pimc-quality-v22016.md#what-the-independent-replay-established) separately from the interrupted comparison.
 
-2026-12-13 - [Matched the diagnostic replay](pimc-quality-v22016.md#matched-prefix-and-independent-pilot) and admitted independent PIMC-04 blocks. Kept the interrupted routing panel closed.
+2026-12-13 - [Matched the diagnostic replay](archive/pimc/pimc-quality-v22016.md#matched-prefix-and-independent-pilot) and admitted independent PIMC-04 blocks. Kept the interrupted routing panel closed.
 
-2026-12-13 - Separated physical and commit limits for the [single-worker PIMC diagnostic](pimc-quality-v22016.md#single-worker-beside-training). Added direct memory sampling for both private hosts and the worker.
+2026-12-13 - Separated physical and commit limits for the [single-worker PIMC diagnostic](archive/pimc/pimc-quality-v22016.md#single-worker-beside-training). Added direct memory sampling for both private hosts and the worker.
 
 2026-12-13 - Made [continuous training](../AGENTS.md#active-main-run) the operating rule. Temporary pauses require a verified restart even if the side job fails, subject to all safety checks and user holds.
 
-2026-12-13 - [PIMC-03 follow-up](pimc-quality-v22016.md#separate-follow-up-on-13-december-2026) deferred by the RAM preflight. PIMC-04 has synthetic checks only. Training continued independently.
+2026-12-13 - [PIMC-03 follow-up](archive/pimc/pimc-quality-v22016.md#separate-follow-up-on-13-december-2026) deferred by the RAM preflight. PIMC-04 has synthetic checks only. Training continued independently.
 
-2026-12-13 - Prepared the [private prefix diagnostic and conditional card study](pimc-quality-v22016.md#separate-follow-up-on-13-december-2026). Kept the interrupted full games separate from the frozen positions.
+2026-12-13 - Prepared the [private prefix diagnostic and conditional card study](archive/pimc/pimc-quality-v22016.md#separate-follow-up-on-13-december-2026). Kept the interrupted full games separate from the frozen positions.
 
-2026-12-13 - Continued from v21618 after the [combined GPU and restart checks](perf04.md). Enabled [local critic refresh](reg08-refresh.md) and preserved both rollback weights and optimizer state. No strength result yet.
+2026-12-13 - Continued from v21618 after the [combined GPU and restart checks](archive/perf-legacy/perf04.md). Enabled [local critic refresh](archive/schema13/reg08-refresh.md) and preserved both rollback weights and optimizer state. No strength result yet.
 
-2026-12-13 - Declined the [overnight start](perf04.md#overnight-handoff) after quick01 failed. Verified both monitors and retained the original v21618 pause.
+2026-12-13 - Declined the [overnight start](archive/perf-legacy/perf04.md#overnight-handoff) after quick01 failed. Verified both monitors and retained the original v21618 pause.
 
-2026-12-13 - Corrected the pre-fight Adam entry count in the [private startup check](perf04.md). The first pilot stopped before training and the manual pause remains in place.
+2026-12-13 - Corrected the pre-fight Adam entry count in the [private startup check](archive/perf-legacy/perf04.md). The first pilot stopped before training and the manual pause remains in place.
 
-2026-12-13 - [PIMC-03](pimc-quality-v22016.md#interrupted-before-intervention) stopped on a prefix mismatch after 1,374 complete triples. Added a descriptive audit and a private replay tracer. Keep standard search.
+2026-12-13 - [PIMC-03](archive/pimc/pimc-quality-v22016.md#interrupted-before-intervention) stopped on a prefix mismatch after 1,374 complete triples. Added a descriptive audit and a private replay tracer. Keep standard search.
 
-2026-12-13 - [REG-08 local refresh](reg08-refresh.md#local-gpu-result) passed the private GPU screen. Value reversal fell sharply while most policy retracing remained. No live adoption.
+2026-12-13 - [REG-08 local refresh](archive/schema13/reg08-refresh.md#local-gpu-result) passed the private GPU screen. Value reversal fell sharply while most policy retracing remained. No live adoption.
 
-2026-12-13 - [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) restarted after distinguishing remembered-order skips from gameplay differences. Deferred [PIMC-04](pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for REG-08 after synthetic checks.
+2026-12-13 - [PIMC-03](archive/pimc/pimc-quality-v22016.md#pimc-03-allocation-check) restarted after distinguishing remembered-order skips from gameplay differences. Deferred [PIMC-04](archive/pimc/pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for REG-08 after synthetic checks.
 
-2026-12-13 - Registered the [PIMC-04 conditional sequence pilot](pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for any unused PIMC CPU window.
+2026-12-13 - Registered the [PIMC-04 conditional sequence pilot](archive/pimc/pimc-quality-v22016.md#pimc-04-conditional-card-sequence-pilot) for any unused PIMC CPU window.
 
-2026-12-13 - [PIMC-02](pimc-quality-v22016.md) tied standard search on Act 3 wins. Registered a separate [PIMC-03](pimc-quality-v22016.md#pimc-03-allocation-check) boss allocation test.
+2026-12-13 - [PIMC-02](archive/pimc/pimc-quality-v22016.md) tied standard search on Act 3 wins. Registered a separate [PIMC-03](archive/pimc/pimc-quality-v22016.md#pimc-03-allocation-check) boss allocation test.
 
-2026-12-13 - Registered [PIMC-02](pimc-quality-v22016.md) to test individual combat choices on independent worlds.
+2026-12-13 - Registered [PIMC-02](archive/pimc/pimc-quality-v22016.md) to test individual combat choices on independent worlds.
 
-2026-12-13 - Advanced the single [REG-07 CPU run](private-learning.md#learning-rate-follow-up) to 00:11:20 CET after confirmed PIMC release. Added per-panel diagnostic logs. The overnight training handoff remains unchanged.
+2026-12-13 - Advanced the single [REG-07 CPU run](archive/schema13/private-learning.md#learning-rate-follow-up) to 00:11:20 CET after confirmed PIMC release. Added per-panel diagnostic logs. The overnight training handoff remains unchanged.
 
-2026-12-13 - Closed [PIMC-01](pimc-budget-v22016.md) with 12,288 completed games. Preserve the standard reference. The two private variants cut time per search by 22.65% and 15.01%.
+2026-12-13 - Closed [PIMC-01](archive/pimc/pimc-budget-v22016.md) with 12,288 completed games. Preserve the standard reference. The two private variants cut time per search by 22.65% and 15.01%.
 
-2026-12-12 - Reopened [REG-07](private-learning.md#learning-rate-follow-up) for a conditional four-arm CPU comparison after PIMC. No change to overnight training.
+2026-12-12 - Reopened [REG-07](archive/schema13/private-learning.md#learning-rate-follow-up) for a conditional four-arm CPU comparison after PIMC. No change to overnight training.
 
-2026-12-12 - Restarted [PIMC-01](pimc-budget-v22016.md) on an isolated host after reproducing a lost public ticket variable.
+2026-12-12 - Restarted [PIMC-01](archive/pimc/pimc-budget-v22016.md) on an isolated host after reproducing a lost public ticket variable.
 
-2026-12-12 - Registered [PIMC-01](pimc-budget-v22016.md) for early stopping and a separate Act 2 schedule on fresh paired games.
+2026-12-12 - Registered [PIMC-01](archive/pimc/pimc-budget-v22016.md) for early stopping and a separate Act 2 schedule on fresh paired games.
 
-2026-12-12 - Added an offline [REG-06 breakdown by losing stage](schema13-campfire-swap.md#where-paired-wins-changed) and counted shared wins and losses without rerunning games.
+2026-12-12 - Added an offline [REG-06 breakdown by losing stage](archive/schema13/schema13-campfire-swap.md#where-paired-wins-changed) and counted shared wins and losses without rerunning games.
 
-2026-12-12 - Prepared [REG-08](reg08-refresh.md) for private local and full critic refresh with replay and real cut observations. Eleven CPU tests passed, including exact synthetic control parity. No training or scheduling changes.
+2026-12-12 - Prepared [REG-08](archive/schema13/reg08-refresh.md) for private local and full critic refresh with replay and real cut observations. Eleven CPU tests passed, including exact synthetic control parity. No training or scheduling changes.
 
-2026-12-12 - Expanded [private value diagnostics](private-learning.md#diagnostic-coverage) to all lanes with absolute gap measurements. Archived acc4b results are unchanged.
+2026-12-12 - Expanded [private value diagnostics](archive/schema13/private-learning.md#diagnostic-coverage) to all lanes with absolute gap measurements. Archived acc4b results are unchanged.
 
-2026-12-12 - Prepared [REG-09](reg09-vtrace.md) for private value targets with separate GAE and unit-weight controls. All 22 CPU tests passed. Historical scoring and training remain deferred.
+2026-12-12 - Prepared [REG-09](archive/schema13/reg09-vtrace.md) for private value targets with separate GAE and unit-weight controls. All 22 CPU tests passed. Historical scoring and training remain deferred.
 
-2026-12-12 - Retained 1x after the [REG-07 private pilot](private-learning.md#reg-07-result). Documented the [selective codec35 estimate](pimc-teacher-fast18b.md#selective-routing).
+2026-12-12 - Retained 1x after the [REG-07 private pilot](archive/schema13/private-learning.md#reg-07-result). Documented the [selective codec35 estimate](archive/pimc/pimc-teacher-fast18b.md#selective-routing).
 
-2026-12-12 - Registered the [REG-07 4x pilot](private-learning.md) with full diagnostics and restored the [overnight launcher](perf04.md) through Windows Task Scheduler. No main changes.
+2026-12-12 - Registered the [REG-07 4x pilot](archive/schema13/private-learning.md) with full diagnostics and restored the [overnight launcher](archive/perf-legacy/perf04.md) through Windows Task Scheduler. No main changes.
 
-2026-12-12 - Added the [private pair runner](private-learning.md) for REG-07 accumulation and RL-01 combat practice. The 1x CPU control reproduced the original learner on synthetic data. Checked both speed plans without starting a GPU job. No main changes.
+2026-12-12 - Added the [private pair runner](archive/schema13/private-learning.md) for REG-07 accumulation and RL-01 combat practice. The 1x CPU control reproduced the original learner on synthetic data. Checked both speed plans without starting a GPU job. No main changes.
 
-2026-12-12 - Verified the [standalone fast18b teacher](pimc-teacher-fast18b.md) on 96 questions and ten targets. The private iterator matched all 1,120 calls and changed steps per CPU-second by +4.17%. Keep codec35 private and retain T. No change to training or services.
+2026-12-12 - Verified the [standalone fast18b teacher](archive/pimc/pimc-teacher-fast18b.md) on 96 questions and ten targets. The private iterator matched all 1,120 calls and changed steps per CPU-second by +4.17%. Keep codec35 private and retain T. No change to training or services.
 
-2026-12-12 - Closed [REG-06](schema13-campfire-swap.md#result) after 192 exact control reproductions and 8,192 full-game evaluations across 4,096 seeds. A's menus gained 43 wins for v21618. Replacing A's menus with v21618's cost A 75 wins. Test on untouched seeds before considering changes.
+2026-12-12 - Closed [REG-06](archive/schema13/schema13-campfire-swap.md#result) after 192 exact control reproductions and 8,192 full-game evaluations across 4,096 seeds. A's menus gained 43 wins for v21618. Replacing A's menus with v21618's cost A 75 wins. Test on untouched seeds before considering changes.
 
 2026-12-12 - Ranked [learning priorities](roadmap.md#learning-priorities), added REG-07 as an accumulation hypothesis and clarified the conditional PERF-04 restart. No new runs or live changes.
 
-2026-12-12 - Replaced the scheduled crossover with [PERF-04 quick checks](perf04.md) and a conditional 01:36 CET review. Preserve v21618 and monitor the first full-speed segment. No main launch yet.
+2026-12-12 - Replaced the scheduled crossover with [PERF-04 quick checks](archive/perf-legacy/perf04.md) and a conditional 01:36 CET review. Preserve v21618 and monitor the first full-speed segment. No main launch yet.
 
-2026-12-12 - Reopened [PERF-02](pimc-teacher-fast18b.md) for a separate CPU teacher and the predefined private iterator test only. No live changes.
+2026-12-12 - Reopened [PERF-02](archive/pimc/pimc-teacher-fast18b.md) for a separate CPU teacher and the predefined private iterator test only. No live changes.
 
-2026-12-12 - Closed the [ARCH-08 comparison beyond Smith](schema13-strategy-recovery.md). Only Elite choice reversed in both continuations under the fixed rule. Shop and draft changes remain exploratory. Published paired probabilities and a CPU check of all 12 changes. No change to training.
+2026-12-12 - Closed the [ARCH-08 comparison beyond Smith](archive/schema13/schema13-strategy-recovery.md). Only Elite choice reversed in both continuations under the fixed rule. Shop and draft changes remain exploratory. Published paired probabilities and a CPU check of all 12 changes. No change to training.
 
-2026-12-12 - [EI-01](ei-shadow.md) retained FIFO after a three-way offline comparison with changing policies. Priority cut wait 36.5% with extra polls, but random admission yielded more locked passes per proposal CPU second in both conditions. Safety and lost training time remain unknown.
+2026-12-12 - [EI-01](archive/schema13/ei-shadow.md) retained FIFO after a three-way offline comparison with changing policies. Priority cut wait 36.5% with extra polls, but random admission yielded more locked passes per proposal CPU second in both conditions. Safety and lost training time remain unknown.
 
-2026-12-12 - Closed [REG-05](schema13-ema-v22016.md). A v22016 won 472/4,096, up 5.42 percentage points from the paused EMA. Prioritize independent ordinary-PPO replication. The comparison with the hour endpoint was inconclusive.
+2026-12-12 - Closed [REG-05](archive/schema13/schema13-ema-v22016.md). A v22016 won 472/4,096, up 5.42 percentage points from the paused EMA. Prioritize independent ordinary-PPO replication. The comparison with the hour endpoint was inconclusive.
 
-2026-12-12 - Moved the [private crossover](perf04.md) to 01:30 CET on 13 December and its review to 04:32. Continue at full speed after a successful handoff without a scheduled morning pause.
+2026-12-12 - Moved the [private crossover](archive/perf-legacy/perf04.md) to 01:30 CET on 13 December and its review to 04:32. Continue at full speed after a successful handoff without a scheduled morning pause.
 
-2026-12-12 - A single conditional [overnight handoff](perf04.md#overnight-handoff) is authorized after the private comparison. Both monitors defer to its lock. Main is still paused pending review.
+2026-12-12 - A single conditional [overnight handoff](archive/perf-legacy/perf04.md#overnight-handoff) is authorized after the private comparison. Both monitors defer to its lock. Main is still paused pending review.
 
-2026-12-12 - Registered the [EI-01 offline shadow comparison](ei-shadow.md) with a random selector, changing frozen policies, delayed checks and equal proposal CPU allowances.
+2026-12-12 - Registered the [EI-01 offline shadow comparison](archive/schema13/ei-shadow.md) with a random selector, changing frozen policies, delayed checks and equal proposal CPU allowances.
 
-2026-12-12 - Preregistered [REG-06](schema13-campfire-swap.md) for two rest-site menu exchanges on 4,096 paired seeds. The [collector](../scripts/reg06_campfire.py) checks both frozen controls first and prioritizes transferring A's menu to the paused player. The [analysis](../scripts/reg06_report.py) keeps each game intact in paired resampling.
+2026-12-12 - Preregistered [REG-06](archive/schema13/schema13-campfire-swap.md) for two rest-site menu exchanges on 4,096 paired seeds. The [collector](../scripts/reg06_campfire.py) checks both frozen controls first and prioritizes transferring A's menu to the paused player. The [analysis](../scripts/reg06_report.py) keeps each game intact in paired resampling.
 
-2026-12-12 - Registered the [REG-05 intermediate EMA comparison](schema13-ema-v22016.md) on the REG-04 seeds. Only A v22016 may collect new evaluation receipts.
+2026-12-12 - Registered the [REG-05 intermediate EMA comparison](archive/schema13/schema13-ema-v22016.md) on the REG-04 seeds. Only A v22016 may collect new evaluation receipts.
 
 2026-12-12 - [RL-01](combat_practice.md#native-restore-results) passed its follow-up CPU window. Both fixture starts reproduced the win. Two separate v21618 starts matched all 55 commands and both saved boundaries. The private volume A/B is ready for separate approval.
 
-2026-12-12 - [PERF-04](perf04.md) verified the pinned v21618 manual pause text and passed preflight. One private crossover is scheduled. No main restart or promotion.
+2026-12-12 - [PERF-04](archive/perf-legacy/perf04.md) verified the pinned v21618 manual pause text and passed preflight. One private crossover is scheduled. No main restart or promotion.
 
 2026-12-12 - Closed [ARCH-09](schema14_deck.md#historical-continuations) after reproducing 24 early card decisions and linking 192 historical continuations. One repeated Echoing Slash loss on a single seed does not justify a native port.
 
 2026-12-12 - [RL-01](combat_practice.md) verified the private plan and saved training sources at v21618. Added embedded seed, map prefix and macro count checks. All 31 offline cases passed. The machine was busy during the CPU window, so the two-boss engine check and the volume pair remain pending.
 
-2026-12-12 - [CKPT-01](schema13-checkpoint-retention.md#test-matrix) verified the offline restart review in 84 monitor cases and 15 inventory cases. Both monitors can misinterpret an earlier EMA stop. Proposed joint safeguards remain offline.
+2026-12-12 - [CKPT-01](archive/schema13/schema13-checkpoint-retention.md#test-matrix) verified the offline restart review in 84 monitor cases and 15 inventory cases. Both monitors can misinterpret an earlier EMA stop. Proposed joint safeguards remain offline.
 
-2026-12-12 - [REG-04](schema13-ppo-start.md#timing-and-persistence) traced the recovery through both private hours and found increased SMITH preference by v22016. Retain ordinary PPO. Check that intermediate EMA separately before replication. Main remains paused.
+2026-12-12 - [REG-04](archive/schema13/schema13-ppo-start.md#timing-and-persistence) traced the recovery through both private hours and found increased SMITH preference by v22016. Retain ordinary PPO. Check that intermediate EMA separately before replication. Main remains paused.
 
 2026-12-12 - [ARCH-09](schema14_deck.md#neutral-start-and-order) matched v21618 at zero initialization on 55 offers. Freezing the direct deck contribution preserved all order-sensitive first choices. Defer a native port.
 
 2026-12-12 - Added the read-only [DISK-01 inventory and budget](windows-workstation.md#plan-a-private-job). Verified archive accounting and measured temporary logs separately from retained results. No scheduled action or restart changed.
 
-2026-12-12 - [EI-01](expert_bridge.md#ei-01-queue-results) cut simulated queue wait 77% normally and 80% under disruption. Advance priority to a separate shadow comparison with FIFO. EI-02 now measures actual age, delay, policy drift and verified yield. Training stays disabled.
+2026-12-12 - [EI-01](archive/schema13/expert_bridge.md#ei-01-queue-results) cut simulated queue wait 77% normally and 80% under disruption. Advance priority to a separate shadow comparison with FIFO. EI-02 now measures actual age, delay, policy drift and verified yield. Training stays disabled.
 
-2026-12-12 - [RL-04](regression_watch.md#decision-after-independent-validation) retained manual comparisons. All 730 candidate win checks across three older runs lacked enough expected wins. Independent false alarm risk and warning time remain unknown.
+2026-12-12 - [RL-04](archive/schema13/regression_watch.md#decision-after-independent-validation) retained manual comparisons. All 730 candidate win checks across three older runs lacked enough expected wins. Independent false alarm risk and warning time remain unknown.
 
-2026-12-12 - Closed [REG-03](credit_trial.md) after four archived panels. Both reserved error intervals included zero and raw advantage variance exceeded the limit in both directions. Keep the existing trace. No training trial.
+2026-12-12 - Closed [REG-03](archive/schema13/credit_trial.md) after four archived panels. Both reserved error intervals included zero and raw advantage variance exceeded the limit in both directions. Keep the existing trace. No training trial.
 
 2026-12-12 - Defined the [RL-01 restore decision](combat_practice.md#restore-decision) for the private fixture and both saved v21618 boss positions. The volume pair still requires separate approval.
 
 2026-12-12 - Fixed the [ARCH-09 offer protocol](schema14_deck.md#independent-offer-protocol) before scoring the paused policy. Keep historical branch outcomes separate until the original inputs are verified.
 
-2026-12-12 - Defined the [EI-01 offline comparison](expert_bridge.md#ei-01-queue-decision-before-testing) of queue wait and advice relevance under delayed delivery. Both training and teacher integration stay disabled.
+2026-12-12 - Defined the [EI-01 offline comparison](archive/schema13/expert_bridge.md#ei-01-queue-decision-before-testing) of queue wait and advice relevance under delayed delivery. Both training and teacher integration stay disabled.
 
-2026-12-12 - Fixed the [REG-03 archive comparison](credit_trial.md) at macro lambda 0.99 for two reserved panels. Keep development games separate and check seed identities before scoring.
+2026-12-12 - Fixed the [REG-03 archive comparison](archive/schema13/credit_trial.md) at macro lambda 0.99 for two reserved panels. Keep development games separate and check seed identities before scoring.
 
-2026-12-12 - [BUG-02](schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) verified three missed combat wins by playing Neutralize at the original decision. Preserved all five capped outcomes in the primary evaluation.
+2026-12-12 - [BUG-02](archive/schema13/schema13-combat-stall.md#losing-the-last-attack-against-spectral-knight) verified three missed combat wins by playing Neutralize at the original decision. Preserved all five capped outcomes in the primary evaluation.
 
-2026-12-12 - [REG-04](schema13-ppo-start.md) matched the paused EMA to both hour endpoints and reproduced all five capped games. Retain ordinary PPO for the [proposed throughput crossover](perf04.md). Main remains paused.
+2026-12-12 - [REG-04](archive/schema13/schema13-ppo-start.md) matched the paused EMA to both hour endpoints and reproduced all five capped games. Retain ordinary PPO for the [proposed throughput crossover](archive/perf-legacy/perf04.md). Main remains paused.
 
 2026-12-12 - Prepared [RL-01 dedicated combat practice](combat_practice.md) with separate volume and selection comparisons, macro decision counts and per-enemy outcomes. All 23 offline checks passed. Native and training trials remain pending.
 
-2026-12-12 - [ARCH-10](mechanic_audit.md) traced public mechanics through 3,099 archived candidates. An optional intent array separated five constructed Weak variants. Keep it offline pending independent evidence that the extra information matters.
+2026-12-12 - [ARCH-10](archive/schema13/mechanic_audit.md) traced public mechanics through 3,099 archived candidates. An optional intent array separated five constructed Weak variants. Keep it offline pending independent evidence that the extra information matters.
 
-2026-12-12 - [RL-04](regression_watch.md) confirmed a historical win loss at v20698 using completed blocks only. The earlier v19930 warning expired. Retained the rule for offline investigation pending independent calibration.
+2026-12-12 - [RL-04](archive/schema13/regression_watch.md) confirmed a historical win loss at v20698 using completed blocks only. The earlier v19930 warning expired. Retained the rule for offline investigation pending independent calibration.
 
-2026-12-12 - Verified the [EI-02 advice bridge](expert_bridge.md) on synthetic fixtures. One CPU step responded to a correction against the student's third move. Off and shadow matched control. EI-01 remains a prerequisite for training.
+2026-12-12 - Verified the [EI-02 advice bridge](archive/schema13/expert_bridge.md) on synthetic fixtures. One CPU step responded to a correction against the student's third move. Off and shadow matched control. EI-01 remains a prerequisite for training.
 
-2026-12-12 - [One-hour PPO comparison](schema13-ppo-strength.md#result-after-one-hour-per-arm) completed. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The result is inconclusive. Main remains paused.
+2026-12-12 - [One-hour PPO comparison](archive/schema13/schema13-ppo-strength.md#result-after-one-hour-per-arm) completed. A won 446/4,096 and B won 465/4,096. B minus A was +0.46 percentage points (paired 95% interval [−0.68, +1.64]). The result is inconclusive. Main remains paused.
 
-2026-12-12 - Prepared the [PERF-04 private crossover](perf04.md) with one objective per experiment, paired orders, restart checks and independent reporting. Both dry runs and eight fixture tests passed. No sustained trial ran.
+2026-12-12 - Prepared the [PERF-04 private crossover](archive/perf-legacy/perf04.md) with one objective per experiment, paired orders, restart checks and independent reporting. Both dry runs and eight fixture tests passed. No sustained trial ran.
 
-2026-12-12 - Added the isolated [RL-05 campfire replay and export harness](counterfactual.md). Synthetic checks passed. Engine replay and the effect on wins remain untested.
+2026-12-12 - Added the isolated [RL-05 campfire replay and export harness](archive/schema13/counterfactual.md). Synthetic checks passed. Engine replay and the effect on wins remain untested.
 
 2026-12-12 - Verified the [ARCH-09 contextual deck query](schema14_deck.md) on CPU with a neutral raw and EMA import, a candidate-only control and public ARCH-08 cases. Native parity and strength remain open.
 
 2026-12-12 - Registered offline implementation work for targeted practice, verified search advice, mechanics coverage and regression warnings. [Scope and limits](roadmap.md#review-of-12-december-2026).
 
-2026-12-12 - Verified the [REG-03 offline control](credit_trial.md) and separate macro trace and delayed outcome calculations on synthetic lanes. The learner is unchanged.
+2026-12-12 - Verified the [REG-03 offline control](archive/schema13/credit_trial.md) and separate macro trace and delayed outcome calculations on synthetic lanes. The learner is unchanged.
 
 2026-12-12 - Started isolated development of ARCH-09, RL-05, REG-03 and the PERF-04 launcher. [Implementation scope](roadmap.md#review-of-12-december-2026) excludes new training runs and performance measurements.
 
-2026-12-12 - Planned [PERF-04](performance-v21618.md#perf-04-follow-up-before-activation) to verify the combined full-speed options after the strength evaluation. The original benchmarks remain historical and the saved main settings are unchanged.
+2026-12-12 - Planned [PERF-04](archive/schema13/performance-v21618.md#perf-04-follow-up-before-activation) to verify the combined full-speed options after the strength evaluation. The original benchmarks remain historical and the saved main settings are unchanged.
 
-2026-12-12 - Locked the [private PPO strength protocol](schema13-ppo-strength.md) before either arm. Each gets one hour from first dispatch and one EMA endpoint on 4,096 new paired seeds. Main remains paused.
+2026-12-12 - Locked the [private PPO strength protocol](archive/schema13/schema13-ppo-strength.md) before either arm. Each gets one hour from first dispatch and one EMA endpoint on 4,096 new paired seeds. Main remains paused.
 
-2026-12-12 - [Seven frozen players](schema13-checkpoint-comparison.md#results-at-the-pause) completed 2,048 common seeds each. v18583 leads v21618 under both raw and EMA weights. Keep v18583 as the strength benchmark and v21618 as the intact control for a possible [PPO test](schema13-ppo-cost.md#decision-rule). Main remains paused.
+2026-12-12 - [Seven frozen players](archive/schema13/schema13-checkpoint-comparison.md#results-at-the-pause) completed 2,048 common seeds each. v18583 leads v21618 under both raw and EMA weights. Keep v18583 as the strength benchmark and v21618 as the intact control for a possible [PPO test](archive/schema13/schema13-ppo-cost.md#decision-rule). Main remains paused.
 
-2026-12-12 - The [Act 3 crossover](schema13-boss-crossover.md#swapping-combat-policies) found a 32-win gap in 2,048 paired games. It followed the player outside both boss fights. The [campfire analysis](schema13-boss-crossover.md#identical-legal-menus-by-act-and-arrival-health) separates each policy's offers by act and health and accounts for multiple offers per seed. No policy was changed.
+2026-12-12 - The [Act 3 crossover](archive/schema13/schema13-boss-crossover.md#swapping-combat-policies) found a 32-win gap in 2,048 paired games. It followed the player outside both boss fights. The [campfire analysis](archive/schema13/schema13-boss-crossover.md#identical-legal-menus-by-act-and-arrival-health) separates each policy's offers by act and health and accounts for multiple offers per seed. No policy was changed.
 
-2026-12-12 - [Two private timing pairs](schema13-ppo-cost.md#timing-results-at-v21618) measured a 4.63% throughput loss from the new PPO reference. The [full model paths](schema13-ppo-cost.md#stability-results) show less reversal of combat choices in both orders. The value oscillation persisted. Main stayed paused.
+2026-12-12 - [Two private timing pairs](archive/schema13/schema13-ppo-cost.md#timing-results-at-v21618) measured a 4.63% throughput loss from the new PPO reference. The [full model paths](archive/schema13/schema13-ppo-cost.md#stability-results) show less reversal of combat choices in both orders. The value oscillation persisted. Main stayed paused.
 
 2026-12-12 - Expanded the [research backlog](ideas.md) with decision criteria, evidence and cost estimates. Added the [Schema 14 proposal](schema14_design.md) and [AlphaDefect comparison](alphadefect-comparison.md). The [agent guide](../AGENTS.md#documentation-rules) now requires recording relevant discoveries across assignments. No experiment was activated.
 
-2026-12-12 - Specified [two private timing pairs and a frozen stability check](schema13-ppo-cost.md) for the separate PPO reference. Both orders retain the original one-generation delay.
+2026-12-12 - Specified [two private timing pairs and a frozen stability check](archive/schema13/schema13-ppo-cost.md) for the separate PPO reference. Both orders retain the original one-generation delay.
 
-2026-12-12 - A [fixed learner reference for PPO clipping](schema13-ppo-reference.md#results-of-the-matched-reference-trial) reduced policy reversal on both matched combat panels. Verified all 96 control steps and tested the separate implementation on CPU. The main learner is unchanged.
+2026-12-12 - A [fixed learner reference for PPO clipping](archive/schema13/schema13-ppo-reference.md#results-of-the-matched-reference-trial) reduced policy reversal on both matched combat panels. Verified all 96 control steps and tested the separate implementation on CPU. The main learner is unchanged.
 
-2026-12-12 - Split [campfire probabilities by act and HP](schema13-boss-crossover.md#rest-preferences-at-high-hp) using the existing choices. The first 512 paired seeds retained all earlier results.
+2026-12-12 - Split [campfire probabilities by act and HP](archive/schema13/schema13-boss-crossover.md#rest-preferences-at-high-hp) using the existing choices. The first 512 paired seeds retained all earlier results.
 
-2026-12-12 - [Two private 48-step updates](schema13-critic-update.md#two-complete-updates) separated combat value reversal from policy movement. Changing the critic labels left 73–79% of the earlier policy gap retraced.
+2026-12-12 - [Two private 48-step updates](archive/schema13/schema13-critic-update.md#two-complete-updates) separated combat value reversal from policy movement. Changing the critic labels left 73–79% of the earlier policy gap retraced.
 
-2026-12-12 - [Rehearsed seven recent checkpoints](schema13-resume-readiness.md). All 168 open games restored on the target host. Four complete lagged publications and fourteen temporary aligned starts returned the expected first actor on CPU.
+2026-12-12 - [Rehearsed seven recent checkpoints](archive/schema13/schema13-resume-readiness.md). All 168 open games restored on the target host. Four complete lagged publications and fourteen temporary aligned starts returned the expected first actor on CPU.
 
-2026-12-12 - [CKPT-01](schema13-checkpoint-retention.md) replaced scheduled EMA cleanup with a read-only check. Four main boundaries retained both policies, and a complete v10941 archive survived separately. Future publications record the protocol and optimizer hash. No original files were changed.
+2026-12-12 - [CKPT-01](archive/schema13/schema13-checkpoint-retention.md) replaced scheduled EMA cleanup with a read-only check. Four main boundaries retained both policies, and a complete v10941 archive survived separately. Future publications record the protocol and optimizer hash. No original files were changed.
 
-2026-12-12 - [The clipped PPO objective](schema13-ppo-reference.md) increased toward the earlier actor on eight of eight frozen comparisons. Specified a paired CPU test of a separate clipping reference with the original sampling correction.
+2026-12-12 - [The clipped PPO objective](archive/schema13/schema13-ppo-reference.md) increased toward the earlier actor on eight of eight frozen comparisons. Specified a paired CPU test of a separate clipping reference with the original sampling correction.
 
-2026-12-12 - [ARCH-08 compared eight checkpoints](schema13-strategy-history.md) on 113 unchanged menus and 14 fixed cases. Mean Act 1–2 skip probability increased from v19903 to v21618 in raw and EMA. The two REG-01 pairs moved in opposite directions. Test close card offers independently before drawing conclusions about wins.
+2026-12-12 - [ARCH-08 compared eight checkpoints](archive/schema13/schema13-strategy-history.md) on 113 unchanged menus and 14 fixed cases. Mean Act 1–2 skip probability increased from v19903 to v21618 in raw and EMA. The two REG-01 pairs moved in opposite directions. Test close card offers independently before drawing conclusions about wins.
 
-2026-12-12 - [AUX-01 matched all 12 v21292 actor blocks](schema13-aux-coverage.md#actor-validation-at-v21292). The actor emitted 17,189 direct and 487 delayed win labels for 24,576 decisions. The full gradient trace remains separate from REG-02.
+2026-12-12 - [AUX-01 matched all 12 v21292 actor blocks](archive/schema13/schema13-aux-coverage.md#actor-validation-at-v21292). The actor emitted 17,189 direct and 487 delayed win labels for 24,576 decisions. The full gradient trace remains separate from REG-02.
 
-2026-12-12 - Verified [first-minibatch estimates](schema13-critic-update.md#sampling-results) against four complete private batches. The value shifts exceeded the sampling errors. Macro policy estimates need aggregation over multiple updates.
+2026-12-12 - Verified [first-minibatch estimates](archive/schema13/schema13-critic-update.md#sampling-results) against four complete private batches. The value shifts exceeded the sampling errors. Macro policy estimates need aggregation over multiple updates.
 
-2026-12-12 - Prepared a [first-minibatch check](schema13-critic-update.md#how-much-can-the-first-minibatch-tell-us) on archived decisions and an observation of the ratios used during the private CPU updates. The control matched fitted parameters exactly with and without collecting the scores.
+2026-12-12 - Prepared a [first-minibatch check](archive/schema13/schema13-critic-update.md#how-much-can-the-first-minibatch-tell-us) on archived decisions and an observation of the ratios used during the private CPU updates. The control matched fitted parameters exactly with and without collecting the scores.
 
-2026-12-12 - Fixed the [raw and EMA restart comparison](schema13-checkpoint-comparison.md) before collecting five additional arms. Added cross-runner controls and simultaneous bounds across 14 paired win differences. Both crossover controls matched all 256 recorded trajectories with menu scoring enabled.
+2026-12-12 - Fixed the [raw and EMA restart comparison](archive/schema13/schema13-checkpoint-comparison.md) before collecting five additional arms. Added cross-runner controls and simultaneous bounds across 14 paired win differences. Both crossover controls matched all 256 recorded trajectories with menu scoring enabled.
 
-2026-12-12 - Confirmed [fewer wins in both frozen raw comparisons](schema13-win-trend.md#frozen-checkpoints). Both used the same host and upgrade rule. The later players lost 66 net wins on 2,048 paired seeds. The largest shortfall in players reaching a milestone was at the end of Act 2.
+2026-12-12 - Confirmed [fewer wins in both frozen raw comparisons](archive/schema13/schema13-win-trend.md#frozen-checkpoints). Both used the same host and upgrade rule. The later players lost 66 net wins on 2,048 paired seeds. The largest shortfall in players reaching a milestone was at the end of Act 2.
 
-2026-12-12 - Prepared a [same-menu comparison](schema13-boss-crossover.md#identical-campfires-and-card-offers) during the frozen boss study. Its only inputs are observed menus after choosing, with no additional sampling.
+2026-12-12 - Prepared a [same-menu comparison](archive/schema13/schema13-boss-crossover.md#identical-campfires-and-card-offers) during the frozen boss study. Its only inputs are observed menus after choosing, with no additional sampling.
 
-2026-12-12 - [AUX-01](schema13-aux-coverage.md) reconstructed long-term label coverage on three frozen panels and pre-fight weighting across 508 historical updates. Added opt-in CPU diagnostics for every minibatch. The synthetic control reproduced both Adam states. Main training remains paused and unchanged.
+2026-12-12 - [AUX-01](archive/schema13/schema13-aux-coverage.md) reconstructed long-term label coverage on three frozen panels and pre-fight weighting across 508 historical updates. Added opt-in CPU diagnostics for every minibatch. The synthetic control reproduced both Adam states. Main training remains paused and unchanged.
 
-2026-12-12 - Added the [ARCH-08 offline decision panel](schema13-strategy.md). Three four-cell tests separate input sensitivity from preference changes. A route pair reproduces a known encoding collision. Trained checkpoint comparisons remain pending.
+2026-12-12 - Added the [ARCH-08 offline decision panel](archive/schema13/schema13-strategy.md). Three four-cell tests separate input sensitivity from preference changes. A route pair reproduces a known encoding collision. Trained checkpoint comparisons remain pending.
 
-2026-12-12 - Added the [direct paired contrast between early play and boss decisions](schema13-boss-crossover.md#additional-diagnostic-comparisons) and a same-enemy resource check before the new panel. Rechecked the identity control with the extended report.
+2026-12-12 - Added the [direct paired contrast between early play and boss decisions](archive/schema13/schema13-boss-crossover.md#additional-diagnostic-comparisons) and a same-enemy resource check before the new panel. Rechecked the identity control with the extended report.
 
-2026-12-12 - Prepared a [private two-epoch CPU comparison](schema13-critic-update.md) of three sets of critic labels at fixed PPO inputs. Verified the optimizer permutations against the records for v21293 and v21504.
+2026-12-12 - Prepared a [private two-epoch CPU comparison](archive/schema13/schema13-critic-update.md) of three sets of critic labels at fixed PPO inputs. Verified the optimizer permutations against the records for v21293 and v21504.
 
-2026-12-12 - [Rechecked fresh wins through v21618 and compared every remaining pair of adjacent checkpoints after v21228](schema13-critic-timeline.md). The last 24 updates did not materially change the estimate. Both reporting parities showed a decline.
+2026-12-12 - [Rechecked fresh wins through v21618 and compared every remaining pair of adjacent checkpoints after v21228](archive/schema13/schema13-critic-timeline.md). The last 24 updates did not materially change the estimate. Both reporting parities showed a decline.
 
-2026-12-12 - [One private CPU Adam step](schema13-critic-step.md) isolated the effects of refreshing value labels. Gradient clipping changed appreciably while all 220 non-forced first choices stayed fixed. No weights were saved or activated.
+2026-12-12 - [One private CPU Adam step](archive/schema13/schema13-critic-step.md) isolated the effects of refreshing value labels. Gradient clipping changed appreciably while all 220 non-forced first choices stayed fixed. No weights were saved or activated.
 
-2026-12-12 - Fixed the [eight-way Act 3 boss comparison](schema13-boss-crossover.md) before measuring the new panel. The assignment controls passed on separate seeds. The original decline endpoint and paused training run are unchanged.
+2026-12-12 - Fixed the [eight-way Act 3 boss comparison](archive/schema13/schema13-boss-crossover.md) before measuring the new panel. The assignment controls passed on separate seeds. The original decline endpoint and paused training run are unchanged.
 
 2026-12-12 - Set a 10 GiB planning reserve for new storage-heavy experiments and document [lossless storage management](windows-workstation.md#experiment-storage). The live supervisor is unchanged.
 
@@ -492,44 +492,44 @@ This is a selective history for Schema 13. For current settings use [Active Main
 
 | Checkpoint | Decision and reason | Record |
 | --- | --- | --- |
-| v0 | Start from the converted Schema 12 v9345 EMA after checking model parity. Reset Adam. Keep the earlier failed reward run separate. | [Design](schema13_design.md) |
+| v0 | Start from the converted Schema 12 v9345 EMA after checking model parity. Reset Adam. Keep the earlier failed reward run separate. | [Design](archive/schema13/schema13_design.md) |
 | v10941–11197 | Compare the Act 1 elite bonus with zero. Continue the bonus temporarily. | [Run history](../AGENTS.md#active-main-run) |
-| v11801 | Switch combat and macro discounting to 1.0. Preserve earlier evaluation protocols. | [Search compatibility](pimc_v2_design.md) |
-| v11849 | Admit high-loss and fatal encounters from all acts. Play the Act 3 pair through the second boss. | [Practice audit](silent-training-v17941.md) |
+| v11801 | Switch combat and macro discounting to 1.0. Preserve earlier evaluation protocols. | [Search compatibility](archive/pimc/pimc_v2_design.md) |
+| v11849 | Admit high-loss and fatal encounters from all acts. Play the Act 3 pair through the second boss. | [Practice audit](archive/schema13/silent-training-v17941.md) |
 | v12754 | The larger wall-time batch arm won 52/576 versus 40/576. The paired 95% difference interval was −0.52 to +4.86 points. The prespecified rule kept control. | Local report `artifacts/batch-walltime-ab/20261210-234317/report.json` |
 | v15808 | Later batch settings increased generation size. This was a separate adoption decision. | [Run history](../AGENTS.md#active-main-run) |
 | v16538 | Enable online pre-fight supervision from fresh map decisions. | [Architecture](architecture.md) |
 | v17111 | Remove the temporary Act 1 elite reward. | [Live reward record](../AGENTS.md#active-main-run) |
-| v17408–17664 | Pilot observation changes and action priors. Keep them isolated while evidence is inconclusive. | [Follow-up](schema13-followup-v17664.md) |
-| v17535–17719 | Introduce shared memory and sparse transfer. | [Throughput history](schema13-throughput-v19142.md) |
-| v17920 onward | Test PIMC advice outside the main learner. | [Prototype](pimc-feedback-v17920.md) |
-| v19926 | Require a valid upgrade after selecting Smith to stop cancellation loops. | [Campfires](schema13-campfire.md) |
-| v20492 | Adopt the fast17 training host and inline save transfer. | [Measurements](schema13-throughput-v19142.md) |
-| v20787 | Change full-speed actor layout and GPU lookup. Keep paced layout separate. | [Measurements](schema13-throughput-v19142.md) |
-| v21082–21132 | Confirm a lower fresh win rate after the original cutoff and start a read-only check on consecutive raw and EMA estimates. | [Win audit](schema13-win-trend.md), [critic stability](schema13-critic-stability.md) |
-| v21161 | Use public row references at full speed after a paired 3.15% end-to-end gain. Keep ordinary replies for paced training and search. | [Training and equal-budget PIMC](row-transport-v21161.md) |
-| v21164–21228 | Confirm alternation of raw values on fixed positions. Compare behavior with both the pre-update and post-update policy. Continue investigating bootstrap targets without changing main. | [Value stability](schema13-critic-stability.md), [EMA hybrids](schema13-win-trend.md#what-changed-when-the-two-players-split-the-game) |
-| v21293 | Verify 671 legal upgrades after the host change. Keep measuring fresh wins after an inconclusive three-win increase on the scheduled EMA panel. | [Campfires](schema13-campfire.md#recorded-smith-menus), [Scheduled evaluation](schema13-win-trend.md#next-scheduled-evaluation) |
-| v21338 | Fresh wins recovered over 256 updates. Keep the live targets unchanged. Two private batches reproduced the alternating value gap in combat targets, and a selective refresh at combat exits disturbed policy advantages. | [Fresh games](schema13-win-trend.md#fresh-runs-only), [Credit assignment](schema13-critic-stability.md#effects-on-policy-training) |
-| v21338 follow-up | Reserve a third batch from v21292 to test whether scoring the first decision of each new combat or macro span and every 32 decisions thereafter approximates a full value refresh. | [Development study](schema13-critic-refresh.md) |
-| v21292 held-out batch | Restrict future partial refresh work to critic labels. Local corrections closely approximated the full combat targets but left substantial errors in advantages. | [Reserved check](schema13-critic-refresh.md#held-out-result) |
-| v21594 | Confirm the fresh win decline at the original 1,024-update cutoff. Follow up both late boss transitions with paired frozen policies. | [Stage differences](schema13-win-trend.md#what-changed-across-the-full-follow-up) |
-| v21618 PPO review | Close PERF-01. Add optional early shard reads for full-speed overlap. Three load-matched pairs gained 2.74% with higher private memory. Preserve the manual pause and the paced path. | [Training and memory](ppo-closeout-v21618.md) |
-| v21618 performance handoff | Close the training study and hand off the paused search pilot. Keep the saved launch and search service unchanged. | [Decisions and reopening conditions](performance-v21618.md) |
-| v21618 PIMC review | Pause PERF-02 before ordinary closure. Record the original restore comparison and a correctness-only follow-up on the encounter iterator. | [Search and teaching costs](pimc-closeout-v21618.md) |
-| v21618 combat search | Keep optional bounded public frame and transformer reuse. All 1,152 fixed-budget searches and 768 teacher calls agreed across variants. The saved training and service settings remain unchanged. | [Cost, controls and implementation](search-reuse-v21618.md) |
-| v21618 full-speed follow-up | Measure +4.57% for direct replies plus a gradient gather on shared weights. Keep the saved launch unchanged. Separate loaded search screens from reserved comparisons. | [Collection and learning](learner-overlap-v21618.md) |
-| v21618 private comparisons | Verify shared actor weights with a live learner in separate copies, enable direct replies for compatible PIMC sessions and add an optional packed gradient path. Keep main paused. | [Matched trials](paired-throughput-v21618.md) |
-| v21618 performance study | Add optional shared weight panels and a cancellable private reply reader. Separate concurrent search costs from isolated tests and retain the saved settings. | [PPO and PIMC](shared-panels-v21618.md) |
+| v17408–17664 | Pilot observation changes and action priors. Keep them isolated while evidence is inconclusive. | [Follow-up](archive/schema13/schema13-followup-v17664.md) |
+| v17535–17719 | Introduce shared memory and sparse transfer. | [Throughput history](archive/schema13/schema13-throughput-v19142.md) |
+| v17920 onward | Test PIMC advice outside the main learner. | [Prototype](archive/pimc/pimc-feedback-v17920.md) |
+| v19926 | Require a valid upgrade after selecting Smith to stop cancellation loops. | [Campfires](archive/schema13/schema13-campfire.md) |
+| v20492 | Adopt the fast17 training host and inline save transfer. | [Measurements](archive/schema13/schema13-throughput-v19142.md) |
+| v20787 | Change full-speed actor layout and GPU lookup. Keep paced layout separate. | [Measurements](archive/schema13/schema13-throughput-v19142.md) |
+| v21082–21132 | Confirm a lower fresh win rate after the original cutoff and start a read-only check on consecutive raw and EMA estimates. | [Win audit](archive/schema13/schema13-win-trend.md), [critic stability](archive/schema13/schema13-critic-stability.md) |
+| v21161 | Use public row references at full speed after a paired 3.15% end-to-end gain. Keep ordinary replies for paced training and search. | [Training and equal-budget PIMC](archive/schema13/row-transport-v21161.md) |
+| v21164–21228 | Confirm alternation of raw values on fixed positions. Compare behavior with both the pre-update and post-update policy. Continue investigating bootstrap targets without changing main. | [Value stability](archive/schema13/schema13-critic-stability.md), [EMA hybrids](archive/schema13/schema13-win-trend.md#what-changed-when-the-two-players-split-the-game) |
+| v21293 | Verify 671 legal upgrades after the host change. Keep measuring fresh wins after an inconclusive three-win increase on the scheduled EMA panel. | [Campfires](archive/schema13/schema13-campfire.md#recorded-smith-menus), [Scheduled evaluation](archive/schema13/schema13-win-trend.md#next-scheduled-evaluation) |
+| v21338 | Fresh wins recovered over 256 updates. Keep the live targets unchanged. Two private batches reproduced the alternating value gap in combat targets, and a selective refresh at combat exits disturbed policy advantages. | [Fresh games](archive/schema13/schema13-win-trend.md#fresh-runs-only), [Credit assignment](archive/schema13/schema13-critic-stability.md#effects-on-policy-training) |
+| v21338 follow-up | Reserve a third batch from v21292 to test whether scoring the first decision of each new combat or macro span and every 32 decisions thereafter approximates a full value refresh. | [Development study](archive/schema13/schema13-critic-refresh.md) |
+| v21292 held-out batch | Restrict future partial refresh work to critic labels. Local corrections closely approximated the full combat targets but left substantial errors in advantages. | [Reserved check](archive/schema13/schema13-critic-refresh.md#held-out-result) |
+| v21594 | Confirm the fresh win decline at the original 1,024-update cutoff. Follow up both late boss transitions with paired frozen policies. | [Stage differences](archive/schema13/schema13-win-trend.md#what-changed-across-the-full-follow-up) |
+| v21618 PPO review | Close PERF-01. Add optional early shard reads for full-speed overlap. Three load-matched pairs gained 2.74% with higher private memory. Preserve the manual pause and the paced path. | [Training and memory](archive/schema13/ppo-closeout-v21618.md) |
+| v21618 performance handoff | Close the training study and hand off the paused search pilot. Keep the saved launch and search service unchanged. | [Decisions and reopening conditions](archive/schema13/performance-v21618.md) |
+| v21618 PIMC review | Pause PERF-02 before ordinary closure. Record the original restore comparison and a correctness-only follow-up on the encounter iterator. | [Search and teaching costs](archive/pimc/pimc-closeout-v21618.md) |
+| v21618 combat search | Keep optional bounded public frame and transformer reuse. All 1,152 fixed-budget searches and 768 teacher calls agreed across variants. The saved training and service settings remain unchanged. | [Cost, controls and implementation](archive/schema13/search-reuse-v21618.md) |
+| v21618 full-speed follow-up | Measure +4.57% for direct replies plus a gradient gather on shared weights. Keep the saved launch unchanged. Separate loaded search screens from reserved comparisons. | [Collection and learning](archive/schema13/learner-overlap-v21618.md) |
+| v21618 private comparisons | Verify shared actor weights with a live learner in separate copies, enable direct replies for compatible PIMC sessions and add an optional packed gradient path. Keep main paused. | [Matched trials](archive/schema13/paired-throughput-v21618.md) |
+| v21618 performance study | Add optional shared weight panels and a cancellable private reply reader. Separate concurrent search costs from isolated tests and retain the saved settings. | [PPO and PIMC](archive/schema13/shared-panels-v21618.md) |
 
 On 12 December, the [research review](roadmap.md) reopened ARCH-02 and ARCH-03 for analysis. The pilots showed behavioral changes but did not establish the effect on full wins. Main training remains unchanged by this decision.
 
 Use [the register](experiments/README.md) to follow up unfinished work. For a later change, record the checkpoint, rationale and link to a result or reproducible test.
 
-The [fixed-offset review](action-priors.md) found substantial adaptation in one short pilot. ARCH-02 and ARCH-03 move to planned diagnostics. No training change was made.
+The [fixed-offset review](archive/schema13/action-priors.md) found substantial adaptation in one short pilot. ARCH-02 and ARCH-03 move to planned diagnostics. No training change was made.
 
-The v21248 [offset diagnostic](action-priors.md) separates type and menu effects. [EMA-01](evaluation.md) adds offline shadow preparation. No live weights changed.
+The v21248 [offset diagnostic](archive/schema13/action-priors.md) separates type and menu effects. [EMA-01](evaluation.md) adds offline shadow preparation. No live weights changed.
 
-2026-12-12 - Prioritize [ARCH-03](action-priors.md) before ARCH-02. Menu order systematically favors Strike in several contexts. Preserving strength is sufficient for removal once the acceptable loss margin is set and tested. Main is unchanged.
+2026-12-12 - Prioritize [ARCH-03](archive/schema13/action-priors.md) before ARCH-02. Menu order systematically favors Strike in several contexts. Preserving strength is sufficient for removal once the acceptable loss margin is set and tested. Main is unchanged.
 
-2026-12-12 - Prepared [two independent withdrawal stages](action-priors.md) with checkpoint metadata, behavior checks and rollback archives. Both remain disabled. CPU checks verify transport and action ordering. Recovery and strength remain unmeasured.
+2026-12-12 - Prepared [two independent withdrawal stages](archive/schema13/action-priors.md) with checkpoint metadata, behavior checks and rollback archives. Both remain disabled. CPU checks verify transport and action ordering. Recovery and strength remain unmeasured.

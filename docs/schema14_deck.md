@@ -78,7 +78,7 @@ The second check passed 13 offer and pairing tests and eight non-fitting tests f
 
 ## Original decision and budget
 
-Test whether the [proposed query](schema14_design.md#let-the-candidate-query-the-deck-in-context) can change a direct deck read when a candidate and the deck stay fixed. Compare unchanged Schema 13, a zero-initialized context gate and an equally sized candidate-only gate. Use a small one-layer CPU model, synthetic public records and the pinned [ARCH-08 panel](schema13-strategy.md). Run short single-threaded checks at idle priority outside timing windows. No engine, GPU, production weights, rollout or timing trial.
+Test whether the [proposed query](schema14_design.md#let-the-candidate-query-the-deck-in-context) can change a direct deck read when a candidate and the deck stay fixed. Compare unchanged Schema 13, a zero-initialized context gate and an equally sized candidate-only gate. Use a small one-layer CPU model, synthetic public records and the pinned [ARCH-08 panel](archive/schema13/schema13-strategy.md). Run short single-threaded checks at idle priority outside timing windows. No engine, GPU, production weights, rollout or timing trial.
 
 Require exact initial raw and EMA outputs within each CPU path, valid masks and bindings, finite nonzero gate gradients, a parameter update and a context-sensitive read beyond 1e-5. Check held-out opposite labels under candidate permutations. Treat a leak, broken binding, unstable output or failed equivalence as a blocker. If a candidate-only gate also solves the controlled task, or evidence is inconclusive, retain the baseline and investigate the control. Even a pass establishes representational capacity only. Keep the saved run and actor unchanged.
 
@@ -123,7 +123,7 @@ Keep ARCH-09 isolated. First verify repeatable decision errors on independent, r
 
 ### Independent offers
 
-Use the CPU Torch environment with pytest and NumPy outside timing windows. The [ARCH-08 prerequisites](schema13-strategy.md#reproduce) include the certified export and v16916 slices. Also keep the main run's local `ema-eval/v{18583,19903,20630,21293}/macro-states.json` archives and `train/v21618.npz`. The [scorer](../experiments/silent_online/public_ppo/schema14_offers.py) pins each source, selects one thread at idle priority and only writes a new summary. The archived menus and models are local dependencies. Use a fresh output name.
+Use the CPU Torch environment with pytest and NumPy outside timing windows. The [ARCH-08 prerequisites](archive/schema13/schema13-strategy.md#reproduce) include the certified export and v16916 slices. Also keep the main run's local `ema-eval/v{18583,19903,20630,21293}/macro-states.json` archives and `train/v21618.npz`. The [scorer](../experiments/silent_online/public_ppo/schema14_offers.py) pins each source, selects one thread at idle priority and only writes a new summary. The archived menus and models are local dependencies. Use a fresh output name.
 
 ```powershell
 $p = 'experiments/silent_online/public_ppo'
@@ -152,7 +152,7 @@ if ($LASTEXITCODE) { throw "Prefix replay failed" }
 
 ### Original small-model tests
 
-From the repository root, use the CPU Torch environment with pytest and NumPy. The last two tests require the local v16916 public archive and certified Python helpers described in [ARCH-08](schema13-strategy.md#reproduce). The helper reads only pinned slices. Check for skips. Use a clean shell outside timing windows.
+From the repository root, use the CPU Torch environment with pytest and NumPy. The last two tests require the local v16916 public archive and certified Python helpers described in [ARCH-08](archive/schema13/schema13-strategy.md#reproduce). The helper reads only pinned slices. Check for skips. Use a clean shell outside timing windows.
 
 ```powershell
 $p='experiments/silent_online/public_ppo'
