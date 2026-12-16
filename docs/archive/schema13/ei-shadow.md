@@ -4,7 +4,7 @@
 
 **Retain selective FIFO. Keep EI-02 disabled.** Priority reduced mean queue wait by 36.5% with one-second polling and 31.6% with disruptions. It cleared the wait threshold in both conditions but fell short of random selection on both measures of yield. The random arm merits a place in a future controlled trial. This archive cannot establish whether any scheduler delivers safe advice at an acceptable cost to training.
 
-[Aggregate evidence](../../evidence/ei-shadow-v21618.json) · [Archive reader](../../../scripts/ei_shadow.py) · [Scheduling and accounting](../../../scripts/ei_shadow_queue.py) · [Tests](../../../scripts/test_ei_shadow.py)
+[Aggregate evidence](../../evidence/ei-shadow-v21618.json) · [Archive reader](../../../scripts/archive/schema13/ei_shadow.py) · [Scheduling and accounting](../../../scripts/archive/schema13/ei_shadow_queue.py) · [Tests](../../../scripts/archive/schema13/test_ei_shadow.py)
 
 ### What passed a second check
 

@@ -4,7 +4,7 @@
 
 ## What changes
 
-The [source builder](../../../scripts/reg09.py) prepares separate copies of the learner. It checks the reviewed actor, credit, learner, supervisor and segment sources, records SHA-256 hashes for the copy and refuses an occupied trial name.
+The [source builder](../../../scripts/archive/schema13/reg09.py) prepares separate copies of the learner. It checks the reviewed actor, credit, learner, supervisor and segment sources, records SHA-256 hashes for the copy and refuses an occupied trial name.
 
 | Arm | Critic inputs |
 |---|---|
@@ -18,7 +18,7 @@ Both experimental arms perform a full unshuffled, gradient-free forward pass bef
 
 ## Two decision clocks
 
-The [estimator](../../../scripts/reg09_vtrace.py) adapts [V-trace](https://proceedings.mlr.press/v80/espeholt18a.html) to the existing reward intervals. For each sampled action let `d = log π_learner − log π_actor`. Both residual weight `ρ` and trace weight `c` use `exp(min(d, log cap))` with caps of one. Reject nonfinite or positive log probabilities, malformed links and nonfinite targets. Underflow to zero stops propagation. Compute the sums in float64 and deliver float32 labels.
+The [estimator](../../../scripts/archive/schema13/reg09_vtrace.py) adapts [V-trace](https://proceedings.mlr.press/v80/espeholt18a.html) to the existing reward intervals. For each sampled action let `d = log π_learner − log π_actor`. Both residual weight `ρ` and trace weight `c` use `exp(min(d, log cap))` with caps of one. Reject nonfinite or positive log probabilities, malformed links and nonfinite targets. Underflow to zero stops propagation. Compute the sums in float64 and deliver float32 labels.
 
 * **Combat value.** Add `ρ × (reward + γ × next_value − value)` to the correction from later combat actions weighted by `γλc`. When combat ends, bootstrap from the next macro value and stop the combat trace.
 * **Macro value.** Follow all actions, including intervening combat. Use the macro head in the residual. On entry into another combat row the discount is one and the next correction has weight `c`. On entry into a macro row use discount `γ` and weight `γλc`. This charges the macro discount once per interval. A combat action with low probability under the learner can attenuate an earlier macro correction.
@@ -40,11 +40,11 @@ $env:MKL_NUM_THREADS = '1'
 .venv/cpu/Scripts/python.exe -B -m pytest scripts/test_reg09.py -q -p no:cacheprovider
 ```
 
-On 12 December 2026 all 22 [tests](../../../scripts/test_reg09.py) passed. The 21 tests independent of PyTorch also passed on CPython 3.14. These include an independent forward sum, parity with split GAE, replay boundaries, step penalties, terminal combat, extreme ratios, invalid data, a synthetic report and temporary source staging. The model check fed 24 synthetic choices through the copied learner's real preparation, CPU Schema 13 forward pass and Gaussian encoding. It compared all three arms before any optimizer step. PPO inputs agreed exactly. No measured claim about reversal, speed or playing strength follows from these checks.
+On 12 December 2026 all 22 [tests](../../../scripts/archive/schema13/test_reg09.py) passed. The 21 tests independent of PyTorch also passed on CPython 3.14. These include an independent forward sum, parity with split GAE, replay boundaries, step penalties, terminal combat, extreme ratios, invalid data, a synthetic report and temporary source staging. The model check fed 24 synthetic choices through the copied learner's real preparation, CPU Schema 13 forward pass and Gaussian encoding. It compared all three arms before any optimizer step. PPO inputs agreed exactly. No measured claim about reversal, speed or playing strength follows from these checks.
 
 ## Conditional saved-data screen
 
-First confirm that REG-07 leaves material reversal. The proposed budget is one single-threaded CPU pass per existing capture, no new collection. The [report](../../../scripts/reg09_report.py) checks the local manifests and array hashes against the [v21292](../../evidence/critic-targets-v21292.json) and [v21503](../../evidence/critic-targets-v21503.json) receipts. Each holds 24,576 fresh decisions with completed outcomes. Both local directories were present at handoff. The reports below have **not** been run.
+First confirm that REG-07 leaves material reversal. The proposed budget is one single-threaded CPU pass per existing capture, no new collection. The [report](../../../scripts/archive/schema13/reg09_report.py) checks the local manifests and array hashes against the [v21292](../../evidence/critic-targets-v21292.json) and [v21503](../../evidence/critic-targets-v21503.json) receipts. Each holds 24,576 fresh decisions with completed outcomes. Both local directories were present at handoff. The reports below have **not** been run.
 
 ```powershell
 $lab = 'artifacts/schema13-pilots/run-trend-v205xx'

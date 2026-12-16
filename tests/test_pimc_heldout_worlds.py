@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.pimc_heldout_worlds import Trial, adaptive, extra_check, summarize, trial
+from scripts.archive.pimc.pimc_heldout_worlds import Trial, adaptive, extra_check, summarize, trial
 
 
 def test_veto_scores_only_the_two_worlds_not_used_to_choose():

@@ -370,7 +370,7 @@ Resumed GPU desktop at v5952 after a full-speed commit guard discarded 52 unpubl
 
 2026-12-12 - Registered the [EI-01 offline shadow comparison](archive/schema13/ei-shadow.md) with a random selector, changing frozen policies, delayed checks and equal proposal CPU allowances.
 
-2026-12-12 - Preregistered [REG-06](archive/schema13/schema13-campfire-swap.md) for two rest-site menu exchanges on 4,096 paired seeds. The [collector](../scripts/reg06_campfire.py) checks both frozen controls first and prioritizes transferring A's menu to the paused player. The [analysis](../scripts/reg06_report.py) keeps each game intact in paired resampling.
+2026-12-12 - Preregistered [REG-06](archive/schema13/schema13-campfire-swap.md) for two rest-site menu exchanges on 4,096 paired seeds. The [collector](../scripts/archive/schema13/reg06_campfire.py) checks both frozen controls first and prioritizes transferring A's menu to the paused player. The [analysis](../scripts/archive/schema13/reg06_report.py) keeps each game intact in paired resampling.
 
 2026-12-12 - Registered the [REG-05 intermediate EMA comparison](archive/schema13/schema13-ema-v22016.md) on the REG-04 seeds. Only A v22016 may collect new evaluation receipts.
 

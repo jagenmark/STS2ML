@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from scripts.perf07_receipts import REQUIRED, ROWS, published, report, terminals
+from scripts.archive.perf_legacy.perf07_receipts import REQUIRED, ROWS, published, report, terminals
 
 
 def example(main):

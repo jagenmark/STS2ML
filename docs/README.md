@@ -14,6 +14,7 @@ Start small: use [token-efficient.md](token-efficient.md) to find the exact sect
 | [token-efficient.md](token-efficient.md) | Fast navigation patterns for agents |
 | [architecture.md](architecture.md) | High-level model and training architecture |
 | [public_ppo/README.md](../experiments/silent_online/public_ppo/README.md) | Code map for the Schema 14 training and evaluation stack |
+| [scripts/README.md](../scripts/README.md) | Index of active operational, PERF-08, and human-data scripts |
 
 ## Active Schema 14 architecture & training
 

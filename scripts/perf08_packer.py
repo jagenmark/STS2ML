@@ -9,9 +9,9 @@ import sys
 import time
 
 if __package__:
-    from .perf06_workers import MAIN, ROOT, resources
+    from .archive.perf_legacy.perf06_workers import MAIN, ROOT, resources
 else:
-    from perf06_workers import MAIN, ROOT, resources
+    from archive.perf_legacy.perf06_workers import MAIN, ROOT, resources
 
 
 PPO = ROOT / "experiments/silent_online/public_ppo"

@@ -32,7 +32,7 @@ For the later RL-01 baseline, average encounter_decision_fraction across equal-s
 - [arxiv.org / 2611.31076#page=9](https://arxiv.org/pdf/2611.31076#page=9)
 - [github.com / AlphaDefect-Public#results](https://github.com/hmty-CHEN/AlphaDefect-Public#results)
 - [github.com / train.py#L1298-L1310](https://github.com/hmty-CHEN/AlphaDefect-Public/blob/main/game-v0.111.0/python/sts2rl/train.py#L1298-L1310)
-- [silent_training_audit.py](../../../scripts/silent_training_audit.py)
+- [silent_training_audit.py](../../../scripts/archive/schema13/silent_training_audit.py)
 
 ## Historical reproduction
 

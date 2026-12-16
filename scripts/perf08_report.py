@@ -14,11 +14,11 @@ from statistics import mean, median
 if __package__:
     from .perf08_device import gpu_summary
     from .perf08_groups import group_phases, group_report
-    from .perf07_receipts import MAIN, REQUIRED, ROWS
+    from .archive.perf_legacy.perf07_receipts import MAIN, REQUIRED, ROWS
 else:
     from perf08_device import gpu_summary
     from perf08_groups import group_phases, group_report
-    from perf07_receipts import MAIN, REQUIRED, ROWS
+    from archive.perf_legacy.perf07_receipts import MAIN, REQUIRED, ROWS
 
 
 GIB = 2 ** 30

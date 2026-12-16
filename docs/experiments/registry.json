@@ -143,15 +143,15 @@
         "docs/evidence/arch11-speed.json",
         "docs/evidence/arch11-history.json",
         "docs/evidence/arch11-overlap.json",
-        "scripts/arch11_rollout_report.py",
+        "scripts/archive/perf_legacy/arch11_rollout_report.py",
         "experiments/silent_online/public_ppo/schema14_speed.py",
         "experiments/silent_online/public_ppo/test_schema14_integration.py",
         "docs/archive/perf-legacy/arch11-cost.md",
         "docs/evidence/arch11-cost.json",
         "docs/archive/perf-legacy/arch11-ffn.md",
         "docs/evidence/arch11-ffn.json",
-        "scripts/arch11_ffn.py",
-        "scripts/arch11_ffn_report.py",
+        "scripts/archive/perf_legacy/arch11_ffn.py",
+        "scripts/archive/perf_legacy/arch11_ffn_report.py",
         "experiments/silent_online/public_ppo/schema14_reward.py",
         "experiments/silent_online/public_ppo/test_schema14_reward.py",
         "docs/archive/schema13/mechanic_audit.md",
@@ -176,7 +176,7 @@
       "evidence": [
         "docs/archive/pimc/pimc-encounter-stats.md",
         "docs/evidence/pimc-encounter-stats.csv",
-        "scripts/pimc_encounter_stats.py"
+        "scripts/archive/pimc/pimc_encounter_stats.py"
       ]
     },
     {
@@ -190,9 +190,9 @@
       "next": "Check laptop dependencies, build local job controls, validate Schema 14 portability and time four paired worlds before expansion. No Helmer pause.",
       "evidence": [
         "docs/archive/pimc/pimc-scaling.md",
-        "scripts/pimc_scaling.py",
-        "scripts/pimc_scaling_host.py",
-        "scripts/test_pimc_scaling.py",
+        "scripts/archive/pimc/pimc_scaling.py",
+        "scripts/archive/pimc/pimc_scaling_host.py",
+        "scripts/archive/pimc/test_pimc_scaling.py",
         "docs/pimc-laptop-handoff.md"
       ]
     },
@@ -255,12 +255,12 @@
         "docs/archive/perf-legacy/perf07.md",
         "docs/evidence/perf07-live.json",
         "docs/evidence/perf07-trial.json",
-        "scripts/perf07_receipts.py",
-        "scripts/perf07_compare.py",
-        "scripts/perf07_workers.py",
-        "scripts/perf07_gpu.py",
-        "scripts/perf07_joint.py",
-        "scripts/perf07_window.py",
+        "scripts/archive/perf_legacy/perf07_receipts.py",
+        "scripts/archive/perf_legacy/perf07_compare.py",
+        "scripts/archive/perf_legacy/perf07_workers.py",
+        "scripts/archive/perf_legacy/perf07_gpu.py",
+        "scripts/archive/perf_legacy/perf07_joint.py",
+        "scripts/archive/perf_legacy/perf07_window.py",
         "experiments/silent_online/public_ppo/schema14_overlap.pyx",
         "experiments/silent_online/public_ppo/schema14_gfx.py",
         "experiments/silent_online/public_ppo/test_schema14_gfx.py",
@@ -282,9 +282,9 @@
       "evidence": [
         "docs/archive/perf-legacy/perf06.md",
         "docs/evidence/perf06.json",
-        "scripts/perf06_workers.py",
-        "scripts/perf06_restore.py",
-        "scripts/perf06_compare.py",
+        "scripts/archive/perf_legacy/perf06_workers.py",
+        "scripts/archive/perf_legacy/perf06_restore.py",
+        "scripts/archive/perf_legacy/perf06_compare.py",
         "experiments/silent_online/public_ppo/schema14_save.py",
         "experiments/silent_online/public_ppo/test_schema14_save.py",
         "docs/evidence/perf06-live.json"
@@ -353,11 +353,11 @@
         "experiments/silent_online/public_ppo/test_checkpoint_inventory.py",
         "experiments/silent_online/public_ppo/monitor_preflight.py",
         "experiments/silent_online/public_ppo/test_monitor_preflight.py",
-        "scripts/checkpoint_retention_preview.py",
-        "scripts/test_checkpoint_retention_preview.py",
+        "scripts/archive/schema13/checkpoint_retention_preview.py",
+        "scripts/archive/schema13/test_checkpoint_retention_preview.py",
         "docs/checkpoint-pins.json",
-        "scripts/checkpoint_retention_prune.py",
-        "scripts/test_checkpoint_retention_prune.py"
+        "scripts/archive/schema13/checkpoint_retention_prune.py",
+        "scripts/archive/schema13/test_checkpoint_retention_prune.py"
       ]
     },
     {
@@ -538,11 +538,11 @@
       "next": "Prioritize an independent ordinary-PPO replication with a new training seed and fresh matched games at fixed intermediate and final checkpoints. Separate approval required. No checkpoint promotion.",
       "evidence": [
         "docs/archive/schema13/schema13-ema-v22016.md",
-        "scripts/reg05_collect.py",
+        "scripts/archive/schema13/reg05_collect.py",
         "docs/archive/schema13/schema13-ppo-start.md",
         "docs/evidence/ppo-ema-v22016.json",
-        "scripts/reg05_report.py",
-        "scripts/test_reg05_report.py"
+        "scripts/archive/schema13/reg05_report.py",
+        "scripts/archive/schema13/test_reg05_report.py"
       ]
     },
     {
@@ -558,9 +558,9 @@
         "docs/archive/schema13/schema13-campfire-swap.md",
         "docs/archive/schema13/schema13-ppo-start.md",
         "docs/evidence/ppo-start-v21618.json",
-        "scripts/reg06_campfire.py",
-        "scripts/reg06_report.py",
-        "scripts/test_reg06_campfire.py",
+        "scripts/archive/schema13/reg06_campfire.py",
+        "scripts/archive/schema13/reg06_report.py",
+        "scripts/archive/schema13/test_reg06_campfire.py",
         "docs/evidence/rest-swap-v21618.json"
       ]
     },
@@ -617,8 +617,8 @@
       "evidence": [
         "docs/archive/pimc/pimc-teacher-fast18b.md",
         "docs/evidence/pimc-teacher-fast18b.json",
-        "scripts/pimc_teacher_fast18b.py",
-        "scripts/test_pimc_teacher_fast18b.py",
+        "scripts/archive/pimc/pimc_teacher_fast18b.py",
+        "scripts/archive/pimc/test_pimc_teacher_fast18b.py",
         "docs/archive/schema13/performance-v21618.md",
         "docs/archive/pimc/pimc-closeout-v21618.md",
         "docs/evidence/pimc-closeout-v21618.json",
@@ -647,9 +647,9 @@
       "evidence": [
         "docs/archive/schema13/ei-shadow.md",
         "docs/evidence/ei-shadow-v21618.json",
-        "scripts/ei_shadow.py",
-        "scripts/ei_shadow_queue.py",
-        "scripts/test_ei_shadow.py",
+        "scripts/archive/schema13/ei_shadow.py",
+        "scripts/archive/schema13/ei_shadow_queue.py",
+        "scripts/archive/schema13/test_ei_shadow.py",
         "docs/archive/schema13/expert_bridge.md",
         "docs/evidence/expert-queue-v21618.json",
         "experiments/silent_online/public_ppo/expert_queue_replay.py",
@@ -697,8 +697,8 @@
         "docs/archive/schema13/silent-training-v17941.md",
         "docs/ideas.md",
         "docs/archive/schema13/private-learning.md",
-        "scripts/learning_pair.py",
-        "scripts/test_learning_pair.py",
+        "scripts/archive/schema13/learning_pair.py",
+        "scripts/archive/schema13/test_learning_pair.py",
         "experiments/silent_online/public_ppo/schema14_practice.py",
         "experiments/silent_online/public_ppo/test_schema14_practice.py",
         "experiments/silent_online/public_ppo/schema14_eval.py",
@@ -905,9 +905,9 @@
       "evidence": [
         "docs/archive/schema13/schema13-strategy-recovery.md",
         "docs/evidence/strategy-recovery-v21618.json",
-        "scripts/strategy_recovery.py",
-        "scripts/strategy_recovery_inputs.py",
-        "scripts/test_strategy_recovery.py",
+        "scripts/archive/schema13/strategy_recovery.py",
+        "scripts/archive/schema13/strategy_recovery_inputs.py",
+        "scripts/archive/schema13/test_strategy_recovery.py",
         "docs/archive/schema13/schema13-strategy-history.md",
         "docs/evidence/strategy-history-v21618.json",
         "experiments/silent_online/public_ppo/strategy_history.py",
@@ -1000,20 +1000,20 @@
         "docs/alphadefect-comparison.md",
         "docs/roadmap.md",
         "docs/archive/schema13/private-learning.md",
-        "scripts/learning_pair.py",
-        "scripts/test_learning_pair.py",
-        "scripts/reg07.py",
-        "scripts/reg07_group.py",
-        "scripts/test_reg07.py",
+        "scripts/archive/schema13/learning_pair.py",
+        "scripts/archive/schema13/test_learning_pair.py",
+        "scripts/archive/schema13/reg07.py",
+        "scripts/archive/schema13/reg07_group.py",
+        "scripts/archive/schema13/test_reg07.py",
         "docs/evidence/reg07-acc4b.json",
-        "scripts/reg07_report.py",
-        "scripts/reg07_lr_screen.py",
-        "scripts/reg07_lr_build.py",
+        "scripts/archive/schema13/reg07_report.py",
+        "scripts/archive/schema13/reg07_lr_screen.py",
+        "scripts/archive/schema13/reg07_lr_build.py",
         "docs/archive/schema13/reg07-local.md",
         "docs/evidence/reg07-local-18583.json",
-        "scripts/reg07_local.py",
-        "scripts/reg07_local_report.py",
-        "scripts/test_reg07_local.py"
+        "scripts/archive/schema13/reg07_local.py",
+        "scripts/archive/schema13/reg07_local_report.py",
+        "scripts/archive/schema13/test_reg07_local.py"
       ]
     },
     {
@@ -1028,16 +1028,16 @@
       "evidence": [
         "docs/archive/schema13/reg08-refresh.md",
         "docs/archive/schema13/schema13-critic-update.md",
-        "scripts/reg08.py",
-        "scripts/reg08_refresh.py",
-        "scripts/test_reg08.py",
+        "scripts/archive/schema13/reg08.py",
+        "scripts/archive/schema13/reg08_refresh.py",
+        "scripts/archive/schema13/test_reg08.py",
         "docs/evidence/reg08-local01.json",
-        "scripts/reg08_report.py",
-        "scripts/test_reg08_report.py",
+        "scripts/archive/schema13/reg08_report.py",
+        "scripts/archive/schema13/test_reg08_report.py",
         "docs/evidence/refresh03.json",
-        "scripts/reg08_panel.py",
-        "scripts/reg08_policy.py",
-        "scripts/test_reg08_policy.py",
+        "scripts/archive/schema13/reg08_panel.py",
+        "scripts/archive/schema13/reg08_policy.py",
+        "scripts/archive/schema13/test_reg08_policy.py",
         "docs/archive/schema13/reg08-policy.md",
         "docs/evidence/reg08-policy-v24704.json"
       ]
@@ -1053,10 +1053,10 @@
       "next": "Keep disabled. If substantial absolute reversal persists after REG-07 and simpler refreshes, compare both saved panels against GAE and unit-weight refresh before considering a private update.",
       "evidence": [
         "docs/archive/schema13/reg09-vtrace.md",
-        "scripts/reg09.py",
-        "scripts/reg09_report.py",
-        "scripts/reg09_vtrace.py",
-        "scripts/test_reg09.py"
+        "scripts/archive/schema13/reg09.py",
+        "scripts/archive/schema13/reg09_report.py",
+        "scripts/archive/schema13/reg09_vtrace.py",
+        "scripts/archive/schema13/test_reg09.py"
       ]
     },
     {
@@ -1086,13 +1086,13 @@
         "docs/archive/pimc/pimc-budget-v22016.md",
         "docs/archive/pimc/pimc-closeout-v21618.md",
         "docs/archive/schema13/schema13-throughput-v19142.md",
-        "scripts/pimc_budget_panel.py",
-        "scripts/pimc_budget_seed.py",
-        "scripts/pimc_budget_variants.py",
-        "scripts/pimc_budget_report.py",
-        "scripts/pimc_ticket_host.py",
-        "scripts/pimc_budget_evidence.py",
-        "scripts/test_pimc_budget_evidence.py",
+        "scripts/archive/pimc/pimc_budget_panel.py",
+        "scripts/archive/pimc/pimc_budget_seed.py",
+        "scripts/archive/pimc/pimc_budget_variants.py",
+        "scripts/archive/pimc/pimc_budget_report.py",
+        "scripts/archive/pimc/pimc_ticket_host.py",
+        "scripts/archive/pimc/pimc_budget_evidence.py",
+        "scripts/archive/pimc/test_pimc_budget_evidence.py",
         "docs/evidence/pimc-budget-v22016.json"
       ]
     },
@@ -1108,11 +1108,11 @@
       "evidence": [
         "docs/archive/pimc/pimc-quality-v22016.md",
         "docs/archive/pimc/pimc-budget-v22016.md",
-        "scripts/pimc_quality.py",
-        "scripts/pimc_quality_eval.py",
-        "scripts/pimc_quality_report.py",
-        "scripts/pimc_quality_recheck.py",
-        "scripts/test_pimc_quality.py",
+        "scripts/archive/pimc/pimc_quality.py",
+        "scripts/archive/pimc/pimc_quality_eval.py",
+        "scripts/archive/pimc/pimc_quality_report.py",
+        "scripts/archive/pimc/pimc_quality_recheck.py",
+        "scripts/archive/pimc/test_pimc_quality.py",
         "docs/evidence/pimc-quality-v22016.json"
       ]
     },
@@ -1127,15 +1127,15 @@
       "next": "Hold routing. Check shop prompt fields if the mismatch recurs, preserving the original comparison.",
       "evidence": [
         "docs/archive/pimc/pimc-quality-v22016.md",
-        "scripts/pimc_boss_panel.py",
-        "scripts/pimc_boss_report.py",
-        "scripts/test_pimc_boss_panel.py",
-        "scripts/pimc_boss_interrupted.py",
-        "scripts/pimc_boss_repro.py",
-        "scripts/test_pimc_boss_interrupted.py",
+        "scripts/archive/pimc/pimc_boss_panel.py",
+        "scripts/archive/pimc/pimc_boss_report.py",
+        "scripts/archive/pimc/test_pimc_boss_panel.py",
+        "scripts/archive/pimc/pimc_boss_interrupted.py",
+        "scripts/archive/pimc/pimc_boss_repro.py",
+        "scripts/archive/pimc/test_pimc_boss_interrupted.py",
         "docs/evidence/pimc-boss-interrupted-v22016.json",
-        "scripts/pimc_private_inputs.py",
-        "scripts/pimc_repro_guard.py",
+        "scripts/archive/pimc/pimc_private_inputs.py",
+        "scripts/archive/pimc/pimc_repro_guard.py",
         "docs/evidence/pimc-replay-v22016.json"
       ]
     },
@@ -1150,12 +1150,12 @@
       "next": "Retain standard search. Reopen for a prespecified paired test of incremental follow-up value under sampled continuation on new positions. Keep the standard opening as a separate control.",
       "evidence": [
         "docs/archive/pimc/pimc-quality-v22016.md",
-        "scripts/pimc_public_sequence.py",
-        "scripts/pimc_sequence_panel.py",
-        "scripts/pimc_sequence_report.py",
-        "scripts/test_pimc_public_sequence.py",
-        "scripts/pimc_private_inputs.py",
-        "scripts/pimc_repro_guard.py",
+        "scripts/archive/pimc/pimc_public_sequence.py",
+        "scripts/archive/pimc/pimc_sequence_panel.py",
+        "scripts/archive/pimc/pimc_sequence_report.py",
+        "scripts/archive/pimc/test_pimc_public_sequence.py",
+        "scripts/archive/pimc/pimc_private_inputs.py",
+        "scripts/archive/pimc/pimc_repro_guard.py",
         "docs/evidence/pimc-sequence-v22016.json"
       ]
     }

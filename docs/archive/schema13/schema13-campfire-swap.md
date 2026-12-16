@@ -22,7 +22,7 @@ Expressed as the benefit of A's menu, the two estimates are +1.05 and +1.83 poin
 
 A's menu produced fewer Act 1 clears and more final boss arrivals under either player. The set of survivors changed. These totals cannot establish stronger combat or a causal role for HP. The two 3,000-decision caps occurred in Act 3 elite combat on indices 8350199 (v21618 with A's menu) and 8350534 (A with v21618's menu). Both counted as losses.
 
-The [collector](../../../scripts/reg06_campfire.py) scored the donor on the exact stored actor inputs in the same lane order. It preserved the legal menu, action priors and original sampler. The recipient still chose the card after SMITH. On each visited menu it also sampled the recipient on a copy of the RNG before the live draw.
+The [collector](../../../scripts/archive/schema13/reg06_campfire.py) scored the donor on the exact stored actor inputs in the same lane order. It preserved the legal menu, action priors and original sampler. The recipient still chose the card after SMITH. On each visited menu it also sampled the recipient on a copy of the RNG before the live draw.
 
 - Under v21618, the sampled choice differed on **5,937 of 28,702** menu steps across 2,875 seeds. HEAL changed to SMITH 5,854 times and SMITH to HEAL 51 times.
 - Under A, the sampled choice differed on **6,047 of 29,785** steps across 2,936 seeds. SMITH changed to HEAL 5,929 times and HEAL to SMITH 75 times.
@@ -39,9 +39,9 @@ Only 27 seeds gained a win from A's menu under both players. Fourteen lost under
 
 Protocol commit `09d6ca1` and implementation commit `f757952` preceded collection. Both 4,096-game archive digests and evaluation manifests matched the [published controls](../../evidence/ppo-start-v21618.json). With each player supplying its own menu, all **192 control receipts** matched field for field and all **1,383 menu distributions** matched bit for bit. Both exchanges then finished in order. Six groups of two lanes ran from 22:26:00 through 22:48:31 CET. Minimum sampled free space was 23.99 GiB. All hosts closed and the private temporary directory was empty.
 
-The [compact results](../../evidence/rest-swap-v21618.json) key each exchange by the player responsible for the other decisions. Each stage string follows increasing seed index. Values 0–5 indicate the last milestone reached, from an Act 1 loss through a win. The [reader](../../../scripts/reg06_report.py) resamples the counts of paired win differences, grouping identical outcomes. For the average and interaction it groups joint difference vectors to keep both comparisons on the same resampled seeds. The original frozen reader independently reproduced the gains, losses and intervals for each direction.
+The [compact results](../../evidence/rest-swap-v21618.json) key each exchange by the player responsible for the other decisions. Each stage string follows increasing seed index. Values 0–5 indicate the last milestone reached, from an Act 1 loss through a win. The [reader](../../../scripts/archive/schema13/reg06_report.py) resamples the counts of paired win differences, grouping identical outcomes. For the average and interaction it groups joint difference vectors to keep both comparisons on the same resampled seeds. The original frozen reader independently reproduced the gains, losses and intervals for each direction.
 
-From the repository root with CPython 3.14 and NumPy, run the first command to reproduce the paired estimates using only the tracked evidence. The second runs the [offline tests](../../../scripts/test_reg06_campfire.py) with pytest.
+From the repository root with CPython 3.14 and NumPy, run the first command to reproduce the paired estimates using only the tracked evidence. The second runs the [offline tests](../../../scripts/archive/schema13/test_reg06_campfire.py) with pytest.
 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'

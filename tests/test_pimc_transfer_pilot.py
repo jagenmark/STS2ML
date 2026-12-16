@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from scripts.pimc_transfer_pilot import Sample, agreement, gates, opportunity, pair_effect, transfer
+from scripts.archive.pimc.pimc_transfer_pilot import Sample, agreement, gates, opportunity, pair_effect, transfer
 
 
 def sample(seed, p=(.5, .25, .25), gain=.1):

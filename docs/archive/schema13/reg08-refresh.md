@@ -12,7 +12,7 @@ The [offline follow-up](reg08-policy.md) measured fixed-menu motion and wins thr
 
 ## Local GPU result
 
-**13 December 2026. Advance local refresh to further study. Keep main unchanged.** The private tokens7 pair r8-local01 ran after PIMC released the machine. Both arms started at the manual v21618 pause and completed eight updates with the ordinary replay settings, 48 Adam steps per update and full diagnostics. The runner verified the weight chains, endpoints, shuffle and restore checks. The [screen](../../../scripts/reg08_report.py) uses the last six updates per arm (147,456 decisions each). Reconstruct the [recorded result](../../evidence/reg08-local01.json) on the original workstation with `py -3.14 -B scripts/reg08_report.py r8-local01`.
+**13 December 2026. Advance local refresh to further study. Keep main unchanged.** The private tokens7 pair r8-local01 ran after PIMC released the machine. Both arms started at the manual v21618 pause and completed eight updates with the ordinary replay settings, 48 Adam steps per update and full diagnostics. The runner verified the weight chains, endpoints, shuffle and restore checks. The [screen](../../../scripts/archive/schema13/reg08_report.py) uses the last six updates per arm (147,456 decisions each). Reconstruct the [recorded result](../../evidence/reg08-local01.json) on the original workstation with `py -3.14 -B scripts/reg08_report.py r8-local01`.
 
 | Metric | Control | Local |
 |---|---:|---:|
@@ -32,7 +32,7 @@ Next compare fixed-panel displacement and prediction error against held-out outc
 
 ## What changes
 
-The [runner](../../../scripts/reg08.py) checks source hashes and adapts an in-memory copy of the [pair runner](../../../scripts/learning_pair.py). Each arm gets its own actor, supervisor and learner source tree. The [label code](../../../scripts/reg08_refresh.py) runs once before the first minibatch with detached FP32 predictions from the current raw learner. Both epochs use the same labels.
+The [runner](../../../scripts/archive/schema13/reg08.py) checks source hashes and adapts an in-memory copy of the [pair runner](../../../scripts/archive/schema13/learning_pair.py). Each arm gets its own actor, supervisor and learner source tree. The [label code](../../../scripts/archive/schema13/reg08_refresh.py) runs once before the first minibatch with detached FP32 predictions from the current raw learner. Both epochs use the same labels.
 
 | Mode | Scored decisions | Nonterminal cuts |
 |---|---|---|
@@ -60,7 +60,7 @@ $env:OPENBLAS_NUM_THREADS = $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
 .venv/cpu/Scripts/python.exe -B -m pytest scripts/test_reg08.py -q -p no:cacheprovider
 ~~~
 
-All 11 [tests](../../../scripts/test_reg08.py) passed. Synthetic Schema 13 disk shards from two actors and four lanes exercised two epochs with both replay origins, backfill and pre-fight rows. Control reproduced every original metric and all raw, EMA, pre-fight and optimizer tensors exactly. Both treatments changed both detached label arrays before fitting, with unchanged policy inputs and minibatch order. Tests also cover hand calculations at a non-unit discount, archived local parity, malformed cuts, actor publication with a simulated game, command parsing and synthetic report reconstruction. Those CPU checks preceded the local GPU pilot. Full refresh still needs native and packed GPU validation.
+All 11 [tests](../../../scripts/archive/schema13/test_reg08.py) passed. Synthetic Schema 13 disk shards from two actors and four lanes exercised two epochs with both replay origins, backfill and pre-fight rows. Control reproduced every original metric and all raw, EMA, pre-fight and optimizer tensors exactly. Both treatments changed both detached label arrays before fitting, with unchanged policy inputs and minibatch order. Tests also cover hand calculations at a non-unit discount, archived local parity, malformed cuts, actor publication with a simulated game, command parsing and synthetic report reconstruction. Those CPU checks preceded the local GPU pilot. Full refresh still needs native and packed GPU validation.
 
 ## Prepare a later pair
 
@@ -79,6 +79,6 @@ Only in a separately authorized exclusive window with an unchanged manual pause,
 
 Screen local first. Use a separate full pair to measure the cost and effect of exact successors if the local result warrants comparison. Each pair starts at v21618 with two sequential arms of eight updates, two warmups, 360 seconds per arm plus setup and drain, and the pair runner's memory and disk guards. Require at least 16.25 GiB free including the 10 GiB reserve and check extra cut storage before execution. Stop on changed inputs, failed guards, host or restore failures, missing observations, invalid metrics, a different shuffle or an incomplete weight chain. No automatic retries.
 
-Inspect `reg08_refresh` for anchor and successor counts, label RMS changes and refresh time. Compare end-to-end decisions/s separately. The shared [diagnostic sampler](../../../scripts/reg07_group.py) spreads up to 1,024 decisions across the rollout without consuming training RNG. On identical non-forced menus within each update, `reg08_movement` records policy TV and KL, signed value projection, absolute value gaps and combat continuation RMS gaps. Split by version parity and domain. Later trajectories can diverge between arms.
+Inspect `reg08_refresh` for anchor and successor counts, label RMS changes and refresh time. Compare end-to-end decisions/s separately. The shared [diagnostic sampler](../../../scripts/archive/schema13/reg07_group.py) spreads up to 1,024 decisions across the rollout without consuming training RNG. On identical non-forced menus within each update, `reg08_movement` records policy TV and KL, signed value projection, absolute value gaps and combat continuation RMS gaps. Split by version parity and domain. Later trajectories can diverge between arms.
 
 For further study require at least a 25% reduction in median absolute combat `value_return_rms` over the six measured updates, at least half the control median combat policy movement and at least 90% of control throughput. Inspect the entering gap, residual gap and both parities before interpreting a smaller return. Retain control on missing, inconsistent or inconclusive evidence. The panel changes between updates. Require independent fixed-panel displacement, held-out outcome checks and a separate search-free strength comparison before adoption.

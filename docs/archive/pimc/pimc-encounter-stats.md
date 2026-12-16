@@ -1,6 +1,6 @@
 # PIMC-05 encounter diagnostics
 
-[First offline report](../../evidence/pimc-encounter-stats.csv) · [Analyzer](../../../scripts/pimc_encounter_stats.py) · [Synthetic checks](../../../scripts/test_pimc_encounter_stats.py)
+[First offline report](../../evidence/pimc-encounter-stats.csv) · [Analyzer](../../../scripts/archive/pimc/pimc_encounter_stats.py) · [Synthetic checks](../../../scripts/archive/pimc/test_pimc_encounter_stats.py)
 
 ## First sample, 13 December 2026
 

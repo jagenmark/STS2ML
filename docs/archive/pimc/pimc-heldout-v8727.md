@@ -12,7 +12,7 @@ They do not measure win probability or the effect of deploying a new policy.
 
 ## What was measured
 
-The [script](../../../scripts/pimc_heldout_worlds.py) reads every decision in the
+The [script](../../../scripts/archive/pimc/pimc_heldout_worlds.py) reads every decision in the
 two archived SQLite shards in read-only mode. It picks the best nonbaseline
 action by mean paired delta in worlds 0 and 1, using the original slate
 order for ties. It looks up that same action in worlds 2 through 5, which

@@ -9,7 +9,7 @@ from pathlib import Path
 import statistics
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 MAIN = ROOT / "artifacts/public-ppo-schema14-v114-main"
 ROWS = 49152
 REQUIRED = dict(stage=1, unique=ROWS, rows=ROWS, horizon=2048, rate=0.0001,

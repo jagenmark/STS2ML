@@ -10,7 +10,7 @@ from pathlib import Path
 import statistics as stats
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 MAIN = ROOT / "artifacts/public-ppo-schema14-v114-main"
 GROUPS = 8
 

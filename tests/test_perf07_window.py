@@ -11,7 +11,7 @@ import pytest
 
 @pytest.fixture
 def bench(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts/archive/perf_legacy"))
     import perf07_window
     import perf07_workers
     return perf07_window, perf07_workers

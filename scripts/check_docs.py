@@ -19,6 +19,13 @@ SECTIONS = {
     "live": "Adopted changes",
     "closed": "Closed trials",
 }
+NAV_BYTE_LIMITS = {
+    "AGENTS.md": 16384,
+    "PROJECT_STATUS.md": 8192,
+    "docs/README.md": 10240,
+    "experiments/silent_online/public_ppo/README.md": 12288,
+}
+MAX_DOCS_ROOT_MD = 35
 
 
 def english(text):
@@ -111,6 +118,18 @@ def main():
             reached.add(current)
             todo.extend(edges.get(current, ()))
     errors.extend(f"Unreachable from README.md: {f}" for f in sorted(edges.keys() - reached))
+    for nav_path, limit in NAV_BYTE_LIMITS.items():
+        if nav_path in files:
+            size = (ROOT / nav_path).stat().st_size
+            if size > limit:
+                errors.append(
+                    f"{nav_path} is {size} bytes (limit {limit}); update in place and move history to docs/changelog.md or docs/archive/"
+                )
+    root_docs = [f for f in files if f.startswith("docs/") and f.count("/") == 1 and f.lower().endswith(".md")]
+    if len(root_docs) > MAX_DOCS_ROOT_MD:
+        errors.append(
+            f"docs/ root has {len(root_docs)} Markdown files (limit {MAX_DOCS_ROOT_MD}); archive closed reports under docs/archive/"
+        )
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Checked {len(edges)} Markdown files and {len(data['experiments'])} experiments.")

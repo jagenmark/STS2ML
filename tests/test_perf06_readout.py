@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from scripts import perf06_profile, perf06_workers
+from scripts.archive.perf_legacy import perf06_profile, perf06_workers
 
 
 def test_phase_two_window_counts_both_partial_games(tmp_path, monkeypatch):

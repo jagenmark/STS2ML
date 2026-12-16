@@ -14,8 +14,8 @@ strength. These probabilities cannot tell us whether any particular route
 won a game. The two continuations share an initial state and seed stream.
 
 [Paired data and summaries](../../evidence/strategy-recovery-v21618.json) ·
-[Scorer](../../../scripts/strategy_recovery_inputs.py) ·
-[Analysis](../../../scripts/strategy_recovery.py) · [Reproduction](#reproduction)
+[Scorer](../../../scripts/archive/schema13/strategy_recovery_inputs.py) ·
+[Analysis](../../../scripts/archive/schema13/strategy_recovery.py) · [Reproduction](#reproduction)
 
 ## What changed on identical menus
 
@@ -258,7 +258,7 @@ the 12 EMA changes and simultaneous bands from `paired.samples` with
 anonymous seed clusters, then applies the screen using the recorded
 control summaries. Values in JSON are fractions. `models` orders the
 four probabilities, `pairs` gives the before and after indices and
-`timeline_names` orders all 32 primary scores. The [tests](../../../scripts/test_strategy_recovery.py)
+`timeline_names` orders all 32 primary scores. The [tests](../../../scripts/archive/schema13/test_strategy_recovery.py)
 also require pytest. Run on a single idle CPU thread outside timing
 windows.
 
