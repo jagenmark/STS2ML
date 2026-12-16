@@ -244,6 +244,14 @@ class _Fast18b:
             if result.get("type") in ("error", "save_error"):
                 message = result.get("message", "fast18b command failed")
                 trace = result.get("stack_trace")
+                if result.get("error_code") == "combat_turn_timeout":
+                    # Preserve phase diagnostics before the temporary host is removed.
+                    fields = {k: result.get(k) for k in (
+                        "round", "player_phase", "combat_in_progress", "action_executor_running")}
+                    player = result.get("player")
+                    if isinstance(player, dict):
+                        fields["hp"] = player.get("hp")
+                    message = f"{message} [combat_turn_timeout {fields!r}]"
                 if (self._pending is True and result["type"] == "error" and isinstance(message, str)
                         and message in _EXPORT_STACKS
                         and result.get("runtime_identity") == _IDENTITY and isinstance(trace, str)

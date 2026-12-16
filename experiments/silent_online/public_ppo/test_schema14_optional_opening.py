@@ -142,3 +142,20 @@ def test_active_play_failure_retains_host_stack_and_stops():
         host._receive(optional_opening=True)
     assert closed == [True]
     assert str(exc.value).splitlines() == [f"{message} [host stack: {trace!r}]"]
+
+
+def test_combat_timeout_preserves_phase_and_stops_without_replay():
+    from schema14_env import _Fast18b
+    host = object.__new__(_Fast18b)
+    closed = []
+    host.close = lambda: closed.append(True)
+    host._pending = True
+    host._read = lambda: dict(type="error", error_code="combat_turn_timeout",
+                              message="Combat turn timed out", round=7, player_phase="Enemy",
+                              player=dict(hp=12, deck="private"), combat_in_progress=True,
+                              action_executor_running=False)
+    with pytest.raises(RuntimeError, match="combat_turn_timeout") as exc:
+        host._receive()
+    assert type(exc.value) is RuntimeError and closed == [True]
+    assert "'round': 7" in str(exc.value) and "'player_phase': 'Enemy'" in str(exc.value)
+    assert "'action_executor_running': False" in str(exc.value) and "private" not in str(exc.value)

@@ -258,6 +258,11 @@ class Collector:
                         raise
                     frame = self.env.replay_shiv(self._frame, binding)
                     print("Verified fresh Shiv replay", self.lane, self._trajectory, self._step, flush=True)
+                except RuntimeError as exc:
+                    mode = "practice" if self.practice and self.practice.active is not None else "full"
+                    exc.add_note(f"lane={self.lane} trajectory={self._trajectory} step={self._step} "
+                                 f"mode={mode} action={binding.kind} index={action}")
+                    raise
                 del transition
             else:
                 yield
