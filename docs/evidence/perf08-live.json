@@ -1,5 +1,5 @@
 {
-  "method": "scripts/perf08_report.py on the original cold-start logs and the reconciled publication journal. Completion numbers are inclusive. Rotation rates include launch, saves, shutdown and watcher wait up to the next launch. Through-publication rates use the first observed new pointer. Private working sets exclude shared pages. Adjusted drops are estimates. All times are seconds. No unpublished decisions are counted.",
+  "method": "scripts/perf08_report.py on the original cold-start logs and the reconciled publication journal. Completion numbers are inclusive. Rotation rates include launch, saves, shutdown and watcher wait up to the next launch. Through-publication rates use the first observed new pointer. Private working sets exclude shared pages. Adjusted drops are estimates. Times are in seconds unless units are specified. Native group timing records parent observations and preserves tied final responses without assigning a unique group. No unpublished decisions are counted toward throughput.",
   "full_baseline_rotations": [
     {
       "origin": 10752,
@@ -5995,6 +5995,64 @@
           "with_burst_gib": 25.4374
         }
       }
+    },
+    "20261216-041830": {
+      "origin": 13376,
+      "last_idle_before_s": 0.455,
+      "first_owned_after_s": 1.565,
+      "schedule": {
+        "full": 3
+      },
+      "metrics_sha256": "6abdd58e979d37666491fcb07921b575576c4fb4888dca2d763897c74b349ab3",
+      "samples": 261,
+      "max_gap_seconds": 0.629,
+      "private_ws_gib": 5.5275,
+      "private_commit_gib": 6.4959,
+      "preflight_to_guard_gib": {
+        "ram": 6.6961,
+        "commit": 15.7358
+      },
+      "budget": {
+        "ram": {
+          "adjusted_draw_gib": 6.612,
+          "quiet_min_gib": 10.612,
+          "with_burst_gib": 12.6456
+        },
+        "commit": {
+          "adjusted_draw_gib": 15.6959,
+          "quiet_min_gib": 23.1959,
+          "with_burst_gib": 25.2728
+        }
+      }
+    },
+    "20261216-054604": {
+      "origin": 13760,
+      "last_idle_before_s": 0.13,
+      "first_owned_after_s": 1.594,
+      "schedule": {
+        "full": 3
+      },
+      "metrics_sha256": "978fb996f0781eaa807612d7834d5c378f5746322a896a8d4b5c5bf1f40951d9",
+      "samples": 254,
+      "max_gap_seconds": 1.485,
+      "private_ws_gib": 5.5987,
+      "private_commit_gib": 6.5839,
+      "preflight_to_guard_gib": {
+        "ram": 6.7486,
+        "commit": 14.8797
+      },
+      "budget": {
+        "ram": {
+          "adjusted_draw_gib": 6.6876,
+          "quiet_min_gib": 10.6876,
+          "with_burst_gib": 12.7212
+        },
+        "commit": {
+          "adjusted_draw_gib": 14.8118,
+          "quiet_min_gib": 22.3118,
+          "with_burst_gib": 24.3887
+        }
+      }
     }
   },
   "trim_full_first128": {
@@ -9014,6 +9072,1722 @@
         }
       },
       "through_publication_dps": 3881.49
+    }
+  },
+  "native_group_reload_first64": {
+    "origin": 13760,
+    "mode": "full",
+    "first": 13761,
+    "last": 13824,
+    "metrics_sha256": "71c0b22c4f21beee4bcfde0e32fbad6a23cc92cacd86c1b0d0b1a44632580fbc",
+    "schedule": {
+      "full": 64
+    },
+    "saves": [
+      13824
+    ],
+    "transport_mib": 344.54,
+    "mean_collect": 11.892,
+    "mean_update": 10.656,
+    "bundles": {
+      "perf06-s14-20261216-opt4-mode": 64
+    },
+    "trims": 3,
+    "trims_failed": 0,
+    "maintenance_s": 0.4423,
+    "practice_rejected": 18,
+    "first_completion_s": 109.379,
+    "guard_min_gib": {
+      "ram": 9.1831,
+      "commit": 14.0503
+    },
+    "collections_with_margins": 64,
+    "collection_min_gib": {
+      "ram": 9.1213,
+      "commit": 13.9904,
+      "disk": 30.4466
+    },
+    "launch_to_update_dps": 3687.43,
+    "warm_intervals": 63,
+    "warm_dps": 4163.66,
+    "tag": "20261216-054604",
+    "pid": 9852,
+    "watch": {
+      "samples": 39,
+      "outside_private_commit_range_gib": [
+        10.8937,
+        11.036
+      ],
+      "private_commit_gib": 8.4816,
+      "workers_gib": 1.1467,
+      "learner_gib": 4.4632,
+      "hosts_gib": 2.8716,
+      "completed": 13823
+    },
+    "group_times": {
+      "windows": {
+        "8_slots_full": {
+          "collections": 64,
+          "unassigned_ties": 4,
+          "multi_response_waits": 17,
+          "eight_slot_layout": {
+            "dispatch_span": {
+              "median_ms": 18.726,
+              "p90_ms": 19.924,
+              "max_ms": 27.918,
+              "sum_s": 1.2084
+            },
+            "unreserved_both_first": 51,
+            "reserved_median_delay": {
+              "median_ms": 11162.946,
+              "p90_ms": 11526.808,
+              "max_ms": 14120.247,
+              "sum_s": 721.7559
+            },
+            "unreserved_median_delay": {
+              "median_ms": 10285.28,
+              "p90_ms": 10804.329,
+              "max_ms": 13245.299,
+              "sum_s": 663.1949
+            },
+            "after_both_unreserved": {
+              "median_ms": 1069.451,
+              "p90_ms": 1450.056,
+              "max_ms": 1796.161,
+              "sum_s": 66.0482
+            },
+            "wait_after_both_unreserved": {
+              "median_ms": 793.23,
+              "p90_ms": 1136.96,
+              "max_ms": 1492.164,
+              "sum_s": 48.4857
+            }
+          },
+          "empty_waits": 1284,
+          "last_observed": [
+            5,
+            13,
+            5,
+            10,
+            17,
+            10,
+            0,
+            0
+          ],
+          "last_read": [
+            5,
+            14,
+            5,
+            11,
+            18,
+            11,
+            0,
+            0
+          ],
+          "send_end_to_observation": [
+            {
+              "median_ms": 11233.252,
+              "p90_ms": 11772.242,
+              "max_ms": 14013.194,
+              "sum_s": 722.2314
+            },
+            {
+              "median_ms": 11176.667,
+              "p90_ms": 11765.756,
+              "max_ms": 13958.653,
+              "sum_s": 719.1741
+            },
+            {
+              "median_ms": 11182.005,
+              "p90_ms": 11672.624,
+              "max_ms": 14227.3,
+              "sum_s": 721.7502
+            },
+            {
+              "median_ms": 11173.234,
+              "p90_ms": 11794.794,
+              "max_ms": 14379.654,
+              "sum_s": 721.2891
+            },
+            {
+              "median_ms": 11237.096,
+              "p90_ms": 11710.671,
+              "max_ms": 14640.394,
+              "sum_s": 724.4474
+            },
+            {
+              "median_ms": 11159.827,
+              "p90_ms": 11600.041,
+              "max_ms": 13838.197,
+              "sum_s": 719.2093
+            },
+            {
+              "median_ms": 10303.092,
+              "p90_ms": 10868.228,
+              "max_ms": 14120.107,
+              "sum_s": 662.8147
+            },
+            {
+              "median_ms": 10290.937,
+              "p90_ms": 10899.357,
+              "max_ms": 12370.491,
+              "sum_s": 663.5751
+            }
+          ],
+          "final_observation_gap": {
+            "median_ms": 120.693,
+            "p90_ms": 344.593,
+            "max_ms": 479.771,
+            "sum_s": 9.6121
+          },
+          "final_wait_only": {
+            "median_ms": 71.549,
+            "p90_ms": 282.738,
+            "max_ms": 434.025,
+            "sum_s": 6.6156
+          },
+          "final_wait_by_group_s": [
+            0.4901,
+            1.5588,
+            0.0302,
+            1.4219,
+            2.0475,
+            1.067,
+            0.0,
+            0.0
+          ],
+          "final_wait_after_learner_lower": {
+            "median_ms": 69.844,
+            "p90_ms": 282.738,
+            "max_ms": 434.025,
+            "sum_s": 6.4495
+          },
+          "final_wait_after_learner_upper": {
+            "median_ms": 69.844,
+            "p90_ms": 282.738,
+            "max_ms": 434.025,
+            "sum_s": 6.4495
+          },
+          "all_waits": {
+            "median_ms": 11181.085,
+            "p90_ms": 11593.484,
+            "max_ms": 14283.528,
+            "sum_s": 721.4786
+          },
+          "pipe_reads": {
+            "median_ms": 0.164,
+            "p90_ms": 0.187,
+            "max_ms": 0.207,
+            "sum_s": 0.0106
+          },
+          "read_to_decode": {
+            "median_ms": 197.907,
+            "p90_ms": 205.136,
+            "max_ms": 207.807,
+            "sum_s": 12.6849
+          },
+          "decode": {
+            "median_ms": 145.47,
+            "p90_ms": 194.783,
+            "max_ms": 231.375,
+            "sum_s": 9.8146
+          },
+          "after_last_read_processed": {
+            "median_ms": 71.078,
+            "p90_ms": 83.003,
+            "max_ms": 117.77,
+            "sum_s": 4.7086
+          },
+          "after_last_observation": {
+            "median_ms": 113.79,
+            "p90_ms": 147.793,
+            "max_ms": 215.449,
+            "sum_s": 7.6726
+          }
+        }
+      },
+      "fresh_starts": [
+        13760
+      ],
+      "after_save": [],
+      "boundaries": [
+        {
+          "version": 13760,
+          "kind": "launch",
+          "schedule": "8_slots_full",
+          "collection_s": 14.8295,
+          "last_observed": 4,
+          "last_read": 4,
+          "final_gap_ms": 263.723,
+          "final_wait_ms": 218.174
+        }
+      ],
+      "extra_log_bytes": {
+        "maximum": 2877,
+        "total": 184087
+      },
+      "ordinary": {
+        "collections": 63,
+        "unassigned_ties": 4,
+        "multi_response_waits": 17,
+        "eight_slot_layout": {
+          "dispatch_span": {
+            "median_ms": 18.747,
+            "p90_ms": 19.926,
+            "max_ms": 27.918,
+            "sum_s": 1.1917
+          },
+          "unreserved_both_first": 51,
+          "reserved_median_delay": {
+            "median_ms": 11160.235,
+            "p90_ms": 11494.771,
+            "max_ms": 12232.462,
+            "sum_s": 707.6356
+          },
+          "unreserved_median_delay": {
+            "median_ms": 10282.646,
+            "p90_ms": 10719.468,
+            "max_ms": 11410.378,
+            "sum_s": 649.9496
+          },
+          "after_both_unreserved": {
+            "median_ms": 1092.821,
+            "p90_ms": 1452.832,
+            "max_ms": 1796.161,
+            "sum_s": 65.5303
+          },
+          "wait_after_both_unreserved": {
+            "median_ms": 795.854,
+            "p90_ms": 1138.802,
+            "max_ms": 1492.164,
+            "sum_s": 48.1056
+          }
+        },
+        "empty_waits": 1258,
+        "last_observed": [
+          5,
+          13,
+          5,
+          10,
+          16,
+          10,
+          0,
+          0
+        ],
+        "last_read": [
+          5,
+          14,
+          5,
+          11,
+          17,
+          11,
+          0,
+          0
+        ],
+        "send_end_to_observation": [
+          {
+            "median_ms": 11228.24,
+            "p90_ms": 11682.703,
+            "max_ms": 12121.274,
+            "sum_s": 708.2182
+          },
+          {
+            "median_ms": 11176.365,
+            "p90_ms": 11649.097,
+            "max_ms": 12260.402,
+            "sum_s": 705.2155
+          },
+          {
+            "median_ms": 11175.874,
+            "p90_ms": 11665.519,
+            "max_ms": 12290.57,
+            "sum_s": 707.5229
+          },
+          {
+            "median_ms": 11172.96,
+            "p90_ms": 11727.807,
+            "max_ms": 12613.491,
+            "sum_s": 706.9095
+          },
+          {
+            "median_ms": 11231.18,
+            "p90_ms": 11709.171,
+            "max_ms": 12232.2,
+            "sum_s": 709.807
+          },
+          {
+            "median_ms": 11155.638,
+            "p90_ms": 11575.644,
+            "max_ms": 12383.404,
+            "sum_s": 705.3711
+          },
+          {
+            "median_ms": 10292.685,
+            "p90_ms": 10782.355,
+            "max_ms": 11337.66,
+            "sum_s": 648.6946
+          },
+          {
+            "median_ms": 10269.869,
+            "p90_ms": 10891.539,
+            "max_ms": 11885.984,
+            "sum_s": 651.2046
+          }
+        ],
+        "final_observation_gap": {
+          "median_ms": 120.297,
+          "p90_ms": 344.926,
+          "max_ms": 479.771,
+          "sum_s": 9.3484
+        },
+        "final_wait_only": {
+          "median_ms": 71.268,
+          "p90_ms": 285.71,
+          "max_ms": 434.025,
+          "sum_s": 6.3974
+        },
+        "final_wait_by_group_s": [
+          0.4901,
+          1.5588,
+          0.0302,
+          1.4219,
+          1.8294,
+          1.067,
+          0.0,
+          0.0
+        ],
+        "final_wait_after_learner_lower": {
+          "median_ms": 68.42,
+          "p90_ms": 285.71,
+          "max_ms": 434.025,
+          "sum_s": 6.2313
+        },
+        "final_wait_after_learner_upper": {
+          "median_ms": 68.42,
+          "p90_ms": 285.71,
+          "max_ms": 434.025,
+          "sum_s": 6.2313
+        },
+        "all_waits": {
+          "median_ms": 11171.172,
+          "p90_ms": 11546.674,
+          "max_ms": 12236.253,
+          "sum_s": 707.1951
+        },
+        "pipe_reads": {
+          "median_ms": 0.164,
+          "p90_ms": 0.186,
+          "max_ms": 0.207,
+          "sum_s": 0.0104
+        },
+        "read_to_decode": {
+          "median_ms": 197.804,
+          "p90_ms": 205.219,
+          "max_ms": 207.807,
+          "sum_s": 12.4833
+        },
+        "decode": {
+          "median_ms": 145.498,
+          "p90_ms": 196.139,
+          "max_ms": 231.375,
+          "sum_s": 9.6816
+        },
+        "after_last_read_processed": {
+          "median_ms": 71.592,
+          "p90_ms": 83.009,
+          "max_ms": 117.77,
+          "sum_s": 4.6444
+        },
+        "after_last_observation": {
+          "median_ms": 114.418,
+          "p90_ms": 149.298,
+          "max_ms": 215.449,
+          "sum_s": 7.5693
+        }
+      }
+    },
+    "trim_history": {
+      "rule": "grid",
+      "rows": 64,
+      "restores": [
+        0
+      ],
+      "full": [
+        1,
+        32,
+        48
+      ],
+      "reduced": [],
+      "max_before_gib": 2.3284
+    },
+    "preflight": {
+      "source": "perf08-recovery-20261216-033715.log",
+      "launch_index": 5,
+      "free_gib": {
+        "ram": 16.8603,
+        "commit": 33.0687,
+        "disk": 30.8436
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 7.6772,
+        "commit": 19.0184
+      }
+    },
+    "physical": {
+      "samples": 1657,
+      "max_gap_seconds": 1.485,
+      "private_ws_gib": 5.6291,
+      "ws_roles_at_peak_gib": {
+        "learner": 1.7895,
+        "workers": 1.2074,
+        "hosts": 2.6321
+      },
+      "private_commit_gib": 8.8101,
+      "min_available_gib": 9.1707,
+      "min_commit_free_gib": 14.0356,
+      "peak_app_private_ws_gib": 0.0,
+      "game_samples": 0,
+      "outside_ws_at_peak_gib": 5.9461,
+      "all_four_samples": 0,
+      "publication_observed_seconds": 853.85,
+      "save_samples": 2,
+      "save_peak_ws_gib": 5.3963,
+      "save_peak_commit_gib": 8.7016,
+      "save_min_available_gib": 9.3113,
+      "save_min_commit_free_gib": 19.7742,
+      "through_save_peak_ws_gib": 5.6291,
+      "before_ram_gib": 16.8344,
+      "adjusted_ram_drop_gib": 7.0143,
+      "through_save_adjusted_ram_drop_gib": 7.0143,
+      "before_commit_gib": 33.0864,
+      "adjusted_commit_drop_gib": 19.0059,
+      "through_save_adjusted_commit_drop_gib": 19.0059,
+      "phases": {
+        "publications": [
+          13824
+        ],
+        "intervals": {
+          "before_collection": {
+            "samples": 139,
+            "private_ws_gib": 3.2179,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.7527,
+              "workers": 0.492,
+              "hosts": 1.9732
+            },
+            "private_commit_gib": 3.6075,
+            "min_available_gib": 12.7555,
+            "min_commit_free_gib": 28.3992,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 4.0839,
+            "adjusted_ram_peak_age": 1,
+            "adjusted_commit_drop_gib": 4.6432,
+            "adjusted_commit_peak_age": 1
+          },
+          "first_collection": {
+            "samples": 29,
+            "private_ws_gib": 3.7688,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.4476,
+              "workers": 0.991,
+              "hosts": 2.3301
+            },
+            "private_commit_gib": 4.7251,
+            "min_available_gib": 11.7154,
+            "min_commit_free_gib": 26.9868,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 4.9632,
+            "adjusted_ram_peak_age": 1,
+            "adjusted_commit_drop_gib": 6.0208,
+            "adjusted_commit_peak_age": 1
+          },
+          "prefetch_update": {
+            "samples": 1314,
+            "private_ws_gib": 5.5987,
+            "ws_roles_at_peak_gib": {
+              "learner": 2.3225,
+              "workers": 0.8622,
+              "hosts": 2.414
+            },
+            "private_commit_gib": 8.6657,
+            "min_available_gib": 9.2987,
+            "min_commit_free_gib": 14.0356,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 6.9058,
+            "adjusted_ram_peak_age": 32,
+            "adjusted_commit_drop_gib": 19.0059,
+            "adjusted_commit_peak_age": 40
+          },
+          "between_updates": {
+            "samples": 156,
+            "private_ws_gib": 5.6291,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.7895,
+              "workers": 1.2074,
+              "hosts": 2.6321
+            },
+            "private_commit_gib": 8.7253,
+            "min_available_gib": 9.1707,
+            "min_commit_free_gib": 19.6563,
+            "peak_age": 32,
+            "adjusted_ram_drop_gib": 7.0143,
+            "adjusted_ram_peak_age": 31,
+            "adjusted_commit_drop_gib": 13.3751,
+            "adjusted_commit_peak_age": 64
+          },
+          "draining_update": {
+            "samples": 19,
+            "private_ws_gib": 5.5243,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.6945,
+              "workers": 1.1089,
+              "hosts": 2.7209
+            },
+            "private_commit_gib": 8.8101,
+            "min_available_gib": 9.1979,
+            "min_commit_free_gib": 15.9908,
+            "peak_age": 64,
+            "adjusted_ram_drop_gib": 6.8302,
+            "adjusted_ram_peak_age": 64,
+            "adjusted_commit_drop_gib": 17.0452,
+            "adjusted_commit_peak_age": 64
+          },
+          "publication": {
+            "samples": 2,
+            "private_ws_gib": 5.3963,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.5668,
+              "workers": 1.1089,
+              "hosts": 2.7206
+            },
+            "private_commit_gib": 8.7016,
+            "min_available_gib": 9.3113,
+            "min_commit_free_gib": 19.7742,
+            "peak_age": 64,
+            "adjusted_ram_drop_gib": 6.7576,
+            "adjusted_ram_peak_age": 64,
+            "adjusted_commit_drop_gib": 13.263,
+            "adjusted_commit_peak_age": 64
+          }
+        },
+        "pre_collection_s": 73.167
+      },
+      "group_phases": {
+        "outside_collection": {
+          "samples": 176,
+          "private_ws_gib": 5.5987,
+          "ws_roles_at_peak_gib": {
+            "learner": 2.3225,
+            "workers": 0.8622,
+            "hosts": 2.414
+          },
+          "private_commit_gib": 8.8101,
+          "min_available_gib": 9.1979,
+          "min_commit_free_gib": 15.9908,
+          "adjusted_ram_drop_gib": 6.8302,
+          "adjusted_commit_drop_gib": 17.0452,
+          "windows": 0
+        },
+        "before_first_reply": {
+          "samples": 1278,
+          "private_ws_gib": 5.5404,
+          "ws_roles_at_peak_gib": {
+            "learner": 1.6079,
+            "workers": 1.2778,
+            "hosts": 2.6547
+          },
+          "private_commit_gib": 8.6634,
+          "min_available_gib": 9.3387,
+          "min_commit_free_gib": 14.0784,
+          "peak_age": 33,
+          "adjusted_ram_drop_gib": 6.9058,
+          "adjusted_ram_peak_age": 33,
+          "adjusted_commit_drop_gib": 18.9542,
+          "adjusted_commit_peak_age": 41,
+          "windows": 64
+        },
+        "other_responses": {
+          "samples": 180,
+          "private_ws_gib": 5.6291,
+          "ws_roles_at_peak_gib": {
+            "learner": 1.7895,
+            "workers": 1.2074,
+            "hosts": 2.6321
+          },
+          "private_commit_gib": 8.7253,
+          "min_available_gib": 9.1707,
+          "min_commit_free_gib": 14.0356,
+          "peak_age": 32,
+          "adjusted_ram_drop_gib": 7.0143,
+          "adjusted_ram_peak_age": 31,
+          "adjusted_commit_drop_gib": 19.0059,
+          "adjusted_commit_peak_age": 41,
+          "windows": 64
+        },
+        "after_final_reply": {
+          "samples": 15,
+          "private_ws_gib": 5.5491,
+          "ws_roles_at_peak_gib": {
+            "learner": 1.7973,
+            "workers": 1.0846,
+            "hosts": 2.6672
+          },
+          "private_commit_gib": 8.67,
+          "min_available_gib": 9.2954,
+          "min_commit_free_gib": 19.9488,
+          "peak_age": 28,
+          "adjusted_ram_drop_gib": 6.8792,
+          "adjusted_ram_peak_age": 28,
+          "adjusted_commit_drop_gib": 13.0737,
+          "adjusted_commit_peak_age": 61,
+          "windows": 15
+        },
+        "before_final_wait": {
+          "samples": 1,
+          "private_ws_gib": 5.2549,
+          "ws_roles_at_peak_gib": {
+            "learner": 1.4784,
+            "workers": 1.1493,
+            "hosts": 2.6272
+          },
+          "private_commit_gib": 7.6208,
+          "min_available_gib": 9.5689,
+          "min_commit_free_gib": 21.1987,
+          "peak_age": 20,
+          "adjusted_ram_drop_gib": 6.6214,
+          "adjusted_ram_peak_age": 20,
+          "adjusted_commit_drop_gib": 11.7902,
+          "adjusted_commit_peak_age": 20,
+          "windows": 1
+        },
+        "final_wait_call": {
+          "samples": 9,
+          "private_ws_gib": 5.5773,
+          "ws_roles_at_peak_gib": {
+            "learner": 1.7275,
+            "workers": 1.1506,
+            "hosts": 2.6991
+          },
+          "private_commit_gib": 8.6141,
+          "min_available_gib": 9.2289,
+          "min_commit_free_gib": 19.946,
+          "peak_age": 27,
+          "adjusted_ram_drop_gib": 6.9373,
+          "adjusted_ram_peak_age": 27,
+          "adjusted_commit_drop_gib": 13.0797,
+          "adjusted_commit_peak_age": 55,
+          "windows": 9
+        }
+      },
+      "wddm": {
+        "complete_groups": 1526,
+        "paired_samples": 1526,
+        "adapters": [
+          {
+            "samples": 1526,
+            "learner": {
+              "dedicated": [
+                0.3415,
+                9.9492
+              ],
+              "shared": [
+                0.0079,
+                0.2082
+              ],
+              "committed": [
+                0.3494,
+                10.0325
+              ]
+            },
+            "adapter": {
+              "dedicated": [
+                1.5618,
+                11.1695
+              ],
+              "shared": [
+                0.5831,
+                0.7835
+              ],
+              "committed": [
+                2.1751,
+                11.8582
+              ]
+            }
+          },
+          {
+            "samples": 1526,
+            "learner": {
+              "dedicated": [
+                0.0,
+                0.1381
+              ],
+              "shared": [
+                0.0,
+                0.1341
+              ],
+              "committed": [
+                0.0,
+                0.2722
+              ]
+            },
+            "adapter": {
+              "dedicated": [
+                0.0003,
+                0.1384
+              ],
+              "shared": [
+                0.0005,
+                0.1346
+              ],
+              "committed": [
+                0.0008,
+                0.273
+              ]
+            }
+          }
+        ],
+        "release": {
+          "pairs": 64,
+          "median_gib": {
+            "torch_released": 4.4482,
+            "learner_committed_drop": 3.2388,
+            "adapter_committed_drop": 3.2388,
+            "learner_shared_drop": 0.0,
+            "free_commit_gain": 3.1853,
+            "free_ram_gain": -0.0355,
+            "residual_commit_gain": 3.2431,
+            "absolute_tracking_error": 0.0156
+          }
+        },
+        "trim": {
+          "pairs": 3,
+          "median_gib": {
+            "learner_ws_drop": 1.4959,
+            "immediate_gain": 0.0091,
+            "later_gain": 1.6037
+          }
+        }
+      },
+      "through_publication_dps": 3684.17
+    },
+    "budget": {
+      "ram": {
+        "adjusted_draw_gib": 7.0143,
+        "quiet_min_gib": 11.0143,
+        "with_burst_gib": 13.0479
+      },
+      "commit": {
+        "adjusted_draw_gib": 19.0059,
+        "quiet_min_gib": 26.5059,
+        "with_burst_gib": 28.5828
+      }
+    }
+  },
+  "native_group_reload_rotation": {
+    "origin": 13760,
+    "mode": "full",
+    "first": 13761,
+    "last": 13888,
+    "metrics_sha256": "ce1de6a929c3861037b9168694c4e3149eb6aff1afdb785ac95ebb56f54fbbe4",
+    "schedule": {
+      "full": 128
+    },
+    "saves": [
+      13824,
+      13888
+    ],
+    "transport_mib": 345.85,
+    "mean_collect": 11.935,
+    "mean_update": 10.633,
+    "bundles": {
+      "perf06-s14-20261216-opt4-mode": 128
+    },
+    "trims": 6,
+    "trims_failed": 0,
+    "maintenance_s": 0.9787,
+    "practice_rejected": 28,
+    "first_completion_s": 109.379,
+    "guard_min_gib": {
+      "ram": 8.4673,
+      "commit": 12.7458
+    },
+    "collections_with_margins": 128,
+    "collection_min_gib": {
+      "ram": 8.4522,
+      "commit": 12.7282,
+      "disk": 30.4466
+    },
+    "launch_to_update_dps": 3695.29,
+    "warm_intervals": 127,
+    "warm_dps": 3918.13,
+    "rotation_seconds": 1713.274,
+    "rotation_dps": 3672.18,
+    "recycle_pid": 9852,
+    "tag": "20261216-054604",
+    "pid": 9852,
+    "watch": {
+      "samples": 78,
+      "outside_private_commit_range_gib": [
+        10.8937,
+        11.036
+      ],
+      "private_commit_gib": 9.5691,
+      "workers_gib": 1.2442,
+      "learner_gib": 5.4612,
+      "hosts_gib": 2.8636,
+      "completed": 13885
+    },
+    "group_times": {
+      "windows": {
+        "8_slots_full": {
+          "collections": 128,
+          "unassigned_ties": 8,
+          "multi_response_waits": 31,
+          "eight_slot_layout": {
+            "dispatch_span": {
+              "median_ms": 19.85,
+              "p90_ms": 25.283,
+              "max_ms": 27.93,
+              "sum_s": 2.6664
+            },
+            "unreserved_both_first": 107,
+            "reserved_median_delay": {
+              "median_ms": 11205.186,
+              "p90_ms": 11588.951,
+              "max_ms": 14268.97,
+              "sum_s": 1447.6734
+            },
+            "unreserved_median_delay": {
+              "median_ms": 10233.178,
+              "p90_ms": 10723.762,
+              "max_ms": 13589.779,
+              "sum_s": 1319.7995
+            },
+            "after_both_unreserved": {
+              "median_ms": 1155.771,
+              "p90_ms": 1643.079,
+              "max_ms": 2082.851,
+              "sum_s": 144.3001
+            },
+            "wait_after_both_unreserved": {
+              "median_ms": 840.074,
+              "p90_ms": 1339.782,
+              "max_ms": 1777.597,
+              "sum_s": 107.3258
+            }
+          },
+          "empty_waits": 2577,
+          "last_observed": [
+            15,
+            22,
+            11,
+            17,
+            29,
+            26,
+            0,
+            0
+          ],
+          "last_read": [
+            15,
+            23,
+            13,
+            18,
+            31,
+            28,
+            0,
+            0
+          ],
+          "send_end_to_observation": [
+            {
+              "median_ms": 11262.686,
+              "p90_ms": 11698.065,
+              "max_ms": 14072.574,
+              "sum_s": 1446.1575
+            },
+            {
+              "median_ms": 11224.478,
+              "p90_ms": 11820.251,
+              "max_ms": 14465.365,
+              "sum_s": 1445.173
+            },
+            {
+              "median_ms": 11210.761,
+              "p90_ms": 11670.185,
+              "max_ms": 14838.178,
+              "sum_s": 1445.1264
+            },
+            {
+              "median_ms": 11231.056,
+              "p90_ms": 11789.564,
+              "max_ms": 14379.654,
+              "sum_s": 1445.1549
+            },
+            {
+              "median_ms": 11242.848,
+              "p90_ms": 11730.981,
+              "max_ms": 15013.98,
+              "sum_s": 1450.8679
+            },
+            {
+              "median_ms": 11267.507,
+              "p90_ms": 11746.59,
+              "max_ms": 14005.864,
+              "sum_s": 1446.7479
+            },
+            {
+              "median_ms": 10207.947,
+              "p90_ms": 10783.318,
+              "max_ms": 14120.107,
+              "sum_s": 1314.3769
+            },
+            {
+              "median_ms": 10280.73,
+              "p90_ms": 10916.438,
+              "max_ms": 14221.546,
+              "sum_s": 1325.222
+            }
+          ],
+          "final_observation_gap": {
+            "median_ms": 119.018,
+            "p90_ms": 343.26,
+            "max_ms": 690.483,
+            "sum_s": 19.371
+          },
+          "final_wait_only": {
+            "median_ms": 70.017,
+            "p90_ms": 280.234,
+            "max_ms": 634.823,
+            "sum_s": 13.4257
+          },
+          "final_wait_by_group_s": [
+            1.4787,
+            2.1762,
+            0.8902,
+            2.8124,
+            3.3708,
+            2.6974,
+            0.0,
+            0.0
+          ],
+          "final_wait_after_learner_lower": {
+            "median_ms": 68.593,
+            "p90_ms": 280.234,
+            "max_ms": 634.823,
+            "sum_s": 13.2514
+          },
+          "final_wait_after_learner_upper": {
+            "median_ms": 68.593,
+            "p90_ms": 280.234,
+            "max_ms": 634.823,
+            "sum_s": 13.2514
+          },
+          "all_waits": {
+            "median_ms": 11240.216,
+            "p90_ms": 11603.736,
+            "max_ms": 14658.433,
+            "sum_s": 1445.8035
+          },
+          "pipe_reads": {
+            "median_ms": 0.164,
+            "p90_ms": 0.189,
+            "max_ms": 0.282,
+            "sum_s": 0.0214
+          },
+          "read_to_decode": {
+            "median_ms": 198.027,
+            "p90_ms": 206.681,
+            "max_ms": 217.898,
+            "sum_s": 25.4156
+          },
+          "decode": {
+            "median_ms": 153.414,
+            "p90_ms": 204.656,
+            "max_ms": 284.368,
+            "sum_s": 20.8196
+          },
+          "after_last_read_processed": {
+            "median_ms": 71.69,
+            "p90_ms": 87.762,
+            "max_ms": 126.661,
+            "sum_s": 9.6462
+          },
+          "after_last_observation": {
+            "median_ms": 115.251,
+            "p90_ms": 153.231,
+            "max_ms": 215.449,
+            "sum_s": 15.5481
+          }
+        }
+      },
+      "fresh_starts": [
+        13760,
+        13824
+      ],
+      "after_save": [],
+      "boundaries": [
+        {
+          "version": 13760,
+          "kind": "launch",
+          "schedule": "8_slots_full",
+          "collection_s": 14.8295,
+          "last_observed": 4,
+          "last_read": 4,
+          "final_gap_ms": 263.723,
+          "final_wait_ms": 218.174
+        },
+        {
+          "version": 13824,
+          "kind": "reload",
+          "schedule": "8_slots_full",
+          "collection_s": 15.2193,
+          "last_observed": 4,
+          "last_read": 4,
+          "final_gap_ms": 181.915,
+          "final_wait_ms": 139.613
+        }
+      ],
+      "extra_log_bytes": {
+        "maximum": 2877,
+        "total": 368160
+      },
+      "ordinary": {
+        "collections": 126,
+        "unassigned_ties": 8,
+        "multi_response_waits": 31,
+        "eight_slot_layout": {
+          "dispatch_span": {
+            "median_ms": 19.887,
+            "p90_ms": 25.289,
+            "max_ms": 27.93,
+            "sum_s": 2.6305
+          },
+          "unreserved_both_first": 107,
+          "reserved_median_delay": {
+            "median_ms": 11202.327,
+            "p90_ms": 11577.019,
+            "max_ms": 12232.462,
+            "sum_s": 1419.2842
+          },
+          "unreserved_median_delay": {
+            "median_ms": 10224.904,
+            "p90_ms": 10688.839,
+            "max_ms": 11410.378,
+            "sum_s": 1292.9644
+          },
+          "after_both_unreserved": {
+            "median_ms": 1163.617,
+            "p90_ms": 1647.245,
+            "max_ms": 2082.851,
+            "sum_s": 142.9931
+          },
+          "wait_after_both_unreserved": {
+            "median_ms": 842.615,
+            "p90_ms": 1341.704,
+            "max_ms": 1777.597,
+            "sum_s": 106.2913
+          }
+        },
+        "empty_waits": 2525,
+        "last_observed": [
+          15,
+          22,
+          11,
+          17,
+          27,
+          26,
+          0,
+          0
+        ],
+        "last_read": [
+          15,
+          23,
+          13,
+          18,
+          29,
+          28,
+          0,
+          0
+        ],
+        "send_end_to_observation": [
+          {
+            "median_ms": 11255.397,
+            "p90_ms": 11669.08,
+            "max_ms": 12217.504,
+            "sum_s": 1418.0717
+          },
+          {
+            "median_ms": 11222.284,
+            "p90_ms": 11771.482,
+            "max_ms": 12260.402,
+            "sum_s": 1416.749
+          },
+          {
+            "median_ms": 11209.807,
+            "p90_ms": 11645.63,
+            "max_ms": 12290.57,
+            "sum_s": 1416.0609
+          },
+          {
+            "median_ms": 11222.543,
+            "p90_ms": 11773.489,
+            "max_ms": 12613.491,
+            "sum_s": 1417.4923
+          },
+          {
+            "median_ms": 11236.932,
+            "p90_ms": 11712.204,
+            "max_ms": 12283.304,
+            "sum_s": 1421.2136
+          },
+          {
+            "median_ms": 11259.403,
+            "p90_ms": 11701.921,
+            "max_ms": 12383.404,
+            "sum_s": 1418.9039
+          },
+          {
+            "median_ms": 10200.382,
+            "p90_ms": 10707.99,
+            "max_ms": 11337.66,
+            "sum_s": 1287.2988
+          },
+          {
+            "median_ms": 10273.71,
+            "p90_ms": 10884.737,
+            "max_ms": 11885.984,
+            "sum_s": 1298.6299
+          }
+        ],
+        "final_observation_gap": {
+          "median_ms": 116.595,
+          "p90_ms": 343.926,
+          "max_ms": 690.483,
+          "sum_s": 18.9254
+        },
+        "final_wait_only": {
+          "median_ms": 68.593,
+          "p90_ms": 283.497,
+          "max_ms": 634.823,
+          "sum_s": 13.0679
+        },
+        "final_wait_by_group_s": [
+          1.4787,
+          2.1762,
+          0.8902,
+          2.8124,
+          3.013,
+          2.6974,
+          0.0,
+          0.0
+        ],
+        "final_wait_after_learner_lower": {
+          "median_ms": 67.939,
+          "p90_ms": 283.497,
+          "max_ms": 634.823,
+          "sum_s": 12.8936
+        },
+        "final_wait_after_learner_upper": {
+          "median_ms": 67.939,
+          "p90_ms": 283.497,
+          "max_ms": 634.823,
+          "sum_s": 12.8936
+        },
+        "all_waits": {
+          "median_ms": 11230.987,
+          "p90_ms": 11546.185,
+          "max_ms": 12236.253,
+          "sum_s": 1416.8615
+        },
+        "pipe_reads": {
+          "median_ms": 0.164,
+          "p90_ms": 0.188,
+          "max_ms": 0.282,
+          "sum_s": 0.021
+        },
+        "read_to_decode": {
+          "median_ms": 198.027,
+          "p90_ms": 206.699,
+          "max_ms": 217.898,
+          "sum_s": 25.0258
+        },
+        "decode": {
+          "median_ms": 153.774,
+          "p90_ms": 206.591,
+          "max_ms": 284.368,
+          "sum_s": 20.5391
+        },
+        "after_last_read_processed": {
+          "median_ms": 71.829,
+          "p90_ms": 88.338,
+          "max_ms": 126.661,
+          "sum_s": 9.5135
+        },
+        "after_last_observation": {
+          "median_ms": 115.728,
+          "p90_ms": 153.846,
+          "max_ms": 215.449,
+          "sum_s": 15.336
+        }
+      }
+    },
+    "trim_history": {
+      "rule": "grid",
+      "rows": 128,
+      "restores": [
+        0,
+        64
+      ],
+      "full": [
+        1,
+        32,
+        48,
+        80,
+        96,
+        112
+      ],
+      "reduced": [],
+      "max_before_gib": 2.3284
+    },
+    "timings": {
+      "pre_collection_s": 73.167,
+      "first_collection_s": 14.83,
+      "first_update_s": 21.383,
+      "ordinary_intervals": 126,
+      "ordinary_s": 1495.125,
+      "ordinary_median_s": 11.867,
+      "after_save_intervals_s": [
+        98.058
+      ],
+      "final_to_launch_s": 10.712,
+      "total_collection_s": 1527.683,
+      "outside_collection_s": 185.591,
+      "total_update_s": 1361.038,
+      "collection_only_dps": 4118.3,
+      "target_4500_s": 1398.101,
+      "minimum_collection_cut_pct": 8.48,
+      "cut_at_fixed_residual_pct": 20.63
+    },
+    "preflight": {
+      "source": "perf08-recovery-20261216-033715.log",
+      "launch_index": 5,
+      "free_gib": {
+        "ram": 16.8603,
+        "commit": 33.0687,
+        "disk": 30.8436
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 8.393,
+        "commit": 20.3229
+      }
+    },
+    "physical": {
+      "samples": 3311,
+      "max_gap_seconds": 1.485,
+      "private_ws_gib": 6.2893,
+      "ws_roles_at_peak_gib": {
+        "learner": 2.3556,
+        "workers": 1.2503,
+        "hosts": 2.6834
+      },
+      "private_commit_gib": 9.8895,
+      "min_available_gib": 8.4211,
+      "min_commit_free_gib": 12.7268,
+      "peak_app_private_ws_gib": 0.0,
+      "game_samples": 0,
+      "outside_ws_at_peak_gib": 6.2016,
+      "all_four_samples": 0,
+      "publication_observed_seconds": 1703.253,
+      "save_samples": 2,
+      "save_peak_ws_gib": 5.4191,
+      "save_peak_commit_gib": 9.547,
+      "save_min_available_gib": 9.1368,
+      "save_min_commit_free_gib": 18.4785,
+      "through_save_peak_ws_gib": 6.2893,
+      "before_ram_gib": 16.8344,
+      "adjusted_ram_drop_gib": 7.5722,
+      "through_save_adjusted_ram_drop_gib": 7.5722,
+      "before_commit_gib": 33.0864,
+      "adjusted_commit_drop_gib": 20.2791,
+      "through_save_adjusted_commit_drop_gib": 20.2791,
+      "retirement": {
+        "samples": 11,
+        "private_ws_gib": 3.3489,
+        "ws_roles_at_peak_gib": {
+          "learner": 3.3489,
+          "workers": 0.0,
+          "hosts": 0.0
+        },
+        "private_commit_gib": 5.5282,
+        "min_available_gib": 12.7589,
+        "min_commit_free_gib": 23.5345,
+        "adjusted_ram_drop_gib": 3.5134,
+        "adjusted_commit_drop_gib": 9.4884,
+        "after_unlock_samples": 10,
+        "peak_after_update_s": 3.716,
+        "peak_after_unlock": true,
+        "exit_observed": true,
+        "absent_after_update_s": 6.237
+      },
+      "phases": {
+        "publications": [
+          13824,
+          13888
+        ],
+        "intervals": {
+          "before_collection": {
+            "samples": 139,
+            "private_ws_gib": 3.2179,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.7527,
+              "workers": 0.492,
+              "hosts": 1.9732
+            },
+            "private_commit_gib": 3.6075,
+            "min_available_gib": 12.7555,
+            "min_commit_free_gib": 28.3992,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 4.0839,
+            "adjusted_ram_peak_age": 1,
+            "adjusted_commit_drop_gib": 4.6432,
+            "adjusted_commit_peak_age": 1
+          },
+          "first_collection": {
+            "samples": 29,
+            "private_ws_gib": 3.7688,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.4476,
+              "workers": 0.991,
+              "hosts": 2.3301
+            },
+            "private_commit_gib": 4.7251,
+            "min_available_gib": 11.7154,
+            "min_commit_free_gib": 26.9868,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 4.9632,
+            "adjusted_ram_peak_age": 1,
+            "adjusted_commit_drop_gib": 6.0208,
+            "adjusted_commit_peak_age": 1
+          },
+          "prefetch_update": {
+            "samples": 2622,
+            "private_ws_gib": 6.1265,
+            "ws_roles_at_peak_gib": {
+              "learner": 2.1683,
+              "workers": 1.2538,
+              "hosts": 2.7044
+            },
+            "private_commit_gib": 9.7392,
+            "min_available_gib": 8.6276,
+            "min_commit_free_gib": 12.7268,
+            "peak_age": 112,
+            "adjusted_ram_drop_gib": 7.3791,
+            "adjusted_ram_peak_age": 112,
+            "adjusted_commit_drop_gib": 20.2791,
+            "adjusted_commit_peak_age": 112
+          },
+          "between_updates": {
+            "samples": 316,
+            "private_ws_gib": 6.2893,
+            "ws_roles_at_peak_gib": {
+              "learner": 2.3556,
+              "workers": 1.2503,
+              "hosts": 2.6834
+            },
+            "private_commit_gib": 9.8895,
+            "min_available_gib": 8.4211,
+            "min_commit_free_gib": 18.116,
+            "peak_age": 111,
+            "adjusted_ram_drop_gib": 7.5722,
+            "adjusted_ram_peak_age": 111,
+            "adjusted_commit_drop_gib": 14.8771,
+            "adjusted_commit_peak_age": 124
+          },
+          "draining_update": {
+            "samples": 38,
+            "private_ws_gib": 5.5243,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.6945,
+              "workers": 1.1089,
+              "hosts": 2.7209
+            },
+            "private_commit_gib": 9.3567,
+            "min_available_gib": 9.1979,
+            "min_commit_free_gib": 14.9507,
+            "peak_age": 64,
+            "adjusted_ram_drop_gib": 6.8302,
+            "adjusted_ram_peak_age": 64,
+            "adjusted_commit_drop_gib": 18.0445,
+            "adjusted_commit_peak_age": 128
+          },
+          "publication": {
+            "samples": 4,
+            "private_ws_gib": 5.4191,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.5788,
+              "workers": 1.1391,
+              "hosts": 2.7012
+            },
+            "private_commit_gib": 9.547,
+            "min_available_gib": 9.1368,
+            "min_commit_free_gib": 18.4785,
+            "peak_age": 128,
+            "adjusted_ram_drop_gib": 6.7576,
+            "adjusted_ram_peak_age": 64,
+            "adjusted_commit_drop_gib": 14.5166,
+            "adjusted_commit_peak_age": 128
+          },
+          "pipeline_reload": {
+            "samples": 135,
+            "private_ws_gib": 4.1043,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.6371,
+              "workers": 0.4886,
+              "hosts": 1.9786
+            },
+            "private_commit_gib": 7.3741,
+            "min_available_gib": 10.9591,
+            "min_commit_free_gib": 22.5162,
+            "peak_age": 65,
+            "adjusted_ram_drop_gib": 5.0437,
+            "adjusted_ram_peak_age": 65,
+            "adjusted_commit_drop_gib": 10.452,
+            "adjusted_commit_peak_age": 65
+          },
+          "reload_collection": {
+            "samples": 30,
+            "private_ws_gib": 3.6577,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.399,
+              "workers": 0.9209,
+              "hosts": 2.3377
+            },
+            "private_commit_gib": 8.5093,
+            "min_available_gib": 10.6192,
+            "min_commit_free_gib": 21.129,
+            "peak_age": 65,
+            "adjusted_ram_drop_gib": 4.9918,
+            "adjusted_ram_peak_age": 65,
+            "adjusted_commit_drop_gib": 11.8542,
+            "adjusted_commit_peak_age": 65
+          }
+        },
+        "pre_collection_s": 73.167,
+        "in_process_reloads": [
+          {
+            "version": 13824,
+            "pre_collection_s": 71.501
+          }
+        ]
+      },
+      "group_phases": {
+        "outside_collection": {
+          "samples": 335,
+          "private_ws_gib": 5.5987,
+          "ws_roles_at_peak_gib": {
+            "learner": 2.3225,
+            "workers": 0.8622,
+            "hosts": 2.414
+          },
+          "private_commit_gib": 9.547,
+          "min_available_gib": 9.1368,
+          "min_commit_free_gib": 14.9507,
+          "adjusted_ram_drop_gib": 6.8302,
+          "adjusted_commit_drop_gib": 18.0445,
+          "windows": 0
+        },
+        "before_first_reply": {
+          "samples": 2549,
+          "private_ws_gib": 6.0842,
+          "ws_roles_at_peak_gib": {
+            "learner": 2.1533,
+            "workers": 1.2247,
+            "hosts": 2.7063
+          },
+          "private_commit_gib": 9.7392,
+          "min_available_gib": 8.6596,
+          "min_commit_free_gib": 12.7936,
+          "peak_age": 112,
+          "adjusted_ram_drop_gib": 7.3332,
+          "adjusted_ram_peak_age": 112,
+          "adjusted_commit_drop_gib": 20.2113,
+          "adjusted_commit_peak_age": 113,
+          "windows": 128
+        },
+        "other_responses": {
+          "samples": 376,
+          "private_ws_gib": 6.2893,
+          "ws_roles_at_peak_gib": {
+            "learner": 2.3556,
+            "workers": 1.2503,
+            "hosts": 2.6834
+          },
+          "private_commit_gib": 9.6505,
+          "min_available_gib": 8.4211,
+          "min_commit_free_gib": 12.7268,
+          "peak_age": 111,
+          "adjusted_ram_drop_gib": 7.5722,
+          "adjusted_ram_peak_age": 111,
+          "adjusted_commit_drop_gib": 20.2791,
+          "adjusted_commit_peak_age": 113,
+          "windows": 128
+        },
+        "after_final_reply": {
+          "samples": 31,
+          "private_ws_gib": 6.145,
+          "ws_roles_at_peak_gib": {
+            "learner": 2.4485,
+            "workers": 1.0353,
+            "hosts": 2.6612
+          },
+          "private_commit_gib": 9.8895,
+          "min_available_gib": 8.5909,
+          "min_commit_free_gib": 18.116,
+          "peak_age": 112,
+          "adjusted_ram_drop_gib": 7.42,
+          "adjusted_ram_peak_age": 112,
+          "adjusted_commit_drop_gib": 14.8771,
+          "adjusted_commit_peak_age": 124,
+          "windows": 31
+        },
+        "before_final_wait": {
+          "samples": 2,
+          "private_ws_gib": 5.2549,
+          "ws_roles_at_peak_gib": {
+            "learner": 1.4784,
+            "workers": 1.1493,
+            "hosts": 2.6272
+          },
+          "private_commit_gib": 9.4153,
+          "min_available_gib": 8.6971,
+          "min_commit_free_gib": 18.7095,
+          "peak_age": 20,
+          "adjusted_ram_drop_gib": 7.2469,
+          "adjusted_ram_peak_age": 113,
+          "adjusted_commit_drop_gib": 14.2973,
+          "adjusted_commit_peak_age": 113,
+          "windows": 2
+        },
+        "final_wait_call": {
+          "samples": 20,
+          "private_ws_gib": 6.2551,
+          "ws_roles_at_peak_gib": {
+            "learner": 2.3722,
+            "workers": 1.1825,
+            "hosts": 2.7004
+          },
+          "private_commit_gib": 9.504,
+          "min_available_gib": 8.4945,
+          "min_commit_free_gib": 18.4158,
+          "peak_age": 108,
+          "adjusted_ram_drop_gib": 7.4905,
+          "adjusted_ram_peak_age": 108,
+          "adjusted_commit_drop_gib": 14.5922,
+          "adjusted_commit_peak_age": 116,
+          "windows": 20
+        }
+      },
+      "wddm": {
+        "complete_groups": 3048,
+        "paired_samples": 3048,
+        "adapters": [
+          {
+            "samples": 3048,
+            "learner": {
+              "dedicated": [
+                0.3415,
+                9.9849
+              ],
+              "shared": [
+                0.0079,
+                0.2082
+              ],
+              "committed": [
+                0.3494,
+                10.0681
+              ]
+            },
+            "adapter": {
+              "dedicated": [
+                1.5618,
+                11.2051
+              ],
+              "shared": [
+                0.5831,
+                0.7835
+              ],
+              "committed": [
+                2.1751,
+                11.8939
+              ]
+            }
+          },
+          {
+            "samples": 3048,
+            "learner": {
+              "dedicated": [
+                0.0,
+                0.1381
+              ],
+              "shared": [
+                0.0,
+                0.1341
+              ],
+              "committed": [
+                0.0,
+                0.2722
+              ]
+            },
+            "adapter": {
+              "dedicated": [
+                0.0003,
+                0.1384
+              ],
+              "shared": [
+                0.0005,
+                0.1346
+              ],
+              "committed": [
+                0.0008,
+                0.273
+              ]
+            }
+          }
+        ],
+        "release": {
+          "pairs": 128,
+          "median_gib": {
+            "torch_released": 4.4648,
+            "learner_committed_drop": 3.3634,
+            "adapter_committed_drop": 3.3634,
+            "learner_shared_drop": 0.0,
+            "free_commit_gain": 3.3693,
+            "free_ram_gain": -0.0313,
+            "residual_commit_gain": 3.3748,
+            "absolute_tracking_error": 0.0152
+          }
+        },
+        "trim": {
+          "pairs": 6,
+          "median_gib": {
+            "learner_ws_drop": 1.6766,
+            "immediate_gain": 0.002,
+            "later_gain": 1.5774
+          }
+        }
+      },
+      "through_publication_dps": 3693.79
+    },
+    "budget": {
+      "ram": {
+        "adjusted_draw_gib": 7.5722,
+        "quiet_min_gib": 11.5722,
+        "with_burst_gib": 13.6058
+      },
+      "commit": {
+        "adjusted_draw_gib": 20.2791,
+        "quiet_min_gib": 27.7791,
+        "with_burst_gib": 29.856
+      }
     }
   }
 }

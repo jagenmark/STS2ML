@@ -452,6 +452,43 @@ Training's **6.512 GiB private resident** peak at collection age 108 comprised 2
 
 The old owner was absent 6.226 s after the last completion, with no CPU lock and v13760 published. At 05:46:04 CET the existing watcher launched one new supervisor. Updates v13761–63 passed the same timing and full native checks with 24 hosts, 7,092 human rows, 89 enchanted draws and no optional rejections in 991 draws. Minimum free RAM and commit were 10.112 and 18.189 GiB respectively. The preceding process-free sample was 0.130 s before launch.
 
+#### First 64 updates from v13760
+
+The [v13760 follow-up](evidence/perf08-live.json) began after the first group timing cycle. There was a single vacant observation with 16.834 GiB RAM and 33.086 GiB commit free. Use it as the outside reference. Sampling began 1.594 s into the new process. The first 64 full updates and v13824 publication took 853.850 s, or 3,684.17 decisions/s. This includes short local CPU checks of the offline report reader. No competing engine, GPU work or evaluation. The same-process reload that followed is outside this matched prefix.
+
+| Through the first save | v12800 grid | v13184 interval | v13760 grid |
+|---|---:|---:|---:|
+| Decisions/s | 3,658.44 | 3,710.00 | 3,684.17 |
+| Peak private resident GiB | 6.010 | 5.632 | 5.629 |
+| Adjusted RAM draw GiB | 7.345 | 6.999 | 7.014 |
+| Peak private commit GiB | 8.982 | 8.797 | 8.810 |
+| Adjusted commit draw GiB | 18.813 | 18.954 | 19.006 |
+
+The two launches on the ordinary grid differed by 0.380 GiB private resident and 0.330 GiB adjusted RAM. Adjusted commit draw was 0.193 GiB higher at v13760. The effect of timing instrumentation cannot be identified from these trajectories. The 1,657 samples through the last update were at most 1.485 s apart. Groups 0–5 accounted for 60 unique last observations, with four tied sets. Group 4 was uniquely last 17 times. The most frequent index can change from one window to the next.
+
+#### Full cycle with an internal reload
+
+[Run 20261216-054604](evidence/perf08-live.json) completed 128 ordinary full updates and two saves from v13760 to v13888. The middle publication was a multiple of 256. The same learner reloaded the pipeline and all 24 hosts. The receipt includes that time, the final supervised recycle and all guard checks. No memory trip, pressure window, evaluation or retry.
+
+| Wall component, seconds | v13632 without reload | v13760 with reload |
+|---|---:|---:|
+| Launch through first update | 107.375 | 109.379 |
+| 126 ordinary overlapping intervals | 1,489.803 | 1,495.125 |
+| Intermediate save boundary to next completion | 23.024 | 98.058 |
+| Last completion to next launch | 6.357 | 10.712 |
+| Launch to launch | 1,626.559 | 1,713.274 |
+| Decisions/s including restart | 3,867.96 | 3,672.18 |
+
+The 75.034 s difference around the middle save accounted for most of the 86.715 s between the two receipts. The measured interval from first observing the v13824 pointer to collection was about 71.501 s. The first collection after reloading took 15.219 s. At final exit the owner was absent 6.237 s after the last completion. The watch recorded a conflict with the retiring Python pair and performed its ordinary five-second recheck. Keep that safety check. The complete rate was 90.37% of the historical 128-update control without a reload. The two measured group rotations together gave 3,767.53/s.
+
+The unique last counts for groups 0 through 7 were 15, 22, 11, 17, 29, 26, 0 and 0. Eight final waits tied. Both groups without a reserved lane were seen strictly first in 107 of 128 collections. Median final gap and final wait were 119.0 and 70.0 ms respectively. The final waits after learner overlap totalled 13.251 s. The highest count moved from group 5 to 4. Across both cycles the six groups with a reserved lane accounted for all 246 unique last replies. This finding alone cannot identify any single slow worker.
+
+The lowest guard readings were 8.452 GiB RAM, 12.728 GiB commit and 30.447 GiB disk. At age 111 the private resident peak was 6.289 GiB and the adjusted system draw 7.572 GiB. The peak stamp was 48.2 ms before the last successful wait began. It fell between responses. This differs from the preceding cycle. Only 20 of the 128 collections had a sample stamped inside that final wait. Reload and publication bracket peaks were 4.104 and 5.419 GiB private resident. The independent private commit maximum was 9.890 GiB at age 124. Adjusted commit draw reached 20.279 GiB at age 113.
+
+Against v12800 through the same 128 ages, adjusted RAM draw fell by 0.276 GiB, private resident by 0.141 GiB, and adjusted commit draw grew by 0.010 GiB. The v12800 control had no middle reload. Against v12352 with a different model and heap diagnostic the two physical differences were 1.862 and 1.940 GiB. The separate [recovery scenario](#recovery-headroom) still requires 14 GiB RAM and 30 GiB commit when rounded up. These values do not justify lowering the existing admission thresholds.
+
+One watcher resumed from v13888 at 06:14:37 CET. The new supervisor passed v13889–91 with 24 hosts, full native, both v2 mixes and no retries. Minimum free RAM and commit were 10.091 and 16.752 GiB. The updates included 7,083 human rows, 84 enchanted draws and one optional rejection in 967 draws.
+
 ### Windows GPU memory and host release
 
 The optional `--gpu-counters` argument to scripts/schema14_memory.py reads [Windows performance counters](https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhgetformattedcounterarrayw) without opening a GPU context. Collect the learner and adapter sets in a single query. Within each set, record dedicated usage, shared usage and total committed bytes, in that order. Pair only complete counter triples by adapter and exact learner PID. Compare [process and adapter counters](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/) separately because they can include the same allocations. Keep the two adapters separate too. Treat dedicated usage as diagnostic. Microsoft documents [incorrect process readings](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) on affected Windows 10 systems. The measured system ran Windows 11 build 26200. No adapter counter is added to available RAM or to the process-private totals.
@@ -480,9 +517,9 @@ The test tree peaked at a sampled 496.73 MiB private resident and 577.84 MiB pri
 
 The [startup_three records](evidence/perf08-live.json) cover only the first three completed updates of each published launch. Under an evaluation lease, adjusted RAM draw fell from 8.757 to 7.313 GiB between v12208 and v12224. Peak private resident memory went from 7.411 to 5.991 GiB and private commit from 8.029 to 6.793 GiB. First samples of each owned process arrived 1.494 and 4.457 s after launch. These are separate from the longer 16-update comparison.
 
-In the seven ordinary starts at v12352, v12544, v12672, v12800, v12928, v13056 and the verified v13184 recovery, the largest adjusted draw through three updates was 6.930 GiB RAM and 15.861 GiB commit. With the guards and the outside increase below, the separate maxima imply 12.963 and 25.437 GiB free. Rounded up to half a GiB, **13 and 25.5 GiB cover this startup scenario only**. Even the first 64 updates from v13184 already required 13.033 and 28.531 GiB in that scenario. Do not select recovery limits from the early window.
+In nine ordinary starts at v12352, v12544, v12672, v12800, v12928, v13056, the verified v13184 recovery, v13376 and v13760, the largest adjusted draw through three updates was 6.930 GiB RAM and 15.861 GiB commit. With the guards and the outside increase below, the separate maxima imply 12.963 and 25.437 GiB free. Rounded up to half a GiB, **13 and 25.5 GiB cover this startup scenario only**. Even the first 64 updates from v13184 already required 13.033 and 28.531 GiB in that scenario. Do not select recovery limits from the early window.
 
-Use the corresponding report commands below with `--updates 3`, the original watch output, all required observer files and `--burst-log artifacts/s14-memory-pre-12208.jsonl`. For v12672 the first file alone covers startup. For v13184 supply the single vacant observation and the subsequent process series in chronological order. Each record includes the delays relative to creation of its launch log. Exclude v12560 where the observer lacked a vacant reference.
+Use the corresponding report commands below with `--updates 3`, the original watch output, all required observer files and `--burst-log artifacts/s14-memory-pre-12208.jsonl`. For v12672 the first file alone covers startup. For v13184 supply the single vacant observation and the subsequent process series in chronological order. Each record includes the delays relative to creation of its launch log. Exclude v12560, v13504 and v13632 where the observer lacked a vacant reference. The v13376 gap started after the first three updates. The single vacant reading before v13760 was 0.130 s before launch, with the first owned sample 1.594 s after launch.
 
 The [scenario](evidence/perf08-live.json) uses the last 60 passive samples over 29.838 s of the v12208 launch ending at the physical trip after v12238. Private working sets outside training grew from 5.705 to 7.739 GiB. Outside private commit grew from 11.942 to 14.019 GiB. Treat that one observed increase as an example. There is no evidence that the same applications were active in every run.
 
@@ -499,6 +536,8 @@ Each column gives GiB needed free before launch. The quiet column adds the opera
 | v12800 full, all 128 | 11.85 | 13.88 | 27.77 | 29.85 |
 | v13184 full, first 128 | 11.60 | 13.63 | 26.65 | 28.73 |
 | v13184 full, all 192 | 11.60 | 13.63 | 27.33 | 29.40 |
+| v13760 full, first 64 | 11.01 | 13.05 | 26.51 | 28.58 |
+| v13760 full, all 128 | 11.57 | 13.61 | 27.78 | 29.86 |
 
 Rounding up to half-GiB increments gives 14 GiB RAM and 29.5 GiB commit for the recovered v13184 rotation with the observed increase. The v12800 control needed 14 GiB and 30 GiB. The previous 192-update window needed 16.18 GiB RAM under the same assumption. The current 15/26 GiB admission test leaves no basis for a reduction. In particular a lower RAM requirement during cold restore does not imply a lower commit requirement later. Keep the 15 GiB disk threshold too.
 
@@ -624,6 +663,8 @@ py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --u
 py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --trim-rule interval --timings --samples artifacts/s14-memory-pre-20261216-033715.jsonl --samples artifacts/s14-memory-v13184-recovery.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py 20261216-044535 --trim-rule grid --samples artifacts/s14-memory-v13376-controls.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-051857 --groups --trim-rule grid --samples artifacts/s14-memory-v13376-controls.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --timings
+py -3.14 -B -S scripts/perf08_report.py 20261216-054604 --groups --trim-rule grid --samples artifacts/s14-memory-v13376-controls.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --updates 64
+py -3.14 -B -S scripts/perf08_report.py 20261216-054604 --groups --trim-rule grid --samples artifacts/s14-memory-v13376-controls.jsonl --preflight artifacts/perf08-recovery-20261216-033715.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-024703 --updates 128 --learner-ages 2 36 74 128
 py -3.14 -B -S scripts/perf08_report.py 20261216-033715 --updates 128 --learner-ages 2 36 74 128
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
