@@ -1,5 +1,29 @@
 # HUM-02 Silent practice
 
+## Paired combat check, 16 December 2026
+
+Run `py -3.14 -B scripts/human_paired.py 15120` with public_ppo on PYTHONPATH,
+single-thread CPU libraries and an isolated slot clear of evaluation and
+supervised rotation. The local JSONL in artifacts/human-decks resumes by
+inventory digest. A complete file only reruns the summary. Use plan in place
+of the version to validate the roster without a host.
+
+120 distinct source runs, 20 per frozen v11712 map in acts 2 and 3
+(normal, elite, boss), reset rosters, greedy, identical opening digest and
+private audit for all three plays. A3 requires both bosses. EMA v11840 won
+90, v15120 full and practice each won the same 96 (7 gains, 1 loss, paired
+two-sided exact p=0.0703). Full gained 0.57 HP on 89 shared wins, practice
+2.16. Elite wins went from 32 to 36 of 40, A3 chains stayed at 4/20.
+Among 75 inventories with any of the eight cards in RARE (present in at least
+100 human games and zero greedy reward picks across v10688/11264/11840,
+at least 30 offers), wins rose from 53 to 57. The 20 Well-Laid Plans
+inventories stayed at 12 wins. The groups overlap by card.
+
+This compares checkpoint skill on synthetic human inventories. The source
+pool overlaps training, only six map fixtures were used and general learning
+and ARCH-14 changed too. No causal attribution to human practice or to any
+card. v15120 predates the first v3 training update.
+
 ## Human mix v3, 16 December 2026
 
 From v15120, 16 December 2026, HUM-02 human-mix-v3 supersedes v2 on ARCH-14. Keep both pinned roster sets, silent-mix-v2, six practice lanes, full native and all guards. Verify human_mix, practice_selection.human_chain_requests, human_a3_boss and human_chain_rows_1/2 over several updates. Only eligible first boss starts change. Preserve active recipes and never replace the second boss.
