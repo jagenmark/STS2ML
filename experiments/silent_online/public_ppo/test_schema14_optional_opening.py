@@ -25,15 +25,24 @@ def test_optional_shiv_prefix_only():
         assert closed.pop()
 
 
+@pytest.mark.parametrize("source", ["shiv", "hand", "practice"])
 @pytest.mark.parametrize("failure", ["once", "twice", "divergent", "identity", "wrong_card"])
-def test_fresh_shiv_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_path, failure):
+def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_path, failure, source):
     from types import SimpleNamespace
     import schema14_env as env
     from test_schema14_env import fight, reward
 
     calls = []
+    hand = source != "shiv"
     message = ("Action 'play_card' failed: InvalidOperationException: "
                "Card CARD.SHIV (63919007) could not be found in combat ID database!")
+
+    trace = None
+    if hand:
+        message = env._HAND_ERROR
+        trace = "\r\n   ".join(env._HAND_STACK)
+        if failure == "wrong_card":
+            trace = trace.replace("2090", "2091")
 
     def init(self, parent, **options):
         assert options["combat_v2"]
@@ -58,12 +67,12 @@ def test_fresh_shiv_replay_requires_identical_prefix_menu_and_host(monkeypatch, 
         identity = env._IDENTITY
         if self.command["action"] != "play_card":
             state = fight(runtime_identity=identity, _public_rows_v1=[1, 0])
-            if failure != "wrong_card":
+            if not hand and failure != "wrong_card":
                 state["hand"][0]["id"] = "CARD.SHIV"
             return state
         if self.retry and failure != "twice":
             return reward(runtime_identity=identity, _public_rows_v1=[2, 0])
-        return dict(type="error", message=message, runtime_identity=None if failure == "identity" else identity)
+        return dict(type="error", message=message, stack_trace=trace, runtime_identity=None if failure == "identity" else identity)
 
     def close(self):
         self._proc.stdin.closed = True
@@ -75,21 +84,30 @@ def test_fresh_shiv_replay_requires_identical_prefix_menu_and_host(monkeypatch, 
     first = lane.reset("seed-A")
     before = lane.step(first.actions[0])
     action = next(a for a in before.actions if a.kind == "play_card")
-    if failure == "identity":
+    if failure == "identity" or (hand and failure == "wrong_card"):
         with pytest.raises(RuntimeError) as err:
             lane.step(action)
-        assert not isinstance(err.value, env.MissingShiv)
+        assert not isinstance(err.value, (env.MissingShiv, env.HandReadRace))
         return
-    with pytest.raises(env.MissingShiv):
+    replay = lane.replay_hand_read if hand else lane.replay_shiv
+    if source == "practice":
+        from functools import partial
+        from schema14_practice import Practice
+        collector = SimpleNamespace(lane=0, env=lane, _record=SimpleNamespace(checkpoint=lambda: {}))
+        practice = Practice(collector, [])
+        practice.active = {"seed": "seed-A"}
+        practice.start = lambda entry: bool(lane.reset(entry["seed"]))
+        replay = partial(replay, practice=practice)
+    with pytest.raises(env.HandReadRace if hand else env.MissingShiv):
         lane.step(action)
     assert lane.frame is None
     if failure == "once":
-        after = lane.replay_shiv(before, action)
+        after = replay(before, action)
         assert after.steps == 2 and after.state["decision"] == "card_reward"
         assert lane.commands == calls[1:3] == calls[4:6]
     else:
         with pytest.raises((ValueError, RuntimeError)):
-            lane.replay_shiv(before, action)
+            replay(before, action)
         assert lane.frame is None
     assert calls.count("seed-A") == (1 if failure == "wrong_card" else 2)
 

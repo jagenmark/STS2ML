@@ -110,6 +110,24 @@ class MissingShiv(RuntimeError):
     """The host could not bind a generated Shiv to a combat database entry."""
 
 
+class HandReadRace(RuntimeError):
+    """Pinned combat-v2 failed while exporting the post-action hand."""
+
+
+_HAND_ERROR = ("Action 'play_card' failed: InvalidOperationException: "
+               "Collection was modified; enumeration operation may not execute.")
+_HAND_STACK = (
+    'at System.Collections.Generic.List`1.Enumerator.MoveNext()',
+    'at System.Linq.Enumerable.SelectIterator[TSource,TResult](IEnumerable`1 source, Func`3 selector)+MoveNext()',
+    'at System.Collections.Generic.List`1..ctor(IEnumerable`1 collection)',
+    'at System.Linq.Enumerable.ToList[TSource](IEnumerable`1 source)',
+    'at Sts2Headless.RunSimulator.CombatPlayState(Player player) in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 2090',
+    'at Sts2Headless.RunSimulator.DetectDecisionPoint() in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 1963',
+    'at Sts2Headless.RunSimulator.DoPlayCard(Player player, Dictionary`2 args) in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 1101',
+    'at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args) in /_/schema14-combat/src/Sts2Headless/RunSimulator.cs:line 993',
+)
+
+
 _MISSING_SHIV = re.compile(
     r"Action 'play_card' failed: InvalidOperationException: "
     r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!")
@@ -215,6 +233,10 @@ class _Fast18b:
             if result.get("type") in ("error", "save_error"):
                 message = result.get("message", "fast18b command failed")
                 trace = result.get("stack_trace")
+                if (self._pending is True and result["type"] == "error" and message == _HAND_ERROR
+                        and result.get("runtime_identity") == _IDENTITY and isinstance(trace, str)
+                        and tuple(line.strip() for line in trace.splitlines()) == _HAND_STACK):
+                    raise HandReadRace(f"{message} [host stack: {trace!r}]")
                 if isinstance(trace, str) and trace:
                     # Keep the watcher's terminal failure on one line.
                     message = f"{message} [host stack: {trace!r}]"
@@ -474,7 +496,7 @@ class Lane:
     def reset(self, seed):
         if self._host is None or not isinstance(seed, str) or not seed.strip():
             raise ValueError("Expected an open lane and nonempty string seed")
-        self._replayed_shiv = False
+        self._replayed_play = False
         self._snapshot_version = _SNAPSHOT
         self.frame = None
         self._fresh = False
@@ -650,27 +672,47 @@ class Lane:
 
     def replay_shiv(self, before, action):
         """Recover one fresh training dispatch on a clean host, with no second policy draw."""
+        return self._replay_play(before, action, shiv=True)
+
+    def replay_hand_read(self, before, action, practice=None):
+        try:
+            return self._replay_play(before, action, shiv=False, practice=practice)
+        except BaseException:
+            self.frame = None
+            if practice is not None:
+                practice.c._frame = None
+            raise
+
+    def _replay_play(self, before, action, *, shiv, practice=None):
         host = self._host
         if (type(host) is not _Fast18b or not host._options["combat_v2"]
                 or not host._proc.stdin.closed or self.frame is not None
-                or self._replayed_shiv or len(self._choices) != before.steps + 1
+                or getattr(self, "_replayed_play", False) or len(self._choices) != before.steps + 1
                 or before.state["decision"] != "combat_play" or action.kind != "play_card"
-                or _item(before.state["hand"], action.args["card_index"])["id"] != "CARD.SHIV"):
-            raise RuntimeError("Not a recoverable fresh Shiv dispatch")
+                or (shiv and _item(before.state["hand"], action.args["card_index"])["id"] != "CARD.SHIV")):
+            raise RuntimeError("Not a recoverable play dispatch")
         digest, index = self._choices[-1]
         if digest != self._digest or before.actions[index] is not action:
-            raise ValueError("Shiv choice no longer matches the original menu")
+            raise ValueError("Play choice no longer matches the original menu")
         snapshot = dict(version=self._snapshot_version, seed=self._seed, choices=self._choices[:-1], digest=digest)
         expected = self.commands if getattr(self, "track_prefix", False) else None
         self._host = _Fast18b(host.folder.parent, **host._options)
         # restore verifies every regenerated decision digest before dispatch. Direct step
         # calls here and during checkpoint recovery never enter this fallback.
-        restored = self.restore(snapshot)
-        self._replayed_shiv = True
+        if practice is None:
+            restored = self.restore(snapshot)
+        else:
+            record = practice.c._record.checkpoint()
+            second = getattr(practice, "second", None)
+            practice.restore_active(practice.active, snapshot)
+            if practice.c._record.checkpoint() != record or getattr(practice, "second", None) != second:
+                raise ValueError("Divergent practice sidecar or boss bridge")
+            restored = self.frame
+        self._replayed_play = True
         if (before != restored or restored.actions[index] != action
                 or expected is not None and self.commands + [action.command()] != expected):
             self.frame = None
-            raise ValueError("Divergent Shiv replay or command binding")
+            raise ValueError("Divergent play replay or command binding")
         return self.step(restored.actions[index])
 
     def pending_step(self, action, *, _verified_unmodified=False):

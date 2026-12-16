@@ -168,6 +168,7 @@ class Practice:
         if not _first_decision(state, self.openings):
             return False
         env._seed, env._choices, env.commands = entry["seed"], [], []
+        env._replayed_play = False
         env._snapshot_version = _SNAPSHOT
         if getattr(env, "macro_enabled", False):
             # A practice restore has no public path prefix. It only emits combat decisions.
@@ -267,8 +268,11 @@ class Practice:
             self.queue[:] = data["queue"]
         if data["active"] is None:
             return False
+        return self.restore_active(data["active"], snapshot)
+
+    def restore_active(self, entry, snapshot):
         version = _snapshot_version(snapshot)
-        if not self.start(data["active"]):
+        if not self.start(entry):
             raise ValueError("Practice opening diverged")
         env = self.c.env
         # Practice starts from a verified opening and bypasses Lane.restore.
