@@ -44,6 +44,10 @@ Keep the check after restore at 0.5 GiB and the age 1 full check at 1.5 GiB. For
 
 The existing v12928 process stays on its original code. Start the trial at the next natural process rotation. Verify the owner and at least three new updates. Leave the 02:55:36 CET EMA panel in place. Report its rotation separately. Use the first ordinary full rotation without competing work to assess the change. The v12800 reference used 128 updates, two saves and a relaunch at 3,817.51 decisions/s with minimum guard readings of 7.997 GiB RAM and 11.816 GiB commit. Compare equal ages and report whole cycles separately if their lengths differ. Check the physical journal against the 7.848 GiB adjusted system estimate and 6.430 GiB private resident peak. Revert the timing for subsequent processes on worse comparable wall rate or worse RAM or commit margin. Respect any stop or integrity failure immediately. No manual restart. Keep the separate original 95% wall-rate and 2 GiB physical goals.
 
+The final control with the original grid ran from v12928 to v13056. It published twice, took 1,648.177 s through the next launch and delivered 3,817.22 decisions/s. Its adjusted system RAM draw reached 7.577 GiB, peak private residency 6.394 GiB and private commit 9.804 GiB. Successful update trims occurred at ages 1, 32, 48, 80, 96 and 128. This control included the frozen packer and short CPU checks. Retain the preselected v12800 reference.
+
+At 02:47:03 CET the same watcher launched the v13056 learner. One supervisor, eight native workers and 24 hosts passed the three-update checks at v13057–59. The new previous-age field read 0, 1, 1. The first update's private working set before maintenance was 2.322 GiB. Minima were 10.169 GiB RAM and 18.073 GiB free commit. The three updates included 7,557 human rows, 78 enchanted draws and zero optional rejections in 1,023 draws. No pause, mode change or watch restart.
+
 ## Matched preflight and first publication
 
 [Published receipts](evidence/perf08-live.json) match a cold full-native launch, 16 updates with the CPU evaluation lease, and the first observed publication. Both launches used 24 resident simulators, four active worker groups, 256-row gradient and target slices and a 16-update drain. The actor weights and trajectories differ. The evaluation progressed through different games. Neither window measures ordinary eight-group speed. Both precede learner working set maintenance.
@@ -401,6 +405,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261215-192629 --archive artifacts/s14-
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --trim-rule grid
+py -3.14 -B -S scripts/perf08_report.py 20261216-021934 --trim-rule grid --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --skip 105 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --samples artifacts/s14-memory-wddm-12672.jsonl --phases
 ```

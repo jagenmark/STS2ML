@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [trim interval](perf08.md#full-native-trim-interval) took effect at the natural v13056 restart. One supervisor passed three ordinary full updates before the paired evaluation. Check the subsequent clean rotation separately.
+
 2026-12-16 · The next naturally launched learner will test a [full native trim interval](perf08.md#full-native-trim-interval) of at least 16 updates with another opportunity every four updates after a skipped check. Preserve all thresholds, reduced schedules and desktop. Separate the scheduled EMA window from the comparison with v12800.
 
 2026-12-16 · The next naturally started [Schema 14 watch](perf08.md#wake-on-process-exit) can wake on supervisor exit for a fresh control pass. A live process retains the 20-second interval. Offline exit, identity, STOP and late-error checks passed. No live restart or mode change.
