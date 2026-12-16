@@ -201,6 +201,26 @@ The second window includes a final save bracket peaking at 5.465 GiB private res
 
 At 01:52:06 CET one existing watch started supervisor 35940. The v12801–12803 checks verified its parent chain, eight native groups of three, the ARCH-14 manifest, episode counters, version lag, both v2 mixes, 512/1,024 slices, overlap, 49,152 rows, 24 Adam steps and all resource guards. The minima across collection and learner checks were 10.016 GiB RAM and 16.282 GiB commit. The first three updates included 6,093 human rows and 69 enchanted draws. No optional start was rejected across 957 draws.
 
+### Time available for collection
+
+The [timing breakdown](evidence/perf08-live.json) uses the same two 128-update rotations. The first six rows divide the full elapsed time into disjoint intervals. The total collection time is a separate measurement spanning some of those intervals. Each collection must finish before the next starts. Learning can overlap the next collection, so its duration cannot be added to the collection total.
+
+| Seconds | v11904 | v12672 |
+|---|---:|---:|
+| Before first collection, including restore | 4.519 | 72.401 |
+| First collection | 23.894 | 17.209 |
+| First learner interval | 20.016 | 20.422 |
+| Other 126 intervals excluding the save boundary | 1,464.837 | 1,489.991 |
+| Prior completion through first completion after the intermediate save | 21.995 | 21.883 |
+| Final completion through next launch | 13.096 | 6.119 |
+| Total elapsed | 1,548.356 | 1,628.026 |
+| Total measured collection | 1,502.766 | 1,521.762 |
+| Total measured training updates | 1,294.771 | 1,274.037 |
+
+The first completion accounts for 61.604 s of the 79.670 s difference. The new startup verifies each restored group before the next. Keep those checks. Even substituting the old first completion and leaving every other interval unchanged would give 4,016/s. At the observed collection durations the ceiling with zero other time is 4,134/s. To reach 4,500/s, 6,291,456 decisions have to fit in 1,398.101 s. This requires at least 8.13% less time in collection. With the measured 106.264 s outside collection held fixed, the cut would be 15.11%. This is a timing constraint. It does not predict gains from a specific optimization.
+
+At v12800 the local checkpoint archive was 231.83 MiB with 500 tensor records totalling 210.41 MiB. Compare the sizes in the zip directory entries containing `/data/`. Learner private commit rose by about 0.202 GiB between the observations 0.364 s before and 0.141 s after the final update timestamp. The timing and size are consistent with the separate CPU snapshot. The sample cannot identify the allocator or show a persistent leak. Peak physical demand in the measured window came earlier.
+
 ### Windows GPU memory and host release
 
 The optional `--gpu-counters` argument to scripts/schema14_memory.py reads [Windows performance counters](https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhgetformattedcounterarrayw) without opening a GPU context. Collect the learner and adapter sets in a single query. Within each set, record dedicated usage, shared usage and total committed bytes, in that order. Pair only complete counter triples by adapter and exact learner PID. Compare [process and adapter counters](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/) separately because they can include the same allocations. Keep the two adapters separate too. Treat dedicated usage as diagnostic. Microsoft documents [incorrect process readings](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) on affected Windows 10 systems. The measured system ran Windows 11 build 26200. No adapter counter is added to available RAM or to the process-private totals.
@@ -298,6 +318,8 @@ py -3.14 -B -S scripts/perf08_report.py 20261216-005040 --updates 16 --samples a
 py -3.14 -B -S scripts/perf08_report.py 20261216-005040 --samples artifacts/s14-memory-arch14-12560.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 64 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --preflight artifacts/mode-stage/watch.log
+py -3.14 -B -S scripts/perf08_report.py 20261215-192629 --archive artifacts/s14-rollback-before-mode-v12560 --timings
+py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --skip 105 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --samples artifacts/s14-memory-wddm-12672.jsonl --phases
 ```

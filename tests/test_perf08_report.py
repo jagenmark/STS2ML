@@ -30,6 +30,32 @@ def mock_row(n):
 
 
 class TestReport(unittest.TestCase):
+    def test_timing_separates_overlapping_work_and_includes_save_and_relaunch(self):
+        rows = [dict(mock_row(12160+i), learner_start=20+12*i, learner_end=29+12*i)
+                for i in range(4)]
+        rows[-1]["timestamp"] += 9
+        out = dict(first=12161, last=12164, mode="full", schedule={"full":4},
+                   saves=[12163, 12164], rotation_seconds=80)
+        t = report.rotation_timing(out, rows, 71)
+        self.assertEqual((t["pre_collection_s"], t["first_collection_s"], t["first_update_s"]),
+                         (8, 12, 9))
+        self.assertEqual(t["ordinary_intervals"], 2)
+        self.assertEqual(t["ordinary_s"], 24)
+        self.assertEqual(t["after_save_intervals_s"], [21])
+        self.assertEqual(t["final_to_launch_s"], 6)
+        self.assertEqual(t["total_collection_s"], 48)
+        self.assertEqual(t["total_update_s"], 36)
+        self.assertEqual(t["outside_collection_s"], 32)
+        self.assertEqual(t["collection_only_dps"], 4096)
+        self.assertEqual(t["minimum_collection_cut_pct"], 8.98)
+        for bad in (dict(out, mode="desktop"), dict(out, schedule={"full":3, "eval":1}),
+                    dict(out, saves=[12163]), dict(out, rotation_seconds=74)):
+            with self.assertRaises(ValueError):
+                report.rotation_timing(bad, rows, 71)
+        del out["rotation_seconds"]
+        with self.assertRaises(ValueError):
+            report.rotation_timing(out, rows, 71)
+
     def test_phase_attribution_accounts_for_every_sample_and_actual_pointer(self):
         rows = [dict(mock_row(12160+i), learner_start=20+12*i, learner_end=29+12*i)
                 for i in range(3)]

@@ -645,8 +645,48 @@ def budget(physical, burst):
     return table
 
 
+def rotation_timing(out, rows, birth):
+    """Partition a full cycle by completion times. Collection and learning overlap."""
+    n = len(rows)
+    if ("rotation_seconds" not in out or out["schedule"] != {"full": n}
+            or out["mode"] != "full" or out["first"] != rows[0]["version"]+1
+            or out["last"] != rows[-1]["version"]+1 or out["last"] not in out["saves"]):
+        raise ValueError("Timing analysis requires a complete ordinary full rotation")
+    total = out["rotation_seconds"]
+    first = rows[0]
+    cold_update = first["learner_end"] - first["learner_start"]
+    cold_collection = first["collection_seconds"]
+    restore = first["timestamp"] - birth - cold_collection - cold_update
+    ordinary, drains = [], []
+    for previous, row in pairwise(rows):
+        if row["version"] != previous["version"]+1:
+            raise ValueError("Missing completion in timing analysis")
+        series = drains if row["version"] in out["saves"] else ordinary
+        series.append(row["timestamp"] - previous["timestamp"])
+    tail = total - (rows[-1]["timestamp"]-birth)
+    collection = sum(r["collection_seconds"] for r in rows)
+    residual = total-collection
+    if (not ordinary or len(drains)+1 != len(out["saves"])
+            or not all(0 < x < math.inf for x in
+                       [restore, cold_collection, cold_update, tail, collection, residual,
+                        *ordinary, *drains])):
+        raise ValueError("Inconsistent full rotation times")
+    # Each collection must finish before the next starts. The learner, in
+    # contrast, runs concurrently with the next collection between drains.
+    target = n*ROWS/4500
+    return dict(pre_collection_s=round(restore, 3), first_collection_s=round(cold_collection, 3),
+                first_update_s=round(cold_update, 3), ordinary_intervals=len(ordinary),
+                ordinary_s=round(sum(ordinary), 3), ordinary_median_s=round(median(ordinary), 3),
+                after_save_intervals_s=[round(x, 3) for x in drains], final_to_launch_s=round(tail, 3),
+                total_collection_s=round(collection, 3), outside_collection_s=round(residual, 3),
+                total_update_s=round(sum(r["update_seconds"] for r in rows), 3),
+                collection_only_dps=round(n*ROWS/collection, 2), target_4500_s=round(target, 3),
+                minimum_collection_cut_pct=round(100*max(0, collection-target)/collection, 2),
+                cut_at_fixed_residual_pct=round(100*max(0, total-target)/collection, 2))
+
+
 def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
-          burst_log=None, phases=False):
+          burst_log=None, phases=False, timings=False):
     if phases and not samples:
         raise ValueError("Phase attribution requires observer samples")
     if burst_log and (not samples or skip):
@@ -658,6 +698,8 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
     if out.get("recycle_pid", pid) != pid:
         raise ValueError("Wrong rotation PID")
     out.update(tag=tag, pid=pid, watch=watch)
+    if timings:
+        out["timings"] = rotation_timing(out, rows, path.stat().st_birthtime)
     if preflight:
         if skip:
             raise ValueError("A preflight comparison must start at launch")
@@ -692,6 +734,8 @@ if __name__ == "__main__":
                         help="Passive Windows journal. Repeat in order for consecutive files")
     parser.add_argument("--phases", action="store_true",
                         help="Split the sampled window by learner intervals and observed publications")
+    parser.add_argument("--timings", action="store_true",
+                        help="Measure the collection time needed for 4,500/s on a full rotation")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     parser.add_argument("--archive", type=Path,
                         help="Directory holding the original latest and protocol from a closed migration")

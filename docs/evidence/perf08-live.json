@@ -3830,5 +3830,45 @@
       12777
     ],
     "note": "The older reader ended before two self-check errors in its replacement. Three intervals intersect the 25.884 s observer gap. Use the complete supervisor for wall time and guards and both measured windows separately for process and adjusted system results."
+  },
+  "full_timing": {
+    "20261215-192629": {
+      "pre_collection_s": 4.519,
+      "first_collection_s": 23.894,
+      "first_update_s": 20.016,
+      "ordinary_intervals": 126,
+      "ordinary_s": 1464.837,
+      "ordinary_median_s": 11.61,
+      "after_save_intervals_s": [
+        21.995
+      ],
+      "final_to_launch_s": 13.096,
+      "total_collection_s": 1502.766,
+      "outside_collection_s": 45.59,
+      "total_update_s": 1294.771,
+      "collection_only_dps": 4186.58,
+      "target_4500_s": 1398.101,
+      "minimum_collection_cut_pct": 6.96,
+      "cut_at_fixed_residual_pct": 10.0
+    },
+    "20261216-012458": {
+      "pre_collection_s": 72.401,
+      "first_collection_s": 17.209,
+      "first_update_s": 20.422,
+      "ordinary_intervals": 126,
+      "ordinary_s": 1489.991,
+      "ordinary_median_s": 11.836,
+      "after_save_intervals_s": [
+        21.883
+      ],
+      "final_to_launch_s": 6.119,
+      "total_collection_s": 1521.762,
+      "outside_collection_s": 106.264,
+      "total_update_s": 1274.037,
+      "collection_only_dps": 4134.32,
+      "target_4500_s": 1398.101,
+      "minimum_collection_cut_pct": 8.13,
+      "cut_at_fixed_residual_pct": 15.11
+    }
   }
 }
