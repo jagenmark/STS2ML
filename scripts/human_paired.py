@@ -133,11 +133,20 @@ def main():
     proc = psutil.Process()
     proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     proc.cpu_affinity([proc.cpu_affinity()[-1]])
-    tag = json.loads((RUN/"watch-state.json").read_bytes())["tag"]
+    def watch():
+        for attempt in range(4):
+            try:
+                return json.loads((RUN/"watch-state.json").read_bytes())
+            except PermissionError:
+                if attempt == 3:
+                    raise
+                time.sleep(.025)
+
+    tag = watch()["tag"]
     start = time.monotonic()
 
     def check():
-        w = json.loads((RUN/"watch-state.json").read_bytes())
+        w = watch()
         free = guard()
         if (w["tag"] != tag or w["status"] != "healthy" or (RUN/"STOP").exists()
                 or (RUN/"paired-evals/cpu.lock").exists() or time.monotonic()-start > 150
@@ -151,16 +160,24 @@ def main():
               json.loads(e["synthetic_save"]["load"]["json"])["players"][0]["deck"]
               if x["id"][5:] in RARE))
         return
-    version = int(sys.argv[1])
+    timeline = sys.argv[1] == "timeline"
+    version = 15120 if timeline else int(sys.argv[1])
     path = ROOT/f"paired-v11840-v{version}.jsonl"
+    if timeline:
+        reference = {r["pin"]: r for r in map(json.loads, path.read_bytes().splitlines())}
+        assert len(reference) == len(panel)
+        path = ROOT/"timeline-11840-13056-14080-15120.jsonl"
     rows = [json.loads(line) for line in path.read_bytes().splitlines()] if path.exists() else []
     done = {row["pin"] for row in rows}
     assert len(done) == len(rows) and done <= {e["human_source"] for _,e in panel}
     if len(done) == len(panel):
-        return summarize(rows)
+        return summarize_timeline(rows) if timeline else summarize(rows)
     check()
     check_other_jobs()
     old, new = actor(11840), actor(version)
+    arms = [("old",old,1), ("full",new,1), ("practice",new,0)]
+    if timeline:
+        arms = [("old",old,1), ("v13056",actor(13056),1), ("v14080",actor(14080),1), ("full",new,1)]
     vocab = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
     report = replacement_report(live_pool(ROOT, 0, reset=True))
     check()
@@ -176,18 +193,48 @@ def main():
             deck = json.loads(entry["synthetic_save"]["load"]["json"])["players"][0]["deck"]
             row = dict(pin=pin, group=g, rare=sorted({x["id"][5:] for x in deck} & RARE))
             opening = None
-            arms = [("old",old,1), ("full",new,1), ("practice",new,0)]
             for name, net, mode in arms[::1 if i%2 else -1]:
                 check()
                 actual, row[name] = fight(practice, deepcopy(entry), net, mode, check)
                 if opening is not None and actual != opening:
                     raise ValueError("Opening mismatch")
                 opening = actual
+            if timeline:
+                for key in ("group", "old", "full"):
+                    if reference[pin][key] != row[key]:
+                        raise ValueError(f"Original panel mismatch at {i} in {key}")
             print(json.dumps(row), file=out, flush=True)
             rows.append(row)
             if i%12 == 0:
                 print(i+1, time.monotonic()-start, flush=True)
-    summarize(rows)
+    return summarize_timeline(rows) if timeline else summarize(rows)
+
+
+def summarize_timeline(rows):
+    from statistics import mean
+    labels = ("old", "v13056", "v14080", "full")
+    tags = {}
+    for lane in range(6):
+        for line in roster(ROOT, lane, reset=True).splitlines():
+            source = json.loads(line)
+            pin = sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
+            tags[pin] = {x["id"].removeprefix("CARD.") for x in source["deck"]} | {
+                x.removeprefix("RELIC.") for x in source["relics"]}
+    cohorts = ["WELL_LAID_PLANS", "RUNIC_PYRAMID", "TOOLS_OF_THE_TRADE",
+               "BLADE_DANCE", "ACCURACY", "CALCULATED_GAMBLE",
+               "BLADE_DANCE ACCURACY", "REFLEX TACTICIAN CALCULATED_GAMBLE"]
+    for label, subset in [("all", rows), ("rare", [r for r in rows if r["rare"]]),
+                          ("other", [r for r in rows if not r["rare"]])] + [
+            (list(g), [r for r in rows if tuple(r["group"]) == g])
+            for g in sorted({tuple(r["group"]) for r in rows})] + [
+            (name, [r for r in rows if tags[r["pin"]].intersection(name.split())])
+            for name in cohorts]:
+        shared = [r for r in subset if all(r[k]["won"] and r[k]["hp"] is not None for k in labels)]
+        print(label, len(subset), "wins", [sum(r[k]["won"] for r in subset) for k in labels],
+              "gains/losses", sum(r["full"]["won"] and not r["old"]["won"] for r in subset),
+              sum(r["old"]["won"] and not r["full"]["won"] for r in subset),
+              "shared", len(shared), "hp",
+              [round(mean(r[k]["hp"] for r in shared), 2) for k in labels] if shared else [])
 
 
 if __name__ == "__main__":

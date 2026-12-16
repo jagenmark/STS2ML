@@ -8,6 +8,28 @@ supervised rotation. The local JSONL in artifacts/human-decks resumes by
 inventory digest. A complete file only reruns the summary. Use plan in place
 of the version to validate the roster without a host.
 
+After the 15120 panel, run the same command with `timeline` instead of
+`15120`. All 480 full-mode greedy plays completed with matching openings.
+Both endpoints reproduced the stored win, HP, step count and second-boss
+flag on all 120 starts. Counts in checkpoint order follow.
+
+| Inventory or encounter | Starts | v11840 | v13056 | v14080 | v15120 |
+|---|---:|---:|---:|---:|---:|
+| All | 120 | 90 | 88 | 91 | 96 |
+| Elite | 40 | 32 | 32 | 34 | 36 |
+| Act 3 chain | 20 | 4 | 2 | 3 | 4 |
+| Blade Dance or Accuracy | 55 | 40 | 39 | 41 | 45 |
+| Reflex, Tactician or Calculated Gamble | 51 | 34 | 34 | 38 | 39 |
+| Well-Laid Plans | 20 | 12 | 12 | 12 | 12 |
+| Tools of the Trade | 24 | 18 | 17 | 18 | 18 |
+| Runic Pyramid | 3 | 1 | 2 | 2 | 1 |
+
+Four of seven gains belong to both the Shiv and discard groups. Tags
+measure inventory presence only. All four policies won the same 12 Plans
+cases. Among the 83 starts won throughout, mean HP was 39.47, 38.98,
+40.89 and 39.53. The last checkpoint predates exposure to human boss
+chains. This panel cannot assess the new v3 training rule.
+
 120 distinct source runs, 20 per frozen v11712 map in acts 2 and 3
 (normal, elite, boss), reset rosters, greedy, identical opening digest and
 private audit for all three plays. A3 requires both bosses. EMA v11840 won
