@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [scheduled EMA rotation](perf08.md#rotation-with-the-scheduled-ema-panel) completed with 90 full and 38 reduced updates. The return to full respected the last reduced trim. One supervisor passed three new full updates from v13184 without a retry.
+
 2026-12-16 · The [trim interval](perf08.md#full-native-trim-interval) took effect at the natural v13056 restart. One supervisor passed three ordinary full updates before the paired evaluation. Check the subsequent clean rotation separately.
 
 2026-12-16 · The next naturally launched learner will test a [full native trim interval](perf08.md#full-native-trim-interval) of at least 16 updates with another opportunity every four updates after a skipped check. Preserve all thresholds, reduced schedules and desktop. Separate the scheduled EMA window from the comparison with v12800.

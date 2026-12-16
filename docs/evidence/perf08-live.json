@@ -4714,5 +4714,360 @@
         "with_burst_gib": 29.3581
       }
     }
+  },
+  "trim_ema_rotation": {
+    "origin": 13056,
+    "mode": "full",
+    "first": 13057,
+    "last": 13184,
+    "metrics_sha256": "d71c4259907fd6b1bb1f877bdb3baa25c44f06fdaebddc00dbddb79105caf3ce",
+    "schedule": {
+      "full": 90,
+      "eval": 38
+    },
+    "saves": [
+      13104,
+      13120,
+      13184
+    ],
+    "transport_mib": 343.21,
+    "mean_collect": 14.639,
+    "mean_update": 11.482,
+    "bundles": {
+      "perf06-s14-20261216-opt4-mode": 128
+    },
+    "trims": 10,
+    "trims_failed": 0,
+    "maintenance_s": 1.6995,
+    "practice_rejected": 26,
+    "first_completion_s": 109.891,
+    "guard_min_gib": {
+      "ram": 7.9217,
+      "commit": 11.7799
+    },
+    "collections_with_margins": 128,
+    "collection_min_gib": {
+      "ram": 7.8995,
+      "commit": 11.7798,
+      "disk": 30.3828
+    },
+    "launch_to_update_dps": 3160.9,
+    "warm_intervals": 127,
+    "warm_dps": 3319.48,
+    "rotation_seconds": 2008.644,
+    "rotation_dps": 3132.19,
+    "recycle_pid": 31748,
+    "tag": "20261216-024703",
+    "pid": 31748,
+    "watch": {
+      "samples": 96,
+      "outside_private_commit_range_gib": [
+        11.7544,
+        12.8211
+      ],
+      "private_commit_gib": 10.6294,
+      "workers_gib": 1.2436,
+      "learner_gib": 6.4434,
+      "hosts_gib": 2.9424,
+      "completed": 13182
+    },
+    "trim_history": {
+      "rule": "interval",
+      "rows": 128,
+      "restores": [
+        0
+      ],
+      "full": [
+        1,
+        32,
+        84,
+        100,
+        116
+      ],
+      "reduced": [
+        40,
+        48,
+        56,
+        60,
+        68
+      ],
+      "max_before_gib": 2.3224
+    },
+    "preflight": {
+      "source": "mode-stage/watch.log",
+      "launch_index": 5,
+      "free_gib": {
+        "ram": 16.9124,
+        "commit": 32.2149,
+        "disk": 31.2025
+      },
+      "system_drop_to_guard_gib": {
+        "ram": 8.9907,
+        "commit": 20.435
+      }
+    },
+    "physical": {
+      "samples": 3882,
+      "max_gap_seconds": 1.499,
+      "private_ws_gib": 6.1915,
+      "ws_roles_at_peak_gib": {
+        "learner": 2.3416,
+        "workers": 1.0981,
+        "hosts": 2.7518
+      },
+      "private_commit_gib": 11.0254,
+      "min_available_gib": 7.9222,
+      "min_commit_free_gib": 11.7767,
+      "peak_app_private_ws_gib": 0.0,
+      "game_samples": 0,
+      "outside_ws_at_peak_gib": 6.3986,
+      "all_four_samples": 0,
+      "publication_observed_seconds": 1990.743,
+      "save_samples": 1,
+      "save_peak_ws_gib": 5.3716,
+      "save_peak_commit_gib": 10.5876,
+      "save_min_available_gib": 8.902,
+      "save_min_commit_free_gib": 16.9823,
+      "through_save_peak_ws_gib": 6.1915,
+      "before_ram_gib": 16.9364,
+      "adjusted_ram_drop_gib": 7.6184,
+      "through_save_adjusted_ram_drop_gib": 7.6184,
+      "before_commit_gib": 32.2367,
+      "adjusted_commit_drop_gib": 20.3953,
+      "through_save_adjusted_commit_drop_gib": 20.3953,
+      "retirement": {
+        "samples": 16,
+        "private_ws_gib": 5.3716,
+        "ws_roles_at_peak_gib": {
+          "learner": 1.5238,
+          "workers": 1.0739,
+          "hosts": 2.774
+        },
+        "private_commit_gib": 10.5876,
+        "min_available_gib": 8.902,
+        "min_commit_free_gib": 16.9823,
+        "adjusted_ram_drop_gib": 6.7737,
+        "adjusted_commit_drop_gib": 15.164,
+        "after_unlock_samples": 15,
+        "peak_after_update_s": 0.345,
+        "peak_after_unlock": false,
+        "exit_observed": true,
+        "absent_after_update_s": 8.41
+      },
+      "phases": {
+        "publications": [
+          13104,
+          13120,
+          13184
+        ],
+        "intervals": {
+          "before_collection": {
+            "samples": 135,
+            "private_ws_gib": 3.2253,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.7524,
+              "workers": 0.4901,
+              "hosts": 1.9828
+            },
+            "private_commit_gib": 3.5527,
+            "min_available_gib": 12.7677,
+            "min_commit_free_gib": 27.5905,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 4.1797,
+            "adjusted_ram_peak_age": 1,
+            "adjusted_commit_drop_gib": 4.6087,
+            "adjusted_commit_peak_age": 1
+          },
+          "first_collection": {
+            "samples": 30,
+            "private_ws_gib": 3.7726,
+            "ws_roles_at_peak_gib": {
+              "learner": 0.4761,
+              "workers": 0.9654,
+              "hosts": 2.331
+            },
+            "private_commit_gib": 4.7222,
+            "min_available_gib": 11.7989,
+            "min_commit_free_gib": 26.2095,
+            "peak_age": 1,
+            "adjusted_ram_drop_gib": 4.9861,
+            "adjusted_ram_peak_age": 1,
+            "adjusted_commit_drop_gib": 6.0042,
+            "adjusted_commit_peak_age": 1
+          },
+          "prefetch_update": {
+            "samples": 2815,
+            "private_ws_gib": 6.1915,
+            "ws_roles_at_peak_gib": {
+              "learner": 2.3416,
+              "workers": 1.0981,
+              "hosts": 2.7518
+            },
+            "private_commit_gib": 10.7347,
+            "min_available_gib": 7.9399,
+            "min_commit_free_gib": 11.7767,
+            "peak_age": 99,
+            "adjusted_ram_drop_gib": 7.5984,
+            "adjusted_ram_peak_age": 99,
+            "adjusted_commit_drop_gib": 20.3953,
+            "adjusted_commit_peak_age": 75
+          },
+          "between_updates": {
+            "samples": 837,
+            "private_ws_gib": 6.1759,
+            "ws_roles_at_peak_gib": {
+              "learner": 2.2029,
+              "workers": 1.231,
+              "hosts": 2.742
+            },
+            "private_commit_gib": 11.0254,
+            "min_available_gib": 7.9222,
+            "min_commit_free_gib": 16.5817,
+            "peak_age": 98,
+            "adjusted_ram_drop_gib": 7.6184,
+            "adjusted_ram_peak_age": 98,
+            "adjusted_commit_drop_gib": 15.5666,
+            "adjusted_commit_peak_age": 119
+          },
+          "draining_update": {
+            "samples": 62,
+            "private_ws_gib": 5.5103,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.6962,
+              "workers": 1.1918,
+              "hosts": 2.6223
+            },
+            "private_commit_gib": 10.424,
+            "min_available_gib": 8.6639,
+            "min_commit_free_gib": 13.1471,
+            "peak_age": 48,
+            "adjusted_ram_drop_gib": 6.9864,
+            "adjusted_ram_peak_age": 48,
+            "adjusted_commit_drop_gib": 18.9966,
+            "adjusted_commit_peak_age": 128
+          },
+          "publication": {
+            "samples": 4,
+            "private_ws_gib": 5.3716,
+            "ws_roles_at_peak_gib": {
+              "learner": 1.5238,
+              "workers": 1.0739,
+              "hosts": 2.774
+            },
+            "private_commit_gib": 10.5876,
+            "min_available_gib": 8.902,
+            "min_commit_free_gib": 16.9823,
+            "peak_age": 128,
+            "adjusted_ram_drop_gib": 6.7737,
+            "adjusted_ram_peak_age": 128,
+            "adjusted_commit_drop_gib": 15.164,
+            "adjusted_commit_peak_age": 128
+          }
+        },
+        "pre_collection_s": 73.877
+      },
+      "wddm": {
+        "complete_groups": 3753,
+        "paired_samples": 3752,
+        "adapters": [
+          {
+            "samples": 3752,
+            "learner": {
+              "dedicated": [
+                0.3415,
+                9.7778
+              ],
+              "shared": [
+                0.0079,
+                0.2082
+              ],
+              "committed": [
+                0.3494,
+                9.8611
+              ]
+            },
+            "adapter": {
+              "dedicated": [
+                1.5618,
+                10.9981
+              ],
+              "shared": [
+                0.5831,
+                0.7835
+              ],
+              "committed": [
+                2.1751,
+                11.6868
+              ]
+            }
+          },
+          {
+            "samples": 3752,
+            "learner": {
+              "dedicated": [
+                0.0,
+                0.1381
+              ],
+              "shared": [
+                0.0,
+                0.1341
+              ],
+              "committed": [
+                0.0,
+                0.2722
+              ]
+            },
+            "adapter": {
+              "dedicated": [
+                0.0003,
+                0.1384
+              ],
+              "shared": [
+                0.0005,
+                0.1346
+              ],
+              "committed": [
+                0.0008,
+                0.273
+              ]
+            }
+          }
+        ],
+        "release": {
+          "pairs": 126,
+          "median_gib": {
+            "torch_released": 3.9453,
+            "learner_committed_drop": 2.7108,
+            "adapter_committed_drop": 2.7108,
+            "learner_shared_drop": 0.0,
+            "free_commit_gain": 2.6795,
+            "free_ram_gain": -0.0127,
+            "residual_commit_gain": 2.7075,
+            "absolute_tracking_error": 0.0118
+          }
+        },
+        "trim": {
+          "pairs": 10,
+          "median_gib": {
+            "learner_ws_drop": 1.6993,
+            "immediate_gain": 0.0129,
+            "later_gain": 1.5902
+          }
+        }
+      },
+      "through_publication_dps": 3160.36
+    },
+    "budget": {
+      "ram": {
+        "adjusted_draw_gib": 7.6184,
+        "quiet_min_gib": 11.6184,
+        "with_burst_gib": 13.652
+      },
+      "commit": {
+        "adjusted_draw_gib": 20.3953,
+        "quiet_min_gib": 27.8953,
+        "with_burst_gib": 29.9722
+      }
+    }
   }
 }
