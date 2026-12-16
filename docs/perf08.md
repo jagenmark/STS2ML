@@ -363,6 +363,8 @@ Use the lower of the successful update margins and the actual failing guard for 
 
 ## Reproduction
 
+For the full native trim comparison, add `--trim-rule grid` to an original control or `--trim-rule interval` to a trial receipt. Begin at launch. This check reconstructs eligibility from the measured resident bytes and each segment's actual start. It rejects missing, extra or failed trims, inconsistent ages and a different last successful trim. It accepts both scheduled evaluation and pressure windows inside a full native run. The ordinary rate comparison still requires a separate complete rotation with no reduced window.
+
 Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory. Add `--phases` to separate launch, collection, learner and publication intervals and include any WDDM counters. For a suffix after an observer gap, use `--skip` with the original launch age. The first interval must start after a completed update with no pending publication. The reader requires an observation of each new pointer before the next update. It omits outside-adjusted values without an idle reference.
 
 ```powershell
@@ -381,6 +383,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --preflight artifacts/mo
 py -3.14 -B -S scripts/perf08_report.py 20261215-192629 --archive artifacts/s14-rollback-before-mode-v12560 --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
+py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --trim-rule grid
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --skip 105 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --samples artifacts/s14-memory-wddm-12672.jsonl --phases
 ```

@@ -30,6 +30,63 @@ def mock_row(n):
 
 
 class TestReport(unittest.TestCase):
+    def test_trim_history_follows_full_reduced_and_restore_ages(self):
+        def stats(age, *, due=False, previous=None):
+            item = dict(age=age, resident_before=3 * report.GIB // 2, seconds=.1)
+            if due:
+                item["trimmed"] = True
+            if previous is not None:
+                item["previous_trim_age"] = previous
+            return item
+
+        rows = []
+        prior = 0
+        starts = {12160, 12160 + 32}
+        for age in range(1, 49):
+            mode = {4: "eval", 8: "pressure"}.get(age, "full")
+            row = dict(mock_row(12159 + age), memory_mode=mode)
+            if row["version"] in starts:
+                row["segment_residency"] = stats(0, due=True)
+                prior = age - 1
+            due = age in (1, 4, 8, 28, 48)
+            row["residency"] = stats(age, due=due, previous=prior if mode == "full" else None)
+            if age == 24:
+                row["residency"]["resident_before"] -= 1
+            if due:
+                prior = age
+            rows.append(row)
+        history = report.trim_history(rows, starts, "interval")
+        self.assertEqual(history, dict(rule="interval", rows=48, restores=[0, 32],
+                                       full=[1, 28, 48], reduced=[4, 8], max_before_gib=1.5))
+        for i, patch_values in ((23, {"trimmed": True}), (27, {"trimmed": False}),
+                                (28, {"previous_trim_age": 8}), (31, {"age": 31}),
+                                (32, {"previous_trim_age": 28}), (3, {"error": "OSError"})):
+            altered = rows.copy()
+            altered[i] = dict(rows[i], residency=dict(rows[i]["residency"], **patch_values))
+            with self.assertRaises(ValueError):
+                report.trim_history(altered, starts, "interval")
+        with self.assertRaises(ValueError):
+            report.trim_history(rows, {12160}, "interval")
+        with self.assertRaises(ValueError):
+            report.trim_history(rows, starts, "grid")
+        with self.assertRaises(ValueError):
+            report.trim_history(rows[1:], starts, "interval")
+
+    def test_trim_history_distinguishes_the_original_grid_from_the_trial(self):
+        rows = []
+        for age in range(1, 21):
+            mem = dict(age=age, resident_before=2 * report.GIB, seconds=0)
+            if age in (1, 16):
+                mem["trimmed"] = True
+            rows.append(dict(mock_row(12159 + age), residency=mem))
+        rows[0]["segment_residency"] = dict(age=0, resident_before=report.GIB // 2 - 1, seconds=0)
+        self.assertEqual(report.trim_history(rows, {12160}, "grid")["full"], [1, 16])
+        with self.assertRaises(ValueError):
+            report.trim_history(rows, {12160}, "interval")
+        rows[-1]["residency"]["trimmed"] = True
+        with self.assertRaises(ValueError):
+            report.trim_history(rows, {12160}, "grid")
+
     def test_timing_separates_overlapping_work_and_includes_save_and_relaunch(self):
         rows = [dict(mock_row(12160+i), learner_start=20+12*i, learner_end=29+12*i)
                 for i in range(4)]

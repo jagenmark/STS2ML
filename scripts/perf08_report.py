@@ -685,8 +685,55 @@ def rotation_timing(out, rows, birth):
                 cut_at_fixed_residual_pct=round(100*max(0, total-target)/collection, 2))
 
 
+def trim_history(rows, restored_versions, rule):
+    """Reconstruct eligibility from a full native launch, including reduced windows."""
+    if rule not in ("grid", "interval") or not rows or rows[0]["version"] not in restored_versions:
+        raise ValueError("Trim verification requires a cold full launch")
+    previous = 0
+    restores, full, reduced = [], [], []
+
+    def checked(stats, age, floor, due):
+        size = stats.get("resident_before")
+        if (stats.get("age") != age or "error" in stats or type(size) is not int or size < 0
+                or not math.isfinite(stats.get("seconds", math.inf)) or stats["seconds"] < 0):
+            raise ValueError(f"Unverified residency at age {age}")
+        expected = size >= floor and due
+        if ("trimmed" in stats) != expected or (expected and stats["trimmed"] is not True):
+            raise ValueError(f"Missed, failed or unexpected trim at age {age}")
+        return expected
+
+    for age, row in enumerate(rows, 1):
+        start = row["version"] in restored_versions
+        mode = row["memory_mode"]
+        if (row["mode"] != "full" or row["actor_backend"] != "native"
+                or mode not in ("full", "eval", "pressure")
+                or row["version"] != rows[0]["version"] + age - 1
+                or start != ("segment_residency" in row)):
+            raise ValueError(f"Unexpected segment or mode at age {age}")
+        if start and checked(row["segment_residency"], 0, GIB // 2, True):
+            previous = age - 1
+            restores.append(previous)
+        stats = row["residency"]
+        interval = rule == "interval" and mode == "full"
+        if (("previous_trim_age" in stats) != interval or
+                (interval and (type(stats["previous_trim_age"]) is not int
+                               or stats["previous_trim_age"] != previous))):
+            raise ValueError(f"Wrong previous trim at age {age}")
+        if interval:
+            due = age == 1 or (age % 4 == 0 and age >= previous + 16)
+        else:
+            due = age == 1 or age % (16 if mode == "full" else 4) == 0
+        if checked(stats, age, 3 * GIB // 2, due):
+            (full if mode == "full" else reduced).append(age)
+            previous = age
+    if not any(r["memory_mode"] == "full" for r in rows):
+        raise ValueError("No ordinary full record to verify")
+    return dict(rule=rule, rows=len(rows), restores=restores, full=full, reduced=reduced,
+                max_before_gib=scalar(max(x["residency"]["resident_before"] for x in rows)))
+
+
 def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
-          burst_log=None, phases=False, timings=False):
+          burst_log=None, phases=False, timings=False, trim_rule=None):
     if phases and not samples:
         raise ValueError("Phase attribution requires observer samples")
     if burst_log and (not samples or skip):
@@ -698,6 +745,10 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
     if out.get("recycle_pid", pid) != pid:
         raise ValueError("Wrong rotation PID")
     out.update(tag=tag, pid=pid, watch=watch)
+    if trim_rule:
+        if skip:
+            raise ValueError("Trim verification must start at launch")
+        out["trim_history"] = trim_history(rows[:count], {int(n) for _, n in READY.findall(log)}, trim_rule)
     if timings:
         out["timings"] = rotation_timing(out, rows, path.stat().st_birthtime)
     if preflight:
@@ -736,6 +787,8 @@ if __name__ == "__main__":
                         help="Split the sampled window by learner intervals and observed publications")
     parser.add_argument("--timings", action="store_true",
                         help="Measure the collection time needed for 4,500/s on a full rotation")
+    parser.add_argument("--trim-rule", choices=("grid", "interval"),
+                        help="Verify successful learner trims from launch, including reduced windows")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     parser.add_argument("--archive", type=Path,
                         help="Directory holding the original latest and protocol from a closed migration")
