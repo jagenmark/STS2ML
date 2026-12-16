@@ -92,3 +92,18 @@ def test_fresh_shiv_replay_requires_identical_prefix_menu_and_host(monkeypatch, 
             lane.replay_shiv(before, action)
         assert lane.frame is None
     assert calls.count("seed-A") == (1 if failure == "wrong_card" else 2)
+
+
+def test_active_play_failure_retains_host_stack_and_stops():
+    from schema14_env import _Fast18b
+    host = object.__new__(_Fast18b)
+    closed = []
+    host.close = lambda: closed.append(True)
+    host._pending = True
+    message = "Action 'play_card' failed: InvalidOperationException: Collection was modified"
+    trace = "at Enumerator.MoveNext()\r\n   at Engine.Play()"
+    host._read = lambda: dict(type="error", message=message, stack_trace=trace)
+    with pytest.raises(RuntimeError) as exc:
+        host._receive(optional_opening=True)
+    assert closed == [True]
+    assert str(exc.value).splitlines() == [f"{message} [host stack: {trace!r}]"]

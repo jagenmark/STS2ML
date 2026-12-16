@@ -213,7 +213,12 @@ class _Fast18b:
                 if self._pending is True and result.get("runtime_identity") == _IDENTITY:
                     raise MissingShiv(result["message"])
             if result.get("type") in ("error", "save_error"):
-                raise RuntimeError(result.get("message", "fast18b command failed"))
+                message = result.get("message", "fast18b command failed")
+                trace = result.get("stack_trace")
+                if isinstance(trace, str) and trace:
+                    # Keep the watcher's terminal failure on one line.
+                    message = f"{message} [host stack: {trace!r}]"
+                raise RuntimeError(message)
             if result.get("runtime_identity") != _IDENTITY:
                 raise RuntimeError("Unexpected fast18b identity")
             if self._pending:
