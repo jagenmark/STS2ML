@@ -361,6 +361,23 @@ The [historical failures](evidence/perf08-live.json) below are pressure evidence
 
 Use the lower of the successful update margins and the actual failing guard for each reported resource. Other applications can grow or shrink during each window. Under the current desktop handoff rule, the last six failures all occurred after a further drop of 2.45–2.88 GiB available since the last completed update. Starting with 10.5 GiB free and replaying the worst whole-system draw of those six would leave only 1.88 GiB. Even a hypothetical 3 GiB reduction would leave 4.88 GiB, only 0.88 GiB above the operating limit. Commit must be budgeted independently. Replaying the 13.22 GiB draw from 20.5 GiB would leave 7.28 GiB. These are arithmetic stress cases, not forecasts or justification to lower the gates. The actual eight failures were physical, with at least 9.40 GiB commit free at the failing check.
 
+### Foreground budget for a future desktop request
+
+The [idle comparison](evidence/perf08-live.json) uses the ten seconds immediately before the v12928 launch. The 19 observations had no training owner, CPU lock, League match, League client, Firefox, Discord or Spotify. Available RAM ranged from 16.621 to 16.694 GiB and free commit from 32.130 to 32.213 GiB. Keep other system use in the baseline. This was an observation of normal activity. No application was started or stopped to obtain it.
+
+Use the last three desktop failures without a concurrent evaluation and with the current worker handoff. Their largest observed whole-system draw was 8.615 GiB RAM and 13.222 GiB commit. For each resource take the larger of the admission threshold and the observed draw plus the operating guard. Subtract that requirement from the median idle reading. The result is the combined additional load that would fit at launch under this scenario. Later foreground changes already contribute to the observed draw. Do not count them a second time.
+
+| GiB | Physical RAM | Commit |
+|---|---:|---:|
+| Median available before v12928 | 16.677 | 32.192 |
+| Needed free in the historical stress case | 12.615 | 20.722 |
+| Additional outside use that would fit | 4.062 | 11.470 |
+| Additional outside use if RAM draw fell by exactly 3 GiB | 6.177 | 11.470 |
+
+The three actual starts fell 0.069, 2.076 and 1.721 GiB short of the worst-case RAM requirement. All three started with at least 1.475 GiB above the corresponding commit requirement. If 3 GiB physical savings were achieved, the 10.5 GiB RAM admission threshold would limit the additional load. A physical improvement alone would give no extra commit allowance. The calculation cannot establish how much the four applications use together, which programs contributed to the older starts, or whether the desktop remains responsive during a match. Keep the existing thresholds. Verify using actual overlapping samples on the next requested desktop run.
+
+To reproduce the idle median, read `artifacts/s14-memory-wddm-12672.jsonl` for the ten seconds before the creation time of `artifacts/s14-main-20261216-021934.log`. Check the 19 samples with latest v12928, zero pid, no CPU lock, empty train and app groups and no game. Use `available` and `commit_free` in bytes. Use the rows from 21:43:02, 22:06:01 and 22:10:16 of the desktop pressure report below.
+
 ## Reproduction
 
 For the full native trim comparison, add `--trim-rule grid` to an original control or `--trim-rule interval` to a trial receipt. Begin at launch. This check reconstructs eligibility from the measured resident bytes and each segment's actual start. It rejects missing, extra or failed trims, inconsistent ages and a different last successful trim. It accepts both scheduled evaluation and pressure windows inside a full native run. The ordinary rate comparison still requires a separate complete rotation with no reduced window.

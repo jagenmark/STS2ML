@@ -4297,5 +4297,56 @@
       "unreachable": 0,
       "encode_seconds": 3.432671
     }
+  },
+  "desktop_foreground_budget": {
+    "method": "Median over the ten seconds immediately before the v12928 launch with no training process, CPU lock, game, client, Firefox, Discord or Spotify. Reapply the largest observed system draw for each resource among the last three 15 December desktop failures with no evaluation and the current host handoff. The maximum additional load at launch includes all changes outside training. No additional foreground burst or process-private amount is added.",
+    "samples": "s14-memory-wddm-12672.jsonl",
+    "before": "20261216-021934",
+    "observations": 19,
+    "age_before_launch_s": [
+      0.404,
+      9.485
+    ],
+    "windows": [
+      "20261215-214302",
+      "20261215-220601",
+      "20261215-221016"
+    ],
+    "ram": {
+      "idle_median_gib": 16.6768,
+      "idle_range_gib": [
+        16.6209,
+        16.6945
+      ],
+      "worst_system_draw_gib": 8.6152,
+      "min_free_gib": 12.6152,
+      "allowed_extra_load_gib": 4.0616,
+      "launch_surplus_gib": [
+        -0.0691,
+        -2.0756,
+        -1.7212
+      ],
+      "hypothetical_saving_gib": 3,
+      "what_if_min_free_gib": 10.5,
+      "what_if_allowed_extra_load_gib": 6.1768
+    },
+    "commit": {
+      "idle_median_gib": 32.1923,
+      "idle_range_gib": [
+        32.1295,
+        32.2125
+      ],
+      "worst_system_draw_gib": 13.2224,
+      "min_free_gib": 20.7224,
+      "allowed_extra_load_gib": 11.4699,
+      "launch_surplus_gib": [
+        1.5606,
+        1.4751,
+        1.5774
+      ],
+      "hypothetical_saving_gib": 0,
+      "what_if_min_free_gib": 20.7224,
+      "what_if_allowed_extra_load_gib": 11.4699
+    }
   }
 }
