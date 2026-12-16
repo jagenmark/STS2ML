@@ -15,7 +15,7 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
-**Schema 14 native collection timings, 16 December 2026.** The next supervised learner will log [parent group times](docs/perf08.md#native-group-timings) as collection_group_times for eight-group native collections, with the original dispatch order. This diagnostic affects neither recovery nor training decisions. Let the existing watch continue, with no change to desktop, full native, reduced windows or the active bundles and resource guards.
+**Schema 14 native collection timings, 16 December 2026.** From v13632, the supervised learner logs [parent group times](docs/perf08.md#native-group-timings) as collection_group_times for eight-group native collections, with the original dispatch order. This diagnostic affects neither recovery nor training decisions. Let the existing watch continue, with no change to desktop, full native, reduced windows or the active bundles and resource guards.
 
 **Schema 14 full native learner maintenance, 16 December 2026.** From v13504, the supervised learner again checks 1.5 GiB at age 1 and every 16 updates in ordinary full mode. The [trim interval trial](docs/perf08.md#clean-rotation-and-trim-decision) ended. Keep four-update checks in reduced windows. Restore and desktop stay unchanged. Preserve all operating and recovery thresholds and the active ARCH-14 settings.
 

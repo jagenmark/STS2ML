@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · [Group timings from v13632](perf08.md#mixed-rotation-and-activation-at-v13632) passed three full native updates with one supervisor and 24 group replies. The previous mixed rotation included 33 EMA updates and a same-process reload at v13568. The original memory schedule and all guards remain active.
+
 2026-12-16 · The [v13504 handoff](perf08.md#natural-handoff-at-v13504) verified the original trim grid with one supervisor and three full updates. [Parent group timings](perf08.md#native-group-timings) will first load at the following natural process start. Preserve wait sets and the existing processing order. The extra cost of the injected check including file append had a paired median of 0.060 ms per collection.
 
 2026-12-16 · The [v13184 recovery](perf08.md#clean-rotation-and-trim-decision) passed v13241, three saves, the v13376 handoff and three new full updates. No memory trip or retry. The full native trim trial improved measured margins and fell 0.11% short of the control wall rate. Return to the original 16-update grid at the next natural learner start. Preserve all thresholds and the running watcher. A separate observer read error after the handoff affects only later physical measurements.
