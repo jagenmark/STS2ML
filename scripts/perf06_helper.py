@@ -43,12 +43,17 @@ def build(folder, guard):
         raise FileExistsError("Use a fresh private directory")
     check_other_jobs()
     guard()
-    origin = identity()
+    from schema14_save_bundle import SYNC, SYNC_DIR, HARMONY, sync_source
+    sync = directory.name == SYNC_DIR
+    origin = identity(sync)
     work = directory/"build"
     work.mkdir()
     temp = work/"tmp"
     temp.mkdir()
     sources = {"sts2": GAME, "GodotSharp": HOST.with_name("GodotSharp.dll")}
+    if sync:
+        sources["0Harmony"] = HARMONY
+        (work/SYNC.name).write_bytes(sync_source())
     refs = "".join(f'<Reference Include="{name}"><HintPath>{escape(str(dll))}</HintPath>'
                    '<Private>false</Private></Reference>' for name, dll in sources.items())
     project = work/"Perf06Save.csproj"
@@ -65,7 +70,7 @@ def build(folder, guard):
   </PropertyGroup>
   <ItemGroup>{refs}</ItemGroup>
 </Project>""", encoding="utf-8")
-    (work/"Program.cs").write_text(source(), encoding="utf-8")
+    (work/"Program.cs").write_text(source(sync), encoding="utf-8")
     shutil.copyfile(AUDIT, work/AUDIT.name)
     (work/"NuGet.Config").write_text(
         "<configuration><packageSources><clear /></packageSources></configuration>", encoding="utf-8")

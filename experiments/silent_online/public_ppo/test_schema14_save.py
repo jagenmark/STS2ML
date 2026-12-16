@@ -89,17 +89,18 @@ def test_divergence_requires_verified_same_ticket_prefix(monkeypatch, matches):
     assert practice.request(other) == Practice.request(other)
 
 
-def test_save_bundle_pins(monkeypatch, tmp_path):
+@pytest.mark.parametrize("sync", [False, True])
+def test_save_bundle_pins(monkeypatch, tmp_path, sync):
     import schema14_save_bundle as bundle
     import schema14_cpu
     monkeypatch.setattr(schema14_cpu, "ART", tmp_path)
-    root = tmp_path/"perf06-tests"
+    root = tmp_path/(bundle.SYNC_DIR if sync else "perf06-tests")
     host = root/"host"
     host.mkdir(parents=True)
-    monkeypatch.setattr(bundle, "identity", lambda: dict(host="test"))
+    monkeypatch.setattr(bundle, "identity", lambda selected: dict(host="test", sync=selected))
     for name in bundle.FILES:
         (host/name).write_bytes(b"fixture")
-    manifest = dict(host="test", files={name: bundle.sha(host/name) for name in bundle.FILES})
+    manifest = dict(host="test", sync=sync, files={name: bundle.sha(host/name) for name in bundle.FILES})
     (root/"save-helper.json").write_text(json.dumps(manifest))
     assert bundle.verify(root) == host/bundle.BINARY
     (host/bundle.BINARY).write_bytes(b"changed")

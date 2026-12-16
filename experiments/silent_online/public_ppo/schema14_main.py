@@ -106,7 +106,7 @@ def configure_practice(*, desktop=False):
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
     cpu = ROOT / "artifacts/perf06-s14-20261216-opt4-mode"
-    save = ROOT / "artifacts/perf06-map1"
+    save = ROOT / "artifacts/perf06-map-sync1"
     check_bundle(cpu)
     verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
@@ -299,6 +299,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            gpu_reserved_bytes=torch.cuda.memory_reserved(),
                            cpu_packer=True, cpu_bundle=Path(os.getenv("STS2_S14_CPU", "")).name,
                            singleton_bypass=True, save_backed=True,
+                           save_bundle=Path(os.environ["STS2_S14_SAVE"]).name,
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),
                            practice_bank=os.getenv("STS2_S14_BANK"),

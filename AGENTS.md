@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, [find the smallest 
 
 ## Active Main Run
 
+**Schema 14 combat export synchronization, 16 December 2026.** On the first new supervised learner after v15716 use artifacts/perf06-map-sync1 instead of perf06-map1 for STS2_S14_SAVE. Verify save_bundle=perf06-map-sync1 in new metrics. This is a separate pinned training adapter against unchanged combat-v2, ARCH-14 and human-mix-v3. Preserve all guards, replay checks, existing failure limits, mode and restart ownership. Do not retry sync timeouts or integrity failures automatically. No checkpoint conversion. Keep the prior adapter for comparison.
+
 **Public pile observation recovery from v15616, 16 December 2026.** The same single [verified replay](docs/schema14_interfaces.md#recovery-watch) now covers the exact combat-v2 PublicPile null-reference stack during live play_card. Keep unknown failures fatal. No runtime, watch, guard or model changes.
 
 **Hand observation recovery from v15424, 16 December 2026.** The [live collection rule](docs/schema14_interfaces.md#recovery-watch) also permits a single verified clean-host replay for the exact combat-v2 hand enumeration stack on a live play_card, including active practice. Keep all other failures, required restore errors, mismatches and repeated failures fatal. No runtime, model, resource or watch changes.

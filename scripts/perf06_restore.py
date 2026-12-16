@@ -124,6 +124,10 @@ def trace(lane, practice, active, budget, reference=None, *, opening=False, pick
     from schema14_env import _canonical
     from schema14_practice import signature
     anchor = active["env"] if active else None
+    if anchor:
+        # Match Practice.restore when replaying a historical v1 ticket on v2.
+        from schema14_env import _snapshot_version
+        lane._snapshot_version = _snapshot_version(anchor)
     choices = anchor["choices"] if anchor else []
     out = []
     prompt_size = len(practice.c._frame.state["cards"]) if picks is not None else 0
