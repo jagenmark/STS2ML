@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [v12928 restart](perf08.md#uninterrupted-full-measurement-to-v12928) verified three new updates after a full 128-update cycle without memory stops. The two consecutive rotations averaged 94.53% of the historical 128-update rate. Adjusted RAM draw was 1.586 GiB lower than through the corresponding publication from v12352. The [frozen packer check](perf08.md#frozen-packer-check) now verifies the current S14D wire across all three builds.
+
 2026-12-16 · The [v12800 restart](perf08.md#matched-128-updates-to-v12800) completed a 128-update full rotation at 95.11% of the earlier matched rate. One supervisor passed the first three full updates. [Windows GPU counters](perf08.md#windows-gpu-memory-and-host-release) distinguish changes in free commit from physical RAM.
 
 2026-12-16 · The [PERF-08 observer](perf08.md#supervisor-exit-at-v12672) follows a verified retiring process after CPU lock release. The v12736 publication cleared the previous recovery attempt. Its first 64 full updates peaked at 6.011 GiB private resident and 8.847 GiB private commit.

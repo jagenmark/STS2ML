@@ -56,7 +56,23 @@ The learner first returns inactive device and supported pinned blocks and checks
 
 This is a 1.604 GiB reduction in private resident peak and 1.507 GiB in estimated system draw. Neither reaches 2 GiB. The workload outside training is variable. For example, in the minute before the later v12238 trip the private resident total outside the trainer rose from about 5.70 to 7.74 GiB. Do not attribute that entire drop to training.
 
-On frozen inputs, run `.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py opt3` and then repeat in a fresh process with `opt4 --expect 577d2125bc56dcec19462f1f8a81276d9ff6df04917ba54873511921d7e31ea5`. Each arm requires the retained source and binary, the local archive, one CPU, fresh health data, a stable owner and at least 6.5/11/18 GiB of RAM, commit and disk. Stop on any discrepancy. Each packs 6,144 decisions from 586 menus using synthetic action indices and rewards. The three encoded lane frames matched by SHA-256. With all rows held, one process used 386.16 versus 138.83 MiB private working set. The final cyclic collection found 286,788 versus zero unreachable objects. This test excludes simulator, scoring and learner costs.
+The archived S14C writer at b35cf916 produced `577d2125bc56dcec19462f1f8a81276d9ff6df04917ba54873511921d7e31ea5` for both opt3 and opt4. With all rows held, one process used 386.16 versus 138.83 MiB private working set. ARCH-14 adds a mode flag to each observation and uses a separate S14D digest. Keep the two fixtures distinct.
+
+### Frozen packer check
+
+Use three fresh processes on one BelowNormal core. Each arm requires the retained source and binary, the local archive, fresh health data, a stable native owner, no STOP or evaluation reservation and at least 6.5/11/18 GiB of RAM, commit and disk. Stop on any discrepancy. Each packs 6,144 decisions from 586 menus using synthetic action indices and rewards. The current reader checks the CRC, stream identity and all 2,048 full-game modes per lane.
+
+```powershell
+$expected = '43e483761184e67b08822f892be995e2323e7ae059d97710067822142bfe0671'
+.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py opt3 --expect $expected
+if ($LASTEXITCODE -ne 0) { throw 'Stop after the control' }
+.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py opt4 --expect $expected
+if ($LASTEXITCODE -ne 0) { throw 'Stop after the archived candidate' }
+.venv/cpu/Scripts/python.exe -B scripts/perf08_packer.py opt4-mode --expect $expected
+if ($LASTEXITCODE -ne 0) { throw 'Check current packer' }
+```
+
+The [three S14D receipts](evidence/perf08-live.json) match byte for byte. At 02:22 CET after verifying v12929–31, the opt3, opt4 and opt4-mode processes held 385.98, 139.16 and 139.64 MiB private resident respectively. Their peak private commits through verification were 420.61, 173.31 and 173.43 MiB. Cyclic collection found 286,788 unreachable objects in opt3 and zero in both later builds. The single encode timings were 2.34, 3.14 and 3.43 s. They include periodic guard checks and share a busy machine with training. The isolated test excludes simulation, scoring, learning, concurrent peaks and the practice mode. Never multiply one process's difference by eight to estimate the training peak.
 
 ## Rate references and desktop budget
 
@@ -201,6 +217,31 @@ The second window includes a final save bracket peaking at 5.465 GiB private res
 
 At 01:52:06 CET one existing watch started supervisor 35940. The v12801–12803 checks verified its parent chain, eight native groups of three, the ARCH-14 manifest, episode counters, version lag, both v2 mixes, 512/1,024 slices, overlap, 49,152 rows, 24 Adam steps and all resource guards. The minima across collection and learner checks were 10.016 GiB RAM and 16.282 GiB commit. The first three updates included 6,093 human rows and 69 enchanted draws. No optional start was rejected across 957 draws.
 
+### Uninterrupted full measurement to v12928
+
+The [v12800 run](evidence/perf08-live.json) published v12864 and v12928 in 128 ordinary full updates. No lease, pressure reduction, internal reload, guard stop or failed trim intervened. The 3,158 samples through the last update came from one reader with a 0.5 s target. Its longest interval was 1.485 s during startup. Three gaps exceeded one second. A brief peak can still escape observation. There were no samples with the four foreground applications. The lowest learner guards were 7.997 GiB RAM and 11.816 GiB commit. Collection recorded 7.998 and 11.838 GiB. Free disk stayed above 30.42 GiB.
+
+The following windows start cold, include the same two 64-grid saves and end at the observed pointer. Both already use the fix for retained menus. The earlier learner walked its heap, used ARCH-13 and continued to 192 updates. It overlapped a short CPU conversion at age 45. The later one used ARCH-14 and retired at age 128. Neither had an internal reload in the measured window.
+
+| First 128 updates | From v12352 | From v12800 |
+|---|---:|---:|
+| Peak training private resident, GiB | 8.229 | 6.430 |
+| Peak training private commit, GiB | 9.658 | 9.791 |
+| Adjusted system RAM draw, GiB | 9.434 | 7.848 |
+| Adjusted system commit draw, GiB | 19.744 | 20.269 |
+| Maintenance time, seconds | 93.552 | 0.818 |
+| Through publication, decisions/s | 3,815.70 | 3,858.63 |
+
+The adjusted RAM difference was 1.586 GiB. The private resident difference was 1.799 GiB. These estimates overlap. Do not combine them with the separate result under evaluation. At age 112 the learner, workers and hosts accounted for 2.444, 1.212 and 2.774 GiB at the private resident peak. The maximum adjusted RAM draw also occurred at age 112, between updates. Adjusted commit peaked at age 127 during overlap. The largest observed publication sample was 4.117 GiB private resident across the two saves. The final save had only one sample, already down to 14 processes. Ten samples still saw the retiring learner after it dropped the CPU lock. It reached 3.315 GiB private resident 3.487 s after the last update and was gone at 6.009 s.
+
+For the longer historical comparison, the v11904 control starts at 128 modulo 256 while v12800 starts at zero. Both ran 128 updates without an internal reload. The comparable unadjusted RAM draw from preflight to the guard went from 8.796 to 8.706 GiB. The 20 s private commit peak fell from 11.033 to 9.516 GiB. This older comparison has no training private resident series.
+
+The second ARCH-14 rotation took 1,648.054 s to the next launch, including 111.483 s through the first completion and 18.024 s between the last completion and the next launch. Its 3,817.51 decisions/s were 93.95% of the v11904 reference. It needed 18.20 fewer seconds to reach 95%. The preceding ARCH-14 cycle finished 20.028 s faster, including 11.905 s less in that final interval. Together they reached 3,840.84/s over 12,582,912 published decisions, or 94.53% of the reference. The second cycle's warm rate was 4,110.71/s. Collection alone consumed 1,527.117 s, giving a ceiling of 4,119.83/s even without the remaining costs. Meeting 4,500/s would require cutting collection time by 16.37% with other time held fixed.
+
+Of 3,026 complete process-group samples, 3,025 passed the GPU timing condition. Over 126 paired releases, the median reported device-cache release was 4.426 GiB. Median GPU commitment fell by 3.289 GiB for both the learner and adapter. The free system commit gain was 3.295 GiB and the change in available RAM was −0.019 GiB. The five successful update trims had a median learner resident drop of 1.717 GiB. After correcting for outside private changes, free RAM changed by −0.020 GiB immediately and +1.593 GiB three to four seconds later. The measurements describe the same memory from different counters.
+
+The same watcher started supervisor 30020 at 02:19:34 CET. The parent chain contained one environment redirector. The v12929–12931 checks verified exactly eight native workers with three hosts each, mode accounting, both v2 mixes, 512/1,024 slices, 49,152 decisions, lag one, 24 Adam steps and all resource guards. The minima were 9.913 GiB RAM and 16.696 GiB free commit. These updates included 6,375 human rows, 76 enchanted draws and one optional rejection among 984 draws. The watcher recorded no retry. It predates the exit handling patch.
+
 ### Time available for collection
 
 The [timing breakdown](evidence/perf08-live.json) uses the same two 128-update rotations. The first six rows divide the full elapsed time into disjoint intervals. The total collection time is a separate measurement spanning some of those intervals. Each collection must finish before the next starts. Learning can overlap the next collection, so its duration cannot be added to the collection total.
@@ -259,6 +300,9 @@ Each column gives GiB needed free before launch. The quiet column adds the opera
 | v12352 full, first 64 | 12.69 | 14.72 | 25.19 | 27.27 |
 | v12352 full, first 128 | 13.43 | 15.47 | 27.24 | 29.32 |
 | v12352 full, all 192 | 14.15 | 16.18 | 27.24 | 29.32 |
+| v12800 full, all 128 | 11.85 | 13.88 | 27.77 | 29.85 |
+
+Rounding the last row with the observed increase up to half-GiB increments gives a scenario of 14 GiB RAM and 30 GiB commit. That is specific to the last 128 updates. The previous 192-update window needed 16.18 GiB RAM under the same assumption. The current 15/26 GiB admission test leaves no basis for a reduction. In particular a lower RAM requirement during cold restore does not imply a lower commit requirement later. Keep the 15 GiB disk threshold too.
 
 Quick starts alone underestimate the margin needed through the rest of the run. Keep both recovery gates unchanged. These scenarios omit uncertainty, including missed short peaks. They cannot establish a safe lower limit. The current gate also cannot guarantee the entire run under later foreground growth. The independent operating guards remain necessary.
 
@@ -320,6 +364,7 @@ py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 64 --samples a
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --preflight artifacts/mode-stage/watch.log
 py -3.14 -B -S scripts/perf08_report.py 20261215-192629 --archive artifacts/s14-rollback-before-mode-v12560 --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --timings
+py -3.14 -B -S scripts/perf08_report.py 20261216-015206 --samples artifacts/s14-memory-wddm-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl --timings
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --skip 105 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --samples artifacts/s14-memory-wddm-12672.jsonl --phases
 ```

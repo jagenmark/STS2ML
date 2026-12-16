@@ -8,7 +8,10 @@ from pathlib import Path
 import sys
 import time
 
-from perf06_workers import MAIN, ROOT, resources
+if __package__:
+    from .perf06_workers import MAIN, ROOT, resources
+else:
+    from perf06_workers import MAIN, ROOT, resources
 
 
 PPO = ROOT / "experiments/silent_online/public_ppo"
@@ -17,7 +20,29 @@ BUNDLES = {
              "32f34771450acaadee9520a7f346694c6d1978db3f8049a1c7b6ea2901ef0bd4"),
     "opt4": ("perf06-s14-20261215-opt4", "cd8264c7087d722818af",
              "7797032fe746bc01d9915d4e10194f4fc3b1024f7d9fdaafae5f8cf1911787e0"),
+    "opt4-mode": ("perf06-s14-20261216-opt4-mode", "3b302c42adafd2277196",
+                  "480ebf0fdb686110bff8feb5c1dbbf9971ee718128d6528027698b0e3b9c539d"),
 }
+
+
+def check_window(main, tag):
+    state = json.loads((main/"watch-state.json").read_bytes())
+    paired = main/"paired-evals"
+    if (state["tag"] != tag or state["status"] != "healthy" or state["mode"] != "full"
+            or state["actor_backend"] != "native" or not (main.parent/"s14-cpu.lock").exists()
+            or (main/"STOP").exists() or (paired/"cpu.lock").exists()
+            or any(paired.glob("*.request"))):
+        raise RuntimeError("Yield to training, recovery or the evaluation lease")
+
+
+def verify_frame(frame, stream, decode):
+    """Compare the complete current wire and verify all frozen public modes."""
+    if frame[:4] != b"S14D":
+        raise ValueError("Expected the current mode-aware wire")
+    lane, restored = decode(frame, stream["lane"], stream["last_version"], stream["manifest"])
+    if restored != stream or len(lane) != 2048 or len(lane.mode) != len(lane) or not all(
+            value == 1 for value in lane.mode):
+        raise ValueError("Unexpected frozen lane or decision mode")
 
 
 def measure(arm):
@@ -32,12 +57,16 @@ def measure(arm):
                       HIP_VISIBLE_DEVICES="", ROCR_VISIBLE_DEVICES="", CUDA_VISIBLE_DEVICES="")
     sid, *_ = resources()
     owner = (MAIN/"supervisor.pid").read_bytes()
+    launch = json.loads((MAIN/"watch-state.json").read_bytes())["tag"]
+    deadline = time.monotonic() + 45
     sampler = Windows()
 
     def guard():
+        check_window(MAIN, launch)
         current, ram, commit, disk = resources()
         if (current != sid or (MAIN/"supervisor.pid").read_bytes() != owner
-                or ram < 6.5 or commit < 11 or disk < 18 or "torch" in sys.modules):
+                or ram < 6.5 or commit < 11 or disk < 18 or "torch" in sys.modules
+                or time.monotonic() >= deadline):
             raise RuntimeError("Yield to the current training workload")
 
     def usage():
@@ -51,15 +80,16 @@ def measure(arm):
     import schema14_cpu as cpu
     from schema14_packed import Encoder, compact
     from schema14_rows import Observation, Decision
-    from schema14_shard import encode
+    from schema14_shard import decode_flat, encode
     from schema14_vocab import build_public_vocab
     from test_schema14_integration import archived_menus
 
     name, expected, binary_sha = BUNDLES[arm]
     directory = MAIN.parent / name
-    # In this standalone process compare the archived binary only to its own
-    # retained five source files, with independent fixed source and binary IDs.
-    cpu.HERE = (directory/"source").resolve(strict=True)
+    # Use retained source bytes for the archived controls. Verify the current
+    # build against the main sources. Never rebuild a live module here.
+    if arm != "opt4-mode":
+        cpu.HERE = (directory/"source").resolve(strict=True)
     tag, binary = cpu.check_bundle(directory)
     if tag != "_schema14_cpu_"+expected or hashlib.sha256(binary.read_bytes()).hexdigest() != binary_sha:
         raise ValueError("Unrecognized CPU bundle")
@@ -94,11 +124,15 @@ def measure(arm):
     digest = hashlib.sha256()
     for i, rows in enumerate(lanes):
         guard()
-        digest.update(encode(rows, dict(lane=i, last_version=7, manifest="frozen")))
+        stream = dict(lane=i, last_version=7, manifest="frozen")
+        frame = encode(rows, stream)
+        verify_frame(frame, stream, decode_flat)
+        digest.update(frame)
+        del frame
         rows.clear()
     recovered = gc.collect()
     guard()
-    return dict(arm=arm, source=tag, decisions=6144, menus=len(frozen), digest=digest.hexdigest(),
+    return dict(arm=arm, source=tag, wire="S14D", decisions=6144, menus=len(frozen), digest=digest.hexdigest(),
                 before=before, held=held, after=usage(), unreachable=recovered,
                 encode_seconds=round(elapsed, 6))
 
