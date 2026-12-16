@@ -1,5 +1,7 @@
 # STS2ML field guide
 
+2026-12-16 · The [v12800 rotation](perf08.md#matched-128-updates-to-v12800) retained 95.11% of the matched older rate over 128 updates. [GPU commitments](perf08.md#windows-gpu-memory-and-host-release) are reported separately from resident memory.
+
 2026-12-16 · The [supervisor exit fix](perf08.md#supervisor-exit-at-v12672) distinguishes a released CPU lock from process exit. It takes effect on the next natural [watch](schema14_interfaces.md#recovery-watch) start.
 
 2026-12-16 · [Memory by phase](perf08.md#where-the-peaks-occur) compares startup, pipeline reloads, overlapping work, drains and publication. Use a separate [ARCH-14 window](perf08.md#context-mode-from-v12560) after the model transition.

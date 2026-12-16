@@ -3,10 +3,41 @@ import os
 import struct
 import unittest
 
-from scripts.schema14_memory import Windows, _owner, _processes, totals
+from scripts.schema14_memory import GpuMemory, Windows, _owner, _processes, totals
 
 
 class TestMemory(unittest.TestCase):
+    def test_device_samples_filter_pid_prefix_and_status_before_persistence(self):
+        memory = GpuMemory.__new__(GpuMemory)
+        memory.buffer = ctypes.create_string_buffer(1024)
+        rows = (GpuMemory.Item * 5)(
+            ("pid_23_luid_d", 0, 100), ("pid_23_luid_i", 1, 200),
+            ("pid_234_luid_d", 0, 900), ("pid_23_luid_x", 2, 300),
+            ("pid_23_luid_z", 0, -5))
+
+        class FakePdh:
+            @staticmethod
+            def PdhGetFormattedCounterArrayW(handle, fmt, length, count, buffer):
+                ctypes.memmove(buffer, rows, ctypes.sizeof(rows))
+                ctypes.cast(count, ctypes.POINTER(ctypes.c_uint32))[0] = len(rows)
+                return 0
+
+        memory.api = FakePdh()
+        self.assertEqual(memory._values(None, "pid_23_"), {"luid_d": 100, "luid_i": 200})
+        self.assertEqual(memory.sample(0), {})
+
+    def test_device_counters_match_all_three_columns_on_the_same_adapter(self):
+        adapter = [{"a": 90, "b": 70, "c": 2}, {"b": 9, "a": 8, "c": 3},
+                   {"c": 5, "a": 101, "b": 81}]
+        process = [{"b": 40, "a": 55}, {"a": 2, "b": 6}, {"b": 47, "a": 58}]
+        pair = GpuMemory.pair(adapter, process)
+        self.assertEqual(pair["a"], {"adapter": [90, 8, 101], "learner": [55, 2, 58]})
+        self.assertEqual(pair["b"], {"adapter": [70, 9, 81], "learner": [40, 6, 47]})
+        self.assertNotIn("c", pair)
+        del process[1]["a"]
+        self.assertEqual(GpuMemory.pair(adapter, process), {"b": pair["b"]})
+        self.assertEqual(GpuMemory.pair(adapter, [{}, {}, {}]), {})
+
     def test_retiring_owner_requires_matching_creation_time_and_prior_lock(self):
         table = {12208: ("python.exe", 1, 200, 300)}
         times = {12208: 42}

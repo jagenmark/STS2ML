@@ -12,8 +12,10 @@ import re
 from statistics import mean, median
 
 if __package__:
+    from .perf08_device import gpu_summary
     from .perf07_receipts import MAIN, REQUIRED, ROWS
 else:
+    from perf08_device import gpu_summary
     from perf07_receipts import MAIN, REQUIRED, ROWS
 
 
@@ -379,11 +381,14 @@ def _peaks(items, baseline):
     return out
 
 
-def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), released_pointer=None):
+def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), released_pointer=None,
+                skip=0):
     """Place each observed sample in one interval. No extrapolation across saves."""
     phases = {}
     seen = set()
     published = set(saved)
+    if not 0 <= skip < len(rows) or (skip and rows[skip]["version"] in published):
+        raise ValueError("Phase window must include the update before a save")
     resumed = {}
     starts = []
     for i, row in enumerate(rows):
@@ -410,7 +415,8 @@ def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), release
     prior = None
     for x in records:
         when = x["timestamp"]
-        if when < birth or (prior is not None and when <= prior):
+        if (when < birth or (skip and when <= rows[skip-1]["timestamp"])
+                or (prior is not None and when <= prior)):
             raise ValueError("Non-monotonic phase sample")
         while i < len(rows) and when > rows[i]["timestamp"]:
             i += 1
@@ -445,7 +451,7 @@ def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), release
             phase = "prefetch_update"
         phases.setdefault(phase, []).append((age, x))
         prior = when
-    expected = {r["version"] + 1 for r in rows} & published
+    expected = {r["version"] + 1 for r in rows[skip:]} & published
     if released_pointer is not None:
         # A legacy observer lost the PID when the lock closed. It can still
         # timestamp the last pointer. Never assign its unowned data to a role.
@@ -456,7 +462,11 @@ def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), release
     if seen != expected:
         raise ValueError("Incomplete publication coverage")
     result = {key:_peaks(items, baseline) for key, items in phases.items()}
-    out = dict(pre_collection_s=round(first-birth, 3), publications=sorted(seen), intervals=result)
+    out = dict(publications=sorted(seen), intervals=result)
+    if skip:
+        out["skip"] = skip
+    else:
+        out["pre_collection_s"] = round(first-birth, 3)
     if released_pointer is not None:
         out["pointer_after_owner_release"] = released_pointer
     if ready:
@@ -465,7 +475,7 @@ def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=(), release
 
 
 def observed(samples, pid, left, right, birth, published, mode, *, intervals=None,
-             tag=None, rotation=False):
+             tag=None, rotation=False, skip=0):
     """Match the Windows owner and wall clock. Outside load already includes user apps."""
     before, during, saving, retiring = [], [], [], []
     publication = released_pointer = gone = None
@@ -519,7 +529,8 @@ def observed(samples, pid, left, right, birth, published, mode, *, intervals=Non
     if len(during) < 2 or not any(r["train"][0] == 33 for r in during):
         raise ValueError("Incomplete process sample window")
     gap = max(b["timestamp"]-a["timestamp"] for a, b in zip(during, during[1:]))
-    if (during[0]["timestamp"]-left > 12 or right-during[-1]["timestamp"] > 2 or gap > 6
+    if (during[0]["timestamp"]-left > (2 if skip else 12)
+            or right-during[-1]["timestamp"] > 2 or gap > 6
             or any(b["timestamp"] <= a["timestamp"] for a, b in zip(during, during[1:]))):
         raise ValueError("Sampling gap in measured interval")
     at = max(during, key=lambda x:x["train"][1])
@@ -582,7 +593,9 @@ def observed(samples, pid, left, right, birth, published, mode, *, intervals=Non
     if intervals is not None:
         rows, saved, reloads = intervals
         out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline,
-                                    reloads=reloads, released_pointer=released_pointer)
+                                    reloads=reloads, released_pointer=released_pointer, skip=skip)
+        if any("wddm" in r for r in during):
+            out["wddm"] = gpu_summary(during+saving, rows[skip:])
     return out
 
 
@@ -634,8 +647,8 @@ def budget(physical, burst):
 
 def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
           burst_log=None, phases=False):
-    if phases and (not samples or skip):
-        raise ValueError("Phase attribution requires samples starting at launch")
+    if phases and not samples:
+        raise ValueError("Phase attribution requires observer samples")
     if burst_log and (not samples or skip):
         raise ValueError("A pressure scenario requires samples starting at launch")
     path, log, rows, saved = receipt(main, tag, archive=archive)
@@ -651,10 +664,15 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
         out["preflight"] = preflight_delta(preflight, tag, rows[:count], main.parent)
     if samples:
         reloads = {int(n) for _, n in READY.findall(log)[1:]} if phases else ()
+        # A partial observer window can end at a verified rotation. The
+        # launch-to-launch rate still belongs only to the whole receipt.
+        rotation = "rotation_seconds" in out
+        if skip and skip+count == len(rows):
+            rotation = "rotation_seconds" in wall(path, log, rows, saved, 0, len(rows))[0]
         data = observed(journal(samples), pid, left, right, path.stat().st_birthtime,
                         out["last"] if out["last"] in saved else None, out["mode"],
-                        tag=tag, rotation="rotation_seconds" in out,
-                        intervals=(rows[:count], saved, reloads) if phases else None)
+                        tag=tag, rotation=rotation, skip=skip,
+                        intervals=(rows[:skip+count], saved, reloads) if phases else None)
         if out["last"] in saved and "publication_observed_seconds" in data:
             data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
         out["physical"] = data

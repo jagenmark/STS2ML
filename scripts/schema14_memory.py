@@ -71,6 +71,77 @@ def totals(table, supervisor):
                 all_private=group(table))
 
 
+class GpuMemory:
+    """Optional Windows performance counters. Never initialize a device or read VRAM."""
+
+    class Item(ctypes.Structure):
+        _fields_ = [("name", ctypes.c_wchar_p), ("status", ctypes.c_uint32), ("value", ctypes.c_int64)]
+
+    FIELDS = ("Dedicated Usage", "Shared Usage", "Total Committed")
+
+    def __init__(self):
+        self.api = ctypes.windll.pdh
+        self.query = ctypes.c_void_p()
+        self.buffer = ctypes.create_string_buffer(1 << 20)
+        self.counters = {}
+        self._check(self.api.PdhOpenQueryW(None, None, ctypes.byref(self.query)))
+        try:
+            for kind in ("Adapter", "Process"):
+                for name in self.FIELDS:
+                    counter = ctypes.c_void_p()
+                    path = fr"\GPU {kind} Memory(*)\{name}"
+                    self._check(self.api.PdhAddEnglishCounterW(
+                        self.query, path, None, ctypes.byref(counter)))
+                    self.counters[kind, name] = counter
+        except BaseException:
+            self.close()
+            raise
+
+    @staticmethod
+    def _check(status):
+        if status:
+            raise OSError(f"PDH status {status & 0xffffffff:#x}")
+
+    def close(self):
+        if self.query:
+            self.api.PdhCloseQuery(self.query)
+            self.query = None
+
+    def _values(self, handle, prefix):
+        length, count = ctypes.c_uint32(len(self.buffer)), ctypes.c_uint32()
+        # PDH_FMT_LARGE | PDH_FMT_NOSCALE. Raw byte counts, never rates.
+        self._check(self.api.PdhGetFormattedCounterArrayW(
+            handle, 0x1400, ctypes.byref(length), ctypes.byref(count), self.buffer))
+        if not count.value * ctypes.sizeof(self.Item) <= length.value <= len(self.buffer):
+            raise OSError("Invalid PDH array")
+        items = ctypes.cast(self.buffer, ctypes.POINTER(self.Item))
+        values = {}
+        for i in range(count.value):
+            entry = items[i]
+            if entry.status not in (0, 1) or entry.value < 0:
+                continue
+            name = entry.name
+            if name and name.startswith(prefix):
+                adapter = name[len(prefix):]
+                if adapter.startswith("luid_"):
+                    values[adapter] = entry.value
+        return values
+
+    @staticmethod
+    def pair(adapter, process):
+        # The same memory may appear in both views. Keep each complete
+        # adapter and its learner counters separate, even on a hybrid system.
+        return {key:dict(adapter=[v[key] for v in adapter], learner=[v[key] for v in process])
+                for key in sorted(set.intersection(*(set(v) for v in (*adapter, *process))))}
+
+    def sample(self, pid):
+        if not pid:
+            return {}
+        self._check(self.api.PdhCollectQueryData(self.query))
+        return self.pair(*[[self._values(self.counters[kind, name], prefix) for name in self.FIELDS]
+                           for kind, prefix in (("Adapter", ""), ("Process", f"pid_{pid}_"))])
+
+
 class Windows:
     def __init__(self):
         if os.name != "nt" or ctypes.sizeof(ctypes.c_void_p) != 8:
@@ -82,6 +153,9 @@ class Windows:
         self.query = ctypes.windll.ntdll.NtQuerySystemInformation
         self.owner = None
         # Check the x64 offsets against a second API in this process only.
+        # Materialize the parser's Python arenas before taking that pair of
+        # readings. The first process table can itself commit a new arena.
+        self.processes()
         me = self.processes()[os.getpid()]
         times = [ctypes.c_ulonglong() for _ in range(4)]
         if not self.kernel.GetProcessTimes(ctypes.c_void_p(-1), *(ctypes.byref(t) for t in times)):
@@ -128,13 +202,31 @@ class Windows:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gpu-counters", action="store_true",
+                        help="Also read the existing WDDM counters for the verified learner")
     parser.add_argument("--out", type=Path, help="New local JSONL file for a bounded sample window")
     parser.add_argument("--duration", type=int, default=3600)
     parser.add_argument("--interval", type=float, default=.5)
     args = parser.parse_args()
     sampler = Windows()
+    gpu = GpuMemory() if args.gpu_counters else None
+    if gpu is not None:
+        import atexit
+        atexit.register(gpu.close)
+
+    def measure():
+        row = sampler.sample()
+        if gpu is not None:
+            try:
+                row["wddm"] = gpu.sample(row["pid"])
+            except OSError:
+                # Missing optional counters must not interrupt physical sampling.
+                row["wddm"] = None
+            row["wddm_delay_s"] = round(time.time()-row["timestamp"], 6)
+        return row
+
     if not args.out:
-        print(json.dumps(sampler.sample(), indent=2))
+        print(json.dumps(measure(), indent=2))
         return
     if not (1 <= args.duration <= 86400 and .2 <= args.interval <= 60):
         parser.error("Use a bounded window and 0.2 to 60 seconds between samples")
@@ -146,7 +238,7 @@ def main():
         while time.monotonic() < end and not args.out.with_suffix(".stop").exists():
             if shutil.disk_usage(ROOT).free < 16 * GIB:
                 break
-            row = sampler.sample()
+            row = measure()
             print(json.dumps(row, separators=(",", ":")), file=log)
             if (row["available"] < 4 * GIB or row["commit_free"] < 7.5 * GIB
                     or row["status"] in ("pause", "fault", "safety", "watch-failure")):

@@ -169,6 +169,48 @@ The retired v12560 supervisor completed 51 ordinary and 61 reduced updates. The 
 
 The next supervisor published v12736 after 64 full updates. At 01:39:25 CET the watch recorded verified v12736, zero retries and no failed version. The first publication took 851.207 s or 3,695.61/s from launch, with a warm rate of 4,180.85/s. Peak private residency was 6.011 GiB and private commit 8.847 GiB. Estimated system RAM draw peaked at 7.378 GiB compared with 8.688 GiB at the v12352 supervisor's first publication. The two 64-update windows differ in model contract and heap diagnostics. Neither covers a whole rotation.
 
+### Matched 128 updates to v12800
+
+The [v12672 receipt](evidence/perf08-live.json) and the earlier v11904 control both start at 128 modulo 256, run only ordinary full updates, publish twice and exit at the next multiple of 256. Neither has a same-process reload. Both count 6,291,456 published decisions. The new launch used ARCH-14, staged restore and human mix v2. The earlier one used ARCH-13 and human mix v1. The preflight, outside load and trajectories differ.
+
+| From launch to next launch | v11904 | v12672 |
+|---|---:|---:|
+| Seconds including both saves and watch delay | 1,548.356 | 1,628.026 |
+| Decisions/s including rotation | 4,063.31 | 3,864.47 |
+| Warm decisions/s | 4,198.39 | 4,128.85 |
+| First completion, seconds | 48.429 | 110.033 |
+| Whole-system drop to common RAM guard, GiB | 8.796 | 8.669 |
+| Whole-system drop to common commit guard, GiB | 20.206 | 19.794 |
+| Peak training private commit on 20 s watch, GiB | 11.033 | 9.520 |
+| Worker commit at that simultaneous peak, GiB | 2.698 | 1.213 |
+
+The new cycle retained 95.11% of the matched wall rate. That narrowly clears 95% against this control, with about 1.82 s to spare. It did not reach 4,500/s. The collection guards separately recorded minima of 8.101 GiB RAM, 12.471 GiB commit and 30.446 GiB disk. All five update trims succeeded. The older watch lacks a private resident series. A 1.514 GiB reduction in sampled private commit cannot establish a 2 GiB physical saving.
+
+The observer switched to Windows GPU counters after update 12774. Two starts failed the observer's own memory counter cross-check. The reader now materializes its process table once before the paired API reads. The same 1 MiB tolerance still applies. From 01:46:58.137 to 01:47:24.021 CET the 25.884 s observation gap intersected the intervals ending at v12775 through v12777. Both sides had the same tag, supervisor and all 33 training processes. The complete wall and guard records remain valid. Keep the two physical windows separate.
+
+| Interval ending at | v12673–12774 | v12778–12800 |
+|---|---:|---:|
+| Samples through last update | 2,559 | 532 |
+| Maximum gap within window, s | 0.894 | 0.965 |
+| Private resident peak, GiB | 6.011 | 6.431 |
+| Private commit peak, GiB | 9.393 | 9.841 |
+| Estimated system RAM draw, GiB | 7.378 | 7.931 |
+| Estimated system commit draw, GiB | 18.264 | 19.281 |
+
+The second window includes a final save bracket peaking at 5.465 GiB private resident. The final update's learner was below 5.5 GiB private commit before the save. The observer saw 5.529 GiB during publication. The actual recycle used the learner's own post-save reading. The 24 hosts and eight workers exited first. Nine samples of the original learner followed lock release. Its private residency rose from 1.508 to 3.205 GiB, peaking 3.671 s after the update. It was absent at 5.685 s. The old watch launched a new native supervisor with zero retries.
+
+At 01:52:06 CET one existing watch started supervisor 35940. The v12801–12803 checks verified its parent chain, eight native groups of three, the ARCH-14 manifest, episode counters, version lag, both v2 mixes, 512/1,024 slices, overlap, 49,152 rows, 24 Adam steps and all resource guards. The minima across collection and learner checks were 10.016 GiB RAM and 16.282 GiB commit. The first three updates included 6,093 human rows and 69 enchanted draws. No optional start was rejected across 957 draws.
+
+### Windows GPU memory and host release
+
+The optional `--gpu-counters` argument to scripts/schema14_memory.py reads [Windows performance counters](https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhgetformattedcounterarrayw) without opening a GPU context. Collect the learner and adapter sets in a single query. Within each set, record dedicated usage, shared usage and total committed bytes, in that order. Pair only complete counter triples by adapter and exact learner PID. Compare [process and adapter counters](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/) separately because they can include the same allocations. Keep the two adapters separate too. Treat dedicated usage as diagnostic. Microsoft documents [incorrect process readings](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value) on affected Windows 10 systems. The measured system ran Windows 11 build 26200. No adapter counter is added to available RAM or to the process-private totals.
+
+The [device reader](../scripts/perf08_device.py) selects the adapter with the largest learner commitment observed in the window. It needs all 33 training processes and GPU readings within 50 ms of the system observation. Its paired observations bracket the interval from the end of training to the update record, including the guard and optional host maintenance. Each side must be within one second. Short GPU peaks may be missed between samples. Compare changes in free commit with and without the simultaneous change in all processes' private commit. Other kernel allocations and changes in the commit limit can also contribute.
+
+For the last 23 updates to v12800, 532 of 533 complete-group samples passed the timing test. The busiest adapter's learner commitment ranged from 3.300 to 8.931 GiB. Shared usage ranged from 0.083 to 0.271 GiB. The second adapter's commitment remained near 0.272 GiB. Across 23 paired releases, the median reported device-cache release was 4.016 GiB. The median drop in learner and adapter commitments was 3.060 GiB in each view. Free system commit rose by 3.033 GiB. After allowing for changes in private commit the median increase was 3.069 GiB. The median absolute difference between that increase and the learner's GPU commitment drop was 0.012 GiB. Free physical RAM instead changed by a median of −0.017 GiB. These counter changes show why device-cache releases help the commit budget without proving a physical saving.
+
+The one learner trim with complete pairs in that window occurred at v12784. Its private resident drop was 2.127 GiB. After adjusting for outside private pages, available RAM changed by −0.053 GiB immediately and by +2.105 GiB at the first sample three to four seconds later. Each gain uses the same pre-maintenance observation. Activity in the next collection or update may affect this later sample. No single trim establishes a sustained peak reduction.
+
 ### Isolated restore candidate
 
 The [review patch](evidence/perf08-seed-prefetch.patch) is inactive. It targets the sources at 8dc18116 and includes injected-response tests. Keep it out of the running checkout. The immediate decision is whether to pursue a timed comparison of a shorter verified cold start. A pass here cannot approve a production switch.
@@ -241,7 +283,7 @@ Use the lower of the successful update margins and the actual failing guard for 
 
 ## Reproduction
 
-Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory. Add `--phases` to an unskipped observer run to separate launch, collection, learner and publication intervals. The reader requires an observation of each new pointer before the next update. It omits outside-adjusted values without an idle reference.
+Use the [report reader](../scripts/perf08_report.py) with the original Windows creation timestamps. It rejects superseded segments, clipped receipts, missing group samples and inconsistent schedules. It never writes to the training directory. Add `--phases` to separate launch, collection, learner and publication intervals and include any WDDM counters. For a suffix after an observer gap, use `--skip` with the original launch age. The first interval must start after a completed update with no pending publication. The reader requires an observation of each new pointer before the next update. It omits outside-adjusted values without an idle reference.
 
 ```powershell
 py -3.14 -B -S scripts/perf08_report.py 20261215-231541 --updates 16 --samples artifacts/s14-memory-pre-12208.jsonl
@@ -255,6 +297,9 @@ py -3.14 -B -S scripts/perf08_report.py --desktop-trips artifacts/desktop-watch-
 py -3.14 -B -S scripts/perf08_report.py 20261216-005040 --updates 16 --samples artifacts/s14-memory-arch14-12560.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-005040 --samples artifacts/s14-memory-arch14-12560.jsonl --preflight artifacts/mode-stage/watch.log --phases
 py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 64 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases --burst-log artifacts/s14-memory-pre-12208.jsonl
+py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --preflight artifacts/mode-stage/watch.log
+py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --updates 102 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --preflight artifacts/mode-stage/watch.log --phases
+py -3.14 -B -S scripts/perf08_report.py 20261216-012458 --skip 105 --samples artifacts/s14-memory-arch14-12560.jsonl --samples artifacts/s14-memory-follow-exit-12672.jsonl --samples artifacts/s14-memory-wddm-12672.jsonl --phases
 ```
 
 After a contract migration, add `--archive` and the path to the preserved directory containing the old latest.json and protocol.json for a historical receipt. Both the current and preserved pairs must agree internally. The archive version must match a closed segment boundary in the current publication history. Every measured row must use that archived manifest and precede the boundary. The reader never changes either pair, the checkpoint or any restore checks.

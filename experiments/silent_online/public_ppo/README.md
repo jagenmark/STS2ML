@@ -4,7 +4,7 @@
 
 [schema14_residency.py](schema14_residency.py) measures and optionally trims the calling learner between updates. Follow the [PERF-08](../../../docs/perf08.md#learner-maintenance) guard and measurement rules.
 
-[PERF-08](../../../docs/perf08.md) uses scripts/schema14_memory.py for read-only Windows private working set, private commit and system samples. From v12224 schema14_actions.py is compiled into opt4. schema14_shard.py separates short-lived lane features from metadata. schema14_practice.py validates the saved contract before active replay.
+[PERF-08](../../../docs/perf08.md) uses scripts/schema14_memory.py for read-only Windows private working set, private commit and system samples. Its optional [GPU counters](../../../docs/perf08.md#windows-gpu-memory-and-host-release) are read from Windows without a device context. From v12224 schema14_actions.py is compiled into opt4. schema14_shard.py separates short-lived lane features from metadata. schema14_practice.py validates the saved contract before active replay.
 
 2026-12-15 · [schema14_human_pool.py](schema14_human_pool.py) replaces planned mix slots from the pinned private roster built by scripts/human_roster.py. scripts/human_worker_check.py verifies one-lane resume. scripts/human_late.py compares late supply and cross-lane assignment offline. Use scripts/human_roster.py --reset for v2 fresh counters and static enchantments. scripts/human_pool_check.py checks queue dispatch, simulator and private replay. scripts/human_pool_measure.py measures offline bounded dispatch and source reuse. See [HUM-02](../../../docs/human-practice.md).
 

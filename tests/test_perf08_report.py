@@ -95,9 +95,50 @@ class TestReport(unittest.TestCase):
         for bad in [dict(rows[0], learner_start=31), dict(rows[0], collection_seconds=25)]:
             with self.assertRaises(ValueError):
                 report.phase_peaks(before, [bad], [], 71)
-        for opts in [{}, dict(skip=1, samples=Path("demo"))]:
-            with self.assertRaisesRegex(ValueError, "starting at launch"):
-                report.audit(None, None, phases=True, **opts)
+        with self.assertRaisesRegex(ValueError, "observer samples"):
+            report.audit(None, None, phases=True)
+        with self.assertRaisesRegex(ValueError, "before a save"):
+            report.phase_peaks([new], rows, [12161], 71, skip=1)
+        with self.assertRaisesRegex(ValueError, "Non-monotonic"):
+            report.phase_peaks(before, rows, [], 71, skip=1)
+        partial = report.phase_peaks([sample(101), sample(111), sample(112),
+                                      sample(113, latest=12162)], rows, [12162], 71, skip=1)
+        self.assertEqual(partial["skip"], 1)
+        self.assertNotIn("pre_collection_s", partial)
+        self.assertEqual(partial["intervals"]["draining_update"]["peak_age"], 2)
+        self.assertEqual(partial["publications"], [12162])
+
+    def test_device_release_preserves_system_and_private_memory_distinctions(self):
+        g = report.GIB
+        row = dict(mock_row(12160), learner_start=20, learner_end=29.25,
+                   residency=dict(trimmed=True), full_released_bytes=4*g)
+
+        def frame(t, total, other, resident):
+            x = sample(t, vals=(resident, 1, 2), other=other)
+            x["wddm_delay_s"] = .001
+            x["wddm"] = {"x":dict(adapter=[9*g, g, (total+2)*g], learner=[6*g, g, total*g]),
+                         "y":dict(adapter=[2*g, 0, 2*g], learner=[g, 0, g])}
+            x["commit_free"] -= total*g
+            return x
+
+        a = frame(99.6, 8, 5, 4)
+        b = frame(100.2, 5, 5, 2)
+        b["available"] -= 2*g
+        c = frame(103.2, 6, 7, 2)
+        result = report.gpu_summary([a,b,c], [row])
+        self.assertEqual(result["adapters"][0]["learner"]["committed"], [5, 8])
+        self.assertEqual(result["adapters"][1]["learner"]["committed"], [1, 1])
+        self.assertEqual(result["release"]["median_gib"],
+                         dict(torch_released=4, learner_committed_drop=3, adapter_committed_drop=3,
+                              learner_shared_drop=0, free_commit_gain=5, free_ram_gain=0,
+                              residual_commit_gain=3, absolute_tracking_error=0))
+        self.assertEqual(result["trim"]["median_gib"],
+                         dict(learner_ws_drop=2, immediate_gain=0, later_gain=2))
+        for bad in (dict(a, timestamp=98), dict(a, wddm_delay_s=.1), dict(a, timestamp=99.7499),
+                    dict(a, wddm=None)):
+            self.assertEqual(report.gpu_summary([bad,b,c], [row])["release"]["pairs"], 0)
+        with self.assertRaisesRegex(ValueError, "Invalid WDDM"):
+            report.gpu_summary([dict(a, wddm={"x":{"adapter":[1,2,3]}})], [row])
 
     def test_outside_pressure_with_training_growth_and_independent_commit(self):
         rows = [dict(sample(i, vals=(2, 1, 3), other=12), tag="test") for i in range(32)]

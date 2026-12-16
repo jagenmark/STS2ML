@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The [v12800 restart](perf08.md#matched-128-updates-to-v12800) completed a 128-update full rotation at 95.11% of the earlier matched rate. One supervisor passed the first three full updates. [Windows GPU counters](perf08.md#windows-gpu-memory-and-host-release) distinguish changes in free commit from physical RAM.
+
 2026-12-16 · The [PERF-08 observer](perf08.md#supervisor-exit-at-v12672) follows a verified retiring process after CPU lock release. The v12736 publication cleared the previous recovery attempt. Its first 64 full updates peaked at 6.011 GiB private resident and 8.847 GiB private commit.
 
 2026-12-16 · [PERF-08](perf08.md#supervisor-exit-at-v12672) caught a planned recycle misclassified as a retry. The next watch waits for the verified owner to exit and rechecks the handoff before launch. The running watch and safety thresholds were left alone.
