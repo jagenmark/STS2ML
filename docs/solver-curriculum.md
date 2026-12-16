@@ -73,3 +73,23 @@ Infested Prism had six positive differences averaging +15.5 HP. The sole
 greedy death was against two Cubex Constructs and a Punch Construct.
 This tests local resource use, with little information about survival.
 No change to the allocation follows automatically.
+
+### Resource cost when both survive
+
+Count explicit potion actions from matching v16080 replays and verified
+solver labels. The CSV lists sorted names with repetitions. Inventory
+changes can include generation or automatic effects. Net HP loss includes
+healing. Count deaths separately before restricting to joint survivors.
+
+On all 24 elite starts both greedy and solver lived. Solver retained
+10.125 more HP on average and used 14 potions versus 20. On 13 starts
+with identical potion name multisets the difference was +151/13 HP,
+including +84/9 when neither used any. Against sampled on the same starts
+solver retained 11.15 more HP and used 70 versus 121 potions over 120
+paired outcomes. Five repeats per opening are correlated. Across all six
+encounters the joint-survivor counts were 35 and 177 respectively.
+
+Prioritize Infested Prism for a resource-efficiency check. Track downstream
+smiths, route choices and full-game survival on fresh games before attributing
+any strategic effect. Perfect information and conditioning on actual potion
+choices preclude interpreting this as a causal estimate.
