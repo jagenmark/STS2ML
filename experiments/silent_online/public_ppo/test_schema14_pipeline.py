@@ -71,6 +71,9 @@ def test_serial_desktop_preserves_lag_and_checkpoint(config, tmp_path):
     actual = desktop.run_block(3, schedule=Schedule(tmp_path, True),
                                guard=lambda: dict(ram=6, commit=10))
     assert [r["policy_lag"] for r in actual] == [0, 1, 1]
+    # Only ordinary mode samples per-parameter movement on update zero.
+    assert expected[0].pop("relative_update")
+    assert all("relative_update" not in row for row in actual)
     assert actual == expected
     assert_identical(base.run.checkpoint(), desktop.run.checkpoint())
 
