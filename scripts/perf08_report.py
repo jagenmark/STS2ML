@@ -349,11 +349,12 @@ def adjusted_drop(x, key, index, free0, outside0):
     return free0 - x[key] - (outside-outside0)
 
 
-def phase_peaks(records, rows, saved, birth, baseline=()):
+def phase_peaks(records, rows, saved, birth, baseline=(), *, reloads=()):
     """Place each observed sample in one interval. No extrapolation across saves."""
     phases = {}
     seen = set()
     published = set(saved)
+    resumed = {}
     starts = []
     for i, row in enumerate(rows):
         # The metric timestamp follows its monotonic end counter. Translate
@@ -364,11 +365,17 @@ def phase_peaks(records, rows, saved, birth, baseline=()):
         if not (math.isfinite(start) and previous <= start < row["timestamp"]
                 and 0 < row["update_seconds"] <= length + .05):
             raise ValueError("Invalid learner interval")
+        if i and row["version"] in reloads:
+            collection = start - row["collection_seconds"]
+            if row["version"] not in published or not previous < collection < start:
+                raise ValueError("Invalid pipeline reload interval")
+            resumed[i] = collection
         starts.append(start)
     first = starts[0] - rows[0]["collection_seconds"]
     if not birth < first < starts[0]:
         raise ValueError("Invalid first collection interval")
 
+    ready = []
     i = 0
     prior = None
     for x in records:
@@ -388,10 +395,16 @@ def phase_peaks(records, rows, saved, birth, baseline=()):
             age = i
             if x["latest"] == boundary:
                 seen.add(boundary)
+                if i in resumed:
+                    if when >= resumed[i]:
+                        raise ValueError("Publication sample overlaps a reloaded collection")
+                    ready.append(dict(version=boundary, pre_collection_s=round(resumed[i]-when, 3)))
         elif i == len(rows):
             raise ValueError("Unmatched sample after final update")
         elif when < first:
             phase = "before_collection"
+        elif i in resumed and when < starts[i]:
+            phase = "pipeline_reload" if when < resumed[i] else "reload_collection"
         elif when < starts[i]:
             phase = "between_updates" if i else "first_collection"
         elif rows[i]["serial_collection"]:
@@ -418,7 +431,10 @@ def phase_peaks(records, rows, saved, birth, baseline=()):
                             for age, x in items)
             result[key]["adjusted_"+label+"_drop_gib"] = scalar(cost)
             result[key]["adjusted_"+label+"_peak_age"] = age
-    return dict(pre_collection_s=round(first-birth, 3), publications=sorted(seen), intervals=result)
+    out = dict(pre_collection_s=round(first-birth, 3), publications=sorted(seen), intervals=result)
+    if ready:
+        out["in_process_reloads"] = ready
+    return out
 
 
 def observed(samples, pid, left, right, birth, published, mode, *, intervals=None):
@@ -495,8 +511,8 @@ def observed(samples, pid, left, right, birth, published, mode, *, intervals=Non
                     out["adjusted_"+label+"_drop_gib"], scalar(max(
                         adjusted_drop(x, key, index, free0, outside0) for x in saving)))
     if intervals is not None:
-        rows, saved = intervals
-        out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline)
+        rows, saved, reloads = intervals
+        out["phases"] = phase_peaks(during+saving, rows, saved, birth, baseline, reloads=reloads)
     return out
 
 
@@ -563,9 +579,10 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
             raise ValueError("A preflight comparison must start at launch")
         out["preflight"] = preflight_delta(preflight, tag, rows[:count], main.parent)
     if samples:
+        reloads = {int(n) for _, n in READY.findall(log)[1:]} if phases else ()
         data = observed(objects(samples), pid, left, right, path.stat().st_birthtime,
                         out["last"] if out["last"] in saved else None, out["mode"],
-                        intervals=(rows[:count], saved) if phases else None)
+                        intervals=(rows[:count], saved, reloads) if phases else None)
         if out["last"] in saved and "publication_observed_seconds" in data:
             data["through_publication_dps"] = round(count*ROWS/data["publication_observed_seconds"], 2)
         out["physical"] = data

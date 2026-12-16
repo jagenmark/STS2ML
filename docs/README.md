@@ -1,6 +1,6 @@
 # STS2ML field guide
 
-2026-12-16 · [Memory by phase](perf08.md#where-the-peaks-occur) compares startup, overlapping work, drains and publication. Use a separate [ARCH-14 window](perf08.md#context-mode-from-v12560) after the model transition.
+2026-12-16 · [Memory by phase](perf08.md#where-the-peaks-occur) compares startup, pipeline reloads, overlapping work, drains and publication. Use a separate [ARCH-14 window](perf08.md#context-mode-from-v12560) after the model transition.
 
 2026-12-16 · The [restart from v12544](perf08.md#first-restart-without-the-heap-walk) covers sixteen full updates before the mode migration. Separate the physical sample windows around the authorized pause.
 

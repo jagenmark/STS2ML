@@ -120,6 +120,8 @@ The v12352 supervisor ran with heap diagnostics for 192 updates. Values are GiB.
 
 The highest private resident sample occurred in update 185. The largest estimated system RAM draw occurred just before update 183. The high system draw at publication despite the learner's small working set after trimming shows why a working-set release is insufficient evidence of system savings. The largest measured system commit demand fell inside an update with prefetch. The gap between system demand and private process allocations cannot be assigned to ROCm from these counters alone.
 
+An additional `ready` entry in a supervisor log marks a same-process pipeline reload. Split the time from the first observed publication through the next learner start into reload and first collection using the recorded collection duration. At v12288 the estimated reload took 68.696 s. Its 136 samples peaked at 7.231 GiB private resident and 7.949 GiB private commit. The first collection after reloading peaked at 8.304 and 9.116 GiB respectively. The estimated system RAM draws were 8.243 and 9.536 GiB. Those 166 samples are separate from routine inter-update waits.
+
 In the matched 16-update evaluation leases the highest private working set in both runs occurred between updates. At those samples the workers fell from 2.662 to 1.049 GiB, the hosts moved from 2.645 to 2.646 GiB and the learner from 3.382 to 3.389 GiB. The estimated system RAM peak in both cases came just before update 15. Across the two publication brackets the estimated system RAM peaks were 9.787 and 8.181 GiB. Each bracket has only two samples.
 
 ### First restart without the heap walk
@@ -192,7 +194,17 @@ The earlier five uninterrupted full cycles used 8.66–9.05 GiB of whole-system 
 
 The five pre-change full cycles in the receipts completed 896 published updates at 4,104.88 decisions/s in aggregate. Individual launch-to-launch rates were 4,063–4,121/s including checkpoint drains, exit and watch delay. These cycles predate sequential verified native startup and human-mix-v2. The closer v12112 to v12160 full reference has 48 committed updates with the current human mix and no clean recycle. Its warm rate was 4,209.41/s. Use both comparisons, separate pressure or evaluation windows and include supervisor startup in the rotation result.
 
-The desktop launch at 21:43:02 CET was the only one of the eight recent trips to publish. The 16 accepted updates ran at 1,297.32/s over 15 warm intervals and 1,224.30/s from launch through the sixteenth update, excluding its final save. No historical desktop cycle completed here. The watch measured 8.690 GiB of simultaneous private **commit** at its highest complete-group sample before that publication. No process-private physical series exists for that run. Do not claim a desktop reduction from this baseline alone.
+The four 192-update controls pooled to 4,111.89 decisions/s. Each saved three times. Only v10944 included an extra pipeline reload, at v11008. The v11328 launch shares the same position in the 256 grid as v12352. The v11904 launch is a shorter 128-update reference. Check the original `ready`, `saved` and `recycle` lines before comparing startup costs.
+
+| Start | Start modulo 256 | Updates | Pipeline reload after launch | Launch to launch, decisions/s |
+|---|---:|---:|---:|---:|
+| v10752 | 0 | 192 | None | 4,120.62 |
+| v10944 | 192 | 192 | 64 | 4,085.52 |
+| v11328 | 64 | 192 | None | 4,121.01 |
+| v11520 | 0 | 192 | None | 4,120.65 |
+| v11904 | 128 | 128 | None | 4,063.31 |
+
+The desktop launch at 21:43:02 CET was the only one of the eight recent trips to publish. The 16 accepted updates ran at 1,297.32/s over 15 warm intervals and 1,224.30/s from launch through the sixteenth update, excluding its final save. Across 105 local launch logs with a ready record through the v12560 launch, ten showed a first desktop update with serial collection and 128-row training slices. None reached a supervised recycle. The watch measured 8.690 GiB of simultaneous private **commit** at its highest complete-group sample before the 21:43 launch's publication. No process-private physical series exists for that run. Do not claim a desktop reduction from this baseline alone.
 
 At that desktop commit peak the learner had 3.825 GiB, workers 2.666 GiB and engines 2.199 GiB. An active desktop [device actor](../experiments/silent_online/public_ppo/schema14_gfx.py) holds two pinned CPU tensors of 8 and 16 MiB. The [broker](../experiments/silent_online/public_ppo/schema14_gfx_queue.py) uses eight shared 2 MiB slots. Count each slot once. Releasing inactive pinned caches leaves the active tensors intact. The journal's repeated 5-byte cache release in desktop does not measure total pinned residency. Preserve the four concurrent groups and the existing post-acknowledgement worker and simulator trims.
 

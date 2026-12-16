@@ -65,6 +65,24 @@ class TestReport(unittest.TestCase):
         self.assertNotIn("draining_update", serial)
         self.assertEqual(serial["serial_update"]["samples"], 5)
 
+    def test_pipeline_reload_is_distinct_from_an_ordinary_save(self):
+        rows = [dict(mock_row(12287+i), timestamp=100+52*i,
+                     learner_start=20+52*i, learner_end=29+52*i) for i in range(2)]
+        journal = [sample(t, latest=12287 if t <= 100 else 12288)
+                   for t in (78, 80, 90, 100, 101, 105, 130, 131, 135, 144, 151)]
+        out = report.phase_peaks(journal, rows, [12288], 71, reloads={12288})
+        self.assertEqual(out["in_process_reloads"], [dict(version=12288, pre_collection_s=30)])
+        self.assertEqual(out["intervals"]["pipeline_reload"]["samples"], 2)
+        self.assertEqual(out["intervals"]["reload_collection"]["samples"], 2)
+        plain = report.phase_peaks(journal, rows, [12288], 71)
+        self.assertNotIn("in_process_reloads", plain)
+        self.assertEqual(plain["intervals"]["between_updates"]["samples"], 4)
+        with self.assertRaisesRegex(ValueError, "Invalid pipeline"):
+            report.phase_peaks(journal, rows, [], 71, reloads={12288})
+        with self.assertRaisesRegex(ValueError, "Publication sample overlaps"):
+            report.phase_peaks(journal, [rows[0], dict(rows[1], collection_seconds=42)],
+                               [12288], 71, reloads={12288})
+
     def test_phase_attribution_fails_closed_on_missing_save_or_clock(self):
         rows = [dict(mock_row(12160+i), learner_start=20+12*i, learner_end=29+12*i)
                 for i in range(2)]
