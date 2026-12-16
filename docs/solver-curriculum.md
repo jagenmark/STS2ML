@@ -53,3 +53,23 @@ potions and full wins. Record realized exposure. A before/after trend alone
 cannot establish training benefit. Preserve v16128 as the pre-change boundary.
 Never remove gap markers from newer checkpoints. Any rollback requires an
 explicit decision and the matching old code and checkpoint.
+
+## Elite and regular encounter follow-up, EMA v16080
+
+[Paired results](evidence/solver-elite-v16080.csv) cover 36 distinct greedy
+evaluation games, six per encounter. Pick high HP loss and mortality within
+each act and room category. Shuffle sorted route candidates with Python
+Random(16080), process smaller pools first and reserve nine distinct games
+per encounter. Take the first six verified cases, independent of outcome.
+Three solver terminal HP mismatches and one opening mismatch required
+replacements. The exclusions can bias the two Act 3 elite estimates.
+Verify the opening, original greedy final HP and clean solver replay.
+These are evaluation seeds only. No seed or trajectory enters the bank.
+
+Greedy survived 35/36, sampled 177/180 and solver 36/36. Solver finished
+with more HP than greedy in 28, tied in five and lost HP relative to greedy
+in three. The mean paired difference was +9.72 HP and +0.28 potions left.
+Infested Prism had six positive differences averaging +15.5 HP. The sole
+greedy death was against two Cubex Constructs and a Punch Construct.
+This tests local resource use, with little information about survival.
+No change to the allocation follows automatically.
