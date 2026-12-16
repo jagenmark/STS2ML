@@ -25,7 +25,7 @@ def test_fifo():
 def test_decisions_not_episodes():
     debt = dict.fromkeys(g.SHARES, 0)
     counts = Counter()
-    costs = dict(target=44, seed=507, human=31, explore=24)
+    costs = dict(target=44, elite=32, seed=507, human=31, explore=24)
     plan = [ticket(k,k) for k in costs]
     while counts.total() < 50000:
         kind = g.next_ticket(deque(plan),debt)[8]
@@ -33,7 +33,28 @@ def test_decisions_not_episodes():
         for _ in range(costs[kind]):
             g.charge(debt,kind)
     for k in costs:
-        assert abs(counts[k]/counts.total()-g.SHARES[k]/5)<.012
+        assert abs(counts[k]/counts.total()-g.SHARES[k]/g.TOTAL)<.012
+
+
+def test_elite_and_migration():
+    for act,enemy in g.ELITES:
+        entry = dict(group=[act,"Elite",0,enemy,2],seed=SEED)
+        def assigned():
+            return g.label({i:[ticket("x","unused")[:8]] for i in range(6)},{"x":entry},[],0)[0][0][8]
+        assert assigned()=="elite"
+        entry["seed"]="S14_EVAL_0000000"
+        assert assigned()=="explore"
+        entry["seed"]=SEED
+        entry["group"][1]="Monster"
+        assert assigned()=="explore"
+    old = dict(target=-13,seed=8,human=2,explore=3)
+    new = g.restore_debt(g.PREVIOUS,old)
+    assert new["target"]+new["elite"]==-26 and new["seed"]==16
+    assert g.restore_debt(g.VERSION,new)==new
+    with pytest.raises(ValueError):
+        g.restore_debt(g.VERSION,old)
+    with pytest.raises(ValueError):
+        g.restore_debt(g.PREVIOUS,new)
 
 
 def test_source_and_reuse(monkeypatch):

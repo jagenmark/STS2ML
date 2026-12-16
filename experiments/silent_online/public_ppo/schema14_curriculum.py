@@ -91,7 +91,7 @@ class Bank(old.Bank):
         super().__init__(dict(state, version=old.VERSION) if state else None, generation)
         self.shells = {tuple(g):p for g,p in state.get("shells", [])} if state else {}
         self.recent = list((state or {}).get("replayed", []))
-        if state and "gap" in state and (not gap.enabled() or state["gap"] != gap.VERSION):
+        if state and "gap" in state and (not gap.enabled() or state["gap"] not in (gap.PREVIOUS, gap.VERSION)):
             raise ValueError("Restore requires the pinned solver curriculum")
         self.remember()
 

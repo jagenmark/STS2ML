@@ -1,5 +1,24 @@
 # Solver-guided practice pilot
 
+## Live from v16192, gap16080-v2
+
+Within the same 12,288 reserved decisions, use 30% real boss practice,
+10% real elite practice, 20% full seed replay, 20% human and 20% exploration.
+The elite bucket uses Infested Prism, Decimillipede, Mecha Knight and
+Soul Nexus from the normal training bank. It follows existing ticket order,
+availability and reuse limits, without equal quotas by enemy. Other buckets
+can also encounter elites. Only the targeted allocation changes. Preserve
+combat rewards, human recipes, ongoing fights and replay history.
+
+On v1 restore, double debt units from fifths to tenths and move one
+quarter of converted target debt to elite, retaining the integer remainder
+in target. Check gap_elite_rows separately and reconcile with the four
+gap_opening counters. Compare joint-survivor HP and potion actions on
+matched openings and track deaths separately. The v16080 results below
+motivate selection only. No solver decisions enter the policy.
+
+## Historical baseline
+
 The v16128 supervised restart selects gap15936-v1 on ARCH-14. The name
 identifies the opening panel. Final policy comparisons used EMA **v16080**
 (SHA-256 5822ee04cf403dc528a4f9e5258b177e83491bccdae856979d6d8acfa237dc5a).

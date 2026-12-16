@@ -3,8 +3,38 @@ from collections import defaultdict, deque
 import os
 import re
 
-VERSION = "gap15936-v1"
-SHARES = {"target": 2, "seed": 1, "human": 1, "explore": 1}
+PREVIOUS = "gap15936-v1"
+VERSION = "gap16080-v2"
+SHARES = {"target": 3, "elite": 1, "seed": 2, "human": 2, "explore": 2}
+TOTAL = sum(SHARES.values())
+LIMIT = 2048 * TOTAL
+ELITES = {
+    (2, "MONSTER.INFESTED_PRISM"): "INFESTED_PRISM",
+    (2, "MONSTER.DECIMILLIPEDE_SEGMENT_BACK|MONSTER.DECIMILLIPEDE_SEGMENT_FRONT|MONSTER.DECIMILLIPEDE_SEGMENT_MIDDLE"): "DECIMILLIPEDE",
+    (3, "MONSTER.MECHA_KNIGHT"): "MECHA_KNIGHT",
+    (3, "MONSTER.SOUL_NEXUS"): "SOUL_NEXUS",
+}
+
+
+def elite(group):
+    return ELITES.get((group[0], group[3])) if group[1] == "Elite" else None
+
+
+def restore_debt(version, debt):
+    old = version == PREVIOUS
+    expected = SHARES.keys() - {"elite"} if old else SHARES.keys()
+    if (version not in (PREVIOUS, VERSION) or debt.keys() != expected or
+            any(type(v) is not int or abs(v) > (10240 if old else LIMIT) for v in debt.values())):
+        raise ValueError("Invalid solver debt")
+    if not old:
+        return debt.copy()
+    # Preserve the combined targeted balance and the other balances in decision units.
+    result = {k: 2*v for k,v in debt.items()}
+    result["elite"] = result["target"] // 4
+    result["target"] -= result["elite"]
+    return result
+
+
 TARGET = {"MONSTER.QUEEN|MONSTER.TORCH_HEAD_AMALGAM", "MONSTER.AEONGLASS", "MONSTER.TEST_SUBJECT"}
 REPLAY = {"MONSTER.TEST_SUBJECT", "MONSTER.CRUSHER|MONSTER.ROCKET"}
 
@@ -38,6 +68,8 @@ def label(plans, items, recent, generation):
                     kind, seed = "seed", source
                     seen.add(source)
                     allocated += 1
+                elif elite(e["group"]) and training(source):
+                    kind = "elite"
                 elif enemy in TARGET and not low_subject and (i + lane + generation) % 4:
                     # Preserve a quarter of these tickets for ordinary human chain draws.
                     kind = "target"
@@ -73,7 +105,7 @@ def next_ticket(plan, debt):
 def charge(debt, kind):
     for k, weight in SHARES.items():
         # Bound catch-up if a queue runs dry.
-        debt[k] = max(-10240, min(10240, debt[k] + weight - 5 * (kind == k)))
+        debt[k] = max(-LIMIT, min(LIMIT, debt[k] + weight - TOTAL * (kind == k)))
 
 
 def practice(base):
@@ -104,7 +136,7 @@ def practice(base):
                 sel.used.append(t[0])
                 sel.metrics["seed_starts"] += 1
                 return False
-            self.targeted = t[8] == "target"
+            self.targeted = t[8] in ("target", "elite")
             sel.plan.appendleft(t[:8])
             if self.targeted:
                 # A solver target must retain its real deck even on boss one.
@@ -123,11 +155,13 @@ def practice(base):
                 elif self.active and "human_source" in self.active:
                     kind = "human"
                 elif self.active and self.targeted:
-                    kind = "target"
+                    kind = "elite" if elite(self.active["group"]) else "target"
                 else:
                     kind = "explore"
                 charge(self.debt, kind)
                 self.selection.metrics["gap_"+kind+"_rows"] += 1
+                if kind == "elite":
+                    self.selection.metrics["gap_opening_"+elite(self.active["group"])] += 1
                 if kind == "target":
                     enemy = self.active["group"][3].split("|")[0].removeprefix("MONSTER.")
                     self.selection.metrics["gap_opening_"+enemy] += 1
@@ -151,14 +185,16 @@ def practice(base):
         def restore(self, data, snapshot):
             if "gap" in data:
                 g = data["gap"]
-                if (not self.reserved or g["version"] != VERSION or g["debt"].keys() != SHARES.keys()
-                        or any(type(v) is not int or abs(v) > 10240 for v in g["debt"].values())
+                if (not self.reserved
                         or type(g["targeted"]) is not bool
-                        or (g["targeted"] and (not data["active"] or data["active"]["group"][3] not in TARGET))
+                        or (g["targeted"] and (not data["active"] or
+                            (data["active"]["group"][3] not in TARGET and not
+                             (g["version"] == VERSION and elite(data["active"]["group"])
+                              and training(data["active"]["seed"])))))
                         or (g["seed"] is not None and (not training(g["seed"]) or data["active"]
                             or data["fresh"] or not snapshot or snapshot["seed"] != g["seed"]))):
                     raise ValueError("Invalid solver stream")
-                self.debt = g["debt"].copy()
+                self.debt = restore_debt(g["version"], g["debt"])
                 self.replay_seed, self.targeted = g["seed"], g["targeted"]
             return super().restore(data, snapshot)
 
