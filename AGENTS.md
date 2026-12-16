@@ -24,7 +24,7 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
   - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference` (add `-WaitForMemory` after memory trips).
   - Topology: 4 concurrent groups of 8 on 24 lanes, serial collection, GPU actors, `native_overlap=false`, `128/128` micro/target slices, 16-grid saves.
 - **Active model & pinned bundles:**
-  - Architecture: [ARCH-14](docs/schema14-mode.md) (`mode_emb=true`, `mode_practice_rows=practice_rows`, `mode_full_rows+mode_practice_rows=49152`), [ARCH-13](docs/schema14-macro.md) routes/rest/odds, `combat-v2`.
+  - Architecture: [ARCH-14](docs/schema14-mode.md) (`mode_emb=true`, `mode_practice_rows=practice_rows`, `mode_full_rows+mode_practice_rows=49152`), [ARCH-13](docs/schema14-macro.md) routes/rest/odds, `combat-v2`, and [REG-10](docs/schema14-hl-gauss.md) learner-only HL-Gauss critic from `v16816` (`56` bins over `[−4, 10]`, `sigma=0.1875`, `weight=0.0625`; scalar rollback set `artifacts/s14-rollback-hlgauss-v16816`).
   - Native DLL & packer: `artifacts/schema14-native-mode-v1/schema14_native.dll` (FP32 ABI 5), `artifacts/perf06-s14-20261216-opt4-mode`, overlap `6b0d4f61323927c8`.
   - Save adapter: `STS2_S14_SAVE=artifacts/perf06-map-sync1` (`save_bundle=perf06-map-sync1`). Keep prior `perf06-map1` for comparison.
 - **Curriculum & practice mixes:**

@@ -162,18 +162,6 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
-### REG-10 · Check learner-only HL-Gauss values on Schema 14
-
-Large critic errors can reduce policy updates through the shared gradient clip.
-
-**Observed** — CPU migration and restart passed with synthetic lanes. Maximum public prediction change was below 0.000002 on 586 archived menus with v14592 EMA weights. No live adoption or strength result.
-
-**Expected** — Bounded logit gradients may reduce clipping while retaining calibrated bootstrap estimates.
-
-**Next** — Seek approval for a frozen private comparison with scalar controls before deployment.
-
-Reviewed 2026-12-16 · [schema14-hl-gauss](../../docs/schema14-hl-gauss.md) · [test_schema14_hl_gauss](../../experiments/silent_online/public_ppo/test_schema14_hl_gauss.py)
-
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -325,6 +313,18 @@ Some fights consume the entire step budget.
 Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schema13-combat-stall.md) · [knight-stalls-v22290](../../docs/evidence/knight-stalls-v22290.json) · [schema13-ppo-start](../../docs/archive/schema13/schema13-ppo-start.md) · [pimc-replay-v22016](../../docs/evidence/pimc-replay-v22016.json)
 
 ## Adopted changes
+
+### REG-10 · Check learner-only HL-Gauss values on Schema 14
+
+Large critic errors can reduce policy updates through the shared gradient clip.
+
+**Observed** — Live from v16816 after verified offline migration (bit-exact actor/EMA/behavior, interior value error <= 5.3e-5, 80/86 Adam entries kept, scalar rollback set artifacts/s14-rollback-hlgauss-v16816). First three live updates (v16816-v16818) dropped clipped_steps from 4-5/24 to 0/24, peak_grad_norm from 0.68-2.90 to 0.32-0.37, and value_drift from ~0.05 to 0.02-0.03 with zero out-of-support rows and matched ~10s update time.
+
+**Expected** — Bounded logit gradients may reduce clipping while retaining calibrated bootstrap estimates.
+
+**Next** — Compare 64+ live HL-Gauss updates and next paired EMA evaluations against the pre-v16816 scalar baseline.
+
+Reviewed 2026-12-16 · [schema14-hl-gauss](../../docs/schema14-hl-gauss.md) · [test_schema14_hl_gauss](../../experiments/silent_online/public_ppo/test_schema14_hl_gauss.py)
 
 ### CKPT-02 · Bound Schema 14 resume storage
 

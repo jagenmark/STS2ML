@@ -234,6 +234,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
                 macro_v1=identity in ROUTES, mode_emb=identity == MODE_MANIFEST,
+                hl_gauss=identity == MODE_MANIFEST and start >= 16816,
                 device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
