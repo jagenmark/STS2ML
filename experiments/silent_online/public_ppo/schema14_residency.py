@@ -9,7 +9,7 @@ import time
 GIB = 2 ** 30
 
 
-def should_trim(resident, *, desktop, age, reduced):
+def should_trim(resident, *, desktop, age, reduced, last_trim_age=0):
     """Keep the learner hot between full updates. Desktop has a long serial idle phase."""
     if age == 0:
         # A fresh load has finished. The learner now waits for the entire
@@ -17,7 +17,34 @@ def should_trim(resident, *, desktop, age, reduced):
         return resident >= GIB // 2
     if desktop:
         return resident >= GIB
-    return resident >= 3 * GIB // 2 and (age == 1 or age % (4 if reduced else 16) == 0)
+    if resident < 3 * GIB // 2:
+        return False
+    # A low reading at the first eligible boundary need not delay the next
+    # check by another 16 updates. Keep the minimum spacing in ordinary full.
+    return age == 1 or (age % 4 == 0 and (reduced or age - last_trim_age >= 16))
+
+
+class LearnerMaintenance:
+    """Track only successful trims over the lifetime of this learner process."""
+
+    def __init__(self, *, desktop):
+        self.desktop = desktop
+        self.last_trim_age = 0
+
+    def after_restore(self, age, *, memory=None):
+        stats = reclaim(desktop=self.desktop, age=0, memory=memory)
+        if stats.get("trimmed"):
+            self.last_trim_age = age
+        return stats
+
+    def after_update(self, age, *, reduced, memory=None):
+        stats = reclaim(desktop=self.desktop, age=age, reduced=reduced, memory=memory,
+                        last_trim_age=self.last_trim_age)
+        if not self.desktop and not reduced:
+            stats["previous_trim_age"] = self.last_trim_age
+        if stats.get("trimmed"):
+            self.last_trim_age = age
+        return stats
 
 
 class ResidentMemory:
@@ -51,7 +78,7 @@ class ResidentMemory:
         return bool(self.api.K32EmptyWorkingSet(self.process))
 
 
-def reclaim(*, desktop, age, reduced=False, memory=None):
+def reclaim(*, desktop, age, reduced=False, memory=None, last_trim_age=0):
     """Best-effort maintenance. Resource decisions always use the independent guard."""
     start = time.perf_counter()
     if memory is None and (os.name != "nt" or ctypes.sizeof(ctypes.c_void_p) != 8):
@@ -63,7 +90,7 @@ def reclaim(*, desktop, age, reduced=False, memory=None):
         stats = dict(age=age, resident_before=ram, private_before=commit)
         if hasattr(memory, "diagnostics"):
             stats.update(memory.diagnostics())
-        if should_trim(ram, desktop=desktop, age=age, reduced=reduced):
+        if should_trim(ram, desktop=desktop, age=age, reduced=reduced, last_trim_age=last_trim_age):
             stats["heap_optimized"] = memory.decommit()
             stats["resident_after_heap"], stats["private_after_heap"] = memory.usage()
             stats["trimmed"] = memory.trim()

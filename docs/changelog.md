@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-16 · The next naturally launched learner will test a [full native trim interval](perf08.md#full-native-trim-interval) of at least 16 updates with another opportunity every four updates after a skipped check. Preserve all thresholds, reduced schedules and desktop. Separate the scheduled EMA window from the comparison with v12800.
+
 2026-12-16 · The next naturally started [Schema 14 watch](perf08.md#wake-on-process-exit) can wake on supervisor exit for a fresh control pass. A live process retains the 20-second interval. Offline exit, identity, STOP and late-error checks passed. No live restart or mode change.
 
 2026-12-16 · The [v12928 restart](perf08.md#uninterrupted-full-measurement-to-v12928) verified three new updates after a full 128-update cycle without memory stops. The two consecutive rotations averaged 94.53% of the historical 128-update rate. Adjusted RAM draw was 1.586 GiB lower than through the corresponding publication from v12352. The [frozen packer check](perf08.md#frozen-packer-check) now verifies the current S14D wire across all three builds.

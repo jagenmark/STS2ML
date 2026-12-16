@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from schema14_residency import GIB, ResidentMemory, reclaim, should_trim
+from schema14_residency import GIB, LearnerMaintenance, ResidentMemory, reclaim, should_trim
 
 
 def test_full_idle_cadence():
@@ -22,6 +22,69 @@ def test_desktop_only_at_large_serial_handoffs():
 
     assert desktop(0, GIB // 2) and not desktop(0, GIB // 2 - 1)
     assert not desktop(3, GIB - 1) and desktop(3, GIB)
+
+
+def _memory(resident, *, success=True):
+    return SimpleNamespace(usage=lambda: (resident, 4 * GIB),
+                           decommit=lambda: True, trim=lambda: success)
+
+
+def test_full_checks_again_without_waiting_for_a_second_grid():
+    cadence = LearnerMaintenance(desktop=False)
+    large = _memory(3 * GIB // 2)
+    assert cadence.after_restore(0, memory=_memory(GIB // 2))["trimmed"]
+    assert cadence.after_update(1, reduced=False, memory=large)["trimmed"]
+    got = []
+    for age in range(2, 33):
+        stats = cadence.after_update(age, reduced=False, memory=large)
+        if stats.get("trimmed"):
+            got.append((age, stats["previous_trim_age"]))
+    assert got == [(20, 1)]
+    # Both v12672 and v12800 missed age 96 with 1.40–1.43 GiB.
+    cadence.last_trim_age = 80
+    for age in range(81, 100):
+        mem = _memory(3 * GIB // 2 - 1) if age == 96 else large
+        assert "trimmed" not in cadence.after_update(age, reduced=False, memory=mem)
+    assert cadence.after_update(100, reduced=False, memory=large)["trimmed"]
+    assert cadence.last_trim_age == 100
+    assert "trimmed" not in cadence.after_update(112, reduced=False, memory=large)
+    assert cadence.after_update(116, reduced=False, memory=large)["trimmed"]
+
+
+def test_reduced_windows_keep_their_grid_and_reset_full_spacing():
+    cadence = LearnerMaintenance(desktop=False)
+    large = _memory(2 * GIB)
+    ages = []
+    for age in range(1, 45):
+        reduced = 2 <= age <= 12 or 29 <= age <= 32
+        info = cadence.after_update(age, reduced=reduced, memory=large)
+        assert ("previous_trim_age" in info) == (not reduced)
+        if info.get("trimmed"):
+            ages.append(age)
+    assert ages == [1, 4, 8, 12, 28, 32]
+    assert cadence.after_update(48, reduced=False, memory=large)["previous_trim_age"] == 32
+    # A serial desktop handoff still has no minimum spacing.
+    desk = LearnerMaintenance(desktop=True)
+    for age in range(1, 9):
+        info = desk.after_update(age, reduced=bool(age % 2), memory=_memory(GIB))
+        assert info["trimmed"] and "previous_trim_age" not in info
+
+
+def test_failed_skip_and_segment_reload_use_actual_trim_age():
+    cadence = LearnerMaintenance(desktop=False)
+    assert not cadence.after_update(16, reduced=False, memory=_memory(2 * GIB, success=False))["trimmed"]
+    assert cadence.last_trim_age == 0
+    assert cadence.after_update(20, reduced=False, memory=_memory(2 * GIB))["trimmed"]
+    unavailable = SimpleNamespace(usage=Mock(side_effect=OSError("unavailable")))
+    assert "error" in cadence.after_update(36, reduced=False, memory=unavailable)
+    assert "trimmed" not in cadence.after_restore(64, memory=_memory(GIB // 2 - 1))
+    assert cadence.last_trim_age == 20
+    info = cadence.after_restore(128, memory=_memory(GIB // 2))
+    assert info["age"] == 0 and info["trimmed"]
+    assert cadence.last_trim_age == 128
+    assert "trimmed" not in cadence.after_update(132, reduced=False, memory=_memory(2 * GIB))
+    assert cadence.after_update(144, reduced=False, memory=_memory(2 * GIB))["trimmed"]
+    assert LearnerMaintenance(desktop=False).last_trim_age == 0
 
 
 def test_report_separates_residency_and_commit():
