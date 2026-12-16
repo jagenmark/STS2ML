@@ -30,6 +30,33 @@ def mock_row(n):
 
 
 class TestReport(unittest.TestCase):
+    def test_learner_windows_compare_same_ages_and_keep_counters_separate(self):
+        gib = report.GIB
+        rows = [dict(mock_row(12159+i), memory_mode=mode,
+                     residency=dict(age=i, private_before=c*gib, resident_before=i*gib//4),
+                     pinned_host={"allocated_peak": i}, gpu_allocated_bytes=gib//2,
+                     gpu_reserved_bytes=i*gib, transport_bytes=i*2**20)
+                for i, (mode, c) in enumerate(zip(("full", "eval", "eval", "full"), (3, 5, 6, 4)), 1)]
+        first, second = report.learner_windows(rows, [1, 3, 4])
+        self.assertEqual(first, dict(ages=[2, 3], schedule="eval",
+                                     learner_commit_at_end_gib=6, learner_commit_change_gib=3,
+                                     post_cache_device_live_median_gib=.5,
+                                     post_cache_device_reserved_median_gib=2.5,
+                                     host_allocator_peak_bytes=3, private_ws_max_before_gib=.75,
+                                     transport_median_mib=2.5))
+        self.assertEqual(second["ages"], [4, 4])
+        self.assertEqual(second["learner_commit_change_gib"], -2)
+        for ages in ([], [1], [1, 1], [2, 1], [1, 5], [0, 3], [True, 3], [1, 4]):
+            with self.assertRaises(ValueError):
+                report.learner_windows(rows, ages)
+        for damaged in (dict(segment_residency={}), dict(residency={}), dict(pinned_host=None),
+                        dict(residency=[]), dict(pinned_host={}), dict(residency={"error": "failed"}),
+                        dict(version=0), dict(gpu_reserved_bytes=1), dict(transport_bytes=-1),
+                        dict(residency=dict(rows[1]["residency"], age=3))):
+            bad = [rows[0], dict(rows[1], **damaged), *rows[2:]]
+            with self.assertRaises(ValueError):
+                report.learner_windows(bad, [1, 3, 4])
+
     def test_trim_history_follows_full_reduced_and_restore_ages(self):
         def stats(age, *, due=False, previous=None):
             item = dict(age=age, resident_before=3 * report.GIB // 2, seconds=.1)

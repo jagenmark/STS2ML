@@ -732,8 +732,51 @@ def trim_history(rows, restored_versions, rule):
                 max_before_gib=scalar(max(x["residency"]["resident_before"] for x in rows)))
 
 
+def learner_windows(rows, ages):
+    """Compare pre-maintenance learner counters over (left age, right age]."""
+    if (len(ages) < 2 or any(type(a) is not int or not 1 <= a <= len(rows) for a in ages)
+            or any(a >= b for a, b in pairwise(ages))):
+        raise ValueError("Expected increasing learner ages inside the published window")
+    for age in range(ages[0], ages[-1]+1):
+        r = rows[age-1]
+        stats, pinned = r.get("residency"), r.get("pinned_host")
+        if not isinstance(stats, dict) or not isinstance(pinned, dict):
+            raise ValueError(f"Missing learner counters at age {age}")
+        commit = stats.get("private_before")
+        allocated, reserved = r.get("gpu_allocated_bytes"), r.get("gpu_reserved_bytes")
+        sizes = (commit, stats.get("resident_before"), allocated, reserved,
+                 pinned.get("allocated_peak"), r.get("transport_bytes"))
+        if (type(stats.get("age")) is not int or stats["age"] != age or "error" in stats
+                or r["version"] != rows[0]["version"] + age - 1
+                or (age > ages[0] and "segment_residency" in r)
+                or any(type(v) is not int or v < 0 for v in sizes)
+                or not commit or allocated > reserved):
+            raise ValueError(f"Unverified learner counters or reload at age {age}")
+
+    def private(r):
+        return r["residency"]["private_before"]
+
+    result = []
+    for left, right in pairwise(ages):
+        window = rows[left:right]
+        modes = {r["memory_mode"] for r in window}
+        if len(modes) != 1:
+            raise ValueError("Split each learner window at schedule changes")
+        end = private(window[-1])
+        result.append(dict(
+            ages=[left+1, right], schedule=window[0]["memory_mode"],
+            learner_commit_at_end_gib=scalar(end),
+            learner_commit_change_gib=scalar(end-private(rows[left-1])),
+            post_cache_device_live_median_gib=scalar(median(r["gpu_allocated_bytes"] for r in window)),
+            post_cache_device_reserved_median_gib=scalar(median(r["gpu_reserved_bytes"] for r in window)),
+            host_allocator_peak_bytes=max(r["pinned_host"]["allocated_peak"] for r in window),
+            private_ws_max_before_gib=scalar(max(r["residency"]["resident_before"] for r in window)),
+            transport_median_mib=round(median(r["transport_bytes"] for r in window)/2**20, 2)))
+    return result
+
+
 def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, archive=None,
-          burst_log=None, phases=False, timings=False, trim_rule=None):
+          burst_log=None, phases=False, timings=False, trim_rule=None, learner_ages=None):
     if phases and not samples:
         raise ValueError("Phase attribution requires observer samples")
     if burst_log and (not samples or skip):
@@ -745,6 +788,10 @@ def audit(main, tag, *, samples=None, skip=0, updates=None, preflight=None, arch
     if out.get("recycle_pid", pid) != pid:
         raise ValueError("Wrong rotation PID")
     out.update(tag=tag, pid=pid, watch=watch)
+    if learner_ages is not None:
+        if skip:
+            raise ValueError("Learner ages are relative to the original launch")
+        out["learner_windows"] = learner_windows(rows[:count], learner_ages)
     if trim_rule:
         if skip:
             raise ValueError("Trim verification must start at launch")
@@ -789,6 +836,8 @@ if __name__ == "__main__":
                         help="Measure the collection time needed for 4,500/s on a full rotation")
     parser.add_argument("--trim-rule", choices=("grid", "interval"),
                         help="Verify successful learner trims from launch, including reduced windows")
+    parser.add_argument("--learner-ages", type=int, nargs="+", metavar="N",
+                        help="Measure private commit changes between consecutive launch ages")
     parser.add_argument("--preflight", type=Path, help="Original watcher stdout for whole-system deltas")
     parser.add_argument("--archive", type=Path,
                         help="Directory holding the original latest and protocol from a closed migration")
