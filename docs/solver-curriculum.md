@@ -17,6 +17,82 @@ gap_opening counters. Compare joint-survivor HP and potion actions on
 matched openings and track deaths separately. The v16080 results below
 motivate selection only. No solver decisions enter the policy.
 
+## Decision record and repeatable follow-up
+
+The switch was at v16192 on 16 December 2026. Helmer retains the pinned
+v16192 training checkpoint and v16080 EMA. The last **measured** pre-switch
+panel is v16080, 112 updates before the switch. It predates the v16128 boss
+and seed pilot too. A v16192 evaluation, if available, is still pre-treatment.
+The [panel archive](evidence/elite-panels.csv) records both policies, 192
+identical evaluation seeds, v2 menus, ARCH-14, and a prior trend reference.
+Outcome bits are in ascending panel order. No training seeds are included.
+
+| EMA | Policy | Smith % | Removes | Elites A2 / A3 | Uses per elite A2 / A3 | Boss 1 clear | Wins |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v15936 | greedy | 45.69 | 162 | 0.99 / 0.84 | 0.75 / 1.10 | 72 | 24 |
+| v15936 | sampled | 39.04 | 85 | 0.96 / 1.01 | 0.80 / 1.01 | 33 | 5 |
+| v16080 | greedy | 45.02 | 183 | 1.06 / 0.92 | 0.78 / 0.98 | 87 | 19 |
+| v16080 | sampled | 37.89 | 97 | 0.96 / 0.76 | 0.90 / 0.92 | 26 | 7 |
+
+Elites per act are conditional on reaching that act's boss. Potion use
+covers all elite fights in that act, including losses. Removes are completed
+shop removals over the panel. Keep route changes separate from tactical gains.
+
+| v16080 mean HP lost among survivors | Greedy | Sampled |
+|---|---:|---:|
+| Infested Prism | 25.17 | 29.93 |
+| Decimillipede | 22.07 | 23.55 |
+| Mecha Knight | 26.07 | 44.00 |
+| Soul Nexus | 18.93 | 26.65 |
+
+### Exposure check
+
+Local training metrics for versions [16168,16192) in segment 9fc5c4a1
+and [16192,16216) in cb74d102 each contain 294,912 reserved decisions.
+The latter are initial live observations pending publication. Recheck
+segment ownership before using them as long-term exposure.
+
+| Reserved decisions | Before | First 24 after |
+|---|---:|---:|
+| Target boss | 117984 | 88401 |
+| Target elite | 0 | 29103 |
+| Seed replay | 58797 | 59590 |
+| Human | 59158 | 58910 |
+| Exploration | 58973 | 58908 |
+| All A2 elite practice across buckets | 16758 | 29055 |
+| All A3 elite practice across buckets | 8430 | 14050 |
+
+The last two rows overlap the allocation. Count rows_a2_elite and
+rows_a3_elite, excluding full games. The new targeted counts were 13310
+Decimillipede, 7189 Prism, 5663 Mecha Knight and 2941 Soul Nexus.
+Check actual supply before changing quotas.
+
+### Next decision
+
+Run `py -3.14 scripts/elite_followup.py VERSION` with the numeric version of
+a completed paired panel. It reports changes from v16080, including gained
+and lost seeds. Without arguments it reproduces the baseline CSV on stdout.
+Review the first panel at or beyond v16600 (about two EMA half-lives after
+the switch) and the next complete panel. Treat earlier results as provisional.
+
+For matched combat, Helmer's private artifacts/elite-v16080-frozen.tar.gz
+(SHA-256 040919150f497e7ef43688ea2561ae36b8d55bb9d2d298ff9bd664f1737365e5)
+contains start, pair and verified JSON per numbered CSV case. Restore each
+original opening with its prefix and RNG, check the opening digest, then
+rerun greedy and five sampled attempts with NumPy default_rng seeded by
+[16080, numeric evaluation index, attempt 1..5, act floor]. Preserve failed
+checks as exclusions. Report deaths on all pairs, then HP and actual potion
+actions on joint survivors, grouping repeats by start. Check the two regular
+encounters as exploratory comparisons. Rerunning from the seed with a new
+policy can change the deck before the fight.
+
+Keep the share if resource savings recur without worse survival or a clear
+boss regression. If only some elites improve, inspect exposure and reweight
+within the bucket first. If savings require extra potions, inspect remaining
+boss resources and whole-run outcomes before increasing. Revisit the 10%
+if resource use stays flat and boss outcomes deteriorate across both panels.
+Six cases per enemy and simultaneous training changes limit attribution.
+
 ## Historical baseline
 
 The v16128 supervised restart selects gap15936-v1 on ARCH-14. The name
