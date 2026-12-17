@@ -8,9 +8,13 @@ from schema14_public import encode_public
 
 def test_macro_scores_unpacks_distinct_value_and_continuation():
     from schema14_valuation import macro_scores
-    values = SimpleNamespace(flatten=lambda: SimpleNamespace(tolist=lambda: [0.2, 0.3]))
-    critic = SimpleNamespace(public_values=lambda ctx, mask: (values, None))
-    assert macro_scores(critic, "context", [True, True]) == [0.2, 0.3]
+    def public_values(ctx, mask):
+        assert len(ctx) == 1 and mask == [True]
+        return SimpleNamespace(item=lambda: ctx[0]), None
+    critic = SimpleNamespace(public_values=public_values)
+    assert macro_scores(critic, [0.2, 0.3], [True, True]) == [0.2, 0.3]
+    with pytest.raises(ValueError, match="lengths"):
+        macro_scores(critic, [0.2], [])
 
 
 def fixture():

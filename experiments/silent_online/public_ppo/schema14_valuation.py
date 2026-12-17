@@ -90,8 +90,12 @@ def inventory(traces, legacy):
 
 
 def macro_scores(critic, context, macro):
-    values, _continuation = critic.public_values(context, macro)
-    return values.flatten().tolist()
+    # Match the one-row FP32 kernel used to record the live macro value.
+    # Wider batches can change rounding enough to fail the replay check.
+    if len(context) != len(macro):
+        raise ValueError("Macro context and mask lengths differ")
+    return [critic.public_values(context[i:i+1], macro[i:i+1])[0].item()
+            for i in range(len(context))]
 
 
 def valuation(traces, actor, encoder, critic, budget):
@@ -119,6 +123,7 @@ def valuation(traces, actor, encoder, critic, budget):
         contexts = []
         for sample, state in rows:
             public = encode_public(state)
+            public["mode"] = 1  # Full game, as in schema14_eval.
             if "map_memory" in sample:
                 from schema14_macro import MapMemory
                 memory = MapMemory()
