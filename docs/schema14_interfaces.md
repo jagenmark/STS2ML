@@ -125,6 +125,8 @@ For a fresh build use scripts/perf06_helper.py with an empty artifacts/perf06-ma
 
 ### Recovery watch
 
+The local watcher reports faults to the existing incident webhook. A successful delivery or completed incident turn does not prove that training resumed. For an unresolved unplanned stop, the incident handler must recheck the local tag and state, then hand ownership to the main conversation within three minutes of initial diagnosis. Include the failure, checkpoint, checks, and any required approval. Deduplicate by incident tag and do not launch after handoff. Report failed delivery explicitly. Deliberate pauses and stale notifications require no escalation. Unknown timeouts and integrity errors still block automatic retry.
+
 The [parent collection timings](perf08.md#native-group-timings) use collection_group_times for eight-group native collections. Interpret slots at dispatch separately from the learner's subsequent active_groups. A single wait result has one observation time for all its replies. Read order and actual engine completion order may differ. No device requests, worker payloads, recovery rules or schedules are changed.
 
 The [full native trim trial](perf08.md#clean-rotation-and-trim-decision) ended. Learners check the original age 1 and 16-update grid at 1.5 GiB in ordinary full mode. Reduced schedules and desktop keep their original intervals and thresholds. Keep watch and recovery decisions independent of these counters.
