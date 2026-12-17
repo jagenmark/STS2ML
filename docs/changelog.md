@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-18 · GPU desktop drained to v23184 and training resumed in [full native mode](../AGENTS.md#active-main-run) at the user's request. The incident webhook follows full native recovery. Curriculum, model and safety thresholds remain unchanged.
+
 2026-12-17 · At the user's request, full native training drained to v22992 and resumed in [GPU desktop mode](../AGENTS.md#active-main-run). The incident webhook now follows that selection. Training weights, curriculum, and safety thresholds were preserved.
 
 2026-12-16 · [REG-10](schema14-hl-gauss.md) added an offline HL-Gauss critic and checked scalar migration and CPU resume. Public EMA predictions changed by less than 0.000002 on 586 archived menus. The supervised learner remains scalar.

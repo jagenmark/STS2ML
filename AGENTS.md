@@ -16,10 +16,10 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
 ## Active Main Run
 
 - **Track:** Schema 14 online PPO (`artifacts/public-ppo-schema14-v114-main`), branch `main`. Schema 13 is paused indefinitely (`STOP` in place; keep retired).
-- **Current mode (from v22992, 2026-12-17):** **GPU desktop** (user-selected).
+- **GPU desktop (inactive until requested):**
   - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference` (add `-WaitForMemory` after memory trips).
   - Topology: 4 of 8 groups active concurrently on 24 lanes (6 reserved for practice), serial collection, GPU actors, `native_overlap=false`, `128/128` micro/target slices, 16-grid saves.
-- **Full native (inactive until requested):**
+- **Current mode (from v23184, 2026-12-18):** **Full native** (user-selected).
   - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -WaitForMemory` (no desktop switches).
   - Topology: 8 groups × 3 hosts (24 lanes, 6 reserved for practice), native overlap, group cache, 512/1024 micro/target slices, 64-grid publication outside temporary `eval`/`pressure` relief windows (4 active groups, 256/256 slices, 16-grid saves).
   - Rotation & maintenance: Supervised recycle retires the learner at a published 64-grid when private allocation reaches 5.5 GiB (after ≥64 updates) or after 256 updates. Idle trim checks 1.5 GiB at age 1 and every 16 updates (every 4 in reduced windows). Healthy watch interval is 20 s; never race a live watcher.
