@@ -16,13 +16,13 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
 ## Active Main Run
 
 - **Track:** Schema 14 online PPO (`artifacts/public-ppo-schema14-v114-main`), branch `main`. Schema 13 is paused indefinitely (`STOP` in place; keep retired).
-- **Current mode (from v16480, 2026-12-16):** **Full native** (user-selected, supersedes GPU desktop).
+- **Current mode (from v22992, 2026-12-17):** **GPU desktop** (user-selected).
+  - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference` (add `-WaitForMemory` after memory trips).
+  - Topology: 4 of 8 groups active concurrently on 24 lanes (6 reserved for practice), serial collection, GPU actors, `native_overlap=false`, `128/128` micro/target slices, 16-grid saves.
+- **Full native (inactive until requested):**
   - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -WaitForMemory` (no desktop switches).
   - Topology: 8 groups × 3 hosts (24 lanes, 6 reserved for practice), native overlap, group cache, 512/1024 micro/target slices, 64-grid publication outside temporary `eval`/`pressure` relief windows (4 active groups, 256/256 slices, 16-grid saves).
   - Rotation & maintenance: Supervised recycle retires the learner at a published 64-grid when private allocation reaches 5.5 GiB (after ≥64 updates) or after 256 updates. Idle trim checks 1.5 GiB at age 1 and every 16 updates (every 4 in reduced windows). Healthy watch interval is 20 s; never race a live watcher.
-- **GPU desktop mode (only on explicit user request):**
-  - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference` (add `-WaitForMemory` after memory trips).
-  - Topology: 4 concurrent groups of 8 on 24 lanes, serial collection, GPU actors, `native_overlap=false`, `128/128` micro/target slices, 16-grid saves.
 - **Active model & pinned bundles:**
   - Architecture: [ARCH-14](docs/schema14-mode.md) (`mode_emb=true`, `mode_practice_rows=practice_rows`, `mode_full_rows+mode_practice_rows=49152`), [ARCH-13](docs/schema14-macro.md) routes/rest/odds, `combat-v2`, and [REG-10](docs/schema14-hl-gauss.md) learner-only HL-Gauss critic from `v16816` (`56` bins over `[−4, 10]`, `sigma=0.1875`, `weight=0.0625`; scalar rollback set `artifacts/s14-rollback-hlgauss-v16816`).
   - Native DLL & packer: `artifacts/schema14-native-mode-v1/schema14_native.dll` (FP32 ABI 5), `artifacts/perf06-s14-20261216-opt4-mode`, overlap `6b0d4f61323927c8`.

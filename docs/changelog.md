@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-17 · At the user's request, full native training drained to v22992 and resumed in [GPU desktop mode](../AGENTS.md#active-main-run). The incident webhook now follows that selection. Training weights, curriculum, and safety thresholds were preserved.
+
 2026-12-16 · [REG-10](schema14-hl-gauss.md) added an offline HL-Gauss critic and checked scalar migration and CPU resume. Public EMA predictions changed by less than 0.000002 on 586 archived menus. The supervised learner remains scalar.
 
 2026-12-16 · The [192 updates from v13888](perf08.md#matched-192-updates-from-v13888) passed three saves and the v14080 restart without a memory stop. The rate reached 3,941 decisions/s. Adjusted RAM draw was 7.898 GiB, down 2.253 GiB against an earlier model with a heap scan. The same-model comparison through 128 updates showed no material reduction. Across three timed rotations the rate retained 94.03% of the historical reference for their lengths. Keep the existing operating and recovery limits.

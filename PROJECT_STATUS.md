@@ -1,17 +1,17 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-16. Keep this page concise and update in place. For live run parameters, bundles, and guards, see [AGENTS.md](AGENTS.md#active-main-run).
+Reviewed 2026-12-17. Keep this page concise and update in place. For live run parameters, bundles, and guards, see [AGENTS.md](AGENTS.md#active-main-run).
 
 ## Decisions for the user
 
-- **Schema 14** continuous training is active in **full native** mode from v16480 (`ARCH-14`, `perf06-map-sync1`, `gap16080-v2`, `silent-mix-v2`, `human-mix-v3`).
+- **Schema 14** continuous training uses **GPU desktop** mode from v22992 (`ARCH-14`, `REG-10`, `perf06-map-sync1`, `gap16080-v2`, `silent-mix-v2`, `human-mix-v3`).
 - **Schema 13** remains paused indefinitely (`STOP` in place; no automatic restart).
 
 ## Active priorities & owners
 
 | Track | Owner | Current state & next step |
 | --- | --- | --- |
-| **Schema 14 main training** ([interfaces](docs/schema14_interfaces.md), [ARCH-14](docs/schema14-mode.md)) | Astra | Running full native from v16480 under `scripts/schema14_watch.ps1` with supervised rotation and `perf06-map-sync1`. Monitor live health, memory headroom ([PERF-08](docs/perf08.md)), and paired EMA strength. |
+| **Schema 14 main training** ([interfaces](docs/schema14_interfaces.md), [ARCH-14](docs/schema14-mode.md)) | Astra | Running GPU desktop from v22992 under `scripts/schema14_watch.ps1` with supervised rotation and `perf06-map-sync1`. Monitor live health, memory headroom ([PERF-08](docs/perf08.md)), and paired EMA strength. |
 | **Solver curriculum & elite pilot** ([solver-curriculum.md](docs/solver-curriculum.md)) | Astra | `gap16080-v2` live from v16192 (12,288 gap rows, 10% elite resource share across four targeted elites). Compare post-v16192 paired EMA panels against the pre-elite baseline. |
 | **Human combat & practice** ([human-practice.md](docs/human-practice.md), [human-combat.md](docs/human-combat.md)) | Helmer / Omarchy | `human-mix-v3` (with Act 3 boss chains) live from v15120. Matched human combat evaluation expanded to 556 source games; Omarchy runs interactive search/diagnostics ([laptop handoff](docs/pimc-laptop-handoff.md)). |
 | **Combat practice bank** ([combat_practice.md](docs/combat_practice.md)) | Astra | `silent-mix-v2` active on 6 of 24 lanes alongside solver/human shares. Track fresh-game transfer separately from practice wins. |
