@@ -24,6 +24,21 @@ Active operational, diagnostic, and human-data scripts for **Schema 14**. Histor
 - `human_pool_check.py`, `human_pool_measure.py`, `human_chain_check.py`, `human_worker_check.py`, `human_late.py` — Offline `human-mix-v3` queue, boss-chain, and late-deck checks.
 - `human_paired.py`, `human_paired_wide.py` — Matched human combat evaluation runners.
 - `omarchy_lab_v10176.py` — Omarchy laptop lab helper.
+- `omarchy_curriculum_loop.py` — CPU-only [solver curriculum](../docs/solver-curriculum.md) review. Reads a separate staged export, never applies weights. Run `python -m pytest scripts/test_omarchy_curriculum_loop.py -q` offline.
+
+### Omarchy curriculum review
+
+Use `--source helmer:export` (batch SSH alias with SFTP/SCP) or a local directory outside artifacts. Stage `ema-archive/vN.pt` and its original JSON sidecar plus `openings/vN-greedy.json`. Publish the sidecar last. The opening export must contain `checkpoint` (vN), `ema_sha256`, `policy` (greedy) and `openings`. Summary receipts alone lack restorable starts. Each row needs `encounter` (panel display name or gap ID), numeric evaluation `index`, `act_floor`, boolean `greedy_alive` and `start` (original private start object with prefix and RNG). Supply a fixed JSON array of those rows as `--anchor`. Anchor outcomes are recomputed. Fresh wins are skipped.
+
+`--runner` points to a trusted local executable or Python adapter for the private Omarchy host, absent from this checkout. One JSON request on stdin per clean reset includes `start`, `opening_sha256` (sorted compact Python JSON SHA-256), and `method` (solver, greedy or sampled). EMA calls add `ema` (local path) and `ema_sha256`. Use `schema14_ema_archive.load_ema` on CPU and NumPy default_rng with the supplied sampled `rng` list. Restore the original RNG and tuple location, verify the opening and replay solver lines to terminal HP. Return one JSON object with boolean `verified`, boolean `alive`, checked `opening_sha256` and for policy calls checked `ema_sha256`. Fail on mismatches. Pin host and solver dependencies with the adapter and use new state when changing them.
+
+Run `python scripts/omarchy_curriculum_loop.py --source helmer:export --dry-run --ignore-ac` for discovery only. For the timer, put one argument per line in `~/.config/omarchy-curriculum.args` (e.g. `--source=helmer:export`, `--anchor=/absolute/anchor.json`, `--runner=/absolute/adapter.py`). Optional `--push-to=helmer:review` copies only the recommendation to an existing review directory. From the checkout with the CPU environment active, install the two units printed by `--print-systemd` with
+
+```bash
+mkdir -p ~/.config/systemd/user && python scripts/omarchy_curriculum_loop.py --print-systemd | awk '/^# omarchy-curriculum[.]/{f=ENVIRON["HOME"]"/.config/systemd/user/"$2; next} f {print > f}' && systemctl --user daemon-reload && systemctl --user enable --now omarchy-curriculum.timer
+```
+
+Inspect `journalctl --user -u omarchy-curriculum.service` and `~/.local/state/omarchy-curriculum/recommendation-vN.json`. The first run establishes the anchor baseline. Two further non-improving intervals with solver gap ≥0.5 and sampled gap ≤0.1 flag a possible ceiling. Each encounter per track votes for a five-point transfer between its eligible practice bucket and seed replay (sampled gap ≥0.2 favors practice, solver failure ≥0.5 or suspected ceiling favors replay, ties hold). Current shares come from the checked-out gap module. Fresh rates condition on losses. Small panels and solver failures warrant human review.
 
 ## Host patches & archives
 
