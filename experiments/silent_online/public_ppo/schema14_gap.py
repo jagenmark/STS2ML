@@ -1,10 +1,15 @@
 """Paired solver pilot. Private selection only, never actor inputs or targets."""
 from collections import defaultdict, deque
+import json
+import math
 import os
+from pathlib import Path
+import random
 import re
 
 PREVIOUS = "gap15936-v1"
 VERSION = "gap16080-v2"
+V3_VERSION = "gap-v3"
 SHARES = {"target": 3, "elite": 1, "seed": 2, "human": 2, "explore": 2}
 TOTAL = sum(SHARES.values())
 LIMIT = 2048 * TOTAL
@@ -16,17 +21,85 @@ ELITES = {
 }
 
 
+# Omarchy recommendation-v22592.json, (combat_practice_share, seed_replay_share).
+# Review offline with from_recommendation(). Never read a report in a worker.
+WEIGHTS = {
+    "MONSTER.TEST_SUBJECT": (0.1255649199951142, 0.46153846153846156),
+    "MONSTER.AEONGLASS": (0.19396604372786122, 0.15384615384615385),
+    "MONSTER.THE_INSATIABLE": (0.08586783925735922, 0),
+    "MONSTER.QUEEN|MONSTER.TORCH_HEAD_AMALGAM": (0.07011115182606571, 0.057692307692307696),
+    "MONSTER.FLAIL_KNIGHT|MONSTER.MAGI_KNIGHT|MONSTER.SPECTRAL_KNIGHT": (0.06901184805178942, 0.019230769230769232),
+    "MECHA_KNIGHT": (0.06620251618419445, 0.019230769230769232),
+    "MONSTER.CRUSHER|MONSTER.ROCKET": (0.05936240381091974, 0),
+    "MONSTER.PHROG_PARASITE": (0.035055575913032856, 0.057692307692307696),
+    "MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER": (0.012214486380847685, 0.038461538461538464),
+    "DECIMILLIPEDE": (0.03810919750824478, 0.019230769230769232),
+    "MONSTER.DEVOTED_SCULPTOR": (0.028093318675949674, 0),
+    "MONSTER.KNOWLEDGE_DEMON": (0.02442897276169537, 0.019230769230769232),
+    "MONSTER.TERROR_EEL": (0.02442897276169537, 0.019230769230769232),
+    "MONSTER.CEREMONIAL_BEAST": (0, 0.019230769230769232),
+    "MONSTER.CUBEX_CONSTRUCT|MONSTER.CUBEX_CONSTRUCT|MONSTER.PUNCH_CONSTRUCT": (0.012214486380847685, 0.019230769230769232),
+    "MONSTER.KIN_FOLLOWER|MONSTER.KIN_FOLLOWER|MONSTER.KIN_PRIEST": (0.012214486380847685, 0.019230769230769232),
+    "MONSTER.OVICOPTER": (0, 0.019230769230769232),
+    "MONSTER.SCROLL_OF_BITING|MONSTER.SCROLL_OF_BITING|MONSTER.SCROLL_OF_BITING|MONSTER.SCROLL_OF_BITING": (0, 0.019230769230769232),
+    "MONSTER.SOUL_FYSH": (0, 0.019230769230769232),
+    "SOUL_NEXUS": (0.010138023696103577, 0.019230769230769232),
+    "MONSTER.VANTOM": (0.01905459875412239, 0),
+    "MONSTER.AXE_RUBY_RAIDER|MONSTER.BRUTE_RUBY_RAIDER|MONSTER.CROSSBOW_RUBY_RAIDER": (0.012214486380847685, 0),
+    "MONSTER.BYRDONIS": (0.012214486380847685, 0),
+    "MONSTER.CUBEX_CONSTRUCT": (0.012214486380847685, 0),
+    "MONSTER.GREMLIN_MERC": (0.012214486380847685, 0),
+    "MONSTER.HUNTER_KILLER": (0.012214486380847685, 0),
+    "MONSTER.LEAF_SLIME_S|MONSTER.SLITHERING_STRANGLER|MONSTER.TWIG_SLIME_S": (0.012214486380847685, 0),
+    "MONSTER.NIBBIT|MONSTER.NIBBIT": (0.012214486380847685, 0),
+    "MONSTER.WATERFALL_GIANT": (0.012214486380847685, 0),
+    "MONSTER.LAGAVULIN_MATRIARCH": (0.006717967509466227, 0),
+    "MONSTER.BYGONE_EFFIGY": (0.006229388054232319, 0),
+    "INFESTED_PRISM": (0.003297911322828875, 0),
+}
+
+
+def from_recommendation(path):
+    rows = json.loads(Path(path).read_bytes())
+    rows = rows.get("per_encounter_recommendations") if isinstance(rows, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Missing encounter recommendations")
+    weights = {}
+    for row in rows:
+        name = row.get("encounter") if isinstance(row, dict) else None
+        if (not isinstance(name, str) or name in weights or
+                (name not in ELITES.values() and not re.fullmatch(
+                    r"MONSTER\.[A-Z0-9_]+(?:\|MONSTER\.[A-Z0-9_]+)*", name))):
+            raise ValueError("Invalid or duplicate encounter")
+        pair = row.get("combat_practice_share"), row.get("seed_replay_share")
+        if any(type(x) not in (int, float) or not 0 <= x <= 1 for x in pair):
+            raise ValueError("Invalid encounter share")
+        weights[name] = pair
+    if any(not math.isclose(math.fsum(column), 1., abs_tol=1e-8)
+           for column in zip(*weights.values())):
+        raise ValueError("Encounter shares must each sum to one")
+    return weights
+
+
 def elite(group):
     return ELITES.get((group[0], group[3])) if group[1] == "Elite" else None
+
+
+def current_version():
+    return V3_VERSION if os.getenv("STS2_S14_GAP") == V3_VERSION else VERSION
+
+
+def compatible(version):
+    return version in (PREVIOUS, VERSION, current_version())
 
 
 def restore_debt(version, debt):
     old = version == PREVIOUS
     expected = SHARES.keys() - {"elite"} if old else SHARES.keys()
-    if (version not in (PREVIOUS, VERSION) or debt.keys() != expected or
+    if (not compatible(version) or debt.keys() != expected or
             any(type(v) is not int or abs(v) > (10240 if old else LIMIT) for v in debt.values())):
         raise ValueError("Invalid solver debt")
-    if not old:
+    if not old:  # v3 only changes ticket order, so v2 row debt carries over exactly.
         return debt.copy()
     # Preserve the combined targeted balance and the other balances in decision units.
     result = {k: 2*v for k,v in debt.items()}
@@ -40,7 +113,7 @@ REPLAY = {"MONSTER.TEST_SUBJECT", "MONSTER.CRUSHER|MONSTER.ROCKET"}
 
 
 def enabled():
-    return os.getenv("STS2_S14_GAP") == VERSION
+    return os.getenv("STS2_S14_GAP") in (VERSION, V3_VERSION)
 
 
 def training(seed):
@@ -54,6 +127,9 @@ def label(plans, items, recent, generation):
     seen = set(recent)
     for offset in range(6):
         lane = (generation + offset) % 6
+        if current_version() == V3_VERSION:
+            _weighted_lane(plans[lane], items, seen, generation, lane)
+            continue
         allocated = 0
         for i, ticket in enumerate(plans[lane]):
             key, _, _, mode, *_ = ticket
@@ -75,6 +151,88 @@ def label(plans, items, recent, generation):
                     kind = "target"
             plans[lane][i] = (*ticket, kind, seed)
     return plans
+
+
+def _weights(group):
+    # Named elites require the exact act and room as well as the monster ids.
+    return WEIGHTS.get(elite(group) or group[3], (0, 0))
+
+
+def _valid_target(entry, version):
+    if not entry:
+        return False
+    group = entry["group"]
+    if current_version() == V3_VERSION and not training(entry["seed"]):
+        return False
+    if version == V3_VERSION:
+        return bool(_weights(group)[0])
+    return group[3] in TARGET or (version == VERSION and elite(group) and training(entry["seed"]))
+
+
+def _replay_group(enemy):
+    if current_version() != V3_VERSION:
+        return enemy in REPLAY
+    # Reached counters only have monster ids, unlike the verified source opening.
+    name = next((name for (_, ids), name in ELITES.items() if ids == enemy), enemy)
+    return bool(WEIGHTS.get(name, (0, 0))[1])
+
+
+def _draw(queues, column, rng):
+    # Draw an encounter, not a ticket. Bank abundance must not multiply its share.
+    while queues:
+        names = list(queues)
+        name = rng.choices(names, [WEIGHTS[n][column] for n in names])[0]
+        yield queues[name].popleft()
+        if not queues[name]:
+            del queues[name]
+
+
+def _weighted_lane(plan, items, seen, generation, lane):
+    rng = random.Random(f"{V3_VERSION}/{generation}/{lane}")
+    replay = defaultdict(deque)
+    candidates = []
+    for i, ticket in enumerate(plan):
+        key = ticket[0]
+        if key.startswith("mix/"):
+            continue
+        entry = items[key]
+        if not training(entry["seed"]):
+            raise ValueError("Non-training opening")
+        group = entry["group"]
+        named_elite = elite(group)
+        name = named_elite or group[3]
+        practice_weight, seed_weight = WEIGHTS.get(name, (0, 0))
+        if seed_weight and entry["seed"] not in seen:
+            replay[name].append(i)
+        if practice_weight and (named_elite or (i + lane + generation) % 4):
+            candidates.append((i, "elite" if named_elite else "target", name))
+
+    # Reserve replays first, then order the remaining micro queues. A ticket
+    # belongs to exactly one FIFO and the original per-lane use caps still hold.
+    ordered = []
+    reserved = set()
+    for i in _draw(replay, 1, rng):
+        seed = items[plan[i][0]]["seed"]
+        if seed in seen:
+            continue
+        seen.add(seed)
+        reserved.add(i)
+        ordered.append((*plan[i], "seed", seed))
+        if len(ordered) == 3:
+            break
+    # Remove replay tickets before sampling so the two distributions are independent.
+    micro = {"target": defaultdict(deque), "elite": defaultdict(deque)}
+    for i, kind, name in candidates:
+        if i not in reserved:
+            micro[kind][name].append(i)
+    for kind, queues in micro.items():
+        for i in _draw(queues, 0, rng):
+            reserved.add(i)
+            ordered.append((*plan[i], kind, None))
+    for i, ticket in enumerate(plan):
+        if i not in reserved:
+            ordered.append((*ticket, "human" if ticket[3] == "mix" else "explore", None))
+    plan[:] = ordered
 
 
 def consumed(plan, used):
@@ -128,7 +286,8 @@ def practice(base):
                 from schema14_bank import unpack
                 entry, _ = unpack(t[2])
                 if (not training(t[9]) or entry["seed"] != t[9] or entry["digest"] != t[0]
-                        or entry["group"][3] not in REPLAY):
+                        or not (_weights(entry["group"])[1] if current_version() == V3_VERSION
+                                else entry["group"][3] in REPLAY)):
                     raise ValueError("Non-training seed")
                 enemy = entry["group"][3].split("|")[0].removeprefix("MONSTER.")
                 sel.metrics["gap_seed_from_"+enemy] += 1
@@ -141,7 +300,10 @@ def practice(base):
             if self.targeted:
                 # A solver target must retain its real deck even on boss one.
                 from schema14_curriculum import Report
-                return Report.take(sel, self.cache)
+                entry = Report.take(sel, self.cache)
+                if current_version() == V3_VERSION and not _valid_target(entry, V3_VERSION):
+                    raise ValueError("Invalid weighted opening")
+                return entry
             return super().take()
 
         def capture_map(self, frame, action):
@@ -169,7 +331,7 @@ def practice(base):
                     if not frame.done and frame.state.get("in_combat") and not before.state.get("in_combat"):
                         board = frame.state.get("combat_state") or frame.state
                         group = "|".join(sorted(e["id"] for e in board.get("enemies", ())))
-                        if group in REPLAY:
+                        if _replay_group(group):
                             self.selection.metrics["gap_seed_reached_"+group.split("|")[0][8:]] += 1
                     return frame  # Full game, no recursive tickets or fresh statistics.
             return super().transition(before, frame)
@@ -177,7 +339,7 @@ def practice(base):
         def checkpoint(self):
             d = super().checkpoint()
             if self.reserved:
-                d["gap"] = dict(version=VERSION, debt=self.debt.copy(),
+                d["gap"] = dict(version=current_version(), debt=self.debt.copy(),
                                 seed=self.replay_seed if self.c._frame is not None else None,
                                 targeted=bool(self.active and self.targeted))
             return d
@@ -187,10 +349,7 @@ def practice(base):
                 g = data["gap"]
                 if (not self.reserved
                         or type(g["targeted"]) is not bool
-                        or (g["targeted"] and (not data["active"] or
-                            (data["active"]["group"][3] not in TARGET and not
-                             (g["version"] == VERSION and elite(data["active"]["group"])
-                              and training(data["active"]["seed"])))))
+                        or (g["targeted"] and not _valid_target(data["active"], g["version"]))
                         or (g["seed"] is not None and (not training(g["seed"]) or data["active"]
                             or data["fresh"] or not snapshot or snapshot["seed"] != g["seed"]))):
                     raise ValueError("Invalid solver stream")

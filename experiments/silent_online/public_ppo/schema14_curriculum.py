@@ -91,7 +91,7 @@ class Bank(old.Bank):
         super().__init__(dict(state, version=old.VERSION) if state else None, generation)
         self.shells = {tuple(g):p for g,p in state.get("shells", [])} if state else {}
         self.recent = list((state or {}).get("replayed", []))
-        if state and "gap" in state and (not gap.enabled() or state["gap"] not in (gap.PREVIOUS, gap.VERSION)):
+        if state and "gap" in state and (not gap.enabled() or not gap.compatible(state["gap"])):
             raise ValueError("Restore requires the pinned solver curriculum")
         self.remember()
 
@@ -109,7 +109,7 @@ class Bank(old.Bank):
                 refreshed.add(group)
 
     def checkpoint(self):
-        extra = dict(gap=gap.VERSION, replayed=self.recent.copy()) if gap.enabled() else {}
+        extra = dict(gap=gap.current_version(), replayed=self.recent.copy()) if gap.enabled() else {}
         return dict(super().checkpoint(), version=VERSION, **extra,
                     shells=[[list(g), p] for g,p in self.shells.items()])
 

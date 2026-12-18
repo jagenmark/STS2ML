@@ -218,8 +218,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 if identity == MODE_MANIFEST and version >= 15120:
                     os.environ["STS2_S14_HUMAN"] = CHAIN_VERSION
                     if version >= 16128:
-                        from schema14_gap import VERSION as gap_version
-                        os.environ["STS2_S14_GAP"] = gap_version
+                        from schema14_gap import current_version
+                        os.environ["STS2_S14_GAP"] = current_version()
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
             overlap_extension()
