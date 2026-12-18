@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-18 · At the user's request, expanded [AGENTS.md](../AGENTS.md#active-main-run) and [engine recovery](schema14_interfaces.md#engine-recovery) so nightwatch and agents diagnose, fix, pin the pre-incident checkpoint, and resume live training autonomously after crashes/timeouts (bounded to 3 attempts per checkpoint without progress) instead of leaving training halted overnight.
+
 2026-12-18 · After the v24000 and v24192 incidents, the user authorized [automatic engine recovery](schema14_interfaces.md#engine-recovery) from the latest verified publication. Retention protects the two latest recovery points. Existing resource thresholds and in-process replay rules remain unchanged.
 
 2026-12-18 · GPU desktop drained to v23184 and training resumed in [full native mode](../AGENTS.md#active-main-run) at the user's request. The incident webhook follows full native recovery. Curriculum, model and safety thresholds remain unchanged.
