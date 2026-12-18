@@ -6,6 +6,14 @@
 
 [RL-01](combat_practice.md#schema-14-live-practice) adds optional signed practice stream data at v4032. Resume with schema14_main.py. Keep practice terminations separate from full-game telemetry.
 
+## Engine recovery
+
+On an exact live play_card turn timeout or invalid hand index, the watcher can resume a fresh process from the latest complete publication. Discard the unpublished suffix. Never skip an action, mark a loss, rewrite a checkpoint, or silently choose an older version. The original logs remain available for diagnosis.
+
+The [classifier](../scripts/schema14_engine_retry.py) checks the duplicated worker traceback, segment and publication, pinned manifest and checkpoint ZIP including CRC. Under the watch lock, exclusive creation of engine-recoveries/vN.json reserves one attempt per version even across watcher restarts. Two reservations per rolling hour are allowed. The two newest recovery checkpoints are excluded from pruning for manual rollback. Keep the receipts. Use a separate vN.pin to retain any point longer.
+
+If a previous watcher exits with a matching fault, the incident handler can use `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -WaitForMemory -RecoverTag YYYYMMDD-HHMMSS` in the same mode (add `-Desktop -GpuInference` for GPU desktop). Require the exact fault tag and exited owner. Never bypass a refusal with ordinary Resume. STOP, conflicts, resource checks and all restore checks still apply. Verify three updates and progress past the previous suffix. A successful restart does not establish a root cause.
+
 ## Resume checkpoint retention
 
 CKPT-02 applies only to full Schema 14 resume files in the main train directory. Each is self-contained, including the pending behavior policy. After replacing latest.json the supervisor checks the pointer and protocol, refuses unexpected pending saves and inspects the newest three ZIP directories for model metadata and tensor data. This is a structural check, not a full restore. A failed check defers cleanup and logs the exception. Disk guards remain active.

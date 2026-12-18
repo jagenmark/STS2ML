@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory, ParameterSetName='Attach')][ValidatePattern('^\d{8}-\d{6}$')][string]$Tag,
     [Parameter(Mandatory, ParameterSetName='Resume')][switch]$Resume,
+    [Parameter(ParameterSetName='Resume')][ValidatePattern('^\d{8}-\d{6}$')][string]$RecoverTag,
     [Parameter(ParameterSetName='Resume')][Parameter(ParameterSetName='Attach')]
     [Alias("HalfSpeed")][switch]$Desktop,
     [Parameter(ParameterSetName='Resume')][switch]$WaitForMemory,
@@ -141,6 +142,10 @@ function Get-LastFailure([string[]]$lines) {
     foreach ($line in $lines) { if ($line.Trim()) { $last = $line.Trim() } }
     return [string]$last
 }
+function Test-LiveCardFailure([string]$failure) {
+    # Only a candidate. The Python check requires the complete engine trace.
+    return $failure -cmatch '^lane=\d+ trajectory=\d+ step=\d+ mode=(practice|full) action=play_card index=\d+$'
+}
 function Test-NotesHost($process) {
     $hostDll = Join-Path $PWD 'artifacts/notes-lab/bundle/src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll'
     return ($process.Name -eq 'dotnet.exe' -and $process.CommandLine -and
@@ -151,6 +156,9 @@ if ($SelfTest) {
     $testLab = @{Name='dotnet.exe';CommandLine=('dotnet ' + (Join-Path $PWD 'artifacts/notes-lab/bundle/src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll'))}
     if (!(Test-NotesHost $testLab) -or (Test-NotesHost @{Name='dotnet.exe';CommandLine='dotnet other.dll'})) { throw 'Notes host classification' }
     if ((Get-LastFailure @('Traceback','ValueError: unknown','', '  ')) -ne 'ValueError: unknown') { throw 'Lost failure before blank line' }
+    $cardFailure = 'lane=4 trajectory=922541 step=27 mode=practice action=play_card index=6'
+    if (!(Test-LiveCardFailure $cardFailure) -or (Test-LiveCardFailure ($cardFailure.Replace('play_card','end_turn'))) -or
+        (Get-RecoveryAction $false $false 0 $cardFailure 0) -ne 'fault') { throw 'Engine recovery routing' }
     foreach ($case in @(
         @($true,$false,299,'',0,'healthy'), @($true,$false,300,'',0,'stalled'),
         @($false,$true,0,'',0,'pause'), @($false,$false,0,'MemoryError: x',0,'safety'),
@@ -321,6 +329,18 @@ function Wait-MemoryMargin {
         if ($stable -lt $progress.needed) { Start-Sleep -Seconds $progress.interval_seconds }
     }
 }
+function Start-EngineRecovery([string]$failedTag) {
+    $ownerId = [int](Get-Content "$base/supervisor.pid" -Raw)
+    if (Get-Process -Id $ownerId -ErrorAction SilentlyContinue) { return $false }
+    $boundary = & $python -B -S scripts/schema14_engine_retry.py $failedTag
+    if ($LASTEXITCODE -ne 0 -or !$boundary) { return $false }
+    $script:Tag = $failedTag
+    $script:failedAt = Get-Progress "artifacts/s14-main-$failedTag.log"
+    $script:attempts++
+    Wait-MemoryMargin
+    Start-VerifiedResume -expectedVersion ([int]$boundary) | Out-Host
+    return $true
+}
 function Start-VerifiedResume([switch]$AfterRotation, [int]$expectedOwner, [int]$expectedVersion) {
     if ((Test-Path "$base/STOP") -or (Test-Path 'artifacts/s14-cpu.lock')) {throw 'Paused or locked'}
     $notesUntil = [DateTime]::UtcNow.AddSeconds(160)
@@ -348,6 +368,7 @@ function Start-VerifiedResume([switch]$AfterRotation, [int]$expectedOwner, [int]
     if ($LASTEXITCODE -ne 0) { throw 'Guard failure' }
     $latest = Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json
     if ($latest.version -lt 1 -or !(Test-Path "$base/train/v$($latest.version).pt")) { throw 'Missing checkpoint' }
+    if ($expectedVersion -and $latest.version -ne $expectedVersion) { throw 'Recovery checkpoint changed' }
     if ($AfterRotation) {
         # The conflict wait can outlive the original observation. Check the same
         # owner, publication, terminal marker and error tail again before launch.
@@ -376,8 +397,21 @@ try {
     $retiring = $null
     $lastHealthy = $null
     $started = [DateTime]::UtcNow
-    if ($WaitForMemory) { Wait-MemoryMargin }
-    if ($Resume) { Start-VerifiedResume }
+    if ($RecoverTag) {
+        # A webhook may inherit a fault from an older, already exited watcher.
+        $prior = Get-Content $state -Raw | ConvertFrom-Json
+        if ($prior.status -ne 'fault' -or $prior.tag -ne $RecoverTag -or
+            ($prior.mode -eq 'desktop') -ne [bool]$Desktop -or
+            ($prior.actor_backend -eq 'gpu') -ne [bool]$GpuInference -or
+            (Get-Process -Id $prior.watcher -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Stale or incompatible incident'
+            exit 1
+        }
+        if (!(Start-EngineRecovery $RecoverTag)) { Write-Warning 'Engine recovery denied'; exit 1 }
+    } else {
+        if ($WaitForMemory) { Wait-MemoryMargin }
+        if ($Resume) { Start-VerifiedResume }
+    }
     while ($true) {
         if (Test-Path "$base/STOP") { Write-WatchState 'pause'; break }
         $log = Get-Item -LiteralPath "artifacts/s14-main-$Tag.log"
@@ -453,6 +487,14 @@ try {
             Start-Sleep -Seconds 10
             Start-VerifiedResume
         } else {
+            if ($action -eq 'fault' -and !$cpuLocked -and (Test-LiveCardFailure $failure)) {
+                # The training lock can disappear before Python finishes teardown.
+                if ($proc -and $proc.ProcessName -like 'python*' -and $age -lt 300) {
+                    Start-Sleep -Seconds 1
+                    continue
+                }
+                if (!$proc -and (Start-EngineRecovery $Tag)) { continue }
+            }
             Send-Incident $action
             break
         }

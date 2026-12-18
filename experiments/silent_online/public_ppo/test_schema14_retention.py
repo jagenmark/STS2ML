@@ -36,6 +36,15 @@ def test_keep(train):
     assert report.read_text() == "unchanged"
 
 
+def test_keep_two_latest_engine_rollback_points(train):
+    receipts = train.parent / "engine-recoveries"
+    receipts.mkdir()
+    for v in (9990, 9991, 9993):
+        (receipts / f"v{v}.json").touch()
+    assert prune(train, 10005, "test", execute=True) == [9990, 10002]
+    assert all((train / f"v{v}.pt").exists() for v in (9991, 9993))
+
+
 def test_references(train):
     (train / "v9990.pin").touch()
     (train / "v9991.pt.pin").touch()

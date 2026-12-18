@@ -34,7 +34,8 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
 - **Guards & recovery:**
   - Operating guards (both modes): **4 / 7.5 / 15 GiB** (available RAM / free commit / disk).
   - Recovery (`-WaitForMemory`, 4 stable samples): **15 / 26 / 15 GiB** (full native) or **10.5 / 20.5 / 15 GiB** (GPU desktop); 5-minute backoff after repeated confirmed memory trips.
-  - Verified single clean-host replay is permitted only for exact `combat-v2` hand-enumeration or `PublicPile` null-reference stacks on live `play_card` (and fresh Shiv replay). Never auto-retry unknown timeouts, sync timeouts, or integrity failures.
+  - Verified single clean-host replay is permitted only for exact `combat-v2` hand-enumeration or `PublicPile` null-reference stacks on live `play_card` (and fresh Shiv replay).
+  - Automatic whole-process recovery is authorized for the exact live `play_card` engine errors `combat_turn_timeout` and invalid hand index. Resume the latest verified publication in the selected mode. One attempt per checkpoint and at most two per rolling hour. Retain the last two recovery checkpoints for manual rollback. For an exited older watcher use [the guarded incident path](docs/schema14_interfaces.md#engine-recovery). Never bypass refusal, retry other unknown or sync timeouts, or continue after integrity errors.
 - **Checkpoints & rollback sets:** [CKPT-02](docs/schema14_interfaces.md#resume-checkpoint-retention) rotates full resume checkpoints automatically; pin research inputs with `vN.pin`. Preserve `artifacts/s14-rollback-*` sets and [EMA archives](docs/schema14_interfaces.md#ema-archive).
 - **Live dashboard (`../sts2notes`, port 8845):** `http://127.0.0.1:8845/live` and `/sts2notes/api/live`. Reads [registry.json](docs/experiments/registry.json), historical runs (`public-ppo-schema9-curve320` through `public-ppo-schema12-v114-main`), and `data/v0.111.0/`. Do not remove these paths.
 

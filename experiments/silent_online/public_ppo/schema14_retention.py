@@ -52,6 +52,11 @@ def prune(train, version, manifest, *, execute=False):
     if not files or max(files) != version:
         raise ValueError("Unpublished or missing checkpoint")
     newest = sorted(files, reverse=True)
+    receipts = train.parent / "engine-recoveries"
+    rollback = []
+    if receipts.exists():
+        _regular(receipts, True)
+        rollback = [v for v in newest if (receipts / f"v{v}.json").exists()][:2]
     for v in newest[:3]:
         with zipfile.ZipFile(files[v][0]) as z:
             if not z.getinfo("archive/data.pkl").file_size or "archive/data/0" not in z.NameToInfo:
@@ -67,7 +72,7 @@ def prune(train, version, manifest, *, execute=False):
         if age <= 7 * 86400 and bucket not in buckets:
             buckets.add(bucket)
             continue
-        if (v in newest[:3] or v in PROTECTED or age < 0 or s.st_nlink != 1
+        if (v in newest[:3] or v in rollback or v in PROTECTED or age < 0 or s.st_nlink != 1
                 or _pinned(path)):
             continue
         candidates.append(v)
