@@ -67,6 +67,7 @@ def choose(lane, kind, **args):
 
 @pytest.mark.parametrize("message", [
     "Invalid card index 7, hand has 6 cards",
+    "Cannot play card AscendersBane: HasUnplayableKeyword",
     "Combat turn timed out [combat_turn_timeout {'round': 4}]",
 ])
 def test_play_error_preserves_failure_and_public_binding(monkeypatch, message):

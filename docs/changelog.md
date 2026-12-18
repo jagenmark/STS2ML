@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-18 · At 20:27 CET combat-v2 rejected AscendersBane as unplayable in practice lane 4, trajectory 989285, step 8. The menu index alone cannot establish the selected card. Pinned v26112, excluded the 41 unpublished updates through v26153, and resumed full native BF16 at 20:29:26. Verified v26113–15 with 24 hosts and finite losses. Added selected-card diagnostics on host rejection without changing action handling. The cause remains open. Updated the existing incident webhook to follow [current autonomous recovery and BF16 settings](../AGENTS.md#active-main-run).
+
 2026-12-18 · Pinned FP32 v24912 and resumed [full native training](../AGENTS.md#active-main-run) with the AVX-512 BF16 ABI 6 actor and unchanged two-epoch PPO. All five initial updates had finite losses and gradient norms. Excluding startup, the first four eight-group updates (metrics versions 24913–24916) had medians of 9.74 s collection, 9.81 s learner time, 9.85 s between completions and 4,989 decisions/s (+19% against the 4,187 FP32 reference). This is a short startup sample. FP32 ABI 5 remains the evaluation default and fallback.
 
 2026-12-18 · At the user's request, expanded [AGENTS.md](../AGENTS.md#active-main-run) and [engine recovery](schema14_interfaces.md#engine-recovery) so nightwatch and agents diagnose, fix, pin the pre-incident checkpoint, and resume live training autonomously after crashes/timeouts (bounded to 3 attempts per checkpoint without progress) instead of leaving training halted overnight.

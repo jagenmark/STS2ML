@@ -669,7 +669,7 @@ class Lane:
             try:
                 reply = self._host._receive()
             except RuntimeError as exc:
-                if action.kind == "play_card" and (str(exc).startswith("Invalid card index ")
+                if action.kind == "play_card" and (str(exc).startswith(("Invalid card index ", "Cannot play card "))
                                                    or "[combat_turn_timeout " in str(exc)):
                     hand = state["hand"]
                     indices = tuple(card.get("index", i) for i, card in enumerate(hand))
