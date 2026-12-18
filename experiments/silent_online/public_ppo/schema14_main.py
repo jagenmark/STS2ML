@@ -235,6 +235,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
                 macro_v1=identity in ROUTES, mode_emb=identity == MODE_MANIFEST,
                 hl_gauss=identity == MODE_MANIFEST and start >= 16816,
+                bf16=(identity == MODE_MANIFEST and not desktop and
+                      os.getenv("STS2_S14_NATIVE_BF16") == "1"),
                 device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
@@ -296,6 +298,9 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 sample_guard()
                 row["residency"] = reclaim(desktop=desktop, age=row["version"] - origin,
                                            reduced=schedule.reason != "full")
+                if p.bf16:
+                    from schema14_native import BF16_SHA
+                    row.update(native_precision="bf16", native_abi=6, native_sha256=BF16_SHA)
                 if v == start:
                     row["segment_residency"] = dict(restored_memory, free_before=restored_free)
                 end = time.perf_counter()

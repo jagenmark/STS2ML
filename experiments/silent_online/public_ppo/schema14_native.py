@@ -3,7 +3,8 @@
 Build using schema14_native_build.py --test. Pass its explicit private DLL
 path, a CPU PublicTrunk and a CPU PublicPolicy to NativeActor. Optionally supply
 the public actor state dict as behavior to use lagged weights with those module
-shapes. Ordinary callers receive an owned frozen FP32 snapshot. Only the local
+shapes. Ordinary callers receive an owned frozen FP32 snapshot. ABI 6 also
+packs 32-channel matrices as BF16 pairs with FP32 accumulators. Only the local
 worker context borrows a CRC-checked publication in DLL layout until the last
 lane completes. Never retain this borrowed actor outside _load. Construct a new actor
 after a checkpoint reload or update. Keep sources fixed during export. The caller owns the
@@ -25,7 +26,30 @@ import numpy as np
 ABI = 0x000E0003
 PANEL_ABI = 0x000E0004
 MODE_ABI = 0x000E0005
-PANEL_ABIS = (PANEL_ABI, MODE_ABI)
+BF16_ABI = 0x000E0006
+MODE_ABIS = (MODE_ABI, BF16_ABI)
+PANEL_ABIS = (PANEL_ABI, *MODE_ABIS)
+BF16_DLL = Path(__file__).resolve().parents[3] / "artifacts/schema14-native-mode-bf16-v1/schema14_native.dll"
+BF16_SHA = "560b99c21c6e84c3550baf9e12f637d2a8b470e7947b62c2c792cb3765af78b9"
+
+
+def bf16_available(dll):
+    dll.schema14_bf16_supported.argtypes = []
+    dll.schema14_bf16_supported.restype = C.c_int
+    return bool(dll.schema14_bf16_supported())
+
+
+def checked_bf16():
+    """Only for explicitly requested collection. Never change evaluation's DLL."""
+    import hashlib
+    if hashlib.sha256(BF16_DLL.read_bytes()).hexdigest() != BF16_SHA:
+        raise ValueError("BF16 DLL mismatch")
+    dll = C.CDLL(str(BF16_DLL))
+    if dll.schema14_abi_version() != BF16_ABI:
+        raise ValueError("BF16 ABI mismatch")
+    return BF16_DLL if bf16_available(dll) else None
+
+
 _FIELDS = {
     "public_ids": np.int64, "public_weights": np.float32, "valid": np.bool_,
     "action_ids": np.int64, "action_weights": np.float32, "refs": np.int64,
@@ -37,8 +61,11 @@ def _library(path):
     dll = C.CDLL(str(Path(path).resolve(strict=True)))
     dll.schema14_abi_version.argtypes = []
     dll.schema14_abi_version.restype = C.c_int
-    if dll.schema14_abi_version() not in (ABI, *PANEL_ABIS):
+    abi = dll.schema14_abi_version()
+    if abi not in (ABI, *PANEL_ABIS):
         raise OSError("Incompatible Schema 14 actor ABI")
+    if abi == BF16_ABI and not bf16_available(dll):
+        raise OSError("AVX-512 BF16 unavailable")
     dll.schema14_init.argtypes = []
     dll.schema14_init.restype = None
     dll.schema14_init()
@@ -105,15 +132,34 @@ def _array(name, value, dtype):
     return np.require(value, requirements=["C", "A"])
 
 
+def publication_layout(name, shape, abi):
+    if abi == BF16_ABI and name != "feature.weight" and len(shape) == 2 and shape[0] % 32 == 0:
+        out, depth = shape
+        return (out // 32, depth // 2, 32, 2), np.uint16
+    return shape, np.float32
+
+
+def _bf16_panel(value):
+    # Round FP32 to nearest even before pairing adjacent inputs per channel.
+    bits = value.view(np.uint32)
+    rounded = ((bits + 0x7fff + ((bits >> 16) & 1)) >> 16).astype(np.uint16)
+    if np.any((rounded & 0x7fff) >= 0x7f80):
+        raise ValueError("Overflow in BF16 panel")
+    return rounded.reshape(-1, 32, value.shape[1] // 2, 2).transpose(0, 2, 1, 3).copy()
+
+
 class _Weights:
     """Own all arrays for the lifetime of the ABI pointer table."""
 
-    def __init__(self, state, shapes, panel=False, published=False):
+    def __init__(self, state, shapes, panel=False, published=False, bf16=False):
         if state.keys() != shapes.keys():
             raise ValueError(f"Unexpected actor state keys {state.keys() ^ shapes.keys()}")
         self.arrays = []
         for name, shape in shapes.items():
-            value = _array(name, state[name], np.float32)
+            shape, dtype = publication_layout(name, shape, BF16_ABI if bf16 and published else None)
+            value = _array(name, state[name], dtype)
+            if dtype == np.uint16 and np.any((value & 0x7fff) >= 0x7f80):
+                raise ValueError("Nonfinite BF16 panel")
             if value.shape != shape:
                 raise ValueError(f"Expected {name} with shape {shape}")
             snapshot = value if published else value.copy()
@@ -124,7 +170,8 @@ class _Weights:
         for name, value in zip(shapes, self.arrays, strict=True):
             if (panel and not published and name != "feature.weight" and value.ndim == 2
                     and value.shape[0] % 32 == 0):
-                value = value.reshape(-1, 32, value.shape[1]).transpose(0, 2, 1).copy()
+                value = (_bf16_panel(value) if bf16 else
+                         value.reshape(-1, 32, value.shape[1]).transpose(0, 2, 1).copy())
                 value.flags.writeable = False
             self.panels.append(value)
         self.ptr = (C.c_void_p * len(shapes))(*(a.ctypes.data for a in self.panels))
@@ -215,7 +262,7 @@ class NativeActor:
         if type(abi) is not int:
             raise ValueError("Mismatched publication ABI")
         obj = cls.__new__(cls)
-        obj._bind(path, vocab, config, actor_layout(vocab, config, abi == MODE_ABI), trunk_state, policy_state, abi)
+        obj._bind(path, vocab, config, actor_layout(vocab, config, abi in MODE_ABIS), trunk_state, policy_state, abi)
         return obj
 
     def _bind(self, path, vocab, config, layout, trunk_state, policy_state, published_abi=None):
@@ -225,11 +272,13 @@ class NativeActor:
         published = published_abi is not None
         if published and published_abi != abi:
             raise ValueError("Mismatched publication ABI")
-        self.mode_emb = abi == MODE_ABI
+        self.mode_emb = abi in MODE_ABIS
         if self.mode_emb != ("mode_emb.weight" in layout[0]):
             raise ValueError("Decision mode and native ABI mismatch")
-        self._trunk = _Weights(trunk_state, layout[0], abi in PANEL_ABIS, published)
-        self._policy = _Weights(policy_state, layout[1], abi in PANEL_ABIS, published)
+        if abi == BF16_ABI and config != (256, 4, 4, 512):
+            raise ValueError("Unsupported BF16 configuration")
+        self._trunk = _Weights(trunk_state, layout[0], abi in PANEL_ABIS, published, abi == BF16_ABI)
+        self._policy = _Weights(policy_state, layout[1], abi in PANEL_ABIS, published, abi == BF16_ABI)
 
     def score(self, candidates, candidate_macro):
         """PublicPolicy parity entry point with one bool per packed candidate."""

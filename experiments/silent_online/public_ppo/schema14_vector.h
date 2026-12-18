@@ -21,7 +21,7 @@ static __m512 exp_nonpositive16(__m512 input)
     return _mm512_mul_ps(p, _mm512_castsi512_ps(_mm512_slli_epi32(exponent, 23)));
 }
 
-/* Each inner step loads one contiguous 32-float weight slice and reuses
+/* Each inner step loads one contiguous 32-word weight slice and reuses
    it across up to twelve tokens. Specialize the row count at compile time
    so the partial sums stay in ZMM registers, including the last tile. */
 __attribute__((target("avx512f"),always_inline))
@@ -39,8 +39,13 @@ static inline void token_panel(int n, int cols, int depth, const float *a, int s
 #pragma GCC unroll 12
             for (int i = 0; i < n; ++i) {
                 __m512 x = _mm512_set1_ps(a[i * stride + k]);
+#ifdef S14_BF16
+                lo[i] = _mm512_dpbf16_ps(lo[i], (__m512bh)x, (__m512bh)b0);
+                hi[i] = _mm512_dpbf16_ps(hi[i], (__m512bh)x, (__m512bh)b1);
+#else
                 lo[i] = _mm512_fmadd_ps(x, b0, lo[i]);
                 hi[i] = _mm512_fmadd_ps(x, b1, hi[i]);
+#endif
             }
         }
 #pragma GCC unroll 12
@@ -54,6 +59,27 @@ static inline void token_panel(int n, int cols, int depth, const float *a, int s
 
 static void panels32(int rows, int cols, int depth, const float *x, const float *w, float *out)
 {
+#ifdef S14_BF16
+    /* One word holds two adjacent depth elements. The largest projection
+       consumes 4*d = 1024 floats per row. Both entry points check d and ffn. */
+    float pairs[12*512] __attribute__((aligned(64)));
+    while (rows > 0) {
+        int count = rows < 12 ? rows : 12;
+        for (int k = 0; k < count*depth; k += 32) {
+            __m512bh v = _mm512_cvtne2ps_pbh(_mm512_loadu_ps(x+k+16), _mm512_loadu_ps(x+k));
+            _mm512_store_ps(pairs+k/2, (__m512)v);
+        }
+#define TILE(n) case n: token_panel(n, cols, depth/2, pairs, depth/2, w, out, 0); break
+        switch (count) {
+            TILE(1); TILE(2); TILE(3); TILE(4); TILE(5); TILE(6);
+            TILE(7); TILE(8); TILE(9); TILE(10); TILE(11); TILE(12);
+        }
+#undef TILE
+        rows -= count;
+        x += count*depth;
+        out += count*cols;
+    }
+#else
     while (rows >= 12) {
         token_panel(12, cols, depth, x, depth, w, out, 0);
         rows -= 12;
@@ -66,4 +92,5 @@ static void panels32(int rows, int cols, int depth, const float *x, const float 
         REM(7); REM(8); REM(9); REM(10); REM(11);
     }
 #undef REM
+#endif
 }

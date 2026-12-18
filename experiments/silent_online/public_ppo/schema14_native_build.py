@@ -2,6 +2,7 @@
 
 From the repo root, use .venv/cpu/Scripts/python.exe on this file with
 --test to build and run only test_schema14_native.py under the same lock.
+Use --offline --vector --mode --bf16 for the single-core ABI 6 candidate.
 Requires the local single-thread SKYLAKEX archive used by the ARCH-11 probe.
 No simulator, production actor, runtime or checkpoint is loaded.
 """
@@ -57,7 +58,11 @@ def main():
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--vector", action="store_true", help="Private AVX-512 build on compatible hosts")
     parser.add_argument("--mode", action="store_true", help="Build the two-mode AVX-512 panel ABI")
+    parser.add_argument("--bf16", action="store_true", help="Publish the immutable ABI 6 mode candidate")
+    parser.add_argument("--offline", action="store_true", help="Isolated single-core build without the learner lock")
     args = parser.parse_args()
+    if args.bf16 and not args.mode:
+        parser.error("--bf16 requires --mode --vector")
     if args.mode and (not args.vector or args.test):
         parser.error("--mode requires --vector and the separate mode parity suite")
     proc = psutil.Process()
@@ -66,21 +71,31 @@ def main():
     for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ[name] = "1"
     # Windows deletes this exact file on close, including after an interrupted build.
-    lock = os.open(ART / "s14-cpu.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
+    lock_name = "s14-native-build.lock" if args.offline else "s14-cpu.lock"
+    lock = os.open(ART / lock_name, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY)
     try:
         _guard()
         if hashlib.sha256(BLAS.read_bytes()).hexdigest() != BLAS_SHA:
             raise RuntimeError("Review the OpenBLAS archive before linking")
+        if args.bf16:
+            target = ART / "schema14-native-mode-bf16-v1"
+            if target.exists():
+                raise FileExistsError(target)
         folder = Path(tempfile.mkdtemp(prefix="schema14-native-", dir=ART))
         dll = folder / "schema14_native.dll"
         flags = ["-march=x86-64-v4", "-DS14_VECTOR"] if args.vector else ["-march=x86-64-v3"]
         if args.mode:
             flags.append("-DS14_MODE")
+        if args.bf16:
+            flags.extend(["-mavx512bf16", "-DS14_BF16"])
         subprocess.run([TOOLS / "bin/gcc.exe", "-std=c17", "-O3", *flags,
                         "-fno-math-errno", "-Wall", "-Wextra", "-Werror", "-s", "-I", TOOLS / "include",
                         "-shared", "-static", "-Wl,--no-insert-timestamp", "-o", dll,
                         HERE / "schema14_native.c", BLAS], cwd=folder, check=True, timeout=30,
                        creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+        if args.bf16:
+            folder.rename(target)  # Atomic, never replace an existing Windows bundle.
+            dll = target / dll.name
         print(dll, flush=True)
         if args.test:
             _guard()

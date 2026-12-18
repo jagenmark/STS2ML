@@ -22,7 +22,7 @@ from schema14_collect import Collector, FrozenBehavior
 from schema14_heads import PublicPolicy
 from schema14_learner import Learner
 from schema14_model import PublicTrunk
-from schema14_native import NativeActor
+from schema14_native import NativeActor, checked_bf16
 from schema14_private import SLOTS
 from schema14_tensor import collate_public
 from schema14_training import Plan, ScratchTraining
@@ -47,7 +47,7 @@ def _factory(vocab, private_size, shape, mode_emb=False, *, hl_gauss=False):
 class Pipeline:
     def __init__(self, lanes, *, dll, vocab, runtime_id, seed, private_vocab=(),
                  capture_private=False, plan=Plan(), shape=Shape(), device="cpu",
-                 resume=None, remote=False, mode_emb=False, hl_gauss=False):
+                 resume=None, remote=False, mode_emb=False, hl_gauss=False, bf16=False):
         self.remote, self.workers = remote, None
         lanes = tuple(range(lanes)) if remote else tuple(lanes)
         if (not lanes or len({id(env) for env in lanes}) != len(lanes)
@@ -56,6 +56,13 @@ class Pipeline:
         if not runtime_id or (capture_private and not private_vocab):
             raise ValueError("Missing runtime identity or private vocabulary")
         self.dll = Path(dll).resolve(strict=True)
+        # As for GPU collection, retain the independently validated FP32
+        # checkpoint contract. Workers verify both binaries before acting.
+        if bf16 and (not remote or not mode_emb or shape != Shape()):
+            raise ValueError("BF16 requires the native mode topology")
+        candidate = checked_bf16() if bf16 else None
+        self.bf16 = candidate is not None
+        self.collection_dll = candidate or self.dll
         vocab, private_vocab = dict(vocab), tuple(private_vocab)
         self.contract = dict(format=2, history="gelu-age-v1", runtime=runtime_id, shape=asdict(shape),
                              dll=hashlib.sha256(self.dll.read_bytes()).hexdigest(),
@@ -122,7 +129,7 @@ class Pipeline:
             raise ValueError("Expected a positive number of generations")
         self.clean = False
         self._failed = True
-        behavior = FrozenBehavior.from_training(self.dll, self.run)
+        behavior = FrozenBehavior.from_training(self.collection_dll, self.run)
         count = self.run.plan.schedule(self.run.stage)[0] // self.contract["lanes"]
         results = []
 
@@ -186,11 +193,11 @@ class Pipeline:
                     if self.remote:
                         # Build NativeActor panels on the background thread off the learner critical path.
                         def _make_behavior(state=behavior_snapshot, ver=next_version):
-                            native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=state)
+                            native = NativeActor(self.collection_dll, actor.trunk, actor.policy, behavior=state)
                             return replace(behavior, actor=native, version=ver)
                         pending = pool.submit(timed_collection, _make_behavior)
                     else:
-                        native = NativeActor(self.dll, actor.trunk, actor.policy, behavior=behavior_snapshot)
+                        native = NativeActor(self.collection_dll, actor.trunk, actor.policy, behavior=behavior_snapshot)
                         upcoming = replace(behavior, actor=native, version=next_version)
                         pending = pool.submit(timed_collection, upcoming)
                 try:
@@ -219,7 +226,7 @@ class Pipeline:
                 if last:
                     break
                 if serial:
-                    behavior = FrozenBehavior.from_training(self.dll, self.run)
+                    behavior = FrozenBehavior.from_training(self.collection_dll, self.run)
                     batch, collection_seconds, collection_stats = timed_collection(behavior)
                 else:
                     batch, collection_seconds, collection_stats = pending.result()
@@ -249,7 +256,7 @@ class Pipeline:
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
                      combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False,
-                     hl_gauss=False):
+                     hl_gauss=False, bf16=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -260,6 +267,8 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
     if device_folder is not None and (not desktop or not combat_v2 or lane_count != 24 or groups != 8
                                       or resume is None or torch.device(device).type != "cuda"):
         raise ValueError("A device actor requires the supervised desktop topology")
+    if bf16 and (not groups or not mode_emb or desktop or device_folder is not None):
+        raise ValueError("BF16 requires native mode groups")
     if macro_v1:
         if not combat_v2:
             raise ValueError("Macro projection requires combat-v2")
@@ -280,7 +289,7 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
                      plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb,
-                     hl_gauss=hl_gauss)
+                     hl_gauss=hl_gauss, bf16=bf16)
         try:
             with ExitStack() as stack:
                 broker = None

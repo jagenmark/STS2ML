@@ -17,7 +17,7 @@ import zlib
 import numpy as np
 
 from schema14_collect import Collector, FrozenBehavior, Prepared, _digest
-from schema14_native import NativeActor, actor_layout, MODE_ABI
+from schema14_native import NativeActor, actor_layout, MODE_ABIS, publication_layout, checked_bf16
 from schema14_packed import Encoder
 from schema14_shard import FlatBatch, decode, decode_flat, encode
 
@@ -50,7 +50,7 @@ def _load(panel, dll, vocab_size, config, manifest, vocab_hash):
     name, size, crc, version, tag, digest, abi = panel
     if tag != manifest or digest != vocab_hash:
         raise ValueError("Incompatible actor publication")
-    layout = actor_layout(vocab_size, config, abi == MODE_ABI)
+    layout = actor_layout(vocab_size, config, abi in MODE_ABIS)
     block = SharedMemory(name=name)
     try:
         if size > block.size or zlib.crc32(block.buf[:size]) != crc:
@@ -59,7 +59,8 @@ def _load(panel, dll, vocab_size, config, manifest, vocab_hash):
         for shapes in layout:
             state = {}
             for key, shape in shapes.items():
-                state[key] = np.ndarray(shape, np.float32, buffer=block.buf, offset=offset)
+                shape, dtype = publication_layout(key, shape, abi)
+                state[key] = np.ndarray(shape, dtype, buffer=block.buf, offset=offset)
                 state[key].flags.writeable = False
                 offset += state[key].nbytes
             states.append(state)
@@ -95,7 +96,7 @@ def overlap_extension():
 
 
 class _NativeQueue:
-    """Overlap a single FP32 DLL call with decoding the next sibling response."""
+    """Overlap a single native DLL call with decoding the next sibling response."""
 
     def __init__(self, actor=None):
         if actor is not None:
@@ -246,7 +247,7 @@ def _release_idle_pages(lanes):
 
 
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None, desktop=False,
-            channel=None, acknowledge=False):
+            channel=None, acknowledge=False, bf16=False):
     original_thresholds = gc.get_threshold()
     try:
         if os.name == "nt":
@@ -267,6 +268,10 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
         vocab = contract["vocab"]
         if hashlib.sha256(dll.read_bytes()).hexdigest() != contract["dll"]:
             raise ValueError("Worker DLL mismatch")
+        if bf16:
+            dll = checked_bf16()
+            if dll is None:
+                raise RuntimeError("Worker lacks requested AVX-512 BF16")
         config = tuple(contract["shape"][key] for key in ("width", "heads", "layers", "ffn"))
         encoder = Encoder(vocab)
         if directory := os.getenv("STS2_S14_CPU"):
@@ -442,7 +447,7 @@ class Workers:
                 acknowledge = bool(streams) and not self.desktop and self.broker is None
                 proc = self.ctx.Process(target=_worker, args=(child, self.cancel, self.factory,
                                        indices, p.contract, p.manifest, p.dll, streams, self.profile,
-                                       self.desktop, channel, acknowledge))
+                                       self.desktop, channel, acknowledge, p.bf16))
                 proc.start()
                 child.close()
                 self.processes[parent] = (proc, indices)

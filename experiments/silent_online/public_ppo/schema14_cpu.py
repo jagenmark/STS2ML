@@ -66,9 +66,12 @@ def score_one(actor, encoder, public, menu):
 
     # This cache dies with the read-only, CRC-checked publication. No array
     # or activation is stored in the encoder across weight publications.
+    # Published ABI 6 pairs expose unsigned BF16 bits. Strip the sign
+    # before comparing magnitudes with the BF16 representation of 16.
     if not hasattr(actor, "_single_bounded"):
         actor._single_bounded = (actor._dll.schema14_abi_version() in PANEL_ABIS
-                                 and all(x.min() >= -16 and x.max() <= 16
+                                 and all(((x & 0x7fff).max() <= 0x4180 if x.dtype == np.uint16
+                                          else x.min() >= -16 and x.max() <= 16)
                                          for x in actor._trunk.arrays + actor._policy.arrays))
     if not actor._single_bounded:
         return actor.encode_and_score(encoder, public, menu)

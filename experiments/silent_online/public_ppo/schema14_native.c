@@ -1,4 +1,4 @@
-/* S14-05 public FP32 inference. All row-major weights retain Torch [out,in].
+/* Public inference. ABI 6 uses BF16 pairs in the 32-channel panels.
    The schema14_native.py binding checks tensor extents and index ranges.
    Caller owns the thread-local workspace. No borrowed pointers survive a call. */
 #include <math.h>
@@ -13,7 +13,18 @@
 #define API __declspec(dllexport)
 typedef const float *const *Weights;
 
-#ifdef S14_MODE
+#ifdef S14_BF16
+#if !defined(S14_VECTOR) || !defined(S14_MODE)
+#error "BF16 requires mode panels"
+#endif
+API int schema14_abi_version(void) { return 0x000E0006; }
+/* Probe before initialization or any vector entry point. GCC checks OS state too. */
+API __attribute__((target("arch=x86-64"))) int schema14_bf16_supported(void)
+{
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("x86-64-v4") && __builtin_cpu_supports("avx512bf16");
+}
+#elif defined(S14_MODE)
 API int schema14_abi_version(void) { return 0x000E0005; }
 #elif defined(S14_VECTOR)
 API int schema14_abi_version(void) { return 0x000E0004; }
@@ -69,6 +80,9 @@ static void gelu(float *x, size_t count)
 API int schema14_policy(int d, int n, Weights w, const float *x,
                         const uint8_t *macro, float *logits, float *hidden, size_t capacity)
 {
+#ifdef S14_BF16
+    if (d != 256) return 0;
+#endif
     if (d < 1 || d > 4096 || n < 1 || !x || !w || !macro || !logits)
         return 0;
     if (!hidden || capacity < (size_t)n * 2 * d)
@@ -241,6 +255,9 @@ API int schema14_encode(const int *shape, Weights weights,
     const int d = shape[0], heads = shape[1], layers = shape[2], ffn = shape[3];
     int t = shape[4];
     const int f = shape[5], n = shape[6], a = shape[7];
+#ifdef S14_BF16
+    if (d != 256 || ffn != 512) return 0;
+#endif
     if (d < 1 || d > 4096 || heads < 1 || d % heads || layers < 1 || layers > 256 ||
         ffn < 1 || ffn > 16384 || t < 1 || t > 65535 || f < 1 || n < 1 || a < 1)
         return 0;
