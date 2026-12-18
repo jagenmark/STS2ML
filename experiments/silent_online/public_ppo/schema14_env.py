@@ -666,7 +666,17 @@ class Lane:
         if type(self._host) is _Fast18b:
             self._host._send(action.command())
             yield  # Other lanes may now run inference while this host advances.
-            after = self._decision(self._host._receive())
+            try:
+                reply = self._host._receive()
+            except RuntimeError as exc:
+                if action.kind == "play_card" and str(exc).startswith("Invalid card index "):
+                    hand = state["hand"]
+                    indices = tuple(card.get("index", i) for i, card in enumerate(hand))
+                    exc.add_note(f"card_index={action.args['card_index']} card={entry[1].get('id')!r} "
+                                 f"public_hand_size={len(hand)} public_indices={indices} "
+                                 f"round={entry[1]['round']} previous={self._history[-1] if self._history else None!r}")
+                raise
+            after = self._decision(reply)
         else:
             yield
             after = self._decision(self._host.step(action.command()))

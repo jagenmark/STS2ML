@@ -65,6 +65,27 @@ def choose(lane, kind, **args):
     return lane.step(action)
 
 
+def test_invalid_hand_index_preserves_failure_and_public_binding(monkeypatch):
+    sent = []
+    host = object.__new__(env._Fast18b)
+    monkeypatch.setattr(host, "_send", sent.append)
+    error = RuntimeError("Invalid card index 7, hand has 6 cards")
+
+    def reject():
+        raise error
+
+    monkeypatch.setattr(host, "_receive", reject)
+    lane = env.Lane(host)
+    lane._history = []
+    state = dict(fight(), hand=[dict(index=i, id=f"CARD.{i}") for i in range(8)])
+    dispatch = lane._dispatch(state, env.Action("play_card", dict(card_index=7)))
+    next(dispatch)
+    with pytest.raises(RuntimeError) as caught:
+        next(dispatch)
+    assert caught.value is error and len(sent) == 1
+    assert "card_index=7 card='CARD.7' public_hand_size=8" in error.__notes__[0]
+
+
 def test_new_episode_map_combat_reward_resume_and_private_capture():
     first = state("event_choice", options=[dict(index=0, option_id="START")], seed="private", future_ids=[1])
     node = dict(row=1, col=2, type="Monster")
