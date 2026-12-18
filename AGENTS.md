@@ -28,7 +28,7 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
   - Native DLL & packer: `artifacts/schema14-native-mode-v1/schema14_native.dll` (FP32 ABI 5), `artifacts/perf06-s14-20261216-opt4-mode`, overlap `6b0d4f61323927c8`.
   - Save adapter: `STS2_S14_SAVE=artifacts/perf06-map-sync1` (`save_bundle=perf06-map-sync1`). Keep prior `perf06-map1` for comparison.
 - **Curriculum & practice mixes:**
-  - `solver_mix=gap16080-v2` ([solver-curriculum.md](docs/solver-curriculum.md)): 12,288 gap rows across `gap_target_rows`, `gap_elite_rows`, `gap_seed_rows`, `gap_human_rows`, `gap_explore_rows` (30/10/20/20/20 soft shares; only real training openings for the four targeted elites).
+  - `solver_mix=gap-v3` from `v23888` ([solver-curriculum.md](docs/solver-curriculum.md), `recommendation-v22592.json` 32-encounter weights): 12,288 gap rows across `gap_target_rows`, `gap_elite_rows`, `gap_seed_rows`, `gap_human_rows`, `gap_explore_rows` (30/10/20/20/20 soft shares; encounter-weighted micro & seed-replay queues from real training openings).
   - `silent-mix-v2` ([combat_practice.md](docs/combat_practice.md)) and `human-mix-v3` ([human-practice.md](docs/human-practice.md), pinned rosters under `artifacts/human-decks`).
   - Preserve strict fresh vs practice vs seed-replay accounting. Never strip solver markers or substitute eval seeds.
 - **Guards & recovery:**
