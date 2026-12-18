@@ -20,12 +20,13 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
   - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference` (add `-WaitForMemory` after memory trips).
   - Topology: 4 of 8 groups active concurrently on 24 lanes (6 reserved for practice), serial collection, GPU actors, `native_overlap=false`, `128/128` micro/target slices, 16-grid saves.
 - **Current mode (from v23184, 2026-12-18):** **Full native** (user-selected).
-  - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -WaitForMemory` (no desktop switches).
+  - Resume: `$env:STS2_S14_NATIVE_BF16='1'; pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -WaitForMemory` (no desktop switches). Keep the flag on watcher restarts and incident recovery.
   - Topology: 8 groups × 3 hosts (24 lanes, 6 reserved for practice), native overlap, group cache, 512/1024 micro/target slices, 64-grid publication outside temporary `eval`/`pressure` relief windows (4 active groups, 256/256 slices, 16-grid saves).
   - Rotation & maintenance: Supervised recycle retires the learner at a published 64-grid when private allocation reaches 5.5 GiB (after ≥64 updates) or after 256 updates. Idle trim checks 1.5 GiB at age 1 and every 16 updates (every 4 in reduced windows). Healthy watch interval is 20 s; never race a live watcher.
 - **Active model & pinned bundles:**
   - Architecture: [ARCH-14](docs/schema14-mode.md) (`mode_emb=true`, `mode_practice_rows=practice_rows`, `mode_full_rows+mode_practice_rows=49152`), [ARCH-13](docs/schema14-macro.md) routes/rest/odds, `combat-v2`, and [REG-10](docs/schema14-hl-gauss.md) learner-only HL-Gauss critic from `v16816` (`56` bins over `[−4, 10]`, `sigma=0.1875`, `weight=0.0625`; scalar rollback set `artifacts/s14-rollback-hlgauss-v16816`).
-  - Native DLL & packer: `artifacts/schema14-native-mode-v1/schema14_native.dll` (FP32 ABI 5), `artifacts/perf06-s14-20261216-opt4-mode`, overlap `6b0d4f61323927c8`.
+  - Native actor from v24912: `artifacts/schema14-native-mode-bf16-v1/schema14_native.dll` (AVX-512 BF16 ABI 6, `epochs=2`). FP32 ABI 5 fallback and eval default: `artifacts/schema14-native-mode-v1/schema14_native.dll` with `STS2_S14_NATIVE_BF16` unset. Keep `train/v24912.pin` for pre-switch rollback.
+  - Packer: `artifacts/perf06-s14-20261216-opt4-mode`, overlap `6b0d4f61323927c8`.
   - Save adapter: `STS2_S14_SAVE=artifacts/perf06-map-sync1` (`save_bundle=perf06-map-sync1`). Keep prior `perf06-map1` for comparison.
 - **Curriculum & practice mixes:**
   - `solver_mix=gap-v3` from `v23888` ([solver-curriculum.md](docs/solver-curriculum.md), `recommendation-v22592.json` 32-encounter weights): 12,288 gap rows across `gap_target_rows`, `gap_elite_rows`, `gap_seed_rows`, `gap_human_rows`, `gap_explore_rows` (30/10/20/20/20 soft shares; encounter-weighted micro & seed-replay queues from real training openings).

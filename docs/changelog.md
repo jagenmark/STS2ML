@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-18 · Pinned FP32 v24912 and resumed [full native training](../AGENTS.md#active-main-run) with the AVX-512 BF16 ABI 6 actor and unchanged two-epoch PPO. All five initial updates had finite losses and gradient norms. Excluding startup, the first four eight-group updates (metrics versions 24913–24916) had medians of 9.74 s collection, 9.81 s learner time, 9.85 s between completions and 4,989 decisions/s (+19% against the 4,187 FP32 reference). This is a short startup sample. FP32 ABI 5 remains the evaluation default and fallback.
+
 2026-12-18 · At the user's request, expanded [AGENTS.md](../AGENTS.md#active-main-run) and [engine recovery](schema14_interfaces.md#engine-recovery) so nightwatch and agents diagnose, fix, pin the pre-incident checkpoint, and resume live training autonomously after crashes/timeouts (bounded to 3 attempts per checkpoint without progress) instead of leaving training halted overnight.
 
 2026-12-18 · After the v24000 and v24192 incidents, the user authorized [automatic engine recovery](schema14_interfaces.md#engine-recovery) from the latest verified publication. Retention protects the two latest recovery points. Existing resource thresholds and in-process replay rules remain unchanged.
