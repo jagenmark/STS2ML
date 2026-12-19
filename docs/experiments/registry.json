@@ -53,9 +53,10 @@
       "why": "Can the sampler and learner train on shared IDs with matching event exploration probabilities?",
       "result": "Activated at v30096 after two successful restorations of all 24 streams and 9,189 recorded choices. Shared IDs ramp over 256 updates. Only ordinary training menus at 99% or higher confidence receive extra exploration.",
       "expectation": "Preserve the base policy in evaluation and replay the exploration policy during PPO.",
-      "next": "Track fresh outcomes, rare alternatives and paired greedy performance through and after the ramp.",
+      "next": "Investigate frozen exploration shifts before further rollout. At v30272 the behavior favorite fell below 50% in 22 of 50 triggered fixed menus under raw actor replay.",
       "evidence": [
         "docs/event-projection.md",
+        "docs/evidence/event06-drift.csv",
         "experiments/silent_online/public_ppo/schema14_event_probe.py",
         "experiments/silent_online/public_ppo/test_schema14_events.py",
         "scripts/check_event_projection.py"

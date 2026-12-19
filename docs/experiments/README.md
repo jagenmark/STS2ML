@@ -322,9 +322,9 @@ Can the sampler and learner train on shared IDs with matching event exploration 
 
 **Expected** — Preserve the base policy in evaluation and replay the exploration policy during PPO.
 
-**Next** — Track fresh outcomes, rare alternatives and paired greedy performance through and after the ramp.
+**Next** — Investigate frozen exploration shifts before further rollout. At v30272 the behavior favorite fell below 50% in 22 of 50 triggered fixed menus under raw actor replay.
 
-Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
+Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [event06-drift](../../docs/evidence/event06-drift.csv) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
 
 ### ARCH-15 · Expose Silent sequencing effects on public combat rows
 

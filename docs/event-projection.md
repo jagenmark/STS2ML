@@ -67,6 +67,14 @@ The v29728 CPU rehearsal repeated the 81-screen migration and all 24 stream chec
 .venv/cpu/Scripts/python.exe scripts/check_event_projection.py artifacts/public-ppo-schema14-v114-main/train/v29728.pt --training --replay
 ```
 
+## Live instability after v30096
+
+The original gradient test did not cover large changes between consecutive actors. The [fixed-menu diagnostic](evidence/event06-drift.csv) uses the first direct fixture in [the rehearsal](../scripts/check_event_projection.py) for each ordinary event and Ancient with at least two buttons (66 menus total). Only triggered ordinary menus appear in the CSV. For each checkpoint compare its frozen BF16 behavior actor with its raw actor run through the native FP32 path on the same inputs. Use the behavior gain (version minus 30097, divided by 256, floored at zero), and repeat at zero and one. The raw comparison is a CPU proxy, not a reconstruction of actual GPU minibatches. The precision column compares the same behavior weights in BF16 and FP32. Every probability column tracks the behavior favorite. Remixed means applying the original probability rule afresh to the raw actor, as a diagnostic only.
+
+At v30144, v30208 and v30272 the scheduled gain triggered 5, 26 and 50 menus. The frozen shift drove the original favorite below 50% on 0, 0 and 22 respectively. At v30272 none fell below 50% without the shift or with a recomputed mixture. At zero transfer 20 of 48 still flipped with frozen shifts. This isolates an amplification mechanism, not the initial cause of logit growth. An inference ablation cannot remove the history of shared gradients. Compare a bounded training proposal with a consistent likelihood and entropy against a no-exploration control from the same pre-transition source before choosing a replacement.
+
+Fresh training wins were 4,274/13,796 at updates 29968–30095 and 973/3,440 at 30288–30319. Exclude practice, seed replay and discarded tails from the two interrupted segments. Mean macro behavior KL jumped from 0.002603 to 0.252333 while combat KL fell from 0.007486 to 0.003987. These are exploratory windows, not paired evaluation. The diagnostic overflow fix does not address the sampling shift. The failed JSON field remains unconfirmed. Pinned v30144 and v30208 for diagnosis.
+
 ## Remaining evaluation
 
 Direct entry bypasses normal route eligibility. Fixtures do not cover every randomized outcome, multiplayer variant or minigame. A change in preference or entropy alone cannot establish a win-rate gain. Before drawing strategic conclusions, use fresh seeds, unseen item combinations, matched continuations and a matched training budget. Compare boss survival and terminal wins grouped by seed, and monitor throughput and memory. Preserve rollback and the current checkpoint lineage for any future activation.
