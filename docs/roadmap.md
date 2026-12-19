@@ -14,7 +14,7 @@
 
 [CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) Monitor disk headroom after the first week of bounded full checkpoints.
 
-[ARCH-15 · 2026-12-19](schema14-sequencing.md) Keep the Silent sequencing pilot offline. Retain the optimized hand projection. The 24-simulator test found a small median cost with frozen actions. Validate learner throughput and the deployment contract before deciding on a learning trial.
+[ARCH-15 · 2026-12-19](schema14-sequencing.md) The user approved a coordinated transition with AUX-02. Preserve the pre-transition checkpoint and check learner throughput and EMA evaluation. Joint results cannot attribute a policy change to the new fields alone.
 
 [ARCH-14 · 2026-12-16](schema14-mode.md) Track full-game outcomes on scheduled paired panels. Check the two mode counts against practice exposure.
 

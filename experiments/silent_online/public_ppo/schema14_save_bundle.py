@@ -57,7 +57,10 @@ def identity(sync=False):
 
 
 def verify(folder):
+    from schema14_sequence_bundle import NAME, verify as verify_sequence
     folder = private_dir(folder)
+    if folder.name == NAME:
+        return verify_sequence(folder)
     binaries = folder/"host"
     expected = json.loads((folder/"save-helper.json").read_bytes())
     if (binaries.resolve(strict=True) != binaries or

@@ -1,4 +1,4 @@
-"""Offline v0.114 adapter. Preserve the combat-v2 state hashed by seeded and practice replay."""
+"""ARCH-15 v0.114 adapter. Preserve the combat-v2 state hashed by seeded and practice replay."""
 from schema14_env import Lane
 
 
@@ -21,6 +21,17 @@ def _detach_hand(state):
 
 
 class SequenceLane(Lane):
+    @classmethod
+    def deployed(cls, folder, *, combat_v2=True, save_bundle=None, desktop=False):
+        from pathlib import Path
+        from schema14_cpu import ART
+        from schema14_sequence_bundle import NAME
+
+        expected = ART / NAME
+        if not combat_v2 or (save_bundle is not None and Path(save_bundle) != expected):
+            raise ValueError("Sequencing requires the matching combat-v2 adapter")
+        return cls.fast18b(folder, combat_v2=True, save_bundle=expected, desktop=desktop)
+
     def _decision(self, reply):
         self._preview = None
         state = super()._decision(reply)

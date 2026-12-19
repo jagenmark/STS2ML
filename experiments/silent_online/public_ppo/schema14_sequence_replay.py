@@ -15,14 +15,14 @@ from schema14_curriculum import VERSION, Report, bank_practice
 from schema14_sequence_lane import SequenceLane
 from schema14_gap import V4_VERSION
 from schema14_human_pool import CHAIN_VERSION
-from schema14_main import OUT, configure_practice
+from schema14_main import OUT, SEQUENCE_MANIFEST, configure_practice
 from schema14_mode_migrate import identity
 from schema14_packed import Encoder
 from schema14_save import SaveCache
 from schema14_sequencing import vocabulary
 
 
-def replay(path):
+def replay(path, *, deployed=False):
     if OUT.resolve() in path.resolve().parents:
         raise ValueError("Require private converted copy")
     state = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
@@ -31,7 +31,9 @@ def replay(path):
     if (t["manifest"] != identity(c) or c["runtime"]["public"] != info
             or c["vocab"] != vocab or t["vocab"] != vocab or set(t["streams"]) != set(range(24))):
         raise ValueError("Mismatched conversion")
-    configure_practice()
+    if deployed and t["manifest"] != SEQUENCE_MANIFEST:
+        raise ValueError("Expected the production sequencing contract")
+    configure_practice(sequencing=deployed)
     os.environ.update(STS2_S14_BANK=VERSION, STS2_S14_HUMAN=CHAIN_VERSION, STS2_S14_GAP=V4_VERSION)
     encoder = Encoder(vocab)
     configure(encoder, vocab, os.environ["STS2_S14_CPU"])
@@ -46,7 +48,8 @@ def replay(path):
 
     with tempfile.TemporaryDirectory(dir=path.parent) as folder:
         # Keep at most one simulator resident. No draws, updates or bank writes.
-        with closing(SequenceLane.fast18b(folder, combat_v2=True, save_bundle=os.environ["STS2_S14_SAVE"])) as owner:
+        factory = SequenceLane.deployed if deployed else SequenceLane.fast18b
+        with closing(factory(folder, combat_v2=True, save_bundle=os.environ["STS2_S14_SAVE"])) as owner:
             start = perf_counter()
             for i in range(24):
                 stream = t["streams"][i]
@@ -78,4 +81,6 @@ def replay(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
-    print(json.dumps(replay(parser.parse_args().checkpoint)))
+    parser.add_argument("--deployed", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(replay(args.checkpoint, deployed=args.deployed)))

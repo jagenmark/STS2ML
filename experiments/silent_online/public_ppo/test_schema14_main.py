@@ -253,6 +253,9 @@ def test_main_uses_verified_practice_and_cpu_bundles(monkeypatch):
     assert os.environ["STS2_S14_GROUP_CACHE"] == str(int(GROUP_CACHE))
     assert checked == [Path(os.environ["STS2_S14_CPU"]), Path(os.environ["STS2_S14_SAVE"])]
     assert [x.name for x in checked] == ["perf06-s14-20261216-opt4-mode", "perf06-map-sync1"]
+    configure_practice(sequencing=True)
+    assert checked[-1].name == "perf06-sequence-v1"
+    assert checked[-1] == Path(os.environ["STS2_S14_SAVE"])
     assert os.environ["STS2_S14_LOW_MEMORY"] == "0"
     configure_practice(desktop=True)
     assert os.environ["STS2_S14_MICRO"] == "128"

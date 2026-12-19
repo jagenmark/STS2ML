@@ -23,12 +23,14 @@ MACRO_MANIFEST = "9b5d3755db33aece7558658f5f140f7c77d7fc037f489f1946e0f75d2759a8
 
 MODE_MANIFEST = "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd69770"
 MODE_DLL = ROOT / "artifacts/schema14-native-mode-v1/schema14_native.dll"
-ROUTES = (MACRO_MANIFEST, MODE_MANIFEST)
+SEQUENCE_MANIFEST = "f42408ed4bfb4ec490f21f0f17c9093a3ae7313de33e6022f2c5618724e3527d"
+MODES = (MODE_MANIFEST, SEQUENCE_MANIFEST)
+ROUTES = (MACRO_MANIFEST, *MODES)
 COMBAT_V2 = (COMBAT_MANIFEST, *ROUTES)
 
 
 def actor_dll(identity):
-    return MODE_DLL if identity == MODE_MANIFEST else DLL
+    return MODE_DLL if identity in MODES else DLL
 
 
 def published_contract(train, latest):
@@ -103,7 +105,7 @@ def release_update_cache(torch, *, desktop):
     return metrics
 
 
-def configure_practice(*, desktop=False):
+def configure_practice(*, desktop=False, sequencing=False):
     from schema14_practice import OPENINGS, RULE
     from schema14_selection import SELECTOR
     os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1",
@@ -111,7 +113,9 @@ def configure_practice(*, desktop=False):
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
     cpu = ROOT / "artifacts/perf06-s14-20261216-opt4-mode"
-    save = ROOT / "artifacts/perf06-map-sync1"
+    from schema14_sequence_bundle import NAME
+    from schema14_save_bundle import SYNC_DIR
+    save = ROOT / "artifacts" / (NAME if sequencing else SYNC_DIR)
     check_bundle(cpu)
     verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
@@ -122,7 +126,7 @@ def configure_practice(*, desktop=False):
 
 def checkpoint_plan(contract_plan, manifest, version):
     """The pinned boundary still has the original plan. Its first update applies polish."""
-    if manifest == MODE_MANIFEST and version > PHASE_THREE_POLISH:
+    if manifest in MODES and version > PHASE_THREE_POLISH:
         return replace(contract_plan, effective_rows=POLISH_ROWS, half_life=POLISH_HALF_LIFE)
     return contract_plan
 
@@ -225,7 +229,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity in COMBAT_V2:
-        configure_practice(desktop=desktop)
+        configure_practice(desktop=desktop, sequencing=identity == SEQUENCE_MANIFEST)
         if version >= 5648:
             if version >= 6528:
                 from schema14_curriculum import VERSION
@@ -238,7 +242,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 for lane in range(6):
                     roster(ROOT / "artifacts/human-decks", lane, reset=reset)
                 os.environ["STS2_S14_HUMAN"] = RESET_VERSION if reset else human_version
-                if identity == MODE_MANIFEST and version >= 15120:
+                if identity in MODES and version >= 15120:
                     os.environ["STS2_S14_HUMAN"] = CHAIN_VERSION
                     if version >= 16128:
                         from schema14_gap import V3_VERSION, V4_VERSION, current_version
@@ -261,9 +265,10 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 plan=Plan(micro_rows=256, half_life=10_000_000), device="cuda",
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
-                macro_v1=identity in ROUTES, mode_emb=identity == MODE_MANIFEST,
-                hl_gauss=identity == MODE_MANIFEST and start >= 16816,
-                bf16=(identity == MODE_MANIFEST and not desktop and
+                macro_v1=identity in ROUTES, mode_emb=identity in MODES,
+                sequencing=identity == SEQUENCE_MANIFEST,
+                hl_gauss=identity in MODES and start >= 16816,
+                bf16=(identity in MODES and not desktop and
                       os.getenv("STS2_S14_NATIVE_BF16") == "1"),
                 device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
@@ -342,6 +347,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            cpu_packer=True, cpu_bundle=Path(os.getenv("STS2_S14_CPU", "")).name,
                            singleton_bypass=True, save_backed=True,
                            save_bundle=Path(os.environ["STS2_S14_SAVE"]).name,
+                           sequencing=identity == SEQUENCE_MANIFEST,
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),
                            practice_bank=os.getenv("STS2_S14_BANK"),

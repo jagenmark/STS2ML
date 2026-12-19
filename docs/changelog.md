@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-19 · [ARCH-15 transition](schema14-sequencing.md#coordinated-transition-with-aux-02) added manifest routing for a coordinated switch with AUX-02. A separately pinned host and save adapter support all 16 fields. Historical EMA evaluation retains its original projection. Staged CPU parity, stream restores and one paired EMA seed passed on Helmer.
+
 2026-12-19 · [ARCH-15 parallel CPU test](schema14-sequencing.md#python-hand-handling-and-parallel-actors-on-helmer) reduced hand copies and repeated lookups. Paired actor cycles on recorded replies fell 1.59% versus the initial implementation. During the shared pause at v29392, eight groups with 24 real simulators took a median 720.86 ms per 4,608 decisions versus 706.54 ms for baseline. All frozen logits matched and both 16-field variants produced identical frames. No activation.
 
 2026-12-19 · [ARCH-15 CPU follow-up](schema14-sequencing.md#matched-cpu-follow-up-on-helmer) timed 14,048 matched decisions per variant on Helmer. Frozen native BF16 scores matched exactly. Serial scoring and simulation took 3.46% longer with the new fields. Live training throughput remains unmeasured.
