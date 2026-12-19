@@ -123,6 +123,8 @@ class Collector:
         from schema14_curses import MARKER as CURSE
         self.sequence_enabled = SEQUENCE in vocab
         self.curse_enabled = CURSE in vocab
+        from schema14_events import MARKER as EVENTS
+        self.events_enabled = EVENTS in vocab
         if self.macro_enabled:
             env.macro_enabled = True
         self.lane, self.seed = lane, seed
@@ -173,7 +175,8 @@ class Collector:
         if self.sequence_enabled and source_menu != "arch14":
             from schema14_sequence_lane import project as project_sequence
             project_sequence(self.env, frame.state, public, menu,
-                             curses=self.curse_enabled and source_menu != "arch15")
+                             curses=self.curse_enabled and source_menu != "arch15",
+                             events=self.events_enabled and source_menu != "curse")
         # A reserved lane may be playing a fresh game after a rejected draw.
         # Read the active episode again for every decision, including bootstrap cuts.
         public["mode"] = int(self.practice is None or self.practice.active is None)
@@ -375,7 +378,7 @@ class Collector:
             raise ValueError("Invalid collector counters")
         source = state.get("source_menu")
         if "source_menu" in state:
-            expected_source = ("arch15" if self.curse_enabled else "arch14" if self.sequence_enabled
+            expected_source = ("curse" if self.events_enabled else "arch15" if self.curse_enabled else "arch14" if self.sequence_enabled
                                else "combat-v2" if self.macro_enabled else None)
             if active is None or not source or source != expected_source:
                 raise ValueError("Unexpected source menu transition")

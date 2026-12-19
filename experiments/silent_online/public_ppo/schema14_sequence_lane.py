@@ -2,7 +2,7 @@
 from schema14_env import Lane
 
 
-def project(lane, state, public, menu, *, curses):
+def project(lane, state, public, menu, *, curses, events=False):
     """Apply the same ordered public extensions in collection and evaluation."""
     from schema14_sequencing import enrich
     preview = getattr(lane, "sequence_state", None)
@@ -10,6 +10,9 @@ def project(lane, state, public, menu, *, curses):
     if curses:
         from schema14_curses import enrich as enrich_curses
         enrich_curses(state, public, menu)
+    if events and state["decision"] == "event_choice":
+        from schema14_events import enrich as enrich_events
+        enrich_events(lane.event_state(state), public, menu)
 
 
 def _detach_hand(state):
@@ -32,10 +35,13 @@ def _detach_hand(state):
 
 class SequenceLane(Lane):
     @classmethod
-    def deployed(cls, folder, *, combat_v2=True, save_bundle=None, desktop=False):
+    def deployed(cls, folder, *, combat_v2=True, save_bundle=None, desktop=False, events=False):
         from pathlib import Path
         from schema14_cpu import ART
-        from schema14_sequence_bundle import NAME
+        if events:
+            from schema14_event_bundle import NAME
+        else:
+            from schema14_sequence_bundle import NAME
 
         expected = ART / NAME
         if not combat_v2 or (save_bundle is not None and Path(save_bundle) != expected):
@@ -44,7 +50,14 @@ class SequenceLane(Lane):
 
     def _decision(self, reply):
         self._preview = None
+        self._event = None
         state = super()._decision(reply)
+        if state["decision"] == "event_choice" and "targets" in reply:
+            # Transcript and private replay must remain byte-identical.
+            state.pop("targets", None)
+            offers = state["options"]
+            state["options"] = [{k: v for k, v in o.items() if k != "offer"} for o in offers]
+            self._event = (state, offers, reply["targets"])
         # Strip before Lane publishes the frame or computes its transcript.
         # Nested hands describe a different prompt and never supply actions.
         nested = state.get("combat_state")
@@ -55,6 +68,11 @@ class SequenceLane(Lane):
         if hand is not None and state["decision"] == "combat_play":
             self._preview = (state, hand)
         return state
+
+    def event_state(self, state):
+        if self._event is None or self._event[0] is not state:
+            raise ValueError("Missing or stale event preview")
+        return dict(state, options=self._event[1], targets=self._event[2])
 
     def sequence_state(self, state):
         if self._preview is None:

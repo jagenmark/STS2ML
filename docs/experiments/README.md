@@ -492,6 +492,18 @@ Which GPU operations limit the full native learner after PERF-09?
 
 Reviewed 2026-12-19 · [perf10](../../docs/perf10.md) · [perf10](../../docs/evidence/perf10.json) · [schema14_perf10_timing](../../scripts/schema14_perf10_timing.py)
 
+### EVENT-04 · Public consequences across all event families
+
+Can the policy identify each visible transaction and eligible target set?
+
+**Observed** — Offline v29728 conversion covered 71 classes and 101 gift rules. Native FP32 and BF16 logits matched on 81 screens. All 24 streams restored twice. A synthetic item gradient followed the potion under reordering.
+
+**Expected** — Resolve duplicate potion offers without exposing future outcomes.
+
+**Next** — Measure policy gains after learning on held-out item combinations and fresh seeds before attributing strategic improvement.
+
+Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [check_event_projection](../../scripts/check_event_projection.py) · [schema14_event_rules](../../experiments/silent_online/public_ppo/schema14_event_rules.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py)
+
 ### EVENT-03 · Map public event choices and lost option information
 
 Which event decisions are indistinguishable and which lack explicit links to their costs and outcomes?

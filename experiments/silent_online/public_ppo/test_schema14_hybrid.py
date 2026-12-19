@@ -68,7 +68,7 @@ def test_policy_version_authentication(tmp_path):
         read("b")
 
 
-@pytest.mark.parametrize("manifest", [h.SEQUENCE_MANIFEST, h.CURSE_MANIFEST])
+@pytest.mark.parametrize("manifest", [h.SEQUENCE_MANIFEST, h.CURSE_MANIFEST, h.EVENT_MANIFEST])
 def test_sequencing_hybrid_requires_matching_manifest(tmp_path, manifest):
     pair, arc = tmp_path/"paired-evals", tmp_path/"ema-archive"
     pair.mkdir()
@@ -82,7 +82,8 @@ def test_sequencing_hybrid_requires_matching_manifest(tmp_path, manifest):
     panel = h.Hybrid(tmp_path, 30000)
     panel.validate(report)
     assert panel.protocol["manifest"] == manifest
-    assert ("schema14_curses.py" in panel.protocol["sources"]) == (manifest == h.CURSE_MANIFEST)
+    assert ("schema14_curses.py" in panel.protocol["sources"]) == (manifest in h.CURSED)
+    assert ("schema14_events.py" in panel.protocol["sources"]) == (manifest == h.EVENT_MANIFEST)
     assert "schema14_sequencing.py" in panel.protocol["sources"]
     with pytest.raises(ValueError, match="baseline mismatch"):
         panel.validate(dict(report, manifest=h.MODE_MANIFEST))

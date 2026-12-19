@@ -25,7 +25,9 @@ MODE_MANIFEST = "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd6977
 MODE_DLL = ROOT / "artifacts/schema14-native-mode-v1/schema14_native.dll"
 SEQUENCE_MANIFEST = "f42408ed4bfb4ec490f21f0f17c9093a3ae7313de33e6022f2c5618724e3527d"
 CURSE_MANIFEST = "884064b488a1b8eb4bb60f3a9ffaef3147a8821135e15b121d6ac93459a65e0c"
-SEQUENCED = (SEQUENCE_MANIFEST, CURSE_MANIFEST)
+EVENT_MANIFEST = "1f7c96e15ef0db6c9579c13aa3599297e8087518cfe3ec95d70880b2a4f3c70c"
+CURSED = (CURSE_MANIFEST, EVENT_MANIFEST)
+SEQUENCED = (SEQUENCE_MANIFEST, *CURSED)
 MODES = (MODE_MANIFEST, *SEQUENCED)
 ROUTES = (MACRO_MANIFEST, *MODES)
 COMBAT_V2 = (COMBAT_MANIFEST, *ROUTES)
@@ -107,7 +109,7 @@ def release_update_cache(torch, *, desktop):
     return metrics
 
 
-def configure_practice(*, desktop=False, sequencing=False):
+def configure_practice(*, desktop=False, sequencing=False, events=False):
     from schema14_practice import OPENINGS, RULE
     from schema14_selection import SELECTOR
     os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1",
@@ -115,7 +117,10 @@ def configure_practice(*, desktop=False, sequencing=False):
     from schema14_cpu import check_bundle
     from schema14_save_bundle import verify
     cpu = ROOT / "artifacts/perf06-s14-20261216-opt4-mode"
-    from schema14_sequence_bundle import NAME
+    if events:
+        from schema14_event_bundle import NAME
+    else:
+        from schema14_sequence_bundle import NAME
     from schema14_save_bundle import SYNC_DIR
     save = ROOT / "artifacts" / (NAME if sequencing else SYNC_DIR)
     check_bundle(cpu)
@@ -189,12 +194,12 @@ def sequence_start(train, identity, version):
 
 
 def curse_start(train, identity, version, transition):
-    if identity != CURSE_MANIFEST:
+    if identity not in CURSED:
         return None
     receipt = json.loads((train / "curse-start.json").read_bytes())
     start = receipt["version"]
     if (type(start) is not int or start <= transition or start % 16 or start > version
-            or receipt["manifest"] != identity or receipt["terms"] != 25827):
+            or receipt["manifest"] != CURSE_MANIFEST or receipt["terms"] != 25827):
         raise ValueError("Invalid curse transition")
     return start
 
@@ -269,7 +274,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity in COMBAT_V2:
-        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED)
+        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED, events=identity == EVENT_MANIFEST)
         if version >= 5648:
             if version >= 6528:
                 from schema14_curriculum import VERSION
@@ -307,7 +312,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
                 macro_v1=identity in ROUTES, mode_emb=identity in MODES,
                 sequencing=identity in SEQUENCED,
-                curses=identity == CURSE_MANIFEST, aux234=transition is not None,
+                curses=identity in CURSED, events=identity == EVENT_MANIFEST, aux234=transition is not None,
                 hl_gauss=identity in MODES and start >= 16816,
                 bf16=(identity in MODES and not desktop and
                       os.getenv("STS2_S14_NATIVE_BF16") == "1"),
@@ -388,7 +393,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            cpu_packer=True, cpu_bundle=Path(os.getenv("STS2_S14_CPU", "")).name,
                            singleton_bypass=True, save_backed=True,
                            save_bundle=Path(os.environ["STS2_S14_SAVE"]).name,
-                           sequencing=identity in SEQUENCED, curse_persistence=identity == CURSE_MANIFEST,
+                           sequencing=identity in SEQUENCED, curse_persistence=identity in CURSED,
+                           event_offers=identity == EVENT_MANIFEST,
                            vocab_size=len(p.contract["vocab"]),
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),

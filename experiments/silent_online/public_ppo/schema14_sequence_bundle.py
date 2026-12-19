@@ -25,7 +25,7 @@ def _build(root, project, dest, sdk):
                    env=env, cwd=root, check=True, timeout=100)
 
 
-def _preview_host(folder, bundle, runtime, sdk):
+def _preview_host(folder, bundle, runtime, sdk, extension=None):
     src = runtime / "src"
     paths = sorted(f for name in ("GodotStubs", "Sts2Headless") for f in (src / name).iterdir()
                    if f.suffix in (".cs", ".csproj"))
@@ -57,6 +57,8 @@ def _preview_host(folder, bundle, runtime, sdk):
                          "\n            AddSequencePreview(c, cardInfo, aliveEnemiesForTargeting);"), encoding="utf8")
     preview = Path(__file__).parent / "patch-v0114/OfflineSequencing.cs"
     shutil.copyfile(preview, project / preview.name)
+    if extension:
+        extension(project, simulator)
     for lang in ("localization_eng", "localization_zhs"):
         (folder / lang).mkdir()
         for path in (runtime / lang).glob("*.json"):
@@ -98,9 +100,9 @@ def verify(folder):
     return folder / "host" / bundle.BINARY
 
 
-def stage(destination):
+def stage(destination, *, name_override=NAME, extension=None, inputs=_inputs):
     root = _COMBAT_RUNTIME.parent
-    if destination.name != NAME or destination.exists():
+    if destination.name != name_override or destination.exists():
         raise ValueError("Require a fresh sequencing bundle path")
     destination = destination.resolve()
     sdk = root / "tools/dotnet/dotnet.exe"
@@ -108,7 +110,7 @@ def stage(destination):
     bundle.verify(pinned)
     with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
         work = Path(scratch)
-        host = _preview_host(work, bundle, _COMBAT_RUNTIME, sdk)
+        host = _preview_host(work, bundle, _COMBAT_RUNTIME, sdk, extension)
         adapter = work / "adapter"
         adapter.mkdir()
         proj = pinned / "build/Perf06Save.csproj"
@@ -116,7 +118,7 @@ def stage(destination):
             shutil.copyfile(path, adapter / path.name)
         (adapter / "Program.cs").write_text(_adapter(), encoding="utf8")
         _build(work, adapter / proj.name, adapter / "out", sdk)
-        result = work / NAME
+        result = work / name_override
         (result / "host").mkdir(parents=True)
         for name in bundle.FILES:
             shutil.copyfile(adapter / "out" / name, result / "host" / name)
@@ -125,7 +127,7 @@ def stage(destination):
             shutil.copyfile(path, (result / _DLL).parent / path.name)
         for lang in ("localization_eng", "localization_zhs"):
             (work / lang).rename(result / lang)
-        (result / "sequence.json").write_bytes(json.dumps(_inputs(), sort_keys=True).encode())
+        (result / "sequence.json").write_bytes(json.dumps(inputs(), sort_keys=True).encode())
         digest = fingerprint(result)
         result.rename(destination)
         return digest

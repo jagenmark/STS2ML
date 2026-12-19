@@ -1,4 +1,4 @@
-"""Rehearse the inherited 24 streams serially with the original combat-v2 runtime."""
+"""Rehearse the inherited 24 streams serially with the selected combat-v2 adapter."""
 import argparse
 from contextlib import closing
 import json
@@ -15,7 +15,7 @@ from schema14_curriculum import VERSION, Report, bank_practice
 from schema14_sequence_lane import SequenceLane
 from schema14_gap import V4_VERSION
 from schema14_human_pool import CHAIN_VERSION
-from schema14_main import OUT, CURSE_MANIFEST, SEQUENCED, configure_practice
+from schema14_main import OUT, CURSE_MANIFEST, EVENT_MANIFEST, SEQUENCED, configure_practice
 from schema14_mode_migrate import identity
 from schema14_packed import Encoder
 from schema14_save import SaveCache
@@ -26,7 +26,12 @@ def replay(path, *, deployed=False, check_menu=None):
         raise ValueError("Require private converted copy")
     state = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
     t, c = state["training"], state["contract"]
-    if t["manifest"] == CURSE_MANIFEST:
+    events = t["manifest"] == EVENT_MANIFEST
+    if events:
+        if not deployed:
+            raise ValueError("Event replay requires the event host")
+        from schema14_events import vocabulary
+    elif t["manifest"] == CURSE_MANIFEST:
         from schema14_curses import vocabulary
     else:
         from schema14_sequencing import vocabulary
@@ -36,7 +41,7 @@ def replay(path, *, deployed=False, check_menu=None):
         raise ValueError("Mismatched conversion")
     if deployed and t["manifest"] not in SEQUENCED:
         raise ValueError("Expected the production sequencing contract")
-    configure_practice(sequencing=deployed)
+    configure_practice(sequencing=deployed, events=events)
     os.environ.update(STS2_S14_BANK=VERSION, STS2_S14_HUMAN=CHAIN_VERSION, STS2_S14_GAP=V4_VERSION)
     encoder = Encoder(vocab)
     configure(encoder, vocab, os.environ["STS2_S14_CPU"])
@@ -53,6 +58,9 @@ def replay(path, *, deployed=False, check_menu=None):
     with tempfile.TemporaryDirectory(dir=path.parent) as folder:
         # Keep at most one simulator resident. No draws, updates or bank writes.
         factory = SequenceLane.deployed if deployed else SequenceLane.fast18b
+        if events:
+            from functools import partial
+            factory = partial(factory, events=True)
         with closing(factory(folder, combat_v2=True, save_bundle=os.environ["STS2_S14_SAVE"])) as owner:
             start = perf_counter()
             for i in range(24):

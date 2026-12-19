@@ -9,7 +9,7 @@ import time
 
 import schema14_eval as ev
 from schema14_env import _SNAPSHOT
-from schema14_main import MODE_MANIFEST, SEQUENCE_MANIFEST, CURSE_MANIFEST, SEQUENCED, MODES
+from schema14_main import MODE_MANIFEST, SEQUENCE_MANIFEST, CURSE_MANIFEST, CURSED, EVENT_MANIFEST, SEQUENCED, MODES
 
 BASE = ("sampled", "greedy")
 CROSS = ("greedy_combat", "greedy_macro")
@@ -78,7 +78,9 @@ class Hybrid:
                                        Path(__file__).with_name("schema14_macro.py"), Path(__file__).with_name("schema14_collect.py"))})
         if manifest in SEQUENCED:
             names = ["schema14_sequence_lane.py", "schema14_sequencing.py", "schema14_sequence_bundle.py"]
-            if manifest == CURSE_MANIFEST:
+            if manifest == EVENT_MANIFEST:
+                names.extend(["schema14_event_bundle.py", "schema14_event_rules.py", "schema14_events.py"])
+            if manifest in CURSED:
                 names.append("schema14_curses.py")
             for name in names:
                 self.protocol["sources"][name] = hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()

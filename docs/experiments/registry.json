@@ -17,6 +17,22 @@
       ]
     },
     {
+      "id": "EVENT-04",
+      "title": "Public consequences across all event families",
+      "status": "closed",
+      "updated": "2026-12-19",
+      "why": "Can the policy identify each visible transaction and eligible target set?",
+      "result": "Offline v29728 conversion covered 71 classes and 101 gift rules. Native FP32 and BF16 logits matched on 81 screens. All 24 streams restored twice. A synthetic item gradient followed the potion under reordering.",
+      "expectation": "Resolve duplicate potion offers without exposing future outcomes.",
+      "next": "Measure policy gains after learning on held-out item combinations and fresh seeds before attributing strategic improvement.",
+      "evidence": [
+        "docs/event-projection.md",
+        "scripts/check_event_projection.py",
+        "experiments/silent_online/public_ppo/schema14_event_rules.py",
+        "experiments/silent_online/public_ppo/test_schema14_events.py"
+      ]
+    },
+    {
       "id": "EVENT-03",
       "title": "Map public event choices and lost option information",
       "status": "closed",

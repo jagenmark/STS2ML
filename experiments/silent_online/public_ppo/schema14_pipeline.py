@@ -273,7 +273,7 @@ class Pipeline:
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
                      combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False,
-                     hl_gauss=False, bf16=False, sequencing=False, aux234=False, curses=False):
+                     hl_gauss=False, bf16=False, sequencing=False, aux234=False, curses=False, events=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -286,12 +286,16 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         raise ValueError("A device actor requires the supervised desktop topology")
     if bf16 and (not groups or not mode_emb or desktop or device_folder is not None):
         raise ValueError("BF16 requires native mode groups")
+    if events and not curses:
+        raise ValueError("Event projection requires curse persistence")
     if curses and not (sequencing and aux234):
         raise ValueError("Curse projection requires sequencing and AUX-02")
     if sequencing:
         if not (combat_v2 and macro_v1 and mode_emb and hl_gauss and resume is not None):
             raise ValueError("Sequencing requires a converted mode checkpoint")
-        if curses:
+        if events:
+            from schema14_events import vocabulary
+        elif curses:
             from schema14_curses import vocabulary
         else:
             from schema14_sequencing import vocabulary
@@ -307,10 +311,13 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
     private_vocab = build_private_vocab(runtime, combat_v2=combat_v2) if capture_private else ()
     identity = dict(host=host, public=public_info)
     if sequencing:
-        from schema14_sequence_bundle import SIGNATURE
+        if events:
+            from schema14_event_bundle import SIGNATURE
+        else:
+            from schema14_sequence_bundle import SIGNATURE
         from schema14_sequence_lane import SequenceLane
         identity["sequence_bundle"] = SIGNATURE
-        lane_factory = partial(SequenceLane.deployed, folder)
+        lane_factory = partial(SequenceLane.deployed, folder, events=events)
     else:
         lane_factory = partial(Lane.fast18b, folder, **({"combat_v2": True} if combat_v2 else {}))
     if desktop:
