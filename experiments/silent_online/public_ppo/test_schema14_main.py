@@ -182,6 +182,21 @@ def test_phase_three_boundary_and_recycle():
         configure_stage(run)
 
 
+def test_checkpoint_plan_tracks_only_published_mode_polish():
+    from dataclasses import replace
+    from schema14_main import checkpoint_plan, MODE_MANIFEST, MACRO_MANIFEST, PHASE_THREE_POLISH
+    from schema14_training import Plan
+    base = Plan(micro_rows=256)
+    v = PHASE_THREE_POLISH
+    assert checkpoint_plan(base, MODE_MANIFEST, v - 1) == base
+    assert checkpoint_plan(base, MODE_MANIFEST, v) == base
+    assert checkpoint_plan(base, MACRO_MANIFEST, v + 4) == base
+    for version in (v + 1, v + 4, v + 96):
+        assert checkpoint_plan(base, MODE_MANIFEST, version) == replace(
+            base, effective_rows=8192, half_life=40_000_000)
+    assert base == Plan(micro_rows=256)
+
+
 def test_phase_three_polish_boundary_and_blocks():
     from types import SimpleNamespace
     from schema14_main import configure_stage, PHASE_TWO, PHASE_THREE, PHASE_THREE_POLISH

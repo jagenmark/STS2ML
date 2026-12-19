@@ -1,5 +1,6 @@
 """Continuous Schema 14 PPO. Restart explicitly from the last published boundary."""
 import argparse
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -52,6 +53,8 @@ def append(path, rows):
 PHASE_TWO = 4512
 PHASE_THREE = 27408
 PHASE_THREE_POLISH = 28832
+POLISH_ROWS = 8192
+POLISH_HALF_LIFE = 40_000_000
 HEAD_BF16 = True
 GROUP_CACHE = True
 OVERLAP_NATIVE = True
@@ -117,6 +120,13 @@ def configure_practice(*, desktop=False):
                       STS2_S14_OVERLAP_NATIVE=str(int(OVERLAP_NATIVE and not desktop)))
 
 
+def checkpoint_plan(contract_plan, manifest, version):
+    """The pinned boundary still has the original plan. Its first update applies polish."""
+    if manifest == MODE_MANIFEST and version > PHASE_THREE_POLISH:
+        return replace(contract_plan, effective_rows=POLISH_ROWS, half_life=POLISH_HALF_LIFE)
+    return contract_plan
+
+
 def configure_stage(run):
     """Advance only at the approved boundary, including retries from that boundary."""
     if run.version == PHASE_TWO and run.stage == 0:
@@ -124,13 +134,13 @@ def configure_stage(run):
     if run.version == PHASE_THREE and run.stage == 1:
         run.advance_stage()
     if run.version == PHASE_THREE_POLISH and (
-            run.plan.effective_rows != 8192 or run.plan.half_life != 40_000_000):
-        run.configure_polish(effective_rows=8192, half_life=40_000_000)
+            run.plan.effective_rows != POLISH_ROWS or run.plan.half_life != POLISH_HALF_LIFE):
+        run.configure_polish(effective_rows=POLISH_ROWS, half_life=POLISH_HALF_LIFE)
     stage = int(run.version >= PHASE_TWO) + int(run.version >= PHASE_THREE)
     if run.stage != stage:
         raise ValueError("Unexpected Schema 14 stage at this checkpoint")
-    expected_eff = 8192 if run.version >= PHASE_THREE_POLISH else 4096
-    expected_hl = 40_000_000 if run.version >= PHASE_THREE_POLISH else 10_000_000
+    expected_eff = POLISH_ROWS if run.version >= PHASE_THREE_POLISH else 4096
+    expected_hl = POLISH_HALF_LIFE if run.version >= PHASE_THREE_POLISH else 10_000_000
     expected = ((24576, 2e-4, 12), (49152, 1e-4, 24), (98304, 5e-5, 2 * 98304 // expected_eff))[stage]
     decisions = (run.version + max(0, run.version - PHASE_TWO)
                  + 2 * max(0, run.version - PHASE_THREE)) * 24576

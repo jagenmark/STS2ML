@@ -99,6 +99,47 @@ def test_pipeline_resume(config, tmp_path, capture):
         Pipeline([Lane(), Lane()], resume=path, **dict(config, seed=15))
 
 
+def test_polished_resume_preserves_contract_and_rejects_plan_drift(tmp_path, monkeypatch):
+    import torch
+    import schema14_main as main
+
+    # No hosts or native scoring. Use a tiny model and a real serialized optimizer.
+    args = dict(remote=True, dll=__file__, vocab={"<pad>": 0, "A": 1}, runtime_id="test",
+                seed=141, shape=Shape(32, 2, 4, 64), plan=Plan(micro_rows=256), mode_emb=True)
+    original = Pipeline(1, **args)
+    monkeypatch.setattr(main, "MODE_MANIFEST", original.manifest)
+    run = original.run
+    run.advance_stage()
+    run.advance_stage()
+    run.version = main.PHASE_THREE_POLISH
+    run.decisions = (run.version + run.version - main.PHASE_TWO
+                     + 2 * (run.version - main.PHASE_THREE)) * 24576
+    run.optimizer_steps = 2 * run.decisions // run.plan.effective_rows
+    rows, _, steps = main.configure_stage(run)
+    run.version += 4
+    run.decisions += 4 * rows
+    run.optimizer_steps += 4 * steps
+    param = next(run.learner.parameters())
+    param.grad = torch.zeros_like(param)
+    run.optimizer.step()
+    run.streams = {0: dict(last_version=run.version - 2)}
+    original.clean = True
+    path = tmp_path / "polished.pt"
+    original.save(path)
+    resumed = Pipeline(1, resume=path, **args)
+    assert resumed.manifest == original.manifest
+    assert main.configure_stage(resumed.run) == (98304, 5e-5, 24)
+    assert_identical(run.checkpoint(), resumed.run.checkpoint())
+
+    for field, wrong in (("half_life", 10_000_000), ("effective_rows", 4096), ("gamma", .9)):
+        state = torch.load(path, weights_only=True)
+        state["training"]["plan"][field] = wrong
+        bad = tmp_path / f"{field}.pt"
+        torch.save(state, bad)
+        with pytest.raises(ValueError, match="Incompatible pipeline contract"):
+            Pipeline(1, resume=bad, **args)
+
+
 def test_persistent_parallel_equivalence(config, tmp_path):
     from schema14_workers import Workers
     config.update(capture_private=True, private_vocab=("ENCOUNTER.A",))

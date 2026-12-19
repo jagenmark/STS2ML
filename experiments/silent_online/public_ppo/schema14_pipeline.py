@@ -78,9 +78,12 @@ class Pipeline:
             self.run = ScratchTraining(factory, seed=seed, manifest=self.manifest,
                                        plan=plan, device=device)
         else:
+            from schema14_main import checkpoint_plan
             state = torch.load(resume, map_location="cpu", weights_only=True)
+            # Keep the hashed launch contract immutable across scheduled plan changes.
+            expected = checkpoint_plan(plan, self.manifest, state["training"]["version"])
             if (state["contract"] != self.contract or state["training"]["seed"] != seed
-                    or state["training"]["plan"] != asdict(plan)):
+                    or state["training"]["plan"] != asdict(expected)):
                 raise ValueError("Incompatible pipeline contract")
             self.run = ScratchTraining.resume(factory, state["training"],
                                               manifest=self.manifest, device=device)
