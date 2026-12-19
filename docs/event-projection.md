@@ -53,6 +53,20 @@ Reproduce with CPU Torch from the repository root. The optional second argument 
 .venv/cpu/Scripts/python.exe scripts/event_branches.py artifacts/event05-branches docs/evidence/event-exploration.csv
 ```
 
+## EVENT-06 · Training integration
+
+The inactive event manifest is now `b55936d1d73b3ed431a05d3e3735f0bce3df7d1ca9b758939fd93a127fb044d4`. No live checkpoint, supervisor or evaluation settings changed. The new [contract](../experiments/silent_online/public_ppo/schema14_events.py) fingerprints the transfer and exploration rules. The [migration](../experiments/silent_online/public_ppo/schema14_event_migrate.py) records the source version on each stream. Resume verifies that all 24 starts match the event receipt. Retain the original checkpoint and receipt for rollback.
+
+- Training and evaluation use the same linear item coefficient, clipped to [0, 1], from (actor version minus migration version) divided by 256. This duration is a conservative implementation choice, not a measured optimum. At zero the old logits are preserved. Positive coefficients address the actual trained ID on option rows. The collector discards the old flat cache so the learner sees exactly the transformed terms. Evaluation uses the checkpoint version. The training actor can lag by one update.
+- [Collection](../experiments/silent_online/public_ppo/schema14_collect.py) considers only the first multi-button menu per ordinary event visit in full-game training. The visit key includes trajectory, act, floor and event, and survives rollout cuts. Ancients, forced choices, practice mode and evaluation receive no exploration. The 99% trigger and 10% alternative mass follow EVENT-05. A single random draw samples the resulting distribution.
+- The [shard](../experiments/silent_online/public_ppo/schema14_shard.py) stores sparse per-menu logit offsets in the event header only. For behavior logits z and desired sampling distribution q, freeze log(q) minus (z minus max(z)). The [learner](../experiments/silent_online/public_ppo/schema14_learner.py) adds these constants to its own logits for the initial target pass, both PPO epochs and entropy. At the behavior weights this recovers q. Holding the shift fixed allows substantial gradients on rare choices. It is an exploration policy conditional on the frozen behavior actor. Recomputing a constant probability floor at every step would strongly attenuate those gradients. No offsets enter public features or evaluation.
+
+The v29728 CPU rehearsal repeated the 81-screen migration and all 24 stream checks. A separate fresh 128-decision BF16 native lane using full transfer hit one qualifying menu at Whispering Hollow. The packed CPU PPO backward pass on that menu produced finite gradients (embedding gradient norm 3.59). No optimizer update was applied. This checks execution, not improved decisions. The [fixture tests](../experiments/silent_online/public_ppo/test_schema14_events.py) also exercise restored visits, extreme confidence, packed and dense logits, and gradients into existing potion rows.
+
+```powershell
+.venv/cpu/Scripts/python.exe scripts/check_event_projection.py artifacts/public-ppo-schema14-v114-main/train/v29728.pt --training --replay
+```
+
 ## Remaining evaluation
 
 Direct entry bypasses normal route eligibility. Fixtures do not cover every randomized outcome, multiplayer variant or minigame. A change in preference or entropy alone cannot establish a win-rate gain. Before drawing strategic conclusions, use fresh seeds, unseen item combinations, matched continuations and a matched training budget. Compare boss survival and terminal wins grouped by seed, and monitor throughput and memory. Preserve rollback and the current checkpoint lineage for any future activation.

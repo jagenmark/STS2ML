@@ -79,7 +79,7 @@ class Hybrid:
         if manifest in SEQUENCED:
             names = ["schema14_sequence_lane.py", "schema14_sequencing.py", "schema14_sequence_bundle.py"]
             if manifest == EVENT_MANIFEST:
-                names.extend(["schema14_event_bundle.py", "schema14_event_rules.py", "schema14_events.py"])
+                names.extend(["schema14_event_bundle.py", "schema14_event_rules.py", "schema14_events.py", "schema14_event_probe.py"])
             if manifest in CURSED:
                 names.append("schema14_curses.py")
             for name in names:

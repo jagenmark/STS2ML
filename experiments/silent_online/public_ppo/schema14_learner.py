@@ -143,6 +143,11 @@ class Learner(nn.Module):
         macro = batch["macro"]
         public = self.actor(batch, with_candidates=with_features)
         context, logits = public[:2]
+        if packed:
+            from schema14_packed import event_offsets
+            offsets = event_offsets(observations)
+            if offsets is not None:
+                logits = logits.float() + offsets.to(device)
         if torch.is_grad_enabled() and not context.requires_grad:
             raise RuntimeError("PPO requires differentiable public context")
         def private_column(values):
@@ -182,6 +187,8 @@ class Learner(nn.Module):
         context, logits = public[:2]
         if torch.is_grad_enabled() and not context.requires_grad:
             raise RuntimeError("PPO requires differentiable public context")
+        if "event_bias" in aux:
+            logits = logits.float() + aux["event_bias"]
         if "private_encoded" in aux:
             private = dict(private_encoded=aux["private_encoded"])
         else:

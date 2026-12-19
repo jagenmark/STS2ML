@@ -1,4 +1,4 @@
-"""Offline only. Reuse actual item IDs in dense CPU or native actor inputs."""
+"""Reuse actual item IDs in dense CPU or native actor inputs."""
 import json
 
 import numpy as np
@@ -38,7 +38,7 @@ def share(batch, mapping, offer, gain):
 
 
 def explore(probabilities, threshold=0.99, mass=0.10):
-    """Offline proposal for a first multi-option menu. Input contains legal buttons only."""
+    """Training proposal for a first multi-option menu. Input contains legal buttons only."""
     p = np.asarray(probabilities, dtype=float)
     if (p.ndim != 1 or (p < 0).any() or not np.isclose(p.sum(), 1)
             or not 0 < threshold <= 1 or not 0 <= mass <= 1):
@@ -48,3 +48,33 @@ def explore(probabilities, threshold=0.99, mass=0.10):
     alternate = np.ones_like(p)
     alternate[p.argmax()] = 0
     return (1 - mass) * p + mass * alternate / alternate.sum()
+
+
+def transfer_gain(version, start):
+    """Ramp over 256 learner updates. The overlapping actor can lag by one."""
+    return min(1.0, max(0.0, (version - start) / 256))
+
+
+def exploration_bias(logits):
+    """Freeze the logit shift from the behavior actor for both PPO epochs.
+
+    Recomputing a mixture with a constant probability floor at each optimizer
+    step would nearly erase the gradient on the least likely alternatives.
+    """
+    z = np.asarray(logits, dtype=np.float64)
+    if z.ndim != 1 or not z.size or not np.isfinite(z).all():
+        raise ValueError("Invalid event logits")
+    shifted = z - z.max()
+    p = np.exp(shifted)
+    p /= p.sum()
+    if len(p) < 2 or p.max() < 0.99:
+        return None
+    return (np.log(explore(p)) - shifted).astype(np.float32)
+
+
+def visit_key(state, trajectory):
+    from schema14_event_rules import RULES
+    event = state["event_id"].removeprefix("EVENT.")
+    if event in RULES:
+        ctx = state["context"]
+        return [trajectory, ctx["act"], ctx["floor"], event]

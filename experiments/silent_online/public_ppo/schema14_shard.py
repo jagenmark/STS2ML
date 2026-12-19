@@ -109,8 +109,12 @@ def encode(rows, stream):
         reward_arr[idx] = r.reward
         term_arr[idx] = 1 if r.terminal else 0
 
+    header = [stream, private]
+    if "event_start" in stream:
+        header.append([[i, o.public["packed"]["event_bias"].tolist()]
+                       for i, o in enumerate(obs) if "event_bias" in o.public["packed"]])
     header_bytes = json.dumps(
-        [stream, private], allow_nan=False, separators=(",", ":")
+        header, allow_nan=False, separators=(",", ":")
     ).encode("utf-8")
 
     ids_arr, act_ids_arr = np.concatenate(terms), np.concatenate(act_terms)
@@ -238,7 +242,11 @@ def _unpack(mv, lane, version, manifest, *, verify_crc):
     first = _HEADER.size + h_len + h_pad
     features = first + n_obs * 24 + n_dec * 12
     flags_at = total - n_obs - mac_pad - n_dec - term_pad
-    stream, private = _decode_json(bytes(mv[_HEADER.size:_HEADER.size + h_len]))
+    header = _decode_json(bytes(mv[_HEADER.size:_HEADER.size + h_len]))
+    stream, private = header[:2]
+    if len(header) != (3 if "event_start" in stream else 2):
+        raise ValueError("Invalid event policy metadata")
+    shifts = header[2] if len(header) == 3 else []
     meta = bytearray(mv[first:features])
     bulk = bytearray(mv[features:flags_at])
     flags_data = bytearray(mv[flags_at:])
@@ -290,7 +298,7 @@ def _unpack(mv, lane, version, manifest, *, verify_crc):
         raise ValueError("Lane identity or cut mismatch")
     return (stream, private, traj, step, macro, mode, sizes, act_counts, act_widths,
             action, logp, reward, terminal, ages, lengths, ids, weights,
-            refs, act_lengths, act_ids, act_weights)
+            refs, act_lengths, act_ids, act_weights, shifts)
 
 
 @dataclass
@@ -323,6 +331,7 @@ class LaneShard:
     enm_cnt: np.ndarray
     short_sizes: np.ndarray
     hist_scale: np.ndarray
+    event_bias: np.ndarray | None = None
 
     def __len__(self):
         return len(self.action)
@@ -332,7 +341,7 @@ def decode_flat(data, lane, version, manifest, *, verify_crc=True):
     """Decode one lane directly into flat NumPy arrays without 2048 Python Observation objects."""
     (stream, private_raw, traj, step, macro, mode, sizes, act_counts, act_widths,
      action, logp, reward, terminal, ages, lengths, ids, weights,
-     refs, act_lengths, act_ids, act_weights) = _parse_frame(
+     refs, act_lengths, act_ids, act_weights, shifts) = _parse_frame(
         data, lane, version, manifest, verify_crc=verify_crc)
 
     if (np.any(sizes < 1) or int(sizes.sum()) != len(ages) or len(ages) != len(lengths)
@@ -379,7 +388,21 @@ def decode_flat(data, lane, version, manifest, *, verify_crc=True):
         hist_scale[hist_mask] = scale.astype(np.float32)
 
     private = {int(k): (tuple(v[0]), tuple(v[1])) for k, v in private_raw.items()}
-    shard = LaneShard(
+    event_bias = None
+    if shifts:
+        event_bias = np.zeros(len(act_lengths), dtype=np.float32)
+        ends = act_counts.cumsum()
+        previous = -1
+        for i, values in shifts:
+            if (type(i) is not int or not previous < i < len(action) or not macro[i] or not mode[i]
+                    or act_counts[i] < 2 or not isinstance(values, list) or len(values) != act_counts[i]):
+                raise ValueError("Invalid exploration menu")
+            previous = i
+            event_bias[ends[i] - act_counts[i]:ends[i]] = values
+        if not np.isfinite(event_bias).all():
+            raise ValueError("Invalid exploration offsets")
+
+    shard = LaneShard(event_bias=event_bias,
         lane=lane, version=version, private=private,
         traj=traj, step=step, macro=macro, mode=mode, sizes=sizes,
         act_counts=act_counts, act_widths=act_widths,
@@ -430,6 +453,8 @@ def decode(data, lane, version, manifest):
             lengths=lengths[t:t + size], ids=ids_i32[span], weights=shard.weights[span],
             action_ids=a_ids, action_weights=a_w, refs=shard.refs[n:n + count],
         )
+        if shard.event_bias is not None:
+            x["event_bias"] = shard.event_bias[n:n + count]
         obs.append(Observation(lane, trajectory, stp, dict(macro=mac, mode=int(shard.mode[j]), packed=x),
                                dict(bindings=range(count)), *shard.private[trajectory]))
         t += size
@@ -624,6 +649,8 @@ class FlatBatch:
         self.act_lengths = np.empty(global_act, dtype=np.int32)
         self.act_ids = np.empty(global_act_term, dtype=id_dtype)
         self.act_weights = np.empty(global_act_term, dtype=np.float32)
+        self.event_bias = (np.zeros(global_act, dtype=np.float32)
+                           if any(s.event_bias is not None for s in shards) else None)
         p_rec = p_term = p_act = p_act_term = 0
         for s in shards:
             nr, nt, na, nat = len(s.ages), len(s.ids), len(s.act_lengths), len(s.act_ids)
@@ -635,6 +662,8 @@ class FlatBatch:
             self.act_lengths[p_act:p_act + na] = s.act_lengths
             self.act_ids[p_act_term:p_act_term + nat] = s.act_ids
             self.act_weights[p_act_term:p_act_term + nat] = s.act_weights
+            if s.event_bias is not None:
+                self.event_bias[p_act:p_act + na] = s.event_bias
             p_rec += nr
             p_term += nt
             p_act += na

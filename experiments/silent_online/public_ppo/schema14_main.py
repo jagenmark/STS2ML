@@ -25,7 +25,7 @@ MODE_MANIFEST = "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd6977
 MODE_DLL = ROOT / "artifacts/schema14-native-mode-v1/schema14_native.dll"
 SEQUENCE_MANIFEST = "f42408ed4bfb4ec490f21f0f17c9093a3ae7313de33e6022f2c5618724e3527d"
 CURSE_MANIFEST = "884064b488a1b8eb4bb60f3a9ffaef3147a8821135e15b121d6ac93459a65e0c"
-EVENT_MANIFEST = "735facfcacfef8db1222a05ee4f11b1a960a20b8479a61992b8c1051adbe60db"
+EVENT_MANIFEST = "b55936d1d73b3ed431a05d3e3735f0bce3df7d1ca9b758939fd93a127fb044d4"
 CURSED = (CURSE_MANIFEST, EVENT_MANIFEST)
 SEQUENCED = (SEQUENCE_MANIFEST, *CURSED)
 MODES = (MODE_MANIFEST, *SEQUENCED)
@@ -331,6 +331,9 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 device_folder=device_folder) as p:
             if p.manifest != identity or p.run.version != start:
                 raise RuntimeError("Unexpected training contract")
+            if event is not None and (len(p.run.streams) != 24 or any(
+                    stream.get("event_start") != event for stream in p.run.streams.values())):
+                raise RuntimeError("Event stream schedule disagrees with receipt")
             rows, lr, steps = configure_stage(p.run)
             for block in p.run.learner.actor.trunk.blocks:
                 block.bf16 = True

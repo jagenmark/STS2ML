@@ -205,6 +205,15 @@ def _flat(observations, batches, sparse):
     return {k: torch.from_numpy(v) for k, v in data.items()}
 
 
+def event_offsets(observations):
+    import torch
+    batches = [o.public["packed"] for o in observations]
+    if any("event_bias" in b for b in batches):
+        return torch.from_numpy(np.concatenate([
+            b["event_bias"] if "event_bias" in b else np.zeros(len(b["refs"]), dtype=np.float32)
+            for b in batches]))
+
+
 def _prepare(observations, actions, indices, pin):
     """Prepare a microbatch on CPU, keeping private fields outside the public dict."""
     import torch
@@ -244,6 +253,9 @@ def _prepare(observations, actions, indices, pin):
     aux = dict(indices=indices, actions=actions[indices], choice=torch.from_numpy(counts > 1),
                private_owner=torch.from_numpy(inverse), positions=torch.from_numpy(positions),
                private=torch.from_numpy(private))
+    offsets = event_offsets(obs)
+    if offsets is not None:
+        aux["event_bias"] = offsets
     for prefix, mask in (("row", macro), ("candidate", macro[owner])):
         aux[prefix + "_combat"] = torch.from_numpy(np.flatnonzero(~mask))
         aux[prefix + "_macro"] = torch.from_numpy(np.flatnonzero(mask))
@@ -406,6 +418,8 @@ class GpuGeneration:
         self.refs = pool.upload("refs", flat.refs, torch.int32)
         self.act_lengths = pool.upload("act_lengths", flat.act_lengths, torch.int32)
         self.act_ids = pool.upload("act_ids", flat.act_ids, torch.int32)
+        self.event_bias = (pool.upload("event_bias", flat.event_bias, torch.float32)
+                           if getattr(flat, "event_bias", None) is not None else None)
         self.act_weights = pool.upload("act_weights", flat.act_weights, torch.float32)
 
         self.private_ids = pool.upload("private_ids", flat.private_ids, torch.int64)
@@ -543,6 +557,8 @@ class GpuGeneration:
             else:
                 aux["private"] = (self.private_ids[uniq_p_g], self.private_slots[uniq_p_g])
                 aux["private_owner"] = inv_p_g
+            if self.event_bias is not None:
+                aux["event_bias"] = self.event_bias[act_idx]
             return batch, aux
 
         # Pure-Python/Torch fallback when _schema14_slice is not built.
@@ -720,4 +736,6 @@ class GpuGeneration:
         else:
             aux["private"] = (self.private_ids[uniq_p_g], self.private_slots[uniq_p_g])
             aux["private_owner"] = inv_p_g
+        if self.event_bias is not None:
+            aux["event_bias"] = self.event_bias[act_idx]
         return batch, aux

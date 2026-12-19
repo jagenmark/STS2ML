@@ -82,7 +82,49 @@ def sensitivity(actor, batch, mapping, offer):
     return result
 
 
-def rehearsal(source, replay_lanes=False, probe=None):
+def training_probe(converted):
+    """Fresh CPU lane at full transfer strength. No updates or published samples."""
+    from schema14_collect import Collector, FrozenBehavior, _digest
+    from schema14_eval import budget
+    from schema14_main import configure_practice
+    from schema14_packed import GpuGeneration
+    from schema14_pipeline import Shape, _factory
+    from schema14_shard import encode as wire, decode_flat, FlatBatch
+    from schema14_workers import _NativeQueue, _interleaved
+
+    budget()
+    configure_practice(sequencing=True, events=True)
+    t, c = converted["training"], converted["contract"]
+    vocab = c["vocab"]
+    behavior = FrozenBehavior(actor(converted, checked_bf16()), t["version"] - 1, t["manifest"], _digest(vocab))
+    with tempfile.TemporaryDirectory() as folder, closing(SequenceLane.deployed(Path(folder), events=True)) as lane:
+        collector = Collector(lane, lane=0, seed=612493, vocab=vocab, manifest=t["manifest"],
+                              capture_private=True, private_vocab=c["private_vocab"])
+        (_, rows, stream), = list(_interleaved({0: collector}, 128, behavior, packed(converted),
+                                               None, _NativeQueue(behavior.actor)))
+        shard, _ = decode_flat(wire(rows, stream), 0, behavior.version, behavior.manifest)
+    if shard.event_bias is None:
+        raise ValueError("No exploration in this fixture")
+    budget()
+    flat = FlatBatch([shard])
+    indices = torch.from_numpy(np.flatnonzero(flat.event_bias[flat.act_starts[:128]]))
+    model = _factory(vocab, len(c["private_vocab"]), Shape(), mode_emb=True, hl_gauss=True)
+    # Exercise the PPO branch alone. Auxiliary combat heads have no event targets.
+    model.load_state_dict({k: v for k, v in t["raw"].items() if not k.startswith("aux_heads.")})
+    generation = GpuGeneration(flat, "cpu")
+    targets = model.targets(flat, behavior_version=behavior.version, batch_size=16,
+                            gamma=1., combat_lambda=.95, macro_lambda=.95, gpu_gen=generation)
+    checks = []
+    loss, stats = model.loss(flat, targets, indices, prepared=generation.slice(indices), checks=checks)
+    loss.mean().backward()
+    gradients = model.actor.trunk.feature.weight.grad
+    if not all(checks) or not torch.isfinite(gradients).all() or not gradients.norm():
+        raise ValueError("Invalid event gradient")
+    print(dict(rows=len(rows), explored=len(indices), entropy=stats["entropy"].mean().item(),
+               gradient_norm=gradients.norm().item()))
+
+
+def rehearsal(source, replay_lanes=False, probe=None, training=False):
     if torch.version.cuda or torch.version.hip:
         raise RuntimeError("Use CPU Torch")
     torch.set_num_threads(1)
@@ -126,6 +168,8 @@ def rehearsal(source, replay_lanes=False, probe=None):
             writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
+    if training:
+        training_probe(converted)
     if replay_lanes:
         from schema14_sequence_replay import replay
         with tempfile.TemporaryDirectory(dir="artifacts") as folder:
@@ -141,5 +185,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--probe", type=Path)
+    parser.add_argument("--training", action="store_true")
     args = parser.parse_args()
-    rehearsal(args.source, args.replay, args.probe)
+    rehearsal(args.source, args.replay, args.probe, args.training)

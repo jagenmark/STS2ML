@@ -31,6 +31,11 @@ def change(state):
     result = _extend(t, c, len(new), aux234=True)
     result.update(manifest=EVENT_MANIFEST, vocab=new, vocab_digest=_vocab_digest(EVENT_MANIFEST, new),
                   streams=_streams(t, c, EVENT_MANIFEST, new, source_menu="curse"))
+    from schema14_collect import _digest
+    for stream in result["streams"].values():
+        stream.pop("sha256")
+        stream.update(event_start=t["version"], event_visit=None)
+        stream["sha256"] = _digest(stream)
     # Validate the full controller, counters, optimizer and shadows on CPU.
     factory = partial(_factory, new, len(c["private_vocab"]), Shape(), mode_emb=True, hl_gauss=True)
     run = ScratchTraining.resume(factory, result, manifest=EVENT_MANIFEST, aux234=True)

@@ -146,6 +146,13 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
             or t["version"] != version or (not backfill and version == latest["version"] and identity != latest["manifest"]) or t["vocab"] != c["vocab"]
             or hashlib.sha256(actor_dll(identity).read_bytes()).hexdigest() != c["dll"]):
         raise ValueError("Checkpoint mismatch")
+    if identity == EVENT_MANIFEST:
+        from schema14_event_probe import aliases, share, transfer_gain
+        from schema14_events import MARKER
+        from schema14_main import event_start, curse_start, sequence_start
+        curse = curse_start(train, identity, version, sequence_start(train, identity, version))
+        gain = transfer_gain(version, event_start(train, identity, version, curse))
+        mapping = aliases(c["vocab"])
     lane_factory = Lane.fast18b
     if identity in SEQUENCED:
         from schema14_sequence_lane import SequenceLane, project as project_sequence
@@ -212,7 +219,10 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
                         value = None
                         if public["macro"]:
                             with torch.no_grad():
-                                result = actor.forward(encoder(public, menu))
+                                inputs = encoder(public, menu)
+                                if identity == EVENT_MANIFEST and frame.state["decision"] == "event_choice":
+                                    inputs = share(inputs, mapping, c["vocab"][MARKER], gain)
+                                result = actor.forward(inputs)
                                 logits = result["logits"]
                                 if not hybrid:
                                     value = critic.public_values(torch.from_numpy(result["context"]), torch.tensor([True]))[0].item()

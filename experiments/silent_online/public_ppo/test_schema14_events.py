@@ -181,3 +181,87 @@ def test_transition(tmp_path):
         path.write_text(json.dumps(dict(receipt, **changes)))
         with pytest.raises(ValueError):
             event_start(tmp_path, EVENT_MANIFEST, 29728, 29600)
+
+
+def test_event_training_replay():
+    from functools import partial
+    from types import SimpleNamespace as NS
+    import numpy as np
+    from schema14_collect import Collector, _digest
+    from schema14_event_probe import exploration_bias, transfer_gain
+    from schema14_learner import Learner, _policy
+    from schema14_macro import MapMemory
+    from schema14_packed import Encoder, GpuGeneration
+    from schema14_private import SLOTS
+    from schema14_shard import encode as wire, decode_flat, FlatBatch, decode
+    from schema14_value import ValueBranch
+
+    class Env:
+        def reset(self, seed):
+            self.macro_memory = MapMemory()
+            state = fixture()
+            state.update(context=dict(act=1, floor=5))
+            return NS(state=state, actions=legal_actions(state), steps=0, done=False)
+
+        def event_state(self, state):
+            return state
+
+        def step(self, action):
+            return NS(steps=1, done=True, reward=1.)
+
+    vocab, _ = vocabulary()
+    logits = np.array([0., -14.])
+    behavior = NS(actor=NS(vocab=len(vocab), forward=lambda b: dict(logits=logits)),
+                  manifest="event", vocab_hash=_digest(vocab), version=128)
+    encoder = Encoder(vocab)
+    args = dict(lane=0, seed=3, vocab=vocab, manifest="event")
+    collector = Collector(Env(), **args)
+    rows = collector.collect(2, behavior, encoder=encoder)
+    stream = collector.checkpoint()
+    restored = Collector(Env(), **args)
+    restored.restore(stream)
+    assert restored.checkpoint() == stream
+    assert transfer_gain(128, 0) == 0.5
+    assert transfer_gain(1000, 0) == 1 and transfer_gain(99, 100) == 0
+    assert exploration_bias([0, 0]) is None and exploration_bias([1]) is None
+    # Split the same menu across a checkpoint. Only its first appearance qualifies.
+    class Repeat(Env):
+        def step(self, action):
+            frame = self.reset(None)
+            self.position = getattr(self, "position", 0) + 1
+            frame.steps, frame.reward = self.position, 0.
+            return frame
+
+        def snapshot(self):
+            return {}
+
+        def restore(self, snapshot):
+            return self.step(None)
+
+    first = Collector(Repeat(), **args)
+    assert "event_bias" in first.collect(1, behavior, encoder=encoder)[0].observation.public["packed"]
+    resumed = Collector(Repeat(), **args)
+    resumed.restore(first.checkpoint())
+    assert "event_bias" not in resumed.collect(1, behavior, encoder=encoder)[0].observation.public["packed"]
+    data = wire(rows, stream)
+    decoded, _ = decode(data, 0, 128, "event")
+    shard, _ = decode_flat(data, 0, 128, "event")
+    assert sorted(shard.weights[shard.ids == vocab['["str", "id", "POTION.FLEX_POTION"]']]) == [0.5, 0.5, 1, 1]
+    generation = GpuGeneration(FlatBatch([shard]), "cpu")
+    prepared = generation.slice(torch.tensor([1, 0]))
+    bias = prepared[1]["event_bias"].reshape(2, 2)
+    raw = torch.tensor([logits.tolist()] * 2, requires_grad=True)
+    scores, entropy = _policy(raw + bias, prepared[1]["actions"])
+    torch.testing.assert_close(scores, torch.tensor([r.behavior_logp for r in rows[::-1]]))
+    assert entropy.isfinite().all() and (raw + bias).softmax(1)[0, 1].item() == pytest.approx(0.1, abs=1e-5)
+    (raw + bias).log_softmax(1)[0, 1].backward()
+    assert raw.grad[0, 1] > 0.89
+    learner = Learner(partial(collate_public, vocab=vocab),
+                      PublicTrunk(len(vocab), width=12, layers=1, heads=3, ffn=19),
+                      PublicPolicy(12), ValueBranch(3, SLOTS, 12))
+    dense = learner([r.observation for r in decoded[::-1]], padded=True)[0]
+    packed = learner._prepared(prepared, [])[0]
+    torch.testing.assert_close(dense, packed, atol=1e-5, rtol=1e-5)
+    packed[:, 1].sum().backward()
+    idx = vocab['["str", "id", "POTION.ENERGY_POTION"]']
+    assert learner.actor.trunk.feature.weight.grad[idx].norm() > 0

@@ -56,7 +56,8 @@ def vocabulary():
         vocab[name] = len(vocab)
     digest = hashlib.sha256(json.dumps(vocab, sort_keys=True, separators=(",", ":")).encode())
     rules = hashlib.sha256()
-    for path in (Path(__file__), Path(__file__).with_name("schema14_event_rules.py")):
+    for path in (Path(__file__), Path(__file__).with_name("schema14_event_rules.py"),
+                 Path(__file__).with_name("schema14_event_probe.py")):
         rules.update(path.read_text(encoding="utf8").encode())
     info.update(events=rules.hexdigest(), vocab_sha256=digest.hexdigest(), size=len(vocab))
     return vocab, info

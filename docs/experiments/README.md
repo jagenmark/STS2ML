@@ -516,6 +516,18 @@ Which GPU operations limit the full native learner after PERF-09?
 
 Reviewed 2026-12-19 · [perf10](../../docs/perf10.md) · [perf10](../../docs/evidence/perf10.json) · [schema14_perf10_timing](../../scripts/schema14_perf10_timing.py)
 
+### EVENT-06 · Training integration for item transfer and exploration
+
+Can the sampler and learner train on shared IDs with matching event exploration probabilities?
+
+**Observed** — Inactive contract passed 81 screens and 24 restored streams. A 128-decision BF16 lane exercised one exploration menu with finite CPU PPO gradients.
+
+**Expected** — Preserve the base policy in evaluation and replay the exploration policy during PPO.
+
+**Next** — Measure coverage and fresh outcomes after approved activation.
+
+Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
+
 ### EVENT-05 · Shared item features and targeted event exploration
 
 Can the actor reuse trained item knowledge and can alternative event choices change outcomes?

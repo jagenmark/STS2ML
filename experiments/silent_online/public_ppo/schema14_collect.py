@@ -125,6 +125,13 @@ class Collector:
         self.curse_enabled = CURSE in vocab
         from schema14_events import MARKER as EVENTS
         self.events_enabled = EVENTS in vocab
+        if self.events_enabled:
+            from schema14_event_probe import aliases
+            self._aliases = aliases(vocab)
+            self._offer = vocab[EVENTS]
+            self._event_start = 0
+            self._event_visit = None
+            self._gain = 0.0
         if self.macro_enabled:
             env.macro_enabled = True
         self.lane, self.seed = lane, seed
@@ -182,7 +189,15 @@ class Collector:
         public["mode"] = int(self.practice is None or self.practice.active is None)
         # Validate even the last cut before returning the rollout. Private inputs
         # are attached only to learner observations and never to the tensor batch.
-        if encoder is not None and actor is not None:
+        if self.events_enabled and frame.state["decision"] == "event_choice" and not validate_only:
+            from schema14_event_probe import share
+            if encoder is None:
+                raise ValueError("Event training requires the packed encoder")
+            batch = share(encoder(public, menu), self._aliases, self._offer, self._gain)
+            # Do not let compact() reuse the pre-transfer matrix_with_flat cache.
+            encoder._last_flat = None
+            logits = None if deferred or actor is None else actor.forward(batch)["logits"]
+        elif encoder is not None and actor is not None:
             single = getattr(encoder, "training_single", None)
             if single and len(menu["bindings"]) == 1:
                 batch, logits = single(actor, encoder, public, menu)
@@ -219,6 +234,9 @@ class Collector:
                 or (self._last_version is not None and behavior.version < self._last_version)):
             raise ValueError("Incompatible or stale public behavior")
         self._partial = True
+        if self.events_enabled:
+            from schema14_event_probe import transfer_gain
+            self._gain = transfer_gain(behavior.version, self._event_start)
         trace = None
         if self.aux234:
             from schema14_aux_labels import Trace
@@ -258,6 +276,16 @@ class Collector:
                 logits = yield Prepared(batch, logits)
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")
+            if (self.events_enabled and self._frame.state["decision"] == "event_choice"
+                    and len(logits) > 1 and obs.public["mode"] == 1):
+                from schema14_event_probe import exploration_bias, visit_key
+                key = visit_key(self._frame.state, self._trajectory)
+                if key is not None and key != self._event_visit:
+                    self._event_visit = key
+                    bias = exploration_bias(logits)
+                    if bias is not None:
+                        batch["event_bias"] = bias
+                        logits = np.asarray(logits, dtype=np.float64) + bias
             action, logp = _sample(logits, self._rng)
             binding = obs.actions["bindings"][action]
             if capture_map is not None and binding.kind == "select_map_node":
@@ -356,6 +384,8 @@ class Collector:
                           private=self._record.checkpoint())
         state = dict(**self._identity, trajectory=self._trajectory, step=self._step,
                      last_version=self._last_version, rng=self._rng.bit_generator.state, active=active)
+        if self.events_enabled:
+            state.update(event_start=self._event_start, event_visit=deepcopy(self._event_visit))
         if self.practice:
             state["practice"] = self.practice.checkpoint()
         return dict(state, sha256=_digest(state))
@@ -376,6 +406,15 @@ class Collector:
                 or (version is None and (trajectory or step))
                 or (version is not None and not _counter(version))):
             raise ValueError("Invalid collector counters")
+        if self.events_enabled:
+            from schema14_event_probe import transfer_gain
+            start, visit = state["event_start"], state["event_visit"]
+            if (not _counter(start) or start > (version or 0) + 2
+                    or (visit is not None and (not isinstance(visit, list) or len(visit) != 4
+                        or not all(_counter(v) for v in visit[:3]) or not isinstance(visit[3], str)))):
+                raise ValueError("Invalid event schedule")
+            self._event_start, self._event_visit = start, visit
+            self._gain = transfer_gain(version or 0, start)
         source = state.get("source_menu")
         if "source_menu" in state:
             expected_source = ("curse" if self.events_enabled else "arch15" if self.curse_enabled else "arch14" if self.sequence_enabled
