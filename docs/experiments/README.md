@@ -318,7 +318,7 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schem
 
 Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
 
-**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. The staged package preserved sampled and greedy EMA receipts on one seed. Joint deployment of 16 fields and three adaptive losses. See the transition record for rollback.
+**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. The staged package preserved sampled and greedy EMA receipts on one seed. Helmer activated 16 fields and three adaptive losses together at v29488. The v29492 CPU reload matched exactly for all 24 streams, optimizer and controller. The original is in artifacts/s14-rollback-arch14-v29488.
 
 **Expected** — Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.
 
@@ -414,7 +414,7 @@ Reviewed 2026-12-13 · [schema13-checkpoint-retention](../../docs/archive/schema
 
 Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.
 
-**Observed** — Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown. Joint deployment of 16 fields and three adaptive losses. See the transition record for rollback.
+**Observed** — Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown. Helmer activated 16 fields and three adaptive losses together at v29488. The v29492 CPU reload matched exactly for all 24 streams, optimizer and controller. The original is in artifacts/s14-rollback-arch14-v29488.
 
 **Expected** — Improve greedy wins per decision through short and long combat forecasts.
 
