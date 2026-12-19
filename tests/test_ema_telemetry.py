@@ -247,13 +247,14 @@ def test_calibration_balances_quartiles_for_larger_cohorts():
         for i in reversed(range(41))
     ]
     summary = telemetry.value_calibration(results)
-    assert summary["act1_mid"] == dict(runs=0, spearman_rho=None, buckets=[])
+    assert summary["act1_mid"] == dict(runs=0, spearman_rho=None, win_auc=None,
+                                       win_rank_biserial=None, buckets=[])
     act2 = summary["act2_start"]
     assert act2["spearman_rho"] == -1
     assert [row["runs"] for row in act2["buckets"]] == [11, 10, 10, 10]
     assert [row["bucket"] for row in act2["buckets"]] == ["Q1", "Q2", "Q3", "Q4"]
     assert act2["buckets"][0] == dict(bucket="Q1", runs=11, mean_v_macro=5, mean_final_floor=55,
-                                     act2_clear_pct=100, act3_boss_pct=100)
+                                     act2_clear_pct=100, act3_boss_pct=100, win_pct=None)
 
 def test_event_deltas_pair_map_entry_and_next_macro_after_each_option(monkeypatch):
     monkeypatch.syspath_prepend(str(path.parent))

@@ -195,11 +195,22 @@ def value_calibration(results):
         scored = [(values[point], row) for row, values in terminal
                   if point in values and isfinite(values[point])]
         scored.sort(key=lambda pair: (pair[0], pair[1]["seed"]))
+        ranks = average_ranks([value for value, _ in scored])
         try:
-            rho = round(correlation(average_ranks([value for value, _ in scored]),
+            rho = round(correlation(ranks,
                                     average_ranks([row["floor"] for _, row in scored])), 5)
         except StatisticsError:
             rho = None
+
+        # Macro values predict returns, not probabilities. Midranks give tied
+        # win/loss pairs half credit in the Mann-Whitney form of ROC-AUC.
+        auc = None
+        if all(row.get("win") is not None for _, row in scored):
+            win_ranks = [rank for rank, (_, row) in zip(ranks, scored) if row["win"]]
+            wins = len(win_ranks)
+            losses = len(scored) - wins
+            if wins and losses:
+                auc = (sum(win_ranks) - wins * (wins + 1) / 2) / (wins * losses)
 
         count, prefix = (4, "Q") if len(scored) >= 40 else (3, "T")
         size, remainder = divmod(len(scored), count)
@@ -207,16 +218,20 @@ def value_calibration(results):
         for index in range(min(count, len(scored))):
             length = size + (index < remainder)
             group = scored[start:start + length]
+            outcomes = [row.get("win") for _, row in group]
             buckets.append({
                 "bucket": f"{prefix}{index + 1}",
                 "runs": length,
                 "mean_v_macro": average(value for value, _ in group),
                 "mean_final_floor": average(row["floor"] for _, row in group),
+                "win_pct": percentage(sum(outcomes), length) if None not in outcomes else None,
                 f"act{act}_clear_pct": percentage(sum(row[f"a{act}"] for _, row in group), length),
                 "act3_boss_pct": percentage(sum(row.get("reached_a3_boss", False) for _, row in group), length),
             })
             start += length
-        calibration[point] = dict(runs=len(scored), spearman_rho=rho, buckets=buckets)
+        calibration[point] = dict(runs=len(scored), spearman_rho=rho, win_auc=auc,
+                                  win_rank_biserial=None if auc is None else 2 * auc - 1,
+                                  buckets=buckets)
     return calibration
 
 

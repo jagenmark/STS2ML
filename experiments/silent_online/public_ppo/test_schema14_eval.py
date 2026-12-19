@@ -1,6 +1,49 @@
 """Recovery tests without a live checkpoint, game engine or GPU."""
+from pathlib import Path
+from runpy import run_path
+from types import SimpleNamespace
+
 import pytest
 import schema14_eval as ev
+
+
+@pytest.fixture
+def calibrate():
+    # Load the shared reporter without importing the Torch evaluation stack.
+    root = Path(__file__).resolve().parents[3]
+    return run_path(str(root / "artifacts/public-ppo-schema10-v114-main/ema-eval/telemetry.py"))["value_calibration"]
+
+
+def test_win_calibration_with_saturated_floors(calibrate):
+    results = [
+        (dict(seed=i, status="terminal", floor=49, a1=True, a2=True, win=i >= 15),
+         SimpleNamespace(calibration_values=dict(act1_mid=i, act2_start=-i)))
+        for i in reversed(range(40))
+    ]
+    summary = calibrate(results)
+    mid = summary["act1_mid"]
+    assert mid["spearman_rho"] is None
+    assert mid["win_auc"] == mid["win_rank_biserial"] == 1
+    assert [b["win_pct"] for b in mid["buckets"]] == [0, 50, 100, 100]
+    assert summary["act2_start"]["win_auc"] == 0
+    assert summary["act2_start"]["win_rank_biserial"] == -1
+
+
+def test_win_auc_ties_and_single_class(calibrate):
+    results = [
+        (dict(seed=i, status=status, floor=49, a1=True, a2=True, win=win),
+         SimpleNamespace(calibration_values=dict(act1_mid=value, **({"act2_start": value} if win else {}))))
+        for i, (value, win, status) in enumerate([
+            (1, False, "terminal"), (2, True, "terminal"), (2, False, "terminal"),
+            (3, True, "terminal"), (4, False, "step_limit"), (float("nan"), False, "terminal"),
+        ])
+    ]
+    summary = calibrate(results)
+    assert summary["act1_mid"]["win_auc"] == 3.5 / 4
+    assert summary["act1_mid"]["win_rank_biserial"] == 0.75
+    assert summary["act2_start"]["win_auc"] is None
+    assert summary["act2_start"]["win_rank_biserial"] is None
+    assert [b["win_pct"] for b in summary["act2_start"]["buckets"]] == [100, 100]
 
 
 def test_pending_survives_training_rotation(tmp_path):
