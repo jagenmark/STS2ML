@@ -264,7 +264,8 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
     if n == 192:
         for mode, results in panels.items():
             traces = [t for _, t in results]
-            values[mode] = valuation(traces, actor, encoder, critic, budget)
+            values[mode] = valuation(traces, actor, encoder, critic, budget,
+                                     curses=identity in CURSED)
             print(mode, values[mode]["macro_sample"], flush=True)
     if old:
         from schema14_report import legacy

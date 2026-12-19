@@ -98,7 +98,23 @@ def macro_scores(critic, context, macro):
             for i in range(len(context))]
 
 
-def valuation(traces, actor, encoder, critic, budget):
+def inventory_public(sample, state, *, curses):
+    """Replay the checkpoint's public features for reward, map and shop probes."""
+    from schema14_public import encode_public
+    public = encode_public(state)
+    public["mode"] = 1
+    if "map_memory" in sample:
+        from schema14_macro import MapMemory
+        memory = MapMemory()
+        vars(memory).update(sample["map_memory"])
+        memory.project(state, public, sample["probe_menu"])
+    if curses:
+        from schema14_curses import enrich
+        enrich(state, public, sample["probe_menu"])
+    return public
+
+
+def valuation(traces, actor, encoder, critic, budget, *, curses):
     import numpy as np
     import torch
     from schema14_actions import encode_actions
@@ -122,13 +138,7 @@ def valuation(traces, actor, encoder, critic, budget):
     def infer(rows):
         contexts = []
         for sample, state in rows:
-            public = encode_public(state)
-            public["mode"] = 1  # Full game, as in schema14_eval.
-            if "map_memory" in sample:
-                from schema14_macro import MapMemory
-                memory = MapMemory()
-                vars(memory).update(sample["map_memory"])
-                memory.project(state, public, sample["probe_menu"])
+            public = inventory_public(sample, state, curses=curses)
             if not public["macro"]:
                 raise ValueError("Expected macro state")
             menu = sample["probe_menu"]

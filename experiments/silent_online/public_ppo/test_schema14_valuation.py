@@ -23,6 +23,17 @@ def fixture():
     return dict(player=player, decision="card_reward", cards=[dict(id="A")], context={})
 
 
+def test_inventory_replays_curse_marker_only_for_enabled_checkpoints():
+    from schema14_valuation import inventory_public
+    sample = dict(probe_menu={})
+    state = fixture()
+    changed = intervene(state, "card", dict(id="CARD.SHAME", type="Curse"))
+    for probe, enabled, expected in ((state, True, []), (changed, True, ["permanent_removable"]),
+                                     (changed, False, [])):
+        rows = inventory_public(sample, probe, curses=enabled)["records"]
+        assert [r["curse_persistence"] for r in rows if "curse_persistence" in r] == expected
+
+
 def test_project_inventory_without_mutating_the_panel():
     state = fixture()
     before = json.dumps(state)
