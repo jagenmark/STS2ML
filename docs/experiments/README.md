@@ -314,15 +314,15 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schem
 
 ## Adopted changes
 
-### EVENT-06 · Training integration for item transfer and exploration
+### EVENT-06 · Event projection and shared item transfer without forced exploration
 
-Can the sampler and learner train on shared IDs with matching event exploration probabilities?
+Can shared item features improve event decisions with ordinary PPO sampling?
 
-**Observed** — Activated at v30096 after two successful restorations of all 24 streams and 9,189 recorded choices. Shared IDs ramp over 256 updates. Only ordinary training menus at 99% or higher confidence receive extra exploration.
+**Observed** — Restarted from converted v30096 with the 256-update sharing ramp. Retired frozen offsets after 22 of 50 triggered menus lost their majority in the v30272 diagnostic.
 
-**Expected** — Preserve the base policy in evaluation and replay the exploration policy during PPO.
+**Expected** — Keep sampling and PPO on the unshifted policy while transferring item knowledge.
 
-**Next** — Investigate frozen exploration shifts before further rollout. At v30272 the behavior favorite fell below 50% in 22 of 50 triggered fixed menus under raw actor replay.
+**Next** — Track macro KL and fresh outcomes through the ramp, then compare paired greedy results.
 
 Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [event06-drift](../../docs/evidence/event06-drift.csv) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
 

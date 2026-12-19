@@ -276,16 +276,7 @@ class Collector:
                 logits = yield Prepared(batch, logits)
             if len(logits) != len(obs.actions["bindings"]):
                 raise ValueError("Native output changed the menu size")
-            if (self.events_enabled and self._frame.state["decision"] == "event_choice"
-                    and len(logits) > 1 and obs.public["mode"] == 1):
-                from schema14_event_probe import exploration_bias, visit_key
-                key = visit_key(self._frame.state, self._trajectory)
-                if key is not None and key != self._event_visit:
-                    self._event_visit = key
-                    bias = exploration_bias(logits)
-                    if bias is not None:
-                        batch["event_bias"] = bias
-                        logits = np.asarray(logits, dtype=np.float64) + bias
+            # EVENT-06 restart keeps shared inputs and samples the unshifted policy.
             action, logp = _sample(logits, self._rng)
             binding = obs.actions["bindings"][action]
             if capture_map is not None and binding.kind == "select_map_node":

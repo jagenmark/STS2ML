@@ -183,7 +183,7 @@ def test_transition(tmp_path):
             event_start(tmp_path, EVENT_MANIFEST, 29728, 29600)
 
 
-def test_event_training_replay():
+def test_event_training_replay_without_exploration():
     from functools import partial
     from types import SimpleNamespace as NS
     import numpy as np
@@ -224,7 +224,7 @@ def test_event_training_replay():
     assert transfer_gain(128, 0) == 0.5
     assert transfer_gain(1000, 0) == 1 and transfer_gain(99, 100) == 0
     assert exploration_bias([0, 0]) is None and exploration_bias([1]) is None
-    # Split the same menu across a checkpoint. Only its first appearance qualifies.
+    # Split the same menu across a checkpoint. Neither visit may receive a shift.
     class Repeat(Env):
         def step(self, action):
             frame = self.reset(None)
@@ -239,7 +239,7 @@ def test_event_training_replay():
             return self.step(None)
 
     first = Collector(Repeat(), **args)
-    assert "event_bias" in first.collect(1, behavior, encoder=encoder)[0].observation.public["packed"]
+    assert "event_bias" not in first.collect(1, behavior, encoder=encoder)[0].observation.public["packed"]
     resumed = Collector(Repeat(), **args)
     resumed.restore(first.checkpoint())
     assert "event_bias" not in resumed.collect(1, behavior, encoder=encoder)[0].observation.public["packed"]
@@ -249,12 +249,12 @@ def test_event_training_replay():
     assert sorted(shard.weights[shard.ids == vocab['["str", "id", "POTION.FLEX_POTION"]']]) == [0.5, 0.5, 1, 1]
     generation = GpuGeneration(FlatBatch([shard]), "cpu")
     prepared = generation.slice(torch.tensor([1, 0]))
-    bias = prepared[1]["event_bias"].reshape(2, 2)
+    assert "event_bias" not in prepared[1]
     raw = torch.tensor([logits.tolist()] * 2, requires_grad=True)
-    scores, entropy = _policy(raw + bias, prepared[1]["actions"])
+    scores, entropy = _policy(raw, prepared[1]["actions"])
     torch.testing.assert_close(scores, torch.tensor([r.behavior_logp for r in rows[::-1]]))
-    assert entropy.isfinite().all() and (raw + bias).softmax(1)[0, 1].item() == pytest.approx(0.1, abs=1e-5)
-    (raw + bias).log_softmax(1)[0, 1].backward()
+    assert entropy.isfinite().all() and raw.softmax(1)[0, 1].item() < 1e-6
+    raw.log_softmax(1)[0, 1].backward()
     assert raw.grad[0, 1] > 0.89
     learner = Learner(partial(collate_public, vocab=vocab),
                       PublicTrunk(len(vocab), width=12, layers=1, heads=3, ffn=19),

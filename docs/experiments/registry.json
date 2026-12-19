@@ -47,13 +47,13 @@
     },
     {
       "id": "EVENT-06",
-      "title": "Training integration for item transfer and exploration",
+      "title": "Event projection and shared item transfer without forced exploration",
       "status": "live",
       "updated": "2026-12-19",
-      "why": "Can the sampler and learner train on shared IDs with matching event exploration probabilities?",
-      "result": "Activated at v30096 after two successful restorations of all 24 streams and 9,189 recorded choices. Shared IDs ramp over 256 updates. Only ordinary training menus at 99% or higher confidence receive extra exploration.",
-      "expectation": "Preserve the base policy in evaluation and replay the exploration policy during PPO.",
-      "next": "Investigate frozen exploration shifts before further rollout. At v30272 the behavior favorite fell below 50% in 22 of 50 triggered fixed menus under raw actor replay.",
+      "why": "Can shared item features improve event decisions with ordinary PPO sampling?",
+      "result": "Restarted from converted v30096 with the 256-update sharing ramp. Retired frozen offsets after 22 of 50 triggered menus lost their majority in the v30272 diagnostic.",
+      "expectation": "Keep sampling and PPO on the unshifted policy while transferring item knowledge.",
+      "next": "Track macro KL and fresh outcomes through the ramp, then compare paired greedy results.",
       "evidence": [
         "docs/event-projection.md",
         "docs/evidence/event06-drift.csv",
