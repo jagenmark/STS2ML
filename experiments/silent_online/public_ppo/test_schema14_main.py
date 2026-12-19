@@ -327,4 +327,3 @@ def test_forecast_activation_and_first_publication(tmp_path):
     assert publication_count(run, transition) == 12
     run.version += 12
     assert publication_count(run, transition) == 64
-
