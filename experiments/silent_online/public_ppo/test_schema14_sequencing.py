@@ -254,3 +254,22 @@ def test_native_sequence_parity():
         for key in base:
             torch.testing.assert_close(torch.from_numpy(base[key]), torch.from_numpy(after[key]),
                                        atol=1e-5, rtol=0)
+
+
+def test_visible_power_stacks_are_shared_across_the_hand():
+    state = opening()
+    state["player_powers"] += [
+        dict(id="POWER.FREE_SKILL_POWER", amount=2),
+        dict(id="POWER.FREE_SKILL_POWER", amount=9, visible=False),
+        dict(id="POWER.BURST_POWER", amount=1),
+        dict(id="POWER.BURST_POWER", amount=-1),
+        dict(id="POWER.BURST_POWER", amount=2, visible=False),
+    ]
+    pair = encode(state, legal(state))
+    hand = hands(pair)
+    for name in ("CARD.EXPOSE", "CARD.BURST", "CARD.BLADE_DANCE"):
+        assert hand[name]["free_charges"] == 3
+    assert hand["CARD.POUNCE"]["free_charges"] == 0
+    flags = [row["consumes_skill_replay"] for row in pair[1]["records"]
+             if "consumes_skill_replay" in row]
+    assert flags and not any(flags)

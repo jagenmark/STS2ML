@@ -143,12 +143,18 @@ def enrich(state, public, menu, *, groups=ALL):
     if state["decision"] != "combat_play" or not groups:
         return public, menu
 
-    powers = state.get("player_powers")
-    burst_active = _amount(powers, "POWER.BURST_POWER") > 0
+    # Multiple hand cards can consult the same power. Aggregate visible
+    # stacks once and leave the underlying public state untouched.
+    amounts = {}
+    for power in state.get("player_powers") or ():
+        if power.get("visible", True):
+            key = power["id"]
+            if key in FREE.values() or key == "POWER.BURST_POWER":
+                amounts[key] = amounts.get(key, 0) + power["amount"]
+    burst_active = amounts.get("POWER.BURST_POWER", 0) > 0
     hand = {c.get("index", i): c for i, c in enumerate(state["hand"])}
     legal = {cmd.args["card_index"] for cmd in menu["bindings"] if cmd.kind == "play_card"}
-    enemies = {e.get("index", i): e for i, e in enumerate(state["enemies"])
-               if e["hp"] > 0 and not e.get("is_reviving") and e.get("targetable", True)}
+    enemies = None
     for card_index, card in hand.items():
         row = public["records"][public["refs"]["hand", card_index]]
         name, stats = card["id"], card.get("stats") or {}
@@ -161,7 +167,7 @@ def enrich(state, public, menu, *, groups=ALL):
             if name == "CARD.POUNCE":
                 row["grants_free_skill"] = 1
             if card_index in legal and card["type"] in FREE:
-                charges = _amount(powers, FREE[card["type"]])
+                charges = amounts.get(FREE[card["type"]], 0)
                 row.update(free_charges=charges, consumes_free=int(charges > 0))
                 cost = _cost(card, charges)
                 if cost is not None:
@@ -171,7 +177,7 @@ def enrich(state, public, menu, *, groups=ALL):
                 row["grants_skill_replays"] = stats["skills"]
             row["replay_expires_eot"] = 1
             if card_index in legal:
-                count = _followups(state, card, _amount(powers, FREE["Skill"]), _plays(card, None),
+                count = _followups(state, card, amounts.get(FREE["Skill"], 0), _plays(card, None),
                                    (hand[i] for i in legal))
                 if count is not None:
                     row["affordable_skill_followups"] = count
@@ -191,6 +197,9 @@ def enrich(state, public, menu, *, groups=ALL):
             if card["type"] == "Skill":
                 row["consumes_skill_replay"] = int(burst_active)
         if expose:
+            if enemies is None:
+                enemies = {e.get("index", i): e for i, e in enumerate(state["enemies"])
+                           if e["hp"] > 0 and not e.get("is_reviving") and e.get("targetable", True)}
             enemy = enemies[target]
             # Expose strips Artifact and Block before applying Vulnerable.
             if "block" in enemy:

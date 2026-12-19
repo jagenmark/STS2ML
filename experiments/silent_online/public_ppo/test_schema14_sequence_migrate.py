@@ -110,3 +110,27 @@ def test_nested_prompt_preserves_the_original_command_transcript():
     assert before == after and new.sequence_state(after.state) == before.state
     assert old.snapshot() == new.snapshot()
     assert "sequence" in preview["combat_state"]["hand"][0]
+
+
+def test_detach_reuses_unmodified_cards_and_keeps_caller_isolated():
+    from schema14_sequence_lane import _detach_hand
+
+    plain = dict(id="CARD.STRIKE")
+    target = dict(target_index=0, play_count=2)
+    played = dict(id="CARD.EXPOSE", sequence=dict(target_plays=[target]))
+    hand = [plain, played]
+    state = dict(decision="combat_play", hand=hand)
+    preview = _detach_hand(state)
+    assert preview is hand and preview[1]["sequence"]["target_plays"][0] is target
+    assert state["hand"][0] is plain
+    assert state["hand"][1] == dict(id="CARD.EXPOSE")
+    clean = state["hand"]
+    assert _detach_hand(state) is None and state["hand"] is clean
+
+    lane = SequenceLane(SimpleNamespace())
+    first = lane._decision(dict(decision="combat_play", hand=hand))
+    target["play_count"] = 3
+    assert lane.sequence_state(first)["hand"][1]["sequence"]["target_plays"][0]["play_count"] == 2
+    assert first["hand"] == clean
+    lane._decision(dict(decision="combat_play", hand=[plain]))
+    assert "sequence" not in first["hand"][1]
