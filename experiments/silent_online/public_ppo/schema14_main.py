@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import replace
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -51,9 +52,24 @@ def guard():
     return check(SHA, retired=True)
 
 
+def _nonfinite_paths(value, path="row"):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield from _nonfinite_paths(child, f"{path}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for i, child in enumerate(value):
+            yield from _nonfinite_paths(child, f"{path}[{i}]")
+    elif isinstance(value, float) and not math.isfinite(value):
+        yield f"{path}={value}"
+
+
 def append(path, rows):
     with path.open("a", encoding="utf8") as file:
-        file.writelines(json.dumps(r, allow_nan=False, separators=(",", ":")) + "\n" for r in rows)
+        for row in rows:
+            try:
+                file.write(json.dumps(row, allow_nan=False, separators=(",", ":")) + "\n")
+            except ValueError as exc:
+                raise ValueError(f"{path.name} invalid JSON fields {list(_nonfinite_paths(row))[:10]}") from exc
 
 
 PHASE_TWO = 4512

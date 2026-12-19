@@ -286,3 +286,23 @@ def test_desktop_target_memory_budget(monkeypatch):
     monkeypatch.setenv("STS2_S14_LOW_MEMORY", "1")
     assert target_batch_size(256, True, "cuda") == 256
     assert target_batch_size(256, False, "cpu") == 256
+
+def test_extreme_start_kl_is_finite_without_changing_training(tmp_path):
+    import math
+    from schema14_main import append
+    from schema14_training import _diagnostics
+
+    drift = torch.tensor([1000., 100., 0.001, -1.])
+    assert not torch.isfinite((-drift).exp() * (drift.expm1() - drift)).all()
+    mask = torch.ones_like(drift, dtype=torch.bool)
+    batch = dict(macro=mask, choice=mask, entropy=drift.abs(), clip=~mask,
+                 kl_delta=torch.zeros_like(drift), kl_drift=drift, kl_log_weight=-drift,
+                 value_drift=drift.abs())
+    stats = _diagnostics([batch], ~mask)
+    expected = sum(1 - math.exp(-x) * (1+x) for x in drift.tolist()) / 4
+    assert stats["macro_start_kl"] == pytest.approx(expected, abs=1e-12)
+    assert stats["kl_large_drift_rows_both_epochs"] == 2
+    path = tmp_path / "metrics.jsonl"
+    with pytest.raises(ValueError, match=r"row.aux.loss\[0\]=nan"):
+        append(path, [dict(aux=dict(loss=[math.nan]))])
+    assert not path.read_bytes()

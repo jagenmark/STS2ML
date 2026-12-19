@@ -106,6 +106,18 @@ def _diagnostics(batches, practice):
     data = {key: torch.cat([b[key] for b in batches]).cpu() for key in batches[0]}
     result = {}
     combat = ~data["macro"]
+    if "kl_delta" in data:
+        # A rare action can have finite PPO ratio but exp(logp - start) > FP32.
+        # Use the equivalent weighted expression away from zero to avoid 0 * inf.
+        delta = data["kl_delta"].double()
+        drift = data["kl_drift"].double()
+        weight = data["kl_log_weight"].double().exp()
+        data["behavior_kl"] = delta.expm1() - delta
+        large = drift > 1
+        small = drift.masked_fill(large, 0)
+        data["start_kl"] = torch.where(large, delta.exp() - weight * (1 + drift),
+                                       weight * (small.expm1() - small))
+        result["kl_large_drift_rows_both_epochs"] = int((drift > 88.72).sum())
     if "hl_gauss_loss" in data:
         result.update(hl_gauss_loss=float(data["hl_gauss_loss"].mean()),
                       value_outside_rows=int(data["value_outside"].sum()) // 2,
@@ -116,7 +128,7 @@ def _diagnostics(batches, practice):
         result[domain + "_choices"] = int(choice.sum()) // 2
         for key in ("entropy", "clip", "behavior_kl", "start_kl", "value_drift"):
             group = data[key][mask if key == "value_drift" else choice]
-            result[domain + "_" + key] = float(group.float().mean()) if len(group) else None
+            result[domain + "_" + key] = float(group.double().mean()) if len(group) else None
     return result
 
 

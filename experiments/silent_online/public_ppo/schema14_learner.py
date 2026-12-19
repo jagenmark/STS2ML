@@ -375,11 +375,9 @@ class Learner(nn.Module):
             start = targets.start_logp[indices]
             drift = logp - start
             # Actions were sampled by behavior, so reweight the learner-start KL.
-            weight = (start - behavior).exp()
             stats = dict(macro=macro, choice=choice,
                          entropy=entropy.detach(), clip=(ratio < .8) | (ratio > 1.2),
-                         behavior_kl=delta.expm1() - delta,
-                         start_kl=weight * (drift.expm1() - drift),
+                         kl_delta=delta.detach(), kl_drift=drift, kl_log_weight=start - behavior,
                          value_drift=(value - targets.value[indices]).abs())
             if distributional:
                 stats.update(hl_gauss_loss=main + continuation_loss,
