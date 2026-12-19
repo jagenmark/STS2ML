@@ -23,12 +23,16 @@ from schema14_value import value_spec
 KEY = "actor.trunk.feature.weight"
 
 
-def _extend(training, contract, new_size):
+def _extend(training, contract, new_size, *, aux234=False):
     """Copy the five growing tensors. All other state is borrowed read-only."""
     vocab = contract["vocab"]
     with torch.device("meta"):
-        parameters = dict(_factory(vocab, len(contract["private_vocab"]), Shape(),
-                                   mode_emb=True, hl_gauss=True).named_parameters())
+        learner = _factory(vocab, len(contract["private_vocab"]), Shape(),
+                           mode_emb=True, hl_gauss=True)
+        if aux234:
+            from schema14_aux_heads import AuxHeads
+            learner.aux_heads = AuxHeads(learner.actor.trunk.width)
+        parameters = dict(learner.named_parameters())
 
     def pad(tensor):
         return torch.cat((tensor, tensor.new_zeros(new_size - len(vocab), tensor.shape[1])))
@@ -71,7 +75,7 @@ def _extend(training, contract, new_size):
     return result
 
 
-def _streams(training, contract, manifest, vocab):
+def _streams(training, contract, manifest, vocab, *, source_menu="arch14"):
     before, after = _digest(contract["vocab"]), _digest(vocab)
     private = _digest(contract["private_vocab"])
     streams = {}
@@ -89,7 +93,7 @@ def _streams(training, contract, manifest, vocab):
         # Never change an environment prefix, practice ticket or private record.
         row.update(manifest=manifest, vocab_hash=after)
         if row["active"] is not None:
-            row["source_menu"] = "arch14"
+            row["source_menu"] = source_menu
         streams[lane] = dict(row, sha256=_digest(row))
     return streams
 
