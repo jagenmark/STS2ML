@@ -2,6 +2,10 @@
 
 Frozen v29440 EMA, CPU FP32, one thread per script. [Grid](evidence/ranwid-grid.csv) and [paired results](evidence/ranwid-branches.csv). No learner changes.
 
+## Eligibility correction
+
+The deployed combat-v2 v0.114 game assembly checks RanwidTheElder.IsAllowed before normal selection. It requires Act 2 or later, at least 100 gold, a tradable relic and a potion per player. Direct enter_room bypassed this check. The free relic at zero gold is a fixture artifact. Exclude the 432 rows below 100 gold from gameplay interpretation. Among 1,296 remaining constructed menus, changing gold flipped the top choice in 6/192 sweeps and the offered potion in 57/576 pairs. Snecko Skull trade probability averaged 52.39% without poison and 88.11% with poison across the 48 matched pairs, higher with poison in all 48. This does not establish memorization or a win penalty.
+
 ## Offer sensitivity
 
 The [grid runner](../scripts/ranwid_grid.py) uses the [EVENT-01](event-sensitivity.md) setup with 50/70 HP, fixed synthetic Hive floor 24, no route memory and seven relics. The 48 overlapping menus exactly reproduced their earlier relic probabilities. All 1,728 menus cross four decks, six sacrifices, eight potions and nine gold levels. Probability columns are softmax fractions. These are balanced probes, not natural frequencies. The host set_player checks at 0, 50, 99, 100, 150, 180, 250, 500 and 999 gold returned a relic and deducted up to 100 gold when paying. Scoring varies the public balance and offered item fields. Keep inventories fixed within Flex/Fairy, Weak/Energy, Block/Fire and Poison/Strength pairs. Between pairs both held potions also change.
