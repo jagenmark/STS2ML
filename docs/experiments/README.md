@@ -162,18 +162,6 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
-### AUX-02 · Adaptive combat and double-boss forecasts for Schema 14
-
-Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.
-
-**Observed** — Opt-in implementation only. The isolated Helmer CPU suite passed 79 tests including BF16 actor parity. A private v29312 migration and 2,048-decision capture validated target transport. Production GPU overhead and win rate remain unknown.
-
-**Expected** — Improve greedy wins per decision through short and long combat forecasts.
-
-**Next** — Check full-shape GPU cost and resume in an approved isolated Helmer window before considering activation.
-
-Reviewed 2026-12-19 · [schema14-aux234](../../docs/schema14-aux234.md)
-
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -185,6 +173,18 @@ Does using the navigation guide reduce reading without losing evidence?
 **Next** — Pause here. Consider an inline hint on unseen tasks if further measurement is warranted.
 
 Reviewed 2026-12-13 · [doc01](../../docs/archive/schema13/doc01.md) · [token-efficient](../../docs/token-efficient.md)
+
+### AUX-02 · Adaptive combat and double-boss forecasts for Schema 14
+
+Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.
+
+**Observed** — Opt-in implementation only. The isolated Helmer CPU suite passed 79 tests including BF16 actor parity. A private v29312 migration and 2,048-decision capture validated target transport. Production GPU overhead and win rate remain unknown.
+
+**Expected** — Improve greedy wins per decision through short and long combat forecasts.
+
+**Next** — Check full-shape GPU cost and resume in an approved isolated Helmer window before considering activation.
+
+Reviewed 2026-12-19 · [schema14-aux234](../../docs/schema14-aux234.md)
 
 ### RL-05 · Pair alternative campfire continuations
 
