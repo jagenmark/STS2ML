@@ -14,6 +14,15 @@ Active operational, diagnostic, and human-data scripts for **Schema 14**. Histor
 - `experiment_storage.py` — Disk reserve and experiment storage hygiene checker.
 - `check_docs.py` — Documentation link, English prose, anti-bloat size guard, and `docs/experiments/README.md` generator.
 
+## Phase 3 offline diagnostics
+
+See the [Phase 3 review](../docs/evidence/phase3/review.md) for reproduction and interpretation.
+
+- `schema14_phase3_audit.py` compares published training windows, paired EMA outcomes and critic ranking.
+- `solver_loss_audit.py` compares verified solver outcomes and matched final boss chains.
+- `silent_card_audit.py` screens reward choices after related picks in same-patch human and EMA runs.
+- `solver_distill.py` audits planning draws and exports public action targets from isolated training inputs.
+
 ## PERF-08 diagnostics
 
 - `perf08_report.py`, `perf08_groups.py`, `perf08_group_cost.py`, `perf08_packer.py`, `perf08_device.py` — Read-only memory residency, native group timings, and opt4 packer parity checks.

@@ -1,6 +1,6 @@
 # Research roadmap
 
-[REG-10](schema14-hl-gauss.md) awaits a decision on a frozen private comparison. Check advantages and calibration before considering a change to the supervised critic.
+[Phase 3 audit](evidence/phase3/review.md) · Prioritize matched double-boss continuations and first eligible reward skips. Check later panels after two 40M EMA half-lives (v29646 or newer) before judging the combined change. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 

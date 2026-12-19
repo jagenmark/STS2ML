@@ -1,5 +1,7 @@
 # Research backlog
 
+[Phase 3 audit](evidence/phase3/review.md) · Test whether conserving a potion on boss one improves both-boss survival at fixed openings. For inventory practice, diagnose the exact floor-47 and roster filters before changing the allocation. Preserve real decks and avoid substituting depleted boss-two inventories.
+
 ## Deferred post-plateau ideas (open only after Phase 3 plateaus)
 
 - **No-Poison specialist + multi-teacher distillation:** Fork a mature checkpoint with pure poison cards masked out (keeping `Noxious Fumes`) to force PPO across the shiv synergy valley, then distill winning full-run trajectories (or best-value teacher per state, never 50/50 logit averaging) into a unified student before resuming PPO. *Cost:* separate GPU specialist run.

@@ -456,6 +456,16 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### AUDIT-01 · Locate Silent A10 Phase 3 losses and assess solver supervision
+
+Identify the most useful matched continuations before changing the live training policy.
+
+**Observed** — Greedy EMA v28836 won 97/192. The final bosses accounted for 60/95 losses and 35 of 40 deaths at boss two began with no potion. Fresh wins rose from 27.40% to 29.28% in adjacent 96-update windows. The EMA retained 99.32% pre-switch weight. The public Act 2 win AUC was 0.686 greedy and 0.626 sampled. No isolated curriculum effect was established.
+
+**Next** — Compare whole chains from matched first-boss starts and confirm reward skip effects on independent games. Keep held-out solver draws out of training.
+
+Reviewed 2026-12-19 · [review](../../docs/evidence/phase3/review.md) · [solver-losses](../../docs/evidence/phase3/solver-losses.md) · [cards](../../docs/evidence/phase3/cards.md) · [distill](../../docs/evidence/phase3/distill.md)
+
 ### RL-06 · Probe macro choices at fixed HP and removal cost
 
 Separate sensitivity to HP and gold from weak macro decisions.

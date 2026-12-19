@@ -1,0 +1,506 @@
+{
+  "after": {
+    "combat_start_kl_16": [
+      0.005407,
+      0.022139,
+      0.01936,
+      0.021576,
+      0.016213,
+      0.008363
+    ],
+    "exposure": {
+      "gap_elite_rows": 231773,
+      "gap_explore_rows": 473030,
+      "gap_human_rows": 458996,
+      "gap_opening_AEONGLASS": 205068,
+      "gap_opening_CEREMONIAL_BEAST": 1958,
+      "gap_opening_CHOMPER": 1555,
+      "gap_opening_CRUSHER": 42561,
+      "gap_opening_DECIMILLIPEDE": 114886,
+      "gap_opening_DEVOTED_SCULPTOR": 3734,
+      "gap_opening_ENTOMANCER": 11504,
+      "gap_opening_FABRICATOR": 1972,
+      "gap_opening_FLAIL_KNIGHT": 29209,
+      "gap_opening_INFESTED_PRISM": 73376,
+      "gap_opening_KNOWLEDGE_DEMON": 8373,
+      "gap_opening_LAGAVULIN_MATRIARCH": 3835,
+      "gap_opening_MECHA_KNIGHT": 43511,
+      "gap_opening_PHROG_PARASITE": 10805,
+      "gap_opening_QUEEN": 84663,
+      "gap_opening_SCROLL_OF_BITING": 1059,
+      "gap_opening_TERROR_EEL": 4808,
+      "gap_opening_TEST_SUBJECT": 254634,
+      "gap_opening_THE_INSATIABLE": 36378,
+      "gap_opening_THE_OBSCURA": 1282,
+      "gap_opening_WATERFALL_GIANT": 5030,
+      "gap_seed_from_AEONGLASS": 163,
+      "gap_seed_from_BOWLBUG_ROCK": 6,
+      "gap_seed_from_CORPSE_SLUG": 4,
+      "gap_seed_from_DECIMILLIPEDE_SEGMENT_BACK": 14,
+      "gap_seed_from_GREMLIN_MERC": 2,
+      "gap_seed_from_KIN_FOLLOWER": 30,
+      "gap_seed_from_LAGAVULIN_MATRIARCH": 25,
+      "gap_seed_from_QUEEN": 96,
+      "gap_seed_from_SOUL_FYSH": 22,
+      "gap_seed_from_TERROR_EEL": 8,
+      "gap_seed_from_TEST_SUBJECT": 292,
+      "gap_seed_from_VINE_SHAMBLER": 2,
+      "gap_seed_from_WATERFALL_GIANT": 9,
+      "gap_seed_reached_AEONGLASS": 281,
+      "gap_seed_reached_BOWLBUG_ROCK": 110,
+      "gap_seed_reached_CORPSE_SLUG": 54,
+      "gap_seed_reached_DECIMILLIPEDE_SEGMENT_BACK": 339,
+      "gap_seed_reached_GREMLIN_MERC": 69,
+      "gap_seed_reached_KIN_FOLLOWER": 113,
+      "gap_seed_reached_LAGAVULIN_MATRIARCH": 128,
+      "gap_seed_reached_QUEEN": 258,
+      "gap_seed_reached_SOUL_FYSH": 101,
+      "gap_seed_reached_TERROR_EEL": 225,
+      "gap_seed_reached_TEST_SUBJECT": 334,
+      "gap_seed_reached_VINE_SHAMBLER": 48,
+      "gap_seed_reached_WATERFALL_GIANT": 108,
+      "gap_seed_rows": 487069,
+      "gap_target_rows": 708428,
+      "human_chain_no_map": 6,
+      "human_chain_no_match": 292,
+      "human_chain_requests": 337,
+      "human_chain_rows_1": 2610,
+      "human_chain_rows_2": 1098,
+      "human_chain_second": 19,
+      "rows_a3_boss1": 379756,
+      "rows_a3_boss2": 337999,
+      "seed_starts": 673
+    },
+    "fresh": {
+      "a1": 8960,
+      "a2": 7407,
+      "act3_boss1_clear": 5403,
+      "n": 10654,
+      "step_limit": 3,
+      "win": 3120
+    },
+    "fresh_pct": 29.284775671109443,
+    "fresh_pct_16": [
+      27.921,
+      27.381,
+      28.356,
+      31.101,
+      31.107,
+      29.836
+    ],
+    "medians": {
+      "combat_behavior_kl": 0.019372424110770226,
+      "combat_clip": 0.132133349776268,
+      "combat_start_kl": 0.0168555099517107,
+      "ema_decay": 0.9982979715850552,
+      "full_combat_start_kl": 0.01778604369610548,
+      "macro_start_kl": 0.0017567906761541963,
+      "practice_combat_start_kl": 0.012893988285213709
+    },
+    "mix": "gap-v4",
+    "modes": {
+      "eval": 29,
+      "full": 67
+    },
+    "start": 28832,
+    "stop_exclusive": 28928,
+    "sums": {
+      "clipped_steps": 50,
+      "continuation_outside_rows": 0,
+      "practice_episodes": 39021,
+      "practice_wins": 30868,
+      "seed_replay_episodes": 672,
+      "seed_replay_wins": 225,
+      "value_outside_rows": 0
+    }
+  },
+  "before": {
+    "combat_start_kl_16": [
+      0.003993,
+      0.003743,
+      0.004707,
+      0.004675,
+      0.005635,
+      0.007784
+    ],
+    "exposure": {
+      "gap_elite_rows": 236698,
+      "gap_explore_rows": 473209,
+      "gap_human_rows": 456722,
+      "gap_opening_AEONGLASS": 224501,
+      "gap_opening_BYGONE_EFFIGY": 1008,
+      "gap_opening_BYRDONIS": 1079,
+      "gap_opening_CRUSHER": 45672,
+      "gap_opening_CUBEX_CONSTRUCT": 3561,
+      "gap_opening_DECIMILLIPEDE": 107319,
+      "gap_opening_DEVOTED_SCULPTOR": 3722,
+      "gap_opening_FLAIL_KNIGHT": 24886,
+      "gap_opening_GREMLIN_MERC": 354,
+      "gap_opening_HUNTER_KILLER": 918,
+      "gap_opening_INFESTED_PRISM": 56493,
+      "gap_opening_KIN_FOLLOWER": 6321,
+      "gap_opening_KNOWLEDGE_DEMON": 14628,
+      "gap_opening_LAGAVULIN_MATRIARCH": 2862,
+      "gap_opening_MECHA_KNIGHT": 49223,
+      "gap_opening_NIBBIT": 1077,
+      "gap_opening_PHANTASMAL_GARDENER": 3641,
+      "gap_opening_PHROG_PARASITE": 11070,
+      "gap_opening_QUEEN": 82647,
+      "gap_opening_SOUL_NEXUS": 23663,
+      "gap_opening_TERROR_EEL": 5051,
+      "gap_opening_TEST_SUBJECT": 219044,
+      "gap_opening_THE_INSATIABLE": 46461,
+      "gap_opening_VANTOM": 4620,
+      "gap_opening_WATERFALL_GIANT": 5137,
+      "gap_seed_from_AEONGLASS": 134,
+      "gap_seed_from_CEREMONIAL_BEAST": 5,
+      "gap_seed_from_CUBEX_CONSTRUCT": 8,
+      "gap_seed_from_DECIMILLIPEDE_SEGMENT_BACK": 10,
+      "gap_seed_from_FLAIL_KNIGHT": 6,
+      "gap_seed_from_KIN_FOLLOWER": 6,
+      "gap_seed_from_KNOWLEDGE_DEMON": 18,
+      "gap_seed_from_MECHA_KNIGHT": 12,
+      "gap_seed_from_OVICOPTER": 3,
+      "gap_seed_from_PHANTASMAL_GARDENER": 25,
+      "gap_seed_from_PHROG_PARASITE": 29,
+      "gap_seed_from_QUEEN": 35,
+      "gap_seed_from_SCROLL_OF_BITING": 6,
+      "gap_seed_from_SOUL_FYSH": 5,
+      "gap_seed_from_SOUL_NEXUS": 10,
+      "gap_seed_from_TERROR_EEL": 6,
+      "gap_seed_from_TEST_SUBJECT": 353,
+      "gap_seed_reached_AEONGLASS": 255,
+      "gap_seed_reached_CEREMONIAL_BEAST": 112,
+      "gap_seed_reached_CUBEX_CONSTRUCT": 116,
+      "gap_seed_reached_DECIMILLIPEDE_SEGMENT_BACK": 356,
+      "gap_seed_reached_FLAIL_KNIGHT": 249,
+      "gap_seed_reached_KIN_FOLLOWER": 106,
+      "gap_seed_reached_KNOWLEDGE_DEMON": 223,
+      "gap_seed_reached_MECHA_KNIGHT": 249,
+      "gap_seed_reached_OVICOPTER": 125,
+      "gap_seed_reached_PHANTASMAL_GARDENER": 236,
+      "gap_seed_reached_PHROG_PARASITE": 198,
+      "gap_seed_reached_QUEEN": 262,
+      "gap_seed_reached_SCROLL_OF_BITING": 89,
+      "gap_seed_reached_SOUL_FYSH": 108,
+      "gap_seed_reached_SOUL_NEXUS": 257,
+      "gap_seed_reached_TERROR_EEL": 219,
+      "gap_seed_reached_TEST_SUBJECT": 380,
+      "gap_seed_rows": 484407,
+      "gap_target_rows": 708260,
+      "human_chain_no_map": 6,
+      "human_chain_no_match": 340,
+      "human_chain_requests": 408,
+      "human_chain_rows_1": 4148,
+      "human_chain_rows_2": 1707,
+      "human_chain_second": 30,
+      "rows_a3_boss1": 367639,
+      "rows_a3_boss2": 342722,
+      "seed_starts": 671
+    },
+    "fresh": {
+      "a1": 8918,
+      "a2": 7236,
+      "act3_boss1_clear": 5160,
+      "n": 10802,
+      "step_limit": 3,
+      "win": 2960
+    },
+    "fresh_pct": 27.402332901314573,
+    "fresh_pct_16": [
+      30.062,
+      26.339,
+      27.98,
+      25.932,
+      26.781,
+      27.372
+    ],
+    "medians": {
+      "combat_behavior_kl": 0.005230956943705678,
+      "combat_clip": 0.05411306023597717,
+      "combat_start_kl": 0.00482232216745615,
+      "ema_decay": 0.993209248030535,
+      "full_combat_start_kl": 0.0049983959179371595,
+      "macro_start_kl": 0.002075292868539691,
+      "practice_combat_start_kl": 0.004062463296577334
+    },
+    "mix": "gap-v3",
+    "modes": {
+      "full": 96
+    },
+    "start": 28736,
+    "stop_exclusive": 28832,
+    "sums": {
+      "clipped_steps": 108,
+      "continuation_outside_rows": 0,
+      "practice_episodes": 38887,
+      "practice_wins": 30964,
+      "seed_replay_episodes": 671,
+      "seed_replay_wins": 240,
+      "value_outside_rows": 0
+    }
+  },
+  "greedy": {
+    "calibration": {
+      "act1_mid": {
+        "buckets": [
+          {
+            "act1_clear_pct": 89.3617,
+            "act3_boss_pct": 74.46809,
+            "bucket": "Q1",
+            "mean_final_floor": 42.38298,
+            "mean_v_macro": 1.62917,
+            "runs": 47,
+            "win_pct": 31.91489
+          },
+          {
+            "act1_clear_pct": 91.48936,
+            "act3_boss_pct": 78.7234,
+            "bucket": "Q2",
+            "mean_final_floor": 43.6383,
+            "mean_v_macro": 2.65768,
+            "runs": 47,
+            "win_pct": 53.19149
+          },
+          {
+            "act1_clear_pct": 100.0,
+            "act3_boss_pct": 93.61702,
+            "bucket": "Q3",
+            "mean_final_floor": 48.02128,
+            "mean_v_macro": 3.31483,
+            "runs": 47,
+            "win_pct": 53.19149
+          },
+          {
+            "act1_clear_pct": 100.0,
+            "act3_boss_pct": 87.23404,
+            "bucket": "Q4",
+            "mean_final_floor": 47.02128,
+            "mean_v_macro": 4.10009,
+            "runs": 47,
+            "win_pct": 68.08511
+          }
+        ],
+        "runs": 188,
+        "spearman_rho": 0.29396,
+        "win_auc": 0.6482383595785658,
+        "win_rank_biserial": 0.2964767191571316
+      },
+      "act2_start": {
+        "buckets": [
+          {
+            "act2_clear_pct": 80.0,
+            "act3_boss_pct": 77.77778,
+            "bucket": "Q1",
+            "mean_final_floor": 44.82222,
+            "mean_v_macro": 1.79308,
+            "runs": 45,
+            "win_pct": 40.0
+          },
+          {
+            "act2_clear_pct": 88.88889,
+            "act3_boss_pct": 88.88889,
+            "bucket": "Q2",
+            "mean_final_floor": 46.46667,
+            "mean_v_macro": 2.9502,
+            "runs": 45,
+            "win_pct": 44.44444
+          },
+          {
+            "act2_clear_pct": 95.55556,
+            "act3_boss_pct": 88.88889,
+            "bucket": "Q3",
+            "mean_final_floor": 47.8,
+            "mean_v_macro": 3.69962,
+            "runs": 45,
+            "win_pct": 53.33333
+          },
+          {
+            "act2_clear_pct": 95.45455,
+            "act3_boss_pct": 95.45455,
+            "bucket": "Q4",
+            "mean_final_floor": 48.25,
+            "mean_v_macro": 4.57337,
+            "runs": 44,
+            "win_pct": 79.54545
+          }
+        ],
+        "runs": 179,
+        "spearman_rho": 0.34856,
+        "win_auc": 0.685692733215992,
+        "win_rank_biserial": 0.371385466431984
+      }
+    },
+    "paired": {
+      "a1": {
+        "after": 179,
+        "before": 171,
+        "gained": 12,
+        "lost": 4
+      },
+      "a2": {
+        "after": 161,
+        "before": 151,
+        "gained": 26,
+        "lost": 16
+      },
+      "act3_boss1_clear": {
+        "after": 137,
+        "before": 123,
+        "gained": 35,
+        "lost": 21
+      },
+      "reached_a3_boss": {
+        "after": 157,
+        "before": 140,
+        "gained": 34,
+        "lost": 17
+      },
+      "win": {
+        "after": 97,
+        "before": 92,
+        "delta_pp": 2.6041666666666665,
+        "gained": 35,
+        "lost": 30,
+        "paired_bootstrap_95_pp": [
+          -5.729,
+          10.938
+        ]
+      }
+    }
+  },
+  "pre_switch_ema_mass": 0.993209248030535,
+  "sampled": {
+    "calibration": {
+      "act1_mid": {
+        "buckets": [
+          {
+            "act1_clear_pct": 80.85106,
+            "act3_boss_pct": 53.19149,
+            "bucket": "Q1",
+            "mean_final_floor": 37.78723,
+            "mean_v_macro": 1.49407,
+            "runs": 47,
+            "win_pct": 34.04255
+          },
+          {
+            "act1_clear_pct": 93.61702,
+            "act3_boss_pct": 72.34043,
+            "bucket": "Q2",
+            "mean_final_floor": 44.3617,
+            "mean_v_macro": 2.42533,
+            "runs": 47,
+            "win_pct": 38.29787
+          },
+          {
+            "act1_clear_pct": 97.87234,
+            "act3_boss_pct": 76.59574,
+            "bucket": "Q3",
+            "mean_final_floor": 44.06383,
+            "mean_v_macro": 3.11226,
+            "runs": 47,
+            "win_pct": 25.53191
+          },
+          {
+            "act1_clear_pct": 95.74468,
+            "act3_boss_pct": 80.85106,
+            "bucket": "Q4",
+            "mean_final_floor": 45.34043,
+            "mean_v_macro": 4.0257,
+            "runs": 47,
+            "win_pct": 40.42553
+          }
+        ],
+        "runs": 188,
+        "spearman_rho": 0.26683,
+        "win_auc": 0.5337085678549093,
+        "win_rank_biserial": 0.06741713570981855
+      },
+      "act2_start": {
+        "buckets": [
+          {
+            "act2_clear_pct": 68.18182,
+            "act3_boss_pct": 56.81818,
+            "bucket": "Q1",
+            "mean_final_floor": 41.59091,
+            "mean_v_macro": 1.57538,
+            "runs": 44,
+            "win_pct": 27.27273
+          },
+          {
+            "act2_clear_pct": 90.69767,
+            "act3_boss_pct": 76.74419,
+            "bucket": "Q2",
+            "mean_final_floor": 45.90698,
+            "mean_v_macro": 2.50065,
+            "runs": 43,
+            "win_pct": 30.23256
+          },
+          {
+            "act2_clear_pct": 90.69767,
+            "act3_boss_pct": 83.72093,
+            "bucket": "Q3",
+            "mean_final_floor": 46.5814,
+            "mean_v_macro": 3.22326,
+            "runs": 43,
+            "win_pct": 39.53488
+          },
+          {
+            "act2_clear_pct": 95.34884,
+            "act3_boss_pct": 90.69767,
+            "bucket": "Q4",
+            "mean_final_floor": 47.51163,
+            "mean_v_macro": 4.26222,
+            "runs": 43,
+            "win_pct": 53.48837
+          }
+        ],
+        "runs": 173,
+        "spearman_rho": 0.33783,
+        "win_auc": 0.6260683760683761,
+        "win_rank_biserial": 0.25213675213675213
+      }
+    },
+    "paired": {
+      "a1": {
+        "after": 173,
+        "before": 171,
+        "gained": 13,
+        "lost": 11
+      },
+      "a2": {
+        "after": 149,
+        "before": 140,
+        "gained": 33,
+        "lost": 24
+      },
+      "act3_boss1_clear": {
+        "after": 104,
+        "before": 109,
+        "gained": 32,
+        "lost": 37
+      },
+      "reached_a3_boss": {
+        "after": 133,
+        "before": 130,
+        "gained": 34,
+        "lost": 31
+      },
+      "win": {
+        "after": 65,
+        "before": 58,
+        "delta_pp": 3.6458333333333335,
+        "gained": 32,
+        "lost": 25,
+        "paired_bootstrap_95_pp": [
+          -4.167,
+          11.458
+        ]
+      }
+    }
+  },
+  "versions": [
+    28288,
+    28836
+  ]
+}
