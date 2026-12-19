@@ -160,6 +160,28 @@ def test_phase_two_boundary_and_recovery():
         configure_stage(run)
 
 
+def test_phase_three_boundary_and_recycle():
+    from types import SimpleNamespace
+    from schema14_main import configure_stage, PHASE_TWO, PHASE_THREE
+    from schema14_training import Plan, ScratchTraining
+    decisions = (PHASE_THREE + (PHASE_THREE - PHASE_TWO)) * 24576
+    run = SimpleNamespace(plan=Plan(), stage=1, version=PHASE_THREE,
+                          decisions=decisions,
+                          optimizer=SimpleNamespace(param_groups=[dict(lr=1e-4)]))
+    run.advance_stage = lambda: ScratchTraining.advance_stage(run)
+    assert configure_stage(run) == (98304, 5e-5, 48)
+    assert configure_stage(run) == (98304, 5e-5, 48)
+    assert list(block_sizes(PHASE_THREE))[:2] == [4, 44]
+    run.version += 4
+    run.decisions += 4 * 98304
+    assert configure_stage(run) == (98304, 5e-5, 48)
+    assert not recycle_due(PHASE_THREE, PHASE_THREE + 112, 6.9 * 2**30)
+    assert recycle_due(PHASE_THREE, PHASE_THREE + 112, 7.0 * 2**30)
+    run.stage = 1
+    with pytest.raises(ValueError):
+        configure_stage(run)
+
+
 @pytest.mark.parametrize("orphan", ["v4544.pt", "v4517.pt", "latest.tmp", "tmpabcdef01"])
 def test_unpublished_files_block_restart_without_replacing(tmp_path, orphan):
     from schema14_main import check_publication

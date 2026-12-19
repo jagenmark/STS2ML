@@ -50,6 +50,7 @@ def append(path, rows):
 
 
 PHASE_TWO = 4512
+PHASE_THREE = 27408
 HEAD_BF16 = True
 GROUP_CACHE = True
 OVERLAP_NATIVE = True
@@ -119,19 +120,23 @@ def configure_stage(run):
     """Advance only at the approved boundary, including retries from that boundary."""
     if run.version == PHASE_TWO and run.stage == 0:
         run.advance_stage()
-    stage = int(run.version >= PHASE_TWO)
+    if run.version == PHASE_THREE and run.stage == 1:
+        run.advance_stage()
+    stage = int(run.version >= PHASE_TWO) + int(run.version >= PHASE_THREE)
     if run.stage != stage:
         raise ValueError("Unexpected Schema 14 stage at this checkpoint")
-    expected = (49152, 1e-4, 24) if stage else (24576, 2e-4, 12)
+    expected = ((24576, 2e-4, 12), (49152, 1e-4, 24), (98304, 5e-5, 48))[stage]
+    decisions = (run.version + max(0, run.version - PHASE_TWO)
+                 + 2 * max(0, run.version - PHASE_THREE)) * 24576
     if (run.plan.schedule(stage) != expected or run.plan.effective_rows != 4096
             or run.optimizer.param_groups[0]["lr"] != expected[1]
-            or run.decisions != (run.version + max(0, run.version - PHASE_TWO)) * 24576):
+            or run.decisions != decisions):
         raise ValueError("Unexpected rollout, rate or cumulative count")
     return expected
 
 
 def block_sizes(start, *, desktop=False):
-    if start == PHASE_TWO:
+    if start in (PHASE_TWO, PHASE_THREE):
         yield 4
         start += 4
     if start == 0:
@@ -160,8 +165,9 @@ def inference_bundle(desktop, gpu_inference):
 def recycle_due(origin, version, private_bytes):
     """Only retire at a normal publication, never during the first block."""
     age = version - origin
+    limit = (7.0 if version >= PHASE_THREE else 5.5) * 2**30
     return (version % 64 == 0 and age >= 64 and
-            (age >= 256 or private_bytes >= 5.5 * 2**30))
+            (age >= 256 or private_bytes >= limit))
 
 
 def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
