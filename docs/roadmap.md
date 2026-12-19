@@ -4,7 +4,7 @@
 
 [AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share the v29488 transition. Mark the [removable curse feature](../experiments/silent_online/public_ppo/schema14_curses.py) separately from v29600 when comparing throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. These comparisons cannot isolate the effect of any single change.
 
-[EVENT-01](event-sensitivity.md) closed the input sensitivity check. Outcome comparisons remain unapproved.
+[EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games.
 
 [PERF-09](perf09.md) needs same-vocabulary full-native throughput and memory checks after standard reload. Keep the migration boundary out of the comparison.
 

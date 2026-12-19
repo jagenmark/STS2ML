@@ -2,6 +2,23 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "EVENT-02",
+      "title": "Ranwid offer sensitivity and paired continuations",
+      "status": "closed",
+      "updated": "2026-12-19",
+      "why": "Do gold, potion and poison cards change the sacrifice, and do other choices improve outcomes?",
+      "result": "Across 15 verified greedy prefixes relic and potion won eight games each, gold six. The poison deck increased Snecko Skull trade probability in all 72 matched comparisons.",
+      "expectation": "Separate response to the offer from downstream game outcomes.",
+      "next": "Seek natural Snecko Skull offers before drawing conclusions about poison synergy.",
+      "evidence": [
+        "docs/ranwid.md",
+        "docs/evidence/ranwid-grid.csv",
+        "docs/evidence/ranwid-branches.csv",
+        "scripts/ranwid_grid.py",
+        "scripts/ranwid_branches.py"
+      ]
+    },
+    {
       "id": "EVENT-01",
       "title": "Event policy sensitivity at fixed inventory",
       "status": "closed",
