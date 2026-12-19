@@ -1,5 +1,7 @@
 # Research backlog
 
+[Event choice audit](evidence/event-confidence-v29440.csv) · Check which offered item identities reach the actor before interpreting Ranwid's persistent relic preference. The [encoder](../experiments/silent_online/public_ppo/schema14_tensor.py) maps generic placeholders to presence only. From v7360 through v29440, relic ranked first on 1,658 of 1,659 EMA route visits across both modes (exception v23040 sampled seed 155). Greedy picked it 948/948, sampled 623/711. This does not establish optimality. The table covers v29440 and the last seven panels pooled, counting the first multi-option event menu per visit, excluding ancients and The Future of Potions? (duplicate option IDs). Seeds repeat across modes and versions. Seven of 59 events retained the same top option at ≥99% on every v29440 visit and ≥95% throughout the seven panels.
+
 [Phase 3 audit](evidence/phase3/review.md) · Test whether conserving a potion on boss one improves both-boss survival at fixed openings. For inventory practice, diagnose the exact floor-47 and roster filters before changing the allocation. Preserve real decks and avoid substituting depleted boss-two inventories.
 
 [AUX-02](schema14-aux234.md) Track how often the first boss falls inside the 256-decision guard. Revisit delayed outcomes if long chains are underrepresented.

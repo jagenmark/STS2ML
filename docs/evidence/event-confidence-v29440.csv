@@ -1,0 +1,119 @@
+﻿Event,From,Through,Visits,Unique seeds,Top option if constant,Min top probability,Mean top probability,Actual choice constant
+Abyssal Baths,29440,29440,28,15,Abstain,0.5907416,0.8922286,False
+Amalgamator,29440,29440,36,22,Combine Strikes,0.8680877,0.9776271,True
+Aroma of Chaos,29440,29440,36,20,Maintain Control,0.8792021,0.9711676,True
+Battleworn Dummy,29440,29440,37,25,,0.3760372,0.6826287,False
+Brain Leech,29440,29440,82,46,,0.581342,0.9605462,False
+Bugslayer,29440,29440,40,24,,0.5054459,0.6665535,False
+Byrdonis Nest,29440,29440,38,21,Eat the Egg,0.9997132,0.9999613,True
+Colorful Philosophers,29440,29440,36,20,,0.3799376,0.6211268,False
+Colossal Flower,29440,29440,28,17,,0.5143177,0.6493591,False
+Crystal Sphere,29440,29440,55,39,Uncover Future,0.6631505,0.9804792,True
+Dense Vegetation,29440,29440,22,12,,0.5376923,0.8575034,False
+Doll Room,29440,29440,24,15,,0.4191552,0.7053587,False
+Doors of Light and Dark,29440,29440,27,15,Light Door,0.5941545,0.8942154,False
+Drowning Beacon,29440,29440,26,14,Bottle,0.9992885,0.9999312,True
+Endless Conveyor,29440,29440,6,3,,0.5573155,0.7975298,False
+Field of Man-Sized Holes,29440,29440,32,19,Enter Your Hole,0.9922913,0.9987859,True
+Grave of the Forgotten,29440,29440,40,28,Accept the {Relic},0.9303518,0.9916717,True
+Hungry for Mushrooms,29440,29440,59,36,Big Mushroom,0.9325583,0.995589,True
+Infested Automaton,29440,29440,35,20,Study,0.6244424,0.8309936,False
+Jungle Maze Adventure,29440,29440,15,8,Join Forces,0.9769827,0.9867889,True
+Luminous Choir,29440,29440,4,2,Reach into the Flesh,0.9382126,0.9608774,True
+Morphic Grove,29440,29440,9,6,Loner,0.9981771,0.9987467,True
+Museum of Torture,29440,29440,30,18,Break Out,0.9258137,0.9730568,False
+Potion Courier,29440,29440,75,47,,0.5003866,0.8344457,False
+Punch Off,29440,29440,5,3,Nab,0.6048015,0.880647,True
+Ranwid the Elder,29440,29440,34,24,Give {Relic},0.4805929,0.9218325,False
+Reflections snoitcelfeR,29440,29440,48,28,Touch a Mirror,0.9641517,0.9960535,True
+Relic Trader,29440,29440,63,40,,0.4016997,0.6290887,False
+Room Full of Cheese,29440,29440,101,56,,0.5277627,0.9117057,False
+Sapphire Seed,29440,29440,23,13,Consume,0.9997545,0.9999466,True
+Self-Help Book,29440,29440,111,65,,0.5479075,0.8951156,False
+Shrine of the Warlord,29440,29440,21,16,Take the Shield,0.8962334,0.9751286,True
+Slippery Bridge,29440,29440,86,52,,0.5198188,0.8961021,False
+Spiraling Whirlpool,29440,29440,34,18,,0.5166936,0.9805928,False
+Spirit Grafter,29440,29440,31,18,,0.5226706,0.9516759,False
+Stone of All Time,29440,29440,32,20,,0.8654933,0.9736969,False
+Sunken Treasury,29440,29440,30,16,,0.5175305,0.7835471,False
+Symbiote,29440,29440,61,38,Kill with Fire,0.9062815,0.9910747,True
+Tablet of Truth,29440,29440,18,10,Smash,0.8934739,0.9703448,True
+Tea Master,29440,29440,28,19,,0.4980726,0.7736425,False
+The Lantern Key,29440,29440,25,14,Return the Key,0.958809,0.9947987,True
+The Legends Were True,29440,29440,47,26,Nab the Map,0.7824587,0.9828254,False
+The Lost Wisp,29440,29440,28,17,Search the Nearby Area,0.9723496,0.9917543,True
+The Round Tea Party,29440,29440,43,28,,0.5171154,0.8616734,False
+The Sunken Statue,29440,29440,62,33,,0.5231828,0.8823968,False
+The Trial,29440,29440,44,26,,0.5021565,0.6362423,False
+Thermae Nonupeipe,29440,29440,4,4,Thermal Baths,0.9440842,0.9766676,True
+This or That?,29440,29440,149,82,,0.5136828,0.8202155,False
+Tinker Time,29440,29440,42,29,,0.6494333,0.9359935,False
+Trash Heap,29440,29440,30,15,Grab Random Junk,0.9810258,0.9956091,True
+Unrest Site,29440,29440,11,6,Kill the Trees,0.6519417,0.955189,True
+Waterfall of Obvious Secrets,29440,29440,22,12,Beat Up,0.9345313,0.9786154,False
+Waterlogged Scriptorium,29440,29440,14,7,Bloody Ink,0.9930203,0.9983144,True
+Welcome to Wongo's,29440,29440,31,19,Wongo's Bargain Bin,0.501222,0.9511361,False
+Wellspring,29440,29440,33,19,,0.5031974,0.6933841,False
+Whispering Hollow,29440,29440,20,10,,0.5694888,0.8075279,False
+Wood Carvings,29440,29440,30,15,Torus,0.9931345,0.9990736,True
+Wuppy in Trouble,29440,29440,21,12,Ignore,0.6922776,0.9474276,False
+Zen Weaver,29440,29440,15,12,Emotional Awareness,0.9087574,0.9781311,True
+Abyssal Baths,27648,29440,197,15,,0.5058739,0.9059117,False
+Amalgamator,27648,29440,253,25,Combine Strikes,0.8680877,0.9804751,False
+Aroma of Chaos,27648,29440,271,23,Maintain Control,0.7083804,0.9580444,False
+Battleworn Dummy,27648,29440,277,41,,0.3427852,0.7277367,False
+Brain Leech,27648,29440,556,54,,0.5015392,0.9382732,False
+Bugslayer,27648,29440,282,30,,0.5003218,0.6553028,False
+Byrdonis Nest,27648,29440,287,23,Eat the Egg,0.9879939,0.9997436,True
+Colorful Philosophers,27648,29440,231,27,,0.3405989,0.6216988,False
+Colossal Flower,27648,29440,199,22,,0.5045589,0.6443182,False
+Crystal Sphere,27648,29440,390,56,Uncover Future,0.6631505,0.9724737,False
+Dense Vegetation,27648,29440,159,15,,0.5015559,0.8763282,False
+Doll Room,27648,29440,161,20,,0.3656362,0.6537292,False
+Doors of Light and Dark,27648,29440,180,16,Light Door,0.5661368,0.9402621,False
+Drowning Beacon,27648,29440,187,15,Bottle,0.9537237,0.999615,True
+Endless Conveyor,27648,29440,41,5,,0.502997,0.7560283,False
+Field of Man-Sized Holes,27648,29440,224,27,Enter Your Hole,0.9720044,0.9982411,True
+Grave of the Forgotten,27648,29440,261,38,,0.6755718,0.9866996,False
+Hungry for Mushrooms,27648,29440,366,42,Big Mushroom,0.8378307,0.9971147,True
+Infested Automaton,27648,29440,218,21,,0.5002982,0.8252628,False
+Jungle Maze Adventure,27648,29440,112,12,Join Forces,0.9313407,0.986598,True
+Luminous Choir,27648,29440,27,5,,0.5453951,0.8523973,True
+Morphic Grove,27648,29440,85,11,Loner,0.9737971,0.9974614,True
+Museum of Torture,27648,29440,212,23,Break Out,0.790873,0.9667848,False
+Potion Courier,27648,29440,495,58,,0.5003866,0.8363547,False
+Punch Off,27648,29440,30,3,Nab,0.6048015,0.9565511,True
+Ranwid the Elder,27648,29440,260,50,Give {Relic},0.4264676,0.8943687,False
+Reflections snoitcelfeR,27648,29440,273,36,,0.5114531,0.9887088,False
+Relic Trader,27648,29440,430,53,,0.3729333,0.6205379,False
+Room Full of Cheese,27648,29440,739,67,,0.5049927,0.9013438,False
+Sapphire Seed,27648,29440,167,16,Consume,0.9748917,0.9996818,True
+Self-Help Book,27648,29440,752,81,,0.3910756,0.8744254,False
+Shrine of the Warlord,27648,29440,168,25,,0.4458718,0.9601167,False
+Slippery Bridge,27648,29440,589,67,,0.5028351,0.8877273,False
+Spiraling Whirlpool,27648,29440,241,20,,0.5038535,0.9770731,False
+Spirit Grafter,27648,29440,244,28,,0.5226706,0.9683143,False
+Stone of All Time,27648,29440,191,25,,0.503125,0.9494788,False
+Sunken Treasury,27648,29440,201,17,,0.5006665,0.8041893,False
+Symbiote,27648,29440,407,53,Kill with Fire,0.5556712,0.9894298,False
+Tablet of Truth,27648,29440,112,11,Smash,0.8934739,0.9776031,False
+Tea Master,27648,29440,200,31,,0.3920268,0.7655319,False
+The Lantern Key,27648,29440,186,19,Return the Key,0.930615,0.9950018,False
+The Legends Were True,27648,29440,331,31,,0.5912081,0.982741,False
+The Lost Wisp,27648,29440,179,21,Search the Nearby Area,0.7345336,0.9799712,False
+The Round Tea Party,27648,29440,312,38,,0.5007873,0.8833801,False
+The Sunken Statue,27648,29440,441,35,,0.5059698,0.8686657,False
+The Trial,27648,29440,290,38,,0.5006821,0.6899451,False
+Thermae Nonupeipe,27648,29440,17,12,Thermal Baths,0.8972155,0.9766643,True
+This or That?,27648,29440,1018,99,,0.500052,0.8081614,False
+Tinker Time,27648,29440,319,43,,0.5266131,0.914982,False
+Trash Heap,27648,29440,199,15,Grab Random Junk,0.7720396,0.9860661,False
+Unrest Site,27648,29440,82,10,,0.5190274,0.9235792,False
+Waterfall of Obvious Secrets,27648,29440,150,14,Beat Up,0.8476501,0.9789072,False
+Waterlogged Scriptorium,27648,29440,105,12,Bloody Ink,0.9805001,0.9980901,True
+Welcome to Wongo's,27648,29440,203,26,,0.4908373,0.8898432,False
+Wellspring,27648,29440,220,19,,0.5031974,0.7197516,False
+Whispering Hollow,27648,29440,144,13,,0.5008285,0.8280747,False
+Wood Carvings,27648,29440,211,16,Torus,0.9881528,0.9991421,True
+Wuppy in Trouble,27648,29440,155,14,,0.4967167,0.9303447,False
+Zen Weaver,27648,29440,100,18,Emotional Awareness,0.8092239,0.9721797,False
