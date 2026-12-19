@@ -107,7 +107,7 @@ def test_polished_resume_preserves_contract_and_rejects_plan_drift(tmp_path, mon
     args = dict(remote=True, dll=__file__, vocab={"<pad>": 0, "A": 1}, runtime_id="test",
                 seed=141, shape=Shape(32, 2, 4, 64), plan=Plan(micro_rows=256), mode_emb=True)
     original = Pipeline(1, **args)
-    monkeypatch.setattr(main, "MODE_MANIFEST", original.manifest)
+    monkeypatch.setattr(main, "MODES", (original.manifest, main.SEQUENCE_MANIFEST))
     run = original.run
     run.advance_stage()
     run.advance_stage()
