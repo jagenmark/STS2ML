@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PERF-09",
+      "title": "Reduce learner dispatch and redundant host copies",
+      "status": "pilot",
+      "updated": "2026-12-19",
+      "why": "The learner finished last in 59 of 63 warm pairs from v29504 to v29568. Can we remove work while preserving all labels, gradients and safeguards?",
+      "result": "Two CPU updates matched both checkpoint and statistics fingerprints. Torch dispatcher calls fell from 94,910 to 87,635. The assembled batch omits a redundant four-byte age per public record. Live speed and process memory savings are unmeasured.",
+      "expectation": "Reduce launch overhead without changing learner semantics or increasing sustained system memory.",
+      "next": "Compare full-native blocks after normal reload with the same vocabulary and controller. Check free RAM, commit, task coverage, clipping and wall throughput separately.",
+      "evidence": [
+        "docs/perf09.md",
+        "experiments/silent_online/public_ppo/schema14_perf09.py",
+        "experiments/silent_online/public_ppo/test_schema14_perf09.py"
+      ]
+    },
+    {
       "id": "ARCH-15",
       "title": "Expose Silent sequencing effects on public combat rows",
       "status": "live",

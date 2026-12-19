@@ -28,17 +28,16 @@ class AuxHeads(nn.Module):
                 or targets.shape != (len(context), 12) or scale.shape != (6,)
                 or targets.requires_grad or scale.requires_grad):
             raise ValueError("Invalid auxiliary features, labels or denominators")
-        fight = self.fight(context)
-        short = self.short(chosen)
+        survival_logit, hp = self.fight(context).unbind(1)
+        status_logits, damage = self.short(chosen).split((3, 2), dim=1)
         boss = self.boss(chosen)
         weights = targets[:, ::2] * scale
 
         # No regression target for remaining HP loss on a fatal fight.
-        survival = F.binary_cross_entropy_with_logits(fight[:, 0], targets[:, 1], reduction="none")
-        loss_hp = F.smooth_l1_loss(fight[:, 1], targets[:, 3], reduction="none")
-        status = F.cross_entropy(short[:, :3], targets[:, 5].long(), reduction="none")
-        own = F.smooth_l1_loss(short[:, 3], targets[:, 7], reduction="none")
-        enemy = F.smooth_l1_loss(short[:, 4], targets[:, 9], reduction="none")
+        survival = F.binary_cross_entropy_with_logits(survival_logit, targets[:, 1], reduction="none")
+        loss_hp = F.smooth_l1_loss(hp, targets[:, 3], reduction="none")
+        status = F.cross_entropy(status_logits, targets[:, 5].long(), reduction="none")
+        own, enemy = F.smooth_l1_loss(damage, targets[:, 7:10:2], reduction="none").unbind(1)
         outcome = F.cross_entropy(boss, targets[:, 11].long(), reduction="none")
         return (weights[:, 0] * survival + weights[:, 1] * loss_hp,
                 weights[:, 2] * status + weights[:, 3] * own + weights[:, 4] * enemy,

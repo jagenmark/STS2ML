@@ -162,6 +162,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### PERF-09 · Reduce learner dispatch and redundant host copies
+
+The learner finished last in 59 of 63 warm pairs from v29504 to v29568. Can we remove work while preserving all labels, gradients and safeguards?
+
+**Observed** — Two CPU updates matched both checkpoint and statistics fingerprints. Torch dispatcher calls fell from 94,910 to 87,635. The assembled batch omits a redundant four-byte age per public record. Live speed and process memory savings are unmeasured.
+
+**Expected** — Reduce launch overhead without changing learner semantics or increasing sustained system memory.
+
+**Next** — Compare full-native blocks after normal reload with the same vocabulary and controller. Check free RAM, commit, task coverage, clipping and wall throughput separately.
+
+Reviewed 2026-12-19 · [perf09](../../docs/perf09.md) · [schema14_perf09](../../experiments/silent_online/public_ppo/schema14_perf09.py) · [test_schema14_perf09](../../experiments/silent_online/public_ppo/test_schema14_perf09.py)
+
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?

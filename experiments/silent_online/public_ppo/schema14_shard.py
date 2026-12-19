@@ -615,7 +615,7 @@ class FlatBatch:
         self.act_term_starts = act_term_starts
         self.terminal_count = int(self.terminal.sum())
 
-        self.ages = np.empty(global_rec, dtype=np.int32)
+        # decode_flat validated the ages and folded them into counts and hist_scale.
         self.lengths = np.empty(global_rec, dtype=np.int32)
         self.hist_scale = np.empty(global_rec, dtype=np.float32)
         self.ids = np.empty(global_term, dtype=id_dtype)
@@ -627,7 +627,6 @@ class FlatBatch:
         p_rec = p_term = p_act = p_act_term = 0
         for s in shards:
             nr, nt, na, nat = len(s.ages), len(s.ids), len(s.act_lengths), len(s.act_ids)
-            self.ages[p_rec:p_rec + nr] = s.ages
             self.lengths[p_rec:p_rec + nr] = s.lengths
             self.hist_scale[p_rec:p_rec + nr] = s.hist_scale
             self.ids[p_term:p_term + nt] = s.ids
@@ -652,7 +651,7 @@ class FlatBatch:
 
     def release_arrays(self):
         """Free large CPU flat arrays once uploaded to the accelerator."""
-        self.ages = self.lengths = self.hist_scale = None
+        self.lengths = self.hist_scale = None
         self.ids = self.weights = self.refs = None
         self.act_lengths = self.act_ids = self.act_weights = None
         self.private_ids = self.private_slots = None

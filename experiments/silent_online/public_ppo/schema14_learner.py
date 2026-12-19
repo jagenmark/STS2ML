@@ -49,7 +49,7 @@ class PublicActor(nn.Module):
         return out["context"], logits
 
 
-def _policy(menus, rows):
+def _policy(menus, rows, *, entropy=True):
     """One batched normalization for ragged legal menus. Exclude padding from entropy."""
     logits = (menus if isinstance(menus, torch.Tensor)
               else pad_sequence(menus, batch_first=True, padding_value=-torch.inf))
@@ -57,6 +57,8 @@ def _policy(menus, rows):
     actions = rows if isinstance(rows, torch.Tensor) else torch.tensor(
         [row.action for row in rows], device=logs.device)
     chosen = logs.gather(1, actions[:, None]).squeeze(1)
+    if not entropy:
+        return chosen, None
     # Replace -inf before multiplying by zero to keep both loss and gradients finite.
     entropy = -(logs.exp() * logs.masked_fill(logits.isneginf(), 0)).sum(1)
     return chosen, entropy
@@ -194,8 +196,8 @@ class Learner(nn.Module):
         if (logits.shape != batch["owner"].shape or value.shape != macro.shape
                 or continuation.shape != macro.shape):
             raise ValueError("Invalid actor or value branch outputs")
-        checks.append(((continuation == value) | ~macro).all() & torch.isfinite(logits).all()
-                      & torch.isfinite(value).all() & torch.isfinite(continuation).all())
+        checks.append(((continuation == value) | ~macro).all() &
+                      torch.isfinite(torch.cat((logits, value, continuation))).all())
         padded = torch.cat((logits, logits.new_full((1,), -torch.inf)))
         if with_features:
             outputs = (*outputs, (context, public[2]))
@@ -221,7 +223,7 @@ class Learner(nn.Module):
                 prepared = gpu_gen.slice(idx_cpu, private_owner_gpu=priv_idx_g[idx_g],
                                          private_encoded=priv_all)
                 menus, v, c = self._prepared(prepared, checks)
-                scores.append(_policy(menus, prepared[1]["actions"])[0])
+                scores.append(_policy(menus, prepared[1]["actions"], entropy=False)[0])
                 values.append(v)
                 continuations.append(c)
             if not torch.stack(checks).all():
@@ -261,7 +263,7 @@ class Learner(nn.Module):
             checks = []
             for prepared in prefetch(obs, actions, order.split(batch_size), device):
                 menus, v, c = self._prepared(prepared, checks)
-                scores.append(_policy(menus, prepared[1]["actions"])[0])
+                scores.append(_policy(menus, prepared[1]["actions"], entropy=False)[0])
                 values.append(v)
                 continuations.append(c)
             if not torch.stack(checks).all():
@@ -275,7 +277,7 @@ class Learner(nn.Module):
                 menus, v, c = self(obs[start:start + batch_size], padded=True)
                 selected = rows[start:start + batch_size]
                 if selected:
-                    scores.append(_policy(menus[:len(selected)], selected)[0])
+                    scores.append(_policy(menus[:len(selected)], selected, entropy=False)[0])
                 values.append(v)
                 continuations.append(c)
         device = values[0].device
@@ -326,37 +328,44 @@ class Learner(nn.Module):
             logp, entropy = _policy(menus, meta["actions"])
             if aux is not None:
                 chosen = meta["positions"].gather(1, meta["actions"][:, None]).squeeze(1)
-        delta = logp - targets.behavior_logp[indices]
+        behavior = targets.behavior_logp[indices]
+        delta = logp - behavior
         ratio = delta.exp()
         adv = targets.advantage[indices]
         objective = torch.minimum(ratio * adv, ratio.clamp(0.8, 1.2) * adv)
         returns, remaining = targets.returns[indices], targets.continuation[indices]
         if distributional:
             v_logits, c_logits = outputs[3]
-            main = self.critic.cross_entropy(v_logits, returns)
-            continuation_loss = self.critic.cross_entropy(c_logits, remaining).masked_fill(macro, 0)
+            # Both heads normalize along the same 56 bins, independently per row.
+            main, continuation_loss = self.critic.cross_entropy(
+                torch.cat((v_logits, c_logits)), torch.cat((returns, remaining))).chunk(2)
+            continuation_loss = continuation_loss.masked_fill(macro, 0)
             critic_loss = WEIGHT * (main + continuation_loss)
         else:
             mse = (value - returns).square()
             continuation_loss = (continuation - remaining).square().masked_fill(macro, 0)
             critic_loss = 0.5 * (mse + continuation_loss)
         loss = -objective + critic_loss - torch.where(macro, 0.05, 0.01) * entropy
-        finite = torch.isfinite(loss).all() & torch.isfinite(ratio).all()
+        checked = [loss, ratio]
         if distributional:
             # Infinite targets also yield finite, saturated CDFs.
-            finite = finite & torch.isfinite(returns).all() & torch.isfinite(remaining).all()
+            checked.extend((returns, remaining))
         if aux is not None:
             context, candidates = outputs[-1]
             task_losses = self.aux_heads(context, candidates.index_select(0, chosen), *aux)
-            finite = finite & torch.isfinite(torch.stack(task_losses)).all()
+            checked.extend(task_losses)
+        # One reduction per microbatch, with the same checks before every Adam step.
+        with torch.no_grad():
+            finite = torch.isfinite(torch.cat(checked)).all()
         if checks is not None:
             checks.append(finite)
         elif not finite:
             raise ValueError("Nonfinite PPO loss or ratio")
         with torch.no_grad():
-            drift = logp - targets.start_logp[indices]
+            start = targets.start_logp[indices]
+            drift = logp - start
             # Actions were sampled by behavior, so reweight the learner-start KL.
-            weight = (targets.start_logp[indices] - targets.behavior_logp[indices]).exp()
+            weight = (start - behavior).exp()
             stats = dict(macro=macro, choice=choice,
                          entropy=entropy.detach(), clip=(ratio < .8) | (ratio > 1.2),
                          behavior_kl=delta.expm1() - delta,
