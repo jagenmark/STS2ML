@@ -38,6 +38,45 @@ def classify(trace):
     return kind if block == expected * 2 else None
 
 
+def active_segment(log, journal):
+    # One supervisor log can span several pipeline reloads at 256 boundaries.
+    starts = [i for i, line in enumerate(log) if line.startswith("ready")]
+    count = 2 * len(starts) - 1
+    if not starts or starts[0] != 0 or len(journal) < count:
+        raise ValueError("Missing segment history")
+    events = [json.loads(line) for line in journal[-count:]]
+    seen = set()
+    for i, offset in enumerate(starts):
+        segment = events[2 * i]
+        sid, generation = segment["segment"], segment["generation"]
+        if (segment["event"] != "start" or type(generation) is not int or generation < 0
+                or not re.fullmatch("[0-9a-f]+", sid) or sid in seen
+                or not log[offset].startswith(f"ready {sid} {generation} ")):
+            raise ValueError("Unverified segment start")
+        seen.add(sid)
+        if i:
+            previous = events[2 * i - 2]
+            boundary = (previous["generation"] // 256 + 1) * 256
+            cursor = previous["generation"]
+            saved = cursor
+            for line in log[starts[i - 1] + 1:offset]:
+                if line.startswith("update "):
+                    cursor += 1
+                    if not line.startswith(f"update {cursor} "):
+                        raise ValueError("Non-contiguous updates before reload")
+                elif line.startswith("saved "):
+                    if line != f"saved {cursor}" or cursor <= saved:
+                        raise ValueError("Unexpected publication before reload")
+                    saved = cursor
+                elif line.startswith("recycle "):
+                    raise ValueError("Unexpected process change")
+            if (generation != boundary or events[2 * i - 1] != dict(
+                    event="end", segment=previous["segment"], end_generation=boundary)
+                    or cursor != boundary or saved != boundary):
+                raise ValueError("Unverified segment transition")
+    return segment, log[starts[-1]:]
+
+
 def reserve(base, tag, now):
     if not re.fullmatch(r"\d{8}-\d{6}", tag):
         raise ValueError("Invalid tag")
@@ -46,7 +85,7 @@ def reserve(base, tag, now):
     if not kind:
         raise ValueError("Unrecognized engine failure")
     log = stem.with_suffix(".log").read_text().splitlines()
-    segment = json.loads((base / "segments.jsonl").read_text().splitlines()[-1])
+    segment, log = active_segment(log, (base / "segments.jsonl").read_text().splitlines())
     train = base / "train"
     latest = json.loads((train / "latest.json").read_text())
     version = latest["version"]
@@ -55,7 +94,6 @@ def reserve(base, tag, now):
             or any(train.glob("tmp*")) or (train / "latest.tmp").exists()
             or any(int(p.stem[1:]) > version for p in train.glob("v*.pt"))
             or protocol["manifest"] != MANIFEST or protocol["schema"] != 14
-            or segment["event"] != "start" or not log[0].startswith(f"ready {segment['segment']} {segment['generation']} ")
             or version < segment["generation"] or version != segment["generation"] and f"saved {version}" not in log):
         raise ValueError("Unverified publication or segment")
     progress = max([segment["generation"]] + [int(s.split()[1]) for s in log if s.startswith("update ")])

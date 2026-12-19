@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-19 · After v28601 a live practice play of VOID_FORM timed out on lane 4. The [recovery check](schema14_interfaces.md#engine-recovery) rejected the valid internal reload at v28416 because the first log segment started at v28352. Verified the new journal matching against 56 multi-segment logs and reserved one full native BF16 restart at 08:51 CET from pinned v28544. The 57 unpublished updates are excluded. The underlying simulator timeout remains unexplained.
+
 2026-12-19 · Advanced Schema 14 main training to Phase 3 (`stage=2`: `98,304` rows/update, `lr=5e-5`, `48` optimizer steps, `7.0 GiB` recycle threshold) at `v27408` (`v27408.pin` preserved for lossless rollback) after `v27200` reached 44.3% greedy EMA while live fresh WR oscillated at 17.2–18.4% with `combat_kl ≈ 0.014`. Verified `v27408→v27412` live (`combat_kl ≈ 0.0054`, 0 clipped steps, ~18–19 s/update, `3.1 GiB` learner RAM, `9.8 GiB` available RAM).
 
 2026-12-18 · At 20:27 CET combat-v2 rejected AscendersBane as unplayable in practice lane 4, trajectory 989285, step 8. The menu index alone cannot establish the selected card. Pinned v26112, excluded the 41 unpublished updates through v26153, and resumed full native BF16 at 20:29:26. Verified v26113–15 with 24 hosts and finite losses. Added selected-card diagnostics on host rejection without changing action handling. The cause remains open. Updated the existing incident webhook to follow [current autonomous recovery and BF16 settings](../AGENTS.md#active-main-run).

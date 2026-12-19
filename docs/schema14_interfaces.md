@@ -8,6 +8,8 @@
 
 ## Engine recovery
 
+A single supervisor log can span multiple pipeline segments. Match all ready records to the trailing journal entries in order. Each internal reload requires contiguous updates and a published checkpoint at the next 256 boundary, with matching end and start entries. Use only the final segment to verify the current publication and count unpublished updates.
+
 On an exact live play_card turn timeout or invalid hand index, the watcher can resume a fresh process from the latest complete publication. Discard the unpublished suffix. Never skip an action, mark a loss, rewrite a checkpoint, or silently choose an older version. The original logs remain available for diagnosis.
 
 The [classifier](../scripts/schema14_engine_retry.py) checks the duplicated worker traceback, segment and publication, pinned manifest and checkpoint ZIP including CRC. Under the watch lock, exclusive creation of engine-recoveries/vN.json reserves one attempt per version even across watcher restarts. Two reservations per rolling hour are allowed. The two newest recovery checkpoints are excluded from pruning for manual rollback. Keep the receipts. Use a separate vN.pin to retain any point longer.

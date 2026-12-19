@@ -70,3 +70,43 @@ def test_hourly_limit(base):
         (log / f"v{v}.json").touch()
     with pytest.raises(ValueError, match="Hourly"):
         reserve(base, TAG, time.time())
+
+
+@pytest.mark.parametrize("bad", [None, "wrong-end", "wrong-ready", "wrong-generation",
+                                 "missing-save", "missing-update", "duplicate", "stale",
+                                 "recycle", "missing-active-save"])
+def test_pipeline_reload(base, bad):
+    # 24064 is the 256-grid boundary preceding the current checkpoint.
+    events = [dict(event="start", segment="abc", generation=24062),
+              dict(event="end", segment="abc", end_generation=24064),
+              dict(event="start", segment="def", generation=24064)]
+    lines = ["ready abc 24062 {}", "update 24063 0", "update 24064 0", "saved 24064",
+             "retired checkpoints [23936]", "ready def 24064 {}", "saved 24192", "update 24237 0"]
+    if bad == "wrong-end":
+        events[1]["segment"] = "def"
+    elif bad == "wrong-ready":
+        lines[0] = "ready aaa 24062 {}"
+    elif bad == "wrong-generation":
+        events[2]["generation"] = 24065
+    elif bad == "missing-save":
+        lines.remove("saved 24064")
+    elif bad == "missing-update":
+        lines.remove("update 24063 0")
+    elif bad == "duplicate":
+        events[2]["segment"] = "abc"
+        lines[5] = "ready abc 24064 {}"
+    elif bad == "stale":
+        lines.remove("saved 24192")
+        lines.insert(2, "saved 24192")
+    elif bad == "recycle":
+        lines.insert(5, "recycle 24064 100")
+    elif bad == "missing-active-save":
+        lines.remove("saved 24192")
+    (base / "segments.jsonl").write_text("\n".join(map(json.dumps, events)))
+    (base.parent / f"s14-main-{TAG}.log").write_text("\n".join(lines))
+    if bad:
+        with pytest.raises(ValueError):
+            reserve(base, TAG, time.time())
+        assert not (base / "engine-recoveries/v24192.json").exists()
+    else:
+        assert reserve(base, TAG, time.time()) == 24192
