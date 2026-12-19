@@ -2,6 +2,16 @@
 from schema14_env import Lane
 
 
+def project(lane, state, public, menu, *, curses):
+    """Apply the same ordered public extensions in collection and evaluation."""
+    from schema14_sequencing import enrich
+    preview = getattr(lane, "sequence_state", None)
+    enrich(preview(state) if preview else state, public, menu)
+    if curses:
+        from schema14_curses import enrich as enrich_curses
+        enrich_curses(state, public, menu)
+
+
 def _detach_hand(state):
     # Lane._decision owns the decoded hand (or copied it for an external
     # caller). Hand cards are never public-row cache entries. Keep the

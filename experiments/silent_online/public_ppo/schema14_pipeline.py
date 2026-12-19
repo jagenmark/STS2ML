@@ -273,7 +273,7 @@ class Pipeline:
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
                      combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False,
-                     hl_gauss=False, bf16=False, sequencing=False, aux234=False):
+                     hl_gauss=False, bf16=False, sequencing=False, aux234=False, curses=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -286,10 +286,15 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         raise ValueError("A device actor requires the supervised desktop topology")
     if bf16 and (not groups or not mode_emb or desktop or device_folder is not None):
         raise ValueError("BF16 requires native mode groups")
+    if curses and not (sequencing and aux234):
+        raise ValueError("Curse projection requires sequencing and AUX-02")
     if sequencing:
         if not (combat_v2 and macro_v1 and mode_emb and hl_gauss and resume is not None):
             raise ValueError("Sequencing requires a converted mode checkpoint")
-        from schema14_sequencing import vocabulary
+        if curses:
+            from schema14_curses import vocabulary
+        else:
+            from schema14_sequencing import vocabulary
         vocab, public_info = vocabulary()
     elif macro_v1:
         if not combat_v2:

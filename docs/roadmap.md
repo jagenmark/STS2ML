@@ -2,7 +2,7 @@
 
 [Phase 3 audit](evidence/phase3/review.md) · Prioritize matched double-boss continuations and first eligible reward skips. Check later panels after two 40M EMA half-lives (v29646 or newer) before judging the combined change. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
-[AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share a transition. Compare sustained throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. A change in strength cannot be attributed to either intervention alone.
+[AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share the v29488 transition. Mark the [removable curse feature](../experiments/silent_online/public_ppo/schema14_curses.py) separately from v29600 when comparing throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. These comparisons cannot isolate the effect of any single change.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 

@@ -15,23 +15,26 @@ from schema14_curriculum import VERSION, Report, bank_practice
 from schema14_sequence_lane import SequenceLane
 from schema14_gap import V4_VERSION
 from schema14_human_pool import CHAIN_VERSION
-from schema14_main import OUT, SEQUENCE_MANIFEST, configure_practice
+from schema14_main import OUT, CURSE_MANIFEST, SEQUENCED, configure_practice
 from schema14_mode_migrate import identity
 from schema14_packed import Encoder
 from schema14_save import SaveCache
-from schema14_sequencing import vocabulary
 
 
-def replay(path, *, deployed=False):
+def replay(path, *, deployed=False, check_menu=None):
     if OUT.resolve() in path.resolve().parents:
         raise ValueError("Require private converted copy")
     state = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
     t, c = state["training"], state["contract"]
+    if t["manifest"] == CURSE_MANIFEST:
+        from schema14_curses import vocabulary
+    else:
+        from schema14_sequencing import vocabulary
     vocab, info = vocabulary()
     if (t["manifest"] != identity(c) or c["runtime"]["public"] != info
             or c["vocab"] != vocab or t["vocab"] != vocab or set(t["streams"]) != set(range(24))):
         raise ValueError("Mismatched conversion")
-    if deployed and t["manifest"] != SEQUENCE_MANIFEST:
+    if deployed and t["manifest"] not in SEQUENCED:
         raise ValueError("Expected the production sequencing contract")
     configure_practice(sequencing=deployed)
     os.environ.update(STS2_S14_BANK=VERSION, STS2_S14_HUMAN=CHAIN_VERSION, STS2_S14_GAP=V4_VERSION)
@@ -41,7 +44,8 @@ def replay(path, *, deployed=False):
 
     def restored(host, lane, data):
         collector = Collector(SequenceLane(host), lane=lane, seed=c["seed"] + lane, vocab=vocab,
-                              manifest=t["manifest"], capture_private=True, private_vocab=c["private_vocab"])
+                              manifest=t["manifest"], capture_private=True, private_vocab=c["private_vocab"],
+                              aux234="aux234" in t)
         collector.practice = bank_practice()(collector, [], Report(), cache=SaveCache(), openings=True)
         collector.restore(data)
         return collector
@@ -61,7 +65,9 @@ def replay(path, *, deployed=False):
                     active += 1
                     practice += int(bool(stream["practice"]["active"]))
                     steps += len(stream["active"]["env"]["choices"])
-                    obs, _, _ = collector._observe(encoder)
+                    obs, batch, _ = collector._observe(encoder)
+                    if check_menu is not None:
+                        check_menu(collector, batch)
                     previews += sum("play_count" in r for r in obs.actions["records"])
                     digest = _menu_digest(obs)
                     changed += int(digest != stream["active"]["menu"])

@@ -9,7 +9,7 @@ import time
 
 import schema14_eval as ev
 from schema14_env import _SNAPSHOT
-from schema14_main import MODE_MANIFEST, SEQUENCE_MANIFEST, MODES
+from schema14_main import MODE_MANIFEST, SEQUENCE_MANIFEST, CURSE_MANIFEST, SEQUENCED, MODES
 
 BASE = ("sampled", "greedy")
 CROSS = ("greedy_combat", "greedy_macro")
@@ -76,8 +76,11 @@ class Hybrid:
                              sources={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in
                                       (Path(__file__), Path(ev.__file__), Path(__file__).with_name("schema14_env.py"),
                                        Path(__file__).with_name("schema14_macro.py"), Path(__file__).with_name("schema14_collect.py"))})
-        if manifest == SEQUENCE_MANIFEST:
-            for name in ("schema14_sequence_lane.py", "schema14_sequencing.py", "schema14_sequence_bundle.py"):
+        if manifest in SEQUENCED:
+            names = ["schema14_sequence_lane.py", "schema14_sequencing.py", "schema14_sequence_bundle.py"]
+            if manifest == CURSE_MANIFEST:
+                names.append("schema14_curses.py")
+            for name in names:
                 self.protocol["sources"][name] = hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
         self.identity = hashlib.sha256(json.dumps(self.protocol,sort_keys=True).encode()).hexdigest()
         self.folder = root/"hybrid-evals"/name

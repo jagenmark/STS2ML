@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-19 · Helmer added [permanent removable curses](../experiments/silent_online/public_ppo/schema14_curses.py) at `v29600` (25,827 terms). `train/v29600.pin` protects the conversion. `train/curse-start.json` records both hashes and `artifacts/s14-rollback-arch15-v29600` holds the untouched ARCH-15 checkpoint, metadata and revision. The migration preserved AUX-02, all 98 Adam entries and the HL-Gauss critic. All 24 streams restored twice. Native FP32 and BF16 logits matched exactly. Full native BF16 resumed with 24 hosts. The v29604 CPU reload matched exactly after 96 optimizer steps and retained no transition markers.
+
 2026-12-19 · Helmer activated [ARCH-15](schema14-sequencing.md) and [AUX-02](schema14-aux234.md#joint-deployment-and-rollback) together at `v29488`. The unmodified checkpoint and metadata remain in `artifacts/s14-rollback-arch14-v29488`. The pin protects the converted version. Full native BF16 resumed with 24 simulators. The first publication at `v29492` passed an exact CPU reload with all streams, optimizer state and gradient sampler position intact.
 
 2026-12-19 · [ARCH-15 transition](schema14-sequencing.md#coordinated-transition-with-aux-02) added manifest routing for a coordinated switch with AUX-02. A separately pinned host and save adapter support all 16 fields. Historical EMA evaluation retains its original projection. Staged CPU parity, stream restores and one paired EMA seed passed on Helmer.

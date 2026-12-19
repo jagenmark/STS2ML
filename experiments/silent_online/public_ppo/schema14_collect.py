@@ -120,7 +120,9 @@ class Collector:
         from schema14_macro import MARKER
         self.macro_enabled = MARKER in vocab
         from schema14_sequencing import MARKER as SEQUENCE
+        from schema14_curses import MARKER as CURSE
         self.sequence_enabled = SEQUENCE in vocab
+        self.curse_enabled = CURSE in vocab
         if self.macro_enabled:
             env.macro_enabled = True
         self.lane, self.seed = lane, seed
@@ -150,7 +152,7 @@ class Collector:
             save, lane=self.lane, trajectory=self._trajectory, vocab=self.private_vocab)
         self._frame = frame
 
-    def _observe(self, encoder=None, actor=None, *, validate_only=False, deferred=False, legacy=False, prior_menu=False):
+    def _observe(self, encoder=None, actor=None, *, validate_only=False, deferred=False, source_menu=None):
         frame = self._frame
         if frame.done or frame.steps != self._step:
             raise ValueError("Unexpected environment decision position")
@@ -166,12 +168,12 @@ class Collector:
         menu = actions(frame.state, frame.actions, public)
         if any(a is not b for a, b in zip(menu["bindings"], frame.actions, strict=True)):
             raise ValueError("Action encoder changed a legal binding")
-        if self.macro_enabled and public["macro"] and not legacy:
+        if self.macro_enabled and public["macro"] and source_menu != "combat-v2":
             menu = self.env.macro_memory.project(frame.state, public, menu)
-        if self.sequence_enabled and not prior_menu:
-            from schema14_sequencing import enrich
-            preview = getattr(self.env, "sequence_state", None)
-            enrich(preview(frame.state) if preview else frame.state, public, menu)
+        if self.sequence_enabled and source_menu != "arch14":
+            from schema14_sequence_lane import project as project_sequence
+            project_sequence(self.env, frame.state, public, menu,
+                             curses=self.curse_enabled and source_menu != "arch15")
         # A reserved lane may be playing a fresh game after a rejected draw.
         # Read the active episode again for every decision, including bootstrap cuts.
         public["mode"] = int(self.practice is None or self.practice.active is None)
@@ -371,6 +373,12 @@ class Collector:
                 or (version is None and (trajectory or step))
                 or (version is not None and not _counter(version))):
             raise ValueError("Invalid collector counters")
+        source = state.get("source_menu")
+        if "source_menu" in state:
+            expected_source = ("arch15" if self.curse_enabled else "arch14" if self.sequence_enabled
+                               else "combat-v2" if self.macro_enabled else None)
+            if active is None or not source or source != expected_source:
+                raise ValueError("Unexpected source menu transition")
         self._partial = True
         self._trajectory, self._step, self._last_version = trajectory, step, version
         self._rng.bit_generator.state = state["rng"]
@@ -384,11 +392,9 @@ class Collector:
                                            trajectory=trajectory, vocab=self.private_vocab)
             if not restored:
                 self._frame = self.env.restore(active["env"])
-            legacy = self.macro_enabled and state.get("source_menu") == "combat-v2"
-            prior = self.sequence_enabled and state.get("source_menu") == "arch14"
-            obs, _, _ = self._observe(validate_only=True, legacy=legacy, prior_menu=prior)
+            obs, _, _ = self._observe(validate_only=True, source_menu=source)
             if _menu_digest(obs) != active["menu"]:
                 raise ValueError("Restored public menu or bindings differ from checkpoint")
-            if legacy or prior:
+            if source:
                 self._observe(validate_only=True)
         self._partial = False

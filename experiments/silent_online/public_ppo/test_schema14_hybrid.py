@@ -68,19 +68,21 @@ def test_policy_version_authentication(tmp_path):
         read("b")
 
 
-def test_sequencing_hybrid_requires_matching_manifest(tmp_path):
+@pytest.mark.parametrize("manifest", [h.SEQUENCE_MANIFEST, h.CURSE_MANIFEST])
+def test_sequencing_hybrid_requires_matching_manifest(tmp_path, manifest):
     pair, arc = tmp_path/"paired-evals", tmp_path/"ema-archive"
     pair.mkdir()
     arc.mkdir()
     (arc/"v30000.json").write_text(json.dumps(dict(sha256="test")))
     games = [dict(seed=f"S14_EVAL_{i:07d}") for i in range(192)]
-    report = dict(games=192, decisions=123, half_life=10, manifest=h.SEQUENCE_MANIFEST, schema=14,
+    report = dict(games=192, decisions=123, half_life=10, manifest=manifest, schema=14,
                   checkpoint="v30000", act_list="seeded", weights="ema", menu_rules=h._SNAPSHOT)
     path = pair/"v30000-192.json"
     path.write_text(json.dumps(dict(report, sampled=games, greedy=games)))
     panel = h.Hybrid(tmp_path, 30000)
     panel.validate(report)
-    assert panel.protocol["manifest"] == h.SEQUENCE_MANIFEST
+    assert panel.protocol["manifest"] == manifest
+    assert ("schema14_curses.py" in panel.protocol["sources"]) == (manifest == h.CURSE_MANIFEST)
     assert "schema14_sequencing.py" in panel.protocol["sources"]
     with pytest.raises(ValueError, match="baseline mismatch"):
         panel.validate(dict(report, manifest=h.MODE_MANIFEST))

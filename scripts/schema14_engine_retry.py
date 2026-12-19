@@ -77,20 +77,26 @@ def active_segment(log, journal):
     return segment, log[starts[-1]:]
 
 
-def sequence_identity():
+def contracts():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments/silent_online/public_ppo"))
     try:
-        from schema14_main import SEQUENCE_MANIFEST
+        import schema14_main
     finally:
         sys.path.pop(0)
-    return SEQUENCE_MANIFEST
+    return schema14_main
 
 
-def archive_size(train, manifest, version, sequence_manifest):
-    """Match the two contracts, including the first short block and lazy Adam state."""
+def archive_size(train, manifest, version):
+    """Match the production contracts, including the first short block and lazy Adam state."""
     if manifest == MANIFEST and version % 16 == 0:
         return 506
-    if manifest == sequence_manifest:
+    main = contracts()
+    if manifest == main.CURSE_MANIFEST:
+        sequence = main.sequence_start(train, manifest, version)
+        start = main.curse_start(train, manifest, version, sequence)
+        if version % 16 == 0 or version == start + 4:
+            return 566  # Existing AUX-02 Adam state, including the migration boundary.
+    if manifest == main.SEQUENCE_MANIFEST:
         receipt = json.loads((train / "sequence-start.json").read_bytes())
         start = receipt["version"]
         if (type(start) is int and start > 28832 and start % 16 == 0
@@ -124,7 +130,7 @@ def reserve(base, tag, now):
     progress = max([segment["generation"]] + [int(s.split()[1]) for s in log if s.startswith("update ")])
     if progress < version or progress - version >= 64:
         raise ValueError("Unexpected unpublished suffix")
-    expected_size = archive_size(train, latest["manifest"], version, sequence_identity())
+    expected_size = archive_size(train, latest["manifest"], version)
     with zipfile.ZipFile(train / f"v{version}.pt") as checkpoint:
         if (len(checkpoint.namelist()) != expected_size or not checkpoint.getinfo("archive/data.pkl").file_size
                 or "archive/data/0" not in checkpoint.NameToInfo or checkpoint.testzip() is not None):

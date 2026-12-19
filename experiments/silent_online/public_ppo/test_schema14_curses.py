@@ -1,4 +1,4 @@
-"""CPU checks for the staged curse contract. No host or training checkpoint."""
+"""CPU checks for the curse contract. No host or training checkpoint."""
 from copy import deepcopy
 from dataclasses import asdict
 from functools import partial
@@ -78,6 +78,43 @@ def test_append_only():
     assert new == {**old, MARKER: 25826}
     assert meta["size"] == 25827 and info["vocab_sha256"] != meta["vocab_sha256"]
     assert baseline() == (old, info)
+
+
+def test_restore_checks_arch15_once_with_sequencing_intact():
+    from types import SimpleNamespace
+    from schema14_collect import Collector, _digest
+    from schema14_main import CURSE_MANIFEST, SEQUENCE_MANIFEST
+    from schema14_private import from_initial_save
+
+    state = opening()
+    state["hand"].append(dict(selection()["cards"][0], index=13, can_play=False))
+    frame = SimpleNamespace(steps=1, done=False, state=state, actions=legal(state))
+    env = SimpleNamespace(restore=lambda snapshot: frame, snapshot=lambda: {"steps": 1})
+    source = Collector(env, lane=0, seed=141, vocab=baseline()[0], manifest=SEQUENCE_MANIFEST)
+    source._frame, source._step, source._last_version = frame, 1, 123
+    source._record = from_initial_save(None, lane=0, trajectory=0, vocab=())
+    old = source.checkpoint()
+    new = vocabulary()[0]
+
+    def target():
+        return Collector(env, lane=0, seed=141, vocab=new, manifest=CURSE_MANIFEST)
+
+    def convert(data, marker):
+        row = dict(data, manifest=CURSE_MANIFEST, vocab_hash=_digest(new), source_menu=marker)
+        row.pop("sha256")
+        return dict(row, sha256=_digest(row))
+
+    current = target()
+    current.restore(convert(old, "arch15"))
+    after = current.checkpoint()
+    assert "source_menu" not in after and old["active"]["menu"] != after["active"]["menu"]
+    resumed = target()
+    resumed.restore(after)
+    assert resumed.checkpoint() == after
+    with pytest.raises(ValueError, match="menu or bindings"):
+        target().restore(convert(after, "arch15"))
+    with pytest.raises(ValueError, match="source menu"):
+        target().restore(convert(old, "arch14"))
 
 
 def test_removal_logits_values_and_gradient():

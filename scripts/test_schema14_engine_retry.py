@@ -115,20 +115,21 @@ def test_pipeline_reload(base, bad):
 @pytest.mark.parametrize("version,entries", [(30000, 530), (30004, 566), (30016, 566), (30080, 566),
                                              (29984, None), (30008, None), (30020, None)])
 def test_sequence_publications(tmp_path, version, entries):
-    from schema14_engine_retry import archive_size
-    (tmp_path / "sequence-start.json").write_text(json.dumps(dict(version=30000, manifest="new")))
+    from schema14_engine_retry import archive_size, contracts
+    manifest = contracts().SEQUENCE_MANIFEST
+    (tmp_path / "sequence-start.json").write_text(json.dumps(dict(version=30000, manifest=manifest)))
     if entries:
-        assert archive_size(tmp_path, "new", version, "new") == entries
+        assert archive_size(tmp_path, manifest, version) == entries
     else:
         with pytest.raises(ValueError):
-            archive_size(tmp_path, "new", version, "new")
+            archive_size(tmp_path, manifest, version)
     with pytest.raises(ValueError):
-        archive_size(tmp_path, "other", version, "new")
+        archive_size(tmp_path, "other", version)
 
 
 def test_sequence_retry_rejects_wrong_adam_layout(base):
-    from schema14_engine_retry import sequence_identity
-    SEQUENCE_MANIFEST = sequence_identity()
+    from schema14_engine_retry import contracts
+    SEQUENCE_MANIFEST = contracts().SEQUENCE_MANIFEST
     train = base / "train"
     start = dict(version=30592, manifest=SEQUENCE_MANIFEST)
     (train / "sequence-start.json").write_text(json.dumps(start))
@@ -146,3 +147,15 @@ def test_sequence_retry_rejects_wrong_adam_layout(base):
                 reserve(base, TAG, time.time())
         else:
             assert reserve(base, TAG, time.time()) == 30596
+
+
+def test_curse_publications(tmp_path):
+    from schema14_engine_retry import archive_size, contracts
+    main = contracts()
+    (tmp_path / "sequence-start.json").write_text(json.dumps(dict(version=29488, manifest=main.SEQUENCE_MANIFEST)))
+    (tmp_path / "curse-start.json").write_text(json.dumps(dict(version=30000, manifest=main.CURSE_MANIFEST, terms=25827)))
+    for version in (30000, 30004, 30016, 30080):
+        assert archive_size(tmp_path, main.CURSE_MANIFEST, version) == 566
+    for version in (29984, 30008, 30020):
+        with pytest.raises(ValueError):
+            archive_size(tmp_path, main.CURSE_MANIFEST, version)

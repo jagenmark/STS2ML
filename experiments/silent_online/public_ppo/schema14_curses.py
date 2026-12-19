@@ -1,4 +1,4 @@
-"""Offline opt-in extension of the ARCH-15 public projection."""
+"""Append-only extension of the ARCH-15 public projection."""
 import hashlib
 import json
 

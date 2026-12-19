@@ -170,12 +170,12 @@ def test_pinned_adapter_rejects_replaced_host_and_extra_dependencies(tmp_path, m
 
 def test_sequencing_manifest_routes_without_changing_old_checkpoints(tmp_path):
     import json
-    from schema14_main import (COMBAT_V2, ROUTES, MODE_DLL, MODE_MANIFEST, SEQUENCE_MANIFEST,
+    from schema14_main import (COMBAT_V2, ROUTES, MODE_DLL, MODE_MANIFEST, SEQUENCE_MANIFEST, CURSE_MANIFEST,
                                actor_dll, checkpoint_plan, published_contract)
     from schema14_training import Plan
 
     assert MODE_MANIFEST != SEQUENCE_MANIFEST
-    for manifest in (MODE_MANIFEST, SEQUENCE_MANIFEST):
+    for manifest in (MODE_MANIFEST, SEQUENCE_MANIFEST, CURSE_MANIFEST):
         assert manifest in COMBAT_V2 and manifest in ROUTES
         assert actor_dll(manifest) == MODE_DLL
         plan = checkpoint_plan(Plan(), manifest, 29120)

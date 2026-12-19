@@ -24,7 +24,9 @@ MACRO_MANIFEST = "9b5d3755db33aece7558658f5f140f7c77d7fc037f489f1946e0f75d2759a8
 MODE_MANIFEST = "bd10589fa1d1b9d00bf8831a387a9a3e7c08ca030865e094fec177e8abd69770"
 MODE_DLL = ROOT / "artifacts/schema14-native-mode-v1/schema14_native.dll"
 SEQUENCE_MANIFEST = "f42408ed4bfb4ec490f21f0f17c9093a3ae7313de33e6022f2c5618724e3527d"
-MODES = (MODE_MANIFEST, SEQUENCE_MANIFEST)
+CURSE_MANIFEST = "884064b488a1b8eb4bb60f3a9ffaef3147a8821135e15b121d6ac93459a65e0c"
+SEQUENCED = (SEQUENCE_MANIFEST, CURSE_MANIFEST)
+MODES = (MODE_MANIFEST, *SEQUENCED)
 ROUTES = (MACRO_MANIFEST, *MODES)
 COMBAT_V2 = (COMBAT_MANIFEST, *ROUTES)
 
@@ -176,17 +178,28 @@ def block_sizes(start, *, desktop=False):
 
 def sequence_start(train, identity, version):
     """Only the transition boundary may have a fresh gradient sampler."""
-    if identity != SEQUENCE_MANIFEST:
+    if identity not in SEQUENCED:
         return None
     receipt = json.loads((train / "sequence-start.json").read_bytes())
     start = receipt["version"]
     if (type(start) is not int or start <= PHASE_THREE_POLISH or start % 16
-            or start > version or receipt["manifest"] != identity):
+            or start > version or receipt["manifest"] != SEQUENCE_MANIFEST):
         raise ValueError("Invalid sequencing transition")
     return start
 
 
-def publication_count(run, transition, *, desktop=False):
+def curse_start(train, identity, version, transition):
+    if identity != CURSE_MANIFEST:
+        return None
+    receipt = json.loads((train / "curse-start.json").read_bytes())
+    start = receipt["version"]
+    if (type(start) is not int or start <= transition or start % 16 or start > version
+            or receipt["manifest"] != identity or receipt["terms"] != 25827):
+        raise ValueError("Invalid curse transition")
+    return start
+
+
+def publication_count(run, transition, *, desktop=False, curse=None):
     count = next(block_sizes(run.version, desktop=desktop))
     if transition is not None:
         if not run.aux234 or run.aux.enabled != (2, 3, 4):
@@ -194,7 +207,7 @@ def publication_count(run, transition, *, desktop=False):
         first = run.version == transition
         if first != (run.aux.controller.microbatches == 0):
             raise ValueError("Inconsistent gradient sampler on resume")
-        if first:
+        if first or run.version == curse:
             return 4
     return count
 
@@ -249,13 +262,14 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
         raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
     transition = sequence_start(train, identity, version)
+    curse = curse_start(train, identity, version, transition)
     origin = version
     recycle = False
     check_publication(train, version)
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity in COMBAT_V2:
-        configure_practice(desktop=desktop, sequencing=identity == SEQUENCE_MANIFEST)
+        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED)
         if version >= 5648:
             if version >= 6528:
                 from schema14_curriculum import VERSION
@@ -292,8 +306,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 capture_private=True, resume=train / f"v{start}.pt" if start else None,
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
                 macro_v1=identity in ROUTES, mode_emb=identity in MODES,
-                sequencing=identity == SEQUENCE_MANIFEST,
-                aux234=transition is not None,
+                sequencing=identity in SEQUENCED,
+                curses=identity == CURSE_MANIFEST, aux234=transition is not None,
                 hl_gauss=identity in MODES and start >= 16816,
                 bf16=(identity in MODES and not desktop and
                       os.getenv("STS2_S14_NATIVE_BF16") == "1"),
@@ -374,7 +388,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            cpu_packer=True, cpu_bundle=Path(os.getenv("STS2_S14_CPU", "")).name,
                            singleton_bypass=True, save_backed=True,
                            save_bundle=Path(os.environ["STS2_S14_SAVE"]).name,
-                           sequencing=identity == SEQUENCE_MANIFEST,
+                           sequencing=identity in SEQUENCED, curse_persistence=identity == CURSE_MANIFEST,
+                           vocab_size=len(p.contract["vocab"]),
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),
                            practice_bank=os.getenv("STS2_S14_BANK"),
@@ -406,7 +421,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             # 16-grid before the next regular full-speed publication.
             limit = (start // 256 + 1) * 256
             while version < limit:
-                count = publication_count(p.run, transition, desktop=desktop)
+                count = publication_count(p.run, transition, desktop=desktop, curse=curse)
                 if stop.exists():
                     break
                 check_publication(train, version)

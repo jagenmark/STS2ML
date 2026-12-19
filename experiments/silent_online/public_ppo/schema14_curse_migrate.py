@@ -3,16 +3,13 @@ from dataclasses import asdict
 from functools import partial
 
 from schema14_curses import vocabulary
-from schema14_main import SEQUENCE_MANIFEST, checkpoint_plan
+from schema14_main import CURSE_MANIFEST, SEQUENCE_MANIFEST, checkpoint_plan
 from schema14_mode_migrate import identity, verify
 from schema14_pipeline import Plan, Shape, _factory
 from schema14_sequence_migrate import _extend, _streams
 from schema14_sequencing import vocabulary as baseline
 from schema14_training import ScratchTraining, _vocab_digest
 from schema14_value import value_spec
-
-
-CURSE_MANIFEST = "884064b488a1b8eb4bb60f3a9ffaef3147a8821135e15b121d6ac93459a65e0c"
 
 
 def change(state):

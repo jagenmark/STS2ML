@@ -327,3 +327,25 @@ def test_forecast_activation_and_first_publication(tmp_path):
     assert publication_count(run, transition) == 12
     run.version += 12
     assert publication_count(run, transition) == 64
+
+
+def test_curse_boundary_preserves_forecast_sampler(tmp_path):
+    import json
+    from types import SimpleNamespace
+    from schema14_main import CURSE_MANIFEST, SEQUENCE_MANIFEST, curse_start, sequence_start, publication_count
+    (tmp_path / "sequence-start.json").write_text(json.dumps(dict(version=29488, manifest=SEQUENCE_MANIFEST)))
+    (tmp_path / "curse-start.json").write_text(json.dumps(dict(version=30000, manifest=CURSE_MANIFEST, terms=25827)))
+    transition = sequence_start(tmp_path, CURSE_MANIFEST, 30000)
+    assert transition == 29488
+    curse = curse_start(tmp_path, CURSE_MANIFEST, 30000, transition)
+    assert curse == 30000
+    with pytest.raises(ValueError):
+        curse_start(tmp_path, CURSE_MANIFEST, 29984, transition)
+    run = SimpleNamespace(version=30000, aux234=True,
+                          aux=SimpleNamespace(enabled=(2, 3, 4), controller=SimpleNamespace(microbatches=0)))
+    with pytest.raises(ValueError, match="sampler"):
+        publication_count(run, transition, curse=curse)
+    run.aux.controller.microbatches = 1234
+    assert publication_count(run, transition, curse=curse) == 4
+    run.version += 4
+    assert publication_count(run, transition, curse=curse) == 12
