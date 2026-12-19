@@ -2,7 +2,7 @@
 
 [Phase 3 audit](evidence/phase3/review.md) · Prioritize matched double-boss continuations and first eligible reward skips. Check later panels after two 40M EMA half-lives (v29646 or newer) before judging the combined change. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
-[AUX-02](schema14-aux234.md) The isolated Helmer GPU check passed. Decide whether the measured cost warrants a live trial of the three objectives with a preserved rollback checkpoint.
+[AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share a transition. Compare sustained throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. A change in strength cannot be attributed to either intervention alone.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 
@@ -13,8 +13,6 @@
 [DISK-01 · 2026-12-15](windows-workstation.md#experiment-closeout) Keep scratch checkpoints separate from study evidence when budgeting private runs.
 
 [CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) Monitor disk headroom after the first week of bounded full checkpoints.
-
-[ARCH-15 · 2026-12-19](schema14-sequencing.md) The user approved a coordinated transition with AUX-02. Preserve the pre-transition checkpoint and check learner throughput and EMA evaluation. Joint results cannot attribute a policy change to the new fields alone.
 
 [ARCH-14 · 2026-12-16](schema14-mode.md) Track full-game outcomes on scheduled paired panels. Check the two mode counts against practice exposure.
 

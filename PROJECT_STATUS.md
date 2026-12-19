@@ -1,18 +1,18 @@
 # STS2ML project handoff
 
-Reviewed 2026-12-18. Keep this page concise and update in place. For live run parameters, bundles, and guards, see [AGENTS.md](AGENTS.md#active-main-run).
+Reviewed 2026-12-19. Keep this page concise and update in place. For live run parameters, bundles, and guards, see [AGENTS.md](AGENTS.md#active-main-run).
 
 ## Decisions for the user
 
-- **Schema 14** continuous training uses **full native** mode from v23184 (`ARCH-14`, `REG-10`, `perf06-map-sync1`, `gap16080-v2`, `silent-mix-v2`, `human-mix-v3`).
+- **Schema 14** uses full native BF16 with [ARCH-15](docs/schema14-sequencing.md), [AUX-02](docs/schema14-aux234.md), REG-10, gap-v4, silent-mix-v2 and human-mix-v3.
 - **Schema 13** remains paused indefinitely (`STOP` in place; no automatic restart).
 
 ## Active priorities & owners
 
 | Track | Owner | Current state & next step |
 | --- | --- | --- |
-| **Schema 14 main training** ([interfaces](docs/schema14_interfaces.md), [ARCH-14](docs/schema14-mode.md)) | Astra | Running full native from v23184 under `scripts/schema14_watch.ps1` with supervised rotation and `perf06-map-sync1`. Monitor live health, memory headroom ([PERF-08](docs/perf08.md)), and paired EMA strength. |
-| **Solver curriculum & elite pilot** ([solver-curriculum.md](docs/solver-curriculum.md)) | Astra | `gap16080-v2` live from v16192 (12,288 gap rows, 10% elite resource share across four targeted elites). Compare post-v16192 paired EMA panels against the pre-elite baseline. |
+| **Schema 14 main training** ([interfaces](docs/schema14_interfaces.md)) | Astra | Full native BF16 with supervised rotation and perf06-sequence-v1. Track auxiliary coverage, throughput, memory headroom and paired EMA strength. |
+| **Solver curriculum & elite pilot** ([solver-curriculum.md](docs/solver-curriculum.md)) | Astra | gap-v4 from v28832 with 24,576 reserved rows. Keep fresh games, seed replay and practice separate. |
 | **Human combat & practice** ([human-practice.md](docs/human-practice.md), [human-combat.md](docs/human-combat.md)) | Helmer / Omarchy | `human-mix-v3` (with Act 3 boss chains) live from v15120. Matched human combat evaluation expanded to 556 source games; Omarchy runs interactive search/diagnostics ([laptop handoff](docs/pimc-laptop-handoff.md)). |
 | **Combat practice bank** ([combat_practice.md](docs/combat_practice.md)) | Astra | `silent-mix-v2` active on 6 of 24 lanes alongside solver/human shares. Track fresh-game transfer separately from practice wins. |
 | **Checkpoint & disk hygiene** ([windows-workstation.md](docs/windows-workstation.md#experiment-closeout)) | Astra | CKPT-02 rotates resume checkpoints automatically; EMA archives and `s14-rollback-*` sets preserved. Maintain ≥10 GiB free reserve. |

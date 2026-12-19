@@ -162,18 +162,6 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
-### ARCH-15 · Expose Silent sequencing effects on public combat rows
-
-Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
-
-**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. The staged package preserved sampled and greedy EMA receipts on one seed.
-
-**Expected** — Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.
-
-**Next** — User approved a joint transition with AUX-02. Verify the pinned rollback copy, combined checkpoint, first new publication, throughput and next paired EMA.
-
-Reviewed 2026-12-19 · [schema14-sequencing](../../docs/schema14-sequencing.md) · [arch15-helmer](../../docs/evidence/arch15-helmer.json) · [schema14_sequence_bundle](../../experiments/silent_online/public_ppo/schema14_sequence_bundle.py) · [schema14_sequencing](../../experiments/silent_online/public_ppo/schema14_sequencing.py) · [schema14_sequence_lane](../../experiments/silent_online/public_ppo/schema14_sequence_lane.py) · [schema14_sequence_migrate](../../experiments/silent_online/public_ppo/schema14_sequence_migrate.py) · [schema14_sequence_replay](../../experiments/silent_online/public_ppo/schema14_sequence_replay.py) · [schema14_sequence_check](../../experiments/silent_online/public_ppo/schema14_sequence_check.py) · [test_schema14_sequence_migrate](../../experiments/silent_online/public_ppo/test_schema14_sequence_migrate.py) · [test_schema14_sequence_host](../../experiments/silent_online/public_ppo/test_schema14_sequence_host.py) · [test_schema14_sequencing](../../experiments/silent_online/public_ppo/test_schema14_sequencing.py) · [test_schema14_sequence_engine](../../experiments/silent_online/public_ppo/test_schema14_sequence_engine.py) · [OfflineSequencing](../../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs)
-
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -185,18 +173,6 @@ Does using the navigation guide reduce reading without losing evidence?
 **Next** — Pause here. Consider an inline hint on unseen tasks if further measurement is warranted.
 
 Reviewed 2026-12-13 · [doc01](../../docs/archive/schema13/doc01.md) · [token-efficient](../../docs/token-efficient.md)
-
-### AUX-02 · Adaptive combat and double-boss forecasts for Schema 14
-
-Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.
-
-**Observed** — Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown.
-
-**Expected** — Improve greedy wins per decision through short and long combat forecasts.
-
-**Next** — Await a decision on a live trial with rollback. Keep the forecasts disabled by default.
-
-Reviewed 2026-12-19 · [schema14-aux234](../../docs/schema14-aux234.md)
 
 ### RL-05 · Pair alternative campfire continuations
 
@@ -338,6 +314,18 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schem
 
 ## Adopted changes
 
+### ARCH-15 · Expose Silent sequencing effects on public combat rows
+
+Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
+
+**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. The staged package preserved sampled and greedy EMA receipts on one seed. Joint deployment of 16 fields and three adaptive losses. See the transition record for rollback.
+
+**Expected** — Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.
+
+**Next** — Track fresh games, throughput, gradient alignment and paired greedy EMA after the combined change.
+
+Reviewed 2026-12-19 · [schema14-sequencing](../../docs/schema14-sequencing.md) · [arch15-helmer](../../docs/evidence/arch15-helmer.json) · [schema14_sequence_bundle](../../experiments/silent_online/public_ppo/schema14_sequence_bundle.py) · [schema14_sequencing](../../experiments/silent_online/public_ppo/schema14_sequencing.py) · [schema14_sequence_lane](../../experiments/silent_online/public_ppo/schema14_sequence_lane.py) · [schema14_sequence_migrate](../../experiments/silent_online/public_ppo/schema14_sequence_migrate.py) · [schema14_sequence_replay](../../experiments/silent_online/public_ppo/schema14_sequence_replay.py) · [schema14_sequence_check](../../experiments/silent_online/public_ppo/schema14_sequence_check.py) · [test_schema14_sequence_migrate](../../experiments/silent_online/public_ppo/test_schema14_sequence_migrate.py) · [test_schema14_sequence_host](../../experiments/silent_online/public_ppo/test_schema14_sequence_host.py) · [test_schema14_sequencing](../../experiments/silent_online/public_ppo/test_schema14_sequencing.py) · [test_schema14_sequence_engine](../../experiments/silent_online/public_ppo/test_schema14_sequence_engine.py) · [OfflineSequencing](../../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs)
+
 ### REG-10 · Check learner-only HL-Gauss values on Schema 14
 
 Large critic errors can reduce policy updates through the shared gradient clip.
@@ -421,6 +409,18 @@ EMA evaluation can succeed after losing the previous behavior policy required fo
 **Next** — Report the outcome of the first ordinary 2h EMA pruning check (including zero-candidate runs) to the lead. Keep all safety stops, pin register (docs/checkpoint-pins.json) and restart ownership intact.
 
 Reviewed 2026-12-13 · [schema13-checkpoint-retention](../../docs/archive/schema13/schema13-checkpoint-retention.md) · [checkpoint-inventory-v21618](../../docs/evidence/checkpoint-inventory-v21618.json) · [checkpoint_inventory](../../experiments/silent_online/public_ppo/checkpoint_inventory.py) · [test_checkpoint_inventory](../../experiments/silent_online/public_ppo/test_checkpoint_inventory.py) · [monitor_preflight](../../experiments/silent_online/public_ppo/monitor_preflight.py) · [test_monitor_preflight](../../experiments/silent_online/public_ppo/test_monitor_preflight.py) · [checkpoint_retention_preview](../../scripts/archive/schema13/checkpoint_retention_preview.py) · [test_checkpoint_retention_preview](../../scripts/archive/schema13/test_checkpoint_retention_preview.py) · [checkpoint-pins](../../docs/checkpoint-pins.json) · [checkpoint_retention_prune](../../scripts/archive/schema13/checkpoint_retention_prune.py) · [test_checkpoint_retention_prune](../../scripts/archive/schema13/test_checkpoint_retention_prune.py)
+
+### AUX-02 · Adaptive combat and double-boss forecasts for Schema 14
+
+Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.
+
+**Observed** — Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown. Joint deployment of 16 fields and three adaptive losses. See the transition record for rollback.
+
+**Expected** — Improve greedy wins per decision through short and long combat forecasts.
+
+**Next** — Track fresh games, throughput, gradient alignment and paired greedy EMA after the combined change.
+
+Reviewed 2026-12-19 · [schema14-aux234](../../docs/schema14-aux234.md) · [schema14_sequence_aux](../../experiments/silent_online/public_ppo/schema14_sequence_aux.py)
 
 ### PERF-04 · Validate full-speed PPO optimizations before rollout
 

@@ -1,6 +1,6 @@
 # AUX-02 · Adaptive combat forecasts for Silent A10
 
-This branch is opt-in. The main entry point and watcher still use their original settings. The public actor and its native ABI, action space, PPO rewards, GAE and critic inputs are unchanged. During training the auxiliary gradients update shared features, so the resulting policy can change. No forecast is added directly to a logit.
+The main entry enables objectives 2, 3 and 4 for the ARCH-15 manifest. The ordinary watcher command needs no additional flag. Other contracts retain their existing settings. The public actor and its native ABI, action space, PPO rewards, GAE and critic inputs are unchanged. During training the auxiliary gradients update shared features, so the resulting policy can change. No forecast is added directly to a logit.
 
 ## Use and restore
 
@@ -54,4 +54,10 @@ Six private updates completed, then the main watcher resumed the original versio
 
 Across 589,824 decisions, all six updates used 12 random gradient probes each. The first-boss outcome had 46,176 labels and 43 nonzero gradient pairs in 72 probes. The three coefficients went from 0.01 to 0.01113, 0.01462 and 0.01983. Only one of 144 private optimizer steps required clipping. The smallest measured free RAM and commit were 8.06 and 14.60 GiB. ROCm peak allocated and reserved memory reached 4.68 and 8.41 GiB.
 
-The isolated v29398 file reloaded on the GPU with the expected controller state, 2,304 microbatches, optimizer state for the extra heads and 24 serialized streams. No further simulation was run from that file. All 24 simulators resumed the original v29392 under the production watcher. The trial measures cost and functionality only. Greedy win rate and long-run stability remain unknown. AUX-02 stays disabled pending a separate decision.
+The isolated v29398 file reloaded on the GPU with the expected controller state, 2,304 microbatches, optimizer state for the extra heads and 24 serialized streams. No further simulation was run from that file. All 24 simulators resumed the original v29392 under the production watcher. The trial measures cost and functionality only. Greedy win rate and long-run stability remain unknown. This measurement predates the joint deployment with ARCH-15.
+
+## Joint deployment and rollback
+
+Use the [joint converter](../experiments/silent_online/public_ppo/schema14_sequence_aux.py) only on an isolated copy of the pre-switch checkpoint. It extends the public vocabulary first, appends the three forecast heads, validates the old optimizer and stream state, then checks the exact combined CPU reload. Production resumes this already converted version. Check `sequencing`, the `perf06-sequence-v1` bundle, `aux234.enabled`, nonzero target counts, finite PPO and task statistics, and 12 probes at 512 micro rows. The pre-update version in metrics is one less than the completed update number.
+
+The private rollback folder `artifacts/s14-rollback-arch14-vN` holds the original publication. The pinned live file at N is the converted checkpoint. For an approved rollback, drain and stop the watcher and training, finish any pending evaluation and preserve the new branch of training outside the active run. Verify SHA256SUMS.txt against all three original files and use the recorded compatible code revision and old adapter. Move the transition receipt, superseded publications and overlapping evaluation and metric outputs to an archive so reused version numbers cannot mix histories. Restore the original vN.pt, protocol.json and latest.json together. Check the original manifest and streams before resuming under the full native BF16 watcher. Keep evaluation seeds out of training throughout.

@@ -4,12 +4,12 @@
     {
       "id": "ARCH-15",
       "title": "Expose Silent sequencing effects on public combat rows",
-      "status": "pilot",
+      "status": "live",
       "updated": "2026-12-19",
       "why": "Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.",
-      "result": "A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. The staged package preserved sampled and greedy EMA receipts on one seed.",
+      "result": "A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. The staged package preserved sampled and greedy EMA receipts on one seed. Joint deployment of 16 fields and three adaptive losses. See the transition record for rollback.",
       "expectation": "Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.",
-      "next": "User approved a joint transition with AUX-02. Verify the pinned rollback copy, combined checkpoint, first new publication, throughput and next paired EMA.",
+      "next": "Track fresh games, throughput, gradient alignment and paired greedy EMA after the combined change.",
       "evidence": [
         "docs/schema14-sequencing.md",
         "docs/evidence/arch15-helmer.json",
@@ -488,14 +488,15 @@
     {
       "id": "AUX-02",
       "title": "Adaptive combat and double-boss forecasts for Schema 14",
-      "status": "pilot",
+      "status": "live",
       "updated": "2026-12-19",
       "why": "Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.",
-      "result": "Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown.",
+      "result": "Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown. Joint deployment of 16 fields and three adaptive losses. See the transition record for rollback.",
       "expectation": "Improve greedy wins per decision through short and long combat forecasts.",
-      "next": "Await a decision on a live trial with rollback. Keep the forecasts disabled by default.",
+      "next": "Track fresh games, throughput, gradient alignment and paired greedy EMA after the combined change.",
       "evidence": [
-        "docs/schema14-aux234.md"
+        "docs/schema14-aux234.md",
+        "experiments/silent_online/public_ppo/schema14_sequence_aux.py"
       ]
     },
     {
