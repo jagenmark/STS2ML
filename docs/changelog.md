@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-19 · [ARCH-15 CPU follow-up](schema14-sequencing.md#matched-cpu-follow-up-on-helmer) timed 14,048 matched decisions per variant on Helmer. Frozen native BF16 scores matched exactly. Serial scoring and simulation took 3.46% longer with the new fields. Live training throughput remains unmeasured.
+
 2026-12-19 · [ARCH-15](schema14-sequencing.md) added an offline-only Silent combat projection with 16 fields. A private v29120 migration preserved all 24 streams. CPU and GPU outputs matched across the migration on 116 legal actions. The extended dense reference now preserves reduction order. Paired v0.114 tests keep hand previews outside historical command hashes, including nested selection prompts. Both hosts replayed all 24 streams twice. The preview host was slower in a single comparison. Main resumed from v29216 with unchanged settings.
 
 2026-12-19 · At `v28832` (`v28832.pin` preserved), updated Phase 3 to `effective_rows=8,192` (`24` optimizer steps per `98,304`-row rollout, 2× accumulation), `40M` EMA half-life (`ema_decay=0.998298`), and `solver_mix=gap-v4` (`recommendation-v25664.json`, 29-encounter weights). Verified `v28832→v28836` live (`combat_kl` `0.00494→0.00300`, `macro_kl` `0.00298→0.00144`, `0` clipped steps, `2.86 GiB` learner RAM, `9.87 GiB` available RAM).

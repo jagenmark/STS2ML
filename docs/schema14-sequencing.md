@@ -77,7 +77,7 @@ The owner resumed the original run from v29216 and verified a single watcher, a 
 
 The private source SHA-256 was `24c309fa23d1461230ce881f2d92f75f5ecbf64a8297f00ccbba52a3c716c8ae`. Two independent conversions produced SHA-256 `eafc685ca31db913ccbd32cbc0b340087805f9299a90ab6a8343a23f7d49d565`. The rehearsal used temporary local files on Helmer. Do not rely on retention of the v29120 source or converted copy for a restart.
 
-### Performance and adoption
+### Initial performance pilot
 
 | Offline measurement | Original | With sequencing |
 | --- | ---: | ---: |
@@ -87,4 +87,39 @@ The private source SHA-256 was `24c309fa23d1461230ce881f2d92f75f5ecbf64a8297f00c
 
 The BF16 microbenchmark alternated order over 64 measured sweeps per side after two warm-ups. The replay timing used one low-priority thread during other work, pinned host first, one run per host. It excludes compilation and host launch. Both sides used the extended encoder. The timings cover different work and cannot be added or used to estimate live decisions per second.
 
-Keep the pilot offline. Profile the repeated cost and play-count queries and measure end-to-end throughput on a representative mix before adoption. A separate approval is required to compare equal learning budgets on held-out starts grouped by source game. Report survival, HP, potions and sequencing separately from draft transfer.
+### Matched CPU follow-up on Helmer
+
+The initial timings above came from a small panel and one ordered pair of restores. To test whether they generalize, run one idle-priority CPU thread alongside main. Keep the v29120 behavior weights frozen and use the native BF16 actor. Stop for divergence, a reservation or memory pressure. No GPU work, optimization, sampling or writes to live state.
+
+Use the 20 active full-game prefixes from the private checkpoint, excluding the three active practice streams and one inactive stream. Start the pinned and preview hosts once, warm both on the first prefix, then alternate which host runs first for each lane. Reverse that order on the second pass. For each of 7,024 choices per pass, verify the state and ordered menu digest, project with the compiled encoder and macro memory, apply the optional sequencing fields, score with singleton bypass and execute the recorded choice. Check the final digest. Logits matched byte for byte. Of 14,048 decisions per side, 11,018 had combat play menus and 12,224 required scoring.
+
+| Serial test | Original | With sequencing | Elapsed change |
+| --- | ---: | ---: | ---: |
+| Score and advance, pass 1 | 16.8744 s | 17.6704 s | +4.72% |
+| Score and advance, pass 2 | 14.0256 s | 14.2994 s | +1.95% |
+| Score and advance, combined | 30.9000 s | 31.9698 s | +3.46% |
+| Advance only, separate single pass | 7.0224 s | 7.1077 s | +1.21% |
+
+The combined difference was 76 µs per decision. Summed process CPU time rose from 26.59 to 27.83 s. Paired resampling of the 20 lanes with both passes kept together gave a descriptive 95% interval of +1.38% to +5.71% for elapsed time. The separate pass without scoring included the extra frame integrity check used in restore. Its interval spanned −2.02% to +4.29% (5,000 draws each, seed 15). These intervals capture variation across lanes only. Scheduling, cold starts and the mix of games may change the result. The serial loop excludes worker overlap, rollout transport and the learner.
+
+| Mean per decision across both scored passes | Original | With sequencing |
+| --- | ---: | ---: |
+| Public state and action projection | 258.38 µs | 266.40 µs |
+| Attach previews and enrich rows, including timer overhead | 0.26 µs | 20.52 µs |
+| Pack or validate forced action | 155.73 µs | 158.74 µs |
+| Native scoring and logit fingerprint | 614.19 µs | 628.89 µs |
+| Advance simulator and process reply | 1,169.13 µs | 1,199.38 µs |
+| Decode within previous row | 38.24 µs | 39.86 µs |
+| Incoming simulator bytes | 5,079 | 5,275 |
+
+The simulator replies grew by 3.9%. The earlier 19% measured a different channel, the packed rollout frames on a combat-only fixture. In a separate repeat on nine combat states in both modes (128 alternating pairs after two warm-ups), median native inference was 331.86 vs 331.58 µs. Median total projection, packing and inference was 461.84 vs 484.36 µs. The paired median difference was 29.15 µs with quartiles −13.47 and +72.90 µs.
+
+A separate private instrumented build toggled previews inside one simulator for two unscored passes. Across 14,048 decisions, 38,126 cost queries including allocation averaged 2.88 µs **per decision** in aggregate. The 45,228 play-count queries including target lists added 3.62 µs per decision. Splitting previews from historical state in Python took 17.15 µs per decision. Writing the reply averaged 314.48 vs 333.16 µs including serialization and pipe waits. This run was sensitive to order (elapsed change −10% vs +27% by first host setting). Use the direct timers to locate work. Do not sum timings from different runs.
+
+### Replay and adoption
+
+[Environment restore](../experiments/silent_online/public_ppo/schema14_env.py) reconstructs an interrupted episode from its seed and chosen indices. It checks each regenerated menu before stepping. [Practice restore](../experiments/silent_online/public_ppo/schema14_practice.py) starts at a verified fight opening and replays its saved choices. [Workers](../experiments/silent_online/public_ppo/schema14_workers.py) do this before entering the collection loop when resuming a segment. Practice can also use a cached map save or a verified prefix to open a fight. Seed replay in the training mix is separate and lets the current policy make new choices on a reused seed. Saving a checkpoint alone does not replay the history. No new policy scores or optimizer steps are required for those historical actions. A second restore in this test checks compatibility after writing the new menu digest.
+
+Repeat the original double restore of all 24 streams in A–B–B–A order using one persistent simulator per variant and fresh collectors. A is the pinned host and B adds previews. Each trial verified 7,060 choices twice. Both used the extended encoder. Elapsed times were 41.166, 30.015, 19.129 and 18.293 s. The first pair favored B and the second favored A. Summed host and Python process CPU times across the two trials per variant were 35.72 s for A and 37.05 s for B (+3.72%). The earlier 60% elapsed increase did not reproduce. Neither comparison estimates live restart latency across parallel groups.
+
+Keep the pilot offline. First test reducing Python hand copies and building the added fields during projection. Preserve historical hashes and exact initial logits. Measure packed rollout sizes and throughput with real worker overlap before adoption. A separate approval is required to compare equal learning budgets on held-out starts grouped by source game. Report survival, HP, potions and sequencing separately from draft transfer.

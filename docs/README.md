@@ -23,7 +23,7 @@ Start small: use [token-efficient.md](token-efficient.md) to find the exact sect
 | [schema14_design.md](schema14_design.md) | Schema 14 model design, value heads, and version contract |
 | [schema14_interfaces.md](schema14_interfaces.md) | Pipeline, recovery watch, EMA archive, evaluation scheduling, and CKPT-02 retention |
 | [schema14-hl-gauss.md](schema14-hl-gauss.md) | REG-10 learner-only HL-Gauss distributional critic, offline migration, and rollout gates |
-| [schema14-sequencing.md](schema14-sequencing.md) | ARCH-15 Silent combat fields, paired engine checks, private migration and parity |
+| [schema14-sequencing.md](schema14-sequencing.md) | ARCH-15 Silent combat fields, engine checks, migration, parity and matched CPU timings on Helmer |
 | [schema14-mode.md](schema14-mode.md) | ARCH-14 public full-game vs practice context embedding |
 | [schema14-macro.md](schema14-macro.md) | ARCH-13 public map routes, rest options, and conditional room odds |
 | [schema14-enemies.md](schema14-enemies.md) | ARCH-12 enemy audit and `combat-v2` host contract |

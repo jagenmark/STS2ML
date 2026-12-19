@@ -166,11 +166,11 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
 
-**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts replayed 24 streams twice, verifying 7,060 choices per pass. The single replay timing rose from 23.3 to 37.3 seconds. After preserving dense reduction order, 18 menus matched exactly before and after extension on CPU, GPU and desktop actors. The small combat fixture grew by 19% on the wire. No learning run.
+**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams twice, verifying 7,060 choices per pass. After preserving dense reduction order, 18 menus matched exactly on CPU, GPU and desktop across migration. On Helmer, 14,048 matched serial decisions per side took 30.90 vs 31.97 seconds with identical native BF16 logits. No learning run.
 
 **Expected** — Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.
 
-**Next** — Profile preview costs and measure end-to-end throughput before staging production integration. Require approval before any learning comparison.
+**Next** — Test cheaper Python hand processing and measure rollout size and throughput with worker overlap. Require approval before any learning comparison.
 
 Reviewed 2026-12-19 · [schema14-sequencing](../../docs/schema14-sequencing.md) · [schema14_sequencing](../../experiments/silent_online/public_ppo/schema14_sequencing.py) · [schema14_sequence_lane](../../experiments/silent_online/public_ppo/schema14_sequence_lane.py) · [schema14_sequence_migrate](../../experiments/silent_online/public_ppo/schema14_sequence_migrate.py) · [schema14_sequence_replay](../../experiments/silent_online/public_ppo/schema14_sequence_replay.py) · [schema14_sequence_check](../../experiments/silent_online/public_ppo/schema14_sequence_check.py) · [test_schema14_sequence_migrate](../../experiments/silent_online/public_ppo/test_schema14_sequence_migrate.py) · [test_schema14_sequence_host](../../experiments/silent_online/public_ppo/test_schema14_sequence_host.py) · [test_schema14_sequencing](../../experiments/silent_online/public_ppo/test_schema14_sequencing.py) · [test_schema14_sequence_engine](../../experiments/silent_online/public_ppo/test_schema14_sequence_engine.py) · [OfflineSequencing](../../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs)
 
