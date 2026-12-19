@@ -6,6 +6,18 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### PERF-11 · Bound packed ID staging and shrink gather intermediates
+
+Can the packed path reduce transient allocation without changing gradients or adding persistent host buffers?
+
+**Observed** — Nine CPU updates across three microbatch sizes matched original reports and checkpoints bytewise. Synthetic CPU gather time fell about 62%. Production GPU and host memory effects await a normal process change.
+
+**Expected** — Reduce staging and indexing memory with identical decision ordering and no new training state.
+
+**Next** — Compare matched full native intervals, process private bytes, minimum free RAM and free commit at the next normal rotation.
+
+Reviewed 2026-12-19 · [perf11](../../docs/perf11.md) · [test_schema14_perf11](../../experiments/silent_online/public_ppo/test_schema14_perf11.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py)
+
 ### HUM-01 · Recover human Silent A10 decks
 
 Sparse policy exposure may hide useful combinations.

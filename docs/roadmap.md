@@ -6,7 +6,7 @@
 
 [EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games. [EVENT-03](event-audit.md) identified a potion collision. [EVENT-04](event-projection.md) implements option effects across all families in a separate contract. Evaluate strategic gains on held-out routes after learning.
 
-[PERF-10](perf10.md) follows [PERF-09](perf09.md). Prioritize memory stability and matched dense projection measurements before another learner change. Collection tails limit sustained gains.
+[PERF-11](perf11.md) follows the [GPU profile](perf10.md). Check system memory and matched throughput at normal process rotation. Preserve optimizer order and all auxiliary probes.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 

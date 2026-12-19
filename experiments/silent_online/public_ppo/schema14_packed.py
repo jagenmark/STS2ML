@@ -294,10 +294,10 @@ def slice_ext():
 def _segment_gather_idx(starts, counts, total_len, arange_buf):
     """Build flat gather indices for variable-length segments without any GPU-CPU sync."""
     import torch
-    seg_id = torch.repeat_interleave(arange_buf[:len(counts)], counts, output_size=total_len)
-    seg_offsets = counts.cumsum(0) - counts
-    local = arange_buf[:total_len] - seg_offsets[seg_id]
-    return starts[seg_id] + local
+    # Each source segment differs from its destination by one constant offset.
+    # Expand only that delta and reuse the fresh output, never the shared arange.
+    delta = starts - (counts.cumsum(0) - counts)
+    return torch.repeat_interleave(delta, counts, output_size=total_len).add_(arange_buf[:total_len])
 
 
 class _GpuPool:
@@ -307,6 +307,24 @@ class _GpuPool:
         import torch
         self.device = torch.device(device)
         self.bufs = {}
+
+    def _upload_ids(self, dest, source, chunk=8 * 1024 * 1024):
+        """Expand flat uint16 IDs on device with at most 16 MiB of shared scratch."""
+        import torch
+        n = len(source)
+        if not n:
+            return
+        scratch = self.bufs.get("staging_u16")
+        if scratch is None or len(scratch) < min(n, chunk):
+            scratch = self.bufs["staging_u16"] = torch.empty(
+                min(n, chunk), device=self.device, dtype=torch.uint16)
+        # Both copies run on the upload stream. The next chunk can only overwrite
+        # scratch after its previous conversion, including across ID columns.
+        for start in range(0, n, chunk):
+            part = source[start:start + chunk]
+            view = scratch[:len(part)]
+            view.copy_(part, non_blocking=True)
+            dest[start:start + chunk].copy_(view)
 
     def upload(self, name, arr, dtype):
         import torch
@@ -322,15 +340,7 @@ class _GpuPool:
         if t_cpu.dtype == dtype:
             view.copy_(t_cpu, non_blocking=True)
         elif self.device.type == "cuda" and arr.dtype == np.uint16:
-            # Copy uint16 directly to reusable staging buffer if needed, then cast on GPU.
-            s_name = name + "_u16"
-            s_buf = self.bufs.get(s_name)
-            if s_buf is None or s_buf.shape[0] < n:
-                s_buf = torch.empty(max(n, int(n * 1.15) + 64), device=self.device, dtype=torch.uint16)
-                self.bufs[s_name] = s_buf
-            s_view = s_buf[:n]
-            s_view.copy_(t_cpu, non_blocking=True)
-            view.copy_(s_view)
+            self._upload_ids(view, t_cpu)
         else:
             view.copy_(t_cpu.to(dtype), non_blocking=True)
         return view
@@ -391,7 +401,9 @@ class GpuGeneration:
         self.hist_scale = pool.upload("hist_scale", flat.hist_scale, torch.float32)
         self.ids = pool.upload("ids", flat.ids, torch.int32)
         self.weights = pool.upload("weights", flat.weights, torch.float32)
-        self.refs = pool.upload("refs", flat.refs, torch.int64)
+        # FlatBatch already stores int32. Adding the int64 CLS offset below
+        # promotes positions before indexing without a full host-side cast.
+        self.refs = pool.upload("refs", flat.refs, torch.int32)
         self.act_lengths = pool.upload("act_lengths", flat.act_lengths, torch.int32)
         self.act_ids = pool.upload("act_ids", flat.act_ids, torch.int32)
         self.act_weights = pool.upload("act_weights", flat.act_weights, torch.float32)

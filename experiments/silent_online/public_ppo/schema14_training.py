@@ -316,8 +316,12 @@ class ScratchTraining:
                             mean.backward()
                             losses.append(mean.detach())
                             stats.append(metrics)
+                            # Drop the packed input and spent graph before building
+                            # the next slice. The private leaf survives the entire step.
+                            del tensors, mean, loss
                         if priv_all.requires_grad and priv_leaf.grad is not None:
                             priv_all.backward(priv_leaf.grad)
+                        del priv_all, priv_leaf
                     else:
                         prepared = (prefetch(observations, actions, splits, self.device) if packed
                                     else [None] * len(splits))

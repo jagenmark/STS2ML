@@ -226,6 +226,7 @@ class Learner(nn.Module):
                 scores.append(_policy(menus, prepared[1]["actions"], entropy=False)[0])
                 values.append(v)
                 continuations.append(c)
+                del prepared, menus
             if not torch.stack(checks).all():
                 raise ValueError("Invalid learner targets")
             inverse = order.argsort().to(device)
@@ -237,9 +238,11 @@ class Learner(nn.Module):
             terminal = flat.terminal
             v_np = v.numpy()
             c_np = c.numpy()
-            v_next = v_np[successor].copy()
+            # FlatBatch supplies an integer index array. Advanced indexing
+            # already makes independent buffers for terminal masking.
+            v_next = v_np[successor]
             v_next[terminal] = 0.0
-            c_next = c_np[successor].copy()
+            c_next = c_np[successor]
             c_next[terminal] = 0.0
             advantage, continuation = split_advantages(
                 flat.reward, v_np[:n], v_next, terminal, flat.cut,
