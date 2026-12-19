@@ -59,7 +59,7 @@ def identity(sync=False):
 def verify(folder):
     from schema14_sequence_bundle import NAME, verify as verify_sequence
     folder = private_dir(folder)
-    if folder.name == "perf06-events-v2":
+    if folder.name == "perf06-events-v3":
         from schema14_event_bundle import verify as verify_events
         return verify_events(folder)
     if folder.name == NAME:

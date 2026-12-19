@@ -7,8 +7,8 @@ SPECIAL = {"FAKE_MERCHANT": "shop", "THE_ARCHITECT": "terminal"}
 
 RULES = {
     "ABYSSAL_BATHS": {
-        "IMMERSE": "max_hp=$MaxHp damage=$Damage continue=1",
-        "LINGER": "max_hp=$MaxHp damage=$Damage continue=1",
+        "IMMERSE": "max_hp=$MaxHp hp=-$Damage continue=1",
+        "LINGER": "max_hp=$MaxHp hp=-$Damage continue=1",
         "ABSTAIN": "heal=$Heal", "EXIT_BATHS": "leave=1"},
     "AMALGAMATOR": {
         "COMBINE_STRIKES": "remove=2 target=strike card=$Card1",
@@ -49,7 +49,7 @@ RULES = {
             "FRIED_EEL": "random_cards=1 pool=colorless", "JELLY_LIVER": "transform=1",
             "SEAPUNK_SALAD": "card=FEEDING_FRENZY", "SPICY_SNAPPY": "random_upgrade=1",
             "SUSPICIOUS_CONDIMENT": "random_potions=1"}.items()},
-        "GOLDEN_FYSH": "gold=$GoldenFyshGold", "LEAVE": "leave=1", "OBSERVE_CHEF": "random_upgrade=1"},
+        "GOLDEN_FYSH": "gold=$GoldenFyshGold continue=1", "LEAVE": "leave=1", "OBSERVE_CHEF": "random_upgrade=1"},
     "FIELD_OF_MAN_SIZED_HOLES": {"ENTER_YOUR_HOLE": "enchant=PERFECT_FIT",
                                  "RESIST": "remove=$Cards curse=$ResistCurse"},
     "GRAVE_OF_THE_FORGOTTEN": {"ACCEPT": "relic=$Relic", "CONFRONT": "curse=$Curse enchant=SOULS_POWER"},
@@ -164,9 +164,9 @@ GIFTS = {
     "PRISMATIC_GEM": "per_turn_energy=$Energy pool=other", "RADIANT_PEARL": "opening_luminesce=$Cards",
     "SAND_CASTLE": "random_upgrade=$Cards", "SEA_GLASS": "choose_any=1 offers=$Cards pool=other",
     "TOUCH_OF_OROBAS": "replace_starter=1",
-    "PAELS_BLOOD": "per_turn_draw=$Cards", "PAELS_CLAW": "enchant=GOOPY all_targets=1 amount=2",
+    "PAELS_BLOOD": "per_turn_draw=$Cards", "PAELS_CLAW": "enchant=GOOPY all_targets=1 amount=1",
     "PAELS_EYE": "skip_extra_turn=1", "PAELS_FLESH": "per_turn_energy=$Energy starting_turn=3",
-    "PAELS_GROWTH": "enchant=CLONE", "PAELS_HORN": "card=RELAX quantity=2",
+    "PAELS_GROWTH": "enchant=CLONE amount=4", "PAELS_HORN": "card=RELAX quantity=2",
     "PAELS_LEGION": "double_block_interval=$Turns", "PAELS_TEARS": "unused_energy_bonus=$Energy",
     "PAELS_TOOTH": "remove=$Cards return_upgraded=1", "PAELS_WING": "sacrifices=$Sacrifices",
     "CLAWS": "transform=$Cards up_to=1 into=MAUL", "CROSSBOW": "free_attack=1", "IRON_CLUB": "draw_interval=$Cards",

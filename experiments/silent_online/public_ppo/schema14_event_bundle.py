@@ -6,8 +6,8 @@ import shutil
 
 import schema14_sequence_bundle as seq
 
-NAME = "perf06-events-v2"
-SIGNATURE = "4606363cd215c8616c879d10d91da288e8827aa8d9e976706684dbc26fc2c30e"
+NAME = "perf06-events-v3"
+SIGNATURE = "f745c09b406ababc62494907eab45f915b0bc917888662a8f1c4cd5140e00f2a"
 SOURCE = seq.PREVIEW.with_name("EventOffers.cs")
 
 
@@ -15,7 +15,7 @@ def patch(project, simulator):
     shutil.copyfile(SOURCE, project / SOURCE.name)
     source = simulator.read_text(encoding="utf8")
     for anchor, extra in (
-        ('["text_key"] = opt.TextKey,', '["offer"] = PublicOffer(_runState!.Players[0], opt, i, localEvent.Id!.Entry),'),
+        ('["text_key"] = opt.TextKey,', '["offer"] = PublicOffer(_runState!.Players[0], opt, i, localEvent),'),
         ('["event_name"] = eventName,', '["targets"] = PublicTargets(_runState!.Players[0], eventEntry),'),
     ):
         if source.count(anchor) != 1:

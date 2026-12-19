@@ -46,6 +46,23 @@
       ]
     },
     {
+      "id": "EVENT-05",
+      "title": "Shared item features and targeted event exploration",
+      "status": "closed",
+      "updated": "2026-12-19",
+      "why": "Can the actor reuse trained item knowledge and can alternative event choices change outcomes?",
+      "result": "Shared IDs changed 10 of 81 top choices at full gain. The 99% trigger covered 434 of 1,172 visits. All 27 baseline receipts matched across 69 continuations.",
+      "expectation": "Test transfer and distinguish exploration from improved decisions.",
+      "next": "Test expensive targets separately and measure conditional coverage on training menus before any live change.",
+      "evidence": [
+        "docs/event-projection.md",
+        "docs/evidence/event-exploration.csv",
+        "docs/evidence/event-transfer.csv",
+        "scripts/event_branches.py",
+        "experiments/silent_online/public_ppo/schema14_event_probe.py"
+      ]
+    },
+    {
       "id": "EVENT-04",
       "title": "Public consequences across all event families",
       "status": "closed",

@@ -9,8 +9,18 @@ namespace Sts2Headless;
 
 public partial class RunSimulator
 {
-    private static object PublicOffer(Player player, EventOption option, int index, string id)
+    private static object PublicOffer(Player player, EventOption option, int index, EventModel model)
     {
+        var id = model.Id.Entry;
+        if (id == "SLIPPERY_BRIDGE" && option.TextKey?.EndsWith(".OVERCOME") == true)
+        {
+            // The button already displays this card's title and hover tip.
+            var card = model.GetType().GetProperty("RandomCardToLose",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.GetValue(model) as CardModel;
+            if (card == null) throw new InvalidOperationException("Missing bridge card");
+            return new { card = card.Id.Entry, upgrades = card.CurrentUpgradeLevel };
+        }
         if (id == "THE_FUTURE_OF_POTIONS" && option.TextKey?.EndsWith(".POTION") == true)
         {
             // GenerateInitialOptions enumerates occupied belt slots, up to three.

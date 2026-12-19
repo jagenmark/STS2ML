@@ -1,5 +1,6 @@
 """CPU-only EVENT-04 rehearsal. Run from the repository root with a pinned checkpoint."""
 import argparse
+import csv
 from contextlib import closing
 from pathlib import Path
 import tempfile
@@ -15,6 +16,8 @@ from schema14_event_migrate import change
 from schema14_event_rules import ANCIENTS, RULES, SPECIAL
 from schema14_events import encode
 from schema14_main import MODE_DLL
+from schema14_event_probe import aliases, explore, share
+from schema14_events import MARKER
 from schema14_native import checked_bf16
 from schema14_sequence_bundle import NAME as OLD
 from schema14_sequence_lane import SequenceLane, project
@@ -63,7 +66,23 @@ def batch(lane, raw, enc, events):
     return state, result
 
 
-def rehearsal(source, replay_lanes=False):
+def sensitivity(actor, batch, mapping, offer):
+    def probabilities(data):
+        z = actor.forward(data)["logits"].astype(float).flatten()
+        p = np.exp(z - z.max())
+        return p / p.sum()
+
+    p = probabilities(batch)
+    result = dict(buttons=len(p), top=p.argmax(), probability=p.max(), proposed=explore(p)[p.argmax()])
+    for gain in (0.1, 0.25, 0.5, 1.0):
+        trial = share(batch, mapping, offer, gain)
+        q = probabilities(trial)
+        result[f"tv_{gain}"] = abs(p - q).sum() / 2
+        result[f"top_{gain}"] = q.argmax()
+    return result
+
+
+def rehearsal(source, replay_lanes=False, probe=None):
     if torch.version.cuda or torch.version.hip:
         raise RuntimeError("Use CPU Torch")
     torch.set_num_threads(1)
@@ -73,6 +92,8 @@ def rehearsal(source, replay_lanes=False):
     new.event_vocab = converted["contract"]["vocab"]
     actors = [(actor(original, dll), actor(converted, dll)) for dll in (MODE_DLL, checked_bf16()) if dll]
     count = menus = 0
+    rows = []
+    mapping = aliases(new.event_vocab) if probe else None
     with tempfile.TemporaryDirectory() as folder:
         def host(name):
             return closing(_Fast18b(Path(folder), combat_v2=True, save_bundle=Path("artifacts", name).resolve()))
@@ -89,6 +110,9 @@ def rehearsal(source, replay_lanes=False):
                     assert sa == sb, event
                     for first, second in actors:
                         np.testing.assert_array_equal(first.forward(x)["logits"], second.forward(y)["logits"])
+                    if probe:
+                        stats = sensitivity(actors[0][1], y, mapping, new.event_vocab[MARKER])
+                        rows.append(dict(event=event, page=step, **stats))
                     menus += 1
                     route = {"MUSEUM_OF_TORTURE": [0, 0], "DOLL_ROOM": [2], "TRIAL": [0],
                              "TINKER_TIME": [0, 0], "TABLET_OF_TRUTH": [0] * 4}.get(event, [])
@@ -97,6 +121,11 @@ def rehearsal(source, replay_lanes=False):
                     cmd = dict(cmd="action", action="choose_option", args={"option_index": route[step]})
                     a, b = left.request(cmd), right.request(cmd)
                 count += 1
+    if probe:
+        with probe.open("w", newline="", encoding="utf8") as file:
+            writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
     if replay_lanes:
         from schema14_sequence_replay import replay
         with tempfile.TemporaryDirectory(dir="artifacts") as folder:
@@ -111,5 +140,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--probe", type=Path)
     args = parser.parse_args()
-    rehearsal(args.source, args.replay)
+    rehearsal(args.source, args.replay, args.probe)

@@ -19,8 +19,7 @@ TARGETS = {"upgrade": "upgrade", "remove": "remove", "transform": "transform",
            "random_upgrade": "upgrade", "upgrade_all": "upgrade", "random_downgrade": "downgrade"}
 EXTRA = """offer ancient leave missing gold gold_after gold_share effective_heal hp_after
            max_hp_after empty_slots overflow curses bound inventory lose_potion
-           gift_cards gift_gold gift_hp gift_maxhp gift_combats gift_damage gift_strengthpower
-           gift_dexteritypower gift_energy gift_heal gift_block gift_hploss gift_maxhploss""".split()
+           displayed_upgrades""".split()
 
 
 def vocabulary():
@@ -165,10 +164,6 @@ def transaction(event, option, player, targets, public):
     if "ancient" in out:
         if offer.get("relic"):
             out["relic"] = offer["relic"]
-        for k, v in data.items():
-            field = "gift_" + k.lower()
-            if field in EXTRA and isinstance(v, (int, float)):
-                out[field] = v
     for field, family in ITEMS.items():
         if field not in out:
             continue
@@ -186,10 +181,8 @@ def transaction(event, option, player, targets, public):
                 out["bound"] = 1
             elif slot is not None:
                 raise ValueError("Missing selected potion")
-    if "remove_displayed" in out and data.get("RandomCard"):
-        name = _name("card", data["RandomCard"].split("+")[0])
-        if name:
-            out["item.card"] = name
+    if "remove_displayed" in out:
+        out.update({"item.card": offer["card"], "displayed_upgrades": offer["upgrades"]})
     if "curse" in out:
         out.setdefault("curses", 1)
     if "all_gold" in out:
@@ -200,12 +193,14 @@ def transaction(event, option, player, targets, public):
         if gold and out["gold"] < 0:
             out["gold_share"] = min(1, -out["gold"] / gold)
     hp, maximum = player["hp"], player["max_hp"]
+    if "max_hp" in out:
+        maximum = max(0, maximum + out["max_hp"])
+        out["max_hp_after"] = maximum
+        hp = min(maximum, hp + max(0, out["max_hp"]))
     if "full_heal" in out or "heal" in out:
         out["effective_heal"] = max(0, min(maximum - hp, out.get("heal", maximum)))
-    if "max_hp" in out:
-        out["max_hp_after"] = maximum + out["max_hp"]
-    if {"hp", "effective_heal", "damage"} & out.keys():
-        out["hp_after"] = max(0, hp + out.get("hp", 0) + out.get("effective_heal", 0) - out.get("damage", 0))
+    if {"hp", "effective_heal", "max_hp"} & out.keys():
+        out["hp_after"] = min(maximum, max(0, hp + out.get("hp", 0) + out.get("effective_heal", 0)))
     if {"potion", "random_potions", "lose_potion"} & out.keys() and "potion_slots" in player:
         out["empty_slots"] = player["potion_slots"].count(-1)
         out["overflow"] = max(0, out.get("random_potions", out.get("quantity", out.get("potion", 0))) - out["empty_slots"] - out.get("slots", 0))

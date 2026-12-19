@@ -109,6 +109,14 @@ def test_costs_targets_and_pages():
         row = dict(text_key=f"{e}.pages.{page}.options.{key}", vars=data)
         return transaction(e, row, player, targets, {"records": []})
 
+    baths = option("ABYSSAL_BATHS", "IMMERSE", MaxHp=2, Damage=3)
+    assert baths["event.hp_after"] == 66 and baths["event.max_hp_after"] == 72
+    assert option("MUSEUM_OF_TORTURE", "BREAK_OUT", MaxHp=6)["event.hp_after"] == 64
+    assert option("PAEL", "PAELS_CLAW")["event.amount"] == 1
+    assert option("PAEL", "PAELS_GROWTH")["event.amount"] == 4
+    bridge = dict(text_key="OVERCOME", offer=dict(card="STRIKE_SILENT", upgrades=1))
+    lost = transaction("SLIPPERY_BRIDGE", bridge, player, targets, {"records": []})
+    assert lost["event.item.card"] == "STRIKE_SILENT" and lost["event.displayed_upgrades"] == 1
     eat = option("SAPPHIRE_SEED", "EAT", Heal=9)
     assert eat["event.effective_heal"] == 3 and eat["event.target.eligible"] == 2
     plant = option("SAPPHIRE_SEED", "PLANT")
@@ -138,3 +146,38 @@ def test_locked_and_non_event():
     rest = dict(decision="rest_site", player=s["player"], options=[dict(index=0, id="REST")])
     actions = legal_actions(rest)
     assert encode(rest, actions) == base.encode(rest, actions)
+
+
+def test_transfer_and_exploration():
+    from schema14_event_probe import aliases, explore, share
+    state = fixture()
+    public, menu = encode(state, legal_actions(state))
+    public["mode"] = 1
+    vocab, _ = vocabulary()
+    batch = collate_public([(public, menu)], vocab)
+    mapping = aliases(vocab)
+    assert share(batch, mapping, vocab[MARKER], 0) is batch
+    trial = share(batch, mapping, vocab[MARKER], 0.25)
+    idx = vocab['["str", "id", "POTION.FLEX_POTION"]']
+    mask = trial["public_ids"] == idx
+    assert sorted(trial["public_weights"][mask].tolist()) == [0.25, 1]
+    assert (batch["public_ids"] == idx).sum() == 1
+    assert explore([1]).tolist() == [1]
+    assert explore([0.6, 0.4]).tolist() == [0.6, 0.4]
+    assert explore([0, 1, 0]).tolist() == pytest.approx([0.05, 0.9, 0.05])
+
+
+def test_transition(tmp_path):
+    import json
+    from types import SimpleNamespace as NS
+    from schema14_main import EVENT_MANIFEST, event_start, publication_count
+    path = tmp_path / "event-start.json"
+    receipt = dict(version=29728, manifest=EVENT_MANIFEST, terms=len(vocabulary()[0]))
+    path.write_text(json.dumps(receipt))
+    start = event_start(tmp_path, EVENT_MANIFEST, 29728, 29600)
+    run = NS(version=start, aux234=True, aux=NS(enabled=(2, 3, 4), controller=NS(microbatches=12)))
+    assert publication_count(run, 29488, curse=29600, event=start) == 4
+    for changes in (dict(version=29600), dict(version=29727), dict(terms=25827), dict(manifest="stale")):
+        path.write_text(json.dumps(dict(receipt, **changes)))
+        with pytest.raises(ValueError):
+            event_start(tmp_path, EVENT_MANIFEST, 29728, 29600)

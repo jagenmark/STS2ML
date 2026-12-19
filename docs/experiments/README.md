@@ -516,6 +516,18 @@ Which GPU operations limit the full native learner after PERF-09?
 
 Reviewed 2026-12-19 · [perf10](../../docs/perf10.md) · [perf10](../../docs/evidence/perf10.json) · [schema14_perf10_timing](../../scripts/schema14_perf10_timing.py)
 
+### EVENT-05 · Shared item features and targeted event exploration
+
+Can the actor reuse trained item knowledge and can alternative event choices change outcomes?
+
+**Observed** — Shared IDs changed 10 of 81 top choices at full gain. The 99% trigger covered 434 of 1,172 visits. All 27 baseline receipts matched across 69 continuations.
+
+**Expected** — Test transfer and distinguish exploration from improved decisions.
+
+**Next** — Test expensive targets separately and measure conditional coverage on training menus before any live change.
+
+Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [event-exploration](../../docs/evidence/event-exploration.csv) · [event-transfer](../../docs/evidence/event-transfer.csv) · [event_branches](../../scripts/event_branches.py) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py)
+
 ### EVENT-04 · Public consequences across all event families
 
 Can the policy identify each visible transaction and eligible target set?

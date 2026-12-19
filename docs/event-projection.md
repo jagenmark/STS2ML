@@ -15,7 +15,7 @@ The [host](../experiments/silent_online/public_ppo/patch-v0114/EventOffers.cs) r
 
 ## Migration and checks
 
-A shared, zero-initialized item term connects the offered sacrifice and matching inventory row. Adding a live second actor reference would immediately feed a trained, nonzero vector into the policy. A shared tag keeps the original scores intact. Existing IDs and numeric coefficients remain unchanged. The [conversion](../experiments/silent_online/public_ppo/schema14_event_migrate.py) appends 1,833 vocabulary entries to 25,827, including item identities, and zero-extends the actor, shadows and Adam moments. It verifies the old active menu once per stream. The sidecar stays outside transcript hashes. The manifest includes the normalized projection source digest and the isolated host fingerprint.
+A shared, zero-initialized item term connects the offered sacrifice and matching inventory row. Adding a live second actor reference would immediately feed a trained, nonzero vector into the policy. A shared tag keeps the original scores intact. Existing IDs and numeric coefficients remain unchanged. The [conversion](../experiments/silent_online/public_ppo/schema14_event_migrate.py) originally appended 1,833 vocabulary entries to 25,827, including item identities, and zero-extends the actor, shadows and Adam moments. It verifies the old active menu once per stream. The sidecar stays outside transcript hashes. The manifest includes the normalized projection source digest and the isolated host fingerprint.
 
 Use CPU Torch and the pinned v29728 source from the repository root. The [rehearsal](../scripts/check_event_projection.py) uses temporary storage and never publishes to the main run.
 
@@ -28,6 +28,30 @@ The [tests](../experiments/silent_online/public_ppo/test_schema14_events.py) che
 ## Observed results
 
 The v29728 rehearsal checked 81 screens across all 71 classes, including follow-ups at Museum, Doll Room, Trial, Tinker Time and Tablet. Python and the compiled packer agreed. The native FP32 and BF16 actors each reproduced their original logits exactly on all 81 screens. All 24 inherited streams, including two practice streams and 9,807 recorded actions in total, passed two restoration cycles with no changed boundary menus. Separate direct probes reached 97 of the 101 recorded gifts across 40 seeds. A low-resource stress fixture with 3 HP, no gold, no potions and two basic cards packed all 60 returned event menus. Direct probes bypass entry requirements.
+
+## EVENT-05 · Independent review and offline experiments
+
+The revised host is `perf06-events-v3`. The current inactive event contract has 27,634 terms (1,807 additions). It removes unsigned gift duplicates, applies max-HP gain or clamping before HP loss, corrects the Pael enchant amounts and Golden Fysh continuation, and binds the card already shown by Slippery Bridge with its upgrade level. Ambiguous item names and wax prefixes still do not identify hidden inventory instances. Resume requires a matching `event-start.json` with version, manifest and terms, after the curse boundary on a 16-grid. Publish after four updates at that boundary. The revised contract repeated the 81-screen parity check with both native actors and both passes over 24 streams (9,807 choices, no menu changes).
+
+### Sharing trained item identities
+
+The [offline probe](../experiments/silent_online/public_ppo/schema14_event_probe.py) maps all 1,426 offer identity terms to existing actor ID rows and scales their input coefficients. Inventory already carries those IDs and is left alone. Zero uses the migrated batch unchanged. Positive gains replace the new identity on offer rows only. These are separate fixed tests at migration, not an online schedule. No optimizer step or reward label is involved.
+
+In the [v29728 behavior actor probe](evidence/event-transfer.csv), 47 of 81 screens changed probabilities at full gain. Gains of 0.1, 0.25, 0.5 and 1 changed the first choice on 3, 4, 7 and 10 screens. Total variation is half the sum of absolute probability changes. At full gain The Future of Potions moved from a tie to 77.95% on the first button. Ranwid kept its first choice. Sapphire Seed has no named item to share. These constructed screens bypass route eligibility. None met the 99% exploration trigger with at least two buttons. Do not infer strategic gains or typical confidence from them.
+
+### Exploration and matched continuations
+
+The [route report](evidence/event-exploration.csv) takes the first multi-button event choice per ordinary visit on 192 archived v29440 greedy routes. It normalizes rounded probabilities. For a top probability of at least 99%, mix 90% of the original distribution with 10% spread uniformly over other legal buttons. This affected 434 of 1,172 visits across 44 of 60 observed event types. On these fixed menus expected non-top samples rise from 1.25 to 44.53. Greedy execution itself never samples. The test catches all 12 Sapphire Seed and 15 Wood Carvings visits but only 2 of 15 Ranwid visits. A stable ranking can coexist with substantial sampling. Measure coverage by menu and context on training rollouts before increasing exploration. Any online mixture would need consistent behavior and learner probabilities, entropy, replay and checkpoint handling.
+
+The [runner](../scripts/event_branches.py) replays each natural prefix, restores the same snapshot for every button and continues greedily including target choice. All 27 baseline terminal receipts matched. Across 69 continuations, Eat won 7/12 and Plant 6/12 (one rescue, two lost wins). Torus won 10/15, Bird 11/15 (two rescues, one lost win) and Snake 7/15 (zero rescues, three lost wins). Only the first button was forced. There is no controlled comparison of a chosen three-cost target. These small, potentially overlapping seed groups cannot establish which strategy is best. Blank wins denote unplayed branches. Keep evaluation seeds out of training.
+
+Reproduce with CPU Torch from the repository root. The optional second argument of the branch runner reads completed files without running games.
+
+```powershell
+.venv/cpu/Scripts/python.exe scripts/check_event_projection.py artifacts/public-ppo-schema14-v114-main/train/v29728.pt --replay --probe docs/evidence/event-transfer.csv
+.venv/cpu/Scripts/python.exe scripts/event_branches.py artifacts/event05-branches
+.venv/cpu/Scripts/python.exe scripts/event_branches.py artifacts/event05-branches docs/evidence/event-exploration.csv
+```
 
 ## Remaining evaluation
 
