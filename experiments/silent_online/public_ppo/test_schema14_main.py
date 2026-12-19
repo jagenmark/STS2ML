@@ -182,6 +182,26 @@ def test_phase_three_boundary_and_recycle():
         configure_stage(run)
 
 
+def test_phase_three_polish_boundary_and_blocks():
+    from types import SimpleNamespace
+    from schema14_main import configure_stage, PHASE_TWO, PHASE_THREE, PHASE_THREE_POLISH
+    from schema14_training import Plan, ScratchTraining
+    decisions = (PHASE_THREE_POLISH + (PHASE_THREE_POLISH - PHASE_TWO)
+                 + 2 * (PHASE_THREE_POLISH - PHASE_THREE)) * 24576
+    run = SimpleNamespace(plan=Plan(), stage=2, version=PHASE_THREE_POLISH,
+                          decisions=decisions,
+                          optimizer=SimpleNamespace(param_groups=[dict(lr=5e-5)]))
+    run.configure_polish = lambda **kw: ScratchTraining.configure_polish(run, **kw)
+    assert configure_stage(run) == (98304, 5e-5, 24)
+    assert run.plan.effective_rows == 8192
+    assert run.plan.half_life == 40_000_000
+    assert configure_stage(run) == (98304, 5e-5, 24)
+    assert list(block_sizes(PHASE_THREE_POLISH))[:2] == [4, 28]
+    run.version += 4
+    run.decisions += 4 * 98304
+    assert configure_stage(run) == (98304, 5e-5, 24)
+
+
 @pytest.mark.parametrize("orphan", ["v4544.pt", "v4517.pt", "latest.tmp", "tmpabcdef01"])
 def test_unpublished_files_block_restart_without_replacing(tmp_path, orphan):
     from schema14_main import check_publication

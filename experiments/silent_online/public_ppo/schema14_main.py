@@ -51,6 +51,7 @@ def append(path, rows):
 
 PHASE_TWO = 4512
 PHASE_THREE = 27408
+PHASE_THREE_POLISH = 28832
 HEAD_BF16 = True
 GROUP_CACHE = True
 OVERLAP_NATIVE = True
@@ -122,13 +123,19 @@ def configure_stage(run):
         run.advance_stage()
     if run.version == PHASE_THREE and run.stage == 1:
         run.advance_stage()
+    if run.version == PHASE_THREE_POLISH and (
+            run.plan.effective_rows != 8192 or run.plan.half_life != 40_000_000):
+        run.configure_polish(effective_rows=8192, half_life=40_000_000)
     stage = int(run.version >= PHASE_TWO) + int(run.version >= PHASE_THREE)
     if run.stage != stage:
         raise ValueError("Unexpected Schema 14 stage at this checkpoint")
-    expected = ((24576, 2e-4, 12), (49152, 1e-4, 24), (98304, 5e-5, 48))[stage]
+    expected_eff = 8192 if run.version >= PHASE_THREE_POLISH else 4096
+    expected_hl = 40_000_000 if run.version >= PHASE_THREE_POLISH else 10_000_000
+    expected = ((24576, 2e-4, 12), (49152, 1e-4, 24), (98304, 5e-5, 2 * 98304 // expected_eff))[stage]
     decisions = (run.version + max(0, run.version - PHASE_TWO)
                  + 2 * max(0, run.version - PHASE_THREE)) * 24576
-    if (run.plan.schedule(stage) != expected or run.plan.effective_rows != 4096
+    if (run.plan.schedule(stage) != expected or run.plan.effective_rows != expected_eff
+            or run.plan.half_life != expected_hl
             or run.optimizer.param_groups[0]["lr"] != expected[1]
             or run.decisions != decisions):
         raise ValueError("Unexpected rollout, rate or cumulative count")
@@ -136,7 +143,7 @@ def configure_stage(run):
 
 
 def block_sizes(start, *, desktop=False):
-    if start in (PHASE_TWO, PHASE_THREE):
+    if start in (PHASE_TWO, PHASE_THREE, PHASE_THREE_POLISH):
         yield 4
         start += 4
     if start == 0:
@@ -224,8 +231,13 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 if identity == MODE_MANIFEST and version >= 15120:
                     os.environ["STS2_S14_HUMAN"] = CHAIN_VERSION
                     if version >= 16128:
-                        from schema14_gap import V3_VERSION, current_version
-                        os.environ["STS2_S14_GAP"] = V3_VERSION if version >= 23888 else current_version()
+                        from schema14_gap import V3_VERSION, V4_VERSION, current_version
+                        if version >= PHASE_THREE_POLISH:
+                            os.environ["STS2_S14_GAP"] = V4_VERSION
+                        elif version >= 23888:
+                            os.environ["STS2_S14_GAP"] = V3_VERSION
+                        else:
+                            os.environ["STS2_S14_GAP"] = current_version()
         if GROUP_CACHE or OVERLAP_NATIVE:
             from schema14_workers import overlap_extension
             overlap_extension()

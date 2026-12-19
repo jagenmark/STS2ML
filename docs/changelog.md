@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-19 · At `v28832` (`v28832.pin` preserved), updated Phase 3 to `effective_rows=8,192` (`24` optimizer steps per `98,304`-row rollout, 2× accumulation), `40M` EMA half-life (`ema_decay=0.998298`), and `solver_mix=gap-v4` (`recommendation-v25664.json`, 29-encounter weights). Verified `v28832→v28836` live (`combat_kl` `0.00494→0.00300`, `macro_kl` `0.00298→0.00144`, `0` clipped steps, `2.86 GiB` learner RAM, `9.87 GiB` available RAM).
+
 2026-12-19 · After v28601 a live practice play of VOID_FORM timed out on lane 4. The [recovery check](schema14_interfaces.md#engine-recovery) rejected the valid internal reload at v28416 because the first log segment started at v28352. Verified the new journal matching against 56 multi-segment logs and reserved one full native BF16 restart at 08:51 CET from pinned v28544. The 57 unpublished updates are excluded. The underlying simulator timeout remains unexplained.
 
 2026-12-19 · Advanced Schema 14 main training to Phase 3 (`stage=2`: `98,304` rows/update, `lr=5e-5`, `48` optimizer steps, `7.0 GiB` recycle threshold) at `v27408` (`v27408.pin` preserved for lossless rollback) after `v27200` reached 44.3% greedy EMA while live fresh WR oscillated at 17.2–18.4% with `combat_kl ≈ 0.014`. Verified `v27408→v27412` live (`combat_kl ≈ 0.0054`, 0 clipped steps, ~18–19 s/update, `3.1 GiB` learner RAM, `9.8 GiB` available RAM).

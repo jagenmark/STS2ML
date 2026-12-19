@@ -153,6 +153,16 @@ class ScratchTraining:
         self.stage += 1
         self.optimizer.param_groups[0]["lr"] = rate
 
+    def configure_polish(self, *, effective_rows=None, half_life=None):
+        """Update minibatch accumulation and EMA half-life without resetting Adam."""
+        updates = {}
+        if effective_rows is not None:
+            updates["effective_rows"] = effective_rows
+        if half_life is not None:
+            updates["half_life"] = half_life
+        if updates:
+            self.plan = replace(self.plan, **updates)
+
     @torch.no_grad()
     def _smooth(self, rows):
         decay = 2 ** (-rows / self.plan.half_life)
@@ -367,7 +377,8 @@ class ScratchTraining:
                 or run.behavior_version != state["behavior_version"] or state["rate"] != rate
                 or state["optimizer"]["param_groups"][0]["lr"] != rate
                 or bool(run.optimizer_steps) != bool(state["optimizer"]["state"])
-                or run.optimizer_steps * plan.effective_rows != 2 * run.decisions):
+                or not (run.optimizer_steps * (4096 if plan.effective_rows == 8192 else plan.effective_rows)
+                        <= 2 * run.decisions <= run.optimizer_steps * plan.effective_rows)):
             raise ValueError("Inconsistent scratch checkpoint counters, lag or rate")
         # Strict loads validate shadow and actor keys/shapes against the same factory.
         run.learner.load_state_dict(state["ema"])

@@ -10,6 +10,7 @@ import re
 PREVIOUS = "gap15936-v1"
 VERSION = "gap16080-v2"
 V3_VERSION = "gap-v3"
+V4_VERSION = "gap-v4"
 SHARES = {"target": 3, "elite": 1, "seed": 2, "human": 2, "explore": 2}
 TOTAL = sum(SHARES.values())
 LIMIT = 2048 * TOTAL
@@ -58,6 +59,39 @@ WEIGHTS = {
     "INFESTED_PRISM": (0.003297911322828875, 0),
 }
 
+# Omarchy recommendation-v25664.json, (combat_practice_share, seed_replay_share).
+WEIGHTS_V4 = {
+    "MONSTER.TEST_SUBJECT": (0.1699801192842942, 0.38095238095238093),
+    "MONSTER.AEONGLASS": (0.19843439363817095, 0.19047619047619047),
+    "MONSTER.QUEEN|MONSTER.TORCH_HEAD_AMALGAM": (0.08772365805168986, 0.11904761904761904),
+    "MONSTER.FLAIL_KNIGHT|MONSTER.MAGI_KNIGHT|MONSTER.SPECTRAL_KNIGHT": (0.08312624254473161, 0.0),
+    "MONSTER.THE_INSATIABLE": (0.0820079522862823, 0.0),
+    "DECIMILLIPEDE": (0.0636182902584493, 0.023809523809523808),
+    "MONSTER.CRUSHER|MONSTER.ROCKET": (0.059766401590457256, 0.0),
+    "MONSTER.KIN_FOLLOWER|MONSTER.KIN_FOLLOWER|MONSTER.KIN_PRIEST": (0.0, 0.047619047619047616),
+    "MONSTER.LAGAVULIN_MATRIARCH": (0.012425447316103379, 0.047619047619047616),
+    "MONSTER.SOUL_FYSH": (0.0, 0.047619047619047616),
+    "MONSTER.PHROG_PARASITE": (0.037276341948310136, 0.0),
+    "INFESTED_PRISM": (0.032554671968190854, 0.0),
+    "MONSTER.DEVOTED_SCULPTOR": (0.03168489065606361, 0.0),
+    "MONSTER.ENTOMANCER": (0.024850894632206758, 0.0),
+    "MONSTER.TERROR_EEL": (0.024850894632206758, 0.023809523809523808),
+    "MONSTER.BOWLBUG_ROCK|MONSTER.BOWLBUG_SILK|MONSTER.SLUMBERING_BEETLE": (0.0, 0.023809523809523808),
+    "MONSTER.CORPSE_SLUG|MONSTER.CORPSE_SLUG|MONSTER.CORPSE_SLUG": (0.0, 0.023809523809523808),
+    "MONSTER.GREMLIN_MERC": (0.0, 0.023809523809523808),
+    "MONSTER.VINE_SHAMBLER": (0.0, 0.023809523809523808),
+    "MONSTER.WATERFALL_GIANT": (0.013543737574552685, 0.023809523809523808),
+    "MECHA_KNIGHT": (0.012922465208747515, 0.0),
+    "MONSTER.CHOMPER|MONSTER.CHOMPER": (0.012425447316103379, 0.0),
+    "MONSTER.FABRICATOR": (0.012425447316103379, 0.0),
+    "MONSTER.KNOWLEDGE_DEMON": (0.012425447316103379, 0.0),
+    "MONSTER.THE_OBSCURA": (0.012425447316103379, 0.0),
+    "MONSTER.CEREMONIAL_BEAST": (0.008697813121272364, 0.0),
+    "MONSTER.SCROLL_OF_BITING|MONSTER.SCROLL_OF_BITING|MONSTER.SCROLL_OF_BITING|MONSTER.SCROLL_OF_BITING": (0.006833996023856859, 0.0),
+    "MONSTER.AXE_RUBY_RAIDER|MONSTER.BRUTE_RUBY_RAIDER|MONSTER.CROSSBOW_RUBY_RAIDER": (0.0, 0.0),
+    "MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER": (0.0, 0.0),
+}
+
 
 def from_recommendation(path):
     rows = json.loads(Path(path).read_bytes())
@@ -86,11 +120,25 @@ def elite(group):
 
 
 def current_version():
-    return V3_VERSION if os.getenv("STS2_S14_GAP") == V3_VERSION else VERSION
+    val = os.getenv("STS2_S14_GAP")
+    if val in (V3_VERSION, V4_VERSION):
+        return val
+    return VERSION
+
+
+def _is_weighted(version=None):
+    return (version or current_version()) in (V3_VERSION, V4_VERSION)
+
+
+def _table(version=None):
+    return WEIGHTS_V4 if (version or current_version()) == V4_VERSION else WEIGHTS
+
+
+ORDER = (PREVIOUS, VERSION, V3_VERSION, V4_VERSION)
 
 
 def compatible(version):
-    return version in (PREVIOUS, VERSION, current_version())
+    return version in ORDER and ORDER.index(version) <= ORDER.index(current_version())
 
 
 def restore_debt(version, debt):
@@ -113,7 +161,7 @@ REPLAY = {"MONSTER.TEST_SUBJECT", "MONSTER.CRUSHER|MONSTER.ROCKET"}
 
 
 def enabled():
-    return os.getenv("STS2_S14_GAP") in (VERSION, V3_VERSION)
+    return os.getenv("STS2_S14_GAP") in (VERSION, V3_VERSION, V4_VERSION)
 
 
 def training(seed):
@@ -127,7 +175,7 @@ def label(plans, items, recent, generation):
     seen = set(recent)
     for offset in range(6):
         lane = (generation + offset) % 6
-        if current_version() == V3_VERSION:
+        if _is_weighted():
             _weighted_lane(plans[lane], items, seen, generation, lane)
             continue
         allocated = 0
@@ -153,42 +201,45 @@ def label(plans, items, recent, generation):
     return plans
 
 
-def _weights(group):
+def _weights(group, version=None):
     # Named elites require the exact act and room as well as the monster ids.
-    return WEIGHTS.get(elite(group) or group[3], (0, 0))
+    return _table(version).get(elite(group) or group[3], (0, 0))
 
 
 def _valid_target(entry, version):
     if not entry:
         return False
     group = entry["group"]
-    if current_version() == V3_VERSION and not training(entry["seed"]):
+    if _is_weighted() and not training(entry["seed"]):
         return False
-    if version == V3_VERSION:
-        return bool(_weights(group)[0])
+    if _is_weighted(version):
+        return bool(_weights(group, version)[0])
     return group[3] in TARGET or (version == VERSION and elite(group) and training(entry["seed"]))
 
 
 def _replay_group(enemy):
-    if current_version() != V3_VERSION:
+    if not _is_weighted():
         return enemy in REPLAY
     # Reached counters only have monster ids, unlike the verified source opening.
     name = next((name for (_, ids), name in ELITES.items() if ids == enemy), enemy)
-    return bool(WEIGHTS.get(name, (0, 0))[1])
+    return bool(_table().get(name, (0, 0))[1])
 
 
-def _draw(queues, column, rng):
+def _draw(queues, column, rng, table=None):
     # Draw an encounter, not a ticket. Bank abundance must not multiply its share.
+    weights = table or _table()
     while queues:
         names = list(queues)
-        name = rng.choices(names, [WEIGHTS[n][column] for n in names])[0]
+        name = rng.choices(names, [weights[n][column] for n in names])[0]
         yield queues[name].popleft()
         if not queues[name]:
             del queues[name]
 
 
 def _weighted_lane(plan, items, seen, generation, lane):
-    rng = random.Random(f"{V3_VERSION}/{generation}/{lane}")
+    ver = current_version()
+    weights = _table(ver)
+    rng = random.Random(f"{ver}/{generation}/{lane}")
     replay = defaultdict(deque)
     candidates = []
     for i, ticket in enumerate(plan):
@@ -201,7 +252,7 @@ def _weighted_lane(plan, items, seen, generation, lane):
         group = entry["group"]
         named_elite = elite(group)
         name = named_elite or group[3]
-        practice_weight, seed_weight = WEIGHTS.get(name, (0, 0))
+        practice_weight, seed_weight = weights.get(name, (0, 0))
         if seed_weight and entry["seed"] not in seen:
             replay[name].append(i)
         if practice_weight and (named_elite or (i + lane + generation) % 4):
@@ -211,7 +262,7 @@ def _weighted_lane(plan, items, seen, generation, lane):
     # belongs to exactly one FIFO and the original per-lane use caps still hold.
     ordered = []
     reserved = set()
-    for i in _draw(replay, 1, rng):
+    for i in _draw(replay, 1, rng, weights):
         seed = items[plan[i][0]]["seed"]
         if seed in seen:
             continue
@@ -226,7 +277,7 @@ def _weighted_lane(plan, items, seen, generation, lane):
         if i not in reserved:
             micro[kind][name].append(i)
     for kind, queues in micro.items():
-        for i in _draw(queues, 0, rng):
+        for i in _draw(queues, 0, rng, weights):
             reserved.add(i)
             ordered.append((*plan[i], kind, None))
     for i, ticket in enumerate(plan):
@@ -286,7 +337,7 @@ def practice(base):
                 from schema14_bank import unpack
                 entry, _ = unpack(t[2])
                 if (not training(t[9]) or entry["seed"] != t[9] or entry["digest"] != t[0]
-                        or not (_weights(entry["group"])[1] if current_version() == V3_VERSION
+                        or not (_weights(entry["group"])[1] if _is_weighted()
                                 else entry["group"][3] in REPLAY)):
                     raise ValueError("Non-training seed")
                 enemy = entry["group"][3].split("|")[0].removeprefix("MONSTER.")
@@ -301,7 +352,7 @@ def practice(base):
                 # A solver target must retain its real deck even on boss one.
                 from schema14_curriculum import Report
                 entry = Report.take(sel, self.cache)
-                if current_version() == V3_VERSION and not _valid_target(entry, V3_VERSION):
+                if _is_weighted() and not _valid_target(entry, current_version()):
                     raise ValueError("Invalid weighted opening")
                 return entry
             return super().take()

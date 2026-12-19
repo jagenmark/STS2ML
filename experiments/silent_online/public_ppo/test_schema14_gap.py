@@ -284,3 +284,15 @@ def test_recommendation(tmp_path):
         for value in (True, None, "0.5", -1, 2, float("nan"), float("inf"), .99):
             with pytest.raises(ValueError):
                 read([dict(rows[0], **{field: value})] + rows[1:])
+
+
+def test_gap_v4_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V4_VERSION)
+    assert g.enabled() and g.current_version() == g.V4_VERSION
+    assert g.compatible(g.V3_VERSION) and g.compatible(g.V4_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V4.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V4.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V3_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.KIN_FOLLOWER|MONSTER.KIN_FOLLOWER|MONSTER.KIN_PRIEST")
+    assert g._weights((2, "Elite", 1, "MONSTER.INFESTED_PRISM", 1))[0] > 0.03
