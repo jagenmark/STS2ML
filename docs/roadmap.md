@@ -4,6 +4,8 @@
 
 [AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share the v29488 transition. Mark the [removable curse feature](../experiments/silent_online/public_ppo/schema14_curses.py) separately from v29600 when comparing throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. These comparisons cannot isolate the effect of any single change.
 
+[EVENT-01](event-sensitivity.md) closed the input sensitivity check. Outcome comparisons remain unapproved.
+
 [PERF-09](perf09.md) needs same-vocabulary full-native throughput and memory checks after standard reload. Keep the migration boundary out of the comparison.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.

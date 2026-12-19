@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "EVENT-01",
+      "title": "Event policy sensitivity at fixed inventory",
+      "status": "closed",
+      "updated": "2026-12-19",
+      "why": "Do menu preferences respond to health, upgrades, card costs, gold and offered items?",
+      "result": "Across three archived EMAs only Ranwid switched its top option. At v29440 the relic led 65 of 72 menus while planting Sapphire Seed peaked at 4.32%.",
+      "expectation": "Separate feature sensitivity from changes in the preferred option.",
+      "next": "Compare matched continuations on natural event states before proposing policy changes.",
+      "evidence": [
+        "docs/event-sensitivity.md",
+        "docs/evidence/event-sensitivity.csv",
+        "scripts/event_sensitivity.py"
+      ]
+    },
+    {
       "id": "PERF-09",
       "title": "Reduce learner dispatch and redundant host copies",
       "status": "pilot",

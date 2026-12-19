@@ -492,6 +492,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### EVENT-01 · Event policy sensitivity at fixed inventory
+
+Do menu preferences respond to health, upgrades, card costs, gold and offered items?
+
+**Observed** — Across three archived EMAs only Ranwid switched its top option. At v29440 the relic led 65 of 72 menus while planting Sapphire Seed peaked at 4.32%.
+
+**Expected** — Separate feature sensitivity from changes in the preferred option.
+
+**Next** — Compare matched continuations on natural event states before proposing policy changes.
+
+Reviewed 2026-12-19 · [event-sensitivity](../../docs/event-sensitivity.md) · [event-sensitivity](../../docs/evidence/event-sensitivity.csv) · [event_sensitivity](../../scripts/event_sensitivity.py)
+
 ### AUDIT-01 · Locate Silent A10 Phase 3 losses and assess solver supervision
 
 Identify the most useful matched continuations before changing the live training policy.
