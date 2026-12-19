@@ -9,7 +9,7 @@ import time
 
 import schema14_eval as ev
 from schema14_env import _SNAPSHOT
-from schema14_main import MODE_MANIFEST
+from schema14_main import MODE_MANIFEST, SEQUENCE_MANIFEST, MODES
 
 BASE = ("sampled", "greedy")
 CROSS = ("greedy_combat", "greedy_macro")
@@ -57,26 +57,33 @@ class Hybrid:
         name = f"v{version}"
         base = (root/"paired-evals"/f"{name}-192.json").read_bytes()
         self.base = json.loads(base)
+        manifest = self.base["manifest"]
+        if manifest not in MODES:
+            raise ValueError("Unsupported hybrid manifest")
         # v12560 is the first mode checkpoint. Its entire reference panel
         # started after v2 was installed. Earlier unversioned panels are unsafe.
         if self.base.get("menu_rules") != _SNAPSHOT and not (
-                "menu_rules" not in self.base and version == 12560 and _SNAPSHOT == "s14-fast18b-seeded-a10-v2"):
+                "menu_rules" not in self.base and version == 12560 and manifest == MODE_MANIFEST
+                and _SNAPSHOT == "s14-fast18b-seeded-a10-v2"):
             raise ValueError("Unknown baseline menu rules")
         self.rows = {k:self.base[k] for k in BASE}
         self.rows.update({k:[] for k in CROSS})
         archive = json.loads((root/"ema-archive"/f"{name}.json").read_bytes())
         self.protocol = dict(panel="S14_EVAL", checkpoint=name, weights="ema", menu_rules=_SNAPSHOT,
-                             manifest=MODE_MANIFEST, ema_sha256=archive["sha256"],
+                             manifest=manifest, ema_sha256=archive["sha256"],
                              reference_sha256=hashlib.sha256(base).hexdigest(),
                              rng="PCG64-14000000+seed-index-one-draw-per-menu",
                              sources={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in
                                       (Path(__file__), Path(ev.__file__), Path(__file__).with_name("schema14_env.py"),
                                        Path(__file__).with_name("schema14_macro.py"), Path(__file__).with_name("schema14_collect.py"))})
+        if manifest == SEQUENCE_MANIFEST:
+            for name in ("schema14_sequence_lane.py", "schema14_sequencing.py", "schema14_sequence_bundle.py"):
+                self.protocol["sources"][name] = hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
         self.identity = hashlib.sha256(json.dumps(self.protocol,sort_keys=True).encode()).hexdigest()
         self.folder = root/"hybrid-evals"/name
 
     def validate(self, report):
-        if (report["manifest"] != MODE_MANIFEST or report["checkpoint"] != f"v{self.version}"
+        if (report["manifest"] != self.protocol["manifest"] or report["checkpoint"] != f"v{self.version}"
                 or any(self.base[k] != report[k] for k in
                        ("checkpoint","manifest","weights","games","act_list","decisions","schema","half_life"))):
             raise ValueError("Hybrid baseline mismatch")
