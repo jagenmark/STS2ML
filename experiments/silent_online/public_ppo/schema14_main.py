@@ -174,6 +174,31 @@ def block_sizes(start, *, desktop=False):
         start += size
 
 
+def sequence_start(train, identity, version):
+    """Only the transition boundary may have a fresh gradient sampler."""
+    if identity != SEQUENCE_MANIFEST:
+        return None
+    receipt = json.loads((train / "sequence-start.json").read_bytes())
+    start = receipt["version"]
+    if (type(start) is not int or start <= PHASE_THREE_POLISH or start % 16
+            or start > version or receipt["manifest"] != identity):
+        raise ValueError("Invalid sequencing transition")
+    return start
+
+
+def publication_count(run, transition, *, desktop=False):
+    count = next(block_sizes(run.version, desktop=desktop))
+    if transition is not None:
+        if not run.aux234 or run.aux.enabled != (2, 3, 4):
+            raise ValueError("Missing combat forecasts")
+        first = run.version == transition
+        if first != (run.aux.controller.microbatches == 0):
+            raise ValueError("Inconsistent gradient sampler on resume")
+        if first:
+            return 4
+    return count
+
+
 def inference_bundle(desktop, gpu_inference):
     if not gpu_inference:
         return None
@@ -223,6 +248,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if gpu_inference and (identity not in COMBAT_V2 or not resume or latest["version"] <= PHASE_TWO):
         raise ValueError("GPU actor inference requires the verified phase 2 resume")
     version = latest["version"] if resume else 0
+    transition = sequence_start(train, identity, version)
     origin = version
     recycle = False
     check_publication(train, version)
@@ -267,6 +293,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
                 macro_v1=identity in ROUTES, mode_emb=identity in MODES,
                 sequencing=identity == SEQUENCE_MANIFEST,
+                aux234=transition is not None,
                 hl_gauss=identity in MODES and start >= 16816,
                 bf16=(identity in MODES and not desktop and
                       os.getenv("STS2_S14_NATIVE_BF16") == "1"),
@@ -379,7 +406,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             # 16-grid before the next regular full-speed publication.
             limit = (start // 256 + 1) * 256
             while version < limit:
-                count = next(block_sizes(version, desktop=desktop))
+                count = publication_count(p.run, transition, desktop=desktop)
                 if stop.exists():
                     break
                 check_publication(train, version)

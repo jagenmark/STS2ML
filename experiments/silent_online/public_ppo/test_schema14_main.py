@@ -301,3 +301,30 @@ def test_full_releases_regrown_cache_before_next_collection_guard():
     assert "pinned_host" not in stats
     assert stats["desktop_low_memory"] is False
     cuda.empty_cache.assert_called_once()
+
+
+def test_forecast_activation_and_first_publication(tmp_path):
+    from types import SimpleNamespace
+    import json
+    from schema14_main import MODE_MANIFEST, SEQUENCE_MANIFEST, sequence_start, publication_count
+    assert sequence_start(tmp_path, MODE_MANIFEST, 30000) is None
+    obj = dict(version=30000, manifest=SEQUENCE_MANIFEST)
+    (tmp_path / "sequence-start.json").write_text(json.dumps(obj))
+    with pytest.raises(ValueError):
+        sequence_start(tmp_path, SEQUENCE_MANIFEST, 29984)
+    transition = sequence_start(tmp_path, SEQUENCE_MANIFEST, 30000)
+    run = SimpleNamespace(version=30000, aux234=False)
+    assert publication_count(run, None) == 16
+    with pytest.raises(ValueError):
+        publication_count(run, transition)
+    run.aux234 = True
+    run.aux = SimpleNamespace(enabled=(2, 3, 4), controller=SimpleNamespace(microbatches=0))
+    assert publication_count(run, transition) == 4
+    run.version += 4
+    with pytest.raises(ValueError):
+        publication_count(run, transition)
+    run.aux.controller.microbatches = 4 * 384
+    assert publication_count(run, transition) == 12
+    run.version += 12
+    assert publication_count(run, transition) == 64
+
