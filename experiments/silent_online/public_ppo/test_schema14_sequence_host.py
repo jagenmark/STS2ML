@@ -1,60 +1,12 @@
 """One private CPU process, no live deployment. Opt in with an offline converted copy."""
-import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 
 import pytest
 
-SOURCES = "897378d1b608353992b05ef1d7e9afb862baaa5070af503b5507f0340f320fa8"
-
-
-def _build(root, project, dest, sdk):
-    env = dict(os.environ, DOTNET_CLI_HOME=str(root), DOTNET_PROCESSOR_COUNT="1",
-               DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1", NUGET_PACKAGES=str(root / "packages"))
-    subprocess.run([sdk, "build", project, "-c", "Release", "-o", dest, "-v:q",
-                    "-m:1", "-p:UseSharedCompilation=false", "-p:NuGetAudit=false"],
-                   env=env, cwd=root, check=True, timeout=100)
-
-
-def _preview_host(folder, bundle, runtime, sdk):
-    src = runtime / "src"
-    paths = sorted(f for name in ("GodotStubs", "Sts2Headless") for f in (src / name).iterdir()
-                   if f.suffix in (".cs", ".csproj"))
-    digest = hashlib.sha256()
-    for path in paths:
-        data = path.read_bytes()
-        digest.update(path.relative_to(src).as_posix().encode() + hashlib.sha256(data).digest())
-        dest = folder / path.relative_to(runtime)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
-    assert digest.hexdigest() == SOURCES
-    files = json.loads((runtime / "runtime.json").read_text(encoding="utf-8-sig"))["files"]
-    (folder / "lib").mkdir()
-    for path in (runtime / "lib").glob("*.dll"):
-        target = folder / "lib" / path.name
-        shutil.copyfile(path, target)
-        assert bundle.sha(target) == files["lib/" + path.name]
-    config = "<configuration><packageSources><clear /></packageSources></configuration>"
-    (folder / "NuGet.Config").write_text(config)
-    project = folder / "src/Sts2Headless"
-    simulator = project / "RunSimulator.cs"
-    source = simulator.read_text(encoding="utf-8-sig")
-    anchor = "AddPublicCardDetails(c, cardInfo);"
-    assert source.count(anchor) == 1
-    simulator.write_text(source.replace(anchor, anchor +
-                         "\n            AddSequencePreview(c, cardInfo, aliveEnemiesForTargeting);"), encoding="utf8")
-    preview = Path(__file__).parent / "patch-v0114/OfflineSequencing.cs"
-    shutil.copyfile(preview, project / preview.name)
-    for lang in ("localization_eng", "localization_zhs"):
-        (folder / lang).mkdir()
-        for path in (runtime / lang).glob("*.json"):
-            shutil.copyfile(path, folder / lang / path.name)
-    host = project / "bin/Release/net9.0/Sts2Headless.dll"
-    _build(folder, project / "Sts2Headless.csproj", host.parent, sdk)
-    return host
+from schema14_sequence_bundle import _build, _preview_host
 
 
 @pytest.mark.skipif(not os.getenv("S14_SEQUENCE_CANDIDATE"), reason="Private Helmer checkpoint and SDK")

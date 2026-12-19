@@ -134,3 +134,53 @@ def test_detach_reuses_unmodified_cards_and_keeps_caller_isolated():
     assert first["hand"] == clean
     lane._decision(dict(decision="combat_play", hand=[plain]))
     assert "sequence" not in first["hand"][1]
+
+
+def test_deployed_lane_requires_matching_bundle(tmp_path, monkeypatch):
+    from schema14_cpu import ART
+    from schema14_sequence_bundle import NAME
+
+    monkeypatch.setattr(SequenceLane, "fast18b", staticmethod(lambda folder, **kw: kw))
+    assert SequenceLane.deployed(tmp_path) == dict(combat_v2=True, save_bundle=ART / NAME, desktop=False)
+    with pytest.raises(ValueError, match="matching"):
+        SequenceLane.deployed(tmp_path, save_bundle=ART / "perf06-map-sync1")
+    with pytest.raises(ValueError, match="matching"):
+        SequenceLane.deployed(tmp_path, combat_v2=False)
+
+
+def test_pinned_adapter_rejects_replaced_host_and_extra_dependencies(tmp_path, monkeypatch):
+    import schema14_sequence_bundle as seq
+
+    folder = tmp_path / seq.NAME
+    folder.mkdir()
+    host = folder / "Sts2Headless.dll"
+    host.write_bytes(b"host")
+    (folder / "sequence.json").write_text("{}")
+    monkeypatch.setattr(seq, "SIGNATURE", seq.fingerprint(folder))
+    monkeypatch.setattr(seq, "_inputs", lambda: {})
+    assert seq.verify(folder) == folder / "host" / seq.bundle.BINARY
+    host.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Unverified"):
+        seq.verify(folder)
+    host.write_bytes(b"host")
+    (folder / "extra.dll").write_bytes(b"additional")
+    with pytest.raises(ValueError, match="Unverified"):
+        seq.verify(folder)
+
+
+def test_sequencing_manifest_routes_without_changing_old_checkpoints(tmp_path):
+    import json
+    from schema14_main import (COMBAT_V2, ROUTES, MODE_DLL, MODE_MANIFEST, SEQUENCE_MANIFEST,
+                               actor_dll, checkpoint_plan, published_contract)
+    from schema14_training import Plan
+
+    assert MODE_MANIFEST != SEQUENCE_MANIFEST
+    for manifest in (MODE_MANIFEST, SEQUENCE_MANIFEST):
+        assert manifest in COMBAT_V2 and manifest in ROUTES
+        assert actor_dll(manifest) == MODE_DLL
+        plan = checkpoint_plan(Plan(), manifest, 29120)
+        assert plan.effective_rows == 8192 and plan.half_life == 40_000_000
+        (tmp_path / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=manifest)))
+        assert published_contract(tmp_path, dict(manifest=manifest)) == manifest
+    with pytest.raises(ValueError, match="identity"):
+        published_contract(tmp_path, dict(manifest=MODE_MANIFEST))

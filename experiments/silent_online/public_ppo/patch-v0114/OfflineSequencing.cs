@@ -1,4 +1,4 @@
-// ARCH-15. Include only in a disposable offline host. No registration in staging.
+// ARCH-15. Only the fingerprinted sequencing bundle and isolated tests include this helper.
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;

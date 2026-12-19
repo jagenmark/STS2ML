@@ -1,4 +1,4 @@
-"""ARCH-15 offline public combat projection. No imports from the live runner.
+"""ARCH-15 public combat projection. No imports from the live runner.
 
 Use encode(state, actions) instead of the two reference encoders on an offline
 sample. The caller still supplies the legal menu, in its original order.
@@ -39,7 +39,7 @@ def vocabulary():
                     raise ValueError(f"Duplicate sequencing term {key}")
                 vocab[key] = len(vocab)
     digest = hashlib.sha256(json.dumps(vocab, sort_keys=True, separators=(",", ":")).encode())
-    info.update(sequencing="silent-offline-v1", vocab_sha256=digest.hexdigest(), size=len(vocab))
+    info.update(sequencing="silent-v1", vocab_sha256=digest.hexdigest(), size=len(vocab))
     return vocab, info
 
 

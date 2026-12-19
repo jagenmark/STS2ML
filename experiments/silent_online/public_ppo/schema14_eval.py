@@ -14,7 +14,7 @@ from contextlib import ExitStack, closing
 from schema14_ema_archive import load_ema, prune, save_ema
 from schema14_headroom import WindowTimeout, evaluation_window
 from schema14_main import (OUT, DLL, COMBAT_MANIFEST, MACRO_MANIFEST, COMBAT_V2,
-                           ROUTES, actor_dll, guard, published_contract)
+                           ROUTES, SEQUENCE_MANIFEST, actor_dll, guard, published_contract)
 
 
 class Headroom(RuntimeError):
@@ -137,6 +137,11 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
             or t["version"] != version or (not backfill and version == latest["version"] and identity != latest["manifest"]) or t["vocab"] != c["vocab"]
             or hashlib.sha256(actor_dll(identity).read_bytes()).hexdigest() != c["dll"]):
         raise ValueError("Checkpoint mismatch")
+    lane_factory = Lane.fast18b
+    if identity == SEQUENCE_MANIFEST:
+        from schema14_sequence_lane import SequenceLane
+        from schema14_sequencing import enrich
+        lane_factory = SequenceLane.deployed
     with torch.device("meta"):
         trunk = PublicTrunk(len(c["vocab"]), **c["shape"])
         policy = PublicPolicy(trunk.width)
@@ -176,7 +181,7 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
                     if lane is None:
                         # Fully journaled panels can be scored without a simulator.
                         engine_dir = stack.enter_context(tempfile.TemporaryDirectory())
-                        lane = stack.enter_context(closing(Lane.fast18b(Path(engine_dir), combat_v2=True)))
+                        lane = stack.enter_context(closing(lane_factory(Path(engine_dir), combat_v2=True)))
                     lane.macro_enabled = identity in ROUTES
                     rng = np.random.default_rng(14000000+i)
                     frame = lane.reset(seed)
@@ -194,6 +199,8 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
                             from dataclasses import replace
                             menu = lane.macro_memory.project(frame.state, public, menu)
                             frame = replace(frame, actions=tuple(menu["bindings"]))
+                        if identity == SEQUENCE_MANIFEST:
+                            enrich(lane.sequence_state(frame.state), public, menu)
                         value = None
                         if public["macro"]:
                             with torch.no_grad():

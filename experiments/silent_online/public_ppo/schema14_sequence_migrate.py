@@ -10,7 +10,9 @@ import torch
 
 from schema14_collect import _digest
 from schema14_macro import vocabulary as baseline
-from schema14_main import MODE_DLL, MODE_MANIFEST, OUT, PHASE_THREE_POLISH, checkpoint_plan, configure_stage
+from schema14_main import (MODE_DLL, MODE_MANIFEST, SEQUENCE_MANIFEST, OUT,
+                           PHASE_THREE_POLISH, checkpoint_plan, configure_stage)
+from schema14_sequence_bundle import SIGNATURE
 from schema14_mode_migrate import identity, verify
 from schema14_pipeline import Pipeline, Plan, Shape, _factory
 from schema14_sequencing import vocabulary
@@ -105,10 +107,11 @@ def change(state):
     new, meta = vocabulary()
     if not old.items() <= new.items() or len(new) != len(old) + 32:
         raise ValueError("Existing vocabulary changed")
-    # Freeze the effective plan on this new offline contract. The original
-    # scheduled plan substitution only recognizes the old manifest.
-    target = dict(c, vocab=new, runtime=dict(c["runtime"], public=meta), plan=dict(t["plan"]))
+    # Keep the hashed launch plan and the effective post-polish plan distinct.
+    target = dict(c, vocab=new, runtime=dict(c["runtime"], public=meta, sequence_bundle=SIGNATURE))
     manifest = identity(target)
+    if manifest != SEQUENCE_MANIFEST:
+        raise ValueError("Unexpected sequencing contract")
     result = _extend(t, c, len(new))
     result.update(manifest=manifest, vocab=new, vocab_digest=_vocab_digest(manifest, new),
                   streams=_streams(t, c, manifest, new))
