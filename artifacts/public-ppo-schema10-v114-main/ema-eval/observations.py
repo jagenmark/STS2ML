@@ -73,6 +73,8 @@ class EpisodeTrace:
         self.purchases = []
         self.removed = []
         self.removal_choices = []
+        self.transform_choices = []
+        self.enchant_choices = []
         self.removable_curses = {}
         self.leaves = 0
         self.remove_requests = 0
@@ -340,19 +342,48 @@ class EpisodeTrace:
                     self.affordable[visit, family, item["index"], ident] = item_name(item)
 
     def removal_action(self, state, action, previous_choice):
-        from schema11_features import selection_kind
+        from schema11_features import selection_fields, selection_kind
 
-        if selection_kind(dict(state, previous_choice=previous_choice)) != "remove":
+        if state.get("in_combat") or state.get("combat_state"):
             return
-        selected = {int(index) for index in action.args.get("indices", "").split(",") if index}
+        context = dict(state, previous_choice=previous_choice)
+        kind = selection_kind(context)
+        if kind not in ("remove", "transform", "enchant"):
+            return
+        if action.kind in ("include_card", "omit_card"):
+            progress = state["subset_progress"]
+            if progress["cursor"] + 1 < len(state["cards"]):
+                return
+            selected = set(progress["selected"])
+            if action.kind == "include_card":
+                selected.add(action.args["card_index"])
+        elif action.kind in ("select_cards", "skip_select"):
+            selected = {int(index) for index in action.args.get("indices", "").split(",") if index}
+        else:
+            return
         assert selected <= {card["index"] for card in state["cards"]}
         cards = [
             dict(id=card["id"], name=item_name(card), upgrades=upgrade_level(card),
                  is_curse=(card.get("type") or "").lower() == "curse", picked=card["index"] in selected)
             for card in state["cards"]
         ]
-        self.removal_choices.append(dict(max_select=state["max_select"], cards=cards))
-        if previous_choice and previous_choice[0] == "remove_card":
+        choice = dict(max_select=state["max_select"], cards=cards)
+        if kind == "transform":
+            self.transform_choices.append(choice)
+            return
+        if kind == "enchant":
+            native = state.get("card_selection") or {}
+            ident = native.get("enchantment_id")
+            if not ident:
+                fields = selection_fields(context)
+                ident = ".".join(filter(None, (fields.get("selection_event"), fields.get("selection_option"))))
+                ident = ident or native.get("enchantment_name") or "ENCHANTMENT.UNKNOWN"
+            name = native.get("enchantment_name") or item_name(dict(id=ident))
+            self.enchant_choices.append(dict(choice, enchantment_id=ident, enchantment_name=name))
+            return
+        shop = previous_choice and previous_choice[0] == "remove_card"
+        self.removal_choices.append(dict(choice, source="shop" if shop else "other"))
+        if shop:
             price = previous_choice[2]["price"]
             self.removed.extend((card["id"], card["name"], card["upgrades"], price)
                                 for card in cards if card["picked"])
@@ -448,35 +479,67 @@ def summarize_shop(traces):
                    for inventory in GOODS}, **rows, **shop_details(traces))
 
 
-def summarize_removals(traces):
+def _targets(choices, removal=False):
     cards = {}
+    opportunities = 0
+    for choice in choices:
+        maximum = choice["max_select"]
+        offered = Counter()
+        for card in choice["cards"]:
+            level = card["upgrades"]
+            key = card["id"], level
+            suffix = "+" if level == 1 else f"+{level}" if level else ""
+            total = cards.setdefault(key, dict(
+                id=card["id"], name=card["name"] + suffix, upgrades=level, is_curse=False, picked=0, offered=0,
+            ))
+            total["is_curse"] |= card["is_curse"]
+            total["picked"] += card["picked"]
+            offered[key] += 1
+        for key, copies in offered.items():
+            cards[key]["offered"] += min(copies, maximum)
+        opportunities += bool(maximum and offered)
+    rows = sorted((card for card in cards.values() if card["offered"]),
+                  key=lambda card: (-card["picked"], card["id"], card["upgrades"]))
+    for card in rows:
+        card["rate_pct"] = percentage(card["picked"], card["offered"])
+        if removal:
+            card["remove_rate_pct"] = card["rate_pct"]
+    return dict(opportunities=opportunities, cards=rows)
+
+
+def summarize_card_modifications(traces):
+    removals = [choice for trace in traces for choice in trace.removal_choices]
+    groups = dict(total=_targets(removals, removal=True))
+    for source in ("shop", "other"):
+        groups[source] = _targets((c for c in removals if c["source"] == source), removal=True)
+    transforms = _targets(c for trace in traces for c in trace.transform_choices)
+    enchants = defaultdict(list)
+    for trace in traces:
+        for choice in trace.enchant_choices:
+            enchants[choice["enchantment_id"]].append(choice)
+    types = [dict(id=ident, name=choices[0]["enchantment_name"], **_targets(choices))
+             for ident, choices in sorted(enchants.items())]
+    return dict(removals=groups, transforms=transforms,
+                enchants=dict(opportunities=sum(t["opportunities"] for t in types), by_enchantment=types))
+
+
+def summarize_removals(traces, total_removals=None):
+    if total_removals is None:
+        total_removals = _targets((c for trace in traces for c in trace.removal_choices), removal=True)
+    opportunities = total_removals["opportunities"]
+    rows = [dict(card) for card in total_removals["cards"]]
+    for row in rows:
+        del row["rate_pct"]  # Keep the legacy report shape.
+    cards = {(row["id"], row["upgrades"]): row for row in rows}
     curse_runs = Counter()
-    opportunities = curse_offered = curse_picked = runs_with_removable_curse = 0
+    curse_offered = curse_picked = runs_with_removable_curse = 0
     for trace in traces:
         run_curses = set(trace.removable_curses)
         for choice in trace.removal_choices:
-            maximum = choice["max_select"]
-            offered = Counter()
-            can_remove_curse = removed_curse = False
-            for card in choice["cards"]:
-                key = card["id"], card["upgrades"]
-                level = card["upgrades"]
-                suffix = "+" if level == 1 else f"+{level}" if level else ""
-                total = cards.setdefault(key, dict(
-                    id=card["id"], name=card["name"] + suffix, upgrades=level, is_curse=False, picked=0, offered=0,
-                ))
-                total["is_curse"] |= card["is_curse"]
-                total["picked"] += card["picked"]
-                offered[key] += 1
-                can_remove_curse |= card["is_curse"]
-                removed_curse |= card["is_curse"] and card["picked"]
-                if card["is_curse"]:
-                    run_curses.add(key)
-            for key, copies in offered.items():
-                cards[key]["offered"] += min(copies, maximum)
-            opportunities += bool(maximum and offered)
-            curse_offered += bool(maximum and can_remove_curse)
-            curse_picked += removed_curse
+            offered = [card for card in choice["cards"] if card["is_curse"]]
+            run_curses.update((card["id"], card["upgrades"]) for card in offered)
+            curse_offered += bool(choice["max_select"] and offered)
+            curse_picked += any(card["picked"] for card in offered)
         for key, name in trace.removable_curses.items():
             level = key[1]
             suffix = "+" if level == 1 else f"+{level}" if level else ""
@@ -488,10 +551,6 @@ def summarize_removals(traces):
             curse_runs[key] += 1
         runs_with_removable_curse += bool(run_curses)
 
-    rows = sorted((card for card in cards.values() if card["offered"]),
-                  key=lambda card: (-card["picked"], card["id"], card["upgrades"]))
-    for card in rows:
-        card["remove_rate_pct"] = percentage(card["picked"], card["offered"])
     curse_cards = []
     for key, card in sorted(cards.items(), key=lambda item: (-item[1]["picked"], -curse_runs[item[0]], item[0])):
         if card["is_curse"]:

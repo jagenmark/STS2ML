@@ -53,7 +53,7 @@ def test_burst_valuation_uses_deck_payload_for_both_levels(monkeypatch):
 
 def test_removals_include_unpicked_cards_and_deduplicate_curse_opportunities(monkeypatch):
     monkeypatch.syspath_prepend(str(path.parent))
-    from observations import EpisodeTrace, summarize_removals, summarize_shop
+    from observations import EpisodeTrace, summarize_card_modifications, summarize_removals, summarize_shop
 
     strike = dict(id="CARD.STRIKE_SILENT", name="Strike", type="Attack")
     decay = dict(id="CARD.DECAY", name="Decay", type="Curse")
@@ -77,7 +77,16 @@ def test_removals_include_unpicked_cards_and_deduplicate_curse_opportunities(mon
     select(third, [strike, regret], "1", kind="discard")
 
     traces = first, second, third
-    rows, curses = summarize_removals(traces)
+    changes = summarize_card_modifications(traces)
+    groups = changes["removals"]
+    assert {key: group["opportunities"] for key, group in groups.items()} == dict(total=4, shop=1, other=3)
+    for source, picked, offered in (("shop", 0, 1), ("other", 1, 3), ("total", 1, 4)):
+        row = next(c for c in groups[source]["cards"] if c["name"] == "Strike")
+        assert (row["picked"], row["offered"]) == (picked, offered)
+        assert row["rate_pct"] == row["remove_rate_pct"]
+    assert changes["transforms"]["cards"][0]["id"] == "CARD.REGRET"
+    rows, curses = summarize_removals(traces, groups["total"])
+    assert (rows, curses) == summarize_removals(traces)
     by_card = {(card["id"], card["upgrades"]): card for card in rows}
     assert by_card["CARD.STRIKE_SILENT", 0] == dict(
         id="CARD.STRIKE_SILENT", name="Strike", upgrades=0, is_curse=False, picked=1, offered=4, remove_rate_pct=25,
@@ -279,3 +288,32 @@ def test_event_deltas_pair_map_entry_and_next_macro_after_each_option(monkeypatc
     second.event_action(event, 1)
     row, = telemetry.event_summary([trace, second], False)
     assert (row["roll_delta_n"], row["options"][1]["delta_n"], row["encounters"]) == (1, 1, 2)
+
+
+def test_modification_targets_count_completed_selections_by_type(monkeypatch):
+    monkeypatch.syspath_prepend(str(path.parent))
+    from observations import EpisodeTrace, summarize_card_modifications
+
+    trace = EpisodeTrace()
+    state = dict(decision="card_select", max_select=2,
+                 cards=[dict(index=i, id="CARD.STRIKE", upgrades=1) for i in range(3)],
+                 card_selection=dict(kind="transform"))
+    pick = SimpleNamespace(kind="select_cards", args=dict(indices="1"))
+    trace.removal_action(state, pick, None)
+    trace.removal_action(dict(state, in_combat=True), pick, None)
+    for ident in ("A", "B", "A"):
+        selection = dict(kind="enchant", enchantment_id="ENCHANTMENT." + ident, enchantment_name="Type " + ident)
+        for i in range(3):
+            action = SimpleNamespace(kind="include_card" if i == 2 else "omit_card", args=dict(card_index=i))
+            trace.removal_action(dict(state, card_selection=selection, subset_progress=dict(cursor=i, selected=[])),
+                                 action, None)
+    changes = summarize_card_modifications([trace])
+    assert changes["transforms"] == dict(opportunities=1, cards=[
+        dict(id="CARD.STRIKE", name="Strike+", upgrades=1, is_curse=False, picked=1, offered=2, rate_pct=50)])
+    assert changes["enchants"]["opportunities"] == 3
+    a, b = changes["enchants"]["by_enchantment"]
+    for entry, ident, n in ((a, "A", 2), (b, "B", 1)):
+        assert (entry["id"], entry["name"], entry["opportunities"]) == ("ENCHANTMENT." + ident, "Type " + ident, n)
+        row, = entry["cards"]
+        assert (row["picked"], row["offered"], row["rate_pct"]) == (n, 2 * n, 50)
+    assert changes["removals"]["total"]["opportunities"] == 0

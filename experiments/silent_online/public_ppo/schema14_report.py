@@ -23,6 +23,7 @@ if not hasattr(itertools, "batched"):
     itertools.batched = batched
 sys.path.insert(0, str(ROOT / "artifacts/public-ppo-schema10-v114-main/ema-eval"))
 import evaluate as legacy
+from observations import summarize_card_modifications
 
 
 def value_reader(contract, training):
@@ -78,7 +79,9 @@ class Trace:
                 if t.smith_pending is not None:
                     t.smith_action(a)
                 t.removal_action(s,a,self.previous)
-            self.previous = (a.kind,a.args,candidate_fields(s,a))
+            # Keep the original issuer across intermediate subset decisions.
+            if a.kind not in ("include_card", "omit_card") or s["subset_progress"]["cursor"] + 1 == len(s["cards"]):
+                self.previous = (a.kind,a.args,candidate_fields(s,a))
         t.route.after(s,a,after)
         t.action(s,a,after)
 
@@ -99,11 +102,15 @@ def publish(report, panels, root, values=None):
         legacy.N = len(results)
         traces = [t for r,t in results]
         shop = legacy.summarize_shop(traces)
-        shop["card_removals"], curses = legacy.summarize_removals(traces)
+        modifications = summarize_card_modifications(traces)
+        removals = modifications["removals"]
+        shop["card_removals"], curses = legacy.summarize_removals(traces, removals["total"])
+        shop["shop_card_removals"] = removals["shop"]["cards"]
         summary = dict(schema=14, checkpoint=report["checkpoint"], act_list="seeded", policy=mode,
                        weights="ema",seeds=len(results),panel="S14_EVAL",runtime="schema14-combat-v2",
                        evaluated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                       **legacy.summarize(results),shop=shop,curses=curses,**legacy.summarize_telemetry(results))
+                       **legacy.summarize(results),shop=shop,curses=curses,
+                       card_modifications=modifications, **legacy.summarize_telemetry(results))
         if values:
             summary.update(values[mode])
         name = report["checkpoint"] + ("-greedy" if mode == "greedy" else "")
