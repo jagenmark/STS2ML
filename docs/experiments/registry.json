@@ -2,6 +2,23 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "ARCH-15",
+      "title": "Expose Silent sequencing effects on public combat rows",
+      "status": "pilot",
+      "updated": "2026-12-19",
+      "why": "Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.",
+      "result": "The offline projection preserved 25,794 IDs and added 32 trainable rows. Three paired engine scripts matched after stripping previews. Synthetic CPU logits and HL-Gauss values matched within 2e-6 after zero extension. No learning run.",
+      "expectation": "Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.",
+      "next": "Keep offline. Check migration, throughput and production actor parity before any approved paired learning trial.",
+      "evidence": [
+        "docs/schema14-sequencing.md",
+        "experiments/silent_online/public_ppo/schema14_sequencing.py",
+        "experiments/silent_online/public_ppo/test_schema14_sequencing.py",
+        "experiments/silent_online/public_ppo/test_schema14_sequence_engine.py",
+        "experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs"
+      ]
+    },
+    {
       "id": "AUDIT-01",
       "title": "Locate Silent A10 Phase 3 losses and assess solver supervision",
       "status": "closed",
