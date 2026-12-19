@@ -18,3 +18,19 @@ For the synthetic CPU benchmark use counts = arange(B) % 129 + 1600 and starts =
 ## Live verification
 
 Use the next normal learner process, with eight groups, same manifest, 512/1024 slices and no eval or pressure. Match process age and exclude startup, saves and reloads for warm intervals. Compare private allocation, available RAM, commit, loss and clipping, 12 gradient samples and 24 steps. Include interrupted work when reporting publication wall time. Revert on a reproducible host memory increase or correctness regression. [PERF-10](perf10.md) measured only 0.76 s of training slicing per instrumented update, so the end-to-end speed opportunity is limited.
+
+## PERF-12 measurements on Helmer, 2026-12-19
+
+Use the published train/metrics JSONL segments 85e1474b630742f68e5aae3231a03bc3, 0ef3be42010e4d5da5068b718255c633 and 57d43fc03fd54142957618a257684903. Divide 98,304 times the input version difference by elapsed learner_start seconds. Full native, curse manifest, AUX, 512/1024, gap-v4. The v29824 to v29888 process change block and v29888 to v29952 same-process reload block gave 4,342 and 4,359 decisions/s. These include different transitions. Warm v29825 to v29887 and v29889 to v29951 gave 4,719 and 4,713/s (62 intervals each). Mean gpu_allocated_bytes dropped from 1,697 to 1,455 MiB, minimum available RAM from 6.81 to 6.73 GiB. Different process ages prevent attribution of host memory changes.
+
+In the latter block, update_seconds exceeded the following collection_seconds in 62/62 interior pairs (means 20.807 and 19.655 s). Apply the [overlap model](perf10.md) to those pairs only. A 5% faster learner in time saves 58.5 s, a 10% time cut saves 71.4 s. Neither is measured. At the v29952 grid the same PID 32464 rebuilt all groups. watch-memory.jsonl shows 0, 7, 13, 19 and 24 hosts at 20 s intervals from 17:49:15 UTC. The completion gap was 122 s including 22.76 s collection and 21.14 s learning. About 78 s remain for all other work. Saving 30 s at this transition would give 4,452/s for this block, about 0.55% over 256 updates if it happens once. First time [within-group seed overlap](perf08.md) against identical frozen restores under a separate approved resource window. Require unchanged replay and no higher peak host memory.
+
+Run the [offline probe](../experiments/silent_online/public_ppo/schema14_perf12.py) with the CPU Torch environment and one thread. Three synthetic AUX updates, separate backward calls, cast cache cleared after targets and before each optimizer step. All 18 gradient receipts and the reports and checkpoints matched (combined SHA256 5d84188f871763a1ad3f18df56b7f11ffdb50d31837953cece435c8ef299dd63). Parameter casts fell from 2,970 to 354. Median ms for 16 forward/backward pairs after two warmups per arm, six retained ABBA observations per arm, rows by inputs by outputs:
+
+| Shape | Original | Reuse |
+| --- | ---: | ---: |
+| 512 x 1024 x 512 | 74.752 | 72.119 |
+| 3200 x 1024 x 512 | 418.571 | 406.982 |
+| 33000 x 256 x 768 | 2238.996 | 2268.244 |
+
+No live activation. CPU parity cannot establish GPU correctness, memory or throughput.

@@ -6,7 +6,7 @@
 
 [EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games. [EVENT-03](event-audit.md) identified a potion collision. [EVENT-04](event-projection.md) implements option effects across all families in a separate contract. Evaluate strategic gains on held-out routes after learning.
 
-[PERF-11](perf11.md) follows the [GPU profile](perf10.md). Check system memory and matched throughput at normal process rotation. Preserve optimizer order and all auxiliary probes.
+[PERF-12](perf11.md) left BF16 reuse offline. Compare verified restore overlap and GPU projection costs separately. Preserve the memory limits and all replay checks.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 

@@ -6,18 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### PERF-11 · Bound packed ID staging and shrink gather intermediates
-
-Can the packed path reduce transient allocation without changing gradients or adding persistent host buffers?
-
-**Observed** — Nine CPU updates across three microbatch sizes matched original reports and checkpoints bytewise. Synthetic CPU gather time fell about 62%. Production GPU and host memory effects await a normal process change.
-
-**Expected** — Reduce staging and indexing memory with identical decision ordering and no new training state.
-
-**Next** — Compare matched full native intervals, process private bytes, minimum free RAM and free commit at the next normal rotation.
-
-Reviewed 2026-12-19 · [perf11](../../docs/perf11.md) · [test_schema14_perf11](../../experiments/silent_online/public_ppo/test_schema14_perf11.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py)
-
 ### HUM-01 · Recover human Silent A10 decks
 
 Sparse policy exposure may hide useful combinations.
@@ -491,6 +479,30 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PERF-12 · Measure BF16 parameter cast reuse and reload costs
+
+Can BF16 conversions be reused across separate backwards within one optimizer step?
+
+**Observed** — CPU fixture casts fell from 2970 to 354 with matching step gradients and checkpoints. The largest projection was 1.3% slower. No production change.
+
+**Expected** — Preserve per-microbatch FP32 accumulation and discard all casts before Adam.
+
+**Next** — Require an exclusive uninstrumented GPU comparison before deployment. Measure staged resume separately.
+
+Reviewed 2026-12-19 · [perf11](../../docs/perf11.md) · [schema14_perf12](../../experiments/silent_online/public_ppo/schema14_perf12.py)
+
+### PERF-11 · Bound packed ID staging and shrink gather intermediates
+
+Can the packed path reduce transient allocation without changing gradients or adding persistent host buffers?
+
+**Observed** — Full native matched warm learner starts gave 4719 and 4713 decisions/s over 62 intervals each. Allocated GPU memory fell 242 MiB. No reliable speed or system RAM improvement.
+
+**Expected** — Reduce staging and indexing memory with identical decision ordering and no new training state.
+
+**Next** — Track memory through subsequent rotations. See PERF-12 for the overlapping learner and reload budgets.
+
+Reviewed 2026-12-19 · [perf11](../../docs/perf11.md) · [test_schema14_perf11](../../experiments/silent_online/public_ppo/test_schema14_perf11.py) · [schema14_packed](../../experiments/silent_online/public_ppo/schema14_packed.py)
 
 ### PERF-10 · Phase 3 GPU learner profile
 
