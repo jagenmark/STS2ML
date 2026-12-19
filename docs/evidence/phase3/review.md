@@ -15,7 +15,7 @@
 | Greedy | 92 | 97 | 35 / 30 | +2.60 pp [−5.73, +10.94] |
 | Sampled | 58 | 65 | 32 / 25 | +3.65 pp [−4.17, +11.46] |
 
-The paired percentile bootstrap resamples 192 seed pairs 10,000 times. Both intervals include zero. Neither panel had host faults or step limits. The v28836 EMA retained 99.32% of the weight of the moving average at v28832. The 40M-decision half-life is about 407 updates. Check v29646 or later and the next complete panel. Batch size, EMA and curriculum changed together, so even later observational results will not isolate individual effects.
+The paired percentile bootstrap resamples 192 seed pairs 10,000 times. Both intervals include zero. Neither panel had host faults or step limits. The v28836 EMA retained 99.32% of the weight of the moving average at v28832. The 40M-decision half-life is about 407 updates. The [follow-up](progress.md) checks v29696 and v30208 after two half-lives. Batch size, EMA and curriculum changed together, so these observations cannot isolate individual effects.
 
 ## Public macro critic at v28836
 
@@ -54,4 +54,4 @@ Opening counts include subsequent decisions in a chain credited to its first opp
 
 The fresh win rate increased by 1.88 points, mostly through reaching the second boss. Six successive 16-update blocks ran at 30.1, 26.3, 28.0, 25.9, 26.8, 27.4% before and 27.9, 27.4, 28.4, 31.1, 31.1, 29.8% after. Training games share evolving weights. Episodes can straddle the switch. Treat this as a short trend. The latter window included 29 reduced evaluation updates. The median combat start KL rose in the second block, before the evaluation window, and eased to .00836 in the last block. Recheck that trend with fresh wins before changing the optimizer.
 
-From the Helmer repository run `python -B scripts/schema14_phase3_audit.py --size 96`. The [aggregate data](phase3.json) contain the audited windows and intervals. Other inputs remain private. For later EMA panels use the same pre-switch baseline and pass the new version via `--endpoint N`.
+The original command was `python -B scripts/schema14_phase3_audit.py --size 96` on the pre-sequencing manifest. The [aggregate data](phase3.json) contain the audited windows and intervals. Other inputs remain private. For the later manifests use the [progress audit](progress.md), which retains the same pre-switch reference and checks the event restart.

@@ -318,13 +318,13 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schem
 
 Can shared item features improve event decisions with ordinary PPO sampling?
 
-**Observed** — Restarted from converted v30096 with the 256-update sharing ramp. Retired frozen offsets after 22 of 50 triggered menus lost their majority in the v30272 diagnostic.
+**Observed** — Retired frozen shifts after 22 of 50 triggered menus lost their majority at v30272. The unshifted v30096 restart completed 256 updates with zero large-drift rows. Mean macro behavior KL over the last 32 updates was 0.00228 versus 0.40979 on the retired branch. Fresh wins rose from 31.27% to 31.95% across adjacent windows. The interval includes zero.
 
 **Expected** — Keep sampling and PPO on the unshifted policy while transferring item knowledge.
 
-**Next** — Track macro KL and fresh outcomes through the ramp, then compare paired greedy results.
+**Next** — Track paired greedy wins on the ordinary schedule. Reassess combined progress after two EMA half-lives past v30352. Isolating item transfer would require a control.
 
-Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [event06-drift](../../docs/evidence/event06-drift.csv) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
+Reviewed 2026-12-20 · [event-projection](../../docs/event-projection.md) · [progress](../../docs/evidence/phase3/progress.md) · [event06-drift](../../docs/evidence/event06-drift.csv) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
 
 ### ARCH-15 · Expose Silent sequencing effects on public combat rows
 
@@ -599,6 +599,18 @@ The learner finished last in 59 of 63 warm pairs from v29504 to v29568. Can we r
 **Next** — Profile packed attention, embedding backward and BF16 casts in an exclusive GPU window before further optimization.
 
 Reviewed 2026-12-19 · [perf09](../../docs/perf09.md) · [schema14_perf09](../../experiments/silent_online/public_ppo/schema14_perf09.py) · [test_schema14_perf09](../../experiments/silent_online/public_ppo/test_schema14_perf09.py)
+
+### AUDIT-02 · Check Phase 3 progress on recurring seeds and fresh games
+
+Has unaided Silent A10 strength stalled, and where do the losses occur?
+
+**Observed** — Greedy wins ranged from 90 to 97 per 192 on the last seven panels. From v28288 to v30208, 20 more reached the pair and four more won. The paired 95% interval was -6.25 to +10.42 points. The pair accounted for 64 of 96 non-wins. Fresh wins rose from 30.06% to 31.61% over equal 512-update windows.
+
+**Expected** — Reconcile the published training history with paired EMA results after two 40M half-lives. Treat repeated seeds as matched observations.
+
+**Next** — Compare a fixed public tactical alternative in each final fight separately from identical first-fight openings. Include first-boss deaths and displaced wins. Confirm on unused games before changing training.
+
+Reviewed 2026-12-20 · [progress](../../docs/evidence/phase3/progress.md) · [progress](../../docs/evidence/phase3/progress.json) · [schema14_progress_audit](../../scripts/schema14_progress_audit.py) · [test_schema14_progress_audit](../../scripts/test_schema14_progress_audit.py) · [review](../../docs/evidence/phase3/review.md) · [schema14_phase3_audit](../../scripts/schema14_phase3_audit.py) · [solver_loss_audit](../../scripts/solver_loss_audit.py)
 
 ### AUDIT-01 · Locate Silent A10 Phase 3 losses and assess solver supervision
 
