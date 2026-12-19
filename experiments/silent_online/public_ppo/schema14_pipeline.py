@@ -39,8 +39,11 @@ class Shape:
 
 
 def _factory(vocab, private_size, shape, mode_emb=False, *, hl_gauss=False):
-    return Learner(partial(collate_public, vocab=vocab),
-                   PublicTrunk(len(vocab), **asdict(shape), mode_emb=mode_emb), PublicPolicy(shape.width),
+    from schema14_sequencing import MARKER
+    trunk = PublicTrunk(len(vocab), **asdict(shape), mode_emb=mode_emb)
+    if MARKER in vocab:
+        trunk.dense_extension_start = vocab[MARKER]
+    return Learner(partial(collate_public, vocab=vocab), trunk, PublicPolicy(shape.width),
                    ValueBranch(private_size + 1, SLOTS, shape.width, hl_gauss=hl_gauss))
 
 

@@ -19,6 +19,7 @@ GROUPS = {
     "cards": ("draw_count", "discard_count", "shivs_created", "dex_loss_per_turn"),
 }
 ALL = frozenset(GROUPS)
+MARKER = json.dumps(["present", GROUPS["energy"][0]])
 FREE = {"Skill": "POWER.FREE_SKILL_POWER", "Attack": "POWER.FREE_ATTACK_POWER",
         "Power": "POWER.FREE_POWER_POWER"}
 
@@ -131,6 +132,11 @@ _OPERATIONS = {
 def encode(state, actions, *, groups=ALL):
     public = encode_public(state)
     menu = encode_actions(state, actions, public)
+    return enrich(state, public, menu, groups=groups)
+
+
+def enrich(state, public, menu, *, groups=ALL):
+    """Add fields to fresh, aligned rows from the Python or compiled projector."""
     groups = frozenset(groups)
     if not groups <= ALL:
         raise ValueError("Unknown sequencing group")

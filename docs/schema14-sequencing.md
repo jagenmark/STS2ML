@@ -1,6 +1,6 @@
 # ARCH-15 Silent sequencing
 
-Compare the [handoff](../handoff.md) proposal against the unchanged Schema 14 public encoder at 4a7608f. Use a single CPU worker, synthetic menus and short isolated v0.114 fights only. No live checkpoints, GPU, training or watcher changes. Require unchanged actions, existing IDs, matching initial outputs and successful scripted effect checks. A failed gate blocks adoption. Inconclusive evidence stays offline.
+Compare the [handoff](../handoff.md) proposal against the unchanged Schema 14 public encoder at 4a7608f. The initial pilot used a single CPU worker and short isolated v0.114 fights. The follow-up uses an offline checkpoint copy and one user-approved, exclusive GPU parity window. No rollout updates or production activation. Require unchanged actions, existing IDs, matching initial outputs and successful scripted effect checks. A failed gate blocks adoption. Inconclusive evidence stays offline.
 
 ## Interface and scope
 
@@ -13,7 +13,7 @@ Use [schema14_sequencing.encode](../experiments/silent_online/public_ppo/schema1
 | target | `block_removed`, `artifact_removed`, `vulnerable_applied` | For Expose, use the referenced enemy's visible Block and Artifact once. Multiply the card's Vulnerable amount by the play count. These are direct effects before other reactions. |
 | cards | `draw_count`, `discard_count`, `shivs_created`, `dex_loss_per_turn` | Per-resolution printed amounts for the 12 cards listed in `_OPERATIONS`. Wraith Form retains Intangible. Draw, discard and Shiv amounts describe requests before limits, modifiers and triggers. |
 
-The [offline C# helper](../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs) supplies the optional hand `sequence` object. It queries cost and play-count modifiers without executing commands. The helper is included only by the disposable test build. Old observations omit unavailable counterfactuals and repeat counts. X costs retain their own flag. Missing fields are distinct from numeric zero.
+The [offline C# helper](../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs) supplies the optional hand `sequence` object. It queries cost and play-count modifiers without executing commands. The helper is included only by disposable test builds. Old observations omit unavailable counterfactuals and repeat counts. X costs retain their own flag. Missing fields are distinct from numeric zero.
 
 Burst follow-ups count distinct other Skills in the current legal menu, each priced individually against energy after Burst. A repeated Burst can spend multiple Free Skill charges. The count excludes future draws and does not simulate other triggers. Omit the estimate for ambiguous prices, X or star follow-ups, Void Form and recognized play caps. Check engine outcomes on new combinations before extending this estimate. No hidden pile order or private critic fields enter the projection.
 
@@ -43,4 +43,48 @@ All 25,794 baseline IDs stayed fixed. Appending 32 presence and number terms add
 - With two Free Skill charges, active Burst, 12 Block and two Artifact, intrinsic-zero Expose spent both charges. It removed all Block and Artifact and applied four Vulnerable.
 - On end turn the temporary local discount and Burst expired while both Free Skill charges remained. The underlying Burst price returned from zero to one.
 
-The independent review identified follow-up overcounts for Void Form and unavailable targets. Regression tests also cover target index aliases and play caps. A separate approval is needed before any learning comparison. First verify checkpoint and optimizer migration including EMA, behavior and streams, production packing, BF16, overlap and desktop parity, plus throughput. Then compare equal budgets on held-out matched starts grouped by source game. Measure survival, HP, potions and sequencing separately from draft transfer.
+The independent review identified follow-up overcounts for Void Form and unavailable targets. Regression tests also cover target index aliases and play caps. The next checks use a private copy of post-polish ARCH-14. Require exact old/new forward outputs on the same backend, intact queues and streams, and evidence that nonzero rows affect the actors. Stop on any mismatch or resource conflict. Timing on a busy host is descriptive only.
+
+## Private checkpoint rehearsal
+
+Use a trusted offline copy named `vN.pt` outside the main tree. On the pinned Windows setup, with the PPO directory on the Python path and a single CPU thread, run these modules with the CPU virtual environment.
+
+```text
+schema14_sequence_migrate.py v29120.pt candidate.pt
+schema14_sequence_replay.py candidate.pt
+schema14_sequence_check.py v29120.pt nine.json
+```
+
+Generate `nine.json` in a fresh private directory by setting `S14_SEQUENCE_PANEL` to an unused path and running the engine test above. The panel includes the initial fight, Pounce, Burst, Expose, a stacked opening, end of turn and Shiv creation. For the [private host regression](../experiments/silent_online/public_ppo/test_schema14_sequence_host.py), set `S14_SEQUENCE_CANDIDATE` to the absolute path of the converted copy. Run that pytest file alone in a fresh CPU process. Use a new, empty pytest scratch directory outside the repository. The test hashes the combat-v2 C# inputs and libraries, builds a disposable host with the preview call and generates the synchronized save adapter for that host. It checks the original bundle and the private build fingerprints on each launch. Only the test process selects the new helper.
+
+The Windows tests require both verified mode DLLs, the compiled projection, CPU packer, overlap and desktop bundles. Replay also requires the production save adapter and combat-v2 runtime. No game files, checkpoint or panel are committed.
+
+- [Migration](../experiments/silent_online/public_ppo/schema14_sequence_migrate.py) verifies the source identity and vocabulary, preserves the effective plan, and zero-extends the feature table in raw, EMA, lagged behavior and both Adam moments. It reloads the CPU pipeline and compares the full checkpoint before creating a new file. The temporary contract is for offline use only.
+- [Replay](../experiments/silent_online/public_ppo/schema14_sequence_replay.py) uses one host with fresh lane objects, replaying each snapshot again after conversion. The first restore verifies the original menu and bindings before computing the extended menu. Subsequent checkpoints drop the transition marker. [SequenceLane](../experiments/silent_online/public_ppo/schema14_sequence_lane.py) separates derived hand previews from the command transcript. The paired engine test checks the legacy snapshot and enriched menu on all nine decisions. A regression test also strips nested hand previews from combat selection prompts, a replay hazard found in independent review. Deployment would require an explicitly versioned host and save helper, a production contract and a fresh check against the intended boundary.
+- [Parity](../experiments/silent_online/public_ppo/schema14_sequence_check.py) checks all 32 IDs, Python vs compiled inputs, FP32 and BF16 actors, overlapped scoring, framed rollout transport and packed raw and EMA forward passes. Both decision modes use the same nine public positions with empty private inputs. The temporary nonzero probe copies existing embedding rows without training. GPU mode additionally exercises the desktop trunk and BF16 learner forward path. It requires a coordinated, drained main run, a matching ARCH-15 STOP digest passed as `--gpu-stop-sha256`, and the exclusive CPU lock. The pause owner must check for conflicting jobs, verify publication, resume with the original settings and verify three updates. Never start GPU mode alongside a learner.
+
+### Findings on 19 December 2026
+
+The v29120 copy retained 678,912 optimizer steps and all 86 Adam entries. All 24 streams round-tripped, including 23 active episodes and three in active practice. Replay verified 7,060 choices. The old host supplied enough data to change 18 menus. Its missing previews remain unknown.
+
+Default dense FP32 summation shifted raw and EMA logits by up to 4.77e-6 on the first diagnostic sample. Inserting zero terms among sorted features changed the reduction order. The extended factory now restores the original order and padding width before adding the new sum in the dense reference. The packed paths already preserved the results. On the final 18 menus with 116 legal actions, all CPU deltas were zero.
+
+On Helmer the pinned combat-v2 and separately compiled preview host both restored all 24 lanes twice. The second restore checked the newly written menu digests. Both verified the same 7,060 historical choices on each pass. The preview host supplied 88 action play counts at the restored boundaries. The test ran against the private v29120 copy. It did not issue new policy decisions or write any practice data.
+
+The exclusive GPU check used frozen v29120 after a clean main publication at v29216. The exit check initially saw the retiring trainer and its launcher. The test waited for their actual exit and rechecked the same owner marker, published contract, checkpoint ZIP integrity, process list and locks. Desktop logits and packed GPU raw and EMA logits, values and continuations matched exactly before and after extension. Desktop vs FP32 native differed by at most 4.77e-7, including the nonzero sensitivity probe. The GPU process ran for 7.6 seconds without sampling or optimization.
+
+The owner resumed the original run from v29216 and verified a single watcher, a single supervisor and updates through v29219 with unchanged settings and zero rejected practice starts. A subsequent AUX234 pause belonged to that separate task.
+
+The private source SHA-256 was `24c309fa23d1461230ce881f2d92f75f5ecbf64a8297f00ccbba52a3c716c8ae`. Two independent conversions produced SHA-256 `eafc685ca31db913ccbd32cbc0b340087805f9299a90ab6a8343a23f7d49d565`. The rehearsal used temporary local files on Helmer. Do not rely on retention of the v29120 source or converted copy for a restart.
+
+### Performance and adoption
+
+| Offline measurement | Original | With sequencing |
+| --- | ---: | ---: |
+| Median BF16 projection, packing and scoring per menu | 370.1 µs | 440.3 µs |
+| Framed bytes across 18 combat menus | 39,364 | 47,020 |
+| Two restores of all 24 streams | 23.266 s | 37.341 s |
+
+The BF16 microbenchmark alternated order over 64 measured sweeps per side after two warm-ups. The replay timing used one low-priority thread during other work, pinned host first, one run per host. It excludes compilation and host launch. Both sides used the extended encoder. The timings cover different work and cannot be added or used to estimate live decisions per second.
+
+Keep the pilot offline. Profile the repeated cost and play-count queries and measure end-to-end throughput on a representative mix before adoption. A separate approval is required to compare equal learning budgets on held-out starts grouped by source game. Report survival, HP, potions and sequencing separately from draft transfer.

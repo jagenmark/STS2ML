@@ -166,13 +166,13 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
 
-**Observed** — The offline projection preserved 25,794 IDs and added 32 trainable rows. Three paired engine scripts matched after stripping previews. Synthetic CPU logits and HL-Gauss values matched within 2e-6 after zero extension. No learning run.
+**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts replayed 24 streams twice, verifying 7,060 choices per pass. The single replay timing rose from 23.3 to 37.3 seconds. After preserving dense reduction order, 18 menus matched exactly before and after extension on CPU, GPU and desktop actors. The small combat fixture grew by 19% on the wire. No learning run.
 
 **Expected** — Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.
 
-**Next** — Keep offline. Check migration, throughput and production actor parity before any approved paired learning trial.
+**Next** — Profile preview costs and measure end-to-end throughput before staging production integration. Require approval before any learning comparison.
 
-Reviewed 2026-12-19 · [schema14-sequencing](../../docs/schema14-sequencing.md) · [schema14_sequencing](../../experiments/silent_online/public_ppo/schema14_sequencing.py) · [test_schema14_sequencing](../../experiments/silent_online/public_ppo/test_schema14_sequencing.py) · [test_schema14_sequence_engine](../../experiments/silent_online/public_ppo/test_schema14_sequence_engine.py) · [OfflineSequencing](../../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs)
+Reviewed 2026-12-19 · [schema14-sequencing](../../docs/schema14-sequencing.md) · [schema14_sequencing](../../experiments/silent_online/public_ppo/schema14_sequencing.py) · [schema14_sequence_lane](../../experiments/silent_online/public_ppo/schema14_sequence_lane.py) · [schema14_sequence_migrate](../../experiments/silent_online/public_ppo/schema14_sequence_migrate.py) · [schema14_sequence_replay](../../experiments/silent_online/public_ppo/schema14_sequence_replay.py) · [schema14_sequence_check](../../experiments/silent_online/public_ppo/schema14_sequence_check.py) · [test_schema14_sequence_migrate](../../experiments/silent_online/public_ppo/test_schema14_sequence_migrate.py) · [test_schema14_sequence_host](../../experiments/silent_online/public_ppo/test_schema14_sequence_host.py) · [test_schema14_sequencing](../../experiments/silent_online/public_ppo/test_schema14_sequencing.py) · [test_schema14_sequence_engine](../../experiments/silent_online/public_ppo/test_schema14_sequence_engine.py) · [OfflineSequencing](../../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs)
 
 ### DOC-01 · Calibrate guided repository searches
 

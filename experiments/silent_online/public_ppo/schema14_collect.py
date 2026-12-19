@@ -114,6 +114,8 @@ class Collector:
         self.env = env
         from schema14_macro import MARKER
         self.macro_enabled = MARKER in vocab
+        from schema14_sequencing import MARKER as SEQUENCE
+        self.sequence_enabled = SEQUENCE in vocab
         if self.macro_enabled:
             env.macro_enabled = True
         self.lane, self.seed = lane, seed
@@ -143,7 +145,7 @@ class Collector:
             save, lane=self.lane, trajectory=self._trajectory, vocab=self.private_vocab)
         self._frame = frame
 
-    def _observe(self, encoder=None, actor=None, *, validate_only=False, deferred=False, legacy=False):
+    def _observe(self, encoder=None, actor=None, *, validate_only=False, deferred=False, legacy=False, prior_menu=False):
         frame = self._frame
         if frame.done or frame.steps != self._step:
             raise ValueError("Unexpected environment decision position")
@@ -161,6 +163,10 @@ class Collector:
             raise ValueError("Action encoder changed a legal binding")
         if self.macro_enabled and public["macro"] and not legacy:
             menu = self.env.macro_memory.project(frame.state, public, menu)
+        if self.sequence_enabled and not prior_menu:
+            from schema14_sequencing import enrich
+            preview = getattr(self.env, "sequence_state", None)
+            enrich(preview(frame.state) if preview else frame.state, public, menu)
         # A reserved lane may be playing a fresh game after a rejected draw.
         # Read the active episode again for every decision, including bootstrap cuts.
         public["mode"] = int(self.practice is None or self.practice.active is None)
@@ -353,9 +359,10 @@ class Collector:
             if not restored:
                 self._frame = self.env.restore(active["env"])
             legacy = self.macro_enabled and state.get("source_menu") == "combat-v2"
-            obs, _, _ = self._observe(validate_only=True, legacy=legacy)
+            prior = self.sequence_enabled and state.get("source_menu") == "arch14"
+            obs, _, _ = self._observe(validate_only=True, legacy=legacy, prior_menu=prior)
             if _menu_digest(obs) != active["menu"]:
                 raise ValueError("Restored public menu or bindings differ from checkpoint")
-            if legacy:
+            if legacy or prior:
                 self._observe(validate_only=True)
         self._partial = False

@@ -149,3 +149,39 @@ def test_burst_and_local_discount_expire_free_skill_survives(hosts):
     assert _amount(end[0]["player_powers"], "BURST") == 0
     assert _amount(end[0]["player_powers"], "FREE_SKILL") == 2
     assert end[1]["CARD.BURST"]["cost_without_free"] == 1
+
+
+def test_replay_sidecar_and_frozen_panel(hosts):
+    from schema14_collect import Collector
+    from schema14_env import Lane
+    from schema14_sequence_lane import SequenceLane
+
+    pounce = _play(3, target_index=0)
+    traces = [
+        list(_trace(hosts, [pounce, _play(0), _play(4, target_index=0)])),
+        list(_trace(hosts, [_play(6, target_index=0)], "stack")),
+        list(_trace(hosts, [dict(cmd="action", action="end_turn", args={})], "stack"))[-1:],
+        list(_trace(hosts, [pounce, _play(5, target_index=0)]))[-1:],
+        list(_trace(hosts, [_play(4)]))[-1:],
+    ]
+    panel = [row[0] for trace in traces for row in trace]
+    assert len({json.dumps(x, sort_keys=True) for x in panel}) == 9
+    vocab, _ = vocabulary()
+    for reply in panel:
+        raw = deepcopy(reply)
+        for card in raw["hand"]:
+            card.pop("sequence", None)
+        source = Lane(SimpleNamespace(reset=lambda seed: raw))
+        lane = SequenceLane(SimpleNamespace(reset=lambda seed: reply))
+        collector = Collector(lane, lane=0, seed=3, vocab=vocab, manifest="offline")
+        collector._reset()
+        frame = source.reset("S14_TRAIN_3_0_0")
+        assert source.snapshot() == lane.snapshot()
+        obs, _, _ = collector._observe()
+        state = dict(frame.state, hand=reply["hand"])
+        public, menu = encode(state, frame.actions)
+        assert obs.public == dict(public, mode=1)
+        assert obs.actions == menu
+    if destination := os.getenv("S14_SEQUENCE_PANEL"):
+        with Path(destination).open("x", encoding="utf8") as file:
+            json.dump(panel, file, allow_nan=False)

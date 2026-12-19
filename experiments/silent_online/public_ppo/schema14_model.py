@@ -96,6 +96,7 @@ class PublicTrunk(nn.Module):
             raise ValueError("Expected positive dimensions, a nonempty vocabulary and heads dividing width")
         self.width, self.layers, self.heads, self.ffn = width, layers, heads, ffn
         self.proj_bf16 = False
+        self.dense_extension_start = None
         self.feature = nn.Embedding(vocab_size, width, padding_idx=0)
         self.cls = nn.Parameter(torch.randn(width))
         self.blocks = nn.ModuleList(_Block(width, heads, ffn) for _ in range(layers))
@@ -132,7 +133,18 @@ class PublicTrunk(nn.Module):
         return short.view(*plan["short_valid"].shape, self.width)
 
     def _embed(self, ids, weights):
-        return (self.feature(ids) * weights.unsqueeze(-1)).sum(-2)
+        terms = self.feature(ids) * weights.unsqueeze(-1)
+        if self.dense_extension_start is None:
+            return terms.sum(-2)
+        # Dense reference only. Interleaving numeric zeros changes PyTorch's
+        # reduction tree. Preserve the baseline order AND its original pad width.
+        extra = ids >= self.dense_extension_start
+        keep = (ids != 0) & ~extra
+        width = int(keep.sum(-1).max())
+        order = (~keep).long().argsort(dim=-1, stable=True)[..., :width]
+        old = terms.masked_fill(extra.unsqueeze(-1), 0)
+        base = old.gather(-2, order.unsqueeze(-1).expand(*order.shape, self.width)).sum(-2)
+        return base + terms.masked_fill(~extra.unsqueeze(-1), 0).sum(-2)
 
     def _attend(self, x, records, owner, valid, slots=None, grid=None):
         # The reference materializes one public memory per action. Native code

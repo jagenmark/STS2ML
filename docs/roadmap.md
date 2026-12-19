@@ -12,7 +12,7 @@
 
 [CKPT-02](schema14_interfaces.md#resume-checkpoint-retention) Monitor disk headroom after the first week of bounded full checkpoints.
 
-[ARCH-15 · 2026-12-19](schema14-sequencing.md) Keep the Silent sequencing pilot offline pending checkpoint migration, production parity, throughput checks and separate training approval.
+[ARCH-15 · 2026-12-19](schema14-sequencing.md) Keep the Silent sequencing pilot offline. Profile the observed preview overhead and measure end-to-end throughput before considering an approved learning trial.
 
 [ARCH-14 · 2026-12-16](schema14-mode.md) Track full-game outcomes on scheduled paired panels. Check the two mode counts against practice exposure.
 
