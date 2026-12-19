@@ -1,0 +1,581 @@
+{
+  "date": "2026-12-19",
+  "source": "Helmer v29392",
+  "base_commit": "4a7608fa",
+  "aux_commit": "c71f006",
+  "device": "AMD Radeon RX 9070 XT",
+  "groups": 8,
+  "lanes": 24,
+  "rows": 98304,
+  "micro": 512,
+  "effective": 8192,
+  "adam_steps": 24,
+  "precision": "native BF16, learner trunk and existing heads BF16",
+  "aux_private_dir": "artifacts/aux02-01a28dfd-gpu",
+  "sha256": {
+    "source": "c93b59594c2ce152090ccd55a7cf6e6d2aac10dd2d630b14cc22d765b390f05f",
+    "aux-v29398.pt": "16f110e2a51002bbb07c84a4073b5d3c3da1bb7ecd8cfe1cffc34f58afd15831",
+    "gpu_check.py": "b496f8aa730fb9feb8b16399a37eab3ba7c7691b272af47f91e6c71a7e53fce4",
+    "trial.log": "dd05a844e3906fe7e6a0c757ad4018c3328035532cbd369c6426fd435db23c90",
+    "results.jsonl": "03d8f6c55ce18b5277300aa6c27227f3caf059660877375fe691517ba202071b",
+    "baseline.jsonl": "f74f88b19e1085202e93a60a00c280e1d5bf81bd5c9396b07466195c622e5a29"
+  },
+  "method": "Consecutive runs from same checkpoint. First and sixth updates excluded for cold start and pipeline drain. Delta measures time between learner completions including overlapped rollout. Baseline uses original main immediately after resume. Full-game trajectories can diverge once the new policy reaches collectors.",
+  "aux": {
+    "interior_dps": 4411.26100556028,
+    "mean_update_seconds": 22.21475000004284,
+    "mean_collection_seconds": 21.835099500021897,
+    "clipped_steps": 1,
+    "sampled_free_gib": {
+      "ram": 8.060600280761719,
+      "commit": 14.601139068603516
+    },
+    "updates": [
+      {
+        "behavior_version": 29391,
+        "collection_seconds": 24.068444299977273,
+        "update_seconds": 32.936999999918044,
+        "transport_bytes": 778321192,
+        "mode_full_rows": 78469,
+        "mode_practice_rows": 19835,
+        "peak_grad_norm": 0.36183276772499084,
+        "clipped_steps": 0,
+        "terminal": 517,
+        "loss": 0.22325404649988437,
+        "hl_gauss_loss": 3.2181882858276367,
+        "combat_behavior_kl": 0.00831904262304306,
+        "macro_behavior_kl": 0.0029763744678348303,
+        "completed_version": 29393,
+        "delta_seconds": null,
+        "aux234": {
+          "aux_grad_samples": 12,
+          "aux_grad_rows": 6144,
+          "aux_microbatches": 384,
+          "aux_2_weight": 0.01,
+          "aux_2_next_weight": 0.008883685670161907,
+          "aux_2_grad_samples": 12,
+          "aux_2_ppo_norm": 0.03131880238652229,
+          "aux_2_grad_norm": 0.11751429736614227,
+          "aux_2_cosine": 0.025593245401978493,
+          "aux_3_weight": 0.01,
+          "aux_3_next_weight": 0.010337827680242101,
+          "aux_3_grad_samples": 12,
+          "aux_3_ppo_norm": 0.03131880238652229,
+          "aux_3_grad_norm": 0.09839606285095215,
+          "aux_3_cosine": -0.02563176304101944,
+          "aux_4_weight": 0.01,
+          "aux_4_next_weight": 0.0125,
+          "aux_4_grad_samples": 8,
+          "aux_4_ppo_norm": 0.03131880238652229,
+          "aux_4_grad_norm": 0.048264842480421066,
+          "aux_4_cosine": -0.05440225452184677,
+          "enabled": [
+            2,
+            3,
+            4
+          ],
+          "counts": {
+            "full": [
+              65758,
+              62498,
+              67630,
+              67630,
+              32716,
+              3725
+            ],
+            "practice": [
+              19169,
+              15532,
+              19769,
+              19769,
+              10944,
+              3485
+            ]
+          },
+          "loss": {
+            "ppo": 0.1944802850484848,
+            "fight": 0.7060937285423279,
+            "short": 1.1030104160308838,
+            "boss": 1.0682719945907593
+          }
+        },
+        "gpu_peak_bytes": 4968998912,
+        "gpu_reserved_peak_bytes": 7532969984
+      },
+      {
+        "behavior_version": 29392,
+        "collection_seconds": 22.530108399689198,
+        "update_seconds": 22.5,
+        "transport_bytes": 779474048,
+        "mode_full_rows": 78761,
+        "mode_practice_rows": 19543,
+        "peak_grad_norm": 0.5140106081962585,
+        "clipped_steps": 1,
+        "terminal": 546,
+        "loss": 0.2200184897907699,
+        "hl_gauss_loss": 3.215097427368164,
+        "combat_behavior_kl": 0.008135944604873657,
+        "macro_behavior_kl": 0.0021570927929133177,
+        "completed_version": 29394,
+        "delta_seconds": 22.555497800000012,
+        "aux234": {
+          "aux_grad_samples": 12,
+          "aux_grad_rows": 6144,
+          "aux_microbatches": 384,
+          "aux_2_weight": 0.008883685670161907,
+          "aux_2_next_weight": 0.009077131627159462,
+          "aux_2_grad_samples": 12,
+          "aux_2_ppo_norm": 0.034543514251708984,
+          "aux_2_grad_norm": 0.10431230068206787,
+          "aux_2_cosine": 0.007169734686613083,
+          "aux_3_weight": 0.010337827680242101,
+          "aux_3_next_weight": 0.010831026591986509,
+          "aux_3_grad_samples": 12,
+          "aux_3_ppo_norm": 0.034543514251708984,
+          "aux_3_grad_norm": 0.06356818974018097,
+          "aux_3_cosine": -0.022473106160759926,
+          "aux_4_weight": 0.0125,
+          "aux_4_next_weight": 0.015625,
+          "aux_4_grad_samples": 6,
+          "aux_4_ppo_norm": 0.034543514251708984,
+          "aux_4_grad_norm": 0.04615360498428345,
+          "aux_4_cosine": -0.116026371717453,
+          "enabled": [
+            2,
+            3,
+            4
+          ],
+          "counts": {
+            "full": [
+              65687,
+              62236,
+              67563,
+              67563,
+              32223,
+              4564
+            ],
+            "practice": [
+              18920,
+              15964,
+              19499,
+              19499,
+              10535,
+              3294
+            ]
+          },
+          "loss": {
+            "ppo": 0.19345912337303162,
+            "fight": 0.6020523905754089,
+            "short": 0.8837729692459106,
+            "boss": 0.9659703969955444
+          }
+        },
+        "gpu_peak_bytes": 4968998912,
+        "gpu_reserved_peak_bytes": 8654946304
+      },
+      {
+        "behavior_version": 29393,
+        "collection_seconds": 21.674571599811316,
+        "update_seconds": 22.092999999877065,
+        "transport_bytes": 774528312,
+        "mode_full_rows": 79038,
+        "mode_practice_rows": 19266,
+        "peak_grad_norm": 0.4169401228427887,
+        "clipped_steps": 0,
+        "terminal": 533,
+        "loss": 0.2227399174492651,
+        "hl_gauss_loss": 3.2391116619110107,
+        "combat_behavior_kl": 0.007417812943458557,
+        "macro_behavior_kl": 0.0025399411097168922,
+        "completed_version": 29395,
+        "delta_seconds": 22.14539339998737,
+        "aux234": {
+          "aux_grad_samples": 12,
+          "aux_grad_rows": 6144,
+          "aux_microbatches": 384,
+          "aux_2_weight": 0.009077131627159462,
+          "aux_2_next_weight": 0.00938721330520457,
+          "aux_2_grad_samples": 12,
+          "aux_2_ppo_norm": 0.035204388201236725,
+          "aux_2_grad_norm": 0.09046483039855957,
+          "aux_2_cosine": -0.03567349538207054,
+          "aux_3_weight": 0.010831026591986509,
+          "aux_3_next_weight": 0.01162368054754213,
+          "aux_3_grad_samples": 12,
+          "aux_3_ppo_norm": 0.035204388201236725,
+          "aux_3_grad_norm": 0.05117055028676987,
+          "aux_3_cosine": 0.09480441361665726,
+          "aux_4_weight": 0.015625,
+          "aux_4_next_weight": 0.01953125,
+          "aux_4_grad_samples": 8,
+          "aux_4_ppo_norm": 0.035204388201236725,
+          "aux_4_grad_norm": 0.03136727958917618,
+          "aux_4_cosine": 0.04306723177433014,
+          "enabled": [
+            2,
+            3,
+            4
+          ],
+          "counts": {
+            "full": [
+              66489,
+              63060,
+              68297,
+              68297,
+              34565,
+              4521
+            ],
+            "practice": [
+              18502,
+              15459,
+              19200,
+              19200,
+              10959,
+              3179
+            ]
+          },
+          "loss": {
+            "ppo": 0.19520270824432373,
+            "fight": 0.52263343334198,
+            "short": 0.7536303997039795,
+            "boss": 0.9363583326339722
+          }
+        },
+        "gpu_peak_bytes": 5019822080,
+        "gpu_reserved_peak_bytes": 8654946304
+      },
+      {
+        "behavior_version": 29394,
+        "collection_seconds": 21.447198800276965,
+        "update_seconds": 22.110000000335276,
+        "transport_bytes": 777632668,
+        "mode_full_rows": 79122,
+        "mode_practice_rows": 19182,
+        "peak_grad_norm": 0.4879210591316223,
+        "clipped_steps": 0,
+        "terminal": 522,
+        "loss": 0.22751919525520256,
+        "hl_gauss_loss": 3.291036605834961,
+        "combat_behavior_kl": 0.007086529862135649,
+        "macro_behavior_kl": 0.002455601468682289,
+        "completed_version": 29396,
+        "delta_seconds": 22.234301200136542,
+        "aux234": {
+          "aux_grad_samples": 12,
+          "aux_grad_rows": 6144,
+          "aux_microbatches": 384,
+          "aux_2_weight": 0.00938721330520457,
+          "aux_2_next_weight": 0.009934657355404367,
+          "aux_2_grad_samples": 12,
+          "aux_2_ppo_norm": 0.0376930758357048,
+          "aux_2_grad_norm": 0.0701206624507904,
+          "aux_2_cosine": -0.021034061908721924,
+          "aux_3_weight": 0.01162368054754213,
+          "aux_3_next_weight": 0.012727067102729018,
+          "aux_3_grad_samples": 12,
+          "aux_3_ppo_norm": 0.0376930758357048,
+          "aux_3_grad_norm": 0.038111504167318344,
+          "aux_3_cosine": 0.19133305549621582,
+          "aux_4_weight": 0.01953125,
+          "aux_4_next_weight": 0.020636198382052193,
+          "aux_4_grad_samples": 9,
+          "aux_4_ppo_norm": 0.0376930758357048,
+          "aux_4_grad_norm": 0.09537427872419357,
+          "aux_4_cosine": 0.2006603479385376,
+          "enabled": [
+            2,
+            3,
+            4
+          ],
+          "counts": {
+            "full": [
+              66113,
+              62526,
+              68094,
+              68094,
+              31882,
+              4020
+            ],
+            "practice": [
+              18560,
+              15248,
+              19127,
+              19127,
+              10529,
+              3246
+            ]
+          },
+          "loss": {
+            "ppo": 0.19842296838760376,
+            "fight": 0.46329355239868164,
+            "short": 0.6841684579849243,
+            "boss": 0.8598852157592773
+          }
+        },
+        "gpu_peak_bytes": 5019822080,
+        "gpu_reserved_peak_bytes": 8654946304
+      },
+      {
+        "behavior_version": 29395,
+        "collection_seconds": 21.68851920031011,
+        "update_seconds": 22.155999999959022,
+        "transport_bytes": 790742632,
+        "mode_full_rows": 79005,
+        "mode_practice_rows": 19299,
+        "peak_grad_norm": 0.4721944332122803,
+        "clipped_steps": 0,
+        "terminal": 504,
+        "loss": 0.22456131945606708,
+        "hl_gauss_loss": 3.2698299884796143,
+        "combat_behavior_kl": 0.006622023414820433,
+        "macro_behavior_kl": 0.0023135184310376644,
+        "completed_version": 29397,
+        "delta_seconds": 22.203944799955934,
+        "aux234": {
+          "aux_grad_samples": 12,
+          "aux_grad_rows": 6144,
+          "aux_microbatches": 384,
+          "aux_2_weight": 0.009934657355404367,
+          "aux_2_next_weight": 0.010744076553407294,
+          "aux_2_grad_samples": 12,
+          "aux_2_ppo_norm": 0.04626011475920677,
+          "aux_2_grad_norm": 0.06943254172801971,
+          "aux_2_cosine": -0.016264766454696655,
+          "aux_3_weight": 0.012727067102729018,
+          "aux_3_next_weight": 0.013991332427829377,
+          "aux_3_grad_samples": 12,
+          "aux_3_ppo_norm": 0.04626011475920677,
+          "aux_3_grad_norm": 0.040844570845365524,
+          "aux_3_cosine": 0.13817952573299408,
+          "aux_4_weight": 0.020636198382052193,
+          "aux_4_next_weight": 0.01960603362195307,
+          "aux_4_grad_samples": 8,
+          "aux_4_ppo_norm": 0.04626011475920677,
+          "aux_4_grad_norm": 0.11155965179204941,
+          "aux_4_cosine": 0.15918898582458496,
+          "enabled": [
+            2,
+            3,
+            4
+          ],
+          "counts": {
+            "full": [
+              66258,
+              63237,
+              68267,
+              68267,
+              33125,
+              5013
+            ],
+            "practice": [
+              18787,
+              15849,
+              19255,
+              19255,
+              10655,
+              3285
+            ]
+          },
+          "loss": {
+            "ppo": 0.1972057819366455,
+            "fight": 0.3971211314201355,
+            "short": 0.6088466644287109,
+            "boss": 0.7589304447174072
+          }
+        },
+        "gpu_peak_bytes": 5019822080,
+        "gpu_reserved_peak_bytes": 9034530816
+      },
+      {
+        "behavior_version": 29396,
+        "collection_seconds": 21.3861326999031,
+        "update_seconds": 20.109000000171363,
+        "transport_bytes": 779990776,
+        "mode_full_rows": 79045,
+        "mode_practice_rows": 19259,
+        "peak_grad_norm": 0.31902021169662476,
+        "clipped_steps": 0,
+        "terminal": 524,
+        "loss": 0.22834279472590424,
+        "hl_gauss_loss": 3.3165531158447266,
+        "combat_behavior_kl": 0.007457921747118235,
+        "macro_behavior_kl": 0.0024566110223531723,
+        "completed_version": 29398,
+        "delta_seconds": 20.14010819979012,
+        "aux234": {
+          "aux_grad_samples": 12,
+          "aux_grad_rows": 6144,
+          "aux_microbatches": 384,
+          "aux_2_weight": 0.010744076553407294,
+          "aux_2_next_weight": 0.011134419740143868,
+          "aux_2_grad_samples": 12,
+          "aux_2_ppo_norm": 0.03306456655263901,
+          "aux_2_grad_norm": 0.06576622277498245,
+          "aux_2_cosine": -0.007228875998407602,
+          "aux_3_weight": 0.013991332427829377,
+          "aux_3_next_weight": 0.014618531014259471,
+          "aux_3_grad_samples": 12,
+          "aux_3_ppo_norm": 0.03306456655263901,
+          "aux_3_grad_norm": 0.04417441412806511,
+          "aux_3_cosine": 0.04260850325226784,
+          "aux_4_weight": 0.01960603362195307,
+          "aux_4_next_weight": 0.019830644869767843,
+          "aux_4_grad_samples": 4,
+          "aux_4_ppo_norm": 0.03306456655263901,
+          "aux_4_grad_norm": 0.05034227669239044,
+          "aux_4_cosine": 0.010500796139240265,
+          "enabled": [
+            2,
+            3,
+            4
+          ],
+          "counts": {
+            "full": [
+              66208,
+              62406,
+              68341,
+              68341,
+              33480,
+              4633
+            ],
+            "practice": [
+              18875,
+              14747,
+              19226,
+              19226,
+              10921,
+              3211
+            ]
+          },
+          "loss": {
+            "ppo": 0.20057865977287292,
+            "fight": 0.3756883144378662,
+            "short": 0.5701695680618286,
+            "boss": 0.803338885307312
+          }
+        },
+        "gpu_peak_bytes": 5019822080,
+        "gpu_reserved_peak_bytes": 9034530816
+      }
+    ]
+  },
+  "baseline": {
+    "interior_dps": 4740.337974321229,
+    "mean_update_seconds": 19.94925000006333,
+    "mean_collection_seconds": 21.207938074949197,
+    "clipped_steps": 0,
+    "sampled_free_gib": {
+      "ram": 8.671947479248047,
+      "commit": 14.891437530517578
+    },
+    "updates": [
+      {
+        "behavior_version": 29391,
+        "collection_seconds": 23.86702479980886,
+        "update_seconds": 29.875,
+        "transport_bytes": 769669376,
+        "mode_full_rows": 78469,
+        "mode_practice_rows": 19835,
+        "peak_grad_norm": 0.35823696851730347,
+        "clipped_steps": 0,
+        "terminal": 517,
+        "loss": 0.19451397788361646,
+        "hl_gauss_loss": 3.218064069747925,
+        "combat_behavior_kl": 0.008375756442546844,
+        "macro_behavior_kl": 0.0029923534020781517,
+        "completed_version": 29393,
+        "delta_seconds": null
+      },
+      {
+        "behavior_version": 29392,
+        "collection_seconds": 21.745995699893683,
+        "update_seconds": 20.344000000040978,
+        "transport_bytes": 770821776,
+        "mode_full_rows": 78761,
+        "mode_practice_rows": 19543,
+        "peak_grad_norm": 0.4944799840450287,
+        "clipped_steps": 0,
+        "terminal": 546,
+        "loss": 0.1933337973872161,
+        "hl_gauss_loss": 3.213787794113159,
+        "combat_behavior_kl": 0.007947639562189579,
+        "macro_behavior_kl": 0.0021693967282772064,
+        "completed_version": 29394,
+        "delta_seconds": 20.394220399670303
+      },
+      {
+        "behavior_version": 29393,
+        "collection_seconds": 21.09368019970134,
+        "update_seconds": 19.811999999918044,
+        "transport_bytes": 758489920,
+        "mode_full_rows": 79684,
+        "mode_practice_rows": 18620,
+        "peak_grad_norm": 0.3673199713230133,
+        "clipped_steps": 0,
+        "terminal": 523,
+        "loss": 0.1959160452145928,
+        "hl_gauss_loss": 3.2464792728424072,
+        "combat_behavior_kl": 0.007304952014237642,
+        "macro_behavior_kl": 0.0028941615018993616,
+        "completed_version": 29395,
+        "delta_seconds": 20.571730900090188
+      },
+      {
+        "behavior_version": 29394,
+        "collection_seconds": 21.170304299797863,
+        "update_seconds": 19.891000000294298,
+        "transport_bytes": 763656308,
+        "mode_full_rows": 80563,
+        "mode_practice_rows": 17741,
+        "peak_grad_norm": 0.3433443307876587,
+        "clipped_steps": 0,
+        "terminal": 476,
+        "loss": 0.19533777804948235,
+        "hl_gauss_loss": 3.239164113998413,
+        "combat_behavior_kl": 0.0066381231881678104,
+        "macro_behavior_kl": 0.0030836041551083326,
+        "completed_version": 29396,
+        "delta_seconds": 21.284232399892062
+      },
+      {
+        "behavior_version": 29395,
+        "collection_seconds": 20.821772100403905,
+        "update_seconds": 19.75,
+        "transport_bytes": 766080844,
+        "mode_full_rows": 78841,
+        "mode_practice_rows": 19463,
+        "peak_grad_norm": 0.2768787741661072,
+        "clipped_steps": 0,
+        "terminal": 515,
+        "loss": 0.19660666000951701,
+        "hl_gauss_loss": 3.2591850757598877,
+        "combat_behavior_kl": 0.00721468823030591,
+        "macro_behavior_kl": 0.003459065454080701,
+        "completed_version": 29397,
+        "delta_seconds": 20.70086370036006
+      },
+      {
+        "behavior_version": 29396,
+        "collection_seconds": 20.767722299788147,
+        "update_seconds": 19.75,
+        "transport_bytes": 798308876,
+        "mode_full_rows": 78753,
+        "mode_practice_rows": 19551,
+        "peak_grad_norm": 0.3287297785282135,
+        "clipped_steps": 0,
+        "terminal": 511,
+        "loss": 0.1951830775263564,
+        "hl_gauss_loss": 3.2278225421905518,
+        "combat_behavior_kl": 0.008498220704495907,
+        "macro_behavior_kl": 0.002024170709773898,
+        "completed_version": 29398,
+        "delta_seconds": 20.770300999749452
+      }
+    ]
+  },
+  "percent_change": {
+    "interior_dps": -6.942057096848031,
+    "mean_update_seconds": 11.356316653369515,
+    "mean_collection_seconds": 2.957201321770664
+  }
+}

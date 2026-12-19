@@ -178,11 +178,11 @@ Reviewed 2026-12-13 · [doc01](../../docs/archive/schema13/doc01.md) · [token-e
 
 Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.
 
-**Observed** — Opt-in implementation only. The isolated Helmer CPU suite passed 79 tests including BF16 actor parity. A private v29312 migration and 2,048-decision capture validated target transport. Production GPU overhead and win rate remain unknown.
+**Observed** — Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). All six private updates and the private GPU reload passed. The main run resumed the original v29392. Win rate is unknown.
 
 **Expected** — Improve greedy wins per decision through short and long combat forecasts.
 
-**Next** — Check full-shape GPU cost and resume in an approved isolated Helmer window before considering activation.
+**Next** — Await a decision on a live trial with rollback. Keep the forecasts disabled by default.
 
 Reviewed 2026-12-19 · [schema14-aux234](../../docs/schema14-aux234.md)
 

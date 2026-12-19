@@ -40,4 +40,18 @@ The initial coefficients are 0.01. Exponential averages of the measured norms an
 
 Run `python -m pytest -q -k schema14_aux experiments/silent_online/public_ppo/test_schema14_aux_*.py` in a shell with glob expansion. Native checks need the pinned libraries and `S14_TEST_DLL` for the FP32 worker.
 
-No change to live training was made. Before deployment, use an approved exclusive window on Helmer for a short isolated GPU update and resume with the actual batch shape. Compare end-to-end decisions per second, memory headroom, gradient alignment and coverage with nearby production updates. Neither speed on the production learner nor win-rate effects follow from these functional checks.
+## Exclusive Helmer window on 2026-12-19
+
+Helmer measured 4,411 decisions/s with the three objectives versus 4,740 after the normal restart (-6.9%). Both runs used the same original v29392 checkpoint. The private run used the RX 9070 XT, the pinned native BF16 actors, 24 lanes, eight groups, full overlap, gap-v4, 98,304 decisions per update and two passes with 8,192 rows per Adam step. The compiled collector dependencies and training inputs came from main at 4a7608fa. Only the isolated run loaded AUX-02. See the [per-update results and hashes](evidence/aux02-helmer.json).
+
+Six private updates completed, then the main watcher resumed the original version with the same checksum. For throughput, compare the four middle updates of each run, using wall time between learner completions. Exclude the first update for startup costs and the last because the trial drained collection. The learner and collector run concurrently, so their times cannot be added. The first two rollouts matched in behavior version, terminal count and mode counts. Subsequent trajectories can diverge. Run order and short-term load may affect the difference. For context, the preceding unmodified segment from v29376 completed the equivalent four intervals in 86.76 seconds (4,532 decisions/s). Use the same-checkpoint comparison as a short operational estimate.
+
+| Four middle updates | Main | AUX-02 | Change |
+|---|---:|---:|---:|
+| Decisions/s | 4,740 | 4,411 | -6.9% |
+| Mean learner seconds | 19.95 | 22.21 | +11.4% |
+| Mean collection seconds | 21.21 | 21.84 | +3.0% |
+
+Across 589,824 decisions, all six updates used 12 random gradient probes each. The first-boss outcome had 46,176 labels and 43 nonzero gradient pairs in 72 probes. The three coefficients went from 0.01 to 0.01113, 0.01462 and 0.01983. Only one of 144 private optimizer steps required clipping. The smallest measured free RAM and commit were 8.06 and 14.60 GiB. ROCm peak allocated and reserved memory reached 4.68 and 8.41 GiB.
+
+The isolated v29398 file reloaded on the GPU with the expected controller state, 2,304 microbatches, optimizer state for the extra heads and 24 serialized streams. No further simulation was run from that file. All 24 simulators resumed the original v29392 under the production watcher. The trial measures cost and functionality only. Greedy win rate and long-run stability remain unknown. AUX-02 stays disabled pending a separate decision.

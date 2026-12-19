@@ -2,7 +2,7 @@
 
 [Phase 3 audit](evidence/phase3/review.md) · Prioritize matched double-boss continuations and first eligible reward skips. Check later panels after two 40M EMA half-lives (v29646 or newer) before judging the combined change. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
-[AUX-02](schema14-aux234.md) Keep adaptive combat forecasts off until an isolated Helmer GPU check verifies throughput, memory and resume at the production batch size.
+[AUX-02](schema14-aux234.md) The isolated Helmer GPU check passed. Decide whether the measured cost warrants a live trial of the three objectives with a preserved rollback checkpoint.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 
