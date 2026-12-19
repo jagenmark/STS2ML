@@ -1,0 +1,44 @@
+"""Offline v0.114 adapter. Preserve the combat-v2 state hashed by seeded and practice replay."""
+from schema14_env import Lane
+
+
+def _detach_hand(state):
+    # Lane._decision owns the decoded hand (or copied it for an external
+    # caller). Hand cards are never public-row cache entries. Keep the
+    # original hand for projection and copy only cards with extra fields.
+    hand = state.get("hand")
+    clean = None
+    for i, card in enumerate(hand or ()):
+        if "sequence" in card:
+            if clean is None:
+                clean = hand.copy()
+            clean[i] = card.copy()
+            del clean[i]["sequence"]
+    if clean is not None:
+        state["hand"] = clean
+        return hand
+    return None
+
+
+class SequenceLane(Lane):
+    def _decision(self, reply):
+        self._preview = None
+        state = super()._decision(reply)
+        # Strip before Lane publishes the frame or computes its transcript.
+        # Nested hands describe a different prompt and never supply actions.
+        nested = state.get("combat_state")
+        while nested:
+            _detach_hand(nested)
+            nested = nested.get("combat_state")
+        hand = _detach_hand(state)
+        if hand is not None and state["decision"] == "combat_play":
+            self._preview = (state, hand)
+        return state
+
+    def sequence_state(self, state):
+        if self._preview is None:
+            return state
+        original, hand = self._preview
+        if original is not state:
+            raise ValueError("Stale sequencing preview")
+        return dict(state, hand=hand)

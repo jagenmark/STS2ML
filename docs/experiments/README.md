@@ -162,6 +162,18 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
+### ARCH-15 · Expose Silent sequencing effects on public combat rows
+
+Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
+
+**Observed** — A private v29120 migration retained 86 Adam entries. Both hosts restored all 24 streams. Initial CPU, GPU and desktop outputs matched across migration. Hand processing fell from 13.57 to 2.42 µs per decision. On Helmer with 24 simulators and frozen actors, median elapsed time rose 2.03% versus baseline. Both 16-field versions gave identical frames, 2.51% larger than baseline. No learning run.
+
+**Expected** — Explicit effects may improve sequencing after learning. Initial parity cannot establish a policy gain.
+
+**Next** — Keep offline. Check learner throughput and deployment compatibility before adoption. Require approval before a learning comparison.
+
+Reviewed 2026-12-19 · [schema14-sequencing](../../docs/schema14-sequencing.md) · [arch15-helmer](../../docs/evidence/arch15-helmer.json) · [schema14_sequencing](../../experiments/silent_online/public_ppo/schema14_sequencing.py) · [schema14_sequence_lane](../../experiments/silent_online/public_ppo/schema14_sequence_lane.py) · [schema14_sequence_migrate](../../experiments/silent_online/public_ppo/schema14_sequence_migrate.py) · [schema14_sequence_replay](../../experiments/silent_online/public_ppo/schema14_sequence_replay.py) · [schema14_sequence_check](../../experiments/silent_online/public_ppo/schema14_sequence_check.py) · [test_schema14_sequence_migrate](../../experiments/silent_online/public_ppo/test_schema14_sequence_migrate.py) · [test_schema14_sequence_host](../../experiments/silent_online/public_ppo/test_schema14_sequence_host.py) · [test_schema14_sequencing](../../experiments/silent_online/public_ppo/test_schema14_sequencing.py) · [test_schema14_sequence_engine](../../experiments/silent_online/public_ppo/test_schema14_sequence_engine.py) · [OfflineSequencing](../../experiments/silent_online/public_ppo/patch-v0114/OfflineSequencing.cs)
+
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
