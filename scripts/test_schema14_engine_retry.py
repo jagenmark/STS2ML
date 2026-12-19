@@ -110,3 +110,39 @@ def test_pipeline_reload(base, bad):
         assert not (base / "engine-recoveries/v24192.json").exists()
     else:
         assert reserve(base, TAG, time.time()) == 24192
+
+
+@pytest.mark.parametrize("version,entries", [(30000, 530), (30004, 566), (30016, 566), (30080, 566),
+                                             (29984, None), (30008, None), (30020, None)])
+def test_sequence_publications(tmp_path, version, entries):
+    from schema14_engine_retry import archive_size
+    (tmp_path / "sequence-start.json").write_text(json.dumps(dict(version=30000, manifest="new")))
+    if entries:
+        assert archive_size(tmp_path, "new", version, "new") == entries
+    else:
+        with pytest.raises(ValueError):
+            archive_size(tmp_path, "new", version, "new")
+    with pytest.raises(ValueError):
+        archive_size(tmp_path, "other", version, "new")
+
+
+def test_sequence_retry_rejects_wrong_adam_layout(base):
+    from schema14_engine_retry import sequence_identity
+    SEQUENCE_MANIFEST = sequence_identity()
+    train = base / "train"
+    start = dict(version=30592, manifest=SEQUENCE_MANIFEST)
+    (train / "sequence-start.json").write_text(json.dumps(start))
+    (train / "latest.json").write_text(json.dumps(dict(start, version=30596)))
+    (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=SEQUENCE_MANIFEST)))
+    (base / "segments.jsonl").write_text(json.dumps(dict(event="start", segment="abc", generation=30592)))
+    (base.parent / f"s14-main-{TAG}.log").write_text("ready abc 30592 {}\nsaved 30596\nupdate 30597 0\n")
+    for entries in (530, 566):
+        with zipfile.ZipFile(train / "v30596.pt", "w") as z:
+            z.writestr("archive/data.pkl", "test")
+            for i in range(entries - 1):
+                z.writestr(f"archive/data/{i}", "test")
+        if entries == 530:
+            with pytest.raises(ValueError, match="Invalid checkpoint"):
+                reserve(base, TAG, time.time())
+        else:
+            assert reserve(base, TAG, time.time()) == 30596

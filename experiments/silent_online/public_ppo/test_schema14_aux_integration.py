@@ -251,3 +251,18 @@ def test_pinned_bf16_behavior_has_identical_logits_and_sampled_actions():
         assert len(logits) == 16
         checked.append(([(r.action, r.behavior_logp, r.reward) for r in obs], logits, source.checkpoint()))
     assert checked[0] == checked[1]
+
+
+def test_private_combined_upgrade_checks_old_state_before_publication():
+    from types import SimpleNamespace
+    from schema14_sequence_aux import add_forecasts
+    run = _run()
+    rows, _ = _rows()
+    run.update(rows)
+    state = run.checkpoint()
+    saved = add_forecasts(SimpleNamespace(run=run), state)
+    assert saved["aux234"]["enabled"] == (2, 3, 4)
+    restored = ScratchTraining.resume(_factory, saved, manifest=run.manifest, aux234=True)
+    assert_identical(saved, restored.checkpoint())
+    with pytest.raises(ValueError, match="Already upgraded"):
+        add_forecasts(SimpleNamespace(run=run), saved)

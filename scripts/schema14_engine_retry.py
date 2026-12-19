@@ -77,6 +77,31 @@ def active_segment(log, journal):
     return segment, log[starts[-1]:]
 
 
+def sequence_identity():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments/silent_online/public_ppo"))
+    try:
+        from schema14_main import SEQUENCE_MANIFEST
+    finally:
+        sys.path.pop(0)
+    return SEQUENCE_MANIFEST
+
+
+def archive_size(train, manifest, version, sequence_manifest):
+    """Match the two contracts, including the first short block and lazy Adam state."""
+    if manifest == MANIFEST and version % 16 == 0:
+        return 506
+    if manifest == sequence_manifest:
+        receipt = json.loads((train / "sequence-start.json").read_bytes())
+        start = receipt["version"]
+        if (type(start) is int and start > 28832 and start % 16 == 0
+                and receipt["manifest"] == manifest and version >= start
+                and (version % 16 == 0 or version == start + 4)):
+            # Three new heads with four tensors each, in raw and EMA. Adam
+            # allocates a step and two moments per tensor on first use.
+            return 530 if version == start else 566
+    raise ValueError("Unexpected recovery contract or boundary")
+
+
 def reserve(base, tag, now):
     if not re.fullmatch(r"\d{8}-\d{6}", tag):
         raise ValueError("Invalid tag")
@@ -90,17 +115,18 @@ def reserve(base, tag, now):
     latest = json.loads((train / "latest.json").read_text())
     version = latest["version"]
     protocol = json.loads((train / "protocol.json").read_text())
-    if (type(version) is not int or version <= 0 or version % 16 or latest["manifest"] != MANIFEST
+    if (type(version) is not int or version <= 0
             or any(train.glob("tmp*")) or (train / "latest.tmp").exists()
             or any(int(p.stem[1:]) > version for p in train.glob("v*.pt"))
-            or protocol["manifest"] != MANIFEST or protocol["schema"] != 14
+            or protocol["manifest"] != latest["manifest"] or protocol["schema"] != 14
             or version < segment["generation"] or version != segment["generation"] and f"saved {version}" not in log):
         raise ValueError("Unverified publication or segment")
     progress = max([segment["generation"]] + [int(s.split()[1]) for s in log if s.startswith("update ")])
     if progress < version or progress - version >= 64:
         raise ValueError("Unexpected unpublished suffix")
+    expected_size = archive_size(train, latest["manifest"], version, sequence_identity())
     with zipfile.ZipFile(train / f"v{version}.pt") as checkpoint:
-        if (len(checkpoint.namelist()) != 506 or not checkpoint.getinfo("archive/data.pkl").file_size
+        if (len(checkpoint.namelist()) != expected_size or not checkpoint.getinfo("archive/data.pkl").file_size
                 or "archive/data/0" not in checkpoint.NameToInfo or checkpoint.testzip() is not None):
             raise ValueError("Invalid checkpoint")
     directory = base / "engine-recoveries"
