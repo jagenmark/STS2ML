@@ -480,6 +480,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### PERF-10 · Phase 3 GPU learner profile
+
+Which GPU operations limit the full native learner after PERF-09?
+
+**Observed** — Two synchronized RX 9070 XT updates spent 55% in backward and 27% in forward including probes. Fixed collection timing caps the modeled warm improvement at 4.6%. The pinned v29728 hash matched after the test.
+
+**Expected** — Separate packed attention, embedding gradients and projection costs while preserving main training.
+
+**Next** — Benchmark dense projections and backward with exact gradient checks before changing training. Address memory trips and collection tails for sustained throughput.
+
+Reviewed 2026-12-19 · [perf10](../../docs/perf10.md) · [perf10](../../docs/evidence/perf10.json) · [schema14_perf10_timing](../../scripts/schema14_perf10_timing.py)
+
 ### EVENT-03 · Map public event choices and lost option information
 
 Which event decisions are indistinguishable and which lack explicit links to their costs and outcomes?

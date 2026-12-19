@@ -1,0 +1,322 @@
+[
+  {
+    "version": 29729,
+    "rows": 98304,
+    "micro_rows": 512,
+    "target_rows": 1024,
+    "active_groups": 8,
+    "effective_rows": 8192,
+    "optimizer_steps": 24,
+    "memory_mode": "full",
+    "collection_seconds": 22.13110910030082,
+    "update_seconds": 31.296000000089407,
+    "loss": 0.20782357606609972,
+    "peak_grad_norm": 0.3921027183532715,
+    "min_headroom_gib": {
+      "ram": 8.239395141601562,
+      "commit": 15.221382141113281,
+      "disk": 19.954639434814453
+    },
+    "private_bytes": 3723501568,
+    "probes": 12
+  },
+  {
+    "version": 29730,
+    "rows": 98304,
+    "micro_rows": 512,
+    "target_rows": 1024,
+    "active_groups": 8,
+    "effective_rows": 8192,
+    "optimizer_steps": 24,
+    "memory_mode": "full",
+    "collection_seconds": 20.356446499936283,
+    "update_seconds": 24.469000000040978,
+    "loss": 0.21731506183277816,
+    "peak_grad_norm": 0.2650761008262634,
+    "min_headroom_gib": {
+      "ram": 8.399486541748047,
+      "commit": 16.345909118652344,
+      "disk": 19.942256927490234
+    },
+    "private_bytes": 3729936384,
+    "hip_profile": {
+      "wall": 24.449628499802202,
+      "micro": 384,
+      "events": {
+        "upload": [
+          1,
+          239.68329979106784
+        ],
+        "target_slice": [
+          97,
+          256.03980058804154
+        ],
+        "targets": [
+          1,
+          3134.4033000059426
+        ],
+        "train_slice": [
+          384,
+          762.3449941165745
+        ],
+        "forward_with_probes": [
+          384,
+          6509.2429970391095
+        ],
+        "backward": [
+          408,
+          13265.95569588244
+        ],
+        "embedding_bag": [
+          48,
+          31.88699670135975
+        ],
+        "linear": [
+          864,
+          276.3526029884815
+        ],
+        "input_cast": [
+          504,
+          69.59850154817104
+        ],
+        "parameter_cast": [
+          1008,
+          87.34150789678097
+        ],
+        "attention": [
+          96,
+          68.05889867246151
+        ],
+        "trunk": [
+          24,
+          624.786599073559
+        ],
+        "critic": [
+          24,
+          84.49550019577146
+        ],
+        "aux": [
+          24,
+          61.02349888533354
+        ],
+        "AddmmBackward": [
+          864,
+          410.5528090149164
+        ],
+        "GeluBackward": [
+          312,
+          51.44860502332449
+        ],
+        "IndexSelectBackward": [
+          264,
+          90.26209730654955
+        ],
+        "ToCopyBackward": [
+          2016,
+          218.39629532769322
+        ],
+        "BmmBackward": [
+          48,
+          35.34220112487674
+        ],
+        "EmbeddingBagBackward": [
+          48,
+          56.26859935000539
+        ],
+        "EmbeddingBackward": [
+          24,
+          3.654999192804098
+        ],
+        "NativeLayerNormBackward": [
+          216,
+          64.81409631669521
+        ],
+        "PackedAttentionBackward": [
+          96,
+          230.47650326043367
+        ],
+        "probe_grad": [
+          48,
+          221.35649947449565
+        ],
+        "clip": [
+          24,
+          25.564901530742645
+        ],
+        "adam": [
+          24,
+          65.27139898389578
+        ],
+        "ema": [
+          1,
+          2.4215001612901688
+        ],
+        "update": [
+          1,
+          24449.01360012591
+        ]
+      }
+    },
+    "probes": 12
+  },
+  {
+    "version": 29731,
+    "rows": 98304,
+    "micro_rows": 512,
+    "target_rows": 1024,
+    "active_groups": 8,
+    "effective_rows": 8192,
+    "optimizer_steps": 24,
+    "memory_mode": "full",
+    "collection_seconds": 19.81845649983734,
+    "update_seconds": 24.719000000040978,
+    "loss": 0.20986587639102558,
+    "peak_grad_norm": 0.3926166594028473,
+    "min_headroom_gib": {
+      "ram": 8.658287048339844,
+      "commit": 14.59713363647461,
+      "disk": 19.93155288696289
+    },
+    "private_bytes": 3892748288,
+    "hip_profile": {
+      "wall": 24.709222400095314,
+      "micro": 384,
+      "events": {
+        "upload": [
+          1,
+          67.77329975739121
+        ],
+        "target_slice": [
+          97,
+          255.6102997623384
+        ],
+        "targets": [
+          1,
+          3121.431500185281
+        ],
+        "train_slice": [
+          384,
+          762.2161046601832
+        ],
+        "forward_with_probes": [
+          384,
+          6616.819099057466
+        ],
+        "backward": [
+          408,
+          13639.899696223438
+        ],
+        "embedding_bag": [
+          48,
+          32.95409819111228
+        ],
+        "linear": [
+          860,
+          284.14170909672976
+        ],
+        "input_cast": [
+          502,
+          77.40521058440208
+        ],
+        "parameter_cast": [
+          1004,
+          101.66799835860729
+        ],
+        "attention": [
+          96,
+          79.83880210667849
+        ],
+        "trunk": [
+          24,
+          683.9219997636974
+        ],
+        "critic": [
+          24,
+          88.67870038375258
+        ],
+        "aux": [
+          24,
+          62.02680058777332
+        ],
+        "AddmmBackward": [
+          860,
+          446.1270053870976
+        ],
+        "GeluBackward": [
+          310,
+          58.529692236334085
+        ],
+        "IndexSelectBackward": [
+          260,
+          93.6679020524025
+        ],
+        "ToCopyBackward": [
+          2008,
+          257.8514190390706
+        ],
+        "BmmBackward": [
+          48,
+          39.25669938325882
+        ],
+        "EmbeddingBagBackward": [
+          48,
+          57.8510002233088
+        ],
+        "EmbeddingBackward": [
+          24,
+          3.599399235099554
+        ],
+        "NativeLayerNormBackward": [
+          216,
+          70.82390086725354
+        ],
+        "PackedAttentionBackward": [
+          96,
+          236.91509990021586
+        ],
+        "probe_grad": [
+          48,
+          256.37780129909515
+        ],
+        "clip": [
+          24,
+          25.683798361569643
+        ],
+        "adam": [
+          24,
+          60.622400138527155
+        ],
+        "ema": [
+          1,
+          2.881700173020363
+        ],
+        "update": [
+          1,
+          24709.16649978608
+        ]
+      }
+    },
+    "probes": 12
+  },
+  {
+    "version": 29732,
+    "rows": 98304,
+    "micro_rows": 512,
+    "target_rows": 1024,
+    "active_groups": 8,
+    "effective_rows": 8192,
+    "optimizer_steps": 24,
+    "memory_mode": "full",
+    "collection_seconds": 20.092324399854988,
+    "update_seconds": 18.765999999828637,
+    "loss": 0.21864565415065348,
+    "peak_grad_norm": 0.35478147864341736,
+    "min_headroom_gib": {
+      "ram": 8.918861389160156,
+      "commit": 14.874870300292969,
+      "disk": 19.930728912353516
+    },
+    "private_bytes": 3193683968,
+    "probes": 12
+  }
+]

@@ -6,7 +6,7 @@
 
 [EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games. [EVENT-03](event-audit.md) prioritizes potion identity before shared event features. No training change is scheduled.
 
-[PERF-09](perf09.md) found no clear live gain. Prioritize a bounded GPU profile before another learner optimization.
+[PERF-10](perf10.md) follows [PERF-09](perf09.md). Prioritize memory stability and matched dense projection measurements before another learner change. Collection tails limit sustained gains.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 
