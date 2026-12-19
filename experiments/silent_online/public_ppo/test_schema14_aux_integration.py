@@ -206,7 +206,10 @@ def test_exported_ema_is_strictly_loadable_by_legacy_learner(tmp_path):
     state = run.checkpoint()
     report = dict(checkpoint="v1", weights="ema", games=192, schema=14, decisions=24,
                   half_life=24, manifest=manifest, timestamp=time.time())
-    exported = load_ema(save_ema(tmp_path, contract, state, report))["training"]
+    from schema14_eval import archive_snapshot
+    archive = archive_snapshot(state)
+    assert "aux234" in archive and "optimizer" not in archive
+    exported = load_ema(save_ema(tmp_path, contract, archive, report))["training"]
     assert "aux234" not in exported
     plain = _factory()
     plain.load_state_dict(exported["ema"], strict=True)

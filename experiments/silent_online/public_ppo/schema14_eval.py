@@ -63,6 +63,15 @@ def journal_identity(manifest, version, rules):
     return f"{manifest}/{rules}/"
 
 
+def archive_snapshot(training):
+    """Retain the training-only marker until save_ema filters the auxiliary heads."""
+    snapshot = {k: training[k] for k in ("version", "decisions", "manifest", "vocab", "plan", "ema")}
+    for key in ("value_head", "aux234"):
+        if key in training:
+            snapshot[key] = training[key]
+    return snapshot
+
+
 def budget():
     if not (OUT.parent / "s14-cpu.lock").exists():
         raise Headroom("Training inactive")
@@ -157,9 +166,7 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
         hybrid.validate(report)
         old = None
     if n == 192 and not backfill and hybrid is None:
-        snapshot = {k: t[k] for k in ("version", "decisions", "manifest", "vocab", "plan", "ema")}
-        if "value_head" in t:
-            snapshot["value_head"] = t["value_head"]
+        snapshot = archive_snapshot(t)
     del t, saved, weights
     print(version, report["half_life"], flush=True)
     budget()
