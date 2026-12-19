@@ -6,7 +6,7 @@
 
 [EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games.
 
-[PERF-09](perf09.md) needs same-vocabulary full-native throughput and memory checks after standard reload. Keep the migration boundary out of the comparison.
+[PERF-09](perf09.md) found no clear live gain. Prioritize a bounded GPU profile before another learner optimization.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.
 

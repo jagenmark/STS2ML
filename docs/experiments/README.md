@@ -162,18 +162,6 @@ Reviewed 2026-12-13 · [policy-diagnostics](../../docs/policy-diagnostics.md) ·
 
 ## Pilots awaiting a decision
 
-### PERF-09 · Reduce learner dispatch and redundant host copies
-
-The learner finished last in 59 of 63 warm pairs from v29504 to v29568. Can we remove work while preserving all labels, gradients and safeguards?
-
-**Observed** — Two CPU updates matched both checkpoint and statistics fingerprints. Torch dispatcher calls fell from 94,910 to 87,635. The assembled batch omits a redundant four-byte age per public record. Live speed and process memory savings are unmeasured.
-
-**Expected** — Reduce launch overhead without changing learner semantics or increasing sustained system memory.
-
-**Next** — Compare full-native blocks after normal reload with the same vocabulary and controller. Check free RAM, commit, task coverage, clipping and wall throughput separately.
-
-Reviewed 2026-12-19 · [perf09](../../docs/perf09.md) · [schema14_perf09](../../experiments/silent_online/public_ppo/schema14_perf09.py) · [test_schema14_perf09](../../experiments/silent_online/public_ppo/test_schema14_perf09.py)
-
 ### DOC-01 · Calibrate guided repository searches
 
 Does using the navigation guide reduce reading without losing evidence?
@@ -515,6 +503,18 @@ Do menu preferences respond to health, upgrades, card costs, gold and offered it
 **Next** — Compare matched continuations on natural event states before proposing policy changes.
 
 Reviewed 2026-12-19 · [event-sensitivity](../../docs/event-sensitivity.md) · [event-sensitivity](../../docs/evidence/event-sensitivity.csv) · [event_sensitivity](../../scripts/event_sensitivity.py)
+
+### PERF-09 · Reduce learner dispatch and redundant host copies
+
+The learner finished last in 59 of 63 warm pairs from v29504 to v29568. Can we remove work while preserving all labels, gradients and safeguards?
+
+**Observed** — CPU dispatcher calls fell 7.7% with matching checkpoints. Helmer published warm rates were 4,742 and 4,745/s. Matching 29 intervals gave +0.49%, within observed variation. No reliable live throughput or RAM gain. The learner finished last in 61 of 63 pairs.
+
+**Expected** — Reduce launch overhead without changing learner semantics or increasing sustained system memory.
+
+**Next** — Profile packed attention, embedding backward and BF16 casts in an exclusive GPU window before further optimization.
+
+Reviewed 2026-12-19 · [perf09](../../docs/perf09.md) · [schema14_perf09](../../experiments/silent_online/public_ppo/schema14_perf09.py) · [test_schema14_perf09](../../experiments/silent_online/public_ppo/test_schema14_perf09.py)
 
 ### AUDIT-01 · Locate Silent A10 Phase 3 losses and assess solver supervision
 
