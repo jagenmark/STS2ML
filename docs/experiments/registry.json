@@ -2,6 +2,24 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "EVENT-03",
+      "title": "Map public event choices and lost option information",
+      "status": "closed",
+      "updated": "2026-12-19",
+      "why": "Which event decisions are indistinguishable and which lack explicit links to their costs and outcomes?",
+      "result": "Mapped 71 classes and 3593 multi-option decisions. All 46 Future of Potions menus were uniform. The host fixture confirmed identical option rows. Numeric fields were omitted in 19 events.",
+      "expectation": "Separate missing identity from weak response to visible information.",
+      "next": "Review the public potion binding first, then test shared transaction fields and target summaries offline.",
+      "evidence": [
+        "docs/event-audit.md",
+        "docs/evidence/event-catalog.md",
+        "docs/evidence/event-audit.csv",
+        "docs/evidence/event-options.csv",
+        "scripts/event_menu_audit.py",
+        "scripts/event_menu_probe.py"
+      ]
+    },
+    {
       "id": "EVENT-02",
       "title": "Ranwid offer sensitivity and paired continuations",
       "status": "closed",

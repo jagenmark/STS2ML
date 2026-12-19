@@ -480,6 +480,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### EVENT-03 · Map public event choices and lost option information
+
+Which event decisions are indistinguishable and which lack explicit links to their costs and outcomes?
+
+**Observed** — Mapped 71 classes and 3593 multi-option decisions. All 46 Future of Potions menus were uniform. The host fixture confirmed identical option rows. Numeric fields were omitted in 19 events.
+
+**Expected** — Separate missing identity from weak response to visible information.
+
+**Next** — Review the public potion binding first, then test shared transaction fields and target summaries offline.
+
+Reviewed 2026-12-19 · [event-audit](../../docs/event-audit.md) · [event-catalog](../../docs/evidence/event-catalog.md) · [event-audit](../../docs/evidence/event-audit.csv) · [event-options](../../docs/evidence/event-options.csv) · [event_menu_audit](../../scripts/event_menu_audit.py) · [event_menu_probe](../../scripts/event_menu_probe.py)
+
 ### EVENT-02 · Ranwid offer sensitivity and paired continuations
 
 Do gold, potion and poison cards change the sacrifice, and do other choices improve outcomes?
