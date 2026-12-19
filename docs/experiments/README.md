@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### AUDIT-03 · Separate earlier play and each final boss on the same Silent A10 openings
+
+Which fight changes the outcome when earlier decisions are held fixed, and does the practice mode transfer?
+
+**Expected** — Reproduce both greedy baselines and compare public EMA substitutions one boss at a time across the fixed 192 games.
+
+**Next** — Count rescues, displaced wins and first-boss deaths. Compare shared second-boss entries and both opening distributions. Keep main training unchanged.
+
+Reviewed 2026-12-20 · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [progress](../../docs/evidence/phase3/progress.md)
+
 ### HUM-01 · Recover human Silent A10 decks
 
 Sparse policy exposure may hide useful combinations.

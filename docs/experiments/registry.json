@@ -190,6 +190,20 @@
       ]
     },
     {
+      "id": "AUDIT-03",
+      "title": "Separate earlier play and each final boss on the same Silent A10 openings",
+      "status": "active",
+      "updated": "2026-12-20",
+      "why": "Which fight changes the outcome when earlier decisions are held fixed, and does the practice mode transfer?",
+      "result": null,
+      "expectation": "Reproduce both greedy baselines and compare public EMA substitutions one boss at a time across the fixed 192 games.",
+      "next": "Count rescues, displaced wins and first-boss deaths. Compare shared second-boss entries and both opening distributions. Keep main training unchanged.",
+      "evidence": [
+        "docs/evidence/phase3/boss-switch.md",
+        "docs/evidence/phase3/progress.md"
+      ]
+    },
+    {
       "id": "AUDIT-02",
       "title": "Check Phase 3 progress on recurring seeds and fresh games",
       "status": "closed",
