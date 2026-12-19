@@ -1,6 +1,6 @@
 # EVENT-04 · Public option consequences
 
-The user expanded the [audit](event-audit.md) proposal to all event families. This is a separate, opt-in Schema 14 checkpoint contract. No production checkpoint, PPO objective, practice allocation, game rule or live sampling setting changed.
+The user expanded the [audit](event-audit.md) proposal to all event families. The original offline extension became part of the active Schema 14 contract at v30096 with EVENT-06.
 
 ## Representation
 
@@ -31,7 +31,7 @@ The v29728 rehearsal checked 81 screens across all 71 classes, including follow-
 
 ## EVENT-05 · Independent review and offline experiments
 
-The revised host is `perf06-events-v3`. The current inactive event contract has 27,634 terms (1,807 additions). It removes unsigned gift duplicates, applies max-HP gain or clamping before HP loss, corrects the Pael enchant amounts and Golden Fysh continuation, and binds the card already shown by Slippery Bridge with its upgrade level. Ambiguous item names and wax prefixes still do not identify hidden inventory instances. Resume requires a matching `event-start.json` with version, manifest and terms, after the curse boundary on a 16-grid. Publish after four updates at that boundary. The revised contract repeated the 81-screen parity check with both native actors and both passes over 24 streams (9,807 choices, no menu changes).
+The revised host is `perf06-events-v3`. The revised event contract has 27,634 terms (1,807 additions). It removes unsigned gift duplicates, applies max-HP gain or clamping before HP loss, corrects the Pael enchant amounts and Golden Fysh continuation, and binds the card already shown by Slippery Bridge with its upgrade level. Ambiguous item names and wax prefixes still do not identify hidden inventory instances. Resume requires a matching `event-start.json` with version, manifest and terms, after the curse boundary on a 16-grid. Publish after four updates at that boundary. The revised contract repeated the 81-screen parity check with both native actors and both passes over 24 streams (9,807 choices, no menu changes).
 
 ### Sharing trained item identities
 
@@ -55,7 +55,7 @@ Reproduce with CPU Torch from the repository root. The optional second argument 
 
 ## EVENT-06 · Training integration
 
-The inactive event manifest is now `b55936d1d73b3ed431a05d3e3735f0bce3df7d1ca9b758939fd93a127fb044d4`. No live checkpoint, supervisor or evaluation settings changed. The new [contract](../experiments/silent_online/public_ppo/schema14_events.py) fingerprints the transfer and exploration rules. The [migration](../experiments/silent_online/public_ppo/schema14_event_migrate.py) records the source version on each stream. Resume verifies that all 24 starts match the event receipt. Retain the original checkpoint and receipt for rollback.
+The active event manifest from v30096 is `b55936d1d73b3ed431a05d3e3735f0bce3df7d1ca9b758939fd93a127fb044d4`. The migration at 1,500,512,256 decisions preserved 98 Adam entries and 702,336 optimizer steps. All 24 streams passed two restorations with 9,189 recorded choices and no changed menus. Keep `train/v30096.pin`, `train/event-start.json` and the original checkpoint, metadata and source revision in `artifacts/s14-rollback-curse-v30096`. The new [contract](../experiments/silent_online/public_ppo/schema14_events.py) fingerprints the transfer and exploration rules. The [migration](../experiments/silent_online/public_ppo/schema14_event_migrate.py) records the source version on each stream. Resume verifies that all 24 starts match the event receipt. Retain the original checkpoint and receipt for rollback.
 
 - Training and evaluation use the same linear item coefficient, clipped to [0, 1], from (actor version minus migration version) divided by 256. This duration is a conservative implementation choice, not a measured optimum. At zero the old logits are preserved. Positive coefficients address the actual trained ID on option rows. The collector discards the old flat cache so the learner sees exactly the transformed terms. Evaluation uses the checkpoint version. The training actor can lag by one update.
 - [Collection](../experiments/silent_online/public_ppo/schema14_collect.py) considers only the first multi-button menu per ordinary event visit in full-game training. The visit key includes trajectory, act, floor and event, and survives rollout cuts. Ancients, forced choices, practice mode and evaluation receive no exploration. The 99% trigger and 10% alternative mass follow EVENT-05. A single random draw samples the resulting distribution.

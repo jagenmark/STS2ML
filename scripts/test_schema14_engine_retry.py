@@ -159,3 +159,9 @@ def test_curse_publications(tmp_path):
     for version in (29984, 30008, 30020):
         with pytest.raises(ValueError):
             archive_size(tmp_path, main.CURSE_MANIFEST, version)
+    (tmp_path / "event-start.json").write_text(json.dumps(dict(version=30096, manifest=main.EVENT_MANIFEST, terms=27634)))
+    for version in (30096, 30100, 30144):
+        assert archive_size(tmp_path, main.EVENT_MANIFEST, version) == 566
+    for version in (30080, 30104, 30148):
+        with pytest.raises(ValueError):
+            archive_size(tmp_path, main.EVENT_MANIFEST, version)

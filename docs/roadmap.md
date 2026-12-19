@@ -4,7 +4,7 @@
 
 [AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share the v29488 transition. Mark the [removable curse feature](../experiments/silent_online/public_ppo/schema14_curses.py) separately from v29600 when comparing throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. These comparisons cannot isolate the effect of any single change.
 
-[EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games. [EVENT-03](event-audit.md) identified a potion collision. [EVENT-04](event-projection.md) implements option effects across all families in a separate contract. [EVENT-05](event-projection.md) checked shared IDs and offline exploration. [EVENT-06](event-projection.md) integrated both in an inactive contract. Test target choice on costly cards and evaluate strategic gains on held-out routes after learning.
+[EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games. [EVENT-03](event-audit.md) identified a potion collision. [EVENT-04](event-projection.md) implements option effects across all families in a separate contract. [EVENT-05](event-projection.md) checked shared IDs and offline exploration. [EVENT-06](event-projection.md) activated both at v30096. Separate the 256-update transfer ramp from subsequent evaluations. Test target choice on costly cards and evaluate strategic gains on held-out routes after learning.
 
 [PERF-12](perf11.md) left BF16 reuse offline. Compare verified restore overlap and GPU projection costs separately. Preserve the memory limits and all replay checks.
 

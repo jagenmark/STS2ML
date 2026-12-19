@@ -48,12 +48,12 @@
     {
       "id": "EVENT-06",
       "title": "Training integration for item transfer and exploration",
-      "status": "closed",
+      "status": "live",
       "updated": "2026-12-19",
       "why": "Can the sampler and learner train on shared IDs with matching event exploration probabilities?",
-      "result": "Inactive contract passed 81 screens and 24 restored streams. A 128-decision BF16 lane exercised one exploration menu with finite CPU PPO gradients.",
+      "result": "Activated at v30096 after two successful restorations of all 24 streams and 9,189 recorded choices. Shared IDs ramp over 256 updates. Only ordinary training menus at 99% or higher confidence receive extra exploration.",
       "expectation": "Preserve the base policy in evaluation and replay the exploration policy during PPO.",
-      "next": "Measure coverage and fresh outcomes after approved activation.",
+      "next": "Track fresh outcomes, rare alternatives and paired greedy performance through and after the ramp.",
       "evidence": [
         "docs/event-projection.md",
         "experiments/silent_online/public_ppo/schema14_event_probe.py",

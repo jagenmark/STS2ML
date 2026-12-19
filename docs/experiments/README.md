@@ -314,6 +314,18 @@ Reviewed 2026-12-13 · [schema13-combat-stall](../../docs/archive/schema13/schem
 
 ## Adopted changes
 
+### EVENT-06 · Training integration for item transfer and exploration
+
+Can the sampler and learner train on shared IDs with matching event exploration probabilities?
+
+**Observed** — Activated at v30096 after two successful restorations of all 24 streams and 9,189 recorded choices. Shared IDs ramp over 256 updates. Only ordinary training menus at 99% or higher confidence receive extra exploration.
+
+**Expected** — Preserve the base policy in evaluation and replay the exploration policy during PPO.
+
+**Next** — Track fresh outcomes, rare alternatives and paired greedy performance through and after the ramp.
+
+Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
+
 ### ARCH-15 · Expose Silent sequencing effects on public combat rows
 
 Check whether 16 explicit fields distinguish limited free plays, repeats and target effects while preserving the Schema 14 baseline.
@@ -515,18 +527,6 @@ Which GPU operations limit the full native learner after PERF-09?
 **Next** — Benchmark dense projections and backward with exact gradient checks before changing training. Address memory trips and collection tails for sustained throughput.
 
 Reviewed 2026-12-19 · [perf10](../../docs/perf10.md) · [perf10](../../docs/evidence/perf10.json) · [schema14_perf10_timing](../../scripts/schema14_perf10_timing.py)
-
-### EVENT-06 · Training integration for item transfer and exploration
-
-Can the sampler and learner train on shared IDs with matching event exploration probabilities?
-
-**Observed** — Inactive contract passed 81 screens and 24 restored streams. A 128-decision BF16 lane exercised one exploration menu with finite CPU PPO gradients.
-
-**Expected** — Preserve the base policy in evaluation and replay the exploration policy during PPO.
-
-**Next** — Measure coverage and fresh outcomes after approved activation.
-
-Reviewed 2026-12-19 · [event-projection](../../docs/event-projection.md) · [schema14_event_probe](../../experiments/silent_online/public_ppo/schema14_event_probe.py) · [test_schema14_events](../../experiments/silent_online/public_ppo/test_schema14_events.py) · [check_event_projection](../../scripts/check_event_projection.py)
 
 ### EVENT-05 · Shared item features and targeted event exploration
 
