@@ -7,7 +7,7 @@ zero. Subsequently learner t consumes rows from actor t-1 and publishes its own
 pre-update raw actor for the following collection. Stage increases are explicit.
 
 The factory and collator must be deterministic apart from CPU Torch initialization.
-The only training RNG is the private shuffle generator. Store external sampler
+Gradient probes use their own private clock, independent of shuffling. Store external sampler
 positions and RNG in streams as tensors or primitive data. Practice and replay
 start empty and are never sampled here. Save checkpoint() with torch.save and
 pass torch.load(..., weights_only=True, map_location="cpu") to resume(). Build
@@ -121,7 +121,7 @@ def _diagnostics(batches, practice):
 
 
 class ScratchTraining:
-    def __init__(self, factory, *, seed, manifest, plan=Plan(), device="cpu"):
+    def __init__(self, factory, *, seed, manifest, plan=Plan(), device="cpu", aux234=False):
         if not isinstance(manifest, str) or not manifest:
             raise ValueError("Missing Schema 14 manifest")
         self.seed, self.manifest, self.plan = seed, manifest, plan
@@ -142,6 +142,14 @@ class ScratchTraining:
         self.streams = {}
         self.queues = {"practice": [], "replay": []}
         self._partial = False
+        self.aux = None
+        if aux234 is not False:
+            from schema14_aux_training import Auxiliary
+            self.aux = Auxiliary(self, aux234)
+
+    @property
+    def aux234(self):
+        return self.aux is not None
 
     @property
     def behavior_version(self):
@@ -180,7 +188,7 @@ class ScratchTraining:
             torch._foreach_lerp_(fp_ema, fp_cur, 1 - decay)
         return decay
 
-    def update(self, rows, *, guard=None, behavior_snapshot=None, low_memory=False):
+    def update(self, rows, *, guard=None, behavior_snapshot=None, low_memory=False, aux_targets=None):
         """Consume exactly one fresh collection. Discard a failed partial update."""
         if self._partial:
             raise RuntimeError("Reload a clean checkpoint after a partial update")
@@ -201,6 +209,18 @@ class ScratchTraining:
                     cache_releases += 1
         from schema14_shard import FlatBatch
         is_flat = isinstance(rows, FlatBatch)
+        if self.aux234 != (aux_targets is not None):
+            raise ValueError("Expected auxiliary targets exactly when aux234 is enabled")
+        from schema14_rows import decision_mode
+        practice = (torch.from_numpy(rows.mode[:count]) == 0 if is_flat else
+                    torch.tensor([decision_mode(r.observation.public) == 0 for r in rows]))
+        aux = None
+        if self.aux234:
+            import numpy as np
+            from schema14_aux_training import AuxUpdate
+            macro = (np.asarray(rows.macro[:count], dtype=bool) if is_flat else
+                     np.array([r.observation.public["macro"] for r in rows], dtype=bool))
+            aux = AuxUpdate(self, aux_targets, macro, practice.numpy())
         gpu_gen = None
         if is_flat:
             from schema14_packed import GpuGeneration, _GpuPool
@@ -219,6 +239,8 @@ class ScratchTraining:
             combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
             packed=packed, gpu_gen=gpu_gen)
         self._partial = True
+        if aux is not None:
+            aux.controller.begin_update()
         self.behavior = (behavior_snapshot if behavior_snapshot is not None
                          else _snapshot(self.learner.actor.state_dict()))
         stats, norms = [], []
@@ -242,10 +264,13 @@ class ScratchTraining:
             observations = [r.observation for r in rows]
             actions = torch.tensor([r.action for r in rows])
             lengths = torch.tensor([r.observation.public["packed"]["short_size"] for r in rows])
-        from schema14_rows import decision_mode
-        practice = (torch.from_numpy(rows.mode[:count]) == 0 if is_flat else
-                    torch.tensor([decision_mode(r.observation.public) == 0 for r in rows]))
         ordered_practice = []
+
+        def loss_for(indices, tensors, checks):
+            if aux is not None:
+                return aux.loss(self.learner, rows, targets, indices, tensors, checks)
+            return self.learner.loss(rows, targets, indices, prepared=tensors, checks=checks)
+
         probes = UpdateStats(self.learner, sample_weights=not low_memory and self.version % 8 == 0)
         try:
             for _ in range(2):
@@ -264,6 +289,8 @@ class ScratchTraining:
                         # Preserve every Adam batch and its weight. Only regroup the
                         # microbatches to reduce padded transformer sequence length.
                         batch = batch[lengths[batch].argsort(stable=True)]
+                    if aux is not None:
+                        aux.start_batch(batch)
                     ordered_practice.append(practice[batch])
                     self.optimizer.zero_grad(set_to_none=True)
                     splits = batch.split(fwd_micro if is_flat else plan.micro_rows)
@@ -282,8 +309,7 @@ class ScratchTraining:
                         for indices, micro_inv in zip(splits, inv_splits, strict=True):
                             tensors = gpu_gen.slice(indices, private_owner_gpu=micro_inv,
                                                     private_encoded=priv_leaf)
-                            loss, metrics = self.learner.loss(
-                                rows, targets, indices, prepared=tensors, checks=checks)
+                            loss, metrics = loss_for(indices, tensors, checks)
                             if loss.shape != indices.shape or loss.device != self.device:
                                 raise ValueError("Expected one loss per decision on the learner device")
                             mean = loss.sum() / len(batch)
@@ -296,8 +322,7 @@ class ScratchTraining:
                         prepared = (prefetch(observations, actions, splits, self.device) if packed
                                     else [None] * len(splits))
                         for indices, tensors in zip(splits, prepared, strict=True):
-                            loss, metrics = self.learner.loss(
-                                rows, targets, indices, prepared=tensors, checks=checks)
+                            loss, metrics = loss_for(indices, tensors, checks)
                             if loss.shape != indices.shape or loss.device != self.device:
                                 raise ValueError("Expected one loss per decision on the learner device")
                             # A short last microbatch must contribute in proportion to its rows.
@@ -305,6 +330,8 @@ class ScratchTraining:
                             mean.backward()
                             losses.append(mean.detach())
                             stats.append(metrics)
+                    if aux is not None:
+                        aux.before_step()
                     probes.before_clip()
                     norm = torch.nn.utils.clip_grad_norm_(
                         self.learner.parameters(), 0.5, error_if_nonfinite=False)
@@ -317,6 +344,7 @@ class ScratchTraining:
             del gpu_gen
         if len(norms) != steps:
             raise RuntimeError("Optimizer step count differs from effective batch plan")
+        extra = {"aux234": aux.finish()} if aux is not None else {}
         decay = self._smooth(count)
         self.decisions += count
         self.optimizer_steps += len(norms)
@@ -332,7 +360,7 @@ class ScratchTraining:
                     gamma=plan.gamma, combat_lambda=plan.combat_lambda, macro_lambda=plan.macro_lambda,
                     loss=sum(torch.stack(losses).tolist()) / len(norms), peak_grad_norm=max(norms),
                     clipped_steps=sum(norm > 0.5 for norm in norms), grad_norm_steps=norms,
-                    **probes.finish(), **_diagnostics(stats, torch.cat(ordered_practice)))
+                    **extra, **probes.finish(), **_diagnostics(stats, torch.cat(ordered_practice)))
 
     def checkpoint(self):
         """Snapshot at a completed collection boundary without sharing mutable tensors."""
@@ -342,6 +370,8 @@ class ScratchTraining:
             raise ValueError("Frozen vocabulary changed")
         extra = (dict(value_head=value_spec()) if getattr(self.learner.critic, "hl_gauss", False)
                  else {})
+        if self.aux234:
+            extra["aux234"] = self.aux.state_dict()
         return _snapshot(dict(
             schema=14, format=2, manifest=self.manifest, vocab=self._vocab,
             vocab_digest=_vocab_digest(self.manifest, self._vocab),
@@ -353,7 +383,7 @@ class ScratchTraining:
             rng=self.rng.get_state(), streams=self.streams, queues=self.queues, **extra))
 
     @classmethod
-    def resume(cls, factory, state, *, manifest, device="cpu", micro_rows=None):
+    def resume(cls, factory, state, *, manifest, device="cpu", micro_rows=None, aux234=False):
         if (state.get("schema"), state.get("format"), state.get("manifest")) != (14, 2, manifest):
             raise ValueError("Incompatible Schema 14 checkpoint or manifest")
         if ("vocab" not in state
@@ -362,7 +392,13 @@ class ScratchTraining:
         plan = Plan(**state["plan"])
         if micro_rows is not None:
             plan = replace(plan, micro_rows=micro_rows)
-        run = cls(factory, seed=state["seed"], manifest=manifest, plan=plan, device=device)
+        saved_aux = "aux234" in state
+        if saved_aux and aux234 is False:
+            raise ValueError("Auxiliary checkpoint requires explicit aux234 opt-in")
+        run = cls(factory, seed=state["seed"], manifest=manifest, plan=plan, device=device,
+                  aux234=aux234 if saved_aux else False)
+        if saved_aux:
+            run.aux.load_state_dict(state["aux234"])
         expected = value_spec() if getattr(run.learner.critic, "hl_gauss", False) else None
         if ("value_head" in state) != (expected is not None) or state.get("value_head") != expected:
             raise ValueError("Incompatible Schema 14 value head")
@@ -389,6 +425,10 @@ class ScratchTraining:
         run.learner.load_state_dict(state["raw"])
         # Adam casts moments to each parameter device and keeps its step counters on CPU.
         run.optimizer.load_state_dict(_snapshot(state["optimizer"]))
+        if not saved_aux and aux234 is not False:
+            # Upgrade a legacy learner after strict restoration, never the source file.
+            from schema14_aux_training import Auxiliary
+            run.aux = Auxiliary(run, aux234)
         run.rng.set_state(state["rng"].cpu())
         run.streams, run.queues = _snapshot(state["streams"]), _snapshot(state["queues"])
         return run

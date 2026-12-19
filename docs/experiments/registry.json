@@ -2,6 +2,19 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "AUX-02",
+      "title": "Adaptive combat and double-boss forecasts for Schema 14",
+      "status": "pilot",
+      "updated": "2026-12-19",
+      "why": "Share fight and chain outcomes with the policy through training gradients while preserving public inference and PPO rewards.",
+      "result": "Opt-in implementation only. The isolated Helmer CPU suite passed 79 tests including BF16 actor parity. A private v29312 migration and 2,048-decision capture validated target transport. Production GPU overhead and win rate remain unknown.",
+      "expectation": "Improve greedy wins per decision through short and long combat forecasts.",
+      "next": "Check full-shape GPU cost and resume in an approved isolated Helmer window before considering activation.",
+      "evidence": [
+        "docs/schema14-aux234.md"
+      ]
+    },
+    {
       "id": "AUDIT-01",
       "title": "Locate Silent A10 Phase 3 losses and assess solver supervision",
       "status": "closed",

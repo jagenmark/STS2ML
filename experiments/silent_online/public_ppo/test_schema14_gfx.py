@@ -126,6 +126,7 @@ def test_prefetch_reports_the_collected_publication(monkeypatch):
     actor = SimpleNamespace(trunk=None, policy=None, state_dict=lambda: {})
     p = pipeline.Pipeline.__new__(pipeline.Pipeline)
     p._failed, p.remote, p.dll, p.contract = False, True, None, dict(lanes=24)
+    p.collection_dll, p.aux234 = None, False
     p.workers = SimpleNamespace(broker=broker, cancel=threading.Event(), collection_min_headroom_gib={})
     p.run = SimpleNamespace(version=23, stage=1, learner=SimpleNamespace(actor=actor),
                             plan=SimpleNamespace(schedule=lambda stage: (49152, 1e-4, 24)))

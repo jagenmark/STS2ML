@@ -247,7 +247,7 @@ def _release_idle_pages(lanes):
 
 
 def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, profile=None, desktop=False,
-            channel=None, acknowledge=False, bf16=False):
+            channel=None, acknowledge=False, bf16=False, aux234=False):
     original_thresholds = gc.get_threshold()
     try:
         if os.name == "nt":
@@ -325,7 +325,7 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                     stack.callback(env.close)
                 lanes[i] = Collector(env, lane=i, seed=contract["seed"] + i, vocab=vocab,
                                      private_vocab=contract["private_vocab"], manifest=manifest,
-                                     capture_private=contract["capture_private"])
+                                     capture_private=contract["capture_private"], aux234=aux234)
                 if enabled:
                     lanes[i].practice = Practice(lanes[i], queue, selection, openings=bool(openings))
                     lanes[i].overlap_restore = (i in LANES and os.getenv("STS2_S14_RESTORE") == "1")
@@ -367,6 +367,8 @@ def _worker(conn, cancel, factory, indices, contract, manifest, dll, streams, pr
                     else:
                         scoring = _NativeQueue(behavior.actor) if mode == "1" else None
                     for i, rows, stream in _interleaved(lanes, count, behavior, encoder, cancel, scoring):
+                        if aux234:
+                            stream["aux234"] = lanes[i].take_aux()
                         if lanes[i].practice:
                             stream["practice_counts"] = [lanes[i].practice.rows, lanes[i].practice.rejected]
                             if selection and lanes[i].practice.reserved:
@@ -447,7 +449,7 @@ class Workers:
                 acknowledge = bool(streams) and not self.desktop and self.broker is None
                 proc = self.ctx.Process(target=_worker, args=(child, self.cancel, self.factory,
                                        indices, p.contract, p.manifest, p.dll, streams, self.profile,
-                                       self.desktop, channel, acknowledge, p.bf16))
+                                       self.desktop, channel, acknowledge, p.bf16, p.aux234))
                 proc.start()
                 child.close()
                 self.processes[parent] = (proc, indices)

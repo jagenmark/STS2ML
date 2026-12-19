@@ -47,7 +47,7 @@ def _factory(vocab, private_size, shape, mode_emb=False, *, hl_gauss=False):
 class Pipeline:
     def __init__(self, lanes, *, dll, vocab, runtime_id, seed, private_vocab=(),
                  capture_private=False, plan=Plan(), shape=Shape(), device="cpu",
-                 resume=None, remote=False, mode_emb=False, hl_gauss=False, bf16=False):
+                 resume=None, remote=False, mode_emb=False, hl_gauss=False, bf16=False, aux234=False):
         self.remote, self.workers = remote, None
         lanes = tuple(range(lanes)) if remote else tuple(lanes)
         if (not lanes or len({id(env) for env in lanes}) != len(lanes)
@@ -74,9 +74,10 @@ class Pipeline:
         payload = json.dumps(self.contract, sort_keys=True, allow_nan=False).encode()
         self.manifest = hashlib.sha256(payload).hexdigest()
         factory = partial(_factory, vocab, len(private_vocab), shape, mode_emb, hl_gauss=hl_gauss)
+        training = dict(aux234=aux234) if aux234 is not False else {}
         if resume is None:
             self.run = ScratchTraining(factory, seed=seed, manifest=self.manifest,
-                                       plan=plan, device=device)
+                                       plan=plan, device=device, **training)
         else:
             from schema14_main import checkpoint_plan
             state = torch.load(resume, map_location="cpu", weights_only=True)
@@ -86,16 +87,17 @@ class Pipeline:
                     or state["training"]["plan"] != asdict(expected)):
                 raise ValueError("Incompatible pipeline contract")
             self.run = ScratchTraining.resume(factory, state["training"],
-                                              manifest=self.manifest, device=device)
+                                              manifest=self.manifest, device=device, **training)
             if (not self.run.version or set(self.run.streams) != set(range(len(lanes)))
                     or any(stream["last_version"] != max(0, self.run.version - 2)
                            for stream in self.run.streams.values())):
                 raise ValueError("Incomplete lane checkpoint")
+        self.aux234 = bool(self.run.aux234)
         self.collectors = []
         for i, env in enumerate(() if remote else lanes):
             collector = Collector(env, lane=i, seed=seed + i, vocab=vocab,
                                   private_vocab=private_vocab, manifest=self.manifest,
-                                  capture_private=capture_private)
+                                  capture_private=capture_private, aux234=self.aux234)
             if resume is not None:
                 collector.restore(self.run.streams[i])
             self.collectors.append(collector)
@@ -119,6 +121,8 @@ class Pipeline:
                 raise ValueError("Incorrect lane or collection length")
             rows.extend(batch)
             streams[lane] = collector.checkpoint()
+            if self.aux234:
+                streams[lane]["aux234"] = collector.take_aux()
         return rows, streams, nbytes
 
     def step(self, **kwargs):
@@ -205,8 +209,15 @@ class Pipeline:
                         pending = pool.submit(timed_collection, upcoming)
                 try:
                     started = time.monotonic()
+                    options = {}
+                    if self.aux234:
+                        from schema14_aux_wire import take_targets
+                        options["aux_targets"] = take_targets(rows, streams, self.run.behavior_version)
+                    elif any("aux234" in stream for stream in streams.values()):
+                        raise ValueError("Unexpected auxiliary labels")
                     metrics = self.run.update(rows, guard=guard, behavior_snapshot=behavior_snapshot,
-                                              low_memory=reduced)
+                                              low_memory=reduced, **options)
+                    del options
                     if mode_counts:
                         table = self.run.learner.actor.trunk.mode_emb.weight.detach()
                         metrics.update(mode_counts, mode_emb=True,
@@ -259,7 +270,7 @@ class Pipeline:
 def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(),
                      device="cpu", capture_private=False, resume=None, groups=0, guard=None,
                      combat_v2=False, desktop=False, device_folder=None, macro_v1=False, mode_emb=False,
-                     hl_gauss=False, bf16=False):
+                     hl_gauss=False, bf16=False, aux234=False):
     """Explicit private host entry for an approved window. Caller owns resource guards."""
     from schema14_env import Lane, _RUNTIME, _HOST_SHA, _COMBAT_RUNTIME, _COMBAT_SHA
     from schema14_private import build_private_vocab
@@ -292,7 +303,7 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         p = Pipeline(lane_count, remote=True, dll=dll, vocab=vocab, runtime_id=identity,
                      seed=seed, private_vocab=private_vocab, capture_private=capture_private,
                      plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb,
-                     hl_gauss=hl_gauss, bf16=bf16)
+                     hl_gauss=hl_gauss, bf16=bf16, aux234=aux234)
         try:
             with ExitStack() as stack:
                 broker = None
@@ -327,4 +338,4 @@ def fast18b_pipeline(folder, *, lane_count, dll, seed, plan=Plan(), shape=Shape(
         yield Pipeline(lanes, dll=dll, vocab=vocab, runtime_id=identity, seed=seed,
                        private_vocab=private_vocab, capture_private=capture_private,
                        plan=plan, shape=shape, device=device, resume=resume, mode_emb=mode_emb,
-                       hl_gauss=hl_gauss)
+                       hl_gauss=hl_gauss, aux234=aux234)

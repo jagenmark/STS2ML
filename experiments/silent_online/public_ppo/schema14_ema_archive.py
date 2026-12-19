@@ -80,6 +80,9 @@ def save_ema(folder, contract, training, report):
             or contract["vocab"] != training["vocab"]):
         raise ValueError("EMA source differs from paired report")
     ema = training["ema"]
+    if "aux234" in training:
+        # Keep the existing inference archive independent of the training-only heads.
+        ema = {k: v for k, v in ema.items() if not k.startswith("aux_heads.")}
     if ({key.partition(".")[0] for key in ema} != {"actor", "critic"}
             or any(t.device.type != "cpu" for t in ema.values())):
         raise ValueError("Expected complete CPU EMA")

@@ -106,10 +106,15 @@ class Prepared:
 class Collector:
     """One independent training stream with lazy episode resets and exact rollout cuts."""
 
-    def __init__(self, env, *, lane, seed, vocab, private_vocab=(), manifest, capture_private=False):
+    def __init__(self, env, *, lane, seed, vocab, private_vocab=(), manifest, capture_private=False,
+                 aux234=False):
         if (not _counter(lane) or not _counter(seed) or type(capture_private) is not bool
                 or not isinstance(manifest, str) or not manifest):
             raise ValueError("Invalid lane, seed, capture mode or manifest")
+        if type(aux234) is not bool:
+            raise ValueError("Invalid auxiliary capture mode")
+        self.aux234 = aux234
+        self._aux_block = None
         self.practice = None
         self.env = env
         from schema14_macro import MARKER
@@ -203,6 +208,12 @@ class Collector:
                 or (self._last_version is not None and behavior.version < self._last_version)):
             raise ValueError("Incompatible or stale public behavior")
         self._partial = True
+        trace = None
+        if self.aux234:
+            from schema14_aux_labels import Trace
+            from schema14_aux_wire import pack_targets
+            self._aux_block = None
+            trace = Trace()
         self.episodes = []
         rows = []
         if self.practice:
@@ -240,6 +251,8 @@ class Collector:
             binding = obs.actions["bindings"][action]
             if capture_map is not None and binding.kind == "select_map_node":
                 capture_map(self._frame, binding)
+            if trace is not None:
+                trace.before(self._frame, self.env, self.practice, self._trajectory, self._step)
             if hasattr(self.env, "pending_step"):
                 if getattr(self.env, "_host", None) is not None and hasattr(self.env, "_digest"):
                     transition = self.env.pending_step(binding, _verified_unmodified=True)
@@ -274,8 +287,12 @@ class Collector:
             cut = None
             cut_flat = None
             practicing = self.practice and self.practice.active is not None
+            if trace is not None:
+                trace.raw(frame)
             if self.practice:
                 frame = self.practice.transition(self._frame, frame)
+            if trace is not None:
+                trace.after(frame)
             if frame.done:
                 if practicing:
                     self.episodes.append(dict(practice=True, win=frame.won, steps=frame.steps,
@@ -304,9 +321,18 @@ class Collector:
                     cut = compact(cut, cut_batch, flat=cut_flat)
             rows.append(Decision(obs, action, behavior.version, logp, float(frame.reward),
                                  terminal=frame.done, cut_successor=cut))
+        if trace is not None:
+            self._aux_block = pack_targets(self.lane, behavior.version, rows, trace.finish())
         self._last_version = behavior.version
         self._partial = False
         yield rows
+
+    def take_aux(self):
+        """Hand off this collection once, independently of resumable lane state."""
+        if self._partial or self._aux_block is None:
+            raise RuntimeError("Missing or incomplete auxiliary collection")
+        block, self._aux_block = self._aux_block, None
+        return block
 
     def checkpoint(self):
         """Private, JSON-compatible state. Completed games need no terminal save."""

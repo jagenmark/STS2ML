@@ -1,5 +1,7 @@
 # Research backlog
 
+[AUX-02](schema14-aux234.md) Track how often the first boss falls inside the 256-decision guard. Revisit delayed outcomes if long chains are underrepresented.
+
 [Phase 3 audit](evidence/phase3/review.md) · Test whether conserving a potion on boss one improves both-boss survival at fixed openings. For inventory practice, diagnose the exact floor-47 and roster filters before changing the allocation. Preserve real decks and avoid substituting depleted boss-two inventories.
 
 ## Deferred post-plateau ideas (open only after Phase 3 plateaus)

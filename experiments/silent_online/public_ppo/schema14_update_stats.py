@@ -13,6 +13,7 @@ def _group(name):
         ("critic.value_mlp.", "value_combat"),
         ("critic.continuation_mlp.", "continuation"),
         ("critic.", "critic_other"),
+        ("aux_heads.", "aux_heads"),
         ("actor.policy.", "policy_other"),
     ):
         if name.startswith(prefix):
