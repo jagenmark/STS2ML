@@ -15,7 +15,7 @@ from schema14_curriculum import VERSION, Report, bank_practice
 from schema14_sequence_lane import SequenceLane
 from schema14_gap import V4_VERSION
 from schema14_human_pool import CHAIN_VERSION
-from schema14_main import OUT, CURSE_MANIFEST, EVENT_MANIFEST, SEQUENCED, configure_practice
+from schema14_main import OUT, CURSE_MANIFEST, EVENTS, CALC_MANIFEST, SEQUENCED, configure_practice
 from schema14_mode_migrate import identity
 from schema14_packed import Encoder
 from schema14_save import SaveCache
@@ -26,8 +26,13 @@ def replay(path, *, deployed=False, check_menu=None):
         raise ValueError("Require private converted copy")
     state = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
     t, c = state["training"], state["contract"]
-    events = t["manifest"] == EVENT_MANIFEST
-    if events:
+    events = t["manifest"] in EVENTS
+    calc = t["manifest"] == CALC_MANIFEST
+    if calc:
+        if not deployed:
+            raise ValueError("Calc replay requires the event host")
+        from schema14_calc import vocabulary
+    elif events:
         if not deployed:
             raise ValueError("Event replay requires the event host")
         from schema14_events import vocabulary

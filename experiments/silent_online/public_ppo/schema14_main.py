@@ -27,7 +27,9 @@ MODE_DLL = ROOT / "artifacts/schema14-native-mode-v1/schema14_native.dll"
 SEQUENCE_MANIFEST = "f42408ed4bfb4ec490f21f0f17c9093a3ae7313de33e6022f2c5618724e3527d"
 CURSE_MANIFEST = "884064b488a1b8eb4bb60f3a9ffaef3147a8821135e15b121d6ac93459a65e0c"
 EVENT_MANIFEST = "b55936d1d73b3ed431a05d3e3735f0bce3df7d1ca9b758939fd93a127fb044d4"
-CURSED = (CURSE_MANIFEST, EVENT_MANIFEST)
+CALC_MANIFEST = "8c1d25ac5e4951a11df0d503bb62126a22d328470b42fa595492651ccd3b6574"
+EVENTS = (EVENT_MANIFEST, CALC_MANIFEST)
+CURSED = (CURSE_MANIFEST, *EVENTS)
 SEQUENCED = (SEQUENCE_MANIFEST, *CURSED)
 MODES = (MODE_MANIFEST, *SEQUENCED)
 ROUTES = (MACRO_MANIFEST, *MODES)
@@ -221,7 +223,7 @@ def curse_start(train, identity, version, transition):
 
 
 def event_start(train, identity, version, curse):
-    if identity != EVENT_MANIFEST:
+    if identity not in EVENTS:
         return None
     receipt = json.loads((train / "event-start.json").read_bytes())
     start = receipt["version"]
@@ -302,7 +304,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity in COMBAT_V2:
-        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED, events=identity == EVENT_MANIFEST)
+        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED, events=identity in EVENTS)
         if version >= 5648:
             if version >= 6528:
                 from schema14_curriculum import VERSION
@@ -340,7 +342,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 combat_v2=identity in COMBAT_V2, desktop=desktop,
                 macro_v1=identity in ROUTES, mode_emb=identity in MODES,
                 sequencing=identity in SEQUENCED,
-                curses=identity in CURSED, events=identity == EVENT_MANIFEST, aux234=transition is not None,
+                curses=identity in CURSED, events=identity in EVENTS, calc=identity == CALC_MANIFEST,
+                aux234=transition is not None,
                 hl_gauss=identity in MODES and start >= 16816,
                 bf16=(identity in MODES and not desktop and
                       os.getenv("STS2_S14_NATIVE_BF16") == "1"),
@@ -425,7 +428,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            singleton_bypass=True, save_backed=True,
                            save_bundle=Path(os.environ["STS2_S14_SAVE"]).name,
                            sequencing=identity in SEQUENCED, curse_persistence=identity in CURSED,
-                           event_offers=identity == EVENT_MANIFEST,
+                           event_offers=identity in EVENTS,
+                           tactical_calc=identity == CALC_MANIFEST,
                            vocab_size=len(p.contract["vocab"]),
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),

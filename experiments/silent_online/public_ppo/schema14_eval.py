@@ -14,7 +14,8 @@ from contextlib import ExitStack, closing
 from schema14_ema_archive import load_ema, prune, save_ema
 from schema14_headroom import WindowTimeout, evaluation_window
 from schema14_main import (OUT, DLL, COMBAT_MANIFEST, MACRO_MANIFEST, COMBAT_V2,
-                           ROUTES, SEQUENCED, CURSED, EVENT_MANIFEST, actor_dll, guard, published_contract)
+                           ROUTES, SEQUENCED, CURSED, EVENTS, EVENT_MANIFEST, CALC_MANIFEST,
+                           actor_dll, guard, published_contract)
 
 
 class Headroom(RuntimeError):
@@ -146,7 +147,7 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
             or t["version"] != version or (not backfill and version == latest["version"] and identity != latest["manifest"]) or t["vocab"] != c["vocab"]
             or hashlib.sha256(actor_dll(identity).read_bytes()).hexdigest() != c["dll"]):
         raise ValueError("Checkpoint mismatch")
-    if identity == EVENT_MANIFEST:
+    if identity in EVENTS:
         from schema14_event_probe import aliases, share, transfer_gain
         from schema14_events import MARKER
         from schema14_main import event_start, curse_start, sequence_start
@@ -157,7 +158,7 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
     if identity in SEQUENCED:
         from schema14_sequence_lane import SequenceLane, project as project_sequence
         from functools import partial
-        lane_factory = partial(SequenceLane.deployed, events=identity == EVENT_MANIFEST)
+        lane_factory = partial(SequenceLane.deployed, events=identity in EVENTS)
     with torch.device("meta"):
         trunk = PublicTrunk(len(c["vocab"]), **c["shape"])
         policy = PublicPolicy(trunk.width)
@@ -214,13 +215,16 @@ def evaluate(n, folder=None, key=None, backfill=None, *, hybrid=None):
                             menu = lane.macro_memory.project(frame.state, public, menu)
                             frame = replace(frame, actions=tuple(menu["bindings"]))
                         if identity in SEQUENCED:
-                            project_sequence(lane, frame.state, public, menu, curses=identity in CURSED,
-                                             events=identity == EVENT_MANIFEST)
+                            public, menu = project_sequence(
+                                lane, frame.state, public, menu,
+                                curses=identity in CURSED,
+                                events=identity in EVENTS,
+                                calc=identity == CALC_MANIFEST)
                         value = None
                         if public["macro"]:
                             with torch.no_grad():
                                 inputs = encoder(public, menu)
-                                if identity == EVENT_MANIFEST and frame.state["decision"] == "event_choice":
+                                if identity in EVENTS and frame.state["decision"] == "event_choice":
                                     inputs = share(inputs, mapping, c["vocab"][MARKER], gain)
                                 result = actor.forward(inputs)
                                 logits = result["logits"]

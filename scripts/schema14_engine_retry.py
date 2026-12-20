@@ -94,7 +94,7 @@ def archive_size(train, manifest, version):
     if manifest in main.CURSED:
         sequence = main.sequence_start(train, manifest, version)
         start = main.curse_start(train, manifest, version, sequence)
-        if manifest == main.EVENT_MANIFEST:
+        if manifest in main.EVENTS:
             start = main.event_start(train, manifest, version, start)
         if version % 16 == 0 or version == start + 4:
             return 566  # Existing AUX-02 Adam state, including the migration boundary.

@@ -125,6 +125,8 @@ class Collector:
         self.curse_enabled = CURSE in vocab
         from schema14_events import MARKER as EVENTS
         self.events_enabled = EVENTS in vocab
+        from schema14_calc import MARKER as CALC
+        self.calc_enabled = CALC in vocab
         if self.events_enabled:
             from schema14_event_probe import aliases
             self._aliases = aliases(vocab)
@@ -181,9 +183,11 @@ class Collector:
             menu = self.env.macro_memory.project(frame.state, public, menu)
         if self.sequence_enabled and source_menu != "arch14":
             from schema14_sequence_lane import project as project_sequence
-            project_sequence(self.env, frame.state, public, menu,
-                             curses=self.curse_enabled and source_menu != "arch15",
-                             events=self.events_enabled and source_menu != "curse")
+            public, menu = project_sequence(
+                self.env, frame.state, public, menu,
+                curses=self.curse_enabled and source_menu != "arch15",
+                events=self.events_enabled and source_menu != "curse",
+                calc=self.calc_enabled and source_menu != "event")
         # A reserved lane may be playing a fresh game after a rejected draw.
         # Read the active episode again for every decision, including bootstrap cuts.
         public["mode"] = int(self.practice is None or self.practice.active is None)
@@ -408,7 +412,8 @@ class Collector:
             self._gain = transfer_gain(version or 0, start)
         source = state.get("source_menu")
         if "source_menu" in state:
-            expected_source = ("curse" if self.events_enabled else "arch15" if self.curse_enabled else "arch14" if self.sequence_enabled
+            expected_source = ("event" if self.calc_enabled else "curse" if self.events_enabled
+                               else "arch15" if self.curse_enabled else "arch14" if self.sequence_enabled
                                else "combat-v2" if self.macro_enabled else None)
             if active is None or not source or source != expected_source:
                 raise ValueError("Unexpected source menu transition")

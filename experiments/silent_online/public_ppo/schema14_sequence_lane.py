@@ -2,7 +2,7 @@
 from schema14_env import Lane
 
 
-def project(lane, state, public, menu, *, curses, events=False):
+def project(lane, state, public, menu, *, curses, events=False, calc=False):
     """Apply the same ordered public extensions in collection and evaluation."""
     from schema14_sequencing import enrich
     preview = getattr(lane, "sequence_state", None)
@@ -13,6 +13,10 @@ def project(lane, state, public, menu, *, curses, events=False):
     if events and state["decision"] == "event_choice":
         from schema14_events import enrich as enrich_events
         enrich_events(lane.event_state(state), public, menu)
+    if calc and state["decision"] == "combat_play":
+        from schema14_calc import enrich as enrich_calc
+        public, menu = enrich_calc(state, public, menu)
+    return public, menu
 
 
 def _detach_hand(state):
