@@ -1,6 +1,6 @@
 # Research roadmap
 
-[Phase 3 follow-up](evidence/phase3/progress.md) · The [planned comparison](evidence/phase3/review.md) against v28288 found 20 more arrivals at the last pair and four more wins at v30208. Check [both bosses](evidence/phase3/boss-switch.md) from matched openings, then [single earlier choices](evidence/phase3/one-choice.md) if the boss changes do not yield a clear gain. Confirm transfer on untouched games before changing training. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
+[Phase 3 follow-up](evidence/phase3/progress.md) · The [planned comparison](evidence/phase3/review.md) against v28288 found 20 more arrivals at the last pair and four more wins at v30208. Check [both bosses](evidence/phase3/boss-switch.md) from matched openings, then [single earlier choices](evidence/phase3/one-choice.md) if the boss changes do not yield a clear gain. Use the remaining budget to [test saving a potion](evidence/phase3/boss-potions.md). Confirm transfer on untouched games before changing training. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
 [AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share the v29488 transition. Mark the [removable curse feature](../experiments/silent_online/public_ppo/schema14_curses.py) separately from v29600 when comparing throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. These comparisons cannot isolate the effect of any single change.
 

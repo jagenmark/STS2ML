@@ -122,6 +122,16 @@ Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/archive/schema13/schem
 
 ## Planned trials
 
+### AUDIT-06 · Price the last potion across both Silent A10 bosses
+
+Does keeping the last potion for fight two pay for any extra deaths or HP loss in fight one?
+
+**Expected** — Reproduce v30208, reserve one potion in the first fight and separately withhold voluntary potion use in either fight. Check the public value between fights.
+
+**Next** — Use at most 25 minutes of the remaining CPU budget after the other comparisons. Count displaced wins.
+
+Reviewed 2026-12-20 · [boss-potions](../../docs/evidence/phase3/boss-potions.md) · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [solver-losses](../../docs/evidence/phase3/solver-losses.md)
+
 ### AUDIT-05 · Check single reward and event choices before the double boss
 
 Do the repeated reward skips or the corrected potion choice have a measurable cost in whole-game wins?

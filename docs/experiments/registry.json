@@ -190,6 +190,21 @@
       ]
     },
     {
+      "id": "AUDIT-06",
+      "title": "Price the last potion across both Silent A10 bosses",
+      "status": "planned",
+      "updated": "2026-12-20",
+      "why": "Does keeping the last potion for fight two pay for any extra deaths or HP loss in fight one?",
+      "result": null,
+      "expectation": "Reproduce v30208, reserve one potion in the first fight and separately withhold voluntary potion use in either fight. Check the public value between fights.",
+      "next": "Use at most 25 minutes of the remaining CPU budget after the other comparisons. Count displaced wins.",
+      "evidence": [
+        "docs/evidence/phase3/boss-potions.md",
+        "docs/evidence/phase3/boss-switch.md",
+        "docs/evidence/phase3/solver-losses.md"
+      ]
+    },
+    {
       "id": "AUDIT-05",
       "title": "Check single reward and event choices before the double boss",
       "status": "planned",
