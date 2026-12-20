@@ -216,6 +216,8 @@ class FixedPanel:
 
     @torch.no_grad()
     def score(self, model, *, at_start=False):
+        if not sum(self.counts):
+            raise ValueError("Empty fixed panel")
         now = self.start if at_start else model.policy(self.public).logits.log_softmax(1)
         result = {}
         for key, ref in (("behavior", self.behavior), ("start", self.start)):

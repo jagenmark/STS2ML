@@ -123,11 +123,17 @@ def launch(name, arm, micro, count, resume=False):
 
 
 def verify_restart(grid, resumed, grid_s, restart_s):
+    from .manifest import execution_fingerprint
+
     publication = grid["publication"]
     contract = publication["contract"]
     restored = resumed["restore"]
     if (
-        grid["pid"] == resumed["pid"]
+        any(
+            x.get("execution_fingerprint") != execution_fingerprint()
+            for x in (grid, resumed, contract)
+        )
+        or grid["pid"] == resumed["pid"]
         or resumed["restored_streams"] != 24
         or restored["clock"] != contract["clock"]
         or restored["hashes"] != contract["hashes"]
@@ -172,13 +178,15 @@ def archive_logs(folder):
 
 
 def previous(path, micro):
+    from .manifest import execution_fingerprint
     from .manifest import manifest_hash
     from .bundle import SIGNATURE
     from .native_actor import DLL
 
     prior = json.loads(path.read_bytes())
     if (
-        prior["status"] not in ("running", "incomplete")
+        prior.get("execution_fingerprint") != execution_fingerprint()
+        or prior["status"] not in ("running", "incomplete")
         or prior["micro"] != micro
         or prior["shape_order"] != [ARMS[i] for i in ORDER]
     ):
@@ -189,6 +197,7 @@ def previous(path, micro):
         expected = list(SHAPES[i]) if i < 3 else None
         if (
             run["manifest"] != manifest_hash()
+            or run.get("execution_fingerprint") != execution_fingerprint()
             or (expected and run.get("native") != hashlib.sha256(DLL.read_bytes()).hexdigest())
             or run["bundle"] != SIGNATURE
             or run["shape"] != expected
@@ -200,10 +209,13 @@ def previous(path, micro):
 
 
 def qualify(name, micro, resume=False):
+    from .manifest import execution_fingerprint
+
     path = ROOT / "qualification.json"
     runs = {}
     evidence = dict(
         status="running",
+        execution_fingerprint=execution_fingerprint(),
         shape_order=[ARMS[i] for i in ORDER],
         micro=micro,
         target=2 * micro,
@@ -238,6 +250,8 @@ def qualify(name, micro, resume=False):
             write_json(path, evidence)
             print("Starting", folder, flush=True)
             data, wall = launch(folder, i, micro, 34)
+            if data.get("execution_fingerprint") != evidence["execution_fingerprint"]:
+                raise ValueError("Incompatible execution fingerprint")
             runs[key] = dict(run=data, wall_s=wall)
             summary[key] = summarize(data)
             print(key, summary[key], flush=True)

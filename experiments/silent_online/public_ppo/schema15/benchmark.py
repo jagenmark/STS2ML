@@ -17,6 +17,7 @@ from .projection import project
 from .staging import stage
 from .fast_search import Native
 from .calc import Facts
+from .manifest import execution_fingerprint
 from .accelerated import FastRows, HERE, kernels
 from .dispatch import current
 
@@ -169,7 +170,12 @@ def qualify(rows, fast):
     if not fast.hits:
         raise ValueError("No native coverage")
     return dict(
-        decisions=len(rows), native=fast.hits, fallback=fast.fallback, fanout=fanout, forced=forced
+        execution_fingerprint=execution_fingerprint(),
+        decisions=len(rows),
+        native=fast.hits,
+        fallback=fast.fallback,
+        fanout=fanout,
+        forced=forced,
     )
 
 

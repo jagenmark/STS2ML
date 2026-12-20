@@ -7,16 +7,46 @@ import hashlib
 
 from schema14_env import Action, _canonical
 from .trace import ART, transcript, guard, bundle
-from .oracle import claims
+from .oracle import claims, execute_witness
 from .projection import project
-from .calc import values
-from .calc_combat import CAP
-from .manifest import VOCAB, RULES
+from .calc import Facts, values
+from .calc_combat import CAP, coupled_search
+from .manifest import VOCAB, RULES, execution_fingerprint
 from .selection import PAIRS, normalize
 
 CORPUS = "2ad6b434963d18ed59a4707646d1aa9a707ed3ad52a1c30c09fa7b08cff1a572"
 ORACLE = "46022e851da9e2c5ad85e647318318d3dacf7e6c1ac1dfc8ba6e31dc4fdd8ed7"
 MOVES = {v: k[5:] for k, v in VOCAB.items() if k.startswith("move:")}
+
+
+# Applicable strata on the pinned corpus. Never infer requirements from
+# the predictions or from the claims that happened to be scored.
+INVENTORY = {
+    "end_turn": {
+        "decidable": "calc.hp_after calc.hp_loss calc.lethal calc.unblocked_damage calc.incoming_damage calc.incoming_hits",
+        "hidden": "calc.incoming_damage calc.incoming_hits",
+    },
+    "action": {
+        "decidable": "calc.energy_now calc.block_gained calc.aoe_kills_count calc.damage",
+        "hidden": "calc.block_gained",
+    },
+    "hand": {
+        "decidable": "calc.hand_max_block calc.hand_max_kills calc.hand_can_kill_all",
+        "coupled": "calc.hand_max_block calc.hand_max_kills calc.hand_can_kill_all",
+        "hidden": "calc.hand_max_block",
+    },
+    "forecast": {"decidable": "set certain base", "hidden": "certain"},
+    "macro": {
+        "decidable": "deck.size selection.hand_delta selection.deck_delta",
+        "hidden": "replacement_identity",
+    },
+}
+REQUIRED = frozenset(
+    f"{group}{suffix}:{stratum}"
+    for group, strata in INVENTORY.items()
+    for stratum, fields in strata.items()
+    for suffix in ("", *("/" + field for field in fields.split()))
+) | {"hand_witness:decidable"}
 
 
 def panel():
@@ -102,7 +132,7 @@ def summarize(counts):
     )
 
 
-def evaluate(rows, *, optimized=None):
+def evaluate(rows, *, optimized=None, search=coupled_search):
     results = defaultdict(Counter)
     errors = []
     nodes = Counter()
@@ -115,10 +145,20 @@ def evaluate(rows, *, optimized=None):
             if PAIRS[pair] != r["source"]["purpose"]:
                 raise ValueError("Unreviewed purpose")
             pairs["/".join(pair)] += 1
+        witnesses = {}
+
+        def capture(*args, **kwargs):
+            result = search(*args, **kwargs)
+            witnesses.update(result.witnesses)
+            return result
+
+        facts = Facts(search=capture)
         if optimized is None:
-            d = project(r["state"], r["actions"], selection_source=r["source"], calculate=True)
+            d = project(
+                r["state"], r["actions"], selection_source=r["source"], calculate=True, facts=facts
+            )
         else:
-            d = optimized(r)
+            d = optimized(r, facts)
         if tuple(d.bindings) != r["actions"]:
             raise ValueError("Menu changed")
         ctx = values(d.board[0])
@@ -144,11 +184,17 @@ def evaluate(rows, *, optimized=None):
                 if coupled:
                     results[label + ":coupled"][outcome] += 1
             if field == "calc.hand_can_kill_all" and expected:
-                results["hand_witness:decidable"][outcome] += 1
+                path = witnesses.get("hand_can_kill_all")
+                if path is None:
+                    witness = "false" if actual else "mask:missing_witness"
+                else:
+                    witness = "correct" if execute_witness(r, path) else "false"
+                if witness == "false":
+                    errors.append([i, "hand_witness", "legal kill plan", repr(path)])
+                results["hand_witness:decidable"][witness] += 1
     summary = {k: summarize(v) for k, v in results.items()}
-    for group in ("end_turn", "action", "forecast", "hand", "macro"):
-        for stratum in ("decidable", "hidden"):
-            summary.setdefault(group + ":" + stratum, summarize(Counter()))
+    for label in sorted(REQUIRED):
+        summary.setdefault(label, summarize(Counter()))
     passed = {
         k: (
             v["n"] > 0
@@ -164,6 +210,8 @@ def evaluate(rows, *, optimized=None):
     return dict(
         corpus=CORPUS,
         oracle=ORACLE,
+        execution_fingerprint=execution_fingerprint(),
+        required=sorted(REQUIRED),
         cap=CAP,
         passed=passed,
         scores=summary,
@@ -177,16 +225,14 @@ def evaluate(rows, *, optimized=None):
 def accelerated_report(rows):
     from .accelerated import FastRows, kernels
     from .benchmark import Control
-    from .calc import Facts
     from .fast_search import Native
     from schema14_env import _codec
 
     cache = None
     templates = {}
     encode = Control().encoder.encode_actions
-    facts = Facts(search=Native(solve=kernels().solve))
 
-    def optimized(row):
+    def optimized(row, facts):
         nonlocal cache
         if not row["teacher"]["steps"]:
             cache = FastRows(_codec().json.encode, encode, templates=templates)
@@ -199,7 +245,7 @@ def accelerated_report(rows):
             cache=cache,
         )
 
-    return evaluate(rows, optimized=optimized)
+    return evaluate(rows, optimized=optimized, search=Native(solve=kernels().solve))
 
 
 if __name__ == "__main__":

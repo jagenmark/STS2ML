@@ -162,3 +162,64 @@ def test_frozen_claims():
     assert report["scores"]["hand_witness:decidable"]["n"] > 0
     assert report["scores"]["hand:coupled"]["n"] > 0
     assert report["selectors"]["FromDeckForRemoval/AMALGAMATOR"] == 1
+
+
+def test_required_claim_inventory_and_independent_witness():
+    from ..oracle import execute_witness
+
+    rows = gate.panel()
+    missing = "action/calc.damage:decidable"
+    row = next(
+        r
+        for r in rows
+        if any(k == "calc.hand_can_kill_all" and v for _, k, v, _ in r["answers"])
+        and len([c for c in r["state"]["hand"] if c["id"] == "CARD.STRIKE_SILENT"]) == 1
+    )
+    captured = {}
+
+    def corrupt(*args, **kwargs):
+        result = coupled_search(*args, **kwargs)
+        path = result.witnesses["hand_can_kill_all"]
+        captured["path"] = path
+        return replace(result, witnesses=dict(result.witnesses, hand_can_kill_all=()))
+
+    report = gate.evaluate([row], search=corrupt)
+    assert missing in gate.REQUIRED and not report["passed"][missing]
+    assert report["scores"][missing]["n"] == 0
+    assert report["scores"]["hand/calc.hand_can_kill_all:decidable"]["correct"] == 1
+    assert report["scores"]["hand_witness:decidable"]["false"] == 1
+    assert any(e[1] == "hand_witness" for e in report["errors"])
+    path = captured["path"]
+    assert execute_witness(row, path)
+    assert not execute_witness(row, path + path)
+    assert not execute_witness(row, (replace(path[0], targets=(99,)),))
+    assert not execute_witness(row, (replace(path[0], amounts=(999,)),))
+    assert not execute_witness(dict(row, state=dict(row["state"], energy=0)), path)
+    stronger = dict(row["state"], enemies=[dict(row["state"]["enemies"][0], hp=10)])
+    assert not execute_witness(dict(row, state=stronger), path + path)
+
+
+def test_execution_sources_are_named_and_content_bound(tmp_path):
+    from ..manifest import EXECUTION_FILES, HERE, execution_fingerprint
+
+    required = {
+        "search.cpp",
+        "native.cpp",
+        "forest.h",
+        "native_stage.h",
+        "native_projection.h",
+        "route_kernel.h",
+        "schema15_native.cpp",
+        "fast_search.py",
+        "accelerated.py",
+    }
+    assert required <= set(EXECUTION_FILES)
+    for name in EXECUTION_FILES:
+        shutil.copyfile(HERE / name, tmp_path / name)
+    expected = execution_fingerprint()
+    assert execution_fingerprint(tmp_path) == expected
+    for name in required:
+        with (tmp_path / name).open("ab") as f:
+            f.write(b"\n")
+        assert execution_fingerprint(tmp_path) != expected
+        shutil.copyfile(HERE / name, tmp_path / name)

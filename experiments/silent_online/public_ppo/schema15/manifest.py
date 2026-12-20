@@ -28,6 +28,35 @@ def digest(obj):
     ).hexdigest()
 
 
+EXECUTION_FILES = (
+    "search.cpp",
+    "forest.h",
+    "native.cpp",
+    "native_stage.h",
+    "native_projection.h",
+    "route_kernel.h",
+    "schema15_native.cpp",
+    "fast_search.py",
+    "accelerated.py",
+    "native_actor.py",
+    "native_build.py",
+    "overlap_collect.py",
+    "packed_model.py",
+    "packed_learner.py",
+    "overlap_runner.py",
+)
+
+
+def execution_fingerprint(folder=HERE):
+    """Hash named sources with normalized newlines, independent of checkout path."""
+    return digest(
+        {
+            name: hashlib.sha256((folder / name).read_text(encoding="utf8").encode()).hexdigest()
+            for name in EXECUTION_FILES
+        }
+    )
+
+
 def read(file):
     return json.loads(file.read_bytes())
 
@@ -43,7 +72,7 @@ if (
     len(REGISTRY) != 1805
     or PATCH["game_sha256"] != GAME
     or EXPORT["game"] != GAME
-    or digest(RULES) != "983a740b5bf11e129bce36169241b518eff16da1448dfc02d4d67cd24ff8979f"
+    or digest(RULES) != "5933545b94b606d38a944d3bb2faaea4d651f7ed58be2f8cdfc6a79c671c0d64"
     or digest(EXPORT) != "217138fb5878e6b55c80a1e564690752e5f4d2609f752e703fbe167c989bf699"
     or digest([BASE, PATCH, CONTENT])
     != "4fec714307fab23f0c724bd6b5896aa3dd0ab7a89c7e9657a57af510d79da31c"
@@ -292,7 +321,7 @@ assign(["osty"], HEALTH + " alive")
 assign(
     ["enemy", "past_enemy"],
     HEALTH
-    + " age round form is_reviving intends_attack targetable effective_hp poison incoming_damage incoming_hits forecast_valid hp_after_poison poison_kills_eot",
+    + " age round form is_secondary is_reviving intends_attack targetable effective_hp poison incoming_damage incoming_hits forecast_valid hp_after_poison poison_kills_eot",
 )
 assign(["player_power", "enemy_power"], "amount display_amount counter show_counter")
 assign(["intent", "preview"], PREVIEW + " rank")
@@ -538,6 +567,7 @@ for category in ("type", "target", "rarity", "stack"):
 
 def pages():
     yield "main", INLINE
+    yield "effects", ["artifact_strip", "vulnerable"]
     yield (
         "counter",
         "threshold attack_played player_turn_started gain_energy attack_damage_multiplier".split(),

@@ -137,7 +137,9 @@ def simple_fight(f):
     if not simple_body(p, False):
         return
     for e, hits in zip(f.enemies, f.intents, strict=True):
-        if not e.hp or not simple_body(e, True):
+        # search_v2 has no secondary flag. Its fixed outcomes and BFS
+        # must both defer to the reference cascade.
+        if not e.hp or e.is_secondary or not simple_body(e, True):
             return
         if any(h.stage != "capped" or h.base is None for h in hits):
             return

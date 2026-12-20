@@ -361,3 +361,97 @@ def test_status_order_and_raw_attack_modifiers():
         == 15
     )
     assert end_turn(replace(f, intents=((Hit(13, "capped"),),))).incoming_damage == 13
+
+
+@pytest.mark.parametrize("minion", [dict(is_secondary=True), dict(powers=[power("MINION", 1)])])
+def test_last_primary_cascades_and_native_defers(minion):
+    from ..accelerated import FastRows, kernels
+    from ..fast_search import Native
+    import json
+
+    s = state(foe(0, 4), foe(1, 50, 25, **minion))
+    s["hand"] = [dict(id="CARD.SHIV", cost=0, target_type="AnyEnemy", can_play=True)]
+    native = Native(solve=kernels().solve)
+    d = view(s, calculate=True)
+    compiled = view(s, calculate=True, facts=Facts(search=native), cache=FastRows(json.dumps))
+    assert d.board == compiled.board and d.menu == compiled.menu
+    assert native.fallback == 1
+    assert values(d.menu[0])["calc.aoe_kills_count"] == 2
+    assert values(d.menu[0])["calc.incoming_damage"] == 0
+    assert values(d.board[0])["calc.hand_can_kill_all"]
+    assert values(d.board[0])["calc.hand_max_kills"] == 2
+
+
+def test_cascade_at_poison_retaliation_doom_and_strangle():
+    minion = Body(50, is_secondary=True)
+    f = Fight(Body(5), (Body(2, poison=2), minion), ((), (Hit(9),)))
+    assert end_turn(f).after_poison[1].hp == 0 and not end_turn(f).incoming_hits
+    f = replace(
+        f, player=Body(5, thorns=2), enemies=(Body(2), minion), intents=((Hit(1),), (Hit(9),))
+    )
+    assert end_turn(f).incoming_hits == 1 and end_turn(f).player.hp == 4
+    f = replace(f, enemies=(Body(2, doom=2), minion), intents=((), ()))
+    assert end_turn(f).enemies[1].hp == 0
+    f = replace(f, enemies=(Body(2, strangle=2), minion))
+    assert play(f, Play(0, 0))[0].over
+    f = replace(f, enemies=(*f.enemies, Body(3)), intents=((), (), ()))
+    assert play(f, Play(0, 0))[0].enemies[1].hp == 50
+
+
+def test_refund_unlocks_defend():
+    s = state(foe(0, 20, 5))
+    s.update(
+        energy=0,
+        player=dict(hp=5, relics=[dict(id="RELIC.NUNCHAKU", counter=9)]),
+        hand=[
+            dict(id="CARD.SHIV", cost=0, target_type="AnyEnemy", can_play=True),
+            dict(id="CARD.DEFEND_SILENT", cost=1, target_type="Self", can_play=False),
+        ],
+    )
+    d = view(s, calculate=True)
+    assert values(d.menu[0])["calc.energy_now"] == 1
+    assert "future_legality" in d.board[0].reasons
+    assert not {"calc.hand_can_survive", "calc.hand_max_block"} & values(d.board[0]).keys()
+    f = Fight(Body(5), (Body(20),), ((Hit(5),),), nunchaku=1)
+    result = coupled_search(f, [(Play(0, 1, targets=(0,), amounts=(4,)),), (Play(1, 0, block=5),)])
+    assert result.fields["hand_can_survive"] and result.fields["hand_max_block"] == 5
+
+
+def test_dagger_spray_snapshots_each_hit_before_thorns():
+    s = state(foe(0, 20, powers=[power("THORNS", 2)]), foe(1, 4))
+    s.update(
+        player=dict(hp=2),
+        hand=[dict(id="CARD.DAGGER_SPRAY", cost=1, target_type="AllEnemies", can_play=True)],
+    )
+    result = values(view(s, calculate=True).menu[0])
+    assert result["calc.lethal"] and result["calc.aoe_kills_count"] == 1
+    assert result["calc.damage"] == 8
+    s["player"]["hp"] = 3
+    assert values(view(s, calculate=True).menu[0])["calc.damage"] == 12
+
+
+def test_lethal_player_doom_requires_revival_proof():
+    with pytest.raises(Unknown, match="revival"):
+        end_turn(encounter(Body(5, doom=5, revives=True), 4))
+
+
+@pytest.mark.parametrize("enemy", [foe(0, 2), foe(0, 100, powers=[power("INTANGIBLE", 1)])])
+def test_dp_block_survives_damage_guard(enemy):
+    s = state(enemy)
+    s["hand"] = [
+        dict(
+            id="CARD.STRIKE_SILENT",
+            cost=1,
+            target_type="AnyEnemy",
+            can_play=True,
+            damage_by_target=[dict(target_index=0, damage=6)],
+        ),
+        dict(id="CARD.DEFEND_SILENT", cost=1, target_type="Self", can_play=True),
+    ]
+
+    def limited(*args, **kwargs):
+        return coupled_search(*args, **kwargs, cap=1)
+
+    ctx = view(s, calculate=True, facts=Facts(search=limited)).board[0]
+    assert "search_cap" in ctx.reasons and values(ctx)["calc.hand_max_block"] == 5
+    assert "calc.hand_max_damage" not in values(ctx)

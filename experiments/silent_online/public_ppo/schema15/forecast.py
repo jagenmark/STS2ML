@@ -25,6 +25,8 @@ def legal_moves(species, history, *, complete=False, amalgam_dead=None):
             return None
         return ("OFF_WITH_YOUR_HEAD_MOVE" if amalgam_dead else "BURN_BRIGHT_FOR_ME_MOVE",)
     branches = machine[current].get("next")
+    if branches == []:
+        return ()
     if not branches:
         return None
     result = []

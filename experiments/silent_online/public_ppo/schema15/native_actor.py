@@ -10,17 +10,16 @@ import ctypes as C
 from dataclasses import dataclass
 from functools import lru_cache
 import math
-from pathlib import Path
 import struct
 import threading
 import weakref
 
 import numpy as np
 
-from .manifest import manifest_hash
+from .manifest import HERE, manifest_hash
 from .staging import stage
 
-DLL = Path(__file__).resolve().parents[4] / "artifacts/s15-phase2b-qual/native/schema15_native.dll"
+DLL = HERE / "__pycache__" / "native" / "schema15_native.dll"
 NODE = np.dtype(
     [(name, "i4") for name in ("end", "tag_end", "prior", "target", "kind")] + [("weight", "f4")]
 )

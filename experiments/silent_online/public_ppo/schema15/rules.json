@@ -5384,13 +5384,7 @@
     "intent": [
      "DeathBlow"
     ],
-    "next": [
-     [
-      "EXPLODE_MOVE",
-      0,
-      0
-     ]
-    ]
+    "next": []
    },
    "PRESSURE_GUN_MOVE": {
     "hits": 1,

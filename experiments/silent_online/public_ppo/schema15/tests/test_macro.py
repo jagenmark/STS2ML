@@ -1,4 +1,5 @@
 from copy import deepcopy
+from dataclasses import replace
 import pytest
 from ..calc import Facts, values
 from ..calc_macro import rest, filter_rest, gold_delta
@@ -256,7 +257,7 @@ def test_rest_filter_and_shop():
     assert values(view(s, calculate=True).board[-1])["rest.upgradeable"] == 1
     s["player"]["relics"] = [dict(id="RELIC.DREAM_CATCHER")]
     assert len(filter_rest(s, commands(s))) == 3
-    for sozu, price, expected in ((False, 40, 1), (True, 40, 0), (False, 2000, 0)):
+    for sozu, price, expected in ((False, 40, 0), (True, 40, 0), (False, 2000, 0)):
         s = macro_states()[3]
         s["player"].update(
             potion_slots=[0],
@@ -269,3 +270,74 @@ def test_rest_filter_and_shop():
         assert values(discard)["shop.frees_slot_for_affordable_shop_potion"] == expected
         assert any(r.role == "use_potion" for r in d.menu)
         assert values(d.menu[0])["shop.gold_after_ratio"] == 0.9
+
+
+def test_reviewed_mechanics_and_unknown_histogram():
+    from ..static_prior import priors
+
+    for level in (0, 1):
+        offers = [dict(id="CARD." + name, upgrades=level) for name in ("FINESSE", "EXPOSE")]
+        s = dict(decision="card_reward", player=dict(deck=offers), cards=offers, can_skip=True)
+        d = view(s, calculate=True)
+        assert priors("CARD.FINESSE", level)[0].value("draw") == 1
+        effects = next(p for p in priors("CARD.EXPOSE", level) if p.group == "effects")
+        assert effects.value("artifact_strip") == 1 and effects.value("vulnerable") == level + 2
+        for key in ("draw", "artifact_strip", "vulnerable"):
+            assert values(d.board[0])["deck." + key] == 1
+            assert values(d.menu[int(key != "draw")])["deck." + key] == 1
+    s["cards"] = [dict(id="CARD.BURNING_PACT")]
+    assert "deck.draw" not in values(view(s, calculate=True).menu[0])
+
+
+def test_selector_overflow_and_sly_prevention():
+    combat = dict(
+        player=dict(hp=20),
+        hand=[dict(id="CARD.SHIV", can_play=False)] * 9,
+        draw_pile_count=3,
+        discard_pile_count=0,
+    )
+    s = dict(selector(1), max_select=1, combat_state=combat)
+    delta = values(view(s, calculate=True).menu[0])
+    assert delta["selection.copies"] == 2 and delta["selection.hand_delta"] == 1
+    s["selection_source"] = dict(id="CARD.SURVIVOR", entry="FromHandForDiscard")
+    for name, effect, amount in (("TACTICIAN", "energy_now", 1), ("REFLEX", "draw", 2)):
+        s["cards"] = [dict(id="CARD." + name, sly_this_turn=True)]
+        for used in (5, 6, None):
+            combat["player"]["relics"] = [dict(id="RELIC.VELVET_CHOKER", counter=used)]
+            row = view(s, calculate=True).menu[0]
+            delta = values(row)
+            if used == 5:
+                assert delta["selection." + effect] == amount
+                assert delta["selection.hand_delta"] == (1 if name == "REFLEX" else -1)
+            else:
+                assert "selection." + effect not in delta
+                if used is None:
+                    assert "autoplay_hook" in row.reasons
+                else:
+                    assert delta["selection.hand_delta"] == -1
+    combat["player"]["relics"] = []
+    combat["player_powers"] = [dict(id="POWER.SLOTH_POWER", amount=1)]
+    assert "selection.draw" not in values(view(s, calculate=True).menu[0])
+
+
+def test_shop_procurement_and_missing_gold():
+    from ..calc_macro import calculate
+
+    s = macro_states()[3]
+    s["player"].update(potion_slots=[0], potions=[dict(id="POTION.FIRE_POTION", can_use=True)])
+    s["cards"] = s["relics"] = []
+    s["card_removal_available"] = False
+    for allowed in (True, False):
+        s["potions"][0]["can_procure"] = allowed
+        d = view(s)
+        # Inspect a legal discard independent of the host's gold-dependent menu builder.
+        i = next(i for i, r in enumerate(d.menu) if r.role == "discard_potion")
+        d = replace(
+            d, menu=(d.menu[i],), refs=(d.refs[i],), bindings=(d.bindings[i],), event_bias=(0.0,)
+        )
+        for gold in (1000, None):
+            raw = dict(s, player=dict(s["player"], gold=gold))
+            row = calculate(d, raw, None, Facts()).menu[0]
+            assert values(row)["shop.frees_slot_for_affordable_shop_potion"] == (
+                allowed and gold is not None
+            )

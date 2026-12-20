@@ -32,7 +32,7 @@ class Memory:
 
     odds: tuple | None = BASE
     shop: bool = False
-    fire: bool = False
+    fire: bool | None = False
     no_monster: bool = False
     event_only: bool = False
 
@@ -73,7 +73,83 @@ class Memory:
             self,
             odds=odds,
             shop=(outcome or kind) == "Shop",
-            fire=kind == "RestSite" or (self.fire and kind != "Elite"),
+            fire=kind == "RestSite" if kind in ("RestSite", "Elite") else self.fire,
+        )
+
+
+def modifiers(memory, player, act):
+    relics = {r["id"] for r in player.get("relics", ())}
+    cards = {c["id"] for c in player.get("deck", ())}
+    return replace(
+        memory,
+        odds=None if "CARD.DOWSING" in cards else memory.odds,
+        no_monster=memory.no_monster or "RELIC.JUZU_BRACELET" in relics,
+        event_only=memory.event_only or (act == 3 and "CARD.LANTERN_KEY" in cards),
+    )
+
+
+class RouteHistory:
+    """One lane's public map prefix, reconstructed by verified command replay."""
+
+    def __init__(self):
+        self.act = None
+        self.compass = None
+        self.memory = None
+        self.boss = None
+
+    def observe(self, state):
+        act = (state.get("context") or {}).get("act")
+        if act is None:
+            self.memory = None
+            self.boss = None
+            return
+        if self.act == act and self.memory is None:
+            return
+        if self.act != act:
+            self.act = act
+            self.memory = Memory()
+            self.boss = None
+        if self.compass is None and any(
+            r["id"] == "RELIC.GOLDEN_COMPASS" for r in state.get("player", {}).get("relics", ())
+        ):
+            self.compass = act
+            self.memory = replace(self.memory, event_only=True)
+        if state["context"].get("room_type") == "Shop":
+            self.memory = replace(self.memory, shop=True)
+
+    def advance(self, state, action, after):
+        if action.kind != "select_map_node" or self.memory is None:
+            return
+
+        def point(node):
+            return node["row"], node["col"]
+
+        key = point(action.args)
+        (choice,) = (c for c in state["choices"] if point(c) == key)
+        nodes = {point(n): n for row in state.get("map_rows", ()) for n in row}
+        boss = state.get("map_boss") or {}
+        if "row" in boss:
+            nodes.setdefault(point(boss), boss)
+        node = nodes.get(key, choice)
+        kind = choice["type"]
+        if node["type"] != kind:
+            raise ValueError("Inconsistent selected room")
+        children = [nodes.get(point(c), {}).get("type") for c in node.get("children") or ()]
+        self.boss = None
+        if children and all(c == "Boss" for c in children):
+            self.boss = True
+        elif children and all(c in ("Elite", "Monster") for c in children):
+            self.boss = False
+        memory = modifiers(self.memory, state["player"], self.act)
+        if kind == "Unknown" and ("children" not in node or None in children):
+            memory = replace(memory, odds=None)
+        outcome = (after.get("context") or {}).get("room_type")
+        advanced = memory.advance(
+            kind, outcome, blocked=bool(children) and all(c == "Shop" for c in children)
+        )
+        # Card/relic modifiers are sampled again at the next decision.
+        self.memory = replace(
+            self.memory, odds=advanced.odds, shop=advanced.shop, fire=advanced.fire
         )
 
 
@@ -164,9 +240,10 @@ def summaries(graph, roots, memory):
             continue
         d = dp[point]
         out = {"route." + k: d[k] for k in FIELDS if k in d}
-        out["route.covered"] = d["cov", memory.fire]
-        if ("all", memory.fire) in d:
-            out["route.all_covered"] = d["all", memory.fire]
+        if memory.fire is not None:
+            out["route.covered"] = d["cov", memory.fire]
+            if ("all", memory.fire) in d:
+                out["route.all_covered"] = d["all", memory.fire]
         for n, count in d["fires"].items():
             out["route.fires_" + ("3plus" if n == 3 else str(n))] = count
         out.update({"before_elite." + PREFIX[f]: n for f, n in d["prefix"].items()})

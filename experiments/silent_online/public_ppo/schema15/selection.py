@@ -202,7 +202,52 @@ def enchantment(existing, amount, offered, added, *, stackable=False, replace=Fa
     )
 
 
-def delta(source, selected, own, selection):
+def sly_effects(combat, selected, out, reasons):
+    """Discard first, then resolve only publicly verified Sly autoplays."""
+    player = combat.get("player", {})
+    powers = {p["id"] for p in combat.get("player_powers") or () if p.get("visible", True)}
+    hooks = any("ShouldPlay" in CATALOG.get(k, {}).get("hooks", ()) for k in powers)
+    choker = next((r for r in player.get("relics", ()) if r["id"] == "RELIC.VELVET_CHOKER"), None)
+    used = choker.get("counter") if choker else 0
+    for row in selected:
+        v = variant(row.identity, row.prior.level)
+        if not row.fields.get("sly_this_turn", "Sly" in v["keywords"]):
+            continue
+        if (
+            row.fields.get("is_unplayable")
+            or not player.get("hp", 1)
+            or (choker and used is not None and used >= 6)
+        ):
+            continue
+        if hooks or used is None or any(c.relation == "affliction" for c in row.children):
+            reasons.add("autoplay_hook")
+            used = None
+            if row.identity == "CARD.REFLEX":
+                out.pop("hand_delta", None)
+            continue
+        used += 1
+        if row.identity == "CARD.TACTICIAN":
+            out["energy_now"] += v["stats"]["energy"]
+        elif row.identity == "CARD.REFLEX" and "POWER.NO_DRAW_POWER" not in powers:
+            out["draw"] += v["stats"]["cards"]
+    if "draw" in out and "hand_delta" in out:
+        if "hand" not in combat:
+            out.pop("hand_delta")
+            reasons.add("hand_capacity")
+            return
+        slots = max(0, 10 - len(combat["hand"]) - out["hand_delta"])
+        available = 0
+        for pile in ("draw_pile", "discard_pile"):
+            if pile not in combat and pile + "_count" not in combat:
+                out.pop("hand_delta")
+                reasons.add("draw_supply")
+                return
+            available += combat.get(pile + "_count", len(combat.get(pile) or ()))
+        # The discarded Sly card itself is in the play pile while drawing.
+        out["hand_delta"] += min(slots, available + len(selected) - 1, out["draw"])
+
+
+def delta(source, selected, own, selection, *, combat=None):
     purpose = source["purpose"]
     ident = source.get("id")
     lv = source.get("level", source.get("upgrades"))
@@ -345,8 +390,6 @@ def delta(source, selected, own, selection):
                 out[field] = int(variant(ident, lv)["stats"][stat])
         elif purpose == "discard":
             out.update(discard=1, hand_delta=-1)
-            if key == "CARD.TACTICIAN":
-                out["energy_now"] += variant(key, level)["stats"]["energy"]
         elif purpose == "fetch_to_hand":
             out["hand_delta"] += 1
             if ident:
@@ -377,6 +420,15 @@ def delta(source, selected, own, selection):
                 reasons.add("copies")
         else:
             out[purpose] += 1
+    combat = combat or {}
+    if purpose == "discard":
+        sly_effects(combat, selected, out, reasons)
+    elif out.get("hand_delta", 0) > 0:
+        if "hand" in combat:
+            out["hand_delta"] = min(out["hand_delta"], max(0, 10 - len(combat["hand"])))
+        else:
+            del out["hand_delta"]
+            reasons.add("hand_capacity")
     # Amalgamator removes the chosen pair and adds one Ultimate card.
     if ident == "EVENT.AMALGAMATOR" and purpose == "remove":
         if len(selected) != 2:

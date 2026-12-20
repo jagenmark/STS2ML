@@ -5,7 +5,7 @@ from .dispatch import replace
 from . import routes, selection
 from .manifest import CATALOG, HISTOGRAM, EVENT_CATS, ENUMS, events
 from .projection import tag, enrich
-from .static_prior import variant
+from .static_prior import OPS, variant
 
 
 def attach(row, group, values, *, children=(), reasons=(), categories=()):
@@ -44,12 +44,15 @@ def cost_bucket(n):
 
 def histogram(rows, deck=()):
     out = Counter()
+    unknown = set()
     for r in rows:
         n = r.fields.get("count", 1)
         m = CATALOG[r.identity]
         level = r.prior.level
         v = variant(r.identity, level)
         stats = v["stats"]
+        name = r.identity.removeprefix("CARD.")
+        ops = OPS.get(name, "").split()
         cost = r.fields.get("nominal_cost", v["cost"])
         values = dict(
             size=1,
@@ -57,16 +60,37 @@ def histogram(rows, deck=()):
             zero_cost=cost == 0 and not v["x"],
             block="block" in stats,
             poison="poisonpower" in stats,
-            weak="weakpower" in stats,
-            vulnerable="vulnerablepower" in stats,
-            artifact_strip=any(k in stats for k in ("weakpower", "poisonpower", "vulnerablepower")),
+            weak="weakpower" in stats or "malaise" in ops,
+            vulnerable="vulnerablepower" in stats or "vulnerable" in ops,
+            artifact_strip=bool(
+                {"weak", "poison", "vulnerable", "strip", "malaise", "strangle"} & set(ops)
+            )
+            or any(k in stats for k in ("weakpower", "poisonpower", "vulnerablepower")),
             aoe=m["target"] == "AllEnemies",
             energy="energy" in stats,
             retain="Retain" in v["keywords"],
             exhaust="Exhaust" in v["keywords"],
         )
         for k in ("draw", "discard", "shivs", "shiv_payoff", "scaling"):
-            values[k] = bool(r.prior.value(k))
+            value = r.prior.value(k)
+            values[k] = bool(value)
+        # A partial sum over unreviewed mechanics is not a deck count.
+        if not ops and name not in ("TACTICIAN", "REFLEX"):
+            for k in (
+                "draw",
+                "discard",
+                "shivs",
+                "shiv_payoff",
+                "scaling",
+                "block",
+                "poison",
+                "weak",
+                "vulnerable",
+                "artifact_strip",
+                "energy",
+            ):
+                if not values[k]:
+                    unknown.add(k)
         if m["type"] in ("Attack", "Skill", "Power", "Curse", "Status"):
             values[m["type"].lower()] = 1
         values[cost_bucket(-1 if v["x"] else cost)] = 1
@@ -76,6 +100,8 @@ def histogram(rows, deck=()):
             for card in deck:
                 if card.identity == r.identity:
                     out["copies_upgraded" if card.prior.level else "copies_base"] += n
+    for k in unknown:
+        out.pop(k, None)
     out["upgrade_fraction"] = out["upgraded"] / max(1, out["size"])
     return dict(out)
 
@@ -235,7 +261,7 @@ def rest(player, relics, *, boss=False, night_terrors=False, mimicked=False):
     loss = min(5, cap - 1) if night_terrors and not mimicked else 0
     after = cap + gain - loss
     marginal = min(after, hp + actual + gain + upcoming) - min(cap, hp + upcoming)
-    return dict(
+    result = dict(
         actual=actual,
         nominal=nominal,
         actual_fraction=actual / cap,
@@ -247,6 +273,10 @@ def rest(player, relics, *, boss=False, night_terrors=False, mimicked=False):
         card_rewards=relics.count("RELIC.DREAM_CATCHER"),
         potion_rewards=2 * relics.count("RELIC.TINY_MAILBOX"),
     )
+    if boss is None and "RELIC.PANTOGRAPH" in relics:
+        for key in ("upcoming", "marginal", "marginal_fraction"):
+            del result[key]
+    return result
 
 
 def filter_rest(state, actions, *, night_terrors=False, mimicked=False):
@@ -298,7 +328,7 @@ def map_features(board, memory, fast=None):
             if row.fields[k] != values[k]:
                 raise ValueError("Inconsistent route fact")
         row = enrich(row, {k: v for k, v in values.items() if k not in row.fields})
-        if "odds.Event" not in values:
+        if "odds.Event" not in values or memory.fire is None:
             row = replace(row, reasons=("room_history" if values else "no_boss_path",))
         board[i] = row
 
@@ -316,15 +346,8 @@ def calculate(decision, state, source, facts, fast=None):
     if decision.macro:
         board[0] = attach(board[0], "deck", fast.histogram(deck) if fast else histogram(deck))
     if any(r.role == "map" for r in board):
-        memory = facts.memory or routes.Memory(odds=None)
-        cards = {r.identity for r in deck}
-        if "CARD.DOWSING" in cards or ("RELIC.GOLDEN_COMPASS" in relics and not facts.memory):
-            memory = replace(memory, odds=None)
-        memory = replace(
-            memory,
-            no_monster=memory.no_monster or "RELIC.JUZU_BRACELET" in relics,
-            event_only=memory.event_only
-            or ("CARD.LANTERN_KEY" in cards and board[0].fields.get("act") == 3),
+        memory = routes.modifiers(
+            facts.memory or routes.Memory(odds=None, fire=None), player, board[0].fields.get("act")
         )
         map_features(board, memory, fast)
     if phase == "shop" and empty is not None:
@@ -419,7 +442,11 @@ def calculate(decision, state, source, facts, fast=None):
             )
             own = player.get("name", "").removeprefix("The ").upper()
             values, children, reasons = selection.delta(
-                source, selected, own, state.get("card_selection") or {}
+                source,
+                selected,
+                own,
+                state.get("card_selection") or {},
+                combat=state.get("combat_state") or state,
             )
             menu[i] = attach(row, "selection", values, children=children, reasons=reasons)
         elif kind in ("select_card_reward", "select_bundle", "buy_card", "skip_card_reward"):
@@ -460,9 +487,11 @@ def calculate(decision, state, source, facts, fast=None):
                     values["frees_slot_for_affordable_shop_potion"] = (
                         empty == 0
                         and not sozu
+                        and gold is not None
                         and any(
                             r.role == "shop_potion"
                             and r.fields.get("is_stocked")
+                            and r.fields.get("can_procure", True)
                             and r.fields["price"] <= gold
                             for r in board
                         )

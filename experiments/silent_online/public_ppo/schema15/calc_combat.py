@@ -51,6 +51,7 @@ class Body:
     paper_krane: bool = False
     paper_phrog: bool = False
     revives: bool = False
+    is_secondary: bool = False
 
 
 def remaining_cap(losses, *, complete):
@@ -217,6 +218,21 @@ def attack(attacker, target, amount, stage):
     return attacker, target, value, unblocked
 
 
+def resolve_enemy(enemies, i, after):
+    """CreatureCmd.Kill cascades only on a living primary's death."""
+    before = enemies[i]
+    enemies[i] = after
+    if after.hp or not before.hp or before.is_secondary:
+        return
+    if any(e.hp and not e.is_secondary for e in enemies):
+        return
+    for j, ally in enumerate(enemies):
+        if ally.hp:
+            if ally.revives:
+                raise Unknown("revival")
+            enemies[j] = replace(ally, hp=0)
+
+
 def start_enemy_turn(fight):
     player, enemies = fight.player, fight.enemies
     if fight.over:
@@ -232,18 +248,20 @@ def start_enemy_turn(fight):
             powered=False,
             unblockable=unblockable,
         )[0]
-    if doom >= player.hp:
+    if doom >= player.hp and player.hp:
+        if player.revives:
+            raise Unknown("revival")
         player = replace(player, hp=0)
     if not player.hp:
         return player, ()
     # Enemy Block expires on their turn start. Poison is unblockable.
-    poisoned = tuple(
-        poison_tick(replace(e, block=0, shell=e.shell_max), player.accelerant)
-        if e.hp and (e.block or e.shell != e.shell_max or e.poison)
-        else e
-        for e in enemies
-    )
-    return player, poisoned
+    poisoned = list(enemies)
+    for i, e in enumerate(poisoned):
+        if e.hp and (e.block or e.shell != e.shell_max or e.poison):
+            resolve_enemy(
+                poisoned, i, poison_tick(replace(e, block=0, shell=e.shell_max), player.accelerant)
+            )
+    return player, tuple(poisoned)
 
 
 def end_turn(fight):
@@ -257,7 +275,7 @@ def end_turn(fight):
         raise Unknown("attack_order")
     final = list(poisoned)
     hits = total = unblocked = 0
-    for i, (foe, stream) in enumerate(zip(poisoned, fight.intents, strict=True)):
+    for i, (foe, stream) in enumerate(zip(final, fight.intents, strict=True)):
         for hit in stream:
             if not player.hp or not foe.hp:
                 break
@@ -266,9 +284,11 @@ def end_turn(fight):
             hits += 1
             total += n
             unblocked += u
-        final[i] = foe
+        resolve_enemy(final, i, foe)
     if player.hp and any(e.hp for e in final):
-        final = [finish_side(e) if e.hp else e for e in final]
+        for i, e in enumerate(final):
+            if e.hp:
+                resolve_enemy(final, i, finish_side(e))
         if any(e.hp for e in final) and (
             player.intangible
             or player.remnant is not None
@@ -466,7 +486,17 @@ def play(fight, v):
             if v.strip_artifact:
                 effects["artifact_spent"] += foe.artifact
                 foe = replace(foe, artifact=0)
-            if v.amounts:
+            enemies[i] = foe
+        # AttackCommand snapshots the target set once per hit. Retaliation
+        # may cancel the next hit, but cannot interrupt this one's targets.
+        for _hit in range((n if v.x == "skewer" else v.hits) if v.amounts else 0):
+            if not player.hp:
+                break
+            eligible = [(j, i) for j, i in enumerate(v.targets) if enemies[i].hp]
+            for j, i in eligible:
+                foe = enemies[i]
+                if not foe.hp:  # killed by a primary's death during this hit
+                    continue
                 amount = v.amounts[j]
                 if v.preview:
                     if v.basis and v.basis[j] != (
@@ -480,14 +510,14 @@ def play(fight, v):
                 elif not v.potion:
                     extra = player.accuracy if v.key == "CARD.SHIV" else 0
                     amount = modified(amount, player, foe, vigor + extra, nib == 1)
-                for _hit in range(n if v.x == "skewer" else v.hits):
-                    if not player.hp or not foe.hp:
-                        break
-                    if v.potion:
-                        foe, dealt, _ = damage(foe, amount, powered=False)
-                    else:
-                        player, foe, dealt, _ = attack(player, foe, amount, "raw")
-                    effects["damage"] += dealt
+                if v.potion:
+                    foe, dealt, _ = damage(foe, amount, powered=False)
+                else:
+                    player, foe, dealt, _ = attack(player, foe, amount, "raw")
+                effects["damage"] += dealt
+                resolve_enemy(enemies, i, foe)
+        for i in v.targets:
+            foe = enemies[i]
             changed = False
             for kind, value in statuses:
                 if not value or not foe.hp:
@@ -515,7 +545,9 @@ def play(fight, v):
         if not v.potion:
             for i, foe in enumerate(enemies):
                 if player.hp and foe.hp and strangles[i]:
-                    enemies[i] = damage(foe, strangles[i], powered=False, unblockable=True)[0]
+                    resolve_enemy(
+                        enemies, i, damage(foe, strangles[i], powered=False, unblockable=True)[0]
+                    )
             if v.axis == 1:
                 vigor = 0
                 if nib is not None:

@@ -453,7 +453,6 @@ static bool valid(const Input &r, const float *scales) {
 
 constexpr int Pairs = 12*512, Tile = T*T + 2*T;
 static size_t workspace(const Input &r) {
-    if (r.menu == 1) return 0;
     // Fused records, board and action residuals stay live. Overlay projection
     // buffers, history, encoder and policy temporaries at stage boundaries.
     int temp = std::max({2*r.records, 5*r.board, 9*r.menu, 6*r.menu + 2*(r.board-1)});
@@ -557,11 +556,6 @@ static void self_attention(const Linear &pre, const Linear &qkv, const Linear &p
 }
 
 static bool policy(const Actor &a, const Input &r, float *arena, float *logits, float *probs) {
-    if (r.menu == 1) {
-        logits[0] = 0.f;
-        probs[0] = 1.f;
-        return true;
-    }
     int n = r.board, m = r.menu;
     auto pairs = arena, tile = pairs+Pairs, base = tile+Tile;
     auto board = base+r.records*D, actions = board+n*D, tmp = actions+m*D;

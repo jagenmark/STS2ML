@@ -184,6 +184,13 @@ def test_publication_restart(tmp_path, monkeypatch):
     bank, replayed, proof = runner.restore(tmp_path, shape, 512, b, restored)
     assert bank.generation == 64 and replayed == streams
     assert proof["hashes"] == receipt["contract"]["hashes"]
+    from .. import manifest
+
+    assert receipt["contract"]["execution_fingerprint"] == manifest.execution_fingerprint()
+    with monkeypatch.context() as patch:
+        patch.setattr(manifest, "execution_fingerprint", lambda: "0" * 64)
+        with pytest.raises(ValueError, match="Incompatible"):
+            runner.restore(tmp_path, shape, 512, b, restored)
     assert b.controller.state_dict() == a.controller.state_dict()
     assert all(torch.equal(restored[k], x) for k, x in ema.items())
     with pytest.raises(ValueError, match="Incompatible"):
@@ -257,7 +264,7 @@ def test_timing_and_selection():
 
 def test_watcher_continues_only_compatible_arms(tmp_path, monkeypatch):
     from .. import watch, bundle
-    from ..manifest import manifest_hash
+    from ..manifest import manifest_hash, execution_fingerprint
     from ..native_actor import DLL
 
     monkeypatch.setattr(watch, "ROOT", tmp_path)
@@ -270,6 +277,7 @@ def test_watcher_continues_only_compatible_arms(tmp_path, monkeypatch):
             raise TimeoutError("preflight")
         return dict(
             manifest=manifest_hash(),
+            execution_fingerprint=execution_fingerprint(),
             native=runner.digest(DLL),
             bundle=bundle.SIGNATURE,
             shape=watch.SHAPES[i] if i < 3 else None,
@@ -282,6 +290,12 @@ def test_watcher_continues_only_compatible_arms(tmp_path, monkeypatch):
         watch.qualify("initial", 512)
     with pytest.raises(ValueError):
         watch.qualify("retry", 256, resume=True)
+    from .. import manifest
+
+    with monkeypatch.context() as patch:
+        patch.setattr(manifest, "execution_fingerprint", lambda: "0" * 64)
+        with pytest.raises(ValueError, match="Cannot continue"):
+            watch.qualify("retry", 512, resume=True)
     watch.qualify("retry", 512, resume=True)
     assert arms == [0, 2, 2, 1, 3]
     evidence = json.loads((tmp_path / "qualification.json").read_bytes())
@@ -429,3 +443,130 @@ def test_sidecar_at_eof_and_restore_prefix(tmp_path, monkeypatch):
     finally:
         lane.close()
     assert reader.closed
+
+
+def test_public_routes_are_lane_local_and_replayable():
+    from ..calc import Facts, values
+    from ..overlap_collect import Lane, project_student
+
+    player = dict(hp=20, max_hp=70, relics=[dict(id="RELIC.PANTOGRAPH")])
+    nodes = [
+        dict(row=i, col=0, type=kind, children=[dict(row=i + 1, col=0)] if i < 4 else [])
+        for i, kind in enumerate(("RestSite", "Elite", "RestSite", "Boss"), 1)
+    ]
+
+    def screen(i):
+        decision = "map_select" if i % 2 == 0 else "rest_site" if i in (1, 5) else "combat_play"
+        ctx = dict(
+            act=1, floor=(i + 1) // 2, room_type="Map" if i % 2 == 0 else nodes[i // 2]["type"]
+        )
+        state = dict(decision=decision, context=ctx, player=player)
+        if decision == "map_select":
+            state["choices"] = [nodes[i // 2]]
+        elif decision == "rest_site":
+            state["options"] = [dict(option_id="HEAL")]
+        else:
+            state.update(hand=[], enemies=[])
+        return state
+
+    class Host:
+        def reset(self, seed):
+            self.i = 0
+            return screen(self.i)
+
+        def request(self, cmd):
+            return dict(type="map", context=screen(self.i)["context"], rows=[[n] for n in nodes])
+
+        def step(self, cmd):
+            self.i += 1
+            return screen(self.i)
+
+    def project(lane):
+        f = lane.frame
+        d = project_student(f.state, f.actions, calculate=True, facts=lane.route_facts(Facts()))
+        return values(d.board[d.refs[0][0]])
+
+    lane, other = Lane(Host()), Lane(Host())
+    lane.reset("seed")
+    other.reset("seed")
+    lane.step(lane.frame.actions[0])
+    assert project(lane)["rest.upcoming"] == 0
+    lane.step(lane.frame.actions[0])
+    assert project(lane)["route.covered"] == 1 and project(lane)["route.all_covered"] == 1
+    assert not other.route.memory.fire
+    other.restore(lane.snapshot())
+    assert project(lane) == project(other)
+    lane.step(lane.frame.actions[0])
+    assert not lane.route.memory.fire
+    lane.step(lane.frame.actions[0])
+    lane.step(lane.frame.actions[0])
+    other.restore(lane.snapshot())
+    assert project(lane)["rest.upcoming"] == project(other)["rest.upcoming"] == 25
+    assert "rest.upcoming" not in values(view(screen(5), calculate=True).board[-1])
+
+
+def test_unknown_room_history_and_mask():
+    from ..routes import RouteHistory
+    from ..calc import values
+
+    node = dict(row=1, col=0, type="Unknown", children=[dict(row=2, col=0)])
+    s = dict(
+        decision="map_select",
+        context=dict(act=1),
+        choices=[node],
+        player={},
+        map_rows=[[node], [dict(row=2, col=0, type="Boss")]],
+    )
+    history = RouteHistory()
+    history.observe(s)
+    action = view(s).bindings[0]
+    history.advance(s, action, dict(context=dict(room_type="Shop")))
+    assert history.memory.shop and history.memory.odds == (20, 4, 3)
+    history.advance(s, action, dict(context=dict(room_type="Event")))
+    assert not history.memory.shop and history.memory.odds == (30, 6, 3)
+    history.advance(s, action, {})
+    assert history.memory.odds is None
+    d = view(s, calculate=True)
+    root = values(d.board[d.refs[0][0]])
+    assert not {"route.covered", "route.all_covered", "odds.Event"} & root.keys()
+
+
+def test_private_recycle_headroom_and_empty_panel(monkeypatch):
+    from ..packed_learner import FixedPanel
+
+    monkeypatch.setattr(runner, "isolated", lambda: None)
+    monkeypatch.setattr(runner, "free", lambda: [20, 30, 40])
+    monitor = runner.Monitor(None)
+    monitor.process = SimpleNamespace(memory_info=lambda: SimpleNamespace(private=private))
+    private = 7 * runner.GIB + 1
+    monitor.sample()
+    assert runner.recycle(0, 64, private)
+    private = int(7.5 * runner.GIB)
+    with pytest.raises(RuntimeError, match="guard tripped"):
+        monitor.sample()
+    with pytest.raises(ValueError, match="Empty fixed panel"):
+        FixedPanel(None, (), (), (0, 0), None, None).score(None)
+
+
+def test_large_panel_fp64_normalization():
+    panel = Panel(1, 0)
+    logits = np.random.default_rng(515).normal(0, 12, 1024).astype(np.float32)
+    panel.offer(1, (0, 0), None, logits)
+    logp = panel.samples[1][0][-1]
+    expected = torch.from_numpy(logits).double().log_softmax(0).float()
+    np.testing.assert_array_equal(logp, expected.numpy())
+    assert abs(torch.from_numpy(logp).logsumexp(0)) <= 2e-6
+
+
+@pytest.mark.parametrize("heads", (4, 6))
+def test_rocm_board_read_shapes_on_cpu(monkeypatch, heads):
+    from .. import packed_model
+
+    def apply(q, k, v, menu, memory):
+        assert q.shape == (1, 3, heads, 64)
+        assert k.shape == v.shape == (1, 5, heads, 64)
+        return q
+
+    monkeypatch.setattr(packed_model._BoardRead, "apply", apply)
+    q = torch.randn(3, heads * 64)
+    assert torch.equal(packed_model._board_read(q, torch.randn(5, 2 * heads * 64), None, None), q)

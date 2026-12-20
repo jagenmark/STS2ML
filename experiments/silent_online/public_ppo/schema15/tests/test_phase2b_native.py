@@ -19,7 +19,7 @@ from ..accelerated import FastRows
 from ..coverage_gate import CORPUS, guard
 from ..export import _layout, export_actor
 from ..gpu_benchmark import boundary
-from ..manifest import LAYOUTS, manifest_hash
+from ..manifest import LAYOUTS, manifest_hash, execution_fingerprint
 from ..model import SHAPES, Actor
 from ..native_actor import DLL, NativeActor, Prepared, Staged
 from ..staging import Sparse, flags, scatter
@@ -122,8 +122,15 @@ def test_scatter_and_singleton():
     staged = Staged(replace(row, board=(*row.board, *probes)))
     np.testing.assert_allclose(actor.scatter(staged), scatter(staged.csr), atol=1e-7, rtol=1e-6)
     forced = actor.bind(Prepared([staged]))
-    assert forced.scratch_bytes == 0
+    assert forced.scratch_bytes > 0
     assert forced.run().probabilities.tolist() == [[1.0]]
+    ref = Actor().eval()
+    biased = replace(row, event_bias=(1.75,))
+    with torch.no_grad():
+        expected = ref(biased).logits.numpy()
+    actual = NativeActor(export_actor(ref)).predict([biased])
+    np.testing.assert_allclose(actual.logits[0], expected, atol=2e-6)
+    assert actual.probabilities.tolist() == [[1.0]]
 
 
 def test_bias_mode_and_threads():
@@ -284,6 +291,7 @@ def test_native_gate(shape, mixed, staged):
     result = dict(
         shape=shape,
         manifest=manifest_hash(),
+        execution_fingerprint=execution_fingerprint(),
         corpus=CORPUS,
         seed=515,
         dll_sha256=hashlib.sha256(DLL.read_bytes()).hexdigest(),
@@ -295,6 +303,7 @@ def test_native_gate(shape, mixed, staged):
             guard()
             result[key] = replay(actor, staged[:407])
             print(shape, key, result[key], flush=True)
+    if REPORT or os.getenv("S15_PARITY_REPORT") == "1":
         name = "x".join(map(str, shape))
         (DLL.parent / f"report-{name}.json").write_text(
             json.dumps(result, indent=2) + "\n", encoding="utf8"

@@ -24,6 +24,8 @@ import psutil
 from .overlap_collect import ROOT, ROWS, PER_LANE, worker, bundle
 
 GIB = 2**30
+RECYCLE_PRIVATE = 7 * GIB
+HARD_PRIVATE = 15 * GIB // 2
 OPERATING = (4, 7.5, 15)
 RESTART = (15, 26, 15)
 SHAPES = ((4, 256, 512), (4, 256, 768), (6, 256, 512))
@@ -84,7 +86,7 @@ class Monitor:
         self.minimum = list(map(min, self.minimum, sample))
         self.peak = max(self.peak, private)
         self.samples += 1
-        if not safe(sample, OPERATING) or private > 7 * GIB:
+        if not safe(sample, OPERATING) or private >= HARD_PRIVATE:
             raise RuntimeError(f"Helmer guard tripped: free={sample} private={private / GIB}")
 
     def check(self):
@@ -538,13 +540,15 @@ def write_json(path, value):
 
 def recycle(origin, version, private):
     return (
-        version > origin and version % 64 == 0 and (version - origin >= 256 or private >= 7 * GIB)
+        version > origin
+        and version % 64 == 0
+        and (version - origin >= 256 or private >= RECYCLE_PRIVATE)
     )
 
 
 def run(folder, shape, micro, updates, resume=False, *, preflight=None):
     from schema14_curriculum import Bank
-    from .manifest import manifest_hash
+    from .manifest import manifest_hash, execution_fingerprint
     from .native_actor import DLL
     import torch
     from .packed_learner import Learner
@@ -570,6 +574,7 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
         gate = proof["gate"]
         if (
             proof["manifest"] != manifest_hash()
+            or proof.get("execution_fingerprint") != execution_fingerprint()
             or proof["shape"] != list(shape)
             or proof["dll_sha256"] != hashlib.sha256(DLL.read_bytes()).hexdigest()
             or gate["mask_errors"]
@@ -594,6 +599,7 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
         target=2 * micro,
         pid=os.getpid(),
         manifest=manifest_hash(),
+        execution_fingerprint=execution_fingerprint(),
         native=proof["dll_sha256"] if shape else None,
         bundle=bundle.SIGNATURE,
         device=torch.cuda.get_device_name(),
@@ -751,7 +757,7 @@ def components(learner, ema):
 
 def publish(folder, shape, micro, learner, ema, groups):
     import torch
-    from .manifest import manifest_hash
+    from .manifest import manifest_hash, execution_fingerprint
     from .native_actor import DLL
 
     started = perf_counter()
@@ -771,6 +777,7 @@ def publish(folder, shape, micro, learner, ema, groups):
         shape=list(shape),
         micro=micro,
         manifest=manifest_hash(),
+        execution_fingerprint=execution_fingerprint(),
         bundle=bundle.SIGNATURE,
         native=digest(DLL),
         clock=clock,
@@ -800,7 +807,7 @@ def publish(folder, shape, micro, learner, ema, groups):
 def restore(folder, shape, micro, learner, ema):
     import torch
     from schema14_curriculum import Bank
-    from .manifest import manifest_hash
+    from .manifest import manifest_hash, execution_fingerprint
     from .native_actor import DLL
 
     started = perf_counter()
@@ -824,6 +831,7 @@ def restore(folder, shape, micro, learner, ema):
         or contract["shape"] != list(shape)
         or contract["micro"] != micro
         or contract["manifest"] != manifest_hash()
+        or contract.get("execution_fingerprint") != execution_fingerprint()
         or contract["bundle"] != bundle.SIGNATURE
         or contract["native"] != digest(DLL)
         or contract["clock"]["version"] != version

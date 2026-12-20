@@ -8,7 +8,7 @@ from .forecast import forecast
 from .manifest import CATALOG, public, VOCAB
 from .projection import Hooks, calc_fields, enrich
 from .routes import Memory
-from .static_prior import variant
+from .static_prior import OPS, variant
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,7 @@ class Facts:
     """
 
     memory: Memory | None = None
-    boss: bool = False
+    boss: bool | None = None
     night_terrors: bool = False
     mimicked: bool = False
     attack_order: tuple[int, ...] | None = ()
@@ -64,6 +64,9 @@ def powers(rows):
     amounts = Counter()
     for r in rows:
         if r.role in ("player_power", "enemy_power"):
+            if r.identity == "POWER.MINION_POWER":
+                amounts["minion"] = 1
+                continue
             if "amount" not in r.fields:
                 raise combat.Unknown("power_amount")
             amounts[r.identity.split(".")[-1].removesuffix("_POWER").lower()] += scalar(
@@ -97,6 +100,7 @@ def body(row, **attrs):
         "accuracy",
     ):
         attrs[key] = amounts[key]
+    attrs["is_secondary"] = bool(f.get("is_secondary") or "minion" in amounts)
     attrs["flame"] = amounts["flame_barrier"]
     attrs["hard"] = amounts["hard_to_kill"] or None
     attrs["revives"] = bool(amounts["stock"] or amounts["surprise"])
@@ -186,7 +190,7 @@ SUPPORTED_POWERS = frozenset(
     """BUFFER INTANGIBLE SLIPPERY POISON ACCELERANT REGEN DOOM
     PLATING THORNS STRANGLE ARTIFACT WEAK VULNERABLE STRENGTH FRAIL DEXTERITY ACCURACY
     FLAME_BARRIER HARD_TO_KILL STOCK HARDENED_SHELL FREE_SKILL FREE_ATTACK FREE_POWER
-    BURST VIGOR SURPRISE""".split()
+    BURST VIGOR SURPRISE MINION""".split()
 )
 SUPPORTED_RELICS = frozenset(
     """WUPPY TUNGSTEN_ROD BEATING_REMNANT ORICHALCUM
@@ -359,51 +363,6 @@ def snapshot(board, state, facts):
         plays_left=None if cap is None else max(cap, 0),
     )
     return fight, indices, relics
-
-
-# Catalog mechanisms that are sufficient to resolve a complete play. New
-# operations must supply ordering and live preview semantics before admission.
-OPS = {
-    **{
-        key[5:]: "damage" if key.startswith("CARD.STRIKE_") else "block"
-        for key, m in CATALOG.items()
-        if key.startswith(("CARD.STRIKE_", "CARD.DEFEND_")) and m["rarity"] == "Basic"
-    },
-    "DEFLECT": "block",
-    "PREPARED": "draw discard",
-    "ESCAPE_PLAN": "conditional_draw",
-    "DASH": "block damage",
-    "DAGGER_SPRAY": "damage",
-    "NEUTRALIZE": "damage weak",
-    "LEG_SWEEP": "block weak",
-    "DEADLY_POISON": "poison",
-    "POISONED_STAB": "damage poison",
-    "CLOAK_AND_DAGGER": "block shivs",
-    "BLADE_DANCE": "shivs",
-    "ADRENALINE": "energy draw",
-    "OUTMANEUVER": "next",
-    "BACKFLIP": "block draw",
-    "ACROBATICS": "draw discard",
-    "SURVIVOR": "block discard",
-    "SHIV": "damage",
-    "BURST": "burst",
-    "MALAISE": "malaise",
-    "SKEWER": "damage skewer",
-    "DINGY_DAGGER": "damage",
-    "EXPOSE": "strip vulnerable",
-    "STRANGLE": "damage strangle",
-    "POUNCE": "damage free_skill",
-    "SYNTHESIS": "damage free_power",
-    "UNRELENTING": "damage free_attack",
-    "FOOTWORK": "dexterity",
-    "CALTROPS": "thorns",
-    "FINESSE": "block draw",
-    "FIRE_POTION": "damage",
-    "BLOCK_POTION": "block",
-    "ENERGY_POTION": "energy",
-    "POISON_POTION": "poison",
-    "WEAK_POTION": "weak",
-}
 
 
 def operation(row, target, indices, fight, relics):
@@ -650,7 +609,18 @@ def calculate_combat(decision, state, facts, fast=None):
     if any(
         r.identity in CATALOG and "Unplayable" not in variant(r.identity, r.prior.level)["keywords"]
         for r in blocked
-    ) and any(v.energy or any(v.grant) for vs in groups.values() for v in vs):
+    ) and (
+        any(v.energy or any(v.grant) for vs in groups.values() for v in vs)
+        or fight.nunchaku is not None
+        and sum(
+            max(
+                (v.repeats + int(v.axis == 0 and fight.burst > 0)) * (int(v.axis == 1) + v.shivs)
+                for v in vs
+            )
+            for vs in groups.values()
+        )
+        >= fight.nunchaku
+    ):
         misses.add("future_legality")
     if "RELIC.NUNCHAKU" in relics and fight.nunchaku is None:
         misses.add("nunchaku_counter")
@@ -722,12 +692,13 @@ def calculate_combat(decision, state, facts, fast=None):
             for group in groups.values()
         ]
         block, damage = combat.additive_dp(independent, fight.energy, fight.free)
+        fields["hand_max_block"] = block
         if (
             not any(v.amounts for v in variants)
             or all(e.hp > damage and not e.intangible for e in fight.enemies)
             and all(v.preview for v in variants if v.amounts)
         ):
-            fields.update(hand_max_block=block, hand_max_damage=damage)
+            fields["hand_max_damage"] = damage
     board[0] = annotate(board[0], fields, reasons.union(search.reasons), hp)
     return replace(decision, board=tuple(board), menu=tuple(menu))
 

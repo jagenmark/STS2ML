@@ -110,6 +110,9 @@ def extract():
         key = ids.get("monster." + file.stem.lower())
         rules = machine(file.read_text(encoding="utf8"), catalog["moves"])
         if key and rules:
+            if key == "MONSTER.WATERFALL_GIANT":
+                # ExplodeMove kills the owner before its nominal self-loop.
+                rules["EXPLODE_MOVE"]["next"] = []
             monsters[key] = rules
     for file in sorted(ENGINE.glob("*/*.cs")):
         for entry in re.findall(r"CardSelectCmd\.(From\w+)\(", file.read_text(encoding="utf8")):

@@ -41,6 +41,51 @@ def variant(identity, level):
     return m["variants"][level] if "variants" in m else m
 
 
+# Catalog mechanisms that are sufficient to resolve a complete play. New
+# operations must supply ordering and live preview semantics before admission.
+OPS = {
+    **{
+        key[5:]: "damage" if key.startswith("CARD.STRIKE_") else "block"
+        for key, m in CATALOG.items()
+        if key.startswith(("CARD.STRIKE_", "CARD.DEFEND_")) and m["rarity"] == "Basic"
+    },
+    "DEFLECT": "block",
+    "PREPARED": "draw discard",
+    "ESCAPE_PLAN": "conditional_draw",
+    "DASH": "block damage",
+    "DAGGER_SPRAY": "damage",
+    "NEUTRALIZE": "damage weak",
+    "LEG_SWEEP": "block weak",
+    "DEADLY_POISON": "poison",
+    "POISONED_STAB": "damage poison",
+    "CLOAK_AND_DAGGER": "block shivs",
+    "BLADE_DANCE": "shivs",
+    "ADRENALINE": "energy draw",
+    "OUTMANEUVER": "next",
+    "BACKFLIP": "block draw",
+    "ACROBATICS": "draw discard",
+    "SURVIVOR": "block discard",
+    "SHIV": "damage",
+    "BURST": "burst",
+    "MALAISE": "malaise",
+    "SKEWER": "damage skewer",
+    "DINGY_DAGGER": "damage",
+    "EXPOSE": "strip vulnerable",
+    "STRANGLE": "damage strangle",
+    "POUNCE": "damage free_skill",
+    "SYNTHESIS": "damage free_power",
+    "UNRELENTING": "damage free_attack",
+    "FOOTWORK": "dexterity",
+    "CALTROPS": "thorns",
+    "FINESSE": "block draw",
+    "FIRE_POTION": "damage",
+    "BLOCK_POTION": "block",
+    "ENERGY_POTION": "energy",
+    "POISON_POTION": "poison",
+    "WEAK_POTION": "weak",
+}
+
+
 def descriptors(identity, level):
     v = variant(identity, level)
     m = CATALOG.get(identity, {})
@@ -83,22 +128,23 @@ def descriptors(identity, level):
             }
     # Reviewed effects supplement raw vars and localization mentions. Absence
     # means inapplicable/unreviewed, never a guaranteed zero in Calc.
-    if identity in {"CARD.ADRENALINE", "CARD.ACROBATICS", "CARD.BACKFLIP", "CARD.PREPARED"}:
+    ops = OPS.get(identity.removeprefix("CARD."), "").split()
+    if "draw" in ops or identity == "CARD.REFLEX":
         out["draw"] = stats["cards"]
-    if identity in {"CARD.SURVIVOR", "CARD.ACROBATICS"}:
-        out["discard"] = 1
-    if identity == "CARD.BLADE_DANCE":
+    if "conditional_draw" in ops:
+        out["draw"] = 1
+    if "discard" in ops:
+        out["discard"] = stats["cards"] if identity == "CARD.PREPARED" else 1
+    if "shivs" in ops:
         out["shivs"] = stats["cards"]
-    if identity == "CARD.CLOAK_AND_DAGGER":
-        out["shivs"] = stats["cards"]
+    if "strip" in ops:
+        groups["effects"] = dict(artifact_strip=1, vulnerable=stats["power"])
     if identity in {"CARD.ACCURACY", "POWER.ACCURACY_POWER"}:
         out["shiv_payoff"] = 1
     if identity == "CARD.ADRENALINE":
         out["energy_now"] = stats["energy"]
     if identity == "CARD.OUTMANEUVER":
         out["energy_next"] = stats["energy"]
-    if identity == "CARD.PREPARED":
-        out["discard"] = stats["cards"]
     if "energizedenergy" in stats:
         out["energy_next"] = stats["energizedenergy"]
     if "turns" in stats:

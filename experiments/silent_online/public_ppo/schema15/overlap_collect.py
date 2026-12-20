@@ -38,6 +38,7 @@ from schema14_workers import _NativeQueue, _interleaved, _load, overlap_extensio
 from . import bundle
 from .accelerated import FastRows, kernels
 from .calc import Facts
+from .routes import RouteHistory
 from .calc_macro import filter_rest
 from .fast_search import Native
 from .manifest import manifest_hash
@@ -101,7 +102,23 @@ def host(parent, binary):
 
 class Lane(SequenceLane):
     serial = 0
-    source = sidecar = None
+    source = sidecar = route = None
+
+    def reset(self, seed):
+        # Lane.restore re-enters reset and dispatches its verified prefix.
+        self.route = None if getattr(self, "macro_enabled", False) else RouteHistory()
+        return super().reset(seed)
+
+    def _dispatch(self, state, action):
+        after = yield from super()._dispatch(state, action)
+        if self.route is not None:
+            self.route.advance(state, action, after)
+        return after
+
+    def route_facts(self, facts):
+        if self.route is None:
+            return facts
+        return replace(facts, memory=self.route.memory, boss=self.route.boss)
 
     def close(self):
         try:
@@ -112,6 +129,11 @@ class Lane(SequenceLane):
 
     def _publish(self, state):
         frame = super()._publish(state)
+        if state["decision"] == "combat_play" and not frame.steps:
+            # Practice restores publish an opening without a verified path.
+            self.route = None
+        if self.route is not None and state["decision"] != "combat_play":
+            self.route.observe(state)
         if state["decision"] not in ("card_select", "bundle_select"):
             self.source = None
         elif not (state.get("subset_progress") or {}).get("cursor"):
@@ -150,9 +172,9 @@ class Panel:
         priority = self.rng[key[0]].getrandbits(64)
         if len(bucket) == 128 and priority <= bucket[0][0]:
             return
-        z = np.asarray(logits, dtype=np.float32)
+        z = np.asarray(logits, dtype=np.float64)
         z = z - z.max()
-        logp = z - np.log(np.exp(z).sum())
+        logp = (z - np.log(np.exp(z).sum())).astype(np.float32)
         heapq.heappush(bucket, (priority, key, decision, logp))
         if len(bucket) > 128:
             heapq.heappop(bucket)
@@ -385,7 +407,9 @@ class Student(Collector):
             selection_source=self.env.source,
             calculate=True,
             cache=self.cache,
-            facts=self.facts,
+            facts=self.env.route_facts(self.facts)
+            if state["decision"] in ("map_select", "rest_site")
+            else self.facts,
             on_projected=self.dispatch,
         )
         if any(

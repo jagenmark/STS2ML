@@ -95,3 +95,14 @@ def test_contradictory_history_and_phase():
         for enemies in [(queen, ally), (ally, queen)]:
             (candidate,) = forecast(state(*enemies), enemies.index(queen))
             assert candidate.move == move and candidate.fields["certain"]
+
+
+def test_waterfall_giant_explosion_is_terminal():
+    species = "MONSTER.WATERFALL_GIANT"
+    assert legal_moves(species, ["ABOUT_TO_BLOW_MOVE"]) == ("EXPLODE_MOVE",)
+    assert legal_moves(species, ["EXPLODE_MOVE"]) == ()
+    e = dict(foe(0, 40), id=species, intents=[dict(type="DeathBlow")])
+    assert forecast(state(e), 0) == ()
+    row = view(state(e), calculate=True).board[1]
+    assert row.fields["forecast_valid"]
+    assert not any(c.role == "enemy_forecast" for c in row.children)

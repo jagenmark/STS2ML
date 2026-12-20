@@ -1,3 +1,4 @@
+// Caller excludes secondary enemies and Nunchaku (see simple_fight).
 // Exact bounded BFS for fixed-cost, single-target attacks and block.
 // Caller verifies semantic eligibility. Fixed sizes are checked again here.
 #include <algorithm>

@@ -2,7 +2,6 @@
 
 from array import array
 from functools import cache
-import hashlib
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -15,7 +14,7 @@ from . import calc, calc_macro, selection
 from . import calc_combat as combat
 from .fast_search import simple_fight, fixed_play
 from .static_prior import variant
-from .manifest import CATALOG, LAYOUTS, REFERENCES, VERBS, VOCAB
+from .manifest import CATALOG, LAYOUTS, REFERENCES, VERBS, VOCAB, execution_fingerprint
 from .row_cache import Rows
 from .staging import CSR, Sparse
 
@@ -34,14 +33,7 @@ SPECS = tuple(
 def kernels():
     """Build once per source and Python ABI, without writing into run artifacts."""
     src = HERE / "native.cpp"
-    key = hashlib.sha256(
-        src.read_bytes()
-        + (HERE / "forest.h").read_bytes()
-        + (HERE / "native_stage.h").read_bytes()
-        + (HERE / "native_projection.h").read_bytes()
-        + (HERE / "route_kernel.h").read_bytes()
-        + (HERE / "search.cpp").read_bytes()
-    ).hexdigest()[:20]
+    key = execution_fingerprint()[:20]
     folder = HERE / "__pycache__"
     folder.mkdir(exist_ok=True)
     lib = folder / f"_s15-{sys.implementation.cache_tag}-{key}.pyd"
@@ -644,7 +636,7 @@ class FastRows(Rows):
         from . import routes
 
         graph = self.graph
-        if memory.odds is None and not memory.event_only:
+        if memory.fire is not None and memory.odds is None and not memory.event_only:
             ids = {pos: i for i, pos in enumerate(graph)}
             types = {k: i for i, k in enumerate(routes.KINDS)}
             nodes = tuple(

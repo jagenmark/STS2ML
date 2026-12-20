@@ -173,6 +173,12 @@ def _encode(a, b, fused):
     return a.final_norm(x)
 
 
+def _board_read(q, kv, menu, memory):
+    heads = q.size(1) // 64
+    k, v = kv.view(1, -1, 2, heads, 64).unbind(2)
+    return _BoardRead.apply(q.view(1, -1, heads, 64), k, v, menu, memory).reshape_as(q)
+
+
 def _policy(a, b, dense):
     fused = _fuse(a, b, dense)
     x = _encode(a, b, fused)
@@ -190,8 +196,7 @@ def _policy(a, b, dense):
     )
     kv = project(a.kv, x.index_select(0, non_cls))
     if q.is_cuda and torch.version.hip:
-        k, v = kv.view(1, -1, 2, 4, 64).unbind(2)
-        read = _BoardRead.apply(q.view(1, -1, 4, 64), k, v, b.menu, b.memory).reshape_as(q)
+        read = _board_read(q, kv, b.menu, b.memory)
     else:
         grid = _sdpa(b.menu.rectangle(q), *b.memory.rectangle(kv).chunk(2, -1), b.memory.valid)
         read = grid.flatten(0, 1).index_select(0, b.menu.slots)

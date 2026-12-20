@@ -14,10 +14,11 @@ if not __package__:
 from .export import _bytes, _layout
 from .manifest import LAYOUTS, VOCAB
 from .model import SHAPES
+from .native_actor import DLL
 from .packed_batch import scale_table
 
 HERE = Path(__file__).resolve().parent
-DEST = HERE.parents[3] / "artifacts/s15-phase2b-qual/native"
+DEST = DLL.parent
 
 
 def contract():

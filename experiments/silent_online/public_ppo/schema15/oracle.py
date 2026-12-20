@@ -101,6 +101,54 @@ def hand(state):
     yield "calc.hand_can_kill_all", max_kills == len(enemies), coupled
 
 
+def execute_witness(row, path):
+    """Replay fixed-hand kill plans using only host commands and target previews."""
+    s = row["state"]
+    energy = s["energy"]
+    enemies = [e for e in s["enemies"] if e["hp"] > 0 and not e.get("is_reviving")]
+    life = [e["hp"] + e["block"] for e in enemies]
+    legal = {
+        (a["args"]["card_index"], a["args"].get("target_index"))
+        for a in row["teacher"]["actions"]
+        if a["kind"] == "play_card"
+    }
+    remaining = {c.get("index", i): c for i, c in enumerate(s["hand"]) if c["can_play"]}
+    for step in path:
+        if not any(life) or step.cost > energy or step.hits != 1 or step.repeats != 1:
+            return False
+        if step.potion or step.stars or step.energy or step.x or any(step.grant):
+            return False
+        target = None
+        if step.targets:
+            if len(step.targets) != 1 or not 0 <= step.targets[0] < len(life):
+                return False
+            j = step.targets[0]
+            if not life[j] or not enemies[j].get("targetable", True):
+                return False
+            target = enemies[j]["index"]
+        for index, card in remaining.items():
+            if (index, target) not in legal or card["id"] != step.key or card["cost"] != step.cost:
+                continue
+            if card["type"] == "Attack":
+                if step.axis != 1 or target is None:
+                    continue
+                damage = next(
+                    (p["damage"] for p in card["damage_by_target"] if p["target_index"] == target),
+                    None,
+                )
+                if damage is None or step.amounts != (damage,):
+                    continue
+                life[j] = max(0, life[j] - damage)
+            elif step.axis or step.targets or step.amounts or step.block != card["stats"]["block"]:
+                continue
+            energy -= card["cost"]
+            del remaining[index]
+            break
+        else:
+            return False
+    return not any(life)
+
+
 def claims(row):
     s, t = row["state"], row["after"]
     cmd = row["teacher"]["actions"][row["pick"]]
