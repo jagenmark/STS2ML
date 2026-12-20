@@ -200,6 +200,8 @@
       "next": "Use at most 25 minutes of the remaining CPU budget after the other comparisons. Count displaced wins.",
       "evidence": [
         "docs/evidence/phase3/boss-potions.md",
+        "scripts/schema14_boss_potions.py",
+        "scripts/test_schema14_boss_potions.py",
         "docs/evidence/phase3/boss-switch.md",
         "docs/evidence/phase3/solver-losses.md"
       ]

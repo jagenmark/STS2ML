@@ -130,7 +130,7 @@ Does keeping the last potion for fight two pay for any extra deaths or HP loss i
 
 **Next** — Use at most 25 minutes of the remaining CPU budget after the other comparisons. Count displaced wins.
 
-Reviewed 2026-12-20 · [boss-potions](../../docs/evidence/phase3/boss-potions.md) · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [solver-losses](../../docs/evidence/phase3/solver-losses.md)
+Reviewed 2026-12-20 · [boss-potions](../../docs/evidence/phase3/boss-potions.md) · [schema14_boss_potions](../../scripts/schema14_boss_potions.py) · [test_schema14_boss_potions](../../scripts/test_schema14_boss_potions.py) · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [solver-losses](../../docs/evidence/phase3/solver-losses.md)
 
 ### AUDIT-05 · Check single reward and event choices before the double boss
 
