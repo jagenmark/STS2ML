@@ -717,7 +717,7 @@ def event_legs(event, raw, offer, board=()):
         family = "CARD" if name in ("curse", "into") else name.upper()
         ident, attrs = displayed_item(model, family, board)
         result["losses" if term.startswith("lose_") else "gains"].append(
-            dict(id=ident, family=family, quantity=int(quantity), **attrs)
+            dict(id=ident, family=family, quantity=int(quantity), from_rule=True, **attrs)
         )
     return result
 
@@ -759,7 +759,7 @@ def option(raw, board, refs, event):
     sacrifice = -1
     for direction, key in (("gain", "gains"), ("loss", "losses")):
         for leg in legs.get(key) or ():
-            check(leg, ("id", "quantity", "slot", "upgrades", "amount", "family"))
+            check(leg, ("id", "quantity", "slot", "upgrades", "amount", "family", "from_rule"))
             identity = resolve(leg["id"], *([leg["family"].upper()] if leg.get("family") else []))
             family = identity.partition(".")[0].lower()
             attrs = pick(leg, ("upgrades", "quantity", "amount"))
@@ -784,8 +784,13 @@ def option(raw, board, refs, event):
                     matches = [i for i in matches if i == index]
                 if len(matches) == 0 and not raw.get("is_enabled", True):
                     continue
+                if leg.get("from_rule") and len(matches) > 1 and len({board[i] for i in matches}) == 1:
+                    matches = [matches[0]]
                 if len(matches) != 1 or sacrifice != -1:
-                    raise ValueError("Ambiguous sacrifice")
+                    raise ValueError(
+                        f"Ambiguous sacrifice event={event!r} key={raw.get('text_key')!r} "
+                        f"leg={leg!r} matches={len(matches)} prev={sacrifice}"
+                    )
                 sacrifice = matches[0]
     return record("option", fields, categories=categories, children=children), sacrifice
 
