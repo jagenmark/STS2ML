@@ -703,6 +703,12 @@ def event_legs(event, raw, offer, board=()):
         name = term.removeprefix("lose_")
         if name not in ("card", "relic", "potion", "curse", "into"):
             continue
+        if term == "lose_potion" and offer.get("potion"):
+            continue
+        if term == "lose_card" and offer.get("card"):
+            continue
+        if term == "relic" and offer.get("relic"):
+            continue
         model = lookup(value)
         quantity = lookup(terms.get("curses" if name == "curse" else "quantity", "1"))
         if not model or model in ("TOY_BOX.waxRelicPrefix", "Potion", "Relic") or quantity is None:
@@ -776,6 +782,8 @@ def option(raw, board, refs, event):
                         raise ValueError("Invalid sacrifice slot")
                     index = refs.get(("potion_slot" if family == "potion" else family, slot))
                     matches = [i for i in matches if i == index]
+                if len(matches) == 0 and not raw.get("is_enabled", True):
+                    continue
                 if len(matches) != 1 or sacrifice != -1:
                     raise ValueError("Ambiguous sacrifice")
                 sacrifice = matches[0]
