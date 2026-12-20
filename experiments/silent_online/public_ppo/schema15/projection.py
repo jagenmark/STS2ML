@@ -45,6 +45,8 @@ class Record:
     children: tuple[Record, ...] = ()
     relation: str | None = None
     target: int | None = None
+    # Audit metadata only. Never staged or used as an actor feature.
+    reasons: tuple[str, ...] = ()
 
     @property
     def fields(self):
@@ -786,7 +788,20 @@ def context(state, combat, source):
             )
         )
     if source:
-        check(source, ("id", "family", "level", "upgrades", "amounts", "kind", "purpose"))
+        check(
+            source,
+            (
+                "id",
+                "family",
+                "level",
+                "upgrades",
+                "amounts",
+                "kind",
+                "purpose",
+                "entry",
+                "result_id",
+            ),
+        )
         ident = (
             resolve(source["id"], *([source["family"].upper()] if "family" in source else []))
             if source.get("id")
@@ -795,10 +810,11 @@ def context(state, combat, source):
         attrs = dict(source.get("amounts") or {})
         if "level" in source or "upgrades" in source:
             attrs["upgrades"] = source.get("level", source.get("upgrades"))
+        source_cats = cats(source, "kind")
+        if source.get("entry"):
+            source_cats.append(("selector_entry", source["entry"]))
         children.append(
-            record(
-                "binding", attrs, identity=ident, relation="source", categories=cats(source, "kind")
-            )
+            record("binding", attrs, identity=ident, relation="source", categories=source_cats)
         )
     progress = {}
     if state["decision"] == "card_select":
@@ -815,7 +831,17 @@ def context(state, combat, source):
     return record("context", fields, categories=categories, children=children), progress
 
 
-def project(state, actions, *, mode=1, event_bias=None, selection_source=None, hooks=Hooks()):
+def project(
+    state,
+    actions,
+    *,
+    mode=1,
+    event_bias=None,
+    selection_source=None,
+    hooks=Hooks(),
+    calculate=False,
+    facts=None,
+):
     """Project a single decoded decision. Supply verified purpose on every selector."""
     check(state, ROOT_KEYS)
     phase = state["decision"]
@@ -828,6 +854,14 @@ def project(state, actions, *, mode=1, event_bias=None, selection_source=None, h
     player = b["player"]
     check(player, "hp max_hp block gold deck_size deck potions potion_slots relics".split())
     source = selection_source or state.get("selection_source") or {}
+    if calculate:
+        from .calc import calculator_hooks
+
+        if hooks != Hooks():
+            raise ValueError("Choose either built-in or custom hooks")
+        hooks, source = calculator_hooks(state, source, facts)
+    elif facts is not None:
+        raise ValueError("Calc facts require calculate=True")
     ctx, progress = context(state, b, source)
     board = [ctx]
     refs = {}
@@ -1054,5 +1088,23 @@ def project(state, actions, *, mode=1, event_bias=None, selection_source=None, h
             result.mode,
         ):
             raise ValueError("Calc changed legal bindings")
+        if calculate and phase == "rest_site":
+            from .calc_macro import filter_rest
+            from .calc import Facts
+
+            proof = facts or Facts()
+            keep = filter_rest(
+                state, updated.bindings, night_terrors=proof.night_terrors, mimicked=proof.mimicked
+            )
+            if len(keep) != len(updated.bindings):
+                indices = [i for i, cmd in enumerate(updated.bindings) if cmd in keep]
+                updated = replace(
+                    updated,
+                    bindings=keep,
+                    **{
+                        key: tuple(getattr(updated, key)[i] for i in indices)
+                        for key in ("refs", "menu", "event_bias")
+                    },
+                ).validate()
         return updated
     return result

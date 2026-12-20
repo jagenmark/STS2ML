@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 from types import MappingProxyType
 
+from . import routes
+
 if "." in __package__:
     from .. import schema14_public as public, schema14_event_rules as events
 else:
@@ -35,11 +37,13 @@ PATCH = read(HERE.parent / "schema10_ids_v0114.json")
 CONTENT = read(HERE.parent / "schema14_vocab_content.json")
 EXPORT = read(HERE / "catalog.json")
 CATALOG = EXPORT["models"]
+RULES = read(HERE / "rules.json")
 REGISTRY = frozenset(BASE["models"] + PATCH["append_models"] + CONTENT["extra_models"])
 if (
     len(REGISTRY) != 1805
     or PATCH["game_sha256"] != GAME
     or EXPORT["game"] != GAME
+    or digest(RULES) != "983a740b5bf11e129bce36169241b518eff16da1448dfc02d4d67cd24ff8979f"
     or digest(EXPORT) != "217138fb5878e6b55c80a1e564690752e5f4d2609f752e703fbe167c989bf699"
     or digest([BASE, PATCH, CONTENT])
     != "4fec714307fab23f0c724bd6b5896aa3dd0ab7a89c7e9657a57af510d79da31c"
@@ -140,7 +144,8 @@ ENUMS = {
     "option_id": "CLONE COOK DIG EVOLVE HATCH HEAL KINDLE LIFT MEND RESTORE SMITH REMOVE_CARD RECALL REROLL SACRIFICE POTION_KEEP POTION_REPLACE".split(),
     "text_key": [*CONTENT["options"], "PROCEED"],
     "membership": ["selected", "undecided", "cursor"],
-    "selection_purpose": PURPOSES,
+    "selection_purpose": [*PURPOSES, "unknown"],
+    "selector_entry": tuple(RULES["selectors"]),
     "selection.kind": ["unknown", *PURPOSES],
     "move": EXPORT["moves"],
     "eligibility": [
@@ -284,7 +289,10 @@ assign(
 )
 assign(["player_power", "enemy_power"], "amount display_amount counter show_counter")
 assign(["intent", "preview"], PREVIEW + " rank")
-assign(["enemy_forecast"], "certain min_hits max_hits min_damage max_damage")
+assign(
+    ["enemy_forecast"],
+    "certain min_hits max_hits min_damage max_damage min_base_damage max_base_damage",
+)
 assign(["prior"], "reserved")
 assign(["deck_pool"], "count upgraded_copies level_sum")
 assign(["deck_modifier"], "amount count counter show_counter")
@@ -298,7 +306,7 @@ assign(
 assign(["option", "alternative", "bundle"], "is_enabled is_locked count missing_item")
 assign(
     ["binding", "event_gain_item", "event_lose_item"],
-    "upgrades amount quantity count copies buffs strength draw discard replay",
+    "upgrades amount quantity count copies buffs strength draw discard replay compatible replace stackable temporary_cost cost_delta energy_now",
 )
 assign(VERBS, PROGRESS + " " + COST + " " + PREVIEW + " price preview_damage is_skip is_leave")
 GROUPS = {role: {"main": names} for role, names in PRIMARY.items()}
@@ -328,9 +336,93 @@ CALC_FIELDS = """incoming_hits incoming_damage unblocked_damage hp_loss hp_loss_
 action_stops_damage action_saves_hp hand_max_block hand_max_damage hand_max_kills hand_can_full_block
 hand_can_kill_all hand_min_hp_loss hand_can_survive hand_can_kill_and_survive aoe_kills_count
 energy_now energy_next_turn block_gained block_removed artifact_spent poison weak vulnerable
-strength dexterity draw discard shivs_created valid""".split()
+strength dexterity draw discard shivs_created valid damage play_count charges_granted charges_consumed
+replay_granted hand_can_block_and_kill search_nodes exhausted living attacking playable
+next_turn_energy_bonus strangle thorns eligible_followups replay_expires_eot""".split()
 for role in ("context", "enemy", "hand", "option", *VERBS):
     GROUPS[role]["calc"] = {"calc." + k for k in CALC_FIELDS}
+
+
+def extra_group(roles, name, keys):
+    for role in roles:
+        GROUPS[role][name] = {name + "." + k for k in keys}
+
+
+extra_group(("map", "select_map_node"), "route", routes.FIELDS)
+extra_group(("map", "select_map_node"), "odds", routes.ROOMS)
+extra_group(("select_map_node",), "before_elite", routes.PREFIX)
+EVENT_CATS = {"enchant", "pool", "target", "type", "rarity"}
+EVENT_TERMS = [
+    t.split("=", 1)
+    for rules in (*events.RULES.values(), events.GIFTS)
+    for rule in rules.values()
+    for t in rule.split()
+]
+for key in EVENT_CATS:
+    ENUMS["event." + key] = sorted({v for k, v in EVENT_TERMS if k == key and "$" not in v})
+extra_group(
+    ("option",),
+    "event",
+    ({k for k, v in EVENT_TERMS} - EVENT_CATS)
+    | set(
+        """offer ancient missing leave gold_delta_displayed gold_delta_effective gold_after
+            gold_share effective_heal hp_after max_hp_after empty_slots overflow curses bound
+            lose_potion displayed_upgrades base_damage block""".split()
+    ),
+)
+HISTOGRAM = "attack skill power cost_x cost_0 cost_1 cost_2 cost_3 cost_4plus upgraded".split()
+for group in ("target", "downgrade"):
+    extra_group(
+        ("option",),
+        "event." + group,
+        [*HISTOGRAM, "eligible", "enchanted", "basic", "removable_curse"],
+    )
+extra_group(
+    ("context", "select_bundle", "select_card_reward", "skip_card_reward", "buy_card"),
+    "deck",
+    [
+        *HISTOGRAM,
+        *"""size upgrade_fraction curse status draw block discard poison shivs
+            shiv_payoff aoe weak vulnerable artifact_strip energy zero_cost retain exhaust scaling
+            copies_upgraded copies_base""".split(),
+    ],
+)
+extra_group(
+    ("select_cards", "include_card", "skip_select", "omit_card"),
+    "selection",
+    [
+        *PURPOSES,
+        *"""strength hand_delta deck_delta net_curse_delta net_status_delta
+            transform_yields_curse transform_yields_status transform_yields_colorless
+            transform_yields_own_class transform_yields_off_class transform_yields_fixed_card
+            transform_upgrades_basic_to_cur transform_result_upgraded loses_upgrade_levels
+            loses_enchantment copies next_copies upgrade_delta cost_delta damage_delta block_delta
+            amount_before amount_after stacks_existing_enchantment replaces_existing_enchantment
+            energy_now energy_next_turn draw replay buffs temporary_cost from_draw from_discard""".split(),
+    ],
+)
+extra_group(
+    ("option",),
+    "rest",
+    """actual nominal actual_fraction nominal_fraction marginal
+            marginal_fraction upcoming max_hp_delta potion_rewards card_rewards upgradeable
+            upgrade_fraction remaining strength dig cook kindle evolve restore hatch clone mend""".split(),
+)
+extra_group(
+    (
+        "shop_potion",
+        "buy_card",
+        "buy_relic",
+        "buy_potion",
+        "discard_potion",
+        "remove_card",
+        "use_potion",
+    ),
+    "shop",
+    """on_sale gold_after gold_after_ratio removal_available removal_affordable
+            empty_slots can_procure overflow frees_slot_for_affordable_shop_potion potion_delta
+            relic_delta""".split(),
+)
 
 
 @dataclass(frozen=True)
@@ -501,7 +593,19 @@ def manifest_hash():
             vocab=dict(VOCAB),
             layouts=[vars(layout) for layout in LAYOUTS],
             static=static_hash(),
-            calc=None,
+            calc={
+                name: hashlib.sha256((HERE / name).read_text(encoding="utf8").encode()).hexdigest()
+                for name in (
+                    "calc.py",
+                    "calc_combat.py",
+                    "calc_macro.py",
+                    "forecast.py",
+                    "routes.py",
+                    "selection.py",
+                    "rules.json",
+                    "extract_rules.py",
+                )
+            },
         )
     )
 

@@ -94,6 +94,20 @@ def permute(d):
 
 
 @torch.no_grad()
+def test_calc_projection_actor(actor):
+    from .test_combat import foe, state
+
+    boss = state(dict(foe(1, 80, 10, 2), id="MONSTER.AEONGLASS"))
+    for raw in [boss, fight(), event(), selector(), *macro_states()]:
+        decision = view(raw, calculate=True)
+        expected = actor(decision).logits
+        assert torch.isfinite(expected).all()
+        torch.testing.assert_close(
+            actor(permute(decision)).logits.flip(0), expected, atol=2e-6, rtol=1e-5
+        )
+
+
+@torch.no_grad()
 def test_permutations_singleton_mode_and_bias(actor):
     for state in [fight(), *macro_states()]:
         d = view(state)

@@ -1,0 +1,6447 @@
+{
+ "monsters": {
+  "MONSTER.AEONGLASS": {
+   "EBB_MOVE": {
+    "base": [
+     22,
+     26
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "EYE_LASERS_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "EYE_LASERS_MOVE": {
+    "base": [
+     22,
+     24
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "INCREASING_INTENSITY_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "INCREASING_INTENSITY_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status",
+     "Buff"
+    ],
+    "next": [
+     [
+      "EBB_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.ARCHITECT": {
+   "NOTHING": {
+    "hits": 0,
+    "intent": [
+     "Hidden"
+    ],
+    "next": [
+     [
+      "NOTHING",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.ASSASSIN_RUBY_RAIDER": {
+   "KILLSHOT_MOVE": {
+    "base": [
+     10,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "KILLSHOT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.AXEBOT": {
+   "BOOT_UP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend",
+     "Buff"
+    ],
+    "next": [
+     [
+      "HAMMER_UPPERCUT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "HAMMER_UPPERCUT_MOVE": {
+    "base": [
+     14,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "ONE_TWO_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ONE_TWO_MOVE": {
+    "base": [
+     20,
+     22
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "HAMMER_UPPERCUT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.AXE_RUBY_RAIDER": {
+   "BIG_SWING": {
+    "base": [
+     12,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWING_1",
+      0,
+      0
+     ]
+    ]
+   },
+   "SWING_1": {
+    "base": [
+     5,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "SWING_2",
+      0,
+      0
+     ]
+    ]
+   },
+   "SWING_2": {
+    "base": [
+     5,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "BIG_SWING",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BATTLE_FRIEND_V1": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BATTLE_FRIEND_V2": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BATTLE_FRIEND_V3": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BIG_DUMMY": {
+   "NOTHING": {
+    "hits": 0,
+    "intent": [
+     "Hidden"
+    ],
+    "next": [
+     [
+      "NOTHING",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BOWLBUG_EGG": {
+   "BITE_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BOWLBUG_NECTAR": {
+   "BUFF_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "THRASH2_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THRASH2_MOVE": {
+    "base": [
+     3,
+     3
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "THRASH2_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THRASH_MOVE": {
+    "base": [
+     3,
+     3
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BUFF_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BOWLBUG_ROCK": {
+   "DIZZY_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "HEADBUTT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "HEADBUTT_MOVE": {
+    "base": [
+     15,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ]
+   }
+  },
+  "MONSTER.BOWLBUG_SILK": {
+   "THRASH_MOVE": {
+    "base": [
+     8,
+     10
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TOXIC_SPIT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TOXIC_SPIT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "THRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BRUTE_RUBY_RAIDER": {
+   "BEAT_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ROAR_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ROAR_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "BEAT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BYGONE_EFFIGY": {
+   "SLASHES_MOVE": {
+    "base": [
+     13,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SLASHES_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SLEEP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Sleep"
+    ],
+    "next": [
+     [
+      "WAKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SLEEP_MOVE_2": {
+    "hits": 0,
+    "intent": [
+     "Sleep"
+    ],
+    "next": [
+     [
+      "SLASHES_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "WAKE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SLASHES_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BYRDINE_MONSTER": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BYRDONIS": {
+   "PECK_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWOOP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SWOOP_MOVE": {
+    "base": [
+     17,
+     19
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PECK_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.BYRDPIP": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CALCIFIED_CULTIST": {
+   "DARK_STRIKE_MOVE": {
+    "base": [
+     9,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "DARK_STRIKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "INCANTATION_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "DARK_STRIKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CEREMONIAL_BEAST": {
+   "BEAST_CRY_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "STOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "CRUSH_MOVE": {
+    "base": [
+     17,
+     19
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "BEAST_CRY_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PLOW_MOVE": {
+    "base": [
+     18,
+     20
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "PLOW_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STAMP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "PLOW_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STOMP_MOVE": {
+    "base": [
+     15,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "CRUSH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STUN_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "BEAST_CRY_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CHOMPER": {
+   "CLAMP_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SCREECH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SCREECH_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "CLAMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CORPSE_SLUG": {
+   "GLOMP_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "GOOP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "GOOP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "WHIP_SLAP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "WHIP_SLAP_MOVE": {
+    "base": [
+     6,
+     6
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "GLOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CROSSBOW_RUBY_RAIDER": {
+   "FIRE_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RELOAD_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "RELOAD_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend"
+    ],
+    "next": [
+     [
+      "FIRE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CRUSHER": {
+   "ADAPT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "GUARDED_STRIKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BUG_STING_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "ADAPT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ENLARGING_STRIKE_MOVE": {
+    "base": [
+     4,
+     4
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BUG_STING_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "GUARDED_STRIKE_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "THRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THRASH_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ENLARGING_STRIKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.CUBEX_CONSTRUCT": {
+   "CHARGE_UP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "REPEATER_BLAST_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "EXPEL_MOVE": {
+    "base": [
+     10,
+     12
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "REPEATER_BLAST_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "REPEATER_BLAST_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "REPEATER_BLAST_MOVE_2",
+      0,
+      0
+     ]
+    ]
+   },
+   "REPEATER_BLAST_MOVE_2": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "EXPEL_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.DAMP_CULTIST": {
+   "DARK_STRIKE_MOVE": {
+    "base": [
+     1,
+     3
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "DARK_STRIKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "INCANTATION_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "DARK_STRIKE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.DEPRECATED_MONSTER": {
+   "STUB": {
+    "hits": 0,
+    "intent": [
+     "Hidden"
+    ],
+    "next": [
+     [
+      "STUB",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.DEVOTED_SCULPTOR": {
+   "FORBIDDEN_INCANTATION_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SAVAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SAVAGE_MOVE": {
+    "base": [
+     12,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SAVAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.ENTOMANCER": {
+   "BEES_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SPEAR_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PHEROMONE_SPIT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "BEES_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SPEAR_MOVE": {
+    "base": [
+     18,
+     20
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PHEROMONE_SPIT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.EXOSKELETON": {
+   "ENRAGE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SKITTER_MOVE",
+      0,
+      1
+     ],
+     [
+      "MANDIBLES_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "MANDIBLES_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ENRAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SKITTER_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SKITTER_MOVE",
+      0,
+      1
+     ],
+     [
+      "MANDIBLES_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.EYE_WITH_TEETH": {
+   "DISTRACT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "DISTRACT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.FABRICATOR": {
+   "DISINTEGRATE_MOVE": {
+    "base": [
+     11,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ]
+   },
+   "FABRICATE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Summon"
+    ]
+   },
+   "FABRICATING_STRIKE_MOVE": {
+    "base": [
+     18,
+     21
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Summon"
+    ]
+   }
+  },
+  "MONSTER.FAKE_MERCHANT_MONSTER": {
+   "ENRAGE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SPEW_COINS_MOVE",
+      0,
+      1
+     ],
+     [
+      "THROW_RELIC_MOVE",
+      0,
+      1
+     ],
+     [
+      "ENRAGE_MOVE",
+      3,
+      1
+     ]
+    ]
+   },
+   "SPEW_COINS_MOVE": {
+    "base": [
+     16,
+     16
+    ],
+    "hits": 8,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SPEW_COINS_MOVE",
+      0,
+      1
+     ],
+     [
+      "THROW_RELIC_MOVE",
+      0,
+      1
+     ],
+     [
+      "ENRAGE_MOVE",
+      3,
+      1
+     ]
+    ]
+   },
+   "SWIPE_MOVE": {
+    "base": [
+     13,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SPEW_COINS_MOVE",
+      0,
+      1
+     ],
+     [
+      "THROW_RELIC_MOVE",
+      0,
+      1
+     ],
+     [
+      "ENRAGE_MOVE",
+      3,
+      1
+     ]
+    ]
+   },
+   "THROW_RELIC_MOVE": {
+    "base": [
+     9,
+     10
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SPEW_COINS_MOVE",
+      0,
+      1
+     ],
+     [
+      "THROW_RELIC_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.FAT_GREMLIN": {
+   "FLEE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Escape"
+    ],
+    "next": [
+     [
+      "FLEE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SPAWNED_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "FLEE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.FLAIL_KNIGHT": {
+   "FLAIL_MOVE": {
+    "base": [
+     18,
+     20
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "WAR_CHANT",
+      0,
+      1
+     ],
+     [
+      "FLAIL_MOVE",
+      0,
+      2
+     ],
+     [
+      "RAM_MOVE",
+      0,
+      2
+     ]
+    ]
+   },
+   "RAM_MOVE": {
+    "base": [
+     15,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "WAR_CHANT",
+      0,
+      1
+     ],
+     [
+      "FLAIL_MOVE",
+      0,
+      2
+     ],
+     [
+      "RAM_MOVE",
+      0,
+      2
+     ]
+    ]
+   },
+   "WAR_CHANT": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "WAR_CHANT",
+      0,
+      1
+     ],
+     [
+      "FLAIL_MOVE",
+      0,
+      2
+     ],
+     [
+      "RAM_MOVE",
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  "MONSTER.FLYCONID": {
+   "FRAIL_SPORES_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "VULNERABLE_SPORES_MOVE",
+      3,
+      1
+     ],
+     [
+      "FRAIL_SPORES_MOVE",
+      2,
+      1
+     ],
+     [
+      "SMASH_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "SMASH_MOVE": {
+    "base": [
+     11,
+     12
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "VULNERABLE_SPORES_MOVE",
+      3,
+      1
+     ],
+     [
+      "FRAIL_SPORES_MOVE",
+      2,
+      1
+     ],
+     [
+      "SMASH_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "VULNERABLE_SPORES_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "VULNERABLE_SPORES_MOVE",
+      3,
+      1
+     ],
+     [
+      "FRAIL_SPORES_MOVE",
+      2,
+      1
+     ],
+     [
+      "SMASH_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.FOGMOG": {
+   "HEADBUTT_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ILLUSION_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Summon"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SWIPE_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ]
+   },
+   "SWIPE_RANDOM_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "HEADBUTT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.FOSSIL_STALKER": {
+   "LASH_MOVE": {
+    "base": [
+     6,
+     8
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "LATCH_MOVE",
+      0,
+      2
+     ],
+     [
+      "TACKLE_MOVE",
+      0,
+      2
+     ],
+     [
+      "LASH_MOVE",
+      0,
+      2
+     ]
+    ]
+   },
+   "LATCH_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "LATCH_MOVE",
+      0,
+      2
+     ],
+     [
+      "TACKLE_MOVE",
+      0,
+      2
+     ],
+     [
+      "LASH_MOVE",
+      0,
+      2
+     ]
+    ]
+   },
+   "TACKLE_MOVE": {
+    "base": [
+     9,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "LATCH_MOVE",
+      0,
+      2
+     ],
+     [
+      "TACKLE_MOVE",
+      0,
+      2
+     ],
+     [
+      "LASH_MOVE",
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  "MONSTER.FROG_KNIGHT": {
+   "BEETLE_CHARGE": {
+    "base": [
+     35,
+     40
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TONGUE_LASH",
+      0,
+      0
+     ]
+    ]
+   },
+   "FOR_THE_QUEEN": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ]
+   },
+   "STRIKE_DOWN_EVIL": {
+    "base": [
+     21,
+     23
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FOR_THE_QUEEN",
+      0,
+      0
+     ]
+    ]
+   },
+   "TONGUE_LASH": {
+    "base": [
+     13,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "STRIKE_DOWN_EVIL",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.FUZZY_WURM_CRAWLER": {
+   "ACID_GOOP": {
+    "base": [
+     4,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FIRST_ACID_GOOP",
+      0,
+      0
+     ]
+    ]
+   },
+   "FIRST_ACID_GOOP": {
+    "base": [
+     4,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "INHALE",
+      0,
+      0
+     ]
+    ]
+   },
+   "INHALE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "ACID_GOOP",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.GAS_BOMB": {
+   "EXPLODE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "DeathBlow"
+    ]
+   }
+  },
+  "MONSTER.GLOBE_HEAD": {
+   "GALVANIC_BURST": {
+    "base": [
+     16,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "SHOCKING_SLAP",
+      0,
+      0
+     ]
+    ]
+   },
+   "SHOCKING_SLAP": {
+    "base": [
+     13,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "THUNDER_STRIKE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THUNDER_STRIKE": {
+    "base": [
+     18,
+     21
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "GALVANIC_BURST",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.GREMLIN_MERC": {
+   "DOUBLE_SMASH_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "HEHE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "GIMME_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "DOUBLE_SMASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "HEHE_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "GIMME_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.GUARDBOT": {
+   "GUARD_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend"
+    ],
+    "next": [
+     [
+      "GUARD_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.HAUNTED_SHIP": {
+   "HAUNT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff",
+     "Status"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STOMP_MOVE": {
+    "base": [
+     12,
+     15
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SWIPE_MOVE": {
+    "base": [
+     13,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "STOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.HUNTER_KILLER": {
+   "BITE_MOVE": {
+    "base": [
+     17,
+     19
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      1
+     ],
+     [
+      "PUNCTURE_MOVE",
+      0,
+      2
+     ]
+    ]
+   },
+   "PUNCTURE_MOVE": {
+    "base": [
+     21,
+     24
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      1
+     ],
+     [
+      "PUNCTURE_MOVE",
+      0,
+      2
+     ]
+    ]
+   },
+   "TENDERIZING_GOOP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      1
+     ],
+     [
+      "PUNCTURE_MOVE",
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  "MONSTER.INFESTED_PRISM": {
+   "JAB_MOVE": {
+    "base": [
+     15,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "JAB_MOVE_2",
+      0,
+      0
+     ]
+    ]
+   },
+   "JAB_MOVE_2": {
+    "base": [
+     15,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "WHIRLWIND_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PULSATE_MOVE": {
+    "base": [
+     8,
+     10
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff",
+     "Buff"
+    ],
+    "next": [
+     [
+      "JAB_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "WHIRLWIND_MOVE": {
+    "base": [
+     15,
+     18
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PULSATE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.KIN_FOLLOWER": {
+   "BOOMERANG_MOVE": {
+    "base": [
+     4,
+     4
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "POWER_DANCE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "POWER_DANCE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "QUICK_SLASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "QUICK_SLASH_MOVE": {
+    "base": [
+     5,
+     5
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BOOMERANG_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.KIN_PRIEST": {
+   "BEAM_MOVE": {
+    "base": [
+     9,
+     9
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RITUAL_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ORB_OF_FRAILTY_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "ORB_OF_WEAKNESS_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ORB_OF_WEAKNESS_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "BEAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "RITUAL_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "ORB_OF_FRAILTY_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.KNOWLEDGE_DEMON": {
+   "CURSE_OF_KNOWLEDGE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "SLAP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "KNOWLEDGE_OVERWHELMING_MOVE": {
+    "base": [
+     24,
+     27
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PONDER_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PONDER_MOVE": {
+    "base": [
+     11,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Heal",
+     "Buff"
+    ]
+   },
+   "SLAP_MOVE": {
+    "base": [
+     17,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "KNOWLEDGE_OVERWHELMING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.LAGAVULIN_MATRIARCH": {
+   "DISEMBOWEL_MOVE": {
+    "base": [
+     18,
+     20
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SLASH2_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SLASH2_MOVE": {
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "SOUL_SIPHON_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SLASH_MOVE": {
+    "base": [
+     19,
+     21
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "DISEMBOWEL_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SLEEP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Sleep"
+    ]
+   },
+   "SOUL_SIPHON_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff",
+     "Buff"
+    ],
+    "next": [
+     [
+      "SLASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.LEAF_SLIME_M": {
+   "CLUMP_SHOT": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "STICKY_SHOT",
+      0,
+      0
+     ]
+    ]
+   },
+   "STICKY_SHOT": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "CLUMP_SHOT",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.LEAF_SLIME_S": {
+   "GOOP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "TACKLE_MOVE",
+      0,
+      1
+     ],
+     [
+      "GOOP_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "TACKLE_MOVE": {
+    "base": [
+     3,
+     4
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TACKLE_MOVE",
+      0,
+      1
+     ],
+     [
+      "GOOP_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.LIVING_FOG": {
+   "ADVANCED_GAS_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "CardDebuff"
+    ],
+    "next": [
+     [
+      "BLOAT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BLOAT_MOVE": {
+    "base": [
+     5,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Summon"
+    ],
+    "next": [
+     [
+      "SUPER_GAS_BLAST_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SUPER_GAS_BLAST_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BLOAT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.LIVING_SHIELD": {
+   "SHIELD_SLAM_MOVE": {
+    "base": [
+     6,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ]
+   },
+   "SMASH_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "SMASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.LOUSE_PROGENITOR": {
+   "CURL_AND_GROW_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend",
+     "Buff"
+    ],
+    "next": [
+     [
+      "POUNCE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "POUNCE_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "WEB_CANNON_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "WEB_CANNON_MOVE": {
+    "base": [
+     9,
+     10
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "CURL_AND_GROW_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.MAGI_KNIGHT": {
+   "DAMPEN_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "RAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "MAGIC_BOMB": {
+    "base": [
+     35,
+     40
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "POWER_SHIELD_MOVE": {
+    "base": [
+     6,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "DAMPEN_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PREP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend"
+    ],
+    "next": [
+     [
+      "MAGIC_BOMB",
+      0,
+      0
+     ]
+    ]
+   },
+   "RAM_MOVE": {
+    "base": [
+     10,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PREP_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.MAWLER": {
+   "CLAW_MOVE": {
+    "base": [
+     8,
+     10
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RIP_AND_TEAR_MOVE",
+      0,
+      1
+     ],
+     [
+      "ROAR_MOVE",
+      0,
+      -1
+     ],
+     [
+      "CLAW_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "RIP_AND_TEAR_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RIP_AND_TEAR_MOVE",
+      0,
+      1
+     ],
+     [
+      "ROAR_MOVE",
+      0,
+      -1
+     ],
+     [
+      "CLAW_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "ROAR_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "RIP_AND_TEAR_MOVE",
+      0,
+      1
+     ],
+     [
+      "ROAR_MOVE",
+      0,
+      -1
+     ],
+     [
+      "CLAW_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.MECHA_KNIGHT": {
+   "CHARGE_MOVE": {
+    "base": [
+     25,
+     30
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FLAMETHROWER_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FLAMETHROWER_MOVE": {
+    "base": [
+     8,
+     12
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Status"
+    ],
+    "next": [
+     [
+      "WINDUP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "HEAVY_CLEAVE_MOVE": {
+    "base": [
+     35,
+     40
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FLAMETHROWER_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "WINDUP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend",
+     "Buff"
+    ],
+    "next": [
+     [
+      "HEAVY_CLEAVE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.MULTI_ATTACK_MOVE_MONSTER": {
+   "POKE": {
+    "base": [
+     5,
+     5
+    ],
+    "hits": 5,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "POKE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.MYTE": {
+   "BITE_MOVE": {
+    "base": [
+     13,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SUCK_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SUCK_MOVE": {
+    "base": [
+     4,
+     6
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "TOXIC_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TOXIC_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.NIBBIT": {
+   "BUTT_MOVE": {
+    "base": [
+     12,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SLICE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "HISS_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "BUTT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SLICE_MOVE": {
+    "base": [
+     6,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "HISS_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.NOISEBOT": {
+   "NOISE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "NOISE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.ONE_HP_MONSTER": {
+   "NOTHING": {
+    "hits": 0,
+    "intent": [
+     "Hidden"
+    ],
+    "next": [
+     [
+      "NOTHING",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.OSTY": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.OVICOPTER": {
+   "LAY_EGGS_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Summon"
+    ],
+    "next": [
+     [
+      "SMASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "NUTRITIONAL_PASTE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SMASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SMASH_MOVE": {
+    "base": [
+     16,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TENDERIZER_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TENDERIZER_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ]
+   }
+  },
+  "MONSTER.OWL_MAGISTRATE": {
+   "JUDICIAL_FLIGHT": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "VERDICT",
+      0,
+      0
+     ]
+    ]
+   },
+   "MAGISTRATE_SCRUTINY": {
+    "base": [
+     16,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PECK_ASSAULT",
+      0,
+      0
+     ]
+    ]
+   },
+   "PECK_ASSAULT": {
+    "base": [
+     24,
+     24
+    ],
+    "hits": 6,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "JUDICIAL_FLIGHT",
+      0,
+      0
+     ]
+    ]
+   },
+   "VERDICT": {
+    "base": [
+     33,
+     36
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "MAGISTRATE_SCRUTINY",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.PAELS_LEGION": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.PARAFRIGHT": {
+   "SLAM_MOVE": {
+    "base": [
+     16,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SLAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.PHANTASMAL_GARDENER": {
+   "BITE_MOVE": {
+    "base": [
+     5,
+     5
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "LASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ENLARGE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FLAIL_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ENLARGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "LASH_MOVE": {
+    "base": [
+     7,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FLAIL_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.PHROG_PARASITE": {
+   "INFECT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "LASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "LASH_MOVE": {
+    "base": [
+     16,
+     20
+    ],
+    "hits": 4,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "INFECT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.PUNCH_CONSTRUCT": {
+   "FAST_PUNCH_MOVE": {
+    "base": [
+     10,
+     12
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "STRONG_PUNCH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "READY_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Defend"
+    ],
+    "next": [
+     [
+      "FAST_PUNCH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STRONG_PUNCH_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "READY_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.QUEEN": {
+   "BURN_BRIGHT_FOR_ME_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff",
+     "Defend"
+    ]
+   },
+   "DREAD_INITIAL_MOVE": {
+    "hits": 0,
+    "intent": [
+     "CardDebuff",
+     "Debuff"
+    ]
+   },
+   "ENRAGE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "OFF_WITH_YOUR_HEAD_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "EXECUTION_MOVE": {
+    "base": [
+     15,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ENRAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "OFF_WITH_YOUR_HEAD_MOVE": {
+    "base": [
+     15,
+     20
+    ],
+    "hits": 5,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "EXECUTION_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PUPPET_STRINGS_MOVE": {
+    "hits": 0,
+    "intent": [
+     "CardDebuff"
+    ],
+    "next": [
+     [
+      "YOU_ARE_MINE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "YOU_ARE_MINE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ]
+   }
+  },
+  "MONSTER.ROCKET": {
+   "CALCULATING_MOVE": {
+    "base": [
+     3,
+     4
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PRECISE_SMASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "CHARGE_UP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "ROCKET_CLAW_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PRECISE_SMASH_MOVE": {
+    "base": [
+     18,
+     20
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "CHARGE_UP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PRECISE_SMASH_MOVE_2": {
+    "base": [
+     18,
+     20
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ]
+   },
+   "RECHARGE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Sleep"
+    ],
+    "next": [
+     [
+      "CALCULATING_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ROCKET_CLAW_MOVE": {
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RECHARGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SCROLL_OF_BITING": {
+   "CHEW": {
+    "base": [
+     10,
+     12
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "CHOMP",
+      0,
+      1
+     ],
+     [
+      "CHEW",
+      0,
+      2
+     ]
+    ]
+   },
+   "CHOMP": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "MORE_TEETH",
+      0,
+      0
+     ]
+    ]
+   },
+   "MORE_TEETH": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "CHEW",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SEAPUNK": {
+   "BUBBLE_BURP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff",
+     "Defend"
+    ],
+    "next": [
+     [
+      "SEA_KICK_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SEA_KICK_MOVE": {
+    "base": [
+     11,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SPINNING_KICK_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SPINNING_KICK_MOVE": {
+    "base": [
+     8,
+     8
+    ],
+    "hits": 4,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BUBBLE_BURP_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SEWER_CLAM": {
+   "JET_MOVE": {
+    "base": [
+     10,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PRESSURIZE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PRESSURIZE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "JET_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SHRINKER_BEETLE": {
+   "CHOMP_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "STOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SHRINKER_MOVE": {
+    "hits": 0,
+    "intent": [
+     "DebuffStrong"
+    ],
+    "next": [
+     [
+      "CHOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STOMP_MOVE": {
+    "base": [
+     13,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "CHOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SINGLE_ATTACK_MOVE_MONSTER": {
+   "POKE": {
+    "base": [
+     1,
+     1
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "POKE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SKULKING_COLONY": {
+   "INERTIA_MOVE": {
+    "base": [
+     9,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "PIERCING_STABS_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PIERCING_STABS_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ZOOM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "ZOOM_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ZOOM_MOVE_2",
+      0,
+      0
+     ]
+    ]
+   },
+   "ZOOM_MOVE_2": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "INERTIA_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SLIMED_BERSERKER": {
+   "FURIOUS_PUMMELING_MOVE": {
+    "base": [
+     16,
+     20
+    ],
+    "hits": 4,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "LEECHING_HUG_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "LEECHING_HUG_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff",
+     "Buff"
+    ],
+    "next": [
+     [
+      "SMOTHER_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SMOTHER_MOVE": {
+    "base": [
+     30,
+     33
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "VOMIT_ICHOR_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "VOMIT_ICHOR_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "FURIOUS_PUMMELING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SLITHERING_STRANGLER": {
+   "CONSTRICT": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "THWACK",
+      0,
+      0
+     ],
+     [
+      "LASH",
+      0,
+      0
+     ]
+    ]
+   },
+   "LASH": {
+    "base": [
+     12,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "CONSTRICT",
+      0,
+      0
+     ]
+    ]
+   },
+   "THWACK": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "CONSTRICT",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SLUDGE_SPINNER": {
+   "OIL_SPRAY_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "OIL_SPRAY_MOVE",
+      0,
+      1
+     ],
+     [
+      "SLAM_MOVE",
+      0,
+      1
+     ],
+     [
+      "RAGE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "RAGE_MOVE": {
+    "base": [
+     6,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "OIL_SPRAY_MOVE",
+      0,
+      1
+     ],
+     [
+      "SLAM_MOVE",
+      0,
+      1
+     ],
+     [
+      "RAGE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "SLAM_MOVE": {
+    "base": [
+     11,
+     12
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "OIL_SPRAY_MOVE",
+      0,
+      1
+     ],
+     [
+      "SLAM_MOVE",
+      0,
+      1
+     ],
+     [
+      "RAGE_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.SLUMBERING_BEETLE": {
+   "ROLL_OUT_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "ROLL_OUT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SNORE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Sleep"
+    ]
+   }
+  },
+  "MONSTER.SNAPPING_JAXFRUIT": {
+   "ENERGY_ORB_MOVE": {
+    "base": [
+     3,
+     4
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "ENERGY_ORB_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SNEAKY_GREMLIN": {
+   "SPAWNED_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "TACKLE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TACKLE_MOVE": {
+    "base": [
+     9,
+     10
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TACKLE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SOUL_FYSH": {
+   "BECKON_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "DE_GAS_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "DE_GAS_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "GAZE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FADE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SCREAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "GAZE_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Status"
+    ],
+    "next": [
+     [
+      "FADE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SCREAM_MOVE": {
+    "base": [
+     13,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "BECKON_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.SOUL_NEXUS": {
+   "DRAIN_LIFE_MOVE": {
+    "base": [
+     18,
+     19
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "DebuffStrong"
+    ],
+    "next": [
+     [
+      "SOUL_BURN_MOVE",
+      0,
+      1
+     ],
+     [
+      "MAELSTROM_MOVE",
+      0,
+      1
+     ],
+     [
+      "DRAIN_LIFE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "MAELSTROM_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SOUL_BURN_MOVE",
+      0,
+      1
+     ],
+     [
+      "MAELSTROM_MOVE",
+      0,
+      1
+     ],
+     [
+      "DRAIN_LIFE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "SOUL_BURN_MOVE": {
+    "base": [
+     29,
+     31
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SOUL_BURN_MOVE",
+      0,
+      1
+     ],
+     [
+      "MAELSTROM_MOVE",
+      0,
+      1
+     ],
+     [
+      "DRAIN_LIFE_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.SPECTRAL_KNIGHT": {
+   "HEX": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "SOUL_SLASH",
+      0,
+      0
+     ]
+    ]
+   },
+   "SOUL_FLAME": {
+    "base": [
+     9,
+     12
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SOUL_SLASH",
+      0,
+      2
+     ],
+     [
+      "SOUL_FLAME",
+      0,
+      1
+     ]
+    ]
+   },
+   "SOUL_SLASH": {
+    "base": [
+     15,
+     17
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SOUL_SLASH",
+      0,
+      2
+     ],
+     [
+      "SOUL_FLAME",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.SPINY_TOAD": {
+   "PROTRUDING_SPIKES_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SPIKE_EXPLOSION_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SPIKE_EXPLOSION_MOVE": {
+    "base": [
+     23,
+     25
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TONGUE_LASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TONGUE_LASH_MOVE": {
+    "base": [
+     17,
+     19
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PROTRUDING_SPIKES_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.STABBOT": {
+   "STAB_MOVE": {
+    "base": [
+     11,
+     12
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "STAB_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TEN_HP_MONSTER": {
+   "NOTHING": {
+    "hits": 0,
+    "intent": [
+     "Hidden"
+    ],
+    "next": [
+     [
+      "NOTHING",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TERROR_EEL": {
+   "CRASH_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "THRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STUN_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "TERROR_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TERROR_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "CRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THRASH_MOVE": {
+    "base": [
+     9,
+     12
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "CRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TEST_SUBJECT": {
+   "BIG_POUNCE": {
+    "base": [
+     45,
+     45
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BURNING_GROWL_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BITE_MOVE": {
+    "base": [
+     20,
+     22
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SKULL_BASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BURNING_GROWL_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status",
+     "Buff"
+    ],
+    "next": [
+     [
+      "PHASE3_LACERATE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "MULTI_CLAW_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "MULTI_CLAW_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PHASE3_LACERATE_MOVE": {
+    "base": [
+     30,
+     33
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BIG_POUNCE",
+      0,
+      0
+     ]
+    ]
+   },
+   "RESPAWN_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Heal",
+     "Buff"
+    ]
+   },
+   "SKULL_BASH_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_ADVERSARY_MK_ONE": {
+   "BARRAGE_MOVE": {
+    "base": [
+     16,
+     16
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "SMASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BEAM_MOVE": {
+    "base": [
+     15,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BARRAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SMASH_MOVE": {
+    "base": [
+     12,
+     12
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BEAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_ADVERSARY_MK_THREE": {
+   "BARRAGE_MOVE": {
+    "base": [
+     20,
+     20
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "CRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "CRASH_MOVE": {
+    "base": [
+     15,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FLAME_BEAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FLAME_BEAM_MOVE": {
+    "base": [
+     18,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BARRAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_ADVERSARY_MK_TWO": {
+   "BARRAGE_MOVE": {
+    "base": [
+     18,
+     18
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "BASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BASH_MOVE": {
+    "base": [
+     13,
+     13
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FLAME_BEAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FLAME_BEAM_MOVE": {
+    "base": [
+     16,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BARRAGE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_FORGOTTEN": {
+   "DREAD": {
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "MIASMA",
+      0,
+      0
+     ]
+    ]
+   },
+   "MIASMA": {
+    "hits": 0,
+    "intent": [
+     "Debuff",
+     "Defend",
+     "Buff"
+    ],
+    "next": [
+     [
+      "DREAD",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_INSATIABLE": {
+   "LIQUIFY_GROUND_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff",
+     "Status"
+    ],
+    "next": [
+     [
+      "THRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "LUNGING_BITE_MOVE": {
+    "base": [
+     28,
+     31
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SALIVATE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SALIVATE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "THRASH_MOVE_2",
+      0,
+      0
+     ]
+    ]
+   },
+   "THRASH_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "LUNGING_BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THRASH_MOVE_2": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "THRASH_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_LOST": {
+   "DEBILITATING_SMOG": {
+    "hits": 0,
+    "intent": [
+     "Debuff",
+     "Buff"
+    ],
+    "next": [
+     [
+      "EYE_LASERS",
+      0,
+      0
+     ]
+    ]
+   },
+   "EYE_LASERS": {
+    "base": [
+     8,
+     10
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "DEBILITATING_SMOG",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.THE_OBSCURA": {
+   "HARDENING_STRIKE_MOVE": {
+    "base": [
+     6,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Defend"
+    ],
+    "next": [
+     [
+      "PIERCING_GAZE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SAIL_MOVE",
+      0,
+      1
+     ],
+     [
+      "HARDENING_STRIKE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "ILLUSION_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Summon"
+    ],
+    "next": [
+     [
+      "PIERCING_GAZE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SAIL_MOVE",
+      0,
+      1
+     ],
+     [
+      "HARDENING_STRIKE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "PIERCING_GAZE_MOVE": {
+    "base": [
+     10,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "PIERCING_GAZE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SAIL_MOVE",
+      0,
+      1
+     ],
+     [
+      "HARDENING_STRIKE_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "SAIL_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "PIERCING_GAZE_MOVE",
+      0,
+      1
+     ],
+     [
+      "SAIL_MOVE",
+      0,
+      1
+     ],
+     [
+      "HARDENING_STRIKE_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.THIEVING_HOPPER": {
+   "ESCAPE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Escape"
+    ],
+    "next": [
+     [
+      "ESCAPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FLUTTER_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "HAT_TRICK_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "HAT_TRICK_MOVE": {
+    "base": [
+     21,
+     23
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "NAB_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "NAB_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ESCAPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "THIEVERY_MOVE": {
+    "base": [
+     17,
+     19
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "CardDebuff"
+    ],
+    "next": [
+     [
+      "FLUTTER_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TOADPOLE": {
+   "SPIKEN_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "SPIKE_SPIT_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SPIKE_SPIT_MOVE": {
+    "base": [
+     9,
+     12
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "WHIRL_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "WHIRL_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SPIKEN_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TORCH_HEAD_AMALGAM": {
+   "BEAM_MOVE": {
+    "base": [
+     24,
+     24
+    ],
+    "hits": 3,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TACKLE_3_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STRONG_TACKLE_MOVE": {
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TACKLE_2_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TACKLE_2_MOVE": {
+    "base": [
+     18,
+     22
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BEAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TACKLE_3_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TACKLE_4_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TACKLE_4_MOVE": {
+    "base": [
+     14,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BEAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TOUGH_EGG": {
+   "HATCH_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Summon"
+    ],
+    "next": [
+     [
+      "NIBBLE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "NIBBLE_MOVE": {
+    "base": [
+     4,
+     5
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "NIBBLE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TRACKER_RUBY_RAIDER": {
+   "HOUNDS_MOVE": {
+    "hits": null,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "HOUNDS_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "TRACK_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ],
+    "next": [
+     [
+      "HOUNDS_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TUNNELER": {
+   "BITE_MOVE": {
+    "base": [
+     13,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "BURROW_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "BURROW_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff",
+     "Defend"
+    ],
+    "next": [
+     [
+      "FROM_BELOW_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "DIZZY_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "FROM_BELOW_MOVE": {
+    "base": [
+     24,
+     28
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "FROM_BELOW_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TURRET_OPERATOR": {
+   "RELOAD_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "UNLOAD_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "UNLOAD_MOVE": {
+    "base": [
+     15,
+     20
+    ],
+    "hits": 5,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "UNLOAD_MOVE_2",
+      0,
+      0
+     ]
+    ]
+   },
+   "UNLOAD_MOVE_2": {
+    "base": [
+     15,
+     20
+    ],
+    "hits": 5,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "RELOAD_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TWIG_SLIME_M": {
+   "POKEY_POUNCE_MOVE": {
+    "base": [
+     11,
+     12
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "POKEY_POUNCE_MOVE",
+      0,
+      2
+     ],
+     [
+      "STICKY_SHOT_MOVE",
+      0,
+      1
+     ]
+    ]
+   },
+   "STICKY_SHOT_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Status"
+    ],
+    "next": [
+     [
+      "POKEY_POUNCE_MOVE",
+      0,
+      2
+     ],
+     [
+      "STICKY_SHOT_MOVE",
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "MONSTER.TWIG_SLIME_S": {
+   "TACKLE_MOVE": {
+    "base": [
+     4,
+     5
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "TACKLE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.TWO_TAILED_RAT": {
+   "CALL_FOR_BACKUP_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Summon"
+    ]
+   },
+   "DISEASE_BITE_MOVE": {
+    "base": [
+     6,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ]
+   },
+   "SCRATCH_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ]
+   },
+   "SCREECH_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Debuff"
+    ]
+   }
+  },
+  "MONSTER.VANTOM": {
+   "DISMEMBER_MOVE": {
+    "base": [
+     26,
+     30
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Status"
+    ],
+    "next": [
+     [
+      "PREPARE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "INKY_LANCE_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "DISMEMBER_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "INK_BLOT_MOVE": {
+    "base": [
+     7,
+     8
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "INKY_LANCE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PREPARE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "INK_BLOT_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.VINE_SHAMBLER": {
+   "CHOMP_MOVE": {
+    "base": [
+     16,
+     18
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "SWIPE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "GRASPING_VINES_MOVE": {
+    "base": [
+     8,
+     9
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "CardDebuff"
+    ],
+    "next": [
+     [
+      "CHOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SWIPE_MOVE": {
+    "base": [
+     12,
+     14
+    ],
+    "hits": 2,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "GRASPING_VINES_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.WATERFALL_GIANT": {
+   "ABOUT_TO_BLOW_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ],
+    "next": [
+     [
+      "EXPLODE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "EXPLODE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "DeathBlow"
+    ],
+    "next": [
+     [
+      "EXPLODE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PRESSURE_GUN_MOVE": {
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "PRESSURE_UP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PRESSURE_UP_MOVE": {
+    "base": [
+     13,
+     14
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "STOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "PRESSURIZE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff"
+    ],
+    "next": [
+     [
+      "STOMP_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "RAM_MOVE": {
+    "base": [
+     10,
+     11
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Buff"
+    ],
+    "next": [
+     [
+      "SIPHON_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SIPHON_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Heal",
+     "Buff"
+    ],
+    "next": [
+     [
+      "PRESSURE_GUN_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "STOMP_MOVE": {
+    "base": [
+     15,
+     16
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack",
+     "Debuff",
+     "Buff"
+    ],
+    "next": [
+     [
+      "RAM_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.WRIGGLER": {
+   "NASTY_BITE_MOVE": {
+    "base": [
+     6,
+     7
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "WRIGGLE_MOVE",
+      0,
+      0
+     ]
+    ]
+   },
+   "SPAWNED_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Stun"
+    ]
+   },
+   "WRIGGLE_MOVE": {
+    "hits": 0,
+    "intent": [
+     "Buff",
+     "Status"
+    ],
+    "next": [
+     [
+      "NASTY_BITE_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.WUPPY": {
+   "NOTHING_MOVE": {
+    "hits": 0,
+    "intent": [],
+    "next": [
+     [
+      "NOTHING_MOVE",
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "MONSTER.ZAPBOT": {
+   "ZAP": {
+    "base": [
+     14,
+     15
+    ],
+    "hits": 1,
+    "intent": [
+     "Attack"
+    ],
+    "next": [
+     [
+      "ZAP",
+      0,
+      0
+     ]
+    ]
+   }
+  }
+ },
+ "pools": {
+  "CARD.ABRASIVE": "SILENT",
+  "CARD.ABUNDANCE": "EVENT",
+  "CARD.ACCELERANT": "SILENT",
+  "CARD.ACCURACY": "SILENT",
+  "CARD.ACROBATICS": "SILENT",
+  "CARD.ADAPTIVE_STRIKE": "DEFECT",
+  "CARD.ADRENALINE": "SILENT",
+  "CARD.AFTERIMAGE": "SILENT",
+  "CARD.AFTERLIFE": "NECROBINDER",
+  "CARD.AGGRESSION": "IRONCLAD",
+  "CARD.ALCHEMIZE": "COLORLESS",
+  "CARD.ALIGNMENT": "REGENT",
+  "CARD.ALL_FOR_ONE": "DEFECT",
+  "CARD.ALL_IS_WELL": "FOOL",
+  "CARD.AMNESIA": "TOKEN",
+  "CARD.ANGER": "IRONCLAD",
+  "CARD.ANGUISH": "FOOL",
+  "CARD.ANOINTED": "COLORLESS",
+  "CARD.ANTICIPATE": "SILENT",
+  "CARD.APOTHEOSIS": "EVENT",
+  "CARD.APPARITION": "EVENT",
+  "CARD.ARCHERY": "FOOL",
+  "CARD.ARMAMENTS": "IRONCLAD",
+  "CARD.ARROW_STAB": "FOOL",
+  "CARD.ARSENAL": "REGENT",
+  "CARD.ASCENDERS_BANE": "CURSE",
+  "CARD.ASHEN_STRIKE": "IRONCLAD",
+  "CARD.ASSASSINATE": "SILENT",
+  "CARD.ASTRAL_PULSE": "REGENT",
+  "CARD.AUTOMATION": "COLORLESS",
+  "CARD.BACKFLIP": "SILENT",
+  "CARD.BACKSTAB": "SILENT",
+  "CARD.BAD_LUCK": "CURSE",
+  "CARD.BALL_LIGHTNING": "DEFECT",
+  "CARD.BANSHEES_CRY": "NECROBINDER",
+  "CARD.BARRAGE": "DEFECT",
+  "CARD.BARRICADE": "IRONCLAD",
+  "CARD.BASH": "IRONCLAD",
+  "CARD.BATTLE_TRANCE": "IRONCLAD",
+  "CARD.BEACON_OF_HOPE": "COLORLESS",
+  "CARD.BEAM_CELL": "DEFECT",
+  "CARD.BEAT_DOWN": "COLORLESS",
+  "CARD.BEAT_INTO_SHAPE": "REGENT",
+  "CARD.BECKON": "STATUS",
+  "CARD.BEGONE": "REGENT",
+  "CARD.BELIEVE_IN_YOU": "COLORLESS",
+  "CARD.BIASED_COGNITION": "DEFECT",
+  "CARD.BIG_BANG": "REGENT",
+  "CARD.BLACK_HOLE": "REGENT",
+  "CARD.BLADE_DANCE": "SILENT",
+  "CARD.BLADE_OF_INK": "SILENT",
+  "CARD.BLADE_SYMPHONY": "SILENT",
+  "CARD.BLAZE": "IRONCLAD",
+  "CARD.BLIGHT_STRIKE": "NECROBINDER",
+  "CARD.BLOODLETTING": "IRONCLAD",
+  "CARD.BLOOD_WALL": "IRONCLAD",
+  "CARD.BLOSSOM_SHOT": "FOOL",
+  "CARD.BLOT_OUT_THE_SKY": "FOOL",
+  "CARD.BLUDGEON": "IRONCLAD",
+  "CARD.BLUR": "SILENT",
+  "CARD.BODYGUARD": "NECROBINDER",
+  "CARD.BODY_SLAM": "IRONCLAD",
+  "CARD.BOLAS": "COLORLESS",
+  "CARD.BOMBARDMENT": "REGENT",
+  "CARD.BONE_SHARDS": "NECROBINDER",
+  "CARD.BOOST_AWAY": "DEFECT",
+  "CARD.BOOT_SEQUENCE": "DEFECT",
+  "CARD.BORROWED_TIME": "NECROBINDER",
+  "CARD.BOUNCE": "FOOL",
+  "CARD.BOUNCING_FLASK": "SILENT",
+  "CARD.BOW_SMACK": "FOOL",
+  "CARD.BRACE": "FOOL",
+  "CARD.BRAND": "IRONCLAD",
+  "CARD.BREAK": "IRONCLAD",
+  "CARD.BREAKTHROUGH": "IRONCLAD",
+  "CARD.BRIGHTEN_UP": "FOOL",
+  "CARD.BRIGHTEST_FLAME": "EVENT",
+  "CARD.BUBBLE_BUBBLE": "SILENT",
+  "CARD.BUFFER": "DEFECT",
+  "CARD.BULK_UP": "DEFECT",
+  "CARD.BULLET_TIME": "SILENT",
+  "CARD.BULLY": "IRONCLAD",
+  "CARD.BULWARK": "REGENT",
+  "CARD.BUNDLE_OF_JOY": "REGENT",
+  "CARD.BURN": "STATUS",
+  "CARD.BURNING_PACT": "IRONCLAD",
+  "CARD.BURST": "SILENT",
+  "CARD.BURY": "NECROBINDER",
+  "CARD.BYRDONIS_EGG": "QUEST",
+  "CARD.BYRD_SWOOP": "EVENT",
+  "CARD.CACOPHONY": "NECROBINDER",
+  "CARD.CALAMITY": "COLORLESS",
+  "CARD.CALCIFY": "NECROBINDER",
+  "CARD.CALCULATED_GAMBLE": "SILENT",
+  "CARD.CALL_OF_THE_VOID": "NECROBINDER",
+  "CARD.CALTROPS": "EVENT",
+  "CARD.CAPACITOR": "DEFECT",
+  "CARD.CAPTURE_SPIRIT": "NECROBINDER",
+  "CARD.CASCADE": "IRONCLAD",
+  "CARD.CATASTROPHE": "COLORLESS",
+  "CARD.CELESTIAL_MIGHT": "REGENT",
+  "CARD.CHAOS": "DEFECT",
+  "CARD.CHARGE": "REGENT",
+  "CARD.CHARGE_BATTERY": "DEFECT",
+  "CARD.CHILD_OF_THE_STARS": "REGENT",
+  "CARD.CHILL": "DEFECT",
+  "CARD.CHO_BARBS": "FOOL",
+  "CARD.CHO_CHORUS": "FOOL",
+  "CARD.CHO_FIRM": "FOOL",
+  "CARD.CHO_KI": "FOOL",
+  "CARD.CHO_LIMBS": "FOOL",
+  "CARD.CHO_READY": "FOOL",
+  "CARD.CINDER": "IRONCLAD",
+  "CARD.CLASH": "EVENT",
+  "CARD.CLAW": "DEFECT",
+  "CARD.CLEANSE": "NECROBINDER",
+  "CARD.CLOAK_AND_DAGGER": "SILENT",
+  "CARD.CLOAK_OF_STARS": "REGENT",
+  "CARD.CLUMSY": "CURSE",
+  "CARD.CODA": "FOOL",
+  "CARD.COLD_SNAP": "DEFECT",
+  "CARD.COLLISION_COURSE": "REGENT",
+  "CARD.COLOSSUS": "IRONCLAD",
+  "CARD.COMET": "REGENT",
+  "CARD.COMPACT": "DEFECT",
+  "CARD.COMPILE_DRIVER": "DEFECT",
+  "CARD.COMPOST": "FOOL",
+  "CARD.CONCOCT": "SILENT",
+  "CARD.CONFLAGRATION": "IRONCLAD",
+  "CARD.CONQUEROR": "REGENT",
+  "CARD.CONSTELLATION": "REGENT",
+  "CARD.CONSUMING_SHADOW": "DEFECT",
+  "CARD.CONVERGENCE": "REGENT",
+  "CARD.COOLANT": "DEFECT",
+  "CARD.COOLHEADED": "DEFECT",
+  "CARD.COORDINATE": "COLORLESS",
+  "CARD.CORROSIVE_WAVE": "SILENT",
+  "CARD.CORRUPTION": "IRONCLAD",
+  "CARD.COSMIC_INDIFFERENCE": "REGENT",
+  "CARD.COUNTDOWN": "NECROBINDER",
+  "CARD.COVERING_FIRE": "FOOL",
+  "CARD.CRASH_LANDING": "REGENT",
+  "CARD.CREATIVE_AI": "DEFECT",
+  "CARD.CRESCENT_SPEAR": "REGENT",
+  "CARD.CRIMSON_MANTLE": "IRONCLAD",
+  "CARD.CRUELTY": "IRONCLAD",
+  "CARD.CRUSH_UNDER": "REGENT",
+  "CARD.CURSE_OF_THE_BELL": "CURSE",
+  "CARD.DAGGER_SPRAY": "SILENT",
+  "CARD.DAGGER_THROW": "SILENT",
+  "CARD.DANSE_MACABRE": "NECROBINDER",
+  "CARD.DARKNESS": "DEFECT",
+  "CARD.DARK_EMBRACE": "IRONCLAD",
+  "CARD.DARK_SHACKLES": "COLORLESS",
+  "CARD.DASH": "SILENT",
+  "CARD.DAZED": "STATUS",
+  "CARD.DEADLY_POISON": "SILENT",
+  "CARD.DEATH": "TOKEN",
+  "CARD.DEATHBRINGER": "NECROBINDER",
+  "CARD.DEATHS_DOOR": "NECROBINDER",
+  "CARD.DEATH_MARCH": "NECROBINDER",
+  "CARD.DEBILITATE": "NECROBINDER",
+  "CARD.DEBRIS": "STATUS",
+  "CARD.DEBT": "CURSE",
+  "CARD.DECAY": "CURSE",
+  "CARD.DECISIONS_DECISIONS": "REGENT",
+  "CARD.DEEP_STRETCH": "FOOL",
+  "CARD.DEFEND_DEFECT": "DEFECT",
+  "CARD.DEFEND_FOOL": "FOOL",
+  "CARD.DEFEND_IRONCLAD": "IRONCLAD",
+  "CARD.DEFEND_NECROBINDER": "NECROBINDER",
+  "CARD.DEFEND_REGENT": "REGENT",
+  "CARD.DEFEND_SILENT": "SILENT",
+  "CARD.DEFILE": "NECROBINDER",
+  "CARD.DEFLECT": "SILENT",
+  "CARD.DEFRAGMENT": "DEFECT",
+  "CARD.DEFY": "NECROBINDER",
+  "CARD.DELAY": "NECROBINDER",
+  "CARD.DEMESNE": "NECROBINDER",
+  "CARD.DEMONIC_SHIELD": "IRONCLAD",
+  "CARD.DEMON_FORM": "IRONCLAD",
+  "CARD.DEPRECATED_CARD": "DEPRECATED",
+  "CARD.DEVASTATE": "REGENT",
+  "CARD.DEVOUR_LIFE": "NECROBINDER",
+  "CARD.DINGY_DAGGER": "EVENT",
+  "CARD.DIRGE": "NECROBINDER",
+  "CARD.DISCOVERY": "COLORLESS",
+  "CARD.DISINTEGRATION": "TOKEN",
+  "CARD.DISLIKE_YOU": "FOOL",
+  "CARD.DISMANTLE": "IRONCLAD",
+  "CARD.DISTRACTION": "EVENT",
+  "CARD.DIVINE_SHOT": "FOOL",
+  "CARD.DODGE_AND_ROLL": "SILENT",
+  "CARD.DOMINATE": "IRONCLAD",
+  "CARD.DOUBLE_ENERGY": "DEFECT",
+  "CARD.DOUBT": "CURSE",
+  "CARD.DOWSING": "QUEST",
+  "CARD.DRAIN_POWER": "NECROBINDER",
+  "CARD.DRAMATIC_ENTRANCE": "COLORLESS",
+  "CARD.DREDGE": "NECROBINDER",
+  "CARD.DRUM_OF_BATTLE": "IRONCLAD",
+  "CARD.DUALCAST": "DEFECT",
+  "CARD.DUAL_WIELD": "EVENT",
+  "CARD.DYING_STAR": "REGENT",
+  "CARD.ECHOING_SLASH": "SILENT",
+  "CARD.ECHO_FORM": "DEFECT",
+  "CARD.ECSTASY": "FOOL",
+  "CARD.EIDOLON": "NECROBINDER",
+  "CARD.ENCORE": "FOOL",
+  "CARD.END_OF_DAYS": "NECROBINDER",
+  "CARD.ENERGY_SURGE": "DEFECT",
+  "CARD.ENFEEBLING_TOUCH": "NECROBINDER",
+  "CARD.ENLIGHTENMENT": "EVENT",
+  "CARD.ENNUI": "FOOL",
+  "CARD.ENRAPTURE": "FOOL",
+  "CARD.ENSEMBLE": "FOOL",
+  "CARD.ENTHRALLED": "CURSE",
+  "CARD.ENTRENCH": "EVENT",
+  "CARD.ENTROPY": "COLORLESS",
+  "CARD.ENVENOM": "SILENT",
+  "CARD.EPIC_RETRIEVAL": "FOOL",
+  "CARD.EQUILIBRIUM": "COLORLESS",
+  "CARD.ERADICATE": "NECROBINDER",
+  "CARD.ESCAPE_PLAN": "SILENT",
+  "CARD.ETERNAL_ARMOR": "COLORLESS",
+  "CARD.EVIL_EYE": "IRONCLAD",
+  "CARD.EXPECT_A_FIGHT": "IRONCLAD",
+  "CARD.EXPERTISE": "SILENT",
+  "CARD.EXPLOSIVE_ARROWS": "FOOL",
+  "CARD.EXPOSE": "SILENT",
+  "CARD.EXTERMINATE": "EVENT",
+  "CARD.FADE": "SILENT",
+  "CARD.FALLING_STAR": "REGENT",
+  "CARD.FAN_OF_KNIVES": "SILENT",
+  "CARD.FASTEN": "COLORLESS",
+  "CARD.FEAR": "NECROBINDER",
+  "CARD.FEED": "IRONCLAD",
+  "CARD.FEEDING_FRENZY": "EVENT",
+  "CARD.FEEL_NO_PAIN": "IRONCLAD",
+  "CARD.FERAL": "DEFECT",
+  "CARD.FETCH": "NECROBINDER",
+  "CARD.FIEND_FIRE": "IRONCLAD",
+  "CARD.FIGHT_ME": "IRONCLAD",
+  "CARD.FIGHT_THROUGH": "DEFECT",
+  "CARD.FINESSE": "COLORLESS",
+  "CARD.FINISHER": "SILENT",
+  "CARD.FISTICUFFS": "COLORLESS",
+  "CARD.FLAK_CANNON": "DEFECT",
+  "CARD.FLAME_BARRIER": "IRONCLAD",
+  "CARD.FLANKING": "SILENT",
+  "CARD.FLASH_OF_STEEL": "COLORLESS",
+  "CARD.FLATTEN": "NECROBINDER",
+  "CARD.FLECHETTES": "SILENT",
+  "CARD.FLICK_FLACK": "SILENT",
+  "CARD.FLORESCENCE": "FOOL",
+  "CARD.FOCUSED_STRIKE": "DEFECT",
+  "CARD.FOLLY": "CURSE",
+  "CARD.FOOLISH_SHOT": "FOOL",
+  "CARD.FOOTWORK": "SILENT",
+  "CARD.FORBIDDEN_GRIMOIRE": "NECROBINDER",
+  "CARD.FOREGONE_CONCLUSION": "REGENT",
+  "CARD.FORGOTTEN_RITUAL": "IRONCLAD",
+  "CARD.FRANTIC_ESCAPE": "STATUS",
+  "CARD.FRIENDSHIP": "NECROBINDER",
+  "CARD.FTL": "DEFECT",
+  "CARD.FUEL": "TOKEN",
+  "CARD.FURNACE": "REGENT",
+  "CARD.FUSION": "DEFECT",
+  "CARD.GAMMA_BLAST": "REGENT",
+  "CARD.GANG_UP": "COLORLESS",
+  "CARD.GATHER_LIGHT": "REGENT",
+  "CARD.GENESIS": "REGENT",
+  "CARD.GENETIC_ALGORITHM": "DEFECT",
+  "CARD.GIANT_ROCK": "TOKEN",
+  "CARD.GLACIER": "DEFECT",
+  "CARD.GLASSWORK": "DEFECT",
+  "CARD.GLIMMER": "REGENT",
+  "CARD.GLIMPSE_BEYOND": "NECROBINDER",
+  "CARD.GLITTERSTREAM": "REGENT",
+  "CARD.GLOW": "REGENT",
+  "CARD.GOD_BYRD": "EVENT",
+  "CARD.GOLD_AXE": "COLORLESS",
+  "CARD.GO_FOR_THE_EYES": "DEFECT",
+  "CARD.GRAND_FINALE": "SILENT",
+  "CARD.GRAVEBLAST": "NECROBINDER",
+  "CARD.GRAVE_WARDEN": "NECROBINDER",
+  "CARD.GREED": "CURSE",
+  "CARD.GROWTH": "FOOL",
+  "CARD.GUARDS": "REGENT",
+  "CARD.GUIDING_STAR": "REGENT",
+  "CARD.GUILTY": "CURSE",
+  "CARD.GUNK_UP": "DEFECT",
+  "CARD.HAILSTORM": "DEFECT",
+  "CARD.HAMMER_TIME": "REGENT",
+  "CARD.HAND_OF_GREED": "COLORLESS",
+  "CARD.HAND_TRICK": "SILENT",
+  "CARD.HANG": "NECROBINDER",
+  "CARD.HARMONIC_SHIELD": "FOOL",
+  "CARD.HAUNT": "NECROBINDER",
+  "CARD.HAVOC": "IRONCLAD",
+  "CARD.HAZE": "SILENT",
+  "CARD.HEADBUTT": "IRONCLAD",
+  "CARD.HEAVENLY_DRILL": "REGENT",
+  "CARD.HEAVY_SHOT": "FOOL",
+  "CARD.HEGEMONY": "REGENT",
+  "CARD.HEIRLOOM_HAMMER": "REGENT",
+  "CARD.HELIX_DRILL": "DEFECT",
+  "CARD.HELLO_WORLD": "EVENT",
+  "CARD.HELLRAISER": "IRONCLAD",
+  "CARD.HEMOKINESIS": "IRONCLAD",
+  "CARD.HIBERNATE": "DEFECT",
+  "CARD.HIDDEN_CACHE": "REGENT",
+  "CARD.HIDDEN_DAGGERS": "SILENT",
+  "CARD.HIDDEN_GEM": "COLORLESS",
+  "CARD.HIDDEN_ROOTS": "FOOL",
+  "CARD.HIGH_FIVE": "NECROBINDER",
+  "CARD.HOBBLING_SHOT": "FOOL",
+  "CARD.HOLOGRAM": "DEFECT",
+  "CARD.HONING": "FOOL",
+  "CARD.HOTFIX": "DEFECT",
+  "CARD.HOWL_FROM_BEYOND": "IRONCLAD",
+  "CARD.HUDDLE_UP": "COLORLESS",
+  "CARD.HYPERBEAM": "DEFECT",
+  "CARD.ICE_LANCE": "DEFECT",
+  "CARD.IGNITION": "DEFECT",
+  "CARD.IMITATION_LEARNING": "DEFECT",
+  "CARD.IMPATIENCE": "COLORLESS",
+  "CARD.IMPERVIOUS": "IRONCLAD",
+  "CARD.INFECTION": "STATUS",
+  "CARD.INFERNAL_BLADE": "IRONCLAD",
+  "CARD.INFERNO": "IRONCLAD",
+  "CARD.INFINITE_BLADES": "SILENT",
+  "CARD.INFLAME": "IRONCLAD",
+  "CARD.INJURY": "CURSE",
+  "CARD.INTERCEPT": "COLORLESS",
+  "CARD.INVOKE": "NECROBINDER",
+  "CARD.IRON_WAVE": "IRONCLAD",
+  "CARD.ITERATION": "DEFECT",
+  "CARD.I_AM_INVINCIBLE": "REGENT",
+  "CARD.JACKPOT": "COLORLESS",
+  "CARD.JACK_OF_ALL_TRADES": "COLORLESS",
+  "CARD.JEST": "FOOL",
+  "CARD.JOY": "TOKEN",
+  "CARD.JUDGEMENT": "TOKEN",
+  "CARD.JUGGERNAUT": "IRONCLAD",
+  "CARD.JUGGLING": "IRONCLAD",
+  "CARD.JUSTICE": "TOKEN",
+  "CARD.KINGLY_KICK": "REGENT",
+  "CARD.KINGLY_PUNCH": "REGENT",
+  "CARD.KI_CHANT": "FOOL",
+  "CARD.KI_HOP": "FOOL",
+  "CARD.KI_REST": "FOOL",
+  "CARD.KI_VERSE": "FOOL",
+  "CARD.KI_WHIP": "FOOL",
+  "CARD.KNIFE_TRAP": "SILENT",
+  "CARD.KNOCKDOWN": "COLORLESS",
+  "CARD.KNOCKOUT_BLOW": "REGENT",
+  "CARD.KNOW_THY_PLACE": "REGENT",
+  "CARD.LANTERN_KEY": "QUEST",
+  "CARD.LARGESSE": "REGENT",
+  "CARD.LEADING_STRIKE": "SILENT",
+  "CARD.LEAP": "DEFECT",
+  "CARD.LEGION_OF_BONE": "NECROBINDER",
+  "CARD.LEG_SWEEP": "SILENT",
+  "CARD.LETHALITY": "NECROBINDER",
+  "CARD.LIFT": "COLORLESS",
+  "CARD.LIGHTNING_ROD": "DEFECT",
+  "CARD.LOCKED_IN": "FOOL",
+  "CARD.LOOP": "DEFECT",
+  "CARD.LOST_LUTE": "FOOL",
+  "CARD.LULLABY": "FOOL",
+  "CARD.LUMINESCE": "TOKEN",
+  "CARD.LUNAR_BLAST": "REGENT",
+  "CARD.MACHINE_LEARNING": "DEFECT",
+  "CARD.MAD_SCIENCE": "EVENT",
+  "CARD.MAKE_IT_SO": "REGENT",
+  "CARD.MALAISE": "SILENT",
+  "CARD.MANGLE": "IRONCLAD",
+  "CARD.MANIFEST_AUTHORITY": "REGENT",
+  "CARD.MASTER_OF_STRATEGY": "COLORLESS",
+  "CARD.MASTER_PLANNER": "SILENT",
+  "CARD.MAUL": "EVENT",
+  "CARD.MAYHEM": "COLORLESS",
+  "CARD.MELANCHOLY": "NECROBINDER",
+  "CARD.MELODIC_SHOT": "FOOL",
+  "CARD.MEMENTO_MORI": "SILENT",
+  "CARD.METAMORPHOSIS": "EVENT",
+  "CARD.METEOR_SHOWER": "REGENT",
+  "CARD.METEOR_STRIKE": "DEFECT",
+  "CARD.MIDNIGHT": "IRONCLAD",
+  "CARD.MIGHTY_SHIELD": "EVENT",
+  "CARD.MIGHTY_WEAPON": "EVENT",
+  "CARD.MIMIC": "COLORLESS",
+  "CARD.MIND_BLAST": "COLORLESS",
+  "CARD.MIND_ROT": "TOKEN",
+  "CARD.MINION_DIVE_BOMB": "TOKEN",
+  "CARD.MINION_SACRIFICE": "TOKEN",
+  "CARD.MINION_STRIKE": "TOKEN",
+  "CARD.MIRAGE": "SILENT",
+  "CARD.MISERY": "NECROBINDER",
+  "CARD.MODDED": "DEFECT",
+  "CARD.MOLTEN_FIST": "IRONCLAD",
+  "CARD.MOMENTUM_STRIKE": "DEFECT",
+  "CARD.MONARCHS_GAZE": "REGENT",
+  "CARD.MONOLOGUE": "REGENT",
+  "CARD.MOTIF": "FOOL",
+  "CARD.MOURNING_BLOW": "FOOL",
+  "CARD.MULTI_CAST": "DEFECT",
+  "CARD.MURDER": "SILENT",
+  "CARD.MYTHIC_FORM": "FOOL",
+  "CARD.MY_SHINIES": "COLORLESS",
+  "CARD.NAIL": "FOOL",
+  "CARD.NECRO_MASTERY": "NECROBINDER",
+  "CARD.NEGATIVE_PULSE": "NECROBINDER",
+  "CARD.NEOWS_FURY": "EVENT",
+  "CARD.NEUROSURGE": "NECROBINDER",
+  "CARD.NEUTRALIZE": "SILENT",
+  "CARD.NEUTRON_AEGIS": "REGENT",
+  "CARD.NIGHTMARE": "SILENT",
+  "CARD.NOCK": "FOOL",
+  "CARD.NORMALITY": "CURSE",
+  "CARD.NOSTALGIA": "COLORLESS",
+  "CARD.NOT_YET": "IRONCLAD",
+  "CARD.NOXIOUS_FUMES": "SILENT",
+  "CARD.NO_ESCAPE": "NECROBINDER",
+  "CARD.NULL": "DEFECT",
+  "CARD.OBLIVION": "NECROBINDER",
+  "CARD.OFFERING": "IRONCLAD",
+  "CARD.OMNISLICE": "COLORLESS",
+  "CARD.ONE_FOR_ALL": "DEFECT",
+  "CARD.ONE_TWO_PUNCH": "IRONCLAD",
+  "CARD.OPTIMISM": "FOOL",
+  "CARD.ORBIT": "REGENT",
+  "CARD.OUTBREAK": "SILENT",
+  "CARD.OUTMANEUVER": "EVENT",
+  "CARD.OUTRAGE": "IRONCLAD",
+  "CARD.OVERCLOCK": "DEFECT",
+  "CARD.PACTS_END": "IRONCLAD",
+  "CARD.PAGESTORM": "NECROBINDER",
+  "CARD.PALE_BLUE_DOT": "REGENT",
+  "CARD.PANACHE": "COLORLESS",
+  "CARD.PANIC_BUTTON": "COLORLESS",
+  "CARD.PARRY": "REGENT",
+  "CARD.PARSE": "NECROBINDER",
+  "CARD.PARTICLE_WALL": "REGENT",
+  "CARD.PATTER": "REGENT",
+  "CARD.PECK": "EVENT",
+  "CARD.PERFECTED_STRIKE": "IRONCLAD",
+  "CARD.PHANTOM_BLADES": "SILENT",
+  "CARD.PHOTON_CUT": "REGENT",
+  "CARD.PIERCING_WAIL": "SILENT",
+  "CARD.PILLAGE": "IRONCLAD",
+  "CARD.PILLAR_OF_CREATION": "REGENT",
+  "CARD.PINPOINT": "SILENT",
+  "CARD.PLOT": "REGENT",
+  "CARD.POISONED_STAB": "SILENT",
+  "CARD.POKE": "NECROBINDER",
+  "CARD.POMMEL_STRIKE": "IRONCLAD",
+  "CARD.POOR_SLEEP": "CURSE",
+  "CARD.POUNCE": "SILENT",
+  "CARD.PRECISE_CUT": "SILENT",
+  "CARD.PREDATOR": "SILENT",
+  "CARD.PREPARED": "SILENT",
+  "CARD.PREP_TIME": "COLORLESS",
+  "CARD.PRIMAL_FORCE": "IRONCLAD",
+  "CARD.PRODUCTION": "COLORLESS",
+  "CARD.PROLONG": "COLORLESS",
+  "CARD.PROPHESIZE": "REGENT",
+  "CARD.PROTECTOR": "NECROBINDER",
+  "CARD.PROWESS": "COLORLESS",
+  "CARD.PULL_AGGRO": "NECROBINDER",
+  "CARD.PULL_FROM_BELOW": "NECROBINDER",
+  "CARD.PUNCH_OF_JOY": "FOOL",
+  "CARD.PURITY": "COLORLESS",
+  "CARD.PUTREFY": "NECROBINDER",
+  "CARD.PYRE": "IRONCLAD",
+  "CARD.QUADCAST": "DEFECT",
+  "CARD.QUASAR": "REGENT",
+  "CARD.QUICK_SHOT": "FOOL",
+  "CARD.QUIETUS": "FOOL",
+  "CARD.QUIVER": "FOOL",
+  "CARD.RADIATE": "REGENT",
+  "CARD.RAGE": "IRONCLAD",
+  "CARD.RAINBOW": "DEFECT",
+  "CARD.RAIN_SHOT": "FOOL",
+  "CARD.RALLY": "COLORLESS",
+  "CARD.RAMPAGE": "IRONCLAD",
+  "CARD.RATTLE": "NECROBINDER",
+  "CARD.REANIMATE": "NECROBINDER",
+  "CARD.REAP": "NECROBINDER",
+  "CARD.REAPER_FORM": "NECROBINDER",
+  "CARD.REAVE": "NECROBINDER",
+  "CARD.REBOOT": "DEFECT",
+  "CARD.REBOUND": "EVENT",
+  "CARD.RECALL": "FOOL",
+  "CARD.REFINE_BLADE": "REGENT",
+  "CARD.REFLECT": "REGENT",
+  "CARD.REFLEX": "SILENT",
+  "CARD.REFRACT": "DEFECT",
+  "CARD.REGRET": "CURSE",
+  "CARD.RELAX": "EVENT",
+  "CARD.REND": "COLORLESS",
+  "CARD.REPEAT_SHOT": "FOOL",
+  "CARD.RESONANCE": "REGENT",
+  "CARD.RESTLESSNESS": "COLORLESS",
+  "CARD.RHYTHM_STRIKE": "FOOL",
+  "CARD.RICOCHET": "SILENT",
+  "CARD.RIGHT_HAND_HAND": "NECROBINDER",
+  "CARD.RIP_AND_TEAR": "EVENT",
+  "CARD.ROCKET_PUNCH": "DEFECT",
+  "CARD.ROLLING_BOULDER": "COLORLESS",
+  "CARD.ROYALTIES": "REGENT",
+  "CARD.ROYAL_GAMBLE": "REGENT",
+  "CARD.RUMMAGE": "FOOL",
+  "CARD.RUPTURE": "IRONCLAD",
+  "CARD.SACRIFICE": "NECROBINDER",
+  "CARD.SADNESS": "STATUS",
+  "CARD.SALVO": "COLORLESS",
+  "CARD.SCAVENGE": "DEFECT",
+  "CARD.SCOURGE": "NECROBINDER",
+  "CARD.SCRAPE": "DEFECT",
+  "CARD.SCRAWL": "COLORLESS",
+  "CARD.SCULPTING_STRIKE": "NECROBINDER",
+  "CARD.SEANCE": "NECROBINDER",
+  "CARD.SECOND_WIND": "IRONCLAD",
+  "CARD.SECRET_TECHNIQUE": "COLORLESS",
+  "CARD.SECRET_WEAPON": "COLORLESS",
+  "CARD.SEEKER_STRIKE": "COLORLESS",
+  "CARD.SEEKING_EDGE": "REGENT",
+  "CARD.SELF_DEPRECATE": "FOOL",
+  "CARD.SENTRY_MODE": "NECROBINDER",
+  "CARD.SERPENT_FORM": "SILENT",
+  "CARD.SERRATED_ARROWS": "FOOL",
+  "CARD.SETUP_STRIKE": "IRONCLAD",
+  "CARD.SEVEN_STARS": "REGENT",
+  "CARD.SEVERANCE": "NECROBINDER",
+  "CARD.SHADOWMELD": "SILENT",
+  "CARD.SHADOW_SHIELD": "DEFECT",
+  "CARD.SHADOW_STEP": "SILENT",
+  "CARD.SHAME": "CURSE",
+  "CARD.SHARED_FATE": "NECROBINDER",
+  "CARD.SHATTER": "DEFECT",
+  "CARD.SHINING_STRIKE": "REGENT",
+  "CARD.SHIV": "TOKEN",
+  "CARD.SHOCKWAVE": "COLORLESS",
+  "CARD.SHOW_OFF": "FOOL",
+  "CARD.SHROUD": "NECROBINDER",
+  "CARD.SHRUG_IT_OFF": "IRONCLAD",
+  "CARD.SIC_EM": "NECROBINDER",
+  "CARD.SIDESTEP": "SILENT",
+  "CARD.SIGNAL_BOOST": "DEFECT",
+  "CARD.SIMPLETON": "FOOL",
+  "CARD.SKEWER": "SILENT",
+  "CARD.SKIM": "DEFECT",
+  "CARD.SKY_SHOT": "FOOL",
+  "CARD.SLEIGHT_OF_FLESH": "NECROBINDER",
+  "CARD.SLICE": "SILENT",
+  "CARD.SLIMED": "STATUS",
+  "CARD.SLOTH": "TOKEN",
+  "CARD.SMOKESTACK": "DEFECT",
+  "CARD.SNAKEBITE": "SILENT",
+  "CARD.SNAP": "NECROBINDER",
+  "CARD.SNEAKY": "SILENT",
+  "CARD.SOLAR_STRIKE": "REGENT",
+  "CARD.SONG_PATH": "FOOL",
+  "CARD.SOOT": "STATUS",
+  "CARD.SORROWFUL_STRIKE": "FOOL",
+  "CARD.SOUL": "TOKEN",
+  "CARD.SOULBOUND": "NECROBINDER",
+  "CARD.SOUL_STORM": "NECROBINDER",
+  "CARD.SOVEREIGN_BLADE": "TOKEN",
+  "CARD.SOW": "NECROBINDER",
+  "CARD.SPECTRUM_SHIFT": "REGENT",
+  "CARD.SPEEDSTER": "SILENT",
+  "CARD.SPINNER": "DEFECT",
+  "CARD.SPIRIT_OF_ASH": "NECROBINDER",
+  "CARD.SPITE": "IRONCLAD",
+  "CARD.SPLASH": "COLORLESS",
+  "CARD.SPOILS_MAP": "QUEST",
+  "CARD.SPOILS_OF_BATTLE": "REGENT",
+  "CARD.SPORE_MIND": "CURSE",
+  "CARD.SPUR": "NECROBINDER",
+  "CARD.SQUASH": "EVENT",
+  "CARD.SQUEEZE": "NECROBINDER",
+  "CARD.STACK": "EVENT",
+  "CARD.STAMPEDE": "IRONCLAD",
+  "CARD.STARDUST": "REGENT",
+  "CARD.STEADY_CADENCE": "FOOL",
+  "CARD.STOKE": "IRONCLAD",
+  "CARD.STOMP": "IRONCLAD",
+  "CARD.STONE_ARMOR": "IRONCLAD",
+  "CARD.STORM": "DEFECT",
+  "CARD.STORM_OF_STEEL": "SILENT",
+  "CARD.STRANGLE": "SILENT",
+  "CARD.STRATAGEM": "COLORLESS",
+  "CARD.STRENGTH": "TOKEN",
+  "CARD.STRIKE_DEFECT": "DEFECT",
+  "CARD.STRIKE_FOOL": "FOOL",
+  "CARD.STRIKE_IRONCLAD": "IRONCLAD",
+  "CARD.STRIKE_NECROBINDER": "NECROBINDER",
+  "CARD.STRIKE_REGENT": "REGENT",
+  "CARD.STRIKE_SILENT": "SILENT",
+  "CARD.SUBROUTINE": "DEFECT",
+  "CARD.SUCKER_PUNCH": "SILENT",
+  "CARD.SUMMON_FORTH": "REGENT",
+  "CARD.SUNDER": "DEFECT",
+  "CARD.SUPERCRITICAL": "DEFECT",
+  "CARD.SUPERMASSIVE": "REGENT",
+  "CARD.SUPPRESS": "SILENT",
+  "CARD.SURVIVOR": "SILENT",
+  "CARD.SWEEPING_BEAM": "DEFECT",
+  "CARD.SWEEPING_GAZE": "TOKEN",
+  "CARD.SWORD_BOOMERANG": "IRONCLAD",
+  "CARD.SWORD_SAGE": "REGENT",
+  "CARD.SYNCHRONIZE": "DEFECT",
+  "CARD.SYNTHESIS": "DEFECT",
+  "CARD.TACTICIAN": "SILENT",
+  "CARD.TAG_TEAM": "COLORLESS",
+  "CARD.TANK": "IRONCLAD",
+  "CARD.TAUNT": "IRONCLAD",
+  "CARD.TEAR_ASUNDER": "IRONCLAD",
+  "CARD.TEMPERANCE": "TOKEN",
+  "CARD.TEMPEST": "DEFECT",
+  "CARD.TERRAFORMING": "REGENT",
+  "CARD.TESLA_COIL": "DEFECT",
+  "CARD.THE_BALL": "COLORLESS",
+  "CARD.THE_BOMB": "COLORLESS",
+  "CARD.THE_CHARIOT": "TOKEN",
+  "CARD.THE_DEVIL": "TOKEN",
+  "CARD.THE_EMPEROR": "TOKEN",
+  "CARD.THE_EMPRESS": "TOKEN",
+  "CARD.THE_FOOL": "TOKEN",
+  "CARD.THE_GAMBIT": "COLORLESS",
+  "CARD.THE_HANGED_MAN": "TOKEN",
+  "CARD.THE_HERMIT": "TOKEN",
+  "CARD.THE_HIEROPHANT": "TOKEN",
+  "CARD.THE_HIGH_PRIESTESS": "TOKEN",
+  "CARD.THE_HUNT": "SILENT",
+  "CARD.THE_LOVERS": "TOKEN",
+  "CARD.THE_MAGICIAN": "TOKEN",
+  "CARD.THE_MOON": "TOKEN",
+  "CARD.THE_SCYTHE": "NECROBINDER",
+  "CARD.THE_SEALED_THRONE": "REGENT",
+  "CARD.THE_SHOT": "TOKEN",
+  "CARD.THE_SMITH": "REGENT",
+  "CARD.THE_STAR": "TOKEN",
+  "CARD.THE_SUN": "TOKEN",
+  "CARD.THE_TOWER": "TOKEN",
+  "CARD.THE_WORLD": "TOKEN",
+  "CARD.THINKING_AHEAD": "COLORLESS",
+  "CARD.THRASH": "IRONCLAD",
+  "CARD.THRUMMING_HATCHET": "COLORLESS",
+  "CARD.THUNDER": "DEFECT",
+  "CARD.THUNDERCLAP": "IRONCLAD",
+  "CARD.TIMBER": "FOOL",
+  "CARD.TIMES_UP": "NECROBINDER",
+  "CARD.TOOLS_OF_THE_TRADE": "SILENT",
+  "CARD.TORIC_TOUGHNESS": "EVENT",
+  "CARD.TOXIC": "STATUS",
+  "CARD.TRACKING": "SILENT",
+  "CARD.TRANSFIGURE": "NECROBINDER",
+  "CARD.TRASH_TO_TREASURE": "DEFECT",
+  "CARD.TREMBLE": "IRONCLAD",
+  "CARD.TRICK_SHOT": "FOOL",
+  "CARD.TRUE_GRIT": "IRONCLAD",
+  "CARD.TUNE": "FOOL",
+  "CARD.TURBO": "DEFECT",
+  "CARD.TUTOR": "REGENT",
+  "CARD.TWIN_SHOT": "FOOL",
+  "CARD.TWIN_STRIKE": "IRONCLAD",
+  "CARD.TYRANNY": "REGENT",
+  "CARD.ULTIMATE_DEFEND": "COLORLESS",
+  "CARD.ULTIMATE_STRIKE": "COLORLESS",
+  "CARD.UNDEATH": "NECROBINDER",
+  "CARD.UNDERWORLD": "NECROBINDER",
+  "CARD.UNLEASH": "NECROBINDER",
+  "CARD.UNMOVABLE": "IRONCLAD",
+  "CARD.UNRELENTING": "IRONCLAD",
+  "CARD.UNTOUCHABLE": "SILENT",
+  "CARD.UPPERCUT": "IRONCLAD",
+  "CARD.UPROAR": "DEFECT",
+  "CARD.UPROOT": "FOOL",
+  "CARD.UP_MY_SLEEVE": "SILENT",
+  "CARD.VEILPIERCER": "NECROBINDER",
+  "CARD.VENERATE": "REGENT",
+  "CARD.VICIOUS": "IRONCLAD",
+  "CARD.VIOLENT_CHORD": "FOOL",
+  "CARD.VITRIOL": "FOOL",
+  "CARD.VOID": "STATUS",
+  "CARD.VOID_FORM": "REGENT",
+  "CARD.VOLLEY": "COLORLESS",
+  "CARD.VOLTAIC": "DEFECT",
+  "CARD.WAH_BLAST": "FOOL",
+  "CARD.WAH_CHO": "FOOL",
+  "CARD.WAH_CHO_KI": "FOOL",
+  "CARD.WAH_HAMMER": "FOOL",
+  "CARD.WAH_KI": "FOOL",
+  "CARD.WAH_SWEEP": "FOOL",
+  "CARD.WAH_SYMPHONY": "FOOL",
+  "CARD.WAH_TOUCH": "FOOL",
+  "CARD.WASTE_AWAY": "TOKEN",
+  "CARD.WELL_LAID_PLANS": "SILENT",
+  "CARD.WHEEL_OF_FORTUNE": "TOKEN",
+  "CARD.WHIRLWIND": "IRONCLAD",
+  "CARD.WHISTLE": "EVENT",
+  "CARD.WHISTLING_ARROWS": "FOOL",
+  "CARD.WHITE_NOISE": "DEFECT",
+  "CARD.WISH": "EVENT",
+  "CARD.WISP": "NECROBINDER",
+  "CARD.WITHER": "STATUS",
+  "CARD.WOUND": "STATUS",
+  "CARD.WRAITH_FORM": "SILENT",
+  "CARD.WREST": "FOOL",
+  "CARD.WRITHE": "CURSE",
+  "CARD.WROUGHT_IN_WAR": "REGENT",
+  "CARD.YAH": "FOOL",
+  "CARD.YOGA": "FOOL",
+  "CARD.ZAP": "DEFECT"
+ },
+ "selectors": {
+  "FromChooseABundleScreen": [
+   "ScrollBoxes"
+  ],
+  "FromChooseACardScreen": [
+   "Abundance",
+   "Discovery",
+   "Quasar",
+   "Splash",
+   "KnowledgeDemonDominion",
+   "KnowledgeDemon",
+   "AttackPotion",
+   "ColorlessPotion",
+   "PowerPotion",
+   "SkillPotion",
+   "HeftyTablet",
+   "LeadPaperweight",
+   "MassiveScroll",
+   "Toolbox"
+  ],
+  "FromCombatPile": [
+   "Charge",
+   "Cleanse",
+   "CosmicIndifference",
+   "Dredge",
+   "Graveblast",
+   "Headbutt",
+   "Hologram",
+   "KiChant",
+   "LockedIn",
+   "NeowsFury",
+   "Seance",
+   "SecretTechnique",
+   "SecretWeapon",
+   "SeekerStrike",
+   "Tutor",
+   "WahKi",
+   "Wish",
+   "DropletOfPrecognition",
+   "LiquidMemories",
+   "ForegoneConclusionPower",
+   "StratagemPower"
+  ],
+  "FromDeckForEnchantment": [
+   "BlitzMerchantCardEnchantEntry",
+   "BlitzMerchantGlamEntry",
+   "FieldOfManSizedHoles",
+   "GraveOfTheForgotten",
+   "SapphireSeed",
+   "SelfHelpBook",
+   "SpiralingWhirlpool",
+   "StoneOfAllTime",
+   "Symbiote",
+   "WaterloggedScriptorium",
+   "WaterloggedScriptorium",
+   "WoodCarvings",
+   "ElectricShrymp",
+   "GnarledHammer",
+   "Kifuda",
+   "PaelsGrowth",
+   "PunchDagger",
+   "RoyalStamp",
+   "TriBoomerang"
+  ],
+  "FromDeckForRemoval": [
+   "MerchantCardRemovalEntry",
+   "CookRestSiteOption",
+   "Amalgamator",
+   "Amalgamator",
+   "DoorsOfLightAndDark",
+   "FieldOfManSizedHoles",
+   "LuminousChoir",
+   "Wellspring",
+   "ZenWeaver",
+   "BiiigHug",
+   "EmptyCage",
+   "PaelsTooth",
+   "PrecariousShears",
+   "PreciseScissors",
+   "PreservedFog",
+   "RewardSynchronizer"
+  ],
+  "FromDeckForTransformation": [
+   "BlitzMerchantCardTransformEntry",
+   "AromaOfChaos",
+   "EndlessConveyor",
+   "MorphicGrove",
+   "Symbiote",
+   "Trial",
+   "WhisperingHollow",
+   "Astrolabe",
+   "Claws",
+   "NewLeaf"
+  ],
+  "FromDeckForUpgrade": [
+   "BlitzMerchantCardUpgradeEntry",
+   "SmithRestSiteOption",
+   "AromaOfChaos",
+   "DoorsOfLightAndDark",
+   "SapphireSeed",
+   "SpiritGrafter",
+   "Trial",
+   "Pomander",
+   "YummyCookie",
+   "CardUpgradeReward"
+  ],
+  "FromDeckGeneric": [
+   "WoodCarvings",
+   "WoodCarvings",
+   "DollysMirror"
+  ],
+  "FromHand": [
+   "Begone",
+   "Brand",
+   "BurningPact",
+   "DecisionsDecisions",
+   "DualWield",
+   "Florescence",
+   "Glimmer",
+   "Guards",
+   "HandTrick",
+   "HeirloomHammer",
+   "Nightmare",
+   "PhotonCut",
+   "Purity",
+   "Scavenge",
+   "SculptingStrike",
+   "Snap",
+   "ThinkingAhead",
+   "Transfigure",
+   "TrueGrit",
+   "Ashwater",
+   "TouchOfInsanity",
+   "EntropyPower",
+   "TyrannyPower",
+   "ToastyMittens"
+  ],
+  "FromHandForDiscard": [
+   "Acrobatics",
+   "DaggerThrow",
+   "HiddenDaggers",
+   "Prepared",
+   "Survivor",
+   "TheHermit",
+   "MockSkillCard",
+   "GamblersBrew",
+   "MockDiscardAndAddShivsPotion",
+   "ToolsOfTheTradePower",
+   "GamblingChip"
+  ],
+  "FromHandForUpgrade": [
+   "Armaments"
+  ],
+  "FromSimpleGrid": [
+   "ChoicesParadox"
+  ],
+  "FromSimpleGridForRewards": [
+   "EventModel",
+   "BlitzRunModel",
+   "SealedDeck",
+   "SeaGlass"
+  ]
+ }
+}
