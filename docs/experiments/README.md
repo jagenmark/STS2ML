@@ -14,7 +14,7 @@ Does the first scheduled panel with at least 75% EMA weight from the full-coeffi
 
 **Next** — Read the routine panels and matching training journals. Hold the training recipe steady and avoid attributing a combined result to any one change.
 
-Reviewed 2026-12-20 · [post-ramp](../../docs/evidence/phase3/post-ramp.md) · [progress](../../docs/evidence/phase3/progress.md)
+Reviewed 2026-12-20 · [post-ramp](../../docs/evidence/phase3/post-ramp.md) · [schema14_post_ramp](../../scripts/schema14_post_ramp.py) · [progress](../../docs/evidence/phase3/progress.md)
 
 ### AUDIT-03 · Separate earlier play and each final boss on the same Silent A10 openings
 
@@ -121,6 +121,16 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/archive/schema13/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
 ## Planned trials
+
+### AUDIT-05 · Check single reward and event choices before the double boss
+
+Do the repeated reward skips or the corrected potion choice have a measurable cost in whole-game wins?
+
+**Expected** — If the boss switches do not yield a clear gain, change one verified earlier choice at a time and freeze the rest of the greedy policy.
+
+**Next** — Use the remaining CPU budget only. Include caps, displaced wins and the exact public deck at the reward.
+
+Reviewed 2026-12-20 · [one-choice](../../docs/evidence/phase3/one-choice.md) · [cards](../../docs/evidence/phase3/cards.md)
 
 ### REG-09 · Correct both critic targets with clipped V-trace
 

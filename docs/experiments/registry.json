@@ -190,6 +190,20 @@
       ]
     },
     {
+      "id": "AUDIT-05",
+      "title": "Check single reward and event choices before the double boss",
+      "status": "planned",
+      "updated": "2026-12-20",
+      "why": "Do the repeated reward skips or the corrected potion choice have a measurable cost in whole-game wins?",
+      "result": null,
+      "expectation": "If the boss switches do not yield a clear gain, change one verified earlier choice at a time and freeze the rest of the greedy policy.",
+      "next": "Use the remaining CPU budget only. Include caps, displaced wins and the exact public deck at the reward.",
+      "evidence": [
+        "docs/evidence/phase3/one-choice.md",
+        "docs/evidence/phase3/cards.md"
+      ]
+    },
+    {
       "id": "AUDIT-04",
       "title": "Check Silent A10 progress after two EMA half-lives at full event transfer",
       "status": "active",
@@ -200,6 +214,7 @@
       "next": "Read the routine panels and matching training journals. Hold the training recipe steady and avoid attributing a combined result to any one change.",
       "evidence": [
         "docs/evidence/phase3/post-ramp.md",
+        "scripts/schema14_post_ramp.py",
         "docs/evidence/phase3/progress.md"
       ]
     },
