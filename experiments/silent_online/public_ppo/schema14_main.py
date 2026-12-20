@@ -367,7 +367,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
             from schema14_heads import configure_heads
             configure_heads(p.run.learner, HEAD_BF16)
             if identity in SEQUENCED and len(p.contract["vocab"]) > 25794:
-                p.run.ext_emb_boost = (25794, 20.0, 6.0)
+                p.run.ext_emb_boost = (25794, 8.0, 5.0)
             # No learner work can start until the first collection completes.
             # Check both sides, including on an in-process pipeline reload.
             restored_free = guard()
