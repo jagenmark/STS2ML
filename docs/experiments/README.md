@@ -130,7 +130,7 @@ Do the repeated reward skips or the corrected potion choice have a measurable co
 
 **Next** — Use the remaining CPU budget only. Include caps, displaced wins and the exact public deck at the reward.
 
-Reviewed 2026-12-20 · [one-choice](../../docs/evidence/phase3/one-choice.md) · [cards](../../docs/evidence/phase3/cards.md)
+Reviewed 2026-12-20 · [one-choice](../../docs/evidence/phase3/one-choice.md) · [schema14_one_choice](../../scripts/schema14_one_choice.py) · [test_schema14_one_choice](../../scripts/test_schema14_one_choice.py) · [cards](../../docs/evidence/phase3/cards.md)
 
 ### REG-09 · Correct both critic targets with clipped V-trace
 

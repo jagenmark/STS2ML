@@ -200,6 +200,8 @@
       "next": "Use the remaining CPU budget only. Include caps, displaced wins and the exact public deck at the reward.",
       "evidence": [
         "docs/evidence/phase3/one-choice.md",
+        "scripts/schema14_one_choice.py",
+        "scripts/test_schema14_one_choice.py",
         "docs/evidence/phase3/cards.md"
       ]
     },
