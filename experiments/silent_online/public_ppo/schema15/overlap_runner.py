@@ -49,7 +49,7 @@ def isolated():
         raise ValueError("Unexpected qualification root")
 
 
-def restart_gate(timeout=180):
+def restart_gate(timeout=600):
     samples = []
     deadline = perf_counter() + timeout
     while True:
@@ -567,11 +567,16 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
         proof = json.loads(
             (DLL.parent / ("report-" + "x".join(map(str, shape)) + ".json")).read_bytes()
         )
+        gate = proof["gate"]
         if (
             proof["manifest"] != manifest_hash()
+            or proof["shape"] != list(shape)
             or proof["dll_sha256"] != hashlib.sha256(DLL.read_bytes()).hexdigest()
-            or proof["gate"]["mask_errors"]
-            or proof["gate"]["rows"] < 10000
+            or gate["mask_errors"]
+            or gate["rows"] < 10000
+            or not 0 <= gate["fp32_max_error"] <= 2e-5
+            or not 0 <= gate["bf16_mean_kl"] <= 0.001
+            or not 0.99 <= gate["bf16_top1"] <= 1
         ):
             raise RuntimeError("Missing or stale native parity")
     torch.set_num_threads(1)
@@ -589,6 +594,7 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
         target=2 * micro,
         pid=os.getpid(),
         manifest=manifest_hash(),
+        native=proof["dll_sha256"] if shape else None,
         bundle=bundle.SIGNATURE,
         device=torch.cuda.get_device_name(),
         torch=str(torch.__version__),

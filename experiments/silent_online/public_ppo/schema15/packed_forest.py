@@ -52,10 +52,13 @@ class PublicForest:
         )
         tags, priors = {}, {}
         self.tag_ids = np.array([tags.setdefault(r.tags, len(tags)) for r in rows], np.int64)
-        self.prior_ids = np.array(
-            [-1 if r.prior is None else priors.setdefault(r.prior, len(priors)) for r in rows],
-            np.int64,
-        )
+        # A StaticPrior's equality hash scans all 128 floats. Rows own the
+        # immutable objects throughout this call, so hash each identity once.
+        by_id = {id(None): -1}
+        for r in rows:
+            if id(r.prior) not in by_id:
+                by_id[id(r.prior)] = priors.setdefault(r.prior, len(priors))
+        self.prior_ids = np.fromiter((by_id[id(r.prior)] for r in rows), np.int64, len(rows))
         width = max(map(len, tags), default=0)
         self.tags = np.array([t + (0,) * (width - len(t)) for t in tags], np.int64)
         self.priors = np.array([p.row for p in priors], np.float32).reshape(-1, 128)

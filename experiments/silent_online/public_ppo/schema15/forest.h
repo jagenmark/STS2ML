@@ -6,6 +6,10 @@ struct Forest {
     Batch csr;
     std::unordered_map<std::string, int64_t> ids;
     std::vector<Obj> rows;
+    // Frozen rows live through this call. Only memoize subtrees with no
+    // owner-dependent enemy links, and keep fusion levels disjoint.
+    std::array<std::unordered_map<Obj, int64_t>, 6> local;
+    std::vector<bool> independent;
     std::array<std::vector<int64_t>, 6> levels;
     std::vector<int64_t> targets, links;
     struct Edges {
@@ -20,6 +24,8 @@ struct Forest {
 
     int64_t visit(Obj row, int level, const std::vector<int64_t>& board) {
         check(level >= 0 && level < 6);
+        auto& memo = local[level];
+        if (auto it = memo.find(row); it != memo.end()) return it->second;
         Ref children(ATTR(row, children)), target(ATTR(row, target));
         Ref tags(ATTR(row, tags)), prior(ATTR(row, prior));
         Ref role(ATTR(row, role)), relation(ATTR(row, relation));
@@ -32,6 +38,7 @@ struct Forest {
         // Frozen records keep these objects alive for the entire call. Different
         // objects with equal values can only miss sharing, never alias by value.
         std::string key;
+        key.reserve(96);
         put(key, level);
         put(key, role.x);
         put(key, relation.x);
@@ -41,12 +48,15 @@ struct Forest {
         for (Py_ssize_t j=0; j<size(tags); ++j) put(key, integer(at(tags,j)));
         put(key, size(children));
         std::vector<int64_t> child_ids;
+        child_ids.reserve(size(children));
+        bool reusable = link < 0;
         for (Py_ssize_t j=0; j<size(children); ++j) {
             child_ids.push_back(visit(at(children,j), level-1, board));
+            reusable &= independent[child_ids.back()];
             put(key, child_ids.back());
         }
 
-        // Validate *every* sparse payload before testing for a hit. Key on
+        // Validate every distinct frozen payload before interning. Key on
         // staged FP32 bytes, including ordinals and the designated-field mask.
         csr.append(row, specs, 0, false);
         auto start = csr.offsets[rows.size()];
@@ -59,6 +69,7 @@ struct Forest {
         }
         auto [it, fresh] = ids.emplace(std::move(key), rows.size());
         int64_t id = it->second;
+        if (reusable) memo.emplace(row, id);
         if (!fresh) {
             csr.offsets.pop_back();
             csr.layouts.pop_back();
@@ -68,6 +79,7 @@ struct Forest {
             return id;
         }
         rows.push_back(row);
+        independent.push_back(reusable);
         levels[level].push_back(id);
         if (link >= 0) {
             targets.push_back(id);

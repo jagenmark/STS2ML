@@ -67,6 +67,30 @@ struct Entry {
 };
 struct Cache {
     std::array<Entry,4096> entries;
+    struct Prior {
+        Obj values = nullptr;
+        std::array<float,128> data;
+        ~Prior() { Py_XDECREF(values); }
+    };
+    std::array<Prior,256> priors;
+
+    const std::array<float,128>& frozen(Obj values) {
+        // The immutable tuple is pinned while resident. Never key by a
+        // card ID alone: the same identity can have several prior groups.
+        uintptr_t h = reinterpret_cast<uintptr_t>(values) >> 4;
+        auto& p = priors[(h ^ (h>>8)) % priors.size()];
+        if (p.values != values) {
+            check(size(values) == 128);
+            Py_CLEAR(p.values);
+            for (int j=0; j<128; ++j) {
+                double x = PyFloat_AsDouble(at(values,j));
+                check(!PyErr_Occurred() && std::isfinite(x));
+                p.data[j] = float(x);
+            }
+            p.values = Py_NewRef(values);
+        }
+        return p.data;
+    }
     Entry& get(Obj row) {
         uintptr_t h = reinterpret_cast<uintptr_t>(row) >> 4;
         auto& e = entries[(h ^ (h>>12)) % entries.size()];

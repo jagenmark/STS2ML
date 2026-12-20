@@ -71,6 +71,14 @@ def _library(path):
         C.c_void_p,
     ]
     dll.schema15_run.restype = C.c_char_p
+    dll.schema15_queue.argtypes = [C.c_void_p, C.c_int]
+    dll.schema15_queue.restype = C.c_void_p
+    dll.schema15_submit.argtypes = [C.c_void_p, C.POINTER(_Input), C.c_void_p, C.c_int]
+    dll.schema15_submit.restype = C.c_char_p
+    dll.schema15_wait.argtypes = [C.c_void_p]
+    dll.schema15_wait.restype = C.c_char_p
+    dll.schema15_close.argtypes = [C.c_void_p]
+    dll.schema15_close.restype = C.c_longlong
     return dll
 
 
@@ -111,6 +119,50 @@ class NativeActor:
             self.dll.schema15_scatter(self.handle, C.byref(row.input), out.ctypes.data, out.size)
         )
         return out
+
+
+class ScoreQueue:
+    """Keep the caller's buffers alive until a checked result or a drained close."""
+
+    def __init__(self, actor, profile=False):
+        self.actor = actor
+        self.keep = [actor, None]
+        self.handle = actor.dll.schema15_queue(actor.handle, profile)
+        if not self.handle:
+            raise RuntimeError("Cannot create native scorer")
+        self.release = weakref.finalize(self, self._close, self.handle, self.keep)
+
+    @staticmethod
+    def _close(handle, keep):
+        return keep[0].dll.schema15_close(handle)
+
+    @property
+    def pending(self):
+        return self.keep[1]
+
+    def wait(self):
+        if self.pending is not None:
+            error = self.actor.dll.schema15_wait(self.handle)
+            self.keep[1] = None
+            _check(error)
+
+    def submit(self, staged):
+        if not self.handle:
+            raise RuntimeError("Closed native scorer")
+        self.wait()
+        logits = np.empty(staged.input.menu, np.float32)
+        self.keep[1] = (staged, logits)
+        _check(
+            self.actor.dll.schema15_submit(
+                self.handle, staged.input, logits.ctypes.data, len(logits)
+            )
+        )
+        return logits
+
+    def close(self):
+        elapsed = self.release()
+        self.handle = self.keep[1] = None
+        return elapsed
 
 
 class Staged:

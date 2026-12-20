@@ -299,3 +299,29 @@ def test_native_gate(shape, mixed, staged):
         (DLL.parent / f"report-{name}.json").write_text(
             json.dumps(result, indent=2) + "\n", encoding="utf8"
         )
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_queue_matches_checked_bf16(shape, staged):
+    from ..native_actor import ScoreQueue
+
+    torch.manual_seed(515)
+    actor = NativeActor(export_actor(Actor(shape), bf16=True))
+    queue = ScoreQueue(actor, profile=True)
+    try:
+        # Exercise pending replacement, alternating widths and forced rows.
+        actual = [queue.submit(row) for row in staged]
+        queue.wait()
+        expected = actor.predict(staged)
+        for i, row in enumerate(actual):
+            np.testing.assert_array_equal(row, expected.logits[i, : len(row)])
+        bad = Staged(view(fight(), calculate=True))
+        bad.nodes["end"][0] = 0
+        queue.submit(bad)
+        with pytest.raises(ValueError, match="owner or CSR"):
+            queue.wait()
+        queue.submit(staged[0])
+    finally:
+        assert queue.close() > 0
+    with pytest.raises(RuntimeError, match="Closed"):
+        queue.submit(staged[0])

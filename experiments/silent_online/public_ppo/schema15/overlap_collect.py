@@ -1,16 +1,21 @@
 """Torch-free, persistent three-host groups for the isolated Helmer gate."""
 
 from contextlib import ExitStack, contextmanager
+from bisect import insort
+from dataclasses import replace
 import gc
 import hashlib
 import heapq
 import json
 from multiprocessing.shared_memory import SharedMemory
+import os
 import pickle
 import random
+import re
 import subprocess
 import tempfile
 import threading
+from time import perf_counter_ns, sleep
 import traceback
 from pathlib import Path
 import zlib
@@ -36,9 +41,10 @@ from .calc import Facts
 from .calc_macro import filter_rest
 from .fast_search import Native
 from .manifest import manifest_hash
-from .native_actor import NativeActor, Staged
+from .native_actor import NativeActor, ScoreQueue, Staged
 from .packed_forest import PublicForest
-from .projection import project
+from .projection import project, record
+from .static_prior import DAGGER
 from .trace import decode
 
 ROOT = bundle.ROOT / "s15-phase2b-qual"
@@ -94,18 +100,26 @@ def host(parent, binary):
 
 
 class Lane(SequenceLane):
-    serial = offset = 0
-    source = None
+    serial = 0
+    source = sidecar = None
+
+    def close(self):
+        try:
+            if self.sidecar is not None:
+                self.sidecar.close()
+        finally:
+            super().close()
 
     def _publish(self, state):
         frame = super()._publish(state)
         if state["decision"] not in ("card_select", "bundle_select"):
             self.source = None
         elif not (state.get("subset_progress") or {}).get("cursor"):
-            with self._host.side.open("rb") as f:
-                f.seek(self.offset)
-                records = f.readlines()
-                self.offset = f.tell()
+            # The pinned host appends before publishing the decision. Retain
+            # the reader at EOF and validate every new serial, including replay.
+            if self.sidecar is None:
+                self.sidecar = self._host.side.open("rb")
+            records = self.sidecar.readlines()
             if not records:
                 raise ValueError("Missing selector sidecar")
             # A private map restore can replay a complete historical prefix internally.
@@ -122,7 +136,9 @@ class Panel:
     """Merge independent uniform priority reservoirs without bias toward shorter groups."""
 
     def __init__(self, generation, group):
-        self.rng = random.Random(f"schema15/{generation}/{group}")
+        self.rng = {
+            i: random.Random(f"schema15/{generation}/{group}/{i}") for i in range(group, 24, 8)
+        }
         self.counts = [0, 0]
         self.samples = [[], []]
 
@@ -131,7 +147,7 @@ class Panel:
             return
         self.counts[domain] += 1
         bucket = self.samples[domain]
-        priority = self.rng.getrandbits(64)
+        priority = self.rng[key[0]].getrandbits(64)
         if len(bucket) == 128 and priority <= bucket[0][0]:
             return
         z = np.asarray(logits, dtype=np.float32)
@@ -268,6 +284,74 @@ def menu_state(d):
     ]
 
 
+def student_event(view):
+    """Adapt only the pinned host's empty Sea Glass display variable."""
+    if (view.get("event_id") or "").removeprefix("EVENT.") != "OROBAS":
+        return view
+    options = list(view["options"])
+    for i, option in enumerate(options):
+        variables = option.get("vars") or {}
+        if (option.get("text_key") or "").split(".")[-1] != "SEA_GLASS":
+            continue
+        # The host looks up an unbound relic and casts StringVar.BaseValue
+        # to int. Zero carries no character identity. Preserve the actual
+        # Cards scalar, binding, offer and unmodified replay transcript.
+        if "Character" in variables:
+            marker = variables["Character"]
+            if type(marker) is not int or marker != 0:
+                raise ValueError("Unexpected Sea Glass character marker")
+            fields = variables.copy()
+            del fields["Character"]
+            options[i] = dict(option, vars=fields)
+    return dict(view, options=options)
+
+
+def project_student(view, actions, **kwargs):
+    """Resolve the one event card with level-specific localization keys."""
+    if (view.get("event_id") or "").removeprefix("EVENT.") != "SLIPPERY_BRIDGE":
+        return project(view, actions, **kwargs)
+    options = list(view["options"])
+    levels = {}
+    for i, option in enumerate(options):
+        variables = option.get("vars") or {}
+        title = variables.get("RandomCard")
+        if not isinstance(title, str):
+            continue
+        match = re.fullmatch(r"(Dingy|Fine|Pristine) Dagger(?:\+([1-9][0-9]*))?", title)
+        if not match:
+            continue
+        level = int(match[2] or 0)
+        if match[1] != ("Dingy" if level < 3 else "Fine" if level < 6 else "Pristine"):
+            raise ValueError("Inconsistent Dagger display level")
+        levels[i] = level
+        options[i] = dict(option, vars=dict(variables, RandomCard=DAGGER))
+    if not levels:
+        return project(view, actions, **kwargs)
+    # Slippery Bridge's rule is remove_displayed. Only the binding owns
+    # the level. Preserve every option and attach the exact public prior.
+    d = project(dict(view, options=options), actions, **kwargs)
+    board = list(d.board)
+    slots = [j for j, r in enumerate(board) if r.role == "option"]
+    if len(slots) != len(options):
+        raise ValueError("Bridge option alignment")
+    for i, level in levels.items():
+        row = board[slots[i]]
+        (binding,) = [c for c in row.children if c.relation == "vars.randomcard"]
+        if binding.identity != DAGGER or not any(
+            c.role == "deck" and c.identity == DAGGER and c.fields["upgrades"] == level
+            for c in board
+        ):
+            raise ValueError("Dagger offer does not match public deck")
+        if level:
+            item = record(
+                "binding", {"upgrades": level}, identity=DAGGER, relation=binding.relation
+            )
+            board[slots[i]] = replace(
+                row, children=tuple(item if c is binding else c for c in row.children)
+            )
+    return replace(d, board=tuple(board)).validate()
+
+
 class Student(Collector):
     def begin(self, panel, shards, block_size):
         self.panel, self.shards, self.block_size = panel, shards, block_size
@@ -288,11 +372,11 @@ class Student(Collector):
             )
         state = frame.state
         view = (
-            self.env.event_state(state)
+            student_event(self.env.event_state(state))
             if state["decision"] == "event_choice"
             else self.env.sequence_state(state)
         )
-        d = project(
+        d = project_student(
             view,
             frame.actions,
             mode=int(self.practice.active is None),
@@ -337,17 +421,134 @@ class Student(Collector):
         return obs, job, None
 
 
-class Scorer(_NativeQueue):
+class Scorer:
+    def __init__(self, actor, profile):
+        self.queue = ScoreQueue(actor, profile is not None)
+        self.profile = profile
+
     def start(self, actor, event):
+        if actor is not self.queue.actor:
+            raise RuntimeError("Unexpected actor publication")
         staged = event.batch[-1]
-        return self.pool.submit(actor.predict, [staged]) if staged is not None else None
+        return self.queue.submit(staged) if staged is not None else None
 
     def finish(self, menus):
-        for lane, event, future in menus:
+        for lane, event, logits in menus:
             collector, position, d, _ = event.batch
-            logits = future.result().logits[0] if future else (0.0,)
+            if logits is None:
+                logits = (0.0,)
+            elif self.queue.pending is not None and logits is self.queue.pending[1]:
+                self.queue.wait()
             collector.panel.offer(d.macro, (lane, position), d, logits)
             yield logits
+
+    def close(self):
+        elapsed = self.queue.close()
+        if self.profile:
+            self.profile.times["inference"] = elapsed
+            self.profile.calls["inference"] = self.profile.calls["pack"]
+
+
+class OrderedOutbox:
+    """Keep only the last N entries in logical turn order, independent of pipe latency."""
+
+    def __init__(self, report, limit=None):
+        self.report, self.limit = report, limit
+        self.entries = []
+
+    def append(self, item):
+        insort(self.entries, (self.report.turn, item), key=lambda pair: pair[0])
+        if self.limit and len(self.entries) > self.limit:
+            self.entries.pop(0)
+
+    def __iter__(self):
+        return (item for _, item in self.entries)
+
+
+def readable(lane):
+    import _winapi
+
+    h = lane.env._host
+    pipe = h._proc.stdout
+    if h._pending is None or h._reader is not None or pipe.pending:
+        return True
+    return bool(_winapi.PeekNamedPipe(pipe.handle, 0)[0])
+
+
+def pipeline(lanes, count, behavior, cancel, queue, report=None, ready=readable):
+    """Consume ready replies first. Only the reserved lane can draw a practice ticket."""
+    streams = {
+        i: lane.pending_collection(count, behavior, cancel=cancel, deferred=True)
+        for i, lane in lanes.items()
+    }
+    sent = dict.fromkeys(lanes, 0)
+    pending = []
+    offsets = dict.fromkeys(lanes, 0)
+    if report is not None:
+        report.new = [OrderedOutbox(report, q.maxlen) for q in report.new]
+        report.results = OrderedOutbox(report)
+
+    def flush():
+        if pending:
+            i = pending[0][0]
+            (scores,) = queue.finish(pending)
+            if streams[i].send(scores) is not None:
+                raise RuntimeError("Missing simulator dispatch")
+            pending.clear()
+
+    def advance(i):
+        if report is not None:
+            # Reconstruct the original twelve fresh rounds per practice restore.
+            final = sent[i] == count
+            report.turn = (final, 0 if final else sent[i] + offsets[i], i)
+        return next(streams[i])
+
+    try:
+        active = list(streams)
+        while active:
+            # Prefer the least advanced lane to limit the single-host tail.
+            active.sort(key=sent.get)
+            i = next(
+                (j for j in active if (not pending or pending[0][0] != j) and ready(lanes[j])), None
+            )
+            if i is None:
+                flush()
+                i = active[0]
+                if len(active) > 1:
+                    # Bound polling, then let the existing RPC deadline handle a stalled host.
+                    deadline = perf_counter_ns() + 20_000_000
+                    while perf_counter_ns() < deadline:
+                        available = next((j for j in active if ready(lanes[j])), None)
+                        if available is not None:
+                            i = available
+                            break
+                        sleep(0.00025)
+            event = advance(i)
+            if event == "restore":
+                offsets[i] += 12
+                continue
+            token = queue.start(behavior.actor, event)
+            flush()
+            pending.append((i, event, token))
+            sent[i] += 1
+            if sent[i] == count:
+                active.remove(i)
+        flush()
+    finally:
+        queue.close()
+    # Finish all outcomes before snapshotting the shared ticket pool.
+    finished = {i: advance(i) for i in streams}
+    if report is not None:
+        report.results = list(report.results)
+        report.new = [list(q) for q in report.new]
+    for stream in streams.values():
+        stream.close()
+    for i, lane in lanes.items():
+        rows = finished.pop(i)
+        if len(rows) != count:
+            raise RuntimeError("Incomplete pipelined lane")
+        yield i, rows, lane.checkpoint()
+        del rows
 
 
 @contextmanager
@@ -416,6 +617,10 @@ def make_group(stack, folder, group, shape, streams):
             aux234=True,
         )
         c._identity["schema"] = 15
+        if shape:
+            # Student.project builds its own route graph from the public map.
+            # Only Control consumes the legacy MapMemory projection.
+            env.macro_enabled = False
         c.encode_actions, c.templates, c.facts = enc.encode_actions, templates, facts
         c.practice = practice(c, [], report, openings=True, cache=cache)
         c.overlap_restore = i in LANES
@@ -453,12 +658,21 @@ def summarize(c, rows, stream, version):
 
 
 def worker(conn, cancel, folder, group, shape, streams):
-    gc.set_threshold(300000, 10, 10)
+    # Match the grouped collector. Release cyclic references in full after
+    # every generation, avoiding repeated scans of still-live staged blocks.
+    gc.set_threshold(1 << 20, 10, 10)
     try:
         with ExitStack() as stack:
             lanes, report, encoder = make_group(stack, folder, group, shape, streams)
+            profile = None
+            if shape and os.getenv("S15_PROFILE_GROUPS") == "1":
+                from .overlap_profile import Profile
+
+                profile = Profile(stack, lanes, conn, folder / f"profile-{group}.jsonl")
             conn.send("ready")
             while (job := conn.recv()) is not None and not cancel.is_set():
+                if profile:
+                    profile.begin()
                 version, generation, publication, tickets, count, target = job
                 report.chain_generation = generation
                 report.reset_batch(tickets)
@@ -471,10 +685,17 @@ def worker(conn, cancel, folder, group, shape, streams):
                     for c in lanes.values():
                         c.begin(sample, shards, target)
                     output = {}
-                    scoring = Scorer() if shape else ControlScorer(behavior.actor, lanes)
-                    for i, rows, stream in _interleaved(
-                        lanes, count, behavior, None if shape else encoder, cancel, scoring
-                    ):
+                    scoring = (
+                        Scorer(behavior.actor, profile)
+                        if shape
+                        else ControlScorer(behavior.actor, lanes)
+                    )
+                    collected = (
+                        pipeline(lanes, count, behavior, cancel, scoring, report)
+                        if shape
+                        else _interleaved(lanes, count, behavior, encoder, cancel, scoring)
+                    )
+                    for i, rows, stream in collected:
                         c = lanes[i]
                         result = summarize(c, rows, stream, version)
                         if shape:
@@ -506,7 +727,11 @@ def worker(conn, cancel, folder, group, shape, streams):
                             priorities,
                         )
                     )
+                    if profile:
+                        waiting = perf_counter_ns()
                     requested = conn.recv()
+                    if profile:
+                        barrier = perf_counter_ns() - waiting
                     if requested is None:
                         return
                     conn.send(
@@ -521,6 +746,8 @@ def worker(conn, cancel, folder, group, shape, streams):
                         c.panel = None
                     del sample, output, behavior, scoring
                 gc.collect()
+                if profile:
+                    profile.finish(generation, 3 * count, barrier)
     except (BrokenPipeError, EOFError, InterruptedError):
         return
     except BaseException:

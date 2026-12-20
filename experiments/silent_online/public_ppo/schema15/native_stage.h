@@ -1,6 +1,7 @@
 // ABI 1 staging for already projected decisions. Use the same validation and
 // CSR packer as accelerated.py and preserve every occurrence in preorder.
 struct Stage {
+    Cache* cache;
     struct Node { int32_t end, tag_end, prior, target, kind; float weight; };
     static_assert(sizeof(Node) == 24);
     std::vector<Node> nodes;
@@ -17,12 +18,8 @@ struct Stage {
             slot=it->second;
             if (fresh) {
                 Ref values(ATTR(frozen,row));
-                check(size(values)==128);
-                for (int j=0;j<128;++j) {
-                    double x=PyFloat_AsDouble(at(values,j));
-                    check(!PyErr_Occurred() && std::isfinite(x));
-                    prior.push_back(float(x));
-                }
+                const auto& data = cache->frozen(values);
+                prior.insert(prior.end(), data.begin(), data.end());
             }
         }
         auto index=nodes.size();
@@ -55,7 +52,13 @@ Obj prepare_actor(Obj, Obj args) try {
     Ref board(ATTR(decision,board)),menu(ATTR(decision,menu)),refs(ATTR(decision,refs));
     Ref pack_args(PyTuple_Pack(4,board.x,menu.x,specs,capsule));
     Ref csr(pack(nullptr,pack_args));
-    Stage s;
+    Stage s{cache_ptr(capsule)};
+    s.nodes.reserve(128);
+    s.ids.reserve(512);
+    s.prior.reserve(128*32);
+    s.positions.reserve(size(board));
+    s.roots.reserve(size(board));
+    s.refs.reserve(2*size(menu));
     std::vector<int> kinds;
     int counts[5]={}, live=0;
     for(int i=0;i<size(board);++i) {

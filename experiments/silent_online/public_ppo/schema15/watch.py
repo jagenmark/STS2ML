@@ -1,6 +1,7 @@
 """Run controlled Helmer arms sequentially in fresh processes and audit the evidence."""
 
 import gzip
+import gc
 import hashlib
 import json
 import shutil
@@ -93,6 +94,7 @@ def choose(results):
 
 def launch(name, arm, micro, count, resume=False):
     isolated()
+    gc.collect()
     argv = [
         sys.executable,
         "-u",
@@ -172,6 +174,7 @@ def archive_logs(folder):
 def previous(path, micro):
     from .manifest import manifest_hash
     from .bundle import SIGNATURE
+    from .native_actor import DLL
 
     prior = json.loads(path.read_bytes())
     if (
@@ -186,6 +189,7 @@ def previous(path, micro):
         expected = list(SHAPES[i]) if i < 3 else None
         if (
             run["manifest"] != manifest_hash()
+            or (expected and run.get("native") != hashlib.sha256(DLL.read_bytes()).hexdigest())
             or run["bundle"] != SIGNATURE
             or run["shape"] != expected
             or run["micro"] != micro
@@ -247,6 +251,7 @@ def qualify(name, micro, resume=False):
             write_json(path, evidence)
             grid, wall = launch(folder, arm, micro, 64)
             evidence["grid_run"] = grid
+            evidence["grid_seconds"] = wall
             write_json(path, evidence)
             resumed, seconds = launch(folder, arm, micro, 1, resume=True)
             evidence["restart_run"] = resumed
@@ -260,9 +265,8 @@ def qualify(name, micro, resume=False):
         evidence.update(status="incomplete", error=str(exc))
         if isinstance(exc, subprocess.CalledProcessError):
             logfile = ROOT / (folder + ("-restart" if "--resume" in exc.cmd else "") + ".log")
-            evidence["reason"] = logfile.read_text(encoding="utf8", errors="replace").splitlines()[
-                -1
-            ]
+            log = logfile.read_text(encoding="utf8", errors="replace").rstrip()
+            evidence["reason"] = log.splitlines()[-1] if log else str(exc)
         raise
     finally:
         write_json(path, evidence)

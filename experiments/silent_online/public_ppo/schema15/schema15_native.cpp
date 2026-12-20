@@ -228,9 +228,44 @@ static void project(const Linear &l, int n, const float *x, float *y, float *pai
     panels<false>(l, n, x, y, pairs);
 }
 
+// Evaluate the Gaussian CDF for exact GELU (not the tanh variant). Each
+// coefficient fits in one register. Expand the upper tail about the nearest
+// half-unit, with |delta| <= 1/4. The degree-eight truncation error is bounded
+// by phi(0) * E[Z^8] * (1/4)^9 / 9! < 4.5e-10 for a standard normal Z.
+struct Gaussian {
+    alignas(64) float c[9][16];
+    Gaussian() {
+        for (int i = 0; i < 16; ++i) {
+            double x = i * 0.5;
+            c[0][i] = 0.5 * std::erfc(x / std::sqrt(2.0));
+            double prev = 0, cur = -std::exp(-0.5*x*x) / std::sqrt(2*std::acos(-1.0));
+            for (int k = 1; k <= 8; ++k) {
+                c[k][i] = cur;
+                double next = (-x*cur - (k-1)*prev/k) / (k+1);
+                prev = cur;
+                cur = next;
+            }
+        }
+    }
+};
+
 static void gelu(float *x, int n) {
-    for (int j = 0; j < n; ++j)
-        x[j] *= 0.5f * (1.f + std::erf(x[j] * 0.7071067811865475f));
+    static const Gaussian table;
+    // All callers pass whole rows of width 128, 256, 512 or 768.
+    for (int j = 0; j < n; j += 16) {
+        __m512 v = _mm512_loadu_ps(x+j);
+        __m512 a = _mm512_abs_ps(v);
+        __m512 z = _mm512_min_ps(a, _mm512_set1_ps(7.5f));
+        __m512i i = _mm512_cvtps_epi32(z+z);
+        __m512 r = _mm512_fnmadd_ps(_mm512_cvtepi32_ps(i), _mm512_set1_ps(0.5f), z);
+        __m512 p = _mm512_permutexvar_ps(i, _mm512_load_ps(table.c[8]));
+#pragma GCC unroll 8
+        for (int k = 7; k >= 0; --k)
+            p = _mm512_fmadd_ps(p, r, _mm512_permutexvar_ps(i, _mm512_load_ps(table.c[k])));
+        p = _mm512_maskz_mov_ps(_mm512_cmp_ps_mask(a, z, _CMP_LE_OQ), p);
+        auto pos = _mm512_cmp_ps_mask(v, _mm512_setzero_ps(), _CMP_GE_OQ);
+        _mm512_storeu_ps(x+j, v * _mm512_mask_sub_ps(p, pos, _mm512_set1_ps(1.f), p));
+    }
 }
 
 static void add(float *dst, const float *x, int count, float factor = 1.f) {
@@ -251,6 +286,33 @@ static void norm(const Linear &l, int n, const float *x, float *y) {
             __m512 a = (_mm512_loadu_ps(x+j) - mean)*inv;
             _mm512_storeu_ps(y+j, _mm512_fmadd_ps(a, _mm512_loadu_ps(l.w+j),
                                                    _mm512_loadu_ps(l.bias+j)));
+        }
+    }
+}
+
+// Range reduction as in schema14_vector.h. Keep scalar exp for subnormal
+// tails and preserve the original order of the FP32 denominator and V sums.
+static void exponentiate(float *scores, int count, float peak) {
+    for (int j = 0; j < count; j += 16) {
+        __mmask16 mask = (1u << std::min(count-j, 16))-1;
+        auto x = _mm512_maskz_sub_ps(mask, _mm512_maskz_loadu_ps(mask, scores+j),
+                                     _mm512_set1_ps(peak));
+        auto tail = _mm512_cmp_ps_mask(x, _mm512_set1_ps(-87.f), _CMP_LT_OQ);
+        auto n = _mm512_roundscale_ps(x * _mm512_set1_ps(1.4426950408889634f),
+                                      _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
+        auto r = _mm512_fnmadd_ps(n, _mm512_set1_ps(0.693359375f), x);
+        r = _mm512_fmadd_ps(n, _mm512_set1_ps(0.00021219444005469f), r);
+        auto p = _mm512_set1_ps(1.f/5040);
+        for (float c : {1.f/720, 1.f/120, 1.f/24, 1.f/6, 0.5f, 1.f, 1.f})
+            p = _mm512_fmadd_ps(p, r, _mm512_set1_ps(c));
+        _mm512_mask_storeu_ps(scores+j, mask, _mm512_scalef_ps(p, n));
+        if (tail) {
+            float delta[16];
+            _mm512_storeu_ps(delta, x);
+            for (; tail; tail &= tail-1) {
+                int k = __builtin_ctz(tail);
+                scores[j+k] = std::exp(delta[k]);
+            }
         }
     }
 }
@@ -284,12 +346,13 @@ static void attend(int nq, int nk, const float *q, int qs, const float *kv, int 
                     float scale = b ? std::exp(peak[i]-next) : 0.f;
                     peak[i] = next;
                     total[i] *= scale;
+                    exponentiate(scores, keys, next);
                     auto y = out + (a+i)*D + h;
                     __m512 sums[4];
                     for (int d = 0; d < 4; ++d)
                         sums[d] = _mm512_loadu_ps(y+16*d)*_mm512_set1_ps(scale);
                     for (int j = 0; j < keys; ++j) {
-                        float weight = std::exp(scores[j]-next);
+                        float weight = scores[j];
                         total[i] += weight;
                         auto value = k + j*ks + D;
                         for (int d = 0; d < 4; ++d)
@@ -576,4 +639,92 @@ API const char *schema15_run(const Actor *a, int count, const Input *batch, int 
         std::fill(probs+r.menu, probs+width, 0.f);
     }
     return nullptr;
+}
+
+// Single-producer overlap. The caller retains the immutable actor, input and
+// output until wait returns. A single native worker owns all its scratch.
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <chrono>
+
+struct Scorer {
+    const Actor *actor;
+    std::mutex lock;
+    std::condition_variable cv;
+    bool stopping = false, busy = false;
+    const Input *input = nullptr;
+    float *output = nullptr;
+    const char *error = nullptr;
+    long long elapsed = 0;
+    bool profile;
+    std::thread thread;
+
+    Scorer(const Actor *a, bool measure): actor(a), profile(measure), thread([this] { work(); }) {}
+    ~Scorer() {
+        {
+            std::lock_guard guard(lock);
+            stopping = true;
+        }
+        cv.notify_one();
+        thread.join();
+    }
+    void work() {
+        using Clock = std::chrono::steady_clock;
+        std::vector<float> arena, probs;
+        std::unique_lock guard(lock);
+        for (;;) {
+            cv.wait(guard, [this] { return busy || stopping; });
+            if (!busy) return;
+            guard.unlock();
+            auto start = profile ? Clock::now() : Clock::time_point{};
+            try {
+                auto &r = *input;
+                if (!valid(r, actor->scales)) error = "invalid owner or CSR";
+                else {
+                    if (arena.size() < workspace(r)) arena.resize(workspace(r));
+                    if (probs.size() < size_t(r.menu)) probs.resize(r.menu);
+                    error = policy(*actor, r, arena.data(), output, probs.data())
+                          ? nullptr : "nonfinite policy";
+                }
+            } catch (...) { error = "score allocation failed"; }
+            if (profile)
+                elapsed += std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count();
+            guard.lock();
+            busy = false;
+            cv.notify_one();
+        }
+    }
+};
+
+API Scorer *schema15_queue(const Actor *actor, int profile) try {
+    return actor ? new Scorer(actor, profile != 0) : nullptr;
+} catch (...) { return nullptr; }
+
+API const char *schema15_submit(Scorer *s, const Input *input, float *out, int width) {
+    if (!s || !input || !out || width != input->menu) return "invalid score buffers";
+    std::lock_guard guard(s->lock);
+    if (s->busy || s->input) return "outstanding score";
+    s->input = input;
+    s->output = out;
+    s->busy = true;
+    s->cv.notify_one();
+    return nullptr;
+}
+
+API const char *schema15_wait(Scorer *s) {
+    if (!s) return "missing scorer";
+    std::unique_lock guard(s->lock);
+    if (!s->input) return "no score outstanding";
+    s->cv.wait(guard, [s] { return !s->busy; });
+    s->input = nullptr;
+    return s->error;
+}
+
+API long long schema15_close(Scorer *s) {
+    if (!s) return 0;
+    schema15_wait(s);
+    auto elapsed = s->elapsed;
+    delete s;
+    return elapsed;
 }

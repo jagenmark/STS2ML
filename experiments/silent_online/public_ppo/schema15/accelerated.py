@@ -135,10 +135,10 @@ class FastRows(Rows):
         if row.role not in CALC or any(c.role == "overflow" for c in row.children):
             return calc.annotated(row, fields, reasons, hp)
         if not fields:
-            key = ("masked", row, tuple(reasons))
+            key = ("masked", id(row), tuple(reasons))
             if key not in self.records:
-                self.records[key] = calc.annotated(row, fields, reasons, hp)
-            return self.records[key]
+                self.records[key] = (row, calc.annotated(row, fields, reasons, hp))
+            return self.records[key][1]
         data = dict(fields, valid=not reasons)
         if "hp_loss" in data:
             data["hp_loss_ratio"] = data["hp_loss"] / max(1, hp)

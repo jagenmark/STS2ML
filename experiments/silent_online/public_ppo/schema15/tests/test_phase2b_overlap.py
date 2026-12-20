@@ -32,6 +32,63 @@ def test_gift_variables_and_upgraded_display():
         dynamic(dict(Card="Unknown+"), items=[])
 
 
+def test_sea_glass_display_marker():
+    from ..overlap_collect import student_event
+    from ..projection import option
+
+    raw = dict(
+        text_key="OROBAS.pages.INITIAL.options.SEA_GLASS", vars={"Character": 0, "Cards": 15}
+    )
+    state = dict(event_id="EVENT.OROBAS", options=[raw, dict(text_key="PROCEED")])
+    adapted = student_event(state)
+    clean = dict(raw, vars={"Cards": 15})
+    assert adapted["options"] == [clean, state["options"][1]]
+    assert raw["vars"]["Character"] == 0
+    assert option(adapted["options"][0], [], {}, "OROBAS") == option(clean, [], {}, "OROBAS")
+    assert student_event(dict(state, event_id="NEOW"))["options"][0] is raw
+    for unexpected in (1, "Silent", None, False):
+        with pytest.raises(ValueError, match="character marker"):
+            student_event(dict(state, options=[dict(raw, vars={"Character": unexpected})]))
+
+
+@pytest.mark.parametrize(
+    "title,level",
+    [("Dingy Dagger", 0), ("Dingy Dagger+2", 2), ("Fine Dagger+3", 3), ("Pristine Dagger+8", 8)],
+)
+def test_bridge_display_level(title, level):
+    from ..overlap_collect import project_student
+    from ..static_prior import DAGGER
+    from .fixtures import commands
+
+    raw = dict(
+        text_key="SLIPPERY_BRIDGE.pages.INITIAL.options.OVERCOME", vars={"RandomCard": title}
+    )
+    state = dict(
+        decision="event_choice",
+        event_id="EVENT.SLIPPERY_BRIDGE",
+        player=dict(deck=[dict(id=DAGGER, upgrades=level)]),
+        options=[raw, dict(text_key="PROCEED")],
+    )
+    actions = commands(state)
+    d = project_student(state, actions, calculate=True)
+    assert tuple(actions) == d.bindings and raw["vars"]["RandomCard"] == title
+    (option,) = [
+        r
+        for r in d.board
+        if r.role == "option"
+        and r.children
+        and any(c.relation == "vars.randomcard" for c in r.children)
+    ]
+    (card,) = [r for r in option.children if r.relation == "vars.randomcard"]
+    assert card.identity == DAGGER and card.prior.level == level
+    assert card.fields.get("upgrades", 0) == level
+    with pytest.raises(ValueError, match="public deck"):
+        project_student(dict(state, player={}), actions)
+    raw["vars"]["RandomCard"] = "Fine Dagger+2"
+    with pytest.raises(ValueError, match="display level"):
+        project_student(state, actions)
+
+
 @torch.no_grad()
 def test_worker_forest_and_abi():
     torch.set_num_threads(1)
@@ -201,6 +258,7 @@ def test_timing_and_selection():
 def test_watcher_continues_only_compatible_arms(tmp_path, monkeypatch):
     from .. import watch, bundle
     from ..manifest import manifest_hash
+    from ..native_actor import DLL
 
     monkeypatch.setattr(watch, "ROOT", tmp_path)
     monkeypatch.setattr(watch, "archive_logs", lambda folder: None)
@@ -212,6 +270,7 @@ def test_watcher_continues_only_compatible_arms(tmp_path, monkeypatch):
             raise TimeoutError("preflight")
         return dict(
             manifest=manifest_hash(),
+            native=runner.digest(DLL),
             bundle=bundle.SIGNATURE,
             shape=watch.SHAPES[i] if i < 3 else None,
             micro=micro,
@@ -230,6 +289,21 @@ def test_watcher_continues_only_compatible_arms(tmp_path, monkeypatch):
     assert len(evidence["runs"]) == 4 and not evidence["production_shape"]
 
 
+def test_watcher_preserves_worker_error(tmp_path, monkeypatch):
+    from .. import watch
+
+    def fail(name, *args):
+        (tmp_path / (name + ".log")).write_bytes(b"Traceback\r\nValueError: bad row\r\n\r\n")
+        raise watch.subprocess.CalledProcessError(1, ["child"])
+
+    monkeypatch.setattr(watch, "ROOT", tmp_path)
+    monkeypatch.setattr(watch, "launch", fail)
+    with pytest.raises(watch.subprocess.CalledProcessError):
+        watch.qualify("fail", 512)
+    evidence = json.loads((tmp_path / "qualification.json").read_bytes())
+    assert evidence["reason"] == "ValueError: bad row"
+
+
 def test_logs_remain_verifiable(tmp_path, monkeypatch):
     import gzip
     from .. import watch
@@ -240,3 +314,106 @@ def test_logs_remain_verifiable(tmp_path, monkeypatch):
     path.write_bytes(b"engine messages")
     watch.archive_logs(path.parent.parent)
     assert gzip.decompress(path.with_suffix(".log.gz").read_bytes()) == b"engine messages"
+
+
+def test_pipeline_restores_and_tail():
+    from collections import deque
+
+    from schema14_collect import Prepared
+    from schema14_workers import _NativeQueue, _interleaved
+    from ..overlap_collect import pipeline
+
+    class FakeQueue(_NativeQueue):
+        def __init__(self):
+            self.closed = False
+
+        def start(self, actor, event):
+            return event.batch
+
+        def finish(self, menus):
+            return [token for _, _, token in menus]
+
+        def close(self):
+            self.closed = True
+
+    def simulate(optimized):
+        log = []
+        report = SimpleNamespace(new=[deque(maxlen=13)], results=[])
+        probes = iter(range(10000))
+
+        class FakeLane:
+            def __init__(self, i):
+                self.i = i
+
+            def pending_collection(self, count, behavior, **kwargs):
+                rows = []
+                for j in range(count):
+                    report.results.append((self.i, j))
+                    report.new[0].append((self.i, j))
+                    if self.i == 0 and j in (2, 15, 30):
+                        yield "restore"
+                    action = yield Prepared((self.i, j), None)
+                    assert action == (self.i, j)
+                    log.append(action)
+                    rows.append(action)
+                    yield
+                report.results.append((self.i, count))
+                yield rows
+
+            def checkpoint(self):
+                return len(log)
+
+        lanes = {i: FakeLane(i) for i in range(3)}
+        queue = FakeQueue()
+        args = lanes, 32, SimpleNamespace(actor=None)
+        result = list(
+            pipeline(*args, None, queue, report, lambda lane: next(probes) % 4 != lane.i)
+            if optimized
+            else _interleaved(*args, None, None, queue)
+        )
+        assert queue.closed
+        return sorted(log), result, list(report.results), list(report.new[0])
+
+    assert simulate(True) == simulate(False)
+
+
+def test_panel_independent_of_host_latency():
+    def collect(order):
+        panel = Panel(4, 2)
+        for lane in order:
+            for position in range(512):
+                panel.offer(position % 2, (lane, position), None, [1.0, 0.0])
+        return [sorted((p, k) for p, k, _, _ in bucket) for bucket in panel.samples]
+
+    assert collect([2, 10, 18]) == collect([18, 2, 10])
+
+
+def test_sidecar_at_eof_and_restore_prefix(tmp_path, monkeypatch):
+    from .. import overlap_collect as oc
+
+    path = tmp_path / "selectors.jsonl"
+    monkeypatch.setattr(oc.SequenceLane, "_publish", lambda self, state: state)
+    monkeypatch.setattr(oc, "decode", lambda raw, state: raw["serial"])
+    lane = oc.Lane.__new__(oc.Lane)
+    lane._host = SimpleNamespace(side=path, close=lambda: None)
+    state = {"decision": "card_select"}
+    path.write_bytes(b'{"serial":1}\n')
+    try:
+        lane._publish(state)
+        reader = lane.sidecar
+        assert lane.source == 1
+        lane._publish(dict(state, subset_progress={"cursor": 1}))
+        assert lane.source == 1
+        with pytest.raises(ValueError, match="Missing selector"):
+            lane._publish(state)
+        with path.open("ab") as f:
+            f.write(b'{"serial":2}\n{"serial":3}\n')
+        lane._publish(state)
+        assert lane.source == 3 and reader is lane.sidecar
+        with path.open("ab") as f:
+            f.write(b'{"serial":5}\n')
+        with pytest.raises(ValueError, match="serial gap"):
+            lane._publish(state)
+    finally:
+        lane.close()
+    assert reader.closed
