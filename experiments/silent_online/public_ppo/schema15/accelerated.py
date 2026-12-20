@@ -36,6 +36,7 @@ def kernels():
     src = HERE / "native.cpp"
     key = hashlib.sha256(
         src.read_bytes()
+        + (HERE / "forest.h").read_bytes()
         + (HERE / "route_kernel.h").read_bytes()
         + (HERE / "search.cpp").read_bytes()
     ).hexdigest()[:20]

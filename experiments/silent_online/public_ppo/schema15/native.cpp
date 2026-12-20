@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <string>
+#include <unordered_map>
 #include "search.cpp"
 
 namespace {
@@ -197,7 +199,7 @@ struct Batch {
         }
     }
 
-    void append(Obj row, Obj specs, int depth) {
+    void append(Obj row, Obj specs, int depth, bool descend = true) {
         check(depth <= 2, "Invalid packing depth");
         Ref live(ATTR(row, live)), children(ATTR(row, children));
         Ref lid(ATTR(live, layout_id)), mask(ATTR(live, mask)), pairs(ATTR(live, pairs));
@@ -228,6 +230,7 @@ struct Batch {
               "Inconsistent CSR flags");
         check(values.size() <= UINT32_MAX);
         offsets.push_back(values.size());
+        if (!descend) return;
         for (Py_ssize_t i = 0; i < size(children); ++i)
             append(at(children, i), specs, depth + 1);
     }
@@ -431,6 +434,8 @@ Obj solve(Obj, Obj args) try {
     return PyObject_CallFunctionObjArgs(cls, fields.x, witnesses.x, nodes.x, sorted.x, nullptr);
 } ENTRY_END
 
+#include "forest.h"
+
 PyMethodDef methods[] = {
     {"new_cache", new_cache, METH_NOARGS, nullptr},
     {"timeline", timeline, METH_VARARGS, nullptr},
@@ -438,6 +443,7 @@ PyMethodDef methods[] = {
     {"solve", solve, METH_VARARGS, nullptr},
     {"routes", routes, METH_VARARGS, nullptr},
     {"validate", validate, METH_VARARGS, nullptr},
+    {"forest", forest, METH_VARARGS, nullptr},
     {"pack", pack, METH_VARARGS, nullptr},
     {"pages", pages, METH_VARARGS, nullptr},
     {nullptr, nullptr, 0, nullptr}

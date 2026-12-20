@@ -7,6 +7,10 @@ from .model import Model, Policy, _OnlineAttention
 from .packed_batch import PackedBatch, PublicBatch
 
 
+def _mark(stage, *outputs):
+    """Optional stage boundary for the isolated ROCm profiler."""
+
+
 class _BF16Product(torch.autograd.Function):
     """Keep FP32 master gradients even when mm uses two BF16 inputs."""
 
@@ -120,22 +124,37 @@ def _self_attention(layer, x, spans, *, siblings=False):
 
 
 def _fuse(actor, b, dense):
-    base = actor.id_proj(actor.embedding(b.tags).sum(1)) + actor.num_proj(dense)
+    ids = actor.id_proj(actor.embedding(b.tags).sum(1))
+    if b.tag_index is not None:
+        ids = ids.index_select(0, b.tag_index)
+    _mark("id", ids)
+    base = ids + actor.num_proj(dense)
+    _mark("numeric", base)
     if len(b.prior):
         p = actor.static_proj(b.prior).index_select(0, b.prior_index)
         base = base.index_add(0, b.prior_dst, p)
+    _mark("static", base)
+    chunks = (
+        base.split([len(level.records) for level in b.levels]) if b.tag_index is not None else None
+    )
     roots = []
     for start in (0, 3):
         children = None
         for i in range(start, start + 3):
             level = b.levels[i]
-            x = base.index_select(0, level.records)
+            x = chunks[i] if chunks is not None else base.index_select(0, level.records)
+            _mark("gather", x)
             if len(level.target_rows):
                 x = x.index_add(0, level.target_rows, roots[0].index_select(0, level.target_link))
+                _mark("target_links", x)
             if children is not None and len(children):
                 prev = b.levels[i - 1]
-                x = x.index_add(0, prev.parents, F.gelu(children) * prev.weights[:, None])
+                values = F.gelu(children)
+                if prev.children is not None:
+                    values = values.index_select(0, prev.children)
+                x = x.index_add(0, prev.parents, values * prev.weights[:, None])
             children = actor.fuse_norm(x)
+            _mark("pool_norm", children)
         roots.append(children)
     return torch.cat(roots)
 
@@ -147,6 +166,7 @@ def _encode(a, b, fused):
         pooled = h.new_zeros((b.memory.total - len(b.live), h.size(1)))
         sources.append(pooled.index_add_(0, b.history_group, h))
     x = torch.cat(sources).index_select(0, b.board_order)
+    _mark("history_board", x)
     for block in a.blocks:
         x = x + _self_attention(block.attn, block.norm1(x), b.board)
         x = x + project(block.fc2, F.gelu(project(block.fc1, block.norm2(x))))
@@ -156,10 +176,12 @@ def _encode(a, b, fused):
 def _policy(a, b, dense):
     fused = _fuse(a, b, dense)
     x = _encode(a, b, fused)
+    _mark("encoder", x)
     actions = fused.index_select(0, b.actions)
     context = x.index_select(0, b.board.offsets[:-1]) + a.mode(b.mode)
     aligned = x[b.refs.clamp_min(0)].masked_fill((b.refs < 0).unsqueeze(-1), 0)
     tail = torch.cat((aligned.flatten(1), context.index_select(0, b.owner)), 1)
+    _mark("binding", tail, actions)
     q = project(a.query, torch.cat((actions, tail), 1))
     non_cls = (
         torch.arange(b.memory.total, device=x.device)
@@ -174,15 +196,20 @@ def _policy(a, b, dense):
         grid = _sdpa(b.menu.rectangle(q), *b.memory.rectangle(kv).chunk(2, -1), b.memory.valid)
         read = grid.flatten(0, 1).index_select(0, b.menu.slots)
     residual = actions + project(a.read, read)
+    _mark("board_read", residual)
     mixed = _self_attention(a.sibling, a.sibling_norm(residual), b.menu, siblings=True)
+    _mark("siblings", mixed)
     features = torch.cat((a.post_norm(residual + mixed), tail), 1)
     scores = x.new_empty(len(actions))
     for ids, head in zip(b.action_routes, (a.combat, a.macro), strict=True):
         if len(ids):
             hidden = project(head[0], features.index_select(0, ids))
             scores.index_copy_(0, ids, head[2](head[1](hidden)).squeeze(1))
+    if b.score_source is not None:
+        scores = scores.index_select(0, b.score_source)
     logits = x.new_full((b.legal.numel(),), -torch.inf)
     logits.index_copy_(0, b.menu.slots, scores + b.event_bias)
+    _mark("scorers", logits)
     return Policy(logits.view_as(b.legal), context, features)
 
 
@@ -212,6 +239,7 @@ class PackedSchema15Model(Model):
                     value.index_copy_(0, ids, head(selected))
                     if head is c.value_combat:
                         continuation.index_copy_(0, ids, c.continuation_combat(selected))
+            _mark("critic", value, continuation)
             return policy, (value, continuation)
 
     def auxiliary(self, policy, batch, scale):

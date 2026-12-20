@@ -165,9 +165,17 @@ def prepare(work, shape, device):
             return generation.slice(indices, work.aux[indices].to(device))
     else:
 
+        def slice_rows(indices, **sidecars):
+            return collate([work.decisions[i] for i in indices], **sidecars)
+
+        if device.type == "cuda":
+            from .packed_forest import PublicForest
+
+            slice_rows = PublicForest(work.decisions).slice
+
         def pack(indices):
-            return collate(
-                [work.decisions[i] for i in indices],
+            return slice_rows(
+                indices,
                 choices=work.choices[indices],
                 private=tuple(x[indices] for x in work.private),
                 aux=work.aux[indices],
@@ -399,6 +407,10 @@ def main():
         parser.error("ROCm PyTorch and an exclusive accelerator are required")
     device = torch.device("cpu" if args.cpu_smoke else "cuda")
     if args.exclusive_rocm:
+        # Resolve the optional native extension before timing slice collation.
+        from .accelerated import kernels
+
+        kernels()
         torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
     guard = Guard(device)
     work = Workload.build(args.cpu_smoke)

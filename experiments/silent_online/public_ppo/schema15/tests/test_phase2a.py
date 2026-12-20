@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+import shutil
 import random
 import subprocess
 import sys
@@ -20,6 +22,7 @@ from ..gpu_benchmark import boundary
 from ..manifest import LAYOUTS
 from ..model import SHAPES, Model, OperandLinear
 from ..packed_batch import Spans, SparseSlice, collate
+from ..packed_forest import PublicForest
 from ..packed_learner import FixedPanel, Learner, Reservoir, aux_scale, ppo_loss, targets
 from ..packed_model import PackedSchema15Model, packed_attention
 from ..projection import project
@@ -56,12 +59,28 @@ def mixed():
 @pytest.mark.parametrize("shape", SHAPES)
 @torch.no_grad()
 def test_menu_gate(shape, mixed):
+    check_menus(shape, mixed, "cpu")
+
+
+@pytest.mark.skipif(os.environ.get("STS2_S15_EXCLUSIVE_ROCM") != "1", reason="Exclusive ROCm only")
+@pytest.mark.parametrize("shape", SHAPES)
+@torch.no_grad()
+def test_rocm_forest_gate(shape, mixed):
+    assert torch.version.hip and torch.cuda.is_available()
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    check_menus(shape, mixed, "cuda")
+
+
+def check_menus(shape, mixed, device):
     torch.manual_seed(515)
     original = Model(shape)
     packed = PackedSchema15Model(shape)
     reduced = PackedSchema15Model(shape, bf16=True)
     packed.load_state_dict(original.state_dict())
     reduced.load_state_dict(original.state_dict())
+    packed.to(device)
+    reduced.to(device)
+    forest = PublicForest(mixed) if device == "cuda" else None
     # Freeze reference outputs once per distinct input. Repack in 20 different
     # permutations to vary neighbors, padding, local offsets and reduction sizes.
     refs = [original.actor(row).logits for row in mixed]
@@ -73,19 +92,23 @@ def test_menu_gate(shape, mixed):
         rng.shuffle(order)
         for start in range(0, len(order), 32):
             idx = order[start : start + 32]
-            b = collate([mixed[i] for i in idx]).public
+            if forest is not None:
+                b = forest.slice(idx).to(device).public
+            else:
+                b = collate([mixed[i] for i in idx]).public
             expected = torch.nn.utils.rnn.pad_sequence(
                 [refs[i] for i in idx], batch_first=True, padding_value=-torch.inf
             )
-            exact = packed.policy(b).logits
-            approx = reduced.policy(b).logits
+            exact = packed.policy(b).logits.cpu()
+            approx = reduced.policy(b).logits.cpu()
+            legal = b.legal.cpu()
             for z in (expected, exact, approx):
-                assert torch.equal(z.isfinite(), b.legal)
-                assert z[~b.legal].isneginf().all()
+                assert torch.equal(z.isfinite(), legal)
+                assert z[~legal].isneginf().all()
             error = max(error, (expected.softmax(1) - exact.softmax(1)).abs().max().item())
             p = expected.double().log_softmax(1)
             q = approx.double().log_softmax(1)
-            kl += (p.exp() * (p - q).masked_fill(~b.legal, 0)).sum().item()
+            kl += (p.exp() * (p - q).masked_fill(~legal, 0)).sum().item()
             matches += (p.argmax(1) == q.argmax(1)).sum().item()
             count += len(idx)
     print("gate", shape, count, error, kl / count, matches, flush=True)
@@ -322,3 +345,51 @@ def test_cpu_smoke():
         assert run["timings"]["backward"] > 0
         assert run["probes"] >= 1 and run["panel_bytes"] > 0
         assert run["panel"][0]["start"]["combined"] == 0
+
+
+@pytest.mark.skipif(sys.platform != "win32" or not shutil.which("g++"), reason="Native packer")
+def test_forest_owner_links_and_gradients():
+    torch.manual_seed(515)
+    first = view(fight())
+    other = fight()
+    other["enemies"][0]["hp"] += 1
+    second = view(other)
+    rows = [first, second, view(event()), replace(first, mode=0), view(selector())]
+    forest = PublicForest(rows)
+    model = PackedSchema15Model()
+    for order in ([1, 0, 3, 0, 2], [4], [2, 1]):
+        plain = collate([rows[i] for i in order])
+        compact = forest.slice(order)
+        assert torch.equal(plain.public.legal, compact.public.legal)
+        if len(order) == 5:
+            assert (
+                len(compact.public.tags) < len(compact.public.sparse.flags) < len(plain.public.tags)
+            )
+        expected = model(plain)[0]
+        actual = model(compact)[0]
+        torch.testing.assert_close(actual.features, expected.features, atol=2e-6, rtol=1e-5)
+        torch.testing.assert_close(actual.probabilities, expected.probabilities, atol=2e-5, rtol=0)
+        params = tuple(model.actor.parameters())
+
+        def gradients(policy):
+            loss = policy.logits.log_softmax(1)[:, 0].mean() + policy.context.square().mean()
+            return torch.autograd.grad(loss, params, allow_unused=True)
+
+        for a, b in zip(gradients(actual), gradients(expected), strict=True):
+            torch.testing.assert_close(a, b, atol=2e-6, rtol=2e-4)
+
+    # Duplicate public referents share the pre-bias score. Distinct biases,
+    # legal slots, action identities and owner boundaries all survive.
+    biased = replace(first, event_bias=tuple(0.125 * i for i in range(len(first.menu))))
+    pair = PublicForest([first, biased]).slice([0, 1])
+    sources = pair.public.score_source.view(2, -1)
+    assert sources[0].unique().numel() < len(first.menu)
+    assert torch.equal(sources[0] + len(first.menu), sources[1])
+    logits = model(pair)[0].logits
+    torch.testing.assert_close(logits[1] - logits[0], torch.tensor(biased.event_bias))
+
+    broken = replace(first.board[0], live=replace(first.board[0].live, mask=255))
+    with pytest.raises(ValueError):
+        PublicForest([first, replace(first, board=(broken, *first.board[1:]))])
+    with pytest.raises(ValueError):
+        PublicForest([first, replace(first, refs=())])

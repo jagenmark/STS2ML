@@ -103,6 +103,7 @@ class Level:
     weights: Tensor
     target_rows: Tensor
     target_link: Tensor
+    children: Tensor | None = None
 
 
 @dataclass(frozen=True)
@@ -129,6 +130,8 @@ class PublicBatch:
     macro: Tensor
     action_routes: tuple[Tensor, Tensor]
     routes: tuple[Tensor, Tensor]
+    tag_index: Tensor | None = None
+    score_source: Tensor | None = None
 
     @property
     def legal(self):
@@ -155,7 +158,9 @@ def _routes(domain):
     return (~domain).nonzero().flatten(), domain.nonzero().flatten()
 
 
-def collate(decisions, *, choices=None, private=None, aux=None, targets=None):
+def collate(
+    decisions, *, choices=None, private=None, aux=None, targets=None, _forest=None, _roots=None
+):
     """Pack in binding order. Targets are [behavior_logp, advantage, return, continuation]."""
     decisions = tuple(decisions)
     n = len(decisions)
@@ -180,16 +185,28 @@ def collate(decisions, *, choices=None, private=None, aux=None, targets=None):
             visit(c, level - 1, local, 1.0 if c.extra else counts[c.role, c.relation] ** -0.5)
         return index
 
+    score_source = []
     base = 0
     histories = 0
     for i, d in enumerate(decisions):
-        d.validate()
-        start = len(rows)
-        roots = [visit(r, 2 if r.role == "enemy" else 5) for r in d.board]
-        actions.extend(visit(r, 5) for r in d.menu)
-        for j in range(start, len(rows)):
-            if rows[j].target is not None:
-                enemy_map[j] = root_map[roots[rows[j].target]][1]
+        if _forest is not None:
+            roots = _roots[i]
+            # Attention has no positional terms. Identical action records with
+            # identical ordered referents in this owner must have identical
+            # pre-bias scores. Preserve all occurrences in both attentions.
+            seen = {}
+            for action, (a, b) in zip(roots[len(d.board) :], d.refs, strict=True):
+                key = (action, roots[a] if a >= 0 else -1, roots[b] if b >= 0 else -1)
+                score_source.append(seen.setdefault(key, len(actions)))
+                actions.append(action)
+        else:
+            d.validate()
+            start = len(rows)
+            roots = [visit(r, 2 if r.role == "enemy" else 5) for r in d.board]
+            actions.extend(visit(r, 5) for r in d.menu)
+            for j in range(start, len(rows)):
+                if rows[j].target is not None:
+                    enemy_map[j] = root_map[roots[rows[j].target]][1]
         normal = {}
         order.append(("cls", i))
         for j, r in enumerate(d.board):
@@ -197,12 +214,18 @@ def collate(decisions, *, choices=None, private=None, aux=None, targets=None):
                 normal[j] = len(order)
                 order.append(("live", len(live)))
                 live.append(roots[j])
-        for role in ("history", "past_enemy"):
-            ids = [j for j, r in enumerate(d.board) if r.role == role]
+        history_spans = (
+            _forest.history[id(d.board)]
+            if _forest is not None
+            else (
+                [(j, abs(r.fields["age"])) for j, r in enumerate(d.board) if r.role == role]
+                for role in ("history", "past_enemy")
+            )
+        )
+        for ids in history_spans:
             if ids:
                 order.append(("history", histories))
-                for j in ids:
-                    age = abs(d.board[j].fields["age"])
+                for j, age in ids:
                     if not age:
                         raise ValueError("Invalid history age")
                     history.append(roots[j])
@@ -215,35 +238,46 @@ def collate(decisions, *, choices=None, private=None, aux=None, targets=None):
         refs.extend(tuple(normal[j] if j >= 0 else -1 for j in pair) for pair in d.refs)
         bias.extend(d.event_bias)
 
-    plans = []
-    for level in levels:
-        targets_here = [(k, enemy_map[j]) for k, (j, _, _, t) in enumerate(level) if t is not None]
-        plans.append(
-            Level(
-                _long([r[0] for r in level]),
-                _long([r[1] for r in level]),
-                torch.tensor([r[2] for r in level], dtype=torch.float32),
-                _long([k for k, _ in targets_here]),
-                _long([t for _, t in targets_here]),
-            )
+    if _forest is not None:
+        sparse, tags, prior, dst, gather, plans, tag_index, live, history, actions = _forest.plan(
+            live, history, actions
         )
-
-    def root_ids(indices):
-        return _long(
-            [
-                j + (len(levels[2]) if level_id == 5 else 0)
-                for level_id, j in map(root_map.__getitem__, indices)
+    else:
+        plans = []
+        for level in levels:
+            targets_here = [
+                (k, enemy_map[j]) for k, (j, _, _, t) in enumerate(level) if t is not None
             ]
-        )
+            plans.append(
+                Level(
+                    _long([r[0] for r in level]),
+                    _long([r[1] for r in level]),
+                    torch.tensor([r[2] for r in level], dtype=torch.float32),
+                    _long([k for k, _ in targets_here]),
+                    _long([t for _, t in targets_here]),
+                )
+            )
 
-    unique = {}
-    dst, gather = [], []
-    for i, row in enumerate(rows):
-        if row.prior is not None:
-            dst.append(i)
-            gather.append(unique.setdefault(row.prior, len(unique)))
-    width = max(len(row.tags) for row in rows)
-    tags = _long([r.tags + (0,) * (width - len(r.tags)) for r in rows])
+        def root_ids(indices):
+            return _long(
+                [
+                    j + (len(levels[2]) if level_id == 5 else 0)
+                    for level_id, j in map(root_map.__getitem__, indices)
+                ]
+            )
+
+        unique = {}
+        dst, gather = [], []
+        for i, row in enumerate(rows):
+            if row.prior is not None:
+                dst.append(i)
+                gather.append(unique.setdefault(row.prior, len(unique)))
+        width = max(len(row.tags) for row in rows)
+        tags = _long([r.tags + (0,) * (width - len(r.tags)) for r in rows])
+        sparse = SparseSlice.from_csr(stage(r.live for r in rows))
+        prior = torch.tensor([p.row for p in unique], dtype=torch.float32).reshape(-1, 128)
+        dst, gather, tag_index = _long(dst), _long(gather), None
+        live, history, actions = map(root_ids, (live, history, actions))
     shifts = dict(cls=0, live=n, history=n + len(live))
     menu_lengths = [len(d.menu) for d in decisions]
     macro = torch.tensor([d.macro for d in decisions])
@@ -252,21 +286,21 @@ def collate(decisions, *, choices=None, private=None, aux=None, targets=None):
     if not torch.isfinite(event_bias).all():
         raise ValueError("Event bias outside FP32")
     public = PublicBatch(
-        SparseSlice.from_csr(stage(r.live for r in rows)),
+        sparse,
         tags,
-        torch.tensor([p.row for p in unique], dtype=torch.float32).reshape(-1, 128),
-        _long(dst),
-        _long(gather),
+        prior,
+        dst,
+        gather,
         tuple(plans),
         Spans.build(lengths),
         Spans.build(menu_lengths),
         Spans.build([x - 1 for x in lengths]),
-        root_ids(live),
-        root_ids(history),
+        live,
+        history,
         _long(groups),
         torch.tensor(ratios, dtype=torch.float32),
         _long([shifts[k] + j for k, j in order]),
-        root_ids(actions),
+        actions,
         owner,
         _long(refs),
         event_bias,
@@ -274,6 +308,8 @@ def collate(decisions, *, choices=None, private=None, aux=None, targets=None):
         macro,
         _routes(macro[owner]),
         _routes(macro),
+        tag_index,
+        _long(score_source) if _forest is not None else None,
     )
     choices = torch.zeros(n, dtype=torch.long) if choices is None else torch.as_tensor(choices)
     if (
