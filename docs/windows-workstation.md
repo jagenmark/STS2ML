@@ -4,6 +4,12 @@
 
 Use PowerShell 7 from the repository root. Start with the read-only checks below if you are taking over the training workstation. A fresh checkout can run the [CPU storage test](../README.md) independently.
 
+## Schema 14 temporary log storage
+
+On Helmer the main run directory itself has NTFS compression enabled since the v31488 recovery. Newly created temporary lane directories and their [engine logs](../experiments/silent_online/public_ppo/schema14_env.py) inherit it, as do other new files directly under the run root. Existing subdirectories including `train` keep their own attributes. This is a local filesystem setting outside Git. To reproduce it on an existing uncompressed run root on NTFS, use `compact.exe /C artifacts\public-ppo-schema14-v114-main` without recursion. To turn off inheritance for future children use `/U` on that same directory alone. Neither operation changes the disk guard or replaces checkpoint retention.
+
+Monitor allocated bytes in the open temporary directory, free space through publication and the number of pinned checkpoints. A process exit releases temporary files, so post-exit headroom alone can overstate the space available for another full rotation. Preserve incident pins until their release is explicitly authorized.
+
 ## Experiment closeout
 
 1. Before starting a private run, separate disposable intermediates from result files. Declare required replay inputs, model endpoints, report commands, expected peak space and the retention decision in the run plan.
