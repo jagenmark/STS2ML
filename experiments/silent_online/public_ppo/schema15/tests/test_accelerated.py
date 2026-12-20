@@ -13,6 +13,9 @@ from ..benchmark import qualify
 from ..calc import Facts
 from ..calc_combat import Body, Fight, Hit, Play, coupled_search
 from ..fast_search import Native
+from ..dispatch import current
+from ..manifest import LAYOUTS
+from ..projection import numeric
 from ..projection import project
 from ..staging import stage
 from .fixtures import commands, fight, macro_states, selector
@@ -25,6 +28,32 @@ pytestmark = pytest.mark.skipif(
 @pytest.fixture
 def cache():
     return FastRows(json.dumps)
+
+
+def test_native_numeric_layouts(cache):
+    for layout in LAYOUTS:
+        for value in (None, False, True, 0, -3, 0.125):
+            fields = dict.fromkeys(reversed(layout.fields), value)
+            assert cache.numeric(layout.role, fields) == numeric(layout.role, fields)
+    for fields in ({"invalid": None}, {"energy": float("inf")}, {"energy": "1"}):
+        with pytest.raises(ValueError):
+            cache.numeric("context", fields)
+
+
+def test_card_cache_ownership_and_dispatch_reset(cache):
+    state = fight()
+    for index in (8, 3, 8):
+        state["hand"][0]["index"] = index
+        state["hand"][0]["damage_by_target"][0]["damage"] = index
+        state["draw_pile"] = [dict(state["hand"][1], index=i) for i in range(index)]
+        actions = commands(state)[::-1]
+        assert project(state, actions, cache=cache, calculate=True) == project(
+            state, actions, calculate=True
+        )
+    state["hand"][0]["index"] = True
+    with pytest.raises(ValueError):
+        project(state, [], cache=cache)
+    assert current.get() is None
 
 
 @pytest.mark.parametrize("state", [fight(), *macro_states()])

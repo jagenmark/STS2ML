@@ -1,8 +1,10 @@
 """Opt-in per-group wall clocks. Install only in a dedicated diagnostic worker."""
 
 from collections import Counter
+import cProfile
 import gc
 import json
+import os
 from time import perf_counter_ns as now
 from unittest.mock import patch
 
@@ -17,6 +19,9 @@ class Profile:
         self.hosts = [psutil.Process(c.env._host._proc.pid) for c in lanes.values()]
         self.times = Counter()
         self.calls = Counter()
+        self.stride = int(os.getenv("S15_PROFILE_STRIDE", "0"))
+        self.sample = cProfile.Profile() if self.stride else None
+        self.index = 0
 
         def hook(owner, method, name, request=None):
             fn = getattr(owner, method)
@@ -40,14 +45,23 @@ class Profile:
         original = oc.project
 
         def project(*args, **kwargs):
+            dispatch = kwargs.pop("on_projected", None)
+
             def boundary():
-                nonlocal mid
+                nonlocal mid, projected
+                projected = now()
+                if dispatch:
+                    dispatch()
                 mid = now()
 
-            start = mid = now()
-            result = original(*args, **kwargs, on_projected=boundary)
+            start = mid = projected = now()
+            self.index += 1
+            if self.sample and self.index % self.stride == 0:
+                result = self.sample.runcall(original, *args, **kwargs, on_projected=boundary)
+            else:
+                result = original(*args, **kwargs, on_projected=boundary)
             self.times["calc"] += now() - mid
-            self.times["projection"] += mid - start
+            self.times["projection"] += projected - start
             return result
 
         stack.enter_context(patch.object(oc, "project", project))
@@ -102,3 +116,5 @@ class Profile:
         )
         with self.path.open("a", encoding="utf8") as f:
             print(json.dumps(result), file=f)
+        if self.sample:
+            self.sample.dump_stats(str(self.path.with_suffix(".prof")))

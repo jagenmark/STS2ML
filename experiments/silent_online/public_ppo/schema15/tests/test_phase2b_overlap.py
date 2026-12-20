@@ -316,12 +316,19 @@ def test_logs_remain_verifiable(tmp_path, monkeypatch):
     assert gzip.decompress(path.with_suffix(".log.gz").read_bytes()) == b"engine messages"
 
 
-def test_pipeline_restores_and_tail():
+@pytest.mark.parametrize("early", [False, True])
+def test_pipeline_restores_and_tail(monkeypatch, early):
     from collections import deque
+    from itertools import count
 
     from schema14_collect import Prepared
     from schema14_workers import _NativeQueue, _interleaved
-    from ..overlap_collect import pipeline
+    from .. import overlap_collect
+
+    pipeline = overlap_collect.pipeline
+    monkeypatch.setenv("S15_EARLY_SEND", str(int(early)))
+    clock = count(step=600_000)
+    monkeypatch.setattr(overlap_collect, "perf_counter_ns", lambda: next(clock))
 
     class FakeQueue(_NativeQueue):
         def __init__(self):
@@ -342,6 +349,8 @@ def test_pipeline_restores_and_tail():
         probes = iter(range(10000))
 
         class FakeLane:
+            dispatch = None
+
             def __init__(self, i):
                 self.i = i
 
@@ -352,6 +361,8 @@ def test_pipeline_restores_and_tail():
                     report.new[0].append((self.i, j))
                     if self.i == 0 and j in (2, 15, 30):
                         yield "restore"
+                    if self.dispatch is not None:
+                        self.dispatch()
                     action = yield Prepared((self.i, j), None)
                     assert action == (self.i, j)
                     log.append(action)
@@ -372,6 +383,7 @@ def test_pipeline_restores_and_tail():
             else _interleaved(*args, None, None, queue)
         )
         assert queue.closed
+        assert all(lane.dispatch is None for lane in lanes.values())
         return sorted(log), result, list(report.results), list(report.new[0])
 
     assert simulate(True) == simulate(False)

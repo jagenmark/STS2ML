@@ -353,6 +353,8 @@ def project_student(view, actions, **kwargs):
 
 
 class Student(Collector):
+    dispatch = None
+
     def begin(self, panel, shards, block_size):
         self.panel, self.shards, self.block_size = panel, shards, block_size
         self.buffer = []
@@ -384,6 +386,7 @@ class Student(Collector):
             calculate=True,
             cache=self.cache,
             facts=self.facts,
+            on_projected=self.dispatch,
         )
         if any(
             a is not b for a, b in zip(d.bindings, filter_rest(state, frame.actions), strict=True)
@@ -503,7 +506,18 @@ def pipeline(lanes, count, behavior, cancel, queue, report=None, ready=readable)
             report.turn = (final, 0 if final else sent[i] + offsets[i], i)
         return next(streams[i])
 
+    def dispatch():
+        # Give the previous simulator a head start during Calc. For very
+        # short projections leave the scorer running until the next submit.
+        if pending and perf_counter_ns() >= earliest:
+            flush()
+
     try:
+        early = os.getenv("S15_EARLY_SEND") == "1"
+        earliest = 0
+        if early:
+            for lane in lanes.values():
+                lane.dispatch = dispatch
         active = list(streams)
         while active:
             # Prefer the least advanced lane to limit the single-host tail.
@@ -528,13 +542,20 @@ def pipeline(lanes, count, behavior, cancel, queue, report=None, ready=readable)
                 offsets[i] += 12
                 continue
             token = queue.start(behavior.actor, event)
+            if early:
+                earliest = perf_counter_ns() + 550_000
             flush()
             pending.append((i, event, token))
+            if early and token is None:
+                flush()
             sent[i] += 1
             if sent[i] == count:
                 active.remove(i)
         flush()
     finally:
+        if early:
+            for lane in lanes.values():
+                lane.dispatch = None
         queue.close()
     # Finish all outcomes before snapshotting the shared ticket pool.
     finished = {i: advance(i) for i in streams}

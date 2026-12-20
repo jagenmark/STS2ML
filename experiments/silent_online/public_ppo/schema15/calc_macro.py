@@ -1,7 +1,7 @@
 """Public option, route, deck and inventory consequences (v0.114.0)."""
 
 from collections import Counter
-from dataclasses import replace
+from .dispatch import replace
 from . import routes, selection
 from .manifest import CATALOG, HISTOGRAM, EVENT_CATS, ENUMS, events
 from .projection import tag, enrich

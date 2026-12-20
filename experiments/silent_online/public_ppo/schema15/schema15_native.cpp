@@ -671,6 +671,11 @@ struct Scorer {
     }
     void work() {
         using Clock = std::chrono::steady_clock;
+        // A delayed score stalls every simulator in its group. In the
+        // dedicated overlap window, favor this short-lived thread only.
+        char flag[2]{};
+        if (GetEnvironmentVariableA("S15_SCORE_PRIORITY", flag, 2)==1 && flag[0]=='1')
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
         std::vector<float> arena, probs;
         std::unique_lock guard(lock);
         for (;;) {

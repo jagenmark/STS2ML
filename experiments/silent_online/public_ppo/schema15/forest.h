@@ -67,7 +67,7 @@ struct Forest {
             key.append(reinterpret_cast<const char*>(csr.ordinals.data()+start), count);
             key.append(reinterpret_cast<const char*>(csr.values.data()+start), 4*count);
         }
-        auto [it, fresh] = ids.emplace(std::move(key), rows.size());
+        auto [it, fresh] = ids.try_emplace(std::move(key), rows.size());
         int64_t id = it->second;
         if (reusable) memo.emplace(row, id);
         if (!fresh) {
@@ -90,6 +90,12 @@ struct Forest {
             auto& e = edges[level-1];
             // Group weights depend on the complete ordered child list. Keep
             // duplicate edges even for identical subtrees.
+            if (child_ids.size()==1) {
+                e.parents.push_back(id);
+                e.children.push_back(child_ids.front());
+                e.weights.push_back(1.f);
+                return id;
+            }
             Ref counts(PyDict_New());
             std::vector<Obj> groups;
             Ref keys(PyList_New(0));

@@ -9,12 +9,11 @@ struct Stage {
     std::vector<float> prior;
     std::unordered_map<Obj,int> intern;
 
-    void visit(Obj row, int kind, float weight) {
-        Ref tags(ATTR(row,tags)), children(ATTR(row,children)), frozen(ATTR(row,prior)), target(ATTR(row,target));
+    void emit(Obj tags, Obj frozen, int target, int end, int kind, float weight) {
         for (int j=0;j<size(tags);++j) ids.push_back(integer(at(tags,j)));
         int slot=-1;
         if (frozen!=Py_None) {
-            auto [it, fresh]=intern.emplace(frozen.x,int(intern.size()));
+            auto [it, fresh]=intern.try_emplace(frozen,int(intern.size()));
             slot=it->second;
             if (fresh) {
                 Ref values(ATTR(frozen,row));
@@ -22,8 +21,16 @@ struct Stage {
                 prior.insert(prior.end(), data.begin(), data.end());
             }
         }
+        nodes.push_back({end,int(ids.size()),slot,target,kind,weight});
+    }
+
+    void visit(Obj row, int kind, float weight, std::vector<Entry::Part>* parts=nullptr) {
+        Ref tags(ATTR(row,tags)), children(ATTR(row,children)), frozen(ATTR(row,prior)), target(ATTR(row,target));
         auto index=nodes.size();
-        nodes.push_back({0,int(ids.size()),slot,target==Py_None?-1:int(integer(target)),kind,weight});
+        int dest=target==Py_None?-1:int(integer(target));
+        emit(tags,frozen,dest,0,kind,weight);
+        auto offset=parts ? parts->size() : 0;
+        if (parts) parts->emplace_back(tags.x,frozen.x,dest,weight);
         for(int i=0;i<size(children);++i) {
             Obj child=at(children,i);
             Ref role(ATTR(child,role)), rel(ATTR(child,relation));
@@ -37,9 +44,26 @@ struct Stage {
                     }
                 }
             }
-            visit(child,0,float(1/std::sqrt(double(count))));
+            visit(child,0,float(1/std::sqrt(double(count))),parts);
         }
         nodes[index].end=int(nodes.size());
+        if (parts) (*parts)[offset].end=int(parts->size());
+    }
+
+    void root(Obj row, int kind, float weight) {
+        auto& parts=cache->get(row).parts;
+        if (parts.empty()) {
+            std::vector<Entry::Part> plan;
+            visit(row,kind,weight,&plan);
+            if (plan.size()<=64) parts.swap(plan);
+            return;
+        }
+        int start=int(nodes.size());
+        for (const auto& part:parts) {
+            bool root=&part==parts.data();
+            emit(part.tags,part.prior,part.target,start+part.end,
+                 root?kind:0,root?weight:part.weight);
+        }
     }
 };
 
@@ -72,14 +96,16 @@ Obj prepare_actor(Obj, Obj args) try {
         int kind=kinds[i];
         float w=1;
         if(kind>=3) {
-            Ref fields(ATTR(row,fields)),age(PyMapping_GetItemString(fields,"age"));
-            double t=std::abs(PyFloat_AsDouble(age));
+            Ref live_row(ATTR(row,live)), pairs(ATTR(live_row,pairs));
+            Obj first=at(pairs,0);
+            check(integer(at(first,0))==0,"Missing history age");
+            double t=std::abs(PyFloat_AsDouble(at(first,1)));
             check(t>0 && !PyErr_Occurred());
             w=float(1/std::sqrt(t*counts[kind]));
         }
         s.roots.push_back(int(s.nodes.size()));
         s.positions.push_back(kind>=3?0:++live);
-        s.visit(row,kind,w);
+        s.root(row,kind,w);
     }
     for(int i=0;i<size(menu);++i) {
         s.visit(at(menu,i),5,1);
@@ -94,5 +120,15 @@ Obj prepare_actor(Obj, Obj args) try {
         node.target=s.roots[node.target];
     }
     Ref nodes(bytes(s.nodes)),ids(bytes(s.ids)),prior(bytes(s.prior)),links(bytes(s.refs));
-    return Py_BuildValue("(OOOOOi)",nodes.x,csr.x,ids.x,prior.x,links.x,1+live+(counts[3]>0)+(counts[4]>0));
+    // The returned byte buffers are owned by the NumPy views in Staged.
+    // Supply their addresses together, avoiding nine temporary ctypes wrappers.
+    Ref addresses(PyTuple_New(9));
+    Obj buffers[]={nodes.x,at(csr,0),at(csr,1),at(csr,2),at(csr,3),at(csr,4),ids.x,prior.x,links.x};
+    for (int i=0;i<9;++i) {
+        Obj address=PyLong_FromVoidPtr(PyBytes_AS_STRING(buffers[i]));
+        check(address);
+        PyTuple_SET_ITEM(addresses.x,i,address);
+    }
+    return Py_BuildValue("(OOOOOiO)",nodes.x,csr.x,ids.x,prior.x,links.x,
+                         1+live+(counts[3]>0)+(counts[4]>0),addresses.x);
 } ENTRY_END

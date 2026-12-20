@@ -63,6 +63,21 @@ struct Entry {
     Obj row = nullptr;
     bool local = false;
     std::vector<uint8_t> payload;
+    // Tags and priors are owned by the pinned immutable tree. Relative end
+    // offsets and local preview indices are rebased for each new owner.
+    struct Part {
+        Obj tags, prior;
+        int end, target;
+        float weight;
+        Part(Obj t, Obj p, int dest, float w)
+            : tags(Py_NewRef(t)), prior(Py_NewRef(p)), end(0), target(dest), weight(w) {}
+        Part(const Part&) = delete;
+        Part(Part&& other) noexcept : Part(other.tags, other.prior, other.target, other.weight) {
+            end=other.end;
+        }
+        ~Part() { Py_DECREF(tags); Py_DECREF(prior); }
+    };
+    std::vector<Part> parts;
     ~Entry() { Py_XDECREF(row); }
 };
 struct Cache {
@@ -97,6 +112,7 @@ struct Cache {
         if (row != e.row) {
             Py_XSETREF(e.row, Py_NewRef(row));
             e.payload.clear();
+            e.parts.clear();
             e.local = false;
         }
         return e;
@@ -460,8 +476,16 @@ Obj solve(Obj, Obj args) try {
 
 #include "forest.h"
 #include "native_stage.h"
+#include "native_projection.h"
 
 PyMethodDef methods[] = {
+    {"numeric", numeric, METH_VARARGS, nullptr},
+    {"updated", updated, METH_VARARGS, nullptr},
+    {"fields", fields, METH_VARARGS, nullptr},
+    {"cards", cards, METH_VARARGS, nullptr},
+    {"commands", commands, METH_VARARGS, nullptr},
+    {"combat_rows", combat_rows, METH_VARARGS, nullptr},
+    {"fixed_outcome", fixed_outcome, METH_VARARGS, nullptr},
     {"prepare_actor", prepare_actor, METH_VARARGS, nullptr},
     {"new_cache", new_cache, METH_NOARGS, nullptr},
     {"timeline", timeline, METH_VARARGS, nullptr},

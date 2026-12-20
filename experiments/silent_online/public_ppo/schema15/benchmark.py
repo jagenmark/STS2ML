@@ -18,6 +18,7 @@ from .staging import stage
 from .fast_search import Native
 from .calc import Facts
 from .accelerated import FastRows, HERE, kernels
+from .dispatch import current
 
 
 class Control:
@@ -112,7 +113,12 @@ def qualify(rows, fast):
     def checked(fight, cards, **kwargs):
         cards = tuple(cards)
         actual = fast(fight, cards, **kwargs)
-        if coupled_search(fight, cards, **kwargs) != actual:
+        token = current.set(None)
+        try:
+            expected = coupled_search(fight, cards, **kwargs)
+        finally:
+            current.reset(token)
+        if expected != actual:
             raise ValueError(f"Native search mismatch at {row['key']}")
         return actual
 

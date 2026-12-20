@@ -7,7 +7,7 @@ forest before tensorization. No information is recovered from a pooled teacher.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import math
 from typing import Callable, Mapping
 
@@ -32,6 +32,7 @@ from .manifest import (
     CATALOG,
     public,
 )
+from .dispatch import current, replace, scoped
 from .static_prior import StaticPrior, priors
 from .staging import Sparse, flags
 
@@ -51,6 +52,8 @@ class Record:
     @property
     def fields(self):
         names = LAYOUTS[self.live.layout_id].fields
+        if (fast := current.get()) is not None:
+            return fast.native.fields(names, self.live.pairs)
         return {names[j]: x for j, x in self.live.pairs}
 
     @property
@@ -165,6 +168,8 @@ def tag(path, value):
 
 
 def numeric(role, fields, *, width=128):
+    if width == 128 and (fast := current.get()) is not None and isinstance(fields, dict):
+        return fast.numeric(role, fields)
     layouts, primary, index = schema(width)
     pages = defaultdict(list)
     main = primary[role]
@@ -896,6 +901,7 @@ def deck_pool(items, size):
     )
 
 
+@scoped
 def project(
     state,
     actions,
@@ -1008,8 +1014,11 @@ def project(
     else:
         items = get_pile(deck, "deck_pool_item", refs)
         add(fast.pool(items, len(deck)) if fast else deck_pool(items, len(deck)))
-        for i, c in enumerate(b.get("hand") or ()):
-            add(get_card(c, "hand", refs), public._index(c, i))
+        if fast:
+            fast.hand(b.get("hand") or (), board, refs, get_card)
+        else:
+            for i, c in enumerate(b.get("hand") or ()):
+                add(get_card(c, "hand", refs), public._index(c, i))
         for role in PILES:
             board.extend(get_pile(b.get(role) or (), role, refs))
         for i, c in enumerate(state.get("known_draw", b.get("known_draw")) or (), 1):
@@ -1026,9 +1035,12 @@ def project(
         if osty := b.get("osty"):
             add(record("osty", health(osty) | pick(osty, ("alive",))))
         history = state.get("public_combat_history", b.get("public_combat_history")) or ()
-        for i, turn in enumerate(history):
-            for raw in turn["enemies"]:
-                add(get_past(raw, len(history) - i, turn["round"]))
+        if fast:
+            board.extend(fast.past_rows(history))
+        else:
+            for i, turn in enumerate(history):
+                for raw in turn["enemies"]:
+                    add(get_past(raw, len(history) - i, turn["round"]))
     if phase in ("card_reward", "shop", "card_select"):
         role = {"card_reward": "reward", "shop": "shop_card", "card_select": "selectable"}[phase]
         p = state.get("subset_progress")
@@ -1083,7 +1095,11 @@ def project(
             else:
                 add(history_row(kind, raw, age))
 
-    if (
+    if fast and phase == "combat_play":
+        menu = fast.encode_actions(state, actions, dict(records=board, refs=refs))
+        candidates, pairs = fast.combat_menu(menu, board)
+        bindings = tuple(menu["bindings"])
+    elif (
         fast
         and phase == "card_select"
         and state.get("subset_progress") is None
@@ -1152,11 +1168,12 @@ def project(
     if on_projected:
         on_projected()
     if hooks.forecast and not macro:
-        for i, raw in enumerate(b.get("enemies") or ()):
-            if fast and calculate:
-                board[i + 1] = fast.predicted(b, i, board[i + 1], hooks.forecast)
-            elif (candidates := hooks.forecast(b, i)) is not None:
-                board[i + 1] = enemy(raw, forecast=candidates)
+        if fast and calculate:
+            fast.predict_all(b, board, hooks.forecast)
+        else:
+            for i, raw in enumerate(b.get("enemies") or ()):
+                if (candidates := hooks.forecast(b, i)) is not None:
+                    board[i + 1] = enemy(raw, forecast=candidates)
         result = replace(result, board=tuple(board))
     if hooks.calc:
         updated = validate(hooks.calc(result))

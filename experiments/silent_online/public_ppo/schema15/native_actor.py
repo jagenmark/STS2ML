@@ -172,7 +172,7 @@ class Staged:
     def accelerated(cls, d, packer):
         from .accelerated import SPECS, REFERENCES, VOCAB
 
-        nodes, csr, ids, frozen, refs, board = packer.native.prepare_actor(
+        nodes, csr, ids, frozen, refs, board, addresses = packer.native.prepare_actor(
             d, REFERENCES, len(VOCAB), SPECS, packer.payloads
         )
         self = cls.__new__(cls)
@@ -191,7 +191,8 @@ class Staged:
             len(d.menu),
             d.mode,
             d.macro,
-            *(v.ctypes.data for v in self.arrays),
+            *addresses,
+            self.arrays[-1].ctypes.data,
         )
         return self
 

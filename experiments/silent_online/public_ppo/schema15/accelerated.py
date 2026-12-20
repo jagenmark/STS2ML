@@ -38,6 +38,7 @@ def kernels():
         src.read_bytes()
         + (HERE / "forest.h").read_bytes()
         + (HERE / "native_stage.h").read_bytes()
+        + (HERE / "native_projection.h").read_bytes()
         + (HERE / "route_kernel.h").read_bytes()
         + (HERE / "search.cpp").read_bytes()
     ).hexdigest()[:20]
@@ -105,7 +106,42 @@ CONTEXT = p.MAIN["context"]
 CONTEXT_INDEX = {k: j for j, k in enumerate(CONTEXT.fields)}
 
 
+def numeric_spec():
+    indices = {role: {} for role in p.MAIN}
+    tags = []
+    for layout in LAYOUTS:
+        role = layout.role
+        indices[role].update(
+            {name: 40 * layout.layout_id + j for j, name in enumerate(layout.fields)}
+        )
+        tags.append(
+            None
+            if layout is p.MAIN[role]
+            else (
+                p.tag("role", "overflow"),
+                p.tag("verb" if role in VERBS else "role", role),
+                p.tag("page", f"{layout.group}.{layout.page}"),
+            )
+        )
+    return indices, tuple(tags)
+
+
+INDICES, PAGE_TAGS = numeric_spec()
+
+
 class FastRows(Rows):
+    # These frozen dataclasses have only positional init fields and no post-init.
+    constructors = {
+        cls: cls.__match_args__
+        for cls in (p.Record, p.Decision, combat.Body, combat.Fight, combat.Play)
+    }
+
+    def numeric(self, role, fields):
+        main = p.MAIN[role]
+        return self.native.numeric(
+            fields, INDICES[role], main.layout_id, main.designated, PAGE_TAGS, p.Record, Sparse
+        )
+
     def __init__(self, encode, encode_actions=p.encode_actions, *, templates=None):
         super().__init__(encode)
         self.encode_actions = encode_actions
@@ -116,6 +152,8 @@ class FastRows(Rows):
         self.templates = {} if templates is None else templates
         self.counted = {}
         self.counts = {}
+        self.cards = {}
+        self.commands = {}
 
     def lookup(self, key, fn, *args):
         if key not in self.records:
@@ -165,6 +203,7 @@ class FastRows(Rows):
 
     def projectors(self, refs):
         addresses = tuple((k[1], v) for k, v in refs.items() if k[0] == "enemy")
+        self.addresses = addresses
 
         def get(raw, role, refs, *, membership=None):
             # External addresses never enter a card record. Resolve the host
@@ -214,32 +253,36 @@ class FastRows(Rows):
             return records[key]
 
         def grouped(cards, role):
-            unique = {}
-            for raw in cards:
-                c = get(raw, role, refs)
-                unique.setdefault(id(c), [c, 0])[1] += 1
-            # Compare projected cards on the first encounter only. Input
-            # differences in excluded fields must still coalesce.
-            groups = {}
-            for c, n in unique.values():
-                if id(c) not in self.counted:
-                    self.counted[id(c)] = (c, self.counts.setdefault(c, len(self.counts)))
-                label = self.counted[id(c)][1]
-                groups.setdefault(label, [c, 0])[1] += n
-            result = tuple(
-                self.lookup(("count", label, n), insert_main, c, {"count": n})
-                for label, (c, n) in groups.items()
-            )
-            if len(self.counted) > 2048:
-                self.counted.clear()
-                self.counts.clear()
-                self.records.clear()
-            return result
+            return self.card_batch(cards, role, refs, get, None)
 
         def pile(cards, role, refs):
             return self.lookup(("pile", role, addresses, self.encode(cards)), grouped, cards, role)
 
         return get, pile
+
+    def card_batch(self, cards, role, refs, build, board):
+        if len(self.cards) >= 128 or len(self.counted) >= 2048:
+            self.cards.clear()
+            self.counted.clear()
+            self.counts.clear()
+        memo = self.cards.setdefault((role, self.addresses), {})
+        if len(memo) >= 512:
+            memo.clear()
+        return self.native.cards(
+            cards,
+            role,
+            refs,
+            self.encode,
+            build,
+            memo,
+            self.counts,
+            self.counted,
+            insert_main,
+            board,
+        )
+
+    def hand(self, cards, board, refs, build):
+        self.card_batch(cards, "hand", refs, build, board)
 
     def previews(self, raw, refs):
         rows = []
@@ -267,10 +310,17 @@ class FastRows(Rows):
         base = self.lookup(("foe_shape", self.encode(shape)), p.enemy, shape)
         return with_stats(base, hp=raw["hp"], hp_fraction=raw["hp"] / max(1, raw["max_hp"]))
 
-    def predicted(self, state, i, original, forecast):
-        enemies = state["enemies"]
+    def predict_all(self, state, board, forecast):
+        if not state.get("enemies"):
+            return
         history = self.encode(state.get("public_combat_history"))
-        key = ("forecast", i, state.get("round"), self.encode(enemies), history)
+        encoded = self.encode(state["enemies"])
+        for i in range(len(state["enemies"])):
+            board[i + 1] = self.predicted(state, i, board[i + 1], forecast, history, encoded)
+
+    def predicted(self, state, i, original, forecast, history, encoded):
+        enemies = state["enemies"]
+        key = ("forecast", i, state.get("round"), encoded, history)
         if key not in self.records:
             # The displayed move depends on intents, species, life status
             # and uninterrupted history. Damage taken does not advance it.
@@ -395,13 +445,18 @@ class FastRows(Rows):
         # The pool owns all children, so ids in this key cannot be reused.
         return self.lookup(("pool", tuple(map(id, items)), size), p.deck_pool, items, size)
 
+    def combat_menu(self, menu, board):
+        if len(self.commands) >= 2048:
+            self.commands.clear()
+        return self.native.commands(
+            menu["records"], menu["refs"], board, self.encode, self.commands, self.command
+        )
+
     def command(self, kind, raw, card, target):
-        key = ("command", kind, id(card), target, self.encode(raw))
-        entry = self.records.get(key)
-        if entry is None:
-            fields = p.pick(raw, ("preview_damage",))
-            if "cost" in raw:
-                fields["price"] = raw["cost"]
+        fields = p.pick(raw, ("preview_damage",))
+        if "cost" in raw:
+            fields["price"] = raw["cost"]
+        if kind in ("play_card", "use_potion"):
             fields.update(
                 p.pick(
                     card.fields,
@@ -419,8 +474,7 @@ class FastRows(Rows):
                 for child in card.children:
                     if child.target == target:
                         fields.update(child.fields)
-            entry = self.records[key] = (card, self.make(kind, fields))
-        return entry[1]
+        return self.make(kind, fields)
 
     def poison(self, row, fields):
         key = ("poison", id(row), tuple(fields.items()))
@@ -490,7 +544,7 @@ class FastRows(Rows):
     def snapshot(self, board, state, facts):
         # All combat dependencies are on current player, enemy and inventory
         # roots. Prior turns, observed commands and counted piles have none.
-        active = [r for r in board if r.role in ("enemy", "player", "relic", "osty")]
+        active, status, hand = self.native.combat_rows(board, TICKS, *HAND_FLAGS)
         unsupported = sorted(set(calc.unmodeled_hooks(active)))
         player, powers, relics = self.player_body(active, facts)
         if (
@@ -498,7 +552,7 @@ class FastRows(Rows):
             or facts.status_order is not None
             or relics.keys()
             & {"RELIC.VELVET_CHOKER", "RELIC.PEN_NIB", "RELIC.NUNCHAKU", "RELIC.HAPPY_FLOWER"}
-            or any(r.role == "hand" and r.identity in TICKS for r in board)
+            or status
         ):
             fight, indices, relics = calc.snapshot(board, state, facts)
         else:
@@ -526,7 +580,7 @@ class FastRows(Rows):
                 hand_size=len(state["hand"]),
                 fan_of_knives=bool(powers["fan_of_knives"]),
             )
-        return unsupported, fight, indices, relics, powers
+        return unsupported, fight, indices, relics, powers, hand
 
     def body(self, row):
         key = ("enemy_body", id(row))
@@ -544,75 +598,7 @@ class FastRows(Rows):
         payload = self.fixed(fight, v)
         if payload is None or v.cost > fight.energy or not base:
             return
-        cost, block, target, damage, weak, _, shivs = payload
-        fields = dict(
-            block_gained=block,
-            block_removed=0,
-            artifact_spent=0,
-            charges_consumed=0,
-            charges_granted=0,
-            play_count=1,
-            damage=damage,
-            draw=v.draw,
-            discard=v.discard,
-            shivs_created=min(max(0, 10 - max(0, fight.hand_size - 1)), shivs),
-            replay_granted=0,
-            energy_next_turn=0,
-            energy_now=fight.energy - cost,
-            aoe_kills_count=0,
-        )
-        hp = life = fight.player.hp
-        guard = fight.player.block + block
-        killed = changed = -1
-        if target >= 0:
-            e = fight.enemies[target]
-            guard -= e.thorns
-            if guard < 0:
-                life = max(0, life + guard)
-                guard = 0
-            if damage >= e.hp + e.block:
-                if e.revives:
-                    return
-                fields["aoe_kills_count"] = 1
-                killed = target
-            elif weak:
-                fields["weak"] = weak
-                if not e.weak:
-                    changed = target
-        if v.draw or v.discard:
-            if v.key == "CARD.ESCAPE_PLAN" and not v.discard:
-                fields.pop("block_gained")
-            return fields, ("discard_choice" if v.discard else "hidden_draw",)
-        hits = incoming = unblocked = 0
-        for i, stream in enumerate(fight.intents):
-            if killed == i:
-                continue
-            for hit in stream:
-                if not life:
-                    break
-                x = (
-                    max(0, hit.base + fight.enemies[i].strength) * 3 // 4
-                    if changed == i
-                    else hit.amount
-                )
-                incoming += x
-                hits += 1
-                guard -= x
-                if guard < 0:
-                    unblocked -= guard
-                    life = max(0, life + guard)
-                    guard = 0
-        fields.update(
-            incoming_hits=hits,
-            incoming_damage=incoming,
-            unblocked_damage=unblocked,
-            hp_loss=hp - life,
-            hp_after=life,
-            lethal=not life,
-            action_saves_hp=base["hp_loss"] - (hp - life),
-            action_stops_damage=base["incoming_damage"] - incoming,
-        )
-        return fields, ()
+        return self.native.fixed_outcome(fight, v, payload, base)
 
     def map_link(self, role, point):
         key = (role, point)
@@ -707,6 +693,18 @@ class FastRows(Rows):
         live = Sparse(CONTEXT.layout_id, pairs, mask)
         return p.Record("context", base.tags, live, children=base.children), {}
 
+    def past_rows(self, history):
+        if not history:
+            return ()
+        key = ("past_rows", self.encode(history))
+        if key not in self.records:
+            self.records[key] = tuple(
+                self.past(raw, len(history) - i, turn["round"])
+                for i, turn in enumerate(history)
+                for raw in turn["enemies"]
+            )
+        return self.records[key]
+
     def past(self, raw, age, turn):
         encoded = self.encode(raw)
         key = ("past", age, turn, encoded)
@@ -734,6 +732,7 @@ def with_stats(base, **changes):
     return p.Record(base.role, base.tags, live, base.prior, base.children)
 
 
+HAND_FLAGS = tuple(p.MAIN["hand"].fields.index(k) for k in ("can_play", "is_unplayable"))
 TICKS = frozenset(
     "CARD." + name for name in "REGRET BURN DECAY WITHER INFECTION TOXIC BECKON BAD_LUCK".split()
 )

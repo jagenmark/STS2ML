@@ -3,7 +3,14 @@
 import numpy as np
 
 from .accelerated import SPECS, kernels
-from .manifest import REFERENCES, VOCAB
+from .manifest import MAIN, REFERENCES, VOCAB
+
+
+def _age(row):
+    ordinal, age = row.live.pairs[0]
+    if ordinal != 0 or MAIN[row.role].fields[0] != "age":
+        raise ValueError("Missing history age")
+    return abs(age)
 
 
 def _index(data):
@@ -67,7 +74,7 @@ class PublicForest:
         self.history = {}
         for _, d in unique.values():
             self.history[id(d.board)] = tuple(
-                [(j, abs(r.fields["age"])) for j, r in enumerate(d.board) if r.role == role]
+                [(j, _age(r)) for j, r in enumerate(d.board) if r.role == role]
                 for role in ("history", "past_enemy")
             )
 

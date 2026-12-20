@@ -1,7 +1,8 @@
 """Phase 1B opt-in projection. Use project(..., calculate=True, facts=Facts(...))."""
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from .dispatch import replace
 from . import calc_combat as combat, calc_macro, selection
 from .forecast import forecast
 from .manifest import CATALOG, public, VOCAB
@@ -522,7 +523,9 @@ def calculate_combat(decision, state, facts, fast=None):
     menu = list(decision.menu)
     try:
         if fast:
-            unsupported, fight, indices, relics, player_powers = fast.snapshot(board, state, facts)
+            unsupported, fight, indices, relics, player_powers, hand = fast.snapshot(
+                board, state, facts
+            )
         else:
             unsupported = sorted(set(unmodeled_hooks(board)))
             fight, indices, relics = snapshot(board, state, facts)
@@ -633,13 +636,20 @@ def calculate_combat(decision, state, facts, fast=None):
             if r.role == "play_card":
                 misses.add(str(exc))
         menu[i] = annotate(r, fields, why, hp)
+    if fast:
+        playable, blocked = hand
+    else:
+        playable = sum(r.role == "hand" and bool(r.fields.get("can_play")) for r in board)
+        blocked = (
+            r
+            for r in board
+            if r.role == "hand"
+            and not r.fields.get("can_play")
+            and not r.fields.get("is_unplayable")
+        )
     if any(
-        r.role == "hand"
-        and not r.fields.get("can_play")
-        and not r.fields.get("is_unplayable")
-        and r.identity in CATALOG
-        and "Unplayable" not in variant(r.identity, r.prior.level)["keywords"]
-        for r in board
+        r.identity in CATALOG and "Unplayable" not in variant(r.identity, r.prior.level)["keywords"]
+        for r in blocked
     ) and any(v.energy or any(v.grant) for vs in groups.values() for v in vs):
         misses.add("future_legality")
     if "RELIC.NUNCHAKU" in relics and fight.nunchaku is None:
@@ -653,7 +663,7 @@ def calculate_combat(decision, state, facts, fast=None):
         **search.fields,
         living=len(indices),
         attacking=sum(map(bool, fight.intents)),
-        playable=sum(r.role == "hand" and bool(r.fields.get("can_play")) for r in board),
+        playable=playable,
         search_nodes=search.nodes,
         exhausted="search_cap" in search.reasons,
     )

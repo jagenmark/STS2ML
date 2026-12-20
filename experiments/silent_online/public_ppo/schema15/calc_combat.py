@@ -7,8 +7,10 @@ is a final preview and needs its base to survive a change of modifiers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from collections import deque
+
+from .dispatch import replace
 
 
 class Unknown(ValueError):
