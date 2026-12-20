@@ -207,7 +207,10 @@ for prefix in ("keywords", "added_keywords", "removed_keywords"):
 for key in ("currentdishtitle", "lastdishtitle"):
     ENUMS["vars." + key] = ENUMS["dish"]
 for key in ("BATH_ROBES", "BATH_TOWEL", "BONE_TEA", "EMBER_TEA", "TEA_OF_DISCOURTESY"):
-    ENUMS["vars." + key.lower().replace("_", "") + "description"] = [key + ".description"]
+    ENUMS["vars." + key.lower().replace("_", "") + "description"] = [
+        key + ".description",
+        key + ".eventDescription",
+    ]
 
 
 def scale(path):
