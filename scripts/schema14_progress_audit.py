@@ -132,7 +132,8 @@ def training(root, stop, versions, *, retired=False, superseded=None):
         for m in islice(metrics, min(stop, end) - start):
             v = origin + len(data)
             batch = 8192 if v >= SWITCH else 4096
-            adapter = ("perf06-events-v3" if v >= EVENT else
+            adapter = ("perf06-events-void-v1" if v >= 31488 else
+                       "perf06-events-v3" if v >= EVENT else
                        "perf06-sequence-v1" if v >= 29488 else "perf06-map-sync1")
             expected = dict(version=v, manifest=contract(versions, v), stage=2, mode="full", gamma=1.0,
                             rows=ROWS, practice_lanes=6, horizon=4096, native_precision="bf16", native_abi=6,

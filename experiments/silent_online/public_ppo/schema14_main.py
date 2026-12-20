@@ -127,7 +127,7 @@ def release_update_cache(torch, *, desktop):
     return metrics
 
 
-def configure_practice(*, desktop=False, sequencing=False, events=False):
+def configure_practice(*, desktop=False, sequencing=False, events=False, turn_barrier=False):
     from schema14_practice import OPENINGS, RULE
     from schema14_selection import SELECTOR
     os.environ.update(STS2_S14_PRACTICE=RULE, STS2_S14_RESTORE="1",
@@ -143,6 +143,13 @@ def configure_practice(*, desktop=False, sequencing=False, events=False):
     save = ROOT / "artifacts" / (NAME if sequencing else SYNC_DIR)
     check_bundle(cpu)
     verify(save)
+    if turn_barrier:
+        if not (sequencing and events):
+            raise ValueError("Turn barrier requires the event host")
+        # Preserve the checkpoint's event protocol and verify the runtime patch separately.
+        from schema14_void_bundle import NAME as patched
+        save = ROOT / "artifacts" / patched
+        verify(save)
     os.environ.update(STS2_S14_CPU=str(cpu), STS2_S14_SINGLE="1", STS2_S14_SAVE=str(save),
                       STS2_S14_MICRO="128" if desktop else "512",
                       STS2_S14_LOW_MEMORY="1" if desktop else "0", STS2_S14_GROUP_CACHE=str(int(GROUP_CACHE)),
@@ -304,7 +311,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
     if not resume:
         (train / "protocol.json").write_text(json.dumps(dict(schema=14, manifest=identity)))
     if identity in COMBAT_V2:
-        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED, events=identity in EVENTS)
+        configure_practice(desktop=desktop, sequencing=identity in SEQUENCED, events=identity in EVENTS,
+                           turn_barrier=identity == CALC_MANIFEST and version >= 31488)
         if version >= 5648:
             if version >= 6528:
                 from schema14_curriculum import VERSION

@@ -44,6 +44,9 @@ class SequenceLane(Lane):
         from schema14_cpu import ART
         if events:
             from schema14_event_bundle import NAME
+            from schema14_void_bundle import NAME as patched
+            if save_bundle is not None and Path(save_bundle) == ART / patched:
+                NAME = patched
         else:
             from schema14_sequence_bundle import NAME
 
