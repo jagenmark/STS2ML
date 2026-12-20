@@ -50,6 +50,7 @@ Start small: use [token-efficient.md](token-efficient.md) to find the exact sect
 | [alphadefect-comparison.md](alphadefect-comparison.md) | External benchmark comparison and RL-06 macro-choice analysis |
 | [experiments/README.md](experiments/README.md) | Generated experiment register (edit [registry.json](experiments/registry.json)) |
 | [roadmap.md](roadmap.md) | Active research priorities and closeout criteria |
+| [schema15_design.md](schema15_design.md) | Locked v5 design for the public actor, Calc, distillation and PPO pilot gates |
 | [ideas.md](ideas.md) | Research backlog and deferred hypotheses |
 | [changelog.md](changelog.md) | Chronological log of system and training changes |
 
