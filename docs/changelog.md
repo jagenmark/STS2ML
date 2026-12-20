@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-20 · STS2 Notes `94475f6` fixes the [lifetime speed and latest fresh-game window](evidence/phase3/progress.md#what-the-dashboard-was-measuring). Only the dashboard service restarted. Pinned the two checksum-verified EMA inference archives at v28836 and v30208 for the [paired boss study](evidence/phase3/boss-switch.md). No training changes.
+
 2026-12-20 · The full native learner stopped at v30367 with 7.33 GiB free commit below the 7.5 GiB guard. Retained the last published v30336 with a pin and checked its ZIP CRC. The existing watcher waited for four stable samples and resumed the same BF16 mode with 24 hosts. The first retry passed v30368 and published v30400 with a valid ZIP CRC. The [Phase 3 audit](evidence/phase3/progress.md) excludes the superseded 31 updates. No training settings or limits changed.
 
 2026-12-19 · User-approved [EVENT-06 restart](event-projection.md) from the pinned converted v30096. Preserve projected options and 256-update sharing. Remove exploration shifts from collection after 22 of 50 qualifying diagnostic menus lost their majority under replay. The archived branch includes the old checkpoints, pins, segment history, metrics and episode logs. The dashboard marker now describes the restart.

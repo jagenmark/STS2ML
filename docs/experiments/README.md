@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
+
+Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
+
+**Expected** — Compare the first scheduled panel at or beyond v31166 with v30208 on the same seeds. Use retained fresh windows as a separate measure.
+
+**Next** — Read the routine panels and matching training journals. Hold the training recipe steady and avoid attributing a combined result to any one change.
+
+Reviewed 2026-12-20 · [post-ramp](../../docs/evidence/phase3/post-ramp.md) · [progress](../../docs/evidence/phase3/progress.md)
+
 ### AUDIT-03 · Separate earlier play and each final boss on the same Silent A10 openings
 
 Which fight changes the outcome when earlier decisions are held fixed, and does the practice mode transfer?
@@ -14,7 +24,7 @@ Which fight changes the outcome when earlier decisions are held fixed, and does 
 
 **Next** — Count rescues, displaced wins and first-boss deaths. Compare shared second-boss entries and both opening distributions. Keep main training unchanged.
 
-Reviewed 2026-12-20 · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [progress](../../docs/evidence/phase3/progress.md)
+Reviewed 2026-12-20 · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [schema14_boss_switch](../../experiments/silent_online/public_ppo/schema14_boss_switch.py) · [schema14_boss_report](../../scripts/schema14_boss_report.py) · [progress](../../docs/evidence/phase3/progress.md)
 
 ### HUM-01 · Recover human Silent A10 decks
 

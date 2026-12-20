@@ -4,7 +4,7 @@ Reviewed 2026-12-20. Keep this page concise and update in place. For live run pa
 
 ## Decisions for the user
 
-- **Schema 14** uses full native BF16 with [ARCH-15](docs/schema14-sequencing.md), [AUX-02](docs/schema14-aux234.md), REG-10, gap-v4, silent-mix-v2 and human-mix-v3. Hold new architecture changes through the first routine paired EMA panel at or beyond v31166, then review [progress](docs/evidence/phase3/progress.md).
+- **Schema 14** uses full native BF16 with [ARCH-15](docs/schema14-sequencing.md), [AUX-02](docs/schema14-aux234.md), REG-10, gap-v4, silent-mix-v2 and human-mix-v3. Hold new architecture changes through the [first routine paired EMA panel at or beyond v31166](docs/evidence/phase3/post-ramp.md).
 - **Schema 13** remains paused indefinitely (`STOP` in place; no automatic restart).
 
 ## Active priorities & owners

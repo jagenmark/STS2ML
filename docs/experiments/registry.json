@@ -190,6 +190,20 @@
       ]
     },
     {
+      "id": "AUDIT-04",
+      "title": "Check Silent A10 progress after two EMA half-lives at full event transfer",
+      "status": "active",
+      "updated": "2026-12-20",
+      "why": "Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?",
+      "result": null,
+      "expectation": "Compare the first scheduled panel at or beyond v31166 with v30208 on the same seeds. Use retained fresh windows as a separate measure.",
+      "next": "Read the routine panels and matching training journals. Hold the training recipe steady and avoid attributing a combined result to any one change.",
+      "evidence": [
+        "docs/evidence/phase3/post-ramp.md",
+        "docs/evidence/phase3/progress.md"
+      ]
+    },
+    {
       "id": "AUDIT-03",
       "title": "Separate earlier play and each final boss on the same Silent A10 openings",
       "status": "active",
@@ -200,6 +214,8 @@
       "next": "Count rescues, displaced wins and first-boss deaths. Compare shared second-boss entries and both opening distributions. Keep main training unchanged.",
       "evidence": [
         "docs/evidence/phase3/boss-switch.md",
+        "experiments/silent_online/public_ppo/schema14_boss_switch.py",
+        "scripts/schema14_boss_report.py",
         "docs/evidence/phase3/progress.md"
       ]
     },
