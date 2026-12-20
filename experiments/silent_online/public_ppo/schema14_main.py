@@ -358,6 +358,8 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                 block.bf16 = True
             from schema14_heads import configure_heads
             configure_heads(p.run.learner, HEAD_BF16)
+            if identity in SEQUENCED and len(p.contract["vocab"]) > 25794:
+                p.run.ext_emb_boost = (25794, 20.0, 6.0)
             # No learner work can start until the first collection completes.
             # Check both sides, including on an in-process pipeline reload.
             restored_free = guard()
@@ -430,6 +432,7 @@ def main(out, resume, *, desktop=False, gpu_inference=False, supervised=False):
                            sequencing=identity in SEQUENCED, curse_persistence=identity in CURSED,
                            event_offers=identity in EVENTS,
                            tactical_calc=identity == CALC_MANIFEST,
+                           ext_emb_boost=list(p.run.ext_emb_boost) if p.run.ext_emb_boost else None,
                            vocab_size=len(p.contract["vocab"]),
                            head_bf16=HEAD_BF16, practice_openings=os.environ.get("STS2_S14_OPENINGS"),
                            human_mix=os.getenv("STS2_S14_HUMAN"),

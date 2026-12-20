@@ -132,6 +132,22 @@ def _diagnostics(batches, practice):
     return result
 
 
+def _apply_ext_emb_boost(weight, before, start_row, max_boost, target_norm):
+    """Self-tapering post-step boost for zero-initialized extension embedding rows.
+
+    Rows at norm=0 receive max_boost * delta, tapering linearly to 1.0 * delta
+    once norm >= target_norm. Unused rows (delta == 0) stay exact zero, and
+    baseline rows (< start_row) and Adam moments are untouched.
+    """
+    with torch.no_grad():
+        rows = weight[start_row:]
+        delta = rows - before
+        norms = before.norm(dim=1, keepdim=True)
+        taper = (1.0 - norms / target_norm).clamp(0.0, 1.0)
+        scale = 1.0 + (max_boost - 1.0) * taper
+        rows.copy_(before + delta * scale)
+
+
 class ScratchTraining:
     def __init__(self, factory, *, seed, manifest, plan=Plan(), device="cpu", aux234=False):
         if not isinstance(manifest, str) or not manifest:
@@ -154,6 +170,7 @@ class ScratchTraining:
         self.streams = {}
         self.queues = {"practice": [], "replay": []}
         self._partial = False
+        self.ext_emb_boost = None
         self.aux = None
         if aux234 is not False:
             from schema14_aux_training import Auxiliary
@@ -355,7 +372,16 @@ class ScratchTraining:
                     if not math.isfinite(checked):
                         raise ValueError("Nonfinite or invalid PPO outputs, loss, ratio or gradient norm")
                     norms.append(checked)
+                    boost = self.ext_emb_boost
+                    before_ext = None
+                    if boost is not None:
+                        start_row, max_boost, target_norm = boost
+                        feat_w = self.learner.actor.trunk.feature.weight
+                        if feat_w.size(0) > start_row:
+                            before_ext = feat_w[start_row:].detach().clone()
                     self.optimizer.step()
+                    if before_ext is not None:
+                        _apply_ext_emb_boost(feat_w, before_ext, start_row, max_boost, target_norm)
         finally:
             del gpu_gen
         if len(norms) != steps:

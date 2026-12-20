@@ -697,3 +697,34 @@ def test_hybrid_and_engine_retry_support_calc_manifest(tmp_path):
     (train / "curse-start.json").write_text(json.dumps(dict(version=29600, manifest=CURSE_MANIFEST, terms=25827)))
     (train / "event-start.json").write_text(json.dumps(dict(version=30096, manifest=EVENT_MANIFEST, terms=27634)))
     assert archive_size(train, h.CALC_MANIFEST, 30208) == 566
+
+
+def test_ext_emb_boost_taper_and_isolation():
+    torch = pytest.importorskip("torch")
+    from schema14_training import _apply_ext_emb_boost
+
+    before_full = torch.zeros((6, 4), dtype=torch.float32)
+    before_full[0] = torch.tensor([10.0, 0.0, 0.0, 0.0])
+    before_full[1] = torch.tensor([16.0, 0.0, 0.0, 0.0])
+    before_full[2] = torch.tensor([0.0, 0.0, 0.0, 0.0])   # norm 0 -> 20x
+    before_full[3] = torch.tensor([3.0, 0.0, 0.0, 0.0])   # norm 3 -> 10.5x
+    before_full[4] = torch.tensor([6.0, 0.0, 0.0, 0.0])   # norm 6 -> 1.0x
+    before_full[5] = torch.tensor([0.0, 0.0, 0.0, 0.0])   # unused (delta=0) -> stays 0
+
+    delta = torch.tensor([
+        [0.1, 0.0, 0.0, 0.0],
+        [0.1, 0.0, 0.0, 0.0],
+        [0.01, 0.0, 0.0, 0.0],
+        [0.01, 0.0, 0.0, 0.0],
+        [0.01, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0],
+    ], dtype=torch.float32)
+    weight = (before_full + delta).clone()
+    before_ext = before_full[2:].clone()
+    _apply_ext_emb_boost(weight, before_ext, start_row=2, max_boost=20.0, target_norm=6.0)
+
+    assert torch.allclose(weight[:2], before_full[:2] + delta[:2])
+    assert torch.allclose(weight[2], torch.tensor([0.20, 0.0, 0.0, 0.0]))
+    assert torch.allclose(weight[3], torch.tensor([3.105, 0.0, 0.0, 0.0]))
+    assert torch.allclose(weight[4], torch.tensor([6.01, 0.0, 0.0, 0.0]))
+    assert torch.equal(weight[5], torch.zeros(4))
