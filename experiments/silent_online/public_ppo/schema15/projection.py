@@ -831,6 +831,27 @@ def context(state, combat, source):
     return record("context", fields, categories=categories, children=children), progress
 
 
+def history_row(kind, raw, age):
+    check(raw, (*public._HIST_KEYS, "upgrades"))
+    children = []
+    for name, relation in (("id", "source"), ("target_id", "target")):
+        if raw.get(name):
+            children.append(
+                record(
+                    "binding",
+                    pick(raw, ("upgrades",)) if name == "id" else {},
+                    identity=resolve(raw[name]),
+                    relation=relation,
+                )
+            )
+    return record(
+        "history",
+        dict(pick(raw, ("round", "row", "col")), age=age),
+        categories=[("kind", kind), *cats(raw, "phase option_id")],
+        children=children,
+    )
+
+
 def project(
     state,
     actions,
@@ -841,6 +862,8 @@ def project(
     hooks=Hooks(),
     calculate=False,
     facts=None,
+    on_projected=None,
+    cache=None,
 ):
     """Project a single decoded decision. Supply verified purpose on every selector."""
     check(state, ROOT_KEYS)
@@ -877,9 +900,11 @@ def project(
 
     if not macro:
         for i, raw in enumerate(b.get("enemies") or ()):
-            forecast = hooks.forecast(b, i) if hooks.forecast else None
-            row = enemy(raw, forecast=forecast)
+            row = enemy(raw)
             add(row, *([public._index(raw, i)] if row.fields["targetable"] else []))
+    get_card, get_pile = cache.projectors(refs) if cache else (card, counted)
+    get_item = get_card if cache else equipment
+    get_past = cache.past if cache else enemy
     deck = player.get("deck") or ()
     if len(deck) != player.get("deck_size", len(deck)):
         raise ValueError("Incomplete deck")
@@ -906,15 +931,15 @@ def project(
         idx = public._index(p, i)
         if slots is not None:
             refs["potion_slot", slots.index(idx)] = len(board)
-        add(equipment(p, "potion", refs), idx)
+        add(get_item(p, "potion", refs), idx)
     for i, r in enumerate(player.get("relics") or ()):
-        add(equipment(r, "relic", refs), i)
+        add(get_item(r, "relic", refs), i)
     if macro:
         targets = state.get("targets")
         if targets is not None and len(targets) != len(deck):
             raise ValueError("Mismatched event targets")
         for i, c in enumerate(deck):
-            row = card(c, "deck", refs)
+            row = get_card(c, "deck", refs)
             if targets is not None:
                 t = targets[i]
                 check(t, "tags type cost upgraded enchanted".split())
@@ -932,7 +957,7 @@ def project(
                 )
             add(row, i)
     else:
-        items = counted(deck, "deck_pool_item", refs)
+        items = get_pile(deck, "deck_pool_item", refs)
         levels = [(c.fields["upgrades"], c.fields["count"]) for c in items]
         add(
             record(
@@ -946,9 +971,9 @@ def project(
             )
         )
         for i, c in enumerate(b.get("hand") or ()):
-            add(card(c, "hand", refs), public._index(c, i))
+            add(get_card(c, "hand", refs), public._index(c, i))
         for role in PILES:
-            board.extend(counted(b.get(role) or (), role, refs))
+            board.extend(get_pile(b.get(role) or (), role, refs))
         for i, c in enumerate(state.get("known_draw", b.get("known_draw")) or (), 1):
             add(card(c, "known_draw", refs, rank=i))
         for i, orb in enumerate(b.get("orbs") or (), 1):
@@ -965,7 +990,7 @@ def project(
         history = state.get("public_combat_history", b.get("public_combat_history")) or ()
         for i, turn in enumerate(history):
             for raw in turn["enemies"]:
-                add(enemy(raw, len(history) - i, turn["round"]))
+                add(get_past(raw, len(history) - i, turn["round"]))
     if phase in ("card_reward", "shop", "card_select"):
         role = {"card_reward": "reward", "shop": "shop_card", "card_select": "selectable"}[phase]
         p = state.get("subset_progress")
@@ -1009,26 +1034,12 @@ def project(
             add(row, *key)
     history = state.get("observed_history", b.get("observed_history")) or ()
     for i, (kind, raw) in enumerate(history):
-        check(raw, (*public._HIST_KEYS, "upgrades"))
-        children = []
-        for name, relation in (("id", "source"), ("target_id", "target")):
-            if raw.get(name):
-                children.append(
-                    record(
-                        "binding",
-                        pick(raw, ("upgrades",)) if name == "id" else {},
-                        identity=resolve(raw[name]),
-                        relation=relation,
-                    )
-                )
-        add(
-            record(
-                "history",
-                dict(pick(raw, ("round", "row", "col")), age=len(history) - i),
-                categories=[("kind", kind), *cats(raw, "phase option_id")],
-                children=children,
-            )
-        )
+        age = len(history) - i
+        if cache:
+            key = ("history", kind, age, cache.encode(raw))
+            add(cache.lookup(key, history_row, kind, raw, age))
+        else:
+            add(history_row(kind, raw, age))
 
     menu = encode_actions(state, actions, dict(records=board, refs=refs))
     order = {i: r.public_key() for i, r in enumerate(board) if r.role == "selectable"}
@@ -1079,6 +1090,14 @@ def project(
     result = Decision(
         tuple(board), tuple(candidates), tuple(pairs), tuple(menu["bindings"]), macro, bias, mode
     ).validate()
+    if on_projected:
+        on_projected()
+    if hooks.forecast and not macro:
+        for i, raw in enumerate(b.get("enemies") or ()):
+            candidates = hooks.forecast(b, i)
+            if candidates is not None:
+                board[i + 1] = enemy(raw, forecast=candidates)
+        result = replace(result, board=tuple(board))
     if hooks.calc:
         updated = hooks.calc(result).validate()
         if (updated.bindings, updated.refs, updated.macro, updated.mode) != (

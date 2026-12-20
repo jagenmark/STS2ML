@@ -115,7 +115,7 @@ def damage(body, amount, *, stage="raw", powered=True, unblockable=False):
         intercepted = min(amount, body.wuppy)
         body = replace(body, wuppy=body.wuppy - intercepted)
         amount -= intercepted
-    if not unblockable:
+    if not unblockable and amount and body.block:
         absorbed = min(amount, body.block)
         body = replace(body, block=body.block - absorbed)
         amount -= absorbed
@@ -139,6 +139,8 @@ def poison_tick(body, accelerant):
 
 
 def finish_side(body):
+    if not (body.regen or body.doom or body.plating or body.orichalcum):
+        return body
     if body.regen and not body.maximum:
         raise Unknown("max_hp")
     hp = min(body.maximum, body.hp + body.regen) if body.regen else body.hp
@@ -218,7 +220,7 @@ def start_enemy_turn(fight):
     if fight.over:
         return player, ()
     doom = player.doom
-    player = finish_side(replace(player, doom=0))
+    player = finish_side(replace(player, doom=0) if doom else player)
     for amount, unblockable in fight.status_ticks:
         if not player.hp:
             break
@@ -234,7 +236,9 @@ def start_enemy_turn(fight):
         return player, ()
     # Enemy Block expires on their turn start. Poison is unblockable.
     poisoned = tuple(
-        poison_tick(replace(e, block=0, shell=e.shell_max), player.accelerant) if e.hp else e
+        poison_tick(replace(e, block=0, shell=e.shell_max), player.accelerant)
+        if e.hp and (e.block or e.shell != e.shell_max or e.poison)
+        else e
         for e in enemies
     )
     return player, poisoned
@@ -263,7 +267,13 @@ def end_turn(fight):
         final[i] = foe
     if player.hp and any(e.hp for e in final):
         final = [finish_side(e) if e.hp else e for e in final]
-        if any(e.hp for e in final):
+        if any(e.hp for e in final) and (
+            player.intangible
+            or player.remnant is not None
+            or "remnant" in player.hooks
+            or player.shell != player.shell_max
+            or player.poison
+        ):
             player = replace(
                 player,
                 intangible=max(0, player.intangible - 1),
@@ -422,13 +432,14 @@ def play(fight, v):
         block = v.block
         if v.block_base:
             block = max(0, block + player.dexterity) * (3 if player.frail else 4) // 4
-        player = replace(
-            player,
-            hp=hp,
-            block=player.block + block,
-            dexterity=player.dexterity + v.dexterity,
-            thorns=player.thorns + v.thorns,
-        )
+        if hp != player.hp or block or v.dexterity or v.thorns:
+            player = replace(
+                player,
+                hp=hp,
+                block=player.block + block,
+                dexterity=player.dexterity + v.dexterity,
+                thorns=player.thorns + v.thorns,
+            )
         effects["block_gained"] += block
         if v.dexterity:
             effects["dexterity"] = effects.get("dexterity", 0) + v.dexterity

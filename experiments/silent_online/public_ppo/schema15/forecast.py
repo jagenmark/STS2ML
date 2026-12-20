@@ -50,7 +50,9 @@ def displayed(machine, enemy):
     kinds = [
         "attack" if k == "multiattack" else "status" if k == "statuscard" else k for k in kinds
     ]
-    hits = [i.get("hits") for k, i in zip(kinds, intents) if k == "attack"]
+    attacks = [i for k, i in zip(kinds, intents) if k == "attack"]
+    hits = [i.get("hits", 1 if "base_damage" in i else None) for i in attacks]
+    base = attacks[0].get("base_damage") if attacks else None
     if not kinds or len(hits) > 1:
         return ()
     return tuple(
@@ -58,6 +60,12 @@ def displayed(machine, enemy):
         for name, m in machine.items()
         if [k.lower() for k in m["intent"]] == kinds
         and (not hits or hits[0] is None or m["hits"] in (None, hits[0]))
+        and (
+            base is None
+            or hits[0] is None
+            or "base" not in m
+            or m["base"][0] <= base * hits[0] <= m["base"][1]
+        )
     )
 
 
@@ -78,6 +86,9 @@ def forecast(state, index):
     turn = state.get("round")
     if turn and sum(resolve(e["id"], "MONSTER") == species for e in state["enemies"]) == 1:
         for step in reversed(state.get("public_combat_history") or ()):
+            # The host appends the current turn's opening as well.
+            if step["round"] == state["round"]:
+                continue
             if step["round"] != turn - 1:
                 break
             matches = [e for e in step["enemies"] if resolve(e["id"], "MONSTER") == species]
@@ -88,6 +99,13 @@ def forecast(state, index):
                 break
             past.append(choices[0])
             turn -= 1
+    # This species opens on FIRST and has a deterministic three-turn cycle.
+    # Both acid attacks have identical public previews.
+    if species == "MONSTER.FUZZY_WURM_CRAWLER" and state.get("round"):
+        move = ("FIRST_ACID_GOOP", "INHALE", "ACID_GOOP")[(state["round"] - 1) % 3]
+        if move not in current:
+            return None
+        current = (move,)
     phase = None
     if species == "MONSTER.QUEEN":
         allies = [e for e in state["enemies"] if e["id"].split(".")[-1] == "TORCH_HEAD_AMALGAM"]

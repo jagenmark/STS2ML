@@ -1,0 +1,212 @@
+"""Independent A10 trace assertions. No actor, calculator or extracted rules imports."""
+
+from itertools import product
+
+
+# Audited v0.114 GenerateMoveStateMachine successors. For deterministic cycles
+# we check the observed successor directly. Only these three species branch
+# in the frozen end-turn panel. Exact rolls are separate from membership.
+def signature(enemy):
+    return tuple(
+        (i["type"], i.get("hits", 1 if i["type"] == "Attack" else 0)) for i in enemy["intents"]
+    )
+
+
+def branches(state, enemy):
+    species = enemy["id"]
+    shown = signature(enemy)
+    attack = (("Attack", 1),)
+    if species == "MONSTER.SLUDGE_SPINNER":
+        return {attack, attack + (("Buff", 0),), attack + (("Debuff", 0),)} - {shown}
+    if species == "MONSTER.SLITHERING_STRANGLER" and shown == (("Debuff", 0),):
+        return {attack, attack + (("Defend", 0),)}
+    if species == "MONSTER.TWIG_SLIME_M" and shown == attack:
+        history = state["public_combat_history"]
+        previous = [
+            e
+            for h in history
+            if h["round"] == state["round"] - 1
+            for e in h["enemies"]
+            if e["id"] == species
+        ]
+        if len(previous) != 1:
+            raise ValueError("Missing prior slime move")
+        status = (("StatusCard", 0),)
+        return {status} if signature(previous[0]) == attack else {status, attack}
+    return None
+
+
+def hand(state):
+    """Exhaust physical subsets and allocations independently of the BFS.
+    Only fixed, single-resolution hands with no retaliatory or changing damage.
+    Neutralize affects incoming attacks but never changes our outgoing damage.
+    """
+    cards = [c for c in state["hand"] if c["can_play"]]
+    # At zero energy, with only Escape Plan, either a Strike (zero
+    # Block) or a Defend (positive Block) can be on top. No other play
+    # can remove this ambiguity, even when the draw costs zero.
+    if (
+        len(cards) == 1
+        and cards[0]["id"] == "CARD.ESCAPE_PLAN"
+        and not state["energy"]
+        and {"CARD.STRIKE_SILENT", "CARD.DEFEND_SILENT"} <= {c["id"] for c in state["draw_pile"]}
+    ):
+        yield "calc.hand_max_block", None, False
+    if any(
+        c["id"]
+        not in (
+            "CARD.STRIKE_SILENT",
+            "CARD.DEFEND_SILENT",
+            "CARD.NEUTRALIZE",
+            "CARD.DEFLECT",
+            "CARD.SHIV",
+        )
+        for c in cards
+    ):
+        return
+    enemies = state["enemies"]
+    if any(
+        p["id"] in {"POWER.SLOW_POWER", "POWER.THORNS_POWER"}
+        for e in enemies
+        for p in (e["powers"] or [])
+    ):
+        return
+    choices = []
+    for c in cards:
+        options = [(0, 0, None, 0)]
+        if c["type"] == "Attack":
+            if not c.get("damage_by_target"):
+                return
+            options += [
+                (c["cost"], 0, v["target_index"], v["damage"]) for v in c["damage_by_target"]
+            ]
+        else:
+            options.append((c["cost"], c["stats"]["block"], None, 0))
+        choices.append(options)
+    max_block = max_kills = 0
+    for plan in product(*choices):
+        if sum(v[0] for v in plan) > state["energy"]:
+            continue
+        max_block = max(max_block, sum(v[1] for v in plan))
+        max_kills = max(
+            max_kills,
+            sum(
+                sum(n for _, _, j, n in plan if j == e["index"]) >= e["hp"] + e["block"]
+                for e in enemies
+            ),
+        )
+    coupled = any(c["type"] == "Attack" for c in cards) and len(cards) > 1
+    yield "calc.hand_max_block", max_block, coupled
+    yield "calc.hand_max_kills", max_kills, coupled
+    yield "calc.hand_can_kill_all", max_kills == len(enemies), coupled
+
+
+def claims(row):
+    s, t = row["state"], row["after"]
+    cmd = row["teacher"]["actions"][row["pick"]]
+    verb = cmd["kind"]
+    if s["decision"] == "combat_play":
+        for field, value, coupled in hand(s):
+            yield "hand", field, value, coupled
+    if verb == "end_turn":
+        hp = t["player"]["hp"]
+        yield "end_turn", "calc.hp_after", hp, False
+        yield "end_turn", "calc.hp_loss", s["player"]["hp"] - hp, False
+        yield "end_turn", "calc.lethal", hp == 0, False
+        if t["decision"] != "combat_play":
+            return
+        if any(c["id"] == "RELIC.PARRYING_SHIELD" for c in s["player"]["relics"]):
+            # One 5-damage attacker at 2 HP and two non-attacking targets
+            # over 6 HP. Either 0 or 1 hits, but 10 Block covers both.
+            attacker, *others = s["enemies"]
+            if not (
+                s["player"]["block"] >= 10
+                and attacker["hp"] == 2
+                and attacker["intents"][0]["damage"] == 5
+                and len(others) == 2
+                and all(e["hp"] > 6 and not e["intends_attack"] for e in others)
+                and [e["id"] for e in others] == [e["id"] for e in t["enemies"]]
+            ):
+                raise ValueError("Different Parrying Shield branches")
+            for name in ("incoming_hits", "incoming_damage"):
+                yield "end_turn", "calc." + name, None, False
+            yield "end_turn", "calc.unblocked_damage", 0, False
+            return
+        # On this frozen panel of surviving transitions, there is no
+        # avoidance or HP prevention. Cross-check damage against the host.
+        attacks = [i for e in s["enemies"] for i in e["intents"] if "damage" in i]
+        hits = sum(i.get("hits", 1) for i in attacks)
+        damage = sum(i["damage"] * i.get("hits", 1) for i in attacks)
+        loss = s["player"]["hp"] - hp
+        if max(0, damage - s["player"]["block"]) != loss:
+            raise ValueError("Unreviewed damage trigger")
+        yield "end_turn", "calc.unblocked_damage", loss, False
+        yield "end_turn", "calc.incoming_damage", damage, False
+        yield "end_turn", "calc.incoming_hits", hits, False
+        if len(s["enemies"]) != len(t["enemies"]):
+            raise ValueError("Cannot align summons")
+        for i, (before, after) in enumerate(zip(s["enemies"], t["enemies"], strict=True)):
+            if before["id"] != after["id"]:
+                raise ValueError("Reordered enemies")
+            observed = signature(after)
+            allowed = branches(s, before) or {observed}
+            if observed not in allowed:
+                raise ValueError("Transition outside independent branch set")
+            yield "forecast", f"set.{i}", sorted(allowed), False
+            yield "forecast", f"certain.{i}", observed if len(allowed) == 1 else None, False
+            for intent in after["intents"]:
+                if "base_damage" in intent:
+                    yield (
+                        "forecast",
+                        f"base.{i}",
+                        [observed, intent["base_damage"] * intent.get("hits", 1)],
+                        False,
+                    )
+    elif verb == "play_card":
+        next_board = t.get("combat_state") or t
+        if "energy" not in next_board:
+            return
+        yield "action", "calc.energy_now", next_board["energy"], False
+        card = s["hand"][cmd["args"]["card_index"]]
+        if card["id"] == "CARD.ESCAPE_PLAN":
+            if {c["type"] == "Skill" for c in s["draw_pile"]} != {True, False}:
+                raise ValueError("Escape Plan Block publicly decidable")
+            yield "action", "calc.block_gained", None, False
+        else:
+            yield (
+                "action",
+                "calc.block_gained",
+                next_board["player"]["block"] - s["player"]["block"],
+                False,
+            )
+        yield (
+            "action",
+            "calc.aoe_kills_count",
+            len(s["enemies"]) - len(next_board["enemies"]),
+            False,
+        )
+        if "target_index" in cmd["args"] and len(s["enemies"]) == len(next_board["enemies"]):
+            # For a surviving target there is no overkill ambiguity.
+            j = cmd["args"]["target_index"]
+            a, b = s["enemies"][j], next_board["enemies"][j]
+            yield "action", "calc.damage", a["hp"] + a["block"] - b["hp"] - b["block"], False
+    elif verb == "select_card_reward":
+        yield "macro", "deck.size", t["player"]["deck_size"] - s["player"]["deck_size"], False
+    elif verb == "select_cards":
+        source = row["source"]
+        if source["purpose"] == "discard":
+            yield (
+                "macro",
+                "selection.hand_delta",
+                len(t["hand"]) - len(s["combat_state"]["hand"]),
+                False,
+            )
+        elif source["purpose"] in ("remove", "transform"):
+            yield (
+                "macro",
+                "selection.deck_delta",
+                t["player"]["deck_size"] - s["player"]["deck_size"],
+                False,
+            )
+            if source["id"] == "RELIC.NEW_LEAF":
+                yield "macro", "replacement_identity", None, False

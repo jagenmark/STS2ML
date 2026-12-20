@@ -235,6 +235,8 @@ def delta(source, selected, own, selection):
                 "CARD.PECK",
                 "CARD.TORIC_TOUGHNESS",
             ):
+                # Both reviewed Wood Carvings replacements are one-for-one.
+                out["deck_delta"] += 0
                 reasons.add("fixed_replacement")
                 continue
             if ident == "RELIC.CLAWS":
@@ -375,6 +377,11 @@ def delta(source, selected, own, selection):
                 reasons.add("copies")
         else:
             out[purpose] += 1
+    # Amalgamator removes the chosen pair and adds one Ultimate card.
+    if ident == "EVENT.AMALGAMATOR" and purpose == "remove":
+        if len(selected) != 2:
+            raise ValueError("Amalgamator requires a pair")
+        out["deck_delta"] += 1
     for name in (
         "strength",
         "draw",

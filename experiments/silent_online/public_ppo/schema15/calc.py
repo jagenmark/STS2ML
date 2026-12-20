@@ -29,6 +29,7 @@ class Facts:
     status_order: tuple[int, ...] | None = None
     # AttackIntent.GetSingleDamage uses ModifyDamageHookType.All.
     intent_stage: str = "capped"
+    search: object | None = None
 
 
 def calculator_hooks(state, source, facts=None):
@@ -97,7 +98,7 @@ def body(row, **attrs):
         attrs[key] = amounts[key]
     attrs["flame"] = amounts["flame_barrier"]
     attrs["hard"] = amounts["hard_to_kill"] or None
-    attrs["revives"] = bool(amounts["stock"])
+    attrs["revives"] = bool(amounts["stock"] or amounts["surprise"])
     if amounts["hardened_shell"]:
         shell = next(r for r in row.children if r.identity == "POWER.HARDENED_SHELL_POWER")
         if "display_amount" not in shell.fields:
@@ -184,7 +185,7 @@ SUPPORTED_POWERS = frozenset(
     """BUFFER INTANGIBLE SLIPPERY POISON ACCELERANT REGEN DOOM
     PLATING THORNS STRANGLE ARTIFACT WEAK VULNERABLE STRENGTH FRAIL DEXTERITY ACCURACY
     FLAME_BARRIER HARD_TO_KILL STOCK HARDENED_SHELL FREE_SKILL FREE_ATTACK FREE_POWER
-    BURST VIGOR""".split()
+    BURST VIGOR SURPRISE""".split()
 )
 SUPPORTED_RELICS = frozenset(
     """WUPPY TUNGSTEN_ROD BEATING_REMNANT ORICHALCUM
@@ -238,6 +239,17 @@ def unmodeled_hooks(board):
                 continue
             if r.identity not in CATALOG:
                 raise combat.Unknown("unreviewed_hook")
+            # Current costs and target previews already include these modifiers.
+            # Mask dependencies where an applier can die before a later hit.
+            if r.role == "player_power" and name == "TANGLED_POWER":
+                continue
+            if r.role == "player_power" and name == "SHRINK_POWER":
+                if sum(x.role == "enemy" for x in board) != 1:
+                    yield "shrink_applier"
+                continue
+            if r.role == "enemy_power" and name == "SLOW_POWER":
+                yield "changing_slow"
+                continue
             if name in {"DEBILITATE_POWER", "CRUELTY_POWER"}:
                 raise combat.Unknown("modifier." + r.identity)
             for h in CATALOG[r.identity].get("hooks", ()):
@@ -356,6 +368,9 @@ OPS = {
         for key, m in CATALOG.items()
         if key.startswith(("CARD.STRIKE_", "CARD.DEFEND_")) and m["rarity"] == "Basic"
     },
+    "DEFLECT": "block",
+    "PREPARED": "draw discard",
+    "ESCAPE_PLAN": "conditional_draw",
     "DASH": "block damage",
     "DAGGER_SPRAY": "damage",
     "NEUTRALIZE": "damage weak",
@@ -477,13 +492,13 @@ def operation(row, target, indices, fight, relics):
         repeats=repeat,
         energy=scalar(stats["energy"]) if "energy" in ops else 0,
         next_energy=scalar(stats["energy"]) if "next" in ops else 0,
-        stars=scalar(f.get("star_cost", 0)),
+        stars=max(0, scalar(f.get("star_cost", 0))),
         replay=scalar(stats["skills"]) if "burst" in ops else 0,
         statuses=tuple(statuses),
         x=next((op for op in ops if op in ("skewer", "malaise")), ""),
         bonus=bonus + int("malaise" in ops and row.prior.level > 0),
-        draw=scalar(stats["cards"]) if "draw" in ops else 0,
-        discard=int("discard" in ops),
+        draw=scalar(stats["cards"]) if "draw" in ops else int("conditional_draw" in ops),
+        discard=scalar(stats["cards"]) if name == "PREPARED" else int("discard" in ops),
         shivs=scalar(stats["cards"]) if "shivs" in ops else 0,
         remove_block="strip" in ops,
         strip_artifact="strip" in ops,
@@ -507,6 +522,7 @@ def calculate_combat(decision, state, facts):
     try:
         unsupported = sorted(set(unmodeled_hooks(board)))
         fight, indices, relics = snapshot(board, state, facts)
+        player_powers = powers(next(r for r in board if r.role == "player").children)
     except combat.Unknown as exc:
         board[0] = annotated(board[0], {}, [str(exc)], None)
         return replace(
@@ -534,6 +550,10 @@ def calculate_combat(decision, state, facts):
         reasons.add(str(exc))
     groups = defaultdict(list)
     misses = set()
+    slow = "changing_slow" in unsupported
+    if slow:
+        unsupported.remove("changing_slow")
+        misses.add("changing_slow")
     for i, (r, (a, b)) in enumerate(zip(menu, decision.refs, strict=True)):
         if r.role == "end_turn":
             menu[i] = annotated(r, base, reasons, hp)
@@ -553,7 +573,15 @@ def calculate_combat(decision, state, facts):
             ):
                 raise combat.Unknown("nunchaku_counter")
             op = operation(board[a], b, indices, fight, relics)
-            if r.role == "play_card":
+            if player_powers["shrink"] and ((op.amounts and not op.preview) or op.shivs):
+                raise combat.Unknown("shrink_preview")
+            if player_powers["tangled"] and op.shivs:
+                raise combat.Unknown("generated_cost")
+            # Slow increments after each card. Only the first resolution
+            # has a verified multiplier, so do not feed it into a later plan.
+            if slow and op.amounts and (not op.preview or op.repeats != 1 or op.hits != 1):
+                raise combat.Unknown("changing_slow")
+            if r.role == "play_card" and not slow:
                 groups[a].append(op)
             step = combat.play(fight, op)
             if step is None:
@@ -573,6 +601,8 @@ def calculate_combat(decision, state, facts):
             if op.discard:
                 raise combat.Unknown("discard_choice")
             if op.draw:
+                if op.key == "CARD.ESCAPE_PLAN":
+                    fields.pop("block_gained", None)
                 raise combat.Unknown("hidden_draw")
             fields.update(end_projection(after, hp))
             if base:
@@ -599,7 +629,7 @@ def calculate_combat(decision, state, facts):
     if "RELIC.VELVET_CHOKER" in relics and fight.plays_left is None:
         misses.add("play_cap")
         groups.clear()
-    search = combat.coupled_search(fight, groups.values(), unknown=misses)
+    search = (facts.search or combat.coupled_search)(fight, groups.values(), unknown=misses)
     fields = dict(
         base,
         **search.fields,
