@@ -1,11 +1,9 @@
 """Compile immutable public records once, then gather a compact DAG per slice."""
 
 import numpy as np
-import torch
 
 from .accelerated import SPECS, kernels
 from .manifest import REFERENCES, VOCAB
-from .packed_batch import Level, SparseSlice, collate
 
 
 def _index(data):
@@ -13,6 +11,8 @@ def _index(data):
 
 
 def _tensor(a):
+    import torch
+
     return torch.from_numpy(a if a.flags.writeable else a.copy())
 
 
@@ -69,6 +69,8 @@ class PublicForest:
             )
 
     def slice(self, indices, **sidecars):
+        from .packed_batch import collate
+
         indices = tuple(indices)
         return collate(
             [self.decisions[i] for i in indices],
@@ -78,6 +80,8 @@ class PublicForest:
         )
 
     def sparse(self, ids):
+        from .packed_batch import SparseSlice
+
         start = self.offsets[ids]
         counts = self.offsets[ids + 1] - start
         offsets = np.empty(len(ids) + 1, np.int32)
@@ -93,6 +97,9 @@ class PublicForest:
         )
 
     def plan(self, live, history, actions):
+        import torch
+        from .packed_batch import Level
+
         # Descend the selected roots and keep every incoming edge. All linked
         # enemies are already present as live roots of their respective owners.
         active = np.zeros(len(self.layouts), bool)

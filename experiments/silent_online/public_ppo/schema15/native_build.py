@@ -17,7 +17,7 @@ from .model import SHAPES
 from .packed_batch import scale_table
 
 HERE = Path(__file__).resolve().parent
-DEST = HERE.parents[3] / "artifacts/schema15-native-v1"
+DEST = HERE.parents[3] / "artifacts/s15-phase2b-qual/native"
 
 
 def contract():

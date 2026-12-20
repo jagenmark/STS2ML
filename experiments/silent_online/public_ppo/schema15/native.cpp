@@ -435,8 +435,10 @@ Obj solve(Obj, Obj args) try {
 } ENTRY_END
 
 #include "forest.h"
+#include "native_stage.h"
 
 PyMethodDef methods[] = {
+    {"prepare_actor", prepare_actor, METH_VARARGS, nullptr},
     {"new_cache", new_cache, METH_NOARGS, nullptr},
     {"timeline", timeline, METH_VARARGS, nullptr},
     {"pairs", pairs, METH_VARARGS, nullptr},

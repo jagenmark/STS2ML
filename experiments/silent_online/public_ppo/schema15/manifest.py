@@ -250,6 +250,13 @@ EVENT_VARS = (
         if "$" in token
     }
 )
+# Preserve every previously qualified slot when adding Ancient gift variables.
+GIFT_FIELDS = {
+    "vars." + token.split("$")[1].lower()
+    for rule in events.GIFTS.values()
+    for token in rule.split()
+    if "$" in token and token.split("$")[1].lower() not in EVENT_VARS
+}
 HEALTH = "hp max_hp hp_fraction block"
 PROGRESS = "selected_count remaining_min remaining_max undecided_count"
 COST = "pre_waiver_cost payable_cost charges_granted charges_consumed free_by_waiver"
@@ -330,6 +337,8 @@ for role in (
         GROUPS[role]["main"].update(fields)
     else:
         GROUPS[role]["vars"] = fields
+
+GROUPS["option"]["main"].update(GIFT_FIELDS)
 
 # Phase 1B may extend these closed domains before freezing its rules.
 CALC_FIELDS = """incoming_hits incoming_damage unblocked_damage hp_loss hp_loss_ratio lethal hp_after
@@ -444,6 +453,8 @@ def layouts(width=128):
     for role, groups in sorted(GROUPS.items()):
         for group, names in sorted(groups.items()):
             ordered = sorted(names)
+            if role == "option" and group == "main":
+                ordered = sorted(names - GIFT_FIELDS) + sorted(GIFT_FIELDS)
             for i in range(0, len(names), capacity):
                 fields = tuple(ordered[i : i + capacity])
                 designated = DESIGNATED.get(role) if group == "main" and i == 0 else None

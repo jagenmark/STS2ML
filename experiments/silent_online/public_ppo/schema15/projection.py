@@ -314,7 +314,25 @@ def check(raw, keys):
         raise ValueError(f"Unclassified public paths: {sorted(unknown)}")
 
 
-def dynamic(raw, prefix="vars", *, items=None, categories=None):
+def displayed_item(value, family, board=()):
+    """The host appends a visible + to upgraded card names in event variables."""
+    attrs = {}
+    if family == "CARD" and isinstance(value, str):
+        if value.endswith("+"):
+            value = value[:-1]
+            attrs = {"upgrades": 1}
+        if value in ("Strike", "Defend"):
+            # Multiple classes share the same localized title. Only a unique public
+            # deck match can disambiguate a displayed basic card in an event.
+            matches = {
+                r.identity for r in board if r.role == "deck" and r.identity in LABELS[value]
+            }
+            if len(matches) == 1:
+                return matches.pop(), attrs
+    return resolve(value, family), attrs
+
+
+def dynamic(raw, prefix="vars", *, items=None, categories=None, board=()):
     fields = {}
     seen = set()
     for key, x in (raw or {}).items():
@@ -330,7 +348,8 @@ def dynamic(raw, prefix="vars", *, items=None, categories=None):
                 if x in ("TOY_BOX.waxRelicPrefix", "Potion", "Relic"):
                     fields["missing_item"] = True
                     continue
-                items.append(record("binding", identity=resolve(x, ITEM_VARS[name]), relation=path))
+                ident, attrs = displayed_item(x, ITEM_VARS[name], board)
+                items.append(record("binding", attrs, identity=ident, relation=path))
             elif name in ("type", "rarity"):
                 categories.append((name, x.split(".")[-1].title()))
             else:
@@ -646,7 +665,7 @@ def routes(state, fast=None):
         )
 
 
-def event_legs(event, raw, offer):
+def event_legs(event, raw, offer, board=()):
     """Resolve displayed item identities. Scalar consequences belong to Calc."""
     result = {"gains": [], "losses": []}
     if "gains" in raw or "losses" in raw:
@@ -685,8 +704,9 @@ def event_legs(event, raw, offer):
             result["missing_item"] = True
             continue
         family = "CARD" if name in ("curse", "into") else name.upper()
+        ident, attrs = displayed_item(model, family, board)
         result["losses" if term.startswith("lose_") else "gains"].append(
-            dict(id=model, family=family, quantity=int(quantity))
+            dict(id=ident, family=family, quantity=int(quantity), **attrs)
         )
     return result
 
@@ -713,7 +733,7 @@ def option(raw, board, refs, event):
     if not categories and not children:
         raise ValueError("Missing option identity")
     fields = pick(raw, MAIN["option"].fields) | dynamic(
-        raw.get("vars"), items=children, categories=categories
+        raw.get("vars"), items=children, categories=categories, board=board
     )
     offer = raw.get("offer") or {}
     check(offer, "slot potion rarity type card upgrades display relic".split())
@@ -722,7 +742,7 @@ def option(raw, board, refs, event):
             value = (k, offer[k].split(".")[-1].title())
             if value not in categories:
                 categories.append(value)
-    legs = event_legs(event, raw, offer)
+    legs = event_legs(event, raw, offer, board)
     if legs.get("missing_item"):
         fields["missing_item"] = True
     sacrifice = -1

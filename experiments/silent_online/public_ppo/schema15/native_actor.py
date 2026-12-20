@@ -20,7 +20,7 @@ import numpy as np
 from .manifest import manifest_hash
 from .staging import stage
 
-DLL = Path(__file__).resolve().parents[4] / "artifacts/schema15-native-v1/schema15_native.dll"
+DLL = Path(__file__).resolve().parents[4] / "artifacts/s15-phase2b-qual/native/schema15_native.dll"
 NODE = np.dtype(
     [(name, "i4") for name in ("end", "tag_end", "prior", "target", "kind")] + [("weight", "f4")]
 )
@@ -115,6 +115,33 @@ class NativeActor:
 
 class Staged:
     """One validated owner. Optional FastRows supplies the existing Phase 1 CSR."""
+
+    @classmethod
+    def accelerated(cls, d, packer):
+        from .accelerated import SPECS, REFERENCES, VOCAB
+
+        nodes, csr, ids, frozen, refs, board = packer.native.prepare_actor(
+            d, REFERENCES, len(VOCAB), SPECS, packer.payloads
+        )
+        self = cls.__new__(cls)
+        self.nodes = np.frombuffer(nodes, NODE)
+        self.arrays = (
+            self.nodes,
+            *(np.frombuffer(v, np.uint8) for v in (*csr, ids, frozen, refs)),
+            np.asarray(d.event_bias, np.float32),
+        )
+        self.input = _Input(
+            len(self.nodes),
+            len(csr[-1]) // 4,
+            len(ids) // 4,
+            len(frozen) // 512,
+            board,
+            len(d.menu),
+            d.mode,
+            d.macro,
+            *(v.ctypes.data for v in self.arrays),
+        )
+        return self
 
     def __init__(self, decision, *, packer=None):
         d = decision.validate()

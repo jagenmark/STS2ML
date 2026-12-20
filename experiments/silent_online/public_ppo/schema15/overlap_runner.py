@@ -1,0 +1,844 @@
+"""Isolated native overlap. Run through schema15.s15_main, never a main-run watcher."""
+
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+import ctypes
+from dataclasses import replace
+import hashlib
+import json
+import multiprocessing as mp
+from multiprocessing.connection import wait
+from multiprocessing.shared_memory import SharedMemory
+import os
+import pickle
+import random
+import shutil
+import threading
+from time import perf_counter, sleep
+import zlib
+
+import numpy as np
+import psutil
+
+from .overlap_collect import ROOT, ROWS, PER_LANE, worker, bundle
+
+GIB = 2**30
+OPERATING = (4, 7.5, 15)
+RESTART = (15, 26, 15)
+SHAPES = ((4, 256, 512), (4, 256, 768), (6, 256, 512))
+STOP = bundle.ROOT / "public-ppo-schema14-v114-main" / "STOP"
+
+
+def free():
+    status = (ctypes.c_ulonglong * 8)()
+    status[0] = ctypes.sizeof(status)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        raise OSError("Cannot sample headroom")
+    return [v / GIB for v in (status[2], status[4], shutil.disk_usage(ROOT).free)]
+
+
+def safe(sample, limits):
+    return all(x >= y for x, y in zip(sample, limits, strict=True))
+
+
+def isolated():
+    if not STOP.is_file() or (ROOT / "STOP").exists():
+        raise InterruptedError("Qualification stopped or main no longer paused")
+    if ROOT.resolve() != bundle.ROOT.resolve() / ROOT.name:
+        raise ValueError("Unexpected qualification root")
+
+
+def restart_gate(timeout=180):
+    samples = []
+    deadline = perf_counter() + timeout
+    while True:
+        isolated()
+        reading = free()
+        if safe(reading, RESTART):
+            samples.append(reading)
+            if len(samples) == 4:
+                return samples
+        else:
+            samples.clear()
+        if perf_counter() >= deadline:
+            raise RuntimeError(f"Four-sample restart gate unavailable: {reading}")
+        sleep(2)
+
+
+class Monitor:
+    def __init__(self, cancel):
+        self.cancel = cancel
+        self.done = threading.Event()
+        self.process = psutil.Process()
+        self.minimum = [float("inf")] * 3
+        self.peak = 0
+        self.failure = None
+        self.samples = 0
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+
+    def sample(self):
+        isolated()
+        sample = free()
+        private = self.process.memory_info().private
+        self.minimum = list(map(min, self.minimum, sample))
+        self.peak = max(self.peak, private)
+        self.samples += 1
+        if not safe(sample, OPERATING) or private > 7 * GIB:
+            raise RuntimeError(f"Helmer guard tripped: free={sample} private={private / GIB}")
+
+    def check(self):
+        if self.failure:
+            raise self.failure
+        if self.cancel.is_set():
+            raise InterruptedError("Worker cancelled")
+
+    def watch(self):
+        try:
+            while not self.done.wait(0.25):
+                self.sample()
+        except BaseException as exc:
+            self.failure = exc
+            self.cancel.set()
+
+    def __enter__(self):
+        self.sample()
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.done.set()
+        self.thread.join()
+        if self.failure:
+            raise self.failure
+
+    def metrics(self):
+        import torch
+
+        return dict(
+            min_ram_commit_disk_gib=self.minimum,
+            peak_private_bytes=self.peak,
+            peak_allocated=torch.cuda.max_memory_allocated(),
+            peak_reserved=torch.cuda.max_memory_reserved(),
+            samples=self.samples,
+        )
+
+
+class Rollout:
+    def __init__(self, version, count):
+        self.version = version
+        self.count = count
+        self.lanes = {}
+        self.blocks = {}
+        self.samples = {}
+        self.counts = [0, 0]
+        self.metrics = Counter()
+        self.bytes = 0
+        self.expansion = Counter()
+
+    def accept(self, descriptors):
+        for key, (name, size, crc) in descriptors.items():
+            if key in self.blocks:
+                raise ValueError("Duplicate lane block")
+            self.blocks[key] = (SharedMemory(name), size, crc)
+            self.bytes += size
+
+    def pop(self, key):
+        h, size, crc = self.blocks.pop(key)
+        try:
+            data = h.buf[:size]
+            try:
+                if zlib.crc32(data) != crc:
+                    raise ValueError("Corrupt lane block")
+                # Copy before closing the Windows mapping. No external pickle sources.
+                return pickle.loads(bytes(data))
+            finally:
+                data.release()
+        finally:
+            h.close()
+
+    def close(self):
+        while self.blocks:
+            self.blocks.popitem()[1][0].close()
+
+    def join(self, name):
+        return np.concatenate([self.lanes[i][name] for i in range(24)])
+
+
+class Groups:
+    def __init__(self, folder, shape, monitor, bank, streams):
+        self.folder, self.shape, self.monitor = folder, shape, monitor
+        self.bank, self.streams = bank, streams
+        self.procs = {}
+
+    def receive(self):
+        pending = set(self.procs)
+        deadline = perf_counter() + 240
+        while pending:
+            self.monitor.check()
+            if perf_counter() > deadline:
+                raise TimeoutError("Actor group timeout")
+            for conn in wait(pending, timeout=0.25):
+                pending.remove(conn)
+                result = conn.recv()
+                if isinstance(result, str) and result != "ready":
+                    raise RuntimeError(result)
+                yield conn, result
+
+    def __enter__(self):
+        ctx = mp.get_context("spawn")
+        try:
+            for i in range(8):
+                parent, child = ctx.Pipe()
+                streams = {j: self.streams[j] for j in range(i, 24, 8)} if self.streams else {}
+                proc = ctx.Process(
+                    target=worker,
+                    args=(child, self.monitor.cancel, self.folder, i, self.shape, streams),
+                )
+                proc.start()
+                child.close()
+                self.procs[parent] = (i, proc)
+            for _, msg in self.receive():
+                if msg != "ready":
+                    raise ValueError("Incomplete worker startup")
+            return self
+        except BaseException:
+            self.__exit__()
+            raise
+
+    def __exit__(self, *exc):
+        self.monitor.cancel.set()
+        for conn in self.procs:
+            try:
+                conn.send(None)
+            except (BrokenPipeError, EOFError, OSError):
+                pass
+            conn.close()
+        for _, proc in self.procs.values():
+            proc.join(20)
+            if proc.is_alive():
+                proc.terminate()
+                proc.join()
+            proc.close()
+
+    def collect(self, version, actor, count, target):
+        from schema14_workers import _panel
+
+        started = perf_counter()
+        batch = Rollout(version, count)
+        plans = self.bank.plan()
+        reports = {}
+        priorities = [[], []]
+        try:
+            with ExitStack() as stack:
+                if self.shape:
+                    block = SharedMemory(create=True, size=len(actor))
+                    stack.callback(block.close)
+                    block.buf[: len(actor)] = actor
+                    publication = (block.name, len(actor), zlib.crc32(actor))
+                else:
+                    publication = stack.enter_context(_panel(actor))
+                for conn, (group, _) in self.procs.items():
+                    conn.send(
+                        (
+                            version,
+                            self.bank.generation,
+                            publication,
+                            plans.get(group, []),
+                            count,
+                            target,
+                        )
+                    )
+                for conn, (lanes, desc, report, metrics, counts, keys) in self.receive():
+                    i = self.procs[conn][0]
+                    if set(lanes) != set(range(i, 24, 8)) or any(
+                        len(r["choice"]) != count or r["stream"]["last_version"] != version
+                        for r in lanes.values()
+                    ):
+                        raise ValueError("Incomplete actor group")
+                    batch.accept(desc)
+                    batch.lanes.update(lanes)
+                    batch.metrics.update(metrics)
+                    reports[i] = report
+                    for j in (0, 1):
+                        batch.counts[j] += counts[j]
+                        priorities[j].extend(keys[j])
+                requested = {
+                    key for bucket in priorities for _, key in sorted(bucket, reverse=True)[:128]
+                }
+                for conn in self.procs:
+                    conn.send(requested)
+                for _, samples in self.receive():
+                    batch.samples.update(samples)
+                if set(batch.samples) != requested or len(requested) != sum(
+                    min(n, 128) for n in batch.counts
+                ):
+                    raise ValueError("Incomplete KL panel")
+            if (
+                sum(
+                    v
+                    for k, v in batch.metrics.items()
+                    if k.startswith("gap_") and k.endswith("_rows")
+                )
+                != count * 6
+            ):
+                raise ValueError("Incomplete gap-v4 accounting")
+            self.bank.finish(reports, plans)
+            self.streams = {i: r["stream"] for i, r in batch.lanes.items()}
+            batch.finished = perf_counter()
+            batch.seconds = batch.finished - started
+            return batch
+        except BaseException as exc:
+            if not self.monitor.cancel.is_set():
+                self.monitor.failure = exc
+                self.monitor.cancel.set()
+            batch.close()
+            raise
+
+
+def snapshot(model, shape, version):
+    if shape:
+        from .export import export_actor
+
+        return export_actor(model.actor, bf16=True)
+    from schema14_native import NativeActor, checked_bf16
+    from schema14_collect import FrozenBehavior, _digest
+    from schema14_calc import vocabulary
+
+    actor = NativeActor(
+        checked_bf16(),
+        model.actor.trunk,
+        model.actor.policy,
+        behavior={k: t.cpu() for k, t in model.actor.state_dict().items()},
+    )
+    return FrozenBehavior(actor, version, "s15-control", _digest(vocabulary()[0]))
+
+
+def freeze(batch, learner, control=None, device="cuda"):
+    import torch
+    from .packed_batch import collate
+    from .packed_learner import FixedPanel
+
+    ids = sorted(batch.samples)
+    rows, logs = zip(*(batch.samples[i] for i in ids), strict=True)
+    if control:
+        commands = rows
+        public = control.slice([i * batch.count + j for i, j in ids], None).public
+    else:
+        commands = [r.bindings for r in rows]
+        public = collate(rows).to(device).public
+    padded = torch.nn.utils.rnn.pad_sequence(
+        [torch.from_numpy(a) for a in logs], batch_first=True, padding_value=-torch.inf
+    )
+    return FixedPanel.freeze(
+        public,
+        commands,
+        (batch.version, learner.controller.completed),
+        batch.counts,
+        padded.to(device),
+        learner.model,
+    )
+
+
+def student_batches(batch, target, micro, device):
+    import torch
+    from .packed_batch import PackedBatch, collate
+
+    cuts = []
+    private = []
+    for i in range(24):
+        r = batch.lanes[i]
+        for j in range(0, batch.count, target):
+            block = batch.pop((i, j))
+            batch.expansion.update(
+                packed_records=len(block.tag_ids),
+                board_tokens=int(block.lengths.sum()),
+                board_pairs=int(block.lengths @ block.lengths),
+                menu_tokens=int(block.menus.sum()),
+                menu_pairs=int(block.menus @ block.menus),
+            )
+            if not np.array_equal(block.macro, r["macro"][j : j + target]):
+                raise ValueError("Domain order mismatch")
+
+            def pack(a, b):
+                sl = slice(j + a, j + b)
+                return PackedBatch(
+                    block.public(a, b),
+                    torch.from_numpy(r["choice"][sl]),
+                    tuple(torch.from_numpy(x[sl]).long() for x in r["private"]),
+                    torch.from_numpy(r["aux"][sl]),
+                    None,
+                ).to(device)
+
+            yield pack(0, target), [pack(k, k + micro) for k in range(0, target, micro)]
+        if r["cut"] is not None:
+            cuts.append(r["cut"])
+            private.append(r["private"][:, -1])
+    if cuts:
+        from torch.nn.utils.rnn import pad_sequence
+
+        priv = tuple(
+            pad_sequence([torch.from_numpy(x[k]).long() for x in private], batch_first=True)
+            for k in (0, 1)
+        )
+        yield collate(cuts, private=priv).to(device), []
+
+
+def control_generation(batch, device):
+    from schema14_packed import GpuGeneration
+    from schema14_shard import FlatBatch, decode_flat
+    from .benchmark_control import Generation
+
+    parts = [decode_flat(batch.pop((i, 0)), i, batch.version, "s15-control")[0] for i in range(24)]
+    obj = Generation.__new__(Generation)
+    flat = FlatBatch(parts)
+    del parts
+    obj.generation = GpuGeneration(flat, device)
+    return obj
+
+
+def control_batches(batch, generation, target, micro, device):
+    import torch
+
+    aux = torch.from_numpy(batch.join("aux")).to(device)
+    n = batch.count * 24
+    for start in range(0, n, target):
+        yield (
+            generation.slice(range(start, start + target), None),
+            [
+                generation.slice(range(j, j + micro), aux[j : j + micro])
+                for j in range(start, start + target, micro)
+            ],
+        )
+    if generation.generation.flat.n_obs > n:
+        yield generation.slice(range(n, generation.generation.flat.n_obs), None), []
+
+
+def successors(terminal, count):
+    cuts = terminal.copy()
+    cuts[count - 1 :: count] = True
+    successor = np.arange(1, len(cuts) + 1)
+    successor[terminal] = 0
+    successor[cuts & ~terminal] = len(cuts) + np.arange(np.count_nonzero(cuts & ~terminal))
+    return cuts, successor
+
+
+def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
+    import torch
+    from .packed_learner import targets, target_pass
+    from .gpu_benchmark import storage_bytes
+
+    start = perf_counter()
+    version = learner.controller.completed
+    count = batch.count
+    n = count * 24
+    if batch.version not in (version, version - 1) or count % (2 * micro) or n % 8192:
+        raise ValueError("Unexpected lag or slice")
+    generation = None if shape else control_generation(batch, device)
+    fixed = freeze(batch, learner, generation, device)
+    scores = [fixed.score(learner.model, at_start=True)]
+    learner.begin_update()
+    batches = (
+        student_batches(batch, micro * 2, micro, device)
+        if shape
+        else control_batches(batch, generation, micro * 2, micro, device)
+    )
+    training = []
+    predicted = []
+    macro = []
+    for boot, train in batches:
+        monitor.check()
+        predicted.append(target_pass(learner.model, boot))
+        macro.append(boot.public.macro)
+        training.extend(train)
+    if batch.blocks or len(training) * micro != n:
+        raise ValueError("Lost rollout rows")
+    terminal = batch.join("terminal")
+    cuts, successor = successors(terminal, count)
+    predicted = torch.cat(predicted)
+    if len(predicted) != n + np.count_nonzero(cuts & ~terminal):
+        raise ValueError("Missing or extra cut predictions")
+    behavior = torch.from_numpy(batch.join("logp")).to(device)
+    labels = targets(
+        predicted,
+        behavior,
+        batch.join("reward"),
+        terminal,
+        cuts,
+        torch.cat(macro).cpu().numpy(),
+        successor,
+    )
+    staging = perf_counter() - start
+    training = [replace(b, targets=t) for b, t in zip(training, labels.split(micro), strict=True)]
+    rng = random.Random(15 + version)
+    steps = 0
+    group = 8192 // micro
+    for _ in range(2):
+        rng.shuffle(training)
+        for k in range(0, len(training), group):
+            monitor.check()
+            learner.step(training[k : k + group])
+            steps += 1
+        scores.append(fixed.score(learner.model))
+    stats = learner.end_update()
+    if steps * 8192 != 2 * n or stats["aux_microbatches"] * micro != 2 * n:
+        raise ValueError("Incomplete epochs")
+    with torch.no_grad():
+        state = learner.model.state_dict()
+        tensors = list(state.values()) + [
+            v
+            for opt in learner.optimizer.state.values()
+            for v in opt.values()
+            if isinstance(v, torch.Tensor) and v.device.type != "cpu"
+        ]
+        if not torch.stack([x.isfinite().all() for x in tensors]).all():
+            raise ValueError("Nonfinite weights")
+        for key, t in ema.items():
+            t.lerp_(state[key], 1 - 0.5 ** (n / 40_000_000))
+    if device == "cuda":
+        torch.cuda.synchronize()
+    practice = sum(r["practice"] for r in batch.lanes.values())
+    replay = sum(r["replay"] for r in batch.lanes.values())
+    if replay != batch.metrics["gap_seed_rows"] or not 0 <= practice + replay <= 6 * count:
+        raise ValueError("Invalid practice or seed accounting")
+    return dict(
+        version=version + 1,
+        rows=n,
+        steps=steps,
+        epochs=2,
+        nonfinite=0,
+        micro=micro,
+        target=2 * micro,
+        lag=version - batch.version,
+        panel_versions=fixed.versions,
+        panel_choice_counts=fixed.counts,
+        panel=scores,
+        panel_bytes=storage_bytes(fixed),
+        sampled_start_log_ratio=float((predicted[:n, 0] - behavior).mean()),
+        aux=stats,
+        lr=learner.optimizer.param_groups[0]["lr"],
+        stage_and_target_s=staging,
+        learner_s=perf_counter() - start,
+        collect_s=batch.seconds,
+        shard_bytes=batch.bytes,
+        per_decision={k: v / n for k, v in batch.expansion.items()},
+        practice=practice,
+        seed_replay=replay,
+        fresh=n - practice - replay,
+        gap={k: v for k, v in batch.metrics.items() if k.endswith("_rows")},
+    )
+
+
+def write_json(path, value):
+    raw = json.dumps(value, allow_nan=False, indent=2)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(raw + "\n", encoding="utf8")
+    temp.replace(path)
+
+
+def recycle(origin, version, private):
+    return (
+        version > origin and version % 64 == 0 and (version - origin >= 256 or private >= 7 * GIB)
+    )
+
+
+def run(folder, shape, micro, updates, resume=False, *, preflight=None):
+    from schema14_curriculum import Bank
+    from .manifest import manifest_hash
+    from .native_actor import DLL
+    import torch
+    from .packed_learner import Learner
+    from .packed_model import PackedSchema15Model
+    from .benchmark_control import ControlModel
+    from schema14_main import release_update_cache
+
+    isolated()
+    if folder.resolve().parent != ROOT or folder.is_symlink() or micro not in (256, 512):
+        raise ValueError("Invalid run directory or slice")
+    folder.mkdir(exist_ok=resume)
+    os.environ.update(
+        STS2_S14_GAP="gap-v4",
+        STS2_S14_HUMAN="human-mix-v3",
+        STS2_S14_BANK="silent-mix-v2",
+        STS2_S14_GROUP_CACHE="1",
+        STS2_S14_NATIVE_BF16="1",
+    )
+    if shape:
+        proof = json.loads(
+            (DLL.parent / ("report-" + "x".join(map(str, shape)) + ".json")).read_bytes()
+        )
+        if (
+            proof["manifest"] != manifest_hash()
+            or proof["dll_sha256"] != hashlib.sha256(DLL.read_bytes()).hexdigest()
+            or proof["gate"]["mask_errors"]
+            or proof["gate"]["rows"] < 10000
+        ):
+            raise RuntimeError("Missing or stale native parity")
+    torch.set_num_threads(1)
+    if not torch.version.hip or not torch.cuda.is_available():
+        raise RuntimeError("Exclusive Helmer ROCm window required")
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    torch.manual_seed(515)
+    cancel = mp.get_context("spawn").Event()
+    monitor = Monitor(cancel)
+    origin = 0
+    evidence = dict(
+        preflight=preflight,
+        shape=shape,
+        micro=micro,
+        target=2 * micro,
+        pid=os.getpid(),
+        manifest=manifest_hash(),
+        bundle=bundle.SIGNATURE,
+        device=torch.cuda.get_device_name(),
+        torch=str(torch.__version__),
+        updates=[],
+    )
+    path = folder / ("resume.json" if resume else "run.json")
+    try:
+        with monitor:
+            model = (PackedSchema15Model(shape, bf16=True) if shape else ControlModel()).to("cuda")
+            learner = Learner(model, seed=9)
+            ema = {
+                k: x.clone()
+                for k, x in model.state_dict().items()
+                if not k.startswith("aux_heads.")
+            }
+            bank = Bank(None, 0)
+            streams = {}
+            if resume:
+                bank, streams, evidence["restore"] = restore(folder, shape, micro, learner, ema)
+                origin = learner.controller.completed
+            print("Starting hosts", shape, monitor.metrics(), flush=True)
+            with (
+                Groups(folder, shape, monitor, bank, streams) as groups,
+                ThreadPoolExecutor(1) as pool,
+            ):
+                evidence["ready"] = perf_counter()
+                evidence["restored_streams"] = len(streams)
+                actor = snapshot(model, shape, origin)
+                batch = groups.collect(origin, actor, PER_LANE, 2 * micro)
+                print("Initial collection", batch.seconds, monitor.metrics(), flush=True)
+                for age in range(1, updates + 1):
+                    start = perf_counter()
+                    version = learner.controller.completed
+                    actor = snapshot(model, shape, version)
+                    pending = (
+                        pool.submit(groups.collect, version, actor, PER_LANE, 2 * micro)
+                        if age < updates and (version + 1) % 64
+                        else None
+                    )
+                    try:
+                        row = update(batch, learner, ema, shape, micro, monitor)
+                        end = perf_counter()
+                        if (
+                            (age == 1 or age % 16 == 0)
+                            and torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
+                            >= 1.5 * GIB
+                        ):
+                            row["trim"] = release_update_cache(torch, desktop=False)
+                        batch.close()
+                        if pending:
+                            batch = pending.result()
+                            row.update(
+                                learner_last=end >= batch.finished, next_collect_s=batch.seconds
+                            )
+                    except BaseException:
+                        cancel.set()
+                        batch.close()
+                        raise
+                    monitor.check()
+                    if (version + 1) % 64 == 0:
+                        if pending:
+                            raise RuntimeError("Publication requires a drained generation")
+                        evidence["publication"] = publish(
+                            folder, shape, micro, learner, ema, groups
+                        )
+                    row.update(
+                        start_time=start,
+                        elapsed=perf_counter() - start,
+                        overlap=bool(pending),
+                        private=monitor.process.memory_info().private,
+                    )
+                    evidence["updates"].append(row)
+                    evidence["memory"] = monitor.metrics()
+                    write_json(path, evidence)
+                    print(
+                        row["version"],
+                        row["elapsed"],
+                        row["learner_s"],
+                        row.get("next_collect_s"),
+                        evidence["memory"],
+                        flush=True,
+                    )
+                    if recycle(origin, version + 1, row["private"]):
+                        break
+                    if not pending and age < updates:
+                        actor = snapshot(model, shape, version + 1)
+                        batch = groups.collect(version + 1, actor, PER_LANE, 2 * micro)
+    except BaseException as exc:
+        evidence["error"] = str(exc)
+        raise
+    finally:
+        evidence["memory"] = monitor.metrics()
+        write_json(path, evidence)
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def state_fingerprint(value):
+    """Hash nested optimizer and controller tensors independently of device and pickle layout."""
+    import torch
+
+    h = hashlib.sha256()
+
+    def visit(x):
+        if isinstance(x, torch.Tensor):
+            t = x.detach().cpu().contiguous()
+            if not torch.isfinite(t).all():
+                raise ValueError("Nonfinite checkpoint")
+            h.update(str((t.dtype, tuple(t.shape))).encode())
+            h.update(t.numpy().tobytes())
+        elif isinstance(x, (tuple, list, dict)):
+            h.update(str((type(x), len(x))).encode())
+            if isinstance(x, dict):
+                for key in sorted(x, key=str):
+                    visit(key)
+                    visit(x[key])
+            else:
+                for v in x:
+                    visit(v)
+        else:
+            h.update(json.dumps(x, allow_nan=False).encode() + b"\0")
+
+    visit(value)
+    return h.hexdigest()
+
+
+def clocks(learner, micro):
+    state = learner.controller.state_dict()
+    version = state["completed"]
+    lr = 1e-5 + 4e-5 * min(1, (version - 1) / 63)
+    steps = {int(s["step"]) for s in learner.optimizer.state.values()}
+    if (
+        version <= 0
+        or version % 64
+        or steps != {version * 24}
+        or state["controller"]["microbatches"] * micro != version * 2 * ROWS
+        or any(g["lr"] != lr for g in learner.optimizer.param_groups)
+    ):
+        raise ValueError("Incomplete publication clock")
+    return dict(version=version, optimizer_steps=version * 24, lr=lr, aux_ramp=min(1, version / 64))
+
+
+def components(learner, ema):
+    return dict(
+        raw=learner.model.state_dict(),
+        optimizer=learner.optimizer.state_dict(),
+        controller=learner.controller.state_dict(),
+        ema=ema,
+    )
+
+
+def publish(folder, shape, micro, learner, ema, groups):
+    import torch
+    from .manifest import manifest_hash
+    from .native_actor import DLL
+
+    started = perf_counter()
+    clock = clocks(learner, micro)
+    version = clock["version"]
+    if not shape or groups.bank.generation != version or set(groups.streams) != set(range(24)):
+        raise ValueError("Wrong publication generation")
+    path = folder / f"v{version}.pt"
+    receipt = path.with_suffix(".json")
+    if path.exists() or receipt.exists():
+        raise FileExistsError(path)
+    state = components(learner, ema)
+    hashes = {k: state_fingerprint(v) for k, v in state.items()}
+    contract = dict(
+        schema=15,
+        format=1,
+        shape=list(shape),
+        micro=micro,
+        manifest=manifest_hash(),
+        bundle=bundle.SIGNATURE,
+        native=digest(DLL),
+        clock=clock,
+        hashes=hashes,
+    )
+    # Normalize lane tuples just as the save adapter's JSON replay protocol does.
+    streams = json.dumps(groups.streams, allow_nan=False, separators=(",", ":"))
+    bank = json.dumps(groups.bank.checkpoint(), allow_nan=False, separators=(",", ":"))
+    payload = dict(state, contract=contract, streams=streams, bank=bank, rng=torch.get_rng_state())
+    temp = path.with_suffix(".partial")
+    with temp.open("xb") as f:
+        torch.save(payload, f)
+        f.flush()
+        os.fsync(f.fileno())
+    temp.rename(path)
+    result = dict(
+        contract=contract,
+        sha256=digest(path),
+        bytes=path.stat().st_size,
+        seconds=perf_counter() - started,
+    )
+    write_json(receipt, result)
+    write_json(folder / "latest.json", dict(version=version, receipt=digest(receipt)))
+    return result
+
+
+def restore(folder, shape, micro, learner, ema):
+    import torch
+    from schema14_curriculum import Bank
+    from .manifest import manifest_hash
+    from .native_actor import DLL
+
+    started = perf_counter()
+    latest = json.loads((folder / "latest.json").read_bytes())
+    version = latest["version"]
+    if type(version) is not int or version <= 0 or version % 64:
+        raise ValueError("Invalid publication version")
+    path = folder / f"v{version}.pt"
+    receipt = path.with_suffix(".json")
+    if digest(receipt) != latest["receipt"]:
+        raise ValueError("Invalid receipt")
+    info = json.loads(receipt.read_bytes())
+    if digest(path) != info["sha256"]:
+        raise ValueError("Invalid checkpoint digest")
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    contract = payload["contract"]
+    if (
+        contract != info["contract"]
+        or contract["schema"] != 15
+        or contract["format"] != 1
+        or contract["shape"] != list(shape)
+        or contract["micro"] != micro
+        or contract["manifest"] != manifest_hash()
+        or contract["bundle"] != bundle.SIGNATURE
+        or contract["native"] != digest(DLL)
+        or contract["clock"]["version"] != version
+        or payload["ema"].keys() != ema.keys()
+    ):
+        raise ValueError("Incompatible checkpoint")
+    learner.model.load_state_dict(payload["raw"], strict=True)
+    learner.optimizer.load_state_dict(payload["optimizer"])
+    learner.controller.load_state_dict(payload["controller"])
+    torch.set_rng_state(payload["rng"])
+    for k, t in ema.items():
+        t.copy_(payload["ema"][k])
+    hashes = {k: state_fingerprint(v) for k, v in components(learner, ema).items()}
+    if hashes != contract["hashes"] or clocks(learner, micro) != contract["clock"]:
+        raise ValueError("Restored tensors or clocks differ")
+    streams = {int(k): v for k, v in json.loads(payload["streams"]).items()}
+    if set(streams) != set(range(24)) or any(s["lane"] != i for i, s in streams.items()):
+        raise ValueError("Missing or reordered streams")
+    bank = Bank(json.loads(payload["bank"]), version)
+    return (
+        bank,
+        streams,
+        dict(hashes=hashes, clock=contract["clock"], seconds=perf_counter() - started),
+    )
