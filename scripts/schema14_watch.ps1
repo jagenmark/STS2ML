@@ -152,7 +152,19 @@ function Test-NotesHost($process) {
         $process.CommandLine.TrimEnd('"').EndsWith((' ' + $hostDll), [StringComparison]::OrdinalIgnoreCase))
 }
 
+function Test-SingleAttemptHold([int]$checkpoint, [string]$decision) {
+    # Four interrupted segments. No further retries until publication advances.
+    return ($checkpoint -eq 31488 -and $decision -in 'retry','memory-wait','memory-backoff','fault')
+}
 if ($SelfTest) {
+    foreach ($decision in 'retry','memory-wait','memory-backoff','fault') {
+        if (!(Test-SingleAttemptHold 31488 $decision) -or (Test-SingleAttemptHold 31552 $decision)) {
+            throw 'Single attempt boundary'
+        }
+    }
+    foreach ($decision in 'pause','healthy','retiring','recycle') {
+        if (Test-SingleAttemptHold 31488 $decision) { throw 'Unexpected single attempt hold' }
+    }
     $testLab = @{Name='dotnet.exe';CommandLine=('dotnet ' + (Join-Path $PWD 'artifacts/notes-lab/bundle/src/Sts2Headless/bin/Release/net9.0/Sts2Headless.dll'))}
     if (!(Test-NotesHost $testLab) -or (Test-NotesHost @{Name='dotnet.exe';CommandLine='dotnet other.dll'})) { throw 'Notes host classification' }
     if ((Get-LastFailure @('Traceback','ValueError: unknown','', '  ')) -ne 'ValueError: unknown') { throw 'Lost failure before blank line' }
@@ -467,6 +479,9 @@ try {
             continue
         } elseif ($action -eq 'pause') {
             Write-WatchState 'pause'
+            break
+        } elseif (Test-SingleAttemptHold ([int](Get-Content "$base/train/latest.json" -Raw | ConvertFrom-Json).version) $action) {
+            Send-Incident 'fault'
             break
         } elseif ($action -in 'retry','memory-wait','memory-backoff') {
             $failedAt = [Math]::Max($failedAt,(Get-Progress $log.FullName))

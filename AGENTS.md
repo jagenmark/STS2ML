@@ -34,6 +34,7 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
   - `silent-mix-v2` ([combat_practice.md](docs/combat_practice.md)) and `human-mix-v3` ([human-practice.md](docs/human-practice.md), pinned rosters under `artifacts/human-decks`).
   - Preserve strict fresh vs practice vs seed-replay accounting. Never strip solver markers or substitute eval seeds.
 - **Guards & recovery:**
+  - **Single attempt from v31488:** The approved full native recovery started at 11:24 CET on 2026-12-20. While v31488 remains the latest publication, escalate any new failure without another launch or RecoverTag. Normal recovery resumes after a newer publication.
   - Operating guards (both modes): **4 / 7.5 / 15 GiB** (available RAM / free commit / disk).
   - Recovery (`-WaitForMemory`, 4 stable samples): **15 / 26 / 15 GiB** (full native) or **10.5 / 20.5 / 15 GiB** (GPU desktop); 5-minute backoff after repeated confirmed memory trips.
   - Verified single clean-host replay is permitted only for exact `combat-v2` hand-enumeration or `PublicPile` null-reference stacks on live `play_card` (and fresh Shiv replay).
