@@ -18,6 +18,8 @@ Both BBB and BAB reached boss one 68 times and died there seven times, with one 
 
 Fight one is a lead. The nominal conservative 95% interval for +5/80 spans −6.66 to +18.29 percentage points, before accounting for multiple comparisons or interim inspection. On A openings, playing B on the first boss also added one win (42 vs 41). No universal preference or causal effect of potion timing follows. The [single choice](one-choice.md) and [potion](boss-potions.md) tests were not run. Keep both pinned actors and the verified local records in `artifacts/s14-boss-switch`. The [report](../../../scripts/schema14_boss_report.py) still requires all 192 before a final result.
 
+The source for the saved prefix is available at `a7f9446d`. The logged file hashes match that revision with the original on-disk line endings (CRLF for schema14_actions, schema14_env and schema14_macro). The working copies of schema14_eval and schema14_sequence_lane changed independently after the stop. Use the original matching code for any continuation. Keep the protocol check intact.
+
 ## Plan fixed before playing the comparisons
 
 The [progress audit](progress.md) found 97 wins at v28836 and 96 at v30208 on the same 192 development games. It also found that the winner usually entered the last fight with more HP when both reached it. This comparison tests changes in play at identical openings. The older [Schema 13 control](../../archive/schema13/schema13-boss-crossover.md) is a precedent, not evidence about the new policy.
