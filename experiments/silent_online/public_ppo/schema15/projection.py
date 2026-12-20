@@ -569,7 +569,7 @@ def equipment(raw, role, refs):
     return record(role, f, identity=identity, categories=categories, children=children)
 
 
-def routes(state):
+def routes(state, fast=None):
     def point(row):
         if type(row["row"]) is not int or type(row["col"]) is not int:
             raise ValueError("Invalid map coordinate")
@@ -601,21 +601,32 @@ def routes(state):
                 else nodes[point(current)].get("children") or ()
             )
     reach = defaultdict(set)
+    if fast:
+        fast.graph = {}
     for root in roots:
         reach[point(root)].add(point(root))
     for k, node in sorted(nodes.items()):
-        check(node, (*MAIN["map_node"].fields, "children", "type", "id"))
+        if not fast:
+            check(node, (*MAIN["map_node"].fields, "children", "type", "id"))
         targets = [point(c) for c in node.get("children") or ()]
         if node["type"] == "Ancient" and not targets:
             targets = [x for x in nodes if x[0] == 1]
         if len(set(targets)) != len(targets):
             raise ValueError("Duplicate edge")
+        if fast:
+            fast.graph[k] = (node["type"], targets)
         children = []
         for t in targets:
             if t not in nodes or t[0] <= k[0]:
                 raise ValueError("Invalid map edge")
             reach[t].update(reach[k])
-            children.append(record("edge", dict(row=t[0], col=t[1])))
+            children.append(
+                fast.map_link("edge", t) if fast else record("edge", dict(row=t[0], col=t[1]))
+            )
+        if fast:
+            children.extend(fast.map_link("root", pt) for pt in sorted(reach[k]))
+            yield k, fast.map_node(node, children)
+            continue
         children.extend(record("root", dict(row=r, col=c)) for r, c in sorted(reach[k]))
         yield (
             k,
@@ -852,6 +863,19 @@ def history_row(kind, raw, age):
     )
 
 
+def deck_pool(items, size):
+    levels = [(c.fields["upgrades"], c.fields["count"]) for c in items]
+    return record(
+        "deck_pool",
+        dict(
+            count=size,
+            upgraded_copies=sum(n for level, n in levels if level),
+            level_sum=sum(level * n for level, n in levels),
+        ),
+        children=items,
+    )
+
+
 def project(
     state,
     actions,
@@ -866,6 +890,8 @@ def project(
     cache=None,
 ):
     """Project a single decoded decision. Supply verified purpose on every selector."""
+    fast = cache if getattr(cache, "native", None) else None
+    validate = fast.validate if fast else Decision.validate
     check(state, ROOT_KEYS)
     phase = state["decision"]
     b = state.get("combat_state") or state
@@ -882,10 +908,10 @@ def project(
 
         if hooks != Hooks():
             raise ValueError("Choose either built-in or custom hooks")
-        hooks, source = calculator_hooks(state, source, facts)
+        hooks, source = calculator_hooks(state, source, facts, fast)
     elif facts is not None:
         raise ValueError("Calc facts require calculate=True")
-    ctx, progress = context(state, b, source)
+    ctx, progress = fast.context(state, b, source) if fast else context(state, b, source)
     board = [ctx]
     refs = {}
     sacrifices = {}
@@ -900,7 +926,7 @@ def project(
 
     if not macro:
         for i, raw in enumerate(b.get("enemies") or ()):
-            row = enemy(raw)
+            row = fast.enemy(raw) if fast else enemy(raw)
             add(row, *([public._index(raw, i)] if row.fields["targetable"] else []))
     get_card, get_pile = cache.projectors(refs) if cache else (card, counted)
     get_item = get_card if cache else equipment
@@ -919,14 +945,17 @@ def project(
         ):
             raise ValueError("Invalid potion slots")
         info["potion_capacity"] = len(slots)
-    add(
-        record(
-            "player",
-            info,
-            categories=cats(player, "name"),
-            children=powers(b.get("player_powers"), "player_power"),
+    if fast:
+        add(fast.player(info, player, b.get("player_powers")))
+    else:
+        add(
+            record(
+                "player",
+                info,
+                categories=cats(player, "name"),
+                children=powers(b.get("player_powers"), "player_power"),
+            )
         )
-    )
     for i, p in enumerate(belt):
         idx = public._index(p, i)
         if slots is not None:
@@ -958,18 +987,7 @@ def project(
             add(row, i)
     else:
         items = get_pile(deck, "deck_pool_item", refs)
-        levels = [(c.fields["upgrades"], c.fields["count"]) for c in items]
-        add(
-            record(
-                "deck_pool",
-                dict(
-                    count=len(deck),
-                    upgraded_copies=sum(n for level, n in levels if level),
-                    level_sum=sum(level * n for level, n in levels),
-                ),
-                children=items,
-            )
-        )
+        add(fast.pool(items, len(deck)) if fast else deck_pool(items, len(deck)))
         for i, c in enumerate(b.get("hand") or ()):
             add(get_card(c, "hand", refs), public._index(c, i))
         for role in PILES:
@@ -1004,7 +1022,8 @@ def project(
                     status = "cursor"
                 elif key in p["selected"]:
                     status = "selected"
-            add(card(c, role, refs, membership=status), key)
+            make_card = get_card if fast else card
+            add(make_card(c, role, refs, membership=status), key)
     if phase == "card_reward":
         for i, value in enumerate(state.get("reward_alternatives") or ()):
             add(record("alternative", categories=[("option_id", value)]), i)
@@ -1030,76 +1049,97 @@ def project(
             )
             add(row, public._index(o, i))
     if macro and (phase == "map_select" or state.get("map_rows")):
-        for key, row in routes(state):
+        for key, row in routes(state, fast):
             add(row, *key)
     history = state.get("observed_history", b.get("observed_history")) or ()
-    for i, (kind, raw) in enumerate(history):
-        age = len(history) - i
-        if cache:
-            key = ("history", kind, age, cache.encode(raw))
-            add(cache.lookup(key, history_row, kind, raw, age))
-        else:
-            add(history_row(kind, raw, age))
+    if fast:
+        board.extend(fast.history(history))
+    else:
+        for i, (kind, raw) in enumerate(history):
+            age = len(history) - i
+            if cache:
+                key = ("history", kind, age, cache.encode(raw))
+                add(cache.lookup(key, history_row, kind, raw, age))
+            else:
+                add(history_row(kind, raw, age))
 
-    menu = encode_actions(state, actions, dict(records=board, refs=refs))
-    order = {i: r.public_key() for i, r in enumerate(board) if r.role == "selectable"}
-    candidates = []
-    pairs = []
-    for raw, (a, z) in zip(menu["records"], menu["refs"], strict=True):
-        kind = raw["kind"]
-        categories = []
-        fields = pick(raw, ("preview_damage",))
-        if "cost" in raw:
-            fields["price"] = raw["cost"]
-        if kind in ("play_card", "use_potion"):
-            source_row = board[a]
-            fields.update(
-                pick(
-                    source_row.fields,
-                    (
-                        "pre_waiver_cost",
-                        "payable_cost",
-                        "free_by_waiver",
-                        "charges_consumed",
-                        "charges_granted",
-                        "play_count",
-                    ),
+    if (
+        fast
+        and phase == "card_select"
+        and state.get("subset_progress") is None
+        and state["min_select"] == state["max_select"] == 2
+        and not state.get("can_skip")
+    ):
+        bindings = tuple(actions)
+        candidates, pairs = fast.pairs(state, bindings, board, refs, source, progress)
+    else:
+        encode = fast.encode_actions if fast else encode_actions
+        menu = encode(state, actions, dict(records=board, refs=refs))
+        order = {i: r.public_key() for i, r in enumerate(board) if r.role == "selectable"}
+        candidates = []
+        pairs = []
+        for raw, (a, z) in zip(menu["records"], menu["refs"], strict=True):
+            kind = raw["kind"]
+            if fast and kind in ("play_card", "use_potion"):
+                candidates.append(fast.command(kind, raw, board[a], z))
+                pairs.append((a, z))
+                continue
+            categories = []
+            fields = pick(raw, ("preview_damage",))
+            if "cost" in raw:
+                fields["price"] = raw["cost"]
+            if kind in ("play_card", "use_potion"):
+                source_row = board[a]
+                fields.update(
+                    pick(
+                        source_row.fields,
+                        (
+                            "pre_waiver_cost",
+                            "payable_cost",
+                            "free_by_waiver",
+                            "charges_consumed",
+                            "charges_granted",
+                            "play_count",
+                        ),
+                    )
                 )
-            )
-            if z >= 0:
-                for preview in source_row.children:
-                    if preview.target == z:
-                        fields.update(preview.fields)
-        if kind == "choose_option":
-            z = sacrifices[a]
-        if kind in ("include_card", "omit_card", "skip_select", "select_cards"):
-            purpose = source.get("purpose") or state.get("selection_purpose")
-            if not purpose:
-                raise ValueError("Missing verified selection purpose")
-            categories.append(("selection_purpose", purpose))
-            fields.update(progress)
-            if z >= 0 and order[z] < order[a]:
-                a, z = z, a
-        if kind.startswith("skip"):
-            fields["is_skip"] = 1
-        if kind == "leave_room":
-            fields["is_leave"] = 1
-        candidates.append(record(kind, fields, categories=categories))
-        pairs.append((a, z))
+                if z >= 0:
+                    for preview in source_row.children:
+                        if preview.target == z:
+                            fields.update(preview.fields)
+            if kind == "choose_option":
+                z = sacrifices[a]
+            if kind in ("include_card", "omit_card", "skip_select", "select_cards"):
+                purpose = source.get("purpose") or state.get("selection_purpose")
+                if not purpose:
+                    raise ValueError("Missing verified selection purpose")
+                categories.append(("selection_purpose", purpose))
+                fields.update(progress)
+                if z >= 0 and order[z] < order[a]:
+                    a, z = z, a
+            if kind.startswith("skip"):
+                fields["is_skip"] = 1
+            if kind == "leave_room":
+                fields["is_leave"] = 1
+            make = fast.make if fast else record
+            candidates.append(make(kind, fields, categories=categories))
+            pairs.append((a, z))
+        bindings = tuple(menu["bindings"])
     bias = tuple(event_bias) if event_bias is not None else (0.0,) * len(candidates)
-    result = Decision(
-        tuple(board), tuple(candidates), tuple(pairs), tuple(menu["bindings"]), macro, bias, mode
-    ).validate()
+    result = validate(
+        Decision(tuple(board), tuple(candidates), tuple(pairs), bindings, macro, bias, mode)
+    )
     if on_projected:
         on_projected()
     if hooks.forecast and not macro:
         for i, raw in enumerate(b.get("enemies") or ()):
-            candidates = hooks.forecast(b, i)
-            if candidates is not None:
+            if fast and calculate:
+                board[i + 1] = fast.predicted(b, i, board[i + 1], hooks.forecast)
+            elif (candidates := hooks.forecast(b, i)) is not None:
                 board[i + 1] = enemy(raw, forecast=candidates)
         result = replace(result, board=tuple(board))
     if hooks.calc:
-        updated = hooks.calc(result).validate()
+        updated = validate(hooks.calc(result))
         if (updated.bindings, updated.refs, updated.macro, updated.mode) != (
             result.bindings,
             result.refs,

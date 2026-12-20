@@ -32,15 +32,15 @@ class Facts:
     search: object | None = None
 
 
-def calculator_hooks(state, source, facts=None):
+def calculator_hooks(state, source, facts=None, fast=None):
     facts = facts or Facts()
     if state["decision"] == "card_select":
         source = selection.provenance(state, source)
 
     def calculate(decision):
         if state["decision"] == "combat_play":
-            return calculate_combat(decision, state, facts)
-        return calc_macro.calculate(decision, state, source, facts)
+            return calculate_combat(decision, state, facts, fast)
+        return calc_macro.calculate(decision, state, source, facts, fast)
 
     return Hooks(forecast, calculate), source
 
@@ -516,27 +516,32 @@ def annotated(row, fields, reasons, hp):
     )
 
 
-def calculate_combat(decision, state, facts):
+def calculate_combat(decision, state, facts, fast=None):
+    annotate = fast.annotated if fast else annotated
     board = list(decision.board)
     menu = list(decision.menu)
     try:
-        unsupported = sorted(set(unmodeled_hooks(board)))
-        fight, indices, relics = snapshot(board, state, facts)
-        player_powers = powers(next(r for r in board if r.role == "player").children)
+        if fast:
+            unsupported, fight, indices, relics, player_powers = fast.snapshot(board, state, facts)
+        else:
+            unsupported = sorted(set(unmodeled_hooks(board)))
+            fight, indices, relics = snapshot(board, state, facts)
+            player_powers = powers(next(r for r in board if r.role == "player").children)
     except combat.Unknown as exc:
-        board[0] = annotated(board[0], {}, [str(exc)], None)
+        board[0] = annotate(board[0], {}, [str(exc)], None)
         return replace(
             decision,
             board=tuple(board),
-            menu=tuple(annotated(r, {}, [str(exc)], None) for r in menu),
+            menu=tuple(annotate(r, {}, [str(exc)], None) for r in menu),
         )
     hp = fight.player.hp
+    simple = fast and fast.simple(fight)
     try:
-        _, poisoned = combat.start_enemy_turn(fight)
+        poisoned = fight.enemies if simple else combat.start_enemy_turn(fight)[1]
         if not poisoned and indices:
             raise combat.Unknown("terminal_before_poison")
         for k, enemy in zip(indices, poisoned, strict=True):
-            board[k] = enrich(
+            board[k] = (fast.poison if fast else enrich)(
                 board[k], dict(hp_after_poison=enemy.hp, poison_kills_eot=not enemy.hp)
             )
     except combat.Unknown as exc:
@@ -545,10 +550,11 @@ def calculate_combat(decision, state, facts):
     base = {}
     reasons = set()
     try:
-        base = end_projection(fight, hp)
+        base = fast.end(fight) if simple else end_projection(fight, hp)
     except combat.Unknown as exc:
         reasons.add(str(exc))
     groups = defaultdict(list)
+    duplicates = {}
     misses = set()
     slow = "changing_slow" in unsupported
     if slow:
@@ -556,10 +562,12 @@ def calculate_combat(decision, state, facts):
         misses.add("changing_slow")
     for i, (r, (a, b)) in enumerate(zip(menu, decision.refs, strict=True)):
         if r.role == "end_turn":
-            menu[i] = annotated(r, base, reasons, hp)
+            menu[i] = annotate(r, base, reasons, hp)
             continue
         if r.role == "discard_potion":
-            menu[i] = calc_macro.attach(r, "shop", dict(potion_delta=-1))
+            menu[i] = (
+                fast.discard(r) if fast else calc_macro.attach(r, "shop", dict(potion_delta=-1))
+            )
             continue
         fields = {}
         why = []
@@ -572,7 +580,7 @@ def calculate_combat(decision, state, facts):
                 and CATALOG[board[a].identity].get("type") == "Attack"
             ):
                 raise combat.Unknown("nunchaku_counter")
-            op = operation(board[a], b, indices, fight, relics)
+            op = (fast.operation if simple else operation)(board[a], b, indices, fight, relics)
             if player_powers["shrink"] and ((op.amounts and not op.preview) or op.shivs):
                 raise combat.Unknown("shrink_preview")
             if player_powers["tangled"] and op.shivs:
@@ -583,6 +591,16 @@ def calculate_combat(decision, state, facts):
                 raise combat.Unknown("changing_slow")
             if r.role == "play_card" and not slow:
                 groups[a].append(op)
+            if simple and (prior := duplicates.get((id(r), op))) is not None:
+                menu[i] = prior
+                continue
+            if simple and (direct := fast.outcome(fight, op, base)) is not None:
+                fields, why = direct
+                if why and r.role == "play_card":
+                    misses.update(why)
+                menu[i] = annotate(r, fields, why, hp)
+                duplicates[id(r), op] = menu[i]
+                continue
             step = combat.play(fight, op)
             if step is None:
                 raise combat.Unknown("resource_contract")
@@ -614,7 +632,7 @@ def calculate_combat(decision, state, facts):
             why.append(str(exc))
             if r.role == "play_card":
                 misses.add(str(exc))
-        menu[i] = annotated(r, fields, why, hp)
+        menu[i] = annotate(r, fields, why, hp)
     if any(
         r.role == "hand"
         and not r.fields.get("can_play")
@@ -670,6 +688,13 @@ def calculate_combat(decision, state, facts):
             or fight.vigor
             or any(e.thorns or e.flame or e.strangle for e in fight.enemies)
         )
+        # Without exhaustion or unknowns the fixed-cost BFS already explored
+        # every affordable prefix, including all independent additive maxima.
+        and not (
+            simple
+            and not search.reasons
+            and all(fast.fixed(fight, v) is not None for v in variants)
+        )
     ):
         independent = [
             [
@@ -693,7 +718,7 @@ def calculate_combat(decision, state, facts):
             and all(v.preview for v in variants if v.amounts)
         ):
             fields.update(hand_max_block=block, hand_max_damage=damage)
-    board[0] = annotated(board[0], fields, reasons.union(search.reasons), hp)
+    board[0] = annotate(board[0], fields, reasons.union(search.reasons), hp)
     return replace(decision, board=tuple(board), menu=tuple(menu))
 
 

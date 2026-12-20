@@ -1,6 +1,5 @@
 """Warm, single-threaded CPU qualification on the hash-locked host panel."""
 
-from contextlib import closing
 from math import ceil
 from .calc_combat import coupled_search
 from statistics import fmean
@@ -8,20 +7,17 @@ from time import perf_counter_ns
 
 from schema14_calc import vocabulary
 from schema14_cpu import ART as RUNTIME, configure
-from schema14_env import _canonical
+from schema14_env import _canonical, _codec
 from schema14_macro import MapMemory
 from schema14_packed import Encoder
 from schema14_sequence_lane import project as extensions
 
-from .coverage_gate import ART, guard, panel, CORPUS, ORACLE
+from .coverage_gate import guard, panel, CORPUS, ORACLE
 from .projection import project
 from .staging import stage
-from .fast_search import build
+from .fast_search import Native
 from .calc import Facts
-from .row_cache import Rows
-from schema14_env import _codec
-import tempfile
-from pathlib import Path
+from .accelerated import FastRows, HERE, kernels
 
 
 class Control:
@@ -77,9 +73,11 @@ def student(row, *, cache=None, facts=None):
     )
     enriched = perf_counter_ns()
     # Sparse values and validity plus immutable identity tags, links and ownership in d.
-    batch = (cache.pack if cache else stage)(
-        r.live for root in (*d.board, *d.menu) for r in root.walk()
-    )
+    if hasattr(cache, "pack_decision"):
+        batch = cache.pack_decision(d)
+    else:
+        pack = cache.pack if cache else stage
+        batch = pack(r.live for root in (*d.board, *d.menu) for r in root.walk())
     stop = perf_counter_ns()
     if tuple(d.bindings) != row["actions"] or not batch.layouts:
         raise ValueError("Student menu drift")
@@ -118,16 +116,27 @@ def qualify(rows, fast):
             raise ValueError(f"Native search mismatch at {row['key']}")
         return actual
 
-    fanout = 0
+    fanout = forced = 0
+    encode = Control().encoder.encode_actions
+    templates = {}
     for i, row in enumerate(rows):
         if i % 64 == 0:
             guard()
         if not row["teacher"]["steps"]:
-            cache = Rows(_codec().json.encode)
+            cache = FastRows(_codec().json.encode, encode, templates=templates)
         args = row["state"], row["actions"]
         options = dict(selection_source=row["source"], calculate=True)
         reference = project(*args, **options)
         candidate = project(*args, **options, cache=cache, facts=Facts(search=checked))
+        if len(row["actions"]) == 1:
+            forced += 1
+            for path in ({}, {"cache": cache, "facts": Facts(search=checked)}):
+                try:
+                    project(row["state"], (), **options, **path)
+                except ValueError:
+                    pass
+                else:
+                    raise ValueError(f"Missing forced action accepted at {row['key']}")
         fanout += sum(
             sum(c.role == "enemy_forecast" for c in e.children) > 1
             for e in candidate.board
@@ -135,13 +144,27 @@ def qualify(rows, fast):
         )
         if reference != candidate:
             raise ValueError(f"Projection mismatch at {row['key']}")
-        live = [r.live for root in (*candidate.board, *candidate.menu) for r in root.walk()]
-        a, b = stage(live), cache.pack(live)
-        if a != b or a.values.tobytes() != b.values.tobytes():
+        live = []
+        for left, right in zip(
+            (*reference.board, *reference.menu), (*candidate.board, *candidate.menu), strict=True
+        ):
+            for a, b in zip(left.walk(), right.walk(), strict=True):
+                # Dataclass equality alone equates 1, True and 1.0.
+                for (_, x), (_, y) in zip(a.live.pairs, b.live.pairs, strict=True):
+                    if type(x) is not type(y) or (type(x) is float and x.hex() != y.hex()):
+                        raise ValueError(f"Live scalar mismatch at {row['key']}")
+                live.append(a.live)
+        a, b = stage(live), cache.pack_decision(candidate)
+        if a != b or any(
+            getattr(a, k).tobytes() != getattr(b, k).tobytes()
+            for k in ("offsets", "layouts", "masks", "ordinals", "values")
+        ):
             raise ValueError(f"Packing mismatch at {row['key']}")
     if not fast.hits:
         raise ValueError("No native coverage")
-    return dict(decisions=len(rows), native=fast.hits, fallback=fast.fallback, fanout=fanout)
+    return dict(
+        decisions=len(rows), native=fast.hits, fallback=fast.fallback, fanout=fanout, forced=forced
+    )
 
 
 def benchmark(rows, fast, repeats=3):
@@ -152,11 +175,16 @@ def benchmark(rows, fast, repeats=3):
     runs = {"control": Control(), "student": optimized, "reference": student}
     samples = {name: [] for name in runs}
     for repeat in range(repeats + 1):
+        templates = {}
         for i, row in enumerate(rows):
             if i % 64 == 0:
                 guard()
             if not row["teacher"]["steps"]:
-                cache = Rows(_codec().json.encode)
+                cache = FastRows(
+                    _codec().json.encode,
+                    runs["control"].encoder.encode_actions,
+                    templates=templates,
+                )
             pair = [fn(row) for fn in runs.values()]
             if pair[0][0] != pair[1][0] or pair[1][:2] != pair[2][:2]:
                 raise ValueError("Domain mismatch")
@@ -189,9 +217,9 @@ def benchmark(rows, fast, repeats=3):
 
 if __name__ == "__main__":
     rows = panel()
-    with tempfile.TemporaryDirectory(dir=ART) as work, closing(build(Path(work))) as fast:
-        parity = qualify(rows, fast)
-        report = benchmark(rows, fast)
-        report["parity"] = parity
+    fast = Native(solve=kernels().solve)
+    parity = qualify(rows, fast)
+    report = benchmark(rows, fast)
+    report["parity"] = parity
     print(report)
-    (ART / "benchmark.json").write_bytes(_canonical(report))
+    (HERE / "benchmark.json").write_bytes(_canonical(report))

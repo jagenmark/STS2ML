@@ -102,7 +102,7 @@ def summarize(counts):
     )
 
 
-def evaluate(rows):
+def evaluate(rows, *, optimized=None):
     results = defaultdict(Counter)
     errors = []
     nodes = Counter()
@@ -115,7 +115,10 @@ def evaluate(rows):
             if PAIRS[pair] != r["source"]["purpose"]:
                 raise ValueError("Unreviewed purpose")
             pairs["/".join(pair)] += 1
-        d = project(r["state"], r["actions"], selection_source=r["source"], calculate=True)
+        if optimized is None:
+            d = project(r["state"], r["actions"], selection_source=r["source"], calculate=True)
+        else:
+            d = optimized(r)
         if tuple(d.bindings) != r["actions"]:
             raise ValueError("Menu changed")
         ctx = values(d.board[0])
@@ -171,8 +174,46 @@ def evaluate(rows):
     )
 
 
+def accelerated_report(rows):
+    from .accelerated import FastRows, kernels
+    from .benchmark import Control
+    from .calc import Facts
+    from .fast_search import Native
+    from schema14_env import _codec
+
+    cache = None
+    templates = {}
+    encode = Control().encoder.encode_actions
+    facts = Facts(search=Native(solve=kernels().solve))
+
+    def optimized(row):
+        nonlocal cache
+        if not row["teacher"]["steps"]:
+            cache = FastRows(_codec().json.encode, encode, templates=templates)
+        return project(
+            row["state"],
+            row["actions"],
+            selection_source=row["source"],
+            calculate=True,
+            facts=facts,
+            cache=cache,
+        )
+
+    return evaluate(rows, optimized=optimized)
+
+
 if __name__ == "__main__":
-    report = evaluate(panel())
-    (ART / "coverage.json").write_bytes(_canonical(report))
+    from .accelerated import HERE
+
+    rows = panel()
+    reference = evaluate(rows)
+    report = accelerated_report(rows)
+    if (
+        _canonical(reference) != _canonical(report)
+        or report["errors"]
+        or not all(report["passed"].values())
+    ):
+        raise ValueError("Coverage regression or false claim")
+    (HERE / "coverage.json").write_bytes(_canonical(report))
     print({k: v for k, v in report["scores"].items() if "/" not in k})
     print(report["search"], report["errors"][:16])

@@ -276,7 +276,7 @@ def filter_rest(state, actions, *, night_terrors=False, mimicked=False):
     return tuple(a for a, k in zip(actions, kinds) if k != "HEAL")
 
 
-def map_features(board, memory):
+def map_features(board, memory, fast=None):
     graph = {}
     roots = {}
 
@@ -286,10 +286,10 @@ def map_features(board, memory):
     for i, r in enumerate(board):
         if r.role == "map":
             roots[point(r)] = i
-        elif r.role == "map_node":
+        elif not fast and r.role == "map_node":
             kind = next(k for k in ENUMS["type"] if tag("type", k) in r.tags)
             graph[point(r)] = (kind, tuple(point(c) for c in r.children if c.role == "edge"))
-    summary = routes.summaries(graph, roots, memory)
+    summary = fast.summaries(roots, memory) if fast else routes.summaries(graph, roots, memory)
     for pos, i in roots.items():
         values = summary.get(pos, {})
         row = board[i]
@@ -303,7 +303,7 @@ def map_features(board, memory):
         board[i] = row
 
 
-def calculate(decision, state, source, facts):
+def calculate(decision, state, source, facts, fast=None):
     board = list(decision.board)
     menu = list(decision.menu)
     phase = state["decision"]
@@ -314,7 +314,7 @@ def calculate(decision, state, source, facts):
     empty = player["potion_slots"].count(-1) if "potion_slots" in player else None
     sozu = "RELIC.SOZU" in relics
     if decision.macro:
-        board[0] = attach(board[0], "deck", histogram(deck))
+        board[0] = attach(board[0], "deck", fast.histogram(deck) if fast else histogram(deck))
     if any(r.role == "map" for r in board):
         memory = facts.memory or routes.Memory(odds=None)
         cards = {r.identity for r in deck}
@@ -326,7 +326,7 @@ def calculate(decision, state, source, facts):
             event_only=memory.event_only
             or ("CARD.LANTERN_KEY" in cards and board[0].fields.get("act") == 3),
         )
-        map_features(board, memory)
+        map_features(board, memory, fast)
     if phase == "shop" and empty is not None:
         for i, row in enumerate(board):
             if row.role == "shop_potion" and row.identity:
@@ -345,6 +345,17 @@ def calculate(decision, state, source, facts):
                     ),
                 )
     options = {o.get("index", i): o for i, o in enumerate(state.get("options") or ())}
+    if (
+        fast
+        and phase == "card_select"
+        and source["purpose"] == "remove"
+        and menu[0].role == "select_cards"
+        and all(row is menu[0] for row in menu)
+        and all(b >= 0 for _, b in decision.refs)
+    ):
+        return replace(
+            decision, board=tuple(board), menu=fast.removals(source, menu[0], board, decision.refs)
+        )
     for i, (row, (a, b), cmd) in enumerate(
         zip(menu, decision.refs, decision.bindings, strict=True)
     ):
